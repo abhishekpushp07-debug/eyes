@@ -7,11 +7,14 @@ import studio.engine.query.allowsInfo
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.Fold
+import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import studio.script.model.ir.withParts
 
 internal fun Execution.submit(input: Input.Submit): String? {
     val index = input.interaction
@@ -22,11 +25,11 @@ internal fun Execution.submit(input: Input.Submit): String? {
     if (target is Target.Pick) {
         val option =
             def.numberedOption(target.index) { world.allowsInfo(pack, it) } ?: return "Target index is out of range"
-        return pick(Input.Choose(index, option))
+        return pick(Input.Choose(index, option), target.takeIf { def.names(option) })
     }
     val selected = availableSelection(target, input.seq)
     val option = selected?.let { def.matchingOption(it) }
-    if (option != null) return pick(Input.Choose(index, option))
+    if (option != null) return pick(Input.Choose(index, option), def.given(option, selected))
     val pending = world.pending
     val previous = pending.attempt(index)
     val next = previous.copy(tries = previous.tries.inc(), misses = previous.misses.inc())
@@ -34,6 +37,32 @@ internal fun Execution.submit(input: Input.Submit): String? {
     emits.add(Emit.ToolMiss(index, pack.offerOptions(index, next.misses)))
     recordInput(input, toolMiss = true)
     return null
+}
+
+/** Whether the option alone cannot say which of the declared things the player handed in. */
+private fun InteractionDef.names(option: Int): Boolean =
+    tool in ToolKinds.argued && options[option].targets.size > ONE_THING
+
+private fun InteractionDef.given(
+    option: Int,
+    selected: Target,
+): Target? {
+    if (selected is ClauseTarget) return selected
+    if (!names(option)) return null
+    val before = options.take(option).sumOf { it.targets.size }
+    return Target.Pick(before + options[option].targets.indexOfFirst { it.matches(selected) })
+}
+
+/** What was handed in, as the writer declared it, or the paper the player composed. */
+internal fun World.given(
+    pack: EpisodePack,
+    interaction: Int,
+): Target? {
+    val answer = pending.attempt(interaction).answer as? Target.Pick ?: return pending.attempt(interaction).answer
+    return pack.interactions[interaction]
+        .options
+        .flatMap { it.targets }
+        .getOrNull(answer.index)
 }
 
 /** Preserve the original flattened numeric references in older journals. */
@@ -68,7 +97,7 @@ internal fun EpisodePack.offerOptions(
     val delay = (fields?.get("optionDelayMs") as? JsonPrimitive)?.intOrNull
     if (delay != null) return elapsedMs >= delay
     val configured = (fields?.get("missLimit") as? JsonPrimitive)?.intOrNull
-    val cap = configured ?: defaultMissLimit(kind) ?: return false
+    val cap = configured ?: ToolKinds.missLimit(kind) ?: return false
     return misses >= cap
 }
 
@@ -80,14 +109,6 @@ private fun EpisodePack.comparisonUnavailable(fields: JsonObject): Boolean {
         header.assetRefs.none { it.id == asset && it.kind == "image" && !it.placeholder }
     }
 }
-
-private const val TOOL_MISSES = 3
-
-private fun defaultMissLimit(tool: String?): Int? =
-    when (tool) {
-        "compare", "cross", "search" -> TOOL_MISSES
-        else -> null
-    }
 
 internal fun InteractionDef.matchingOption(target: Target): Int? =
     options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
@@ -101,13 +122,9 @@ internal fun World.selection(
     target: Target,
     seq: Int? = null,
 ): Target? {
-    if (target is Target.Against) {
-        return Target.Against(target.claim, selection(target.target, seq) ?: return null)
-    }
-    if (target is Target.Sequence) {
-        if (target.openTail) return null
-        return Target.Sequence(target.items.map { selection(it) ?: return null })
-    }
+    if (target is Target.Against) return target.withParts { selection(it, seq) }
+    if (target is Target.Sequence && target.openTail) return null
+    if (target.parts().isNotEmpty()) return target.withParts { selection(it) }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
     return Target.Message(target.thread, message.searchableText())
@@ -127,3 +144,5 @@ private fun World.message(
             if (seq != null) it.seq == seq else key.isNotEmpty() && key in Fold.normalize(it.searchableText())
     } as? Item.Bubble
 }
+
+private const val ONE_THING = 1

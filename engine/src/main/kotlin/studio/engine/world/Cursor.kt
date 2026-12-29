@@ -3,6 +3,18 @@ package studio.engine.world
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 
+@ConsistentCopyVisibility
+public data class Cursor internal constructor(
+    val pc: Int = 0,
+    internal val frame: OutcomeFrame? = null,
+)
+
+internal data class OutcomeFrame(
+    val interaction: Int,
+    val option: Int,
+    val index: Int = 0,
+)
+
 /** An invalid frame must never fall through to the main program. */
 internal fun Cursor.current(pack: EpisodePack): Op? {
     val active = frame ?: return pack.ops.getOrNull(pc)

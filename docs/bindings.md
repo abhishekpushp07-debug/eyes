@@ -273,6 +273,35 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `BIND_SEED_THREAD_UNKNOWN` — declare the history thread in the cast.
 - `BIND_SEED_INVALID` — check the sender, date and mutually exclusive history fields.
 - `BIND_INFO_PIN_MISMATCH` — compare the pinned text with the pin description.
+- `BIND_TABLE_UNKNOWN` — rename the file or block to one the title format knows.
+- `BIND_TABLE_INVALID` — check the keys and values of this table against its format.
+- `BIND_TABLE_REFERENCE` — name a contact, thread, file, flag or line that exists in this title.
+- `BIND_PHONE_INVALID` — give the phone an ID, an owner from the cast and at least one conversation.
+- `BIND_PHONE_THREAD_SHARED` — keep each conversation on one phone and mark the second copy of a message with SAME.
+- `BIND_WATCH_INVALID` — give the watch a channel, a reader and a beginning.
+- `BIND_CLIP_INVALID` — check the clip, its frames and the marked moments.
+- `BIND_WALL_INVALID` — give the wall two to six clips with a common clock.
+- `BIND_ALBUM_INVALID` — check the album, its pictures and what the picture facts claim.
+- `BIND_PAPER_INVALID` — check the marked features, layers or torn edges of the paper.
+- `BIND_PAPER_UNKNOWN` — name a paper of this episode and a place that it declares.
+- `BIND_FACT_INVALID` — give the fact one ID and a first line that states it.
+- `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
+- `BIND_SOCIAL_LINE` — quote the post, story or comment exactly as the story text has it.
+- `BIND_SOCIAL_GONE` — let the post or story exist before it disappears or is deleted.
+- `BIND_STREAM_CUE` — name a comment, a frame and a clip that exist in this live room.
+- `BIND_EDIT_LINE` — name the message that was changed and give its earlier words.
+- `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
+- `BIND_FIND_COUNT` — make the number of finds agree with the messages that hold the words.
+- `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call.
+- `BIND_FIELD_INVALID` — check the places, the orders and the outcomes of the field work.
+- `BIND_TIMELINE_INVALID` — give the entry a lane, a time and a source on the phone.
+- `BIND_TIMELINE_NO_ANSWER` — mark a gap or a clash that the facts of this timeline really have.
+- `BIND_PLACE_INVALID` — check the model, the standing points and the floor plan of the place.
+- `BIND_SITTING_INVALID` — check the seat, the questions and the exhibits of the sitting.
+- `BIND_CLAUSE_INVALID` — check the clauses and make sure that one allowed paper exists.
+- `BIND_CASE_INVALID` — check the claims and grounds of the case.
+- `BIND_ENDING_INVALID` — give every ending an ID and a condition over flags of this season.
+- `BIND_CREDITS_INVALID` — check the sections and names of the credits.
 
 ## Minimum coverage
 

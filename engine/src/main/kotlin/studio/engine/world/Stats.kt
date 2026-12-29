@@ -1,7 +1,29 @@
 package studio.engine.world
 
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.Serializable
+import studio.engine.save.SavedMap
 import studio.engine.vm.Input
 import studio.script.model.ir.ChoiceResult
+
+@Suppress("LongParameterList")
+@Serializable
+public data class Stats(
+    val inputs: Int = 0,
+    val sends: Int = 0,
+    val choices: Int = 0,
+    val wrong: Int = 0,
+    val proofsRight: Int = 0,
+    val proofsPartial: Int = 0,
+    val proofsWrong: Int = 0,
+    val unlistedPins: Int = 0,
+    val toolMisses: Int = 0,
+    val hints: Int = 0,
+    val pinsHeld: Int = 0,
+    @Serializable(with = SavedMap::class)
+    val attempts: PersistentMap<Int, Int> = persistentMapOf(),
+)
 
 internal data class InputResult(
     val choice: ChoiceResult? = null,
