@@ -1,0 +1,128 @@
+package studio.sim
+
+import studio.engine.world.Carry
+import studio.engine.world.World
+import studio.kernel.FlagExpr
+import studio.kernel.FlagId
+import studio.kernel.Rng
+import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.OpSourceMap
+import studio.script.compiler.report.BranchMap
+import studio.script.compiler.report.Road
+import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The map is worked out from the script alone. Here the engine plays, and the two must agree. */
+@Suppress("MagicNumber")
+internal class BranchRoadsTest {
+    private val data = LocalSimulation.mini
+    private val player = World.start(data.title, data.episodes.first()).player
+
+    @Test
+    fun ofRandomSmallSeasonsTheOpenRoadsAreExactlyThoseTheEngineFinds() {
+        var closed = 0
+        repeat(300) { seed ->
+            val dice = Dice(Rng(seed.toLong()))
+            val season = LocalPacks.mini.map { Draft(dice, it).episode() }
+            val map = BranchMap.of(season)
+            assertEquals(played(season), map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key), "seed $seed")
+            closed += map.roads.count { !it.open }
+        }
+        assertTrue(closed > 100, "too few closed roads to prove anything: $closed")
+    }
+
+    @Test
+    fun everyRoadOfMiniIsOpen() {
+        val map = BranchMap.of(LocalPacks.mini)
+        assertEquals(played(LocalPacks.mini), map.roads.mapTo(mutableSetOf(), ::key))
+        assertTrue(map.roads.all { it.open })
+    }
+
+    @Test
+    fun noRoadThatTheRobotPlaysInALongSeasonIsCalledClosed() {
+        val season = LocalPacks.season
+        val map = BranchMap.of(season)
+        val open = map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key)
+        val seen = Playtest(LocalSimulation.reference.title, season, emptyList()).run(400, 1L)
+        val roads =
+            seen.episodes.flatMapIndexed { index, episode ->
+                episode.coverage.branches.flatMap { (pc, sides) -> sides.map { Triple(index.inc(), pc, it) } }
+            }
+        assertEquals(emptySet(), roads.toSet() - open)
+        System.out.appendLine("Roads: ${map.roads.size}, open ${open.size}, played ${roads.size}")
+    }
+
+    private fun key(road: Road) = Triple(road.at.episode, road.at.pc, road.taken)
+
+    private fun played(season: List<LoweredEpisode>): Set<Triple<Int, Int, Boolean>> {
+        var starts = setOf(Carry())
+        return season.flatMapTo(mutableSetOf()) { episode ->
+            val routes = MiniRoutes(data.title, episode.pack)
+            starts.forEach(routes::explore)
+            starts = routes.carries.toSet()
+            val number = episode.pack.header.episode
+            routes.report().branches.flatMap { (pc, sides) -> sides.map { Triple(number, pc, it) } }
+        }
+    }
+
+    /** Questions that set some of four flags, and passages behind conditions, in any order the seed gives. */
+    private inner class Draft(
+        private val dice: Dice,
+        private val base: LoweredEpisode,
+    ) {
+        private val names = listOf("A", "B", "C", "D")
+        private val ops = mutableListOf<Op>()
+        private val questions = mutableListOf<InteractionDef>()
+
+        fun episode(): LoweredEpisode {
+            repeat(4 + dice.roll(4)) { if (dice.roll(2) == 0) ask() else passage() }
+            ops += Op.Lock("Done", true)
+            val pack = EpisodePack(base.pack.header, ops, questions)
+            return LoweredEpisode(pack, OpSourceMap(List(ops.size) { base.sources.refs.first() }))
+        }
+
+        private fun ask() {
+            val retry = dice.roll(3) == 0
+            val options =
+                List(2) { index ->
+                    val wrong = retry && index == 0
+                    OptionDef(
+                        "$index",
+                        result = if (wrong) ChoiceResult.WRONG else ChoiceResult.RIGHT,
+                        flags = names.filter { dice.roll(4) == 0 }.map(::FlagId),
+                    )
+                }
+            val resolve = if (retry) Resolution.RETRY else Resolution.COMMIT
+            ops += Op.Ask(questions.size)
+            questions += InteractionDef(Presentation.CARD, null, resolve, "?", null, options)
+        }
+
+        private fun passage() {
+            val asked = names.filter { dice.roll(3) == 0 }.ifEmpty { listOf(names[dice.roll(4)]) }
+            val expr = FlagExpr(asked.map { FlagExpr.Term(FlagId(it), dice.roll(2) == 0) })
+            val from = ops.size
+            ops += Op.JumpUnless(expr, from)
+            when (dice.roll(4)) {
+                0 -> ops += Op.Lock("Done", true)
+                1 -> ops += Op.Say(player, Body.Text("Here"))
+                else -> ask()
+            }
+            ops[from] = Op.JumpUnless(expr, ops.size)
+        }
+    }
+
+    private class Dice(
+        private var rng: Rng,
+    ) {
+        fun roll(sides: Int): Int = rng.nextInt(sides).also { rng = it.second }.first
+    }
+}

@@ -46,7 +46,7 @@ internal class ScriptLines(
         ref: SourceRef,
     ): Outcome<Target> =
         scope.target(words.trim(), ref)?.let { Outcome.Ok(it) }
-            ?: Outcome.Err(listOf(invalid(ref, "Nothing in the episode answers to these words")))
+            ?: Outcome.Err(listOf(invalid(ref, scope.advice(words))))
 }
 
 /** The same for a file of the whole title: `e2 pin(P07)`, or `s2 e1 pin(P07)` in a title of several seasons. */
@@ -95,6 +95,6 @@ internal class TitleLines(
     ) = Outcome.Err(listOf(invalid(ref, message)))
 
     private companion object {
-        val place = Regex("""(?:([a-z0-9-]+) )?e(\d+) (.+)""")
+        val place = Regex("""(?:([a-z0-9-]+)\s+)?e(\d+)\s+(.+)""")
     }
 }
