@@ -50,26 +50,34 @@ def run(*command):
 
 
 def load(path):
-    """Grey pictures and the moment of each in milliseconds. Screen recorders skip pictures, so the file's own clock counts."""
-    asked = run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                "stream=width,height:packet=pts_time", "-of", "json", path)
-    told = json.loads(asked)
+    """Grey pictures, the moment of each in milliseconds, how many pixels a row stands for, and when the first is shown.
+    Screen recorders skip pictures, so the file's own clock counts."""
+    told = json.loads(run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                          "stream=width,height:stream_side_data=rotation:format=start_time:packet=pts_time,flags",
+                          "-of", "json", path))
     if not told.get("streams"):
         raise Refused(f"{path}: there is no picture in it")
-    width, height = told["streams"][0]["width"], told["streams"][0]["height"]
+    track = told["streams"][0]
+    width, height = track["width"], track["height"]
+    if any(side.get("rotation", 0) % 180 for side in track.get("side_data_list", [])):
+        width, height = height, width
     high = max(2, round(WIDE * height / width))
-    times = np.sort(np.array([float(p["pts_time"]) for p in told["packets"] if "pts_time" in p])) * 1000
+    # A trimmed file still holds pictures from before the cut, marked D. Nobody sees them.
+    times = np.sort([float(p["pts_time"]) for p in told["packets"] if "pts_time" in p and "D" not in p["flags"]]) * 1000
     raw = run("ffmpeg", "-v", "error", "-i", path, "-map", "0:v:0", "-fps_mode", "passthrough", "-vf",
               f"scale={WIDE}:{high}:flags=area,format=gray", "-f", "rawvideo", "-")
-    pictures = np.frombuffer(raw, np.uint8).reshape(-1, high, WIDE).astype(np.float32)
+    pictures = np.frombuffer(raw, np.uint8).reshape(-1, high, WIDE)
     count = min(len(pictures), len(times))
-    return pictures[:count], times[:count] - times[0], height / high
+    if count < 2:
+        raise Refused(f"{path}: there are fewer than two pictures in it")
+    first = times[0] - float(told["format"].get("start_time", 0)) * 1000
+    return pictures[:count], times[:count] - times[0], height / high, first
 
 
 def sounds(path):
-    """The moments at which a sound begins: louder than a moment ago and louder than the room."""
+    """The moments at which a sound begins, on the clock of the file: louder than a moment ago and louder than the room."""
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0", "-ac", "1", "-ar", str(HERTZ),
-                          "-f", "s16le", "-"], capture_output=True).stdout
+                          "-af", "aresample=async=1:first_pts=0", "-f", "s16le", "-"], capture_output=True).stdout
     grain = HERTZ * SOUND_MS // 1000
     wave = np.frombuffer(raw, np.int16).astype(np.float32)
     if len(wave) < grain:
@@ -80,17 +88,31 @@ def sounds(path):
     return np.array([i * SOUND_MS for i in np.flatnonzero(loud) if not quiet[i: i + 20].any()])
 
 
+def unlike(one, other):
+    return float(np.abs(one.astype(np.float32) - other).mean())
+
+
 def spans(pictures, times):
-    """First and last picture of every movement."""
-    differ = np.abs(np.diff(pictures, axis=0)).mean((1, 2))
-    moving = differ > STILL + min(NOISE, np.percentile(differ, 10))
+    """First and last picture of every movement and the moment it begins."""
+    differ = np.array([unlike(b, a) for a, b in zip(pictures, pictures[1:])])
+    limit = STILL + min(NOISE, np.percentile(differ, 10))
+    # A recorder sleeps while nothing moves: the last still picture may be old, the movement is not.
+    begins = np.maximum(times[:-1], times[1:] - np.median(np.diff(times)))
     found = []
-    for i in np.flatnonzero(moving):
-        if found and times[i] - times[found[-1][1]] <= PAUSE_MS:
+    for i in np.flatnonzero(differ > limit):
+        if found and begins[i] - times[found[-1][1]] <= PAUSE_MS:
             found[-1][1] = i + 1
         else:
             found.append([i, i + 1])
-    return [(a, b) for a, b in found if times[b] - times[a] >= SHORTEST_MS]
+    # The soft ends of a curve move too little from picture to picture, but they are not yet, or no longer, at rest.
+    for k, span in enumerate(found):
+        rest = found[k - 1][1] if k else 0
+        goal = found[k + 1][0] if k + 1 < len(found) else len(pictures) - 1
+        while span[0] > rest and unlike(pictures[span[0]], pictures[rest]) > limit:
+            span[0] -= 1
+        while span[1] < goal and unlike(pictures[span[1]], pictures[goal]) > limit:
+            span[1] += 1
+    return [(a, b, begins[a]) for a, b in found if times[b] - begins[a] >= SHORTEST_MS]
 
 
 def changed(part):
@@ -132,8 +154,8 @@ def after(way, clock, goal):
 
 
 def measure(path, watches):
-    pictures, times, scale = load(path)
-    heard = sounds(path)
+    pictures, times, scale, first = load(path)
+    heard = sounds(path) - first
     high, wide = pictures.shape[1:]
     rows = []
     for watch in watches:
@@ -141,12 +163,12 @@ def measure(path, watches):
         x, y = round(left * wide), round(top * high)
         box = pictures[:, y: max(y + 4, round((top + height) * high)), x: x + max(10, round(width * wide) // 10 * 10)]
         box = box[:, :, : box.shape[2] // 10 * 10]
-        for a, b in spans(box, times):
-            part, clock = box[a: b + 1], times[a: b + 1] - times[a]
+        for a, b, begin in spans(box, times):
+            part, clock = box[a: b + 1].astype(np.float32), np.maximum(times[a: b + 1] - begin, 0)
             way, far = moved(part) if watch["kind"] == "move" else (changed(part), 0.0)
-            near = heard - times[a]
+            near = heard - begin
             near = near[np.abs(near) <= NEAR_MS]
-            rows.append({"name": watch["name"], "at": round(float(times[a])), "ms": round(float(clock[-1])),
+            rows.append({"name": watch["name"], "at": round(float(begin)), "ms": round(float(clock[-1])),
                          **{f"t{goal}": round(after(way, clock, goal / 100)) for goal in (10, 50, 90)},
                          "past": round(max(0.0, float(way.max()) - 1) * 100), "pixels": round(far * scale),
                          "sound": round(float(-near[np.argmin(np.abs(near))])) if len(near) else None})

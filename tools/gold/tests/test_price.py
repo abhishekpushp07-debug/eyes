@@ -24,7 +24,7 @@ class PriceTest(unittest.TestCase):
         for i in range(200):
             spent, worked = dice.randrange(1, 900_000), dice.randrange(1, 600)
             paise, minutes = paise + spent, minutes + worked
-            self.put(f"a{i:03}", f'hours = {worked / 100}\ntries = 3\nmoney = "{spent // 100}.{spent % 100:02}"\ncurrency = "INR"')
+            self.put(f"a{i:03}", f'hours = {worked / 100}\ntries = 3\nseconds = 0\nmoney = "{spent // 100}.{spent % 100:02}"\ncurrency = "INR"')
         total = price.add(price.read(self.folder))
         self.assertEqual({"INR": Decimal(paise) / 100}, total["money"])
         self.assertEqual((Decimal(minutes) / 100, 400, 200_000), (total["hours"], total["thrown"], total["bytes"]))
@@ -35,11 +35,29 @@ class PriceTest(unittest.TestCase):
         self.put("lamp", 'hours = 1\ntries = 1')
         self.put("free", 'hours = 0\ntries = 1\nmoney = "0"')
         rows = price.read(self.folder)
-        self.assertEqual({"hours": 0, "tries": 0, "money": 1}, price.add(rows)["unknown"])
+        self.assertEqual({"hours": 0, "tries": 0, "seconds": 3, "money": 1}, price.add(rows)["unknown"])
         text = price.page(rows, {})
         self.assertIn("at least 10.00 INR", text)
-        self.assertIn("MB, 2 hours by hand, 0 tries", text)
+        self.assertIn("MB, 2 hours by hand, at least 0 generated seconds, 0 tries", text)
         self.assertIn("Nobody wrote down money</b> for 1: lamp", text)
+
+    def test_a_file_without_a_record_is_unknown_and_not_left_out(self):
+        self.put("door", 'hours = 1\ntries = 1\nseconds = 0\nmoney = "10.00"\ncurrency = "INR"')
+        (self.folder / "lost.mp4").write_bytes(b"x" * 300)
+        (self.folder / "lost.strip.webp").write_bytes(b"x" * 50)
+        (self.folder / "LICENSES.md").write_text("not an asset")
+        rows = price.read(self.folder)
+        self.assertEqual([("door", "picture", 1000), ("lost", "film", 350)], [(r["name"], r["kind"], r["bytes"]) for r in rows])
+        self.assertEqual({"hours": 1, "tries": 1, "seconds": 1, "money": 1}, price.add(rows)["unknown"])
+        self.assertIn("at least 10.00 INR", price.page(rows, {}))
+
+    def test_generated_seconds_are_added(self):
+        self.put("a", 'seconds = 12.5')
+        self.put("b", 'seconds = 7.5')
+        self.put("c")
+        rows = price.read(self.folder)
+        self.assertEqual((Decimal(20), 1), (price.add(rows)["seconds"], price.add(rows)["unknown"]["seconds"]))
+        self.assertIn("at least 20.0 generated seconds", price.page(rows, {}))
 
     def test_two_currencies_stay_two(self):
         self.put("a", 'money = "10.00"\ncurrency = "INR"')
@@ -56,6 +74,49 @@ class PriceTest(unittest.TestCase):
         self.assertIn("more than 110 to 140 INR", text)
         self.assertIn("<td>unknown</td><td>film</td>", text)
 
+    def test_one_thing_is_paid_once_whatever_the_currency(self):
+        for i in range(4):
+            self.put(f"r{i}", 'money = "100.00"\ncurrency = "INR"')
+            self.put(f"u{i}", 'money = "2.00"\ncurrency = "USD"')
+        spans, _ = price.season(price.read(self.folder), {"two": {"picture": 10}})["two"]
+        self.assertEqual({"INR": (Decimal(0), Decimal(1000)), "USD": (Decimal(0), Decimal(20))}, spans)
+
+    def test_what_was_free_is_part_of_the_span(self):
+        for i in range(3):
+            self.put(f"f{i}", 'money = "0"')
+        self.put("paid", 'money = "800.00"\ncurrency = "INR"')
+        self.put("song", 'money = "0"', "ogg")
+        self.put("tune", 'money = "0"', "ogg")
+        needs = {"two": {"picture": 10}, "three": {"sound": 4}}
+        rows = [r for r in price.read(self.folder) if r["name"] != "f0"]
+        self.assertEqual({"INR": (Decimal(0), Decimal(8000))}, price.season(rows, needs)["two"][0])
+        self.assertIn("<td>three</td><td>0</td><td></td>", price.page(price.read(self.folder), needs))
+
+    def test_one_thing_alone_is_no_span_and_a_span_is_never_rounded_shut(self):
+        self.put("p", 'money = "10.40"\ncurrency = "INR"')
+        needs = {"two": {"picture": 1}}
+        self.assertEqual({"two": ({}, ["picture"])}, price.season(price.read(self.folder), needs))
+        self.put("q", 'money = "10.20"\ncurrency = "INR"')
+        self.assertIn("10 to 11 INR", price.page(price.read(self.folder), needs))
+
+    def test_a_kind_says_at_least_when_something_in_it_is_unknown(self):
+        self.put("one", 'hours = 1\nmoney = "10.00"\ncurrency = "INR"', "mp4")
+        self.put("two", "", "mp4")
+        self.put("song", "", "ogg")
+        self.put("door", 'hours = 2\nmoney = "5.00"\ncurrency = "INR"')
+        text = price.page(price.read(self.folder), {})
+        self.assertIn("<td>film</td><td>2</td><td>0.0</td><td>at least 1</td><td>at least 10.00 INR</td>", text)
+        self.assertIn("<td>sound</td><td>1</td><td>0.0</td><td>unknown</td><td>unknown</td>", text)
+        self.assertIn("<td>picture</td><td>1</td><td>0.0</td><td>2</td><td>5.00 INR</td>", text)
+
+    def test_the_dearest_are_ten_in_each_currency(self):
+        for i in range(12):
+            self.put(f"r{i}", f'money = "{i + 1}.00"\ncurrency = "INR"')
+        self.put("song", 'money = "500.00"\ncurrency = "USD"', "ogg")
+        dearest = price.page(price.read(self.folder), {}).split("The dearest")[1]
+        self.assertIn("500.00 USD", dearest)
+        self.assertEqual(10, dearest.count(" INR"))
+
     def test_a_record_that_cannot_be_right_is_refused_by_name(self):
         for cost, word in (('money = 12.5', "as a text"), ('money = "12.505"\ncurrency = "INR"', "cannot be"),
                            ('money = "-3"\ncurrency = "INR"', "cannot be"), ('money = "ten"', "not a number"),
@@ -68,8 +129,8 @@ class PriceTest(unittest.TestCase):
         self.put("yard", 'money = "1"\ncurrency = "INR"', "large.mp4", 500)
         (self.folder / "yard.small.mp4").write_bytes(b"x" * 300)
         (self.folder / "yard-two.webp").write_bytes(b"x" * 9)
-        row, = price.read(self.folder)
-        self.assertEqual(("film", 800), (row["kind"], row["bytes"]))
+        self.assertEqual([("yard", "film", 800, Decimal(1)), ("yard-two", "picture", 9, None)],
+                         [(r["name"], r["kind"], r["bytes"], r["money"]) for r in price.read(self.folder)])
 
 
 if __name__ == "__main__":
