@@ -2,142 +2,176 @@ package studio.script.compiler.check
 
 import studio.kernel.ContactId
 import studio.kernel.FlagExpr
-import studio.kernel.ThreadId
-import studio.script.model.story.BEFORE_EPISODE
-import studio.script.model.story.WatchRule
+import studio.kernel.FlagId
+import studio.kernel.Outcome
+import studio.kernel.PinId
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.story.EndingTable
 
-private typealias Terms = Set<FlagExpr.Term>
+/** Something a road can bring about. It is false when the season starts and never becomes false again. */
+internal sealed interface Fact {
+    data class Flagged(
+        val flag: FlagId,
+    ) : Fact
 
-/** Joins the conditions of a line, of its answer and of the doors it passes. Two that exclude each other make no road. */
-internal class Roads(
-    private val talk: Talk,
-) {
-    private val everywhere = listOf<Terms>(emptySet())
-    private val seats = talk.seats.groupBy({ it.thread }, { it.person })
+    /** The operation [op] of [episode] has run. */
+    data class Passed(
+        val episode: Int,
+        val op: Int,
+    ) : Fact
 
-    fun of(speech: Speech): List<Road> {
-        val at = speech.at ?: return speech.readers().map { Road(it, first, BEFORE_EPISODE, null, null, null) }
-        val here = talk.given(at)
-        val inside =
-            speech.readers().flatMap { person ->
-                val seat = speech.thread?.takeIf { person != speech.from && person != talk.player }
-                val ways = seat?.let { standing(Door.Seat(it, person), at) } ?: everywhere
-                ways.map { here + it }.roads(person, at, null)
-            }
-        val always = inside.filter { it.given == here.by(at)?.expr() }.mapTo(mutableSetOf()) { it.person }
-        val along = speech.thread?.let { watchers(it, at, here) }.orEmpty()
-        return inside + along.filter { it.person !in always }
-    }
+    data class Held(
+        val pin: PinId,
+    ) : Fact
 
-    private val first = talk.chapters.firstOrNull()?.number ?: BEFORE_EPISODE
-
-    private fun Speech.readers(): Set<ContactId> =
-        setOfNotNull(from, talk.player) + near.orEmpty() + seats[thread].orEmpty()
-
-    private fun watchers(
-        thread: ThreadId,
-        at: Moment,
-        here: Terms,
-    ): List<Road> {
-        val now = talk.chapter(at.op)
-        val roads =
-            now.rules.values.filter { thread in it.threads }.flatMap { rule ->
-                val ways = standing(Door.Window(rule.id), at).map { it + here + rule.terms }
-                ways.roads(rule.reader, at, rule.id)
-            }
-        val later =
-            talk.chapters.dropWhile { it !== now }.flatMap { chapter ->
-                chapter.rules.values.filter { it.past && thread in it.threads }.flatMap { rule ->
-                    openings(rule, chapter).filter { it.first > at }.flatMap { (moment, ways) ->
-                        ways.map { it + here + rule.terms + talk.given(moment) }.roads(rule.reader, moment, rule.id)
-                    }
-                }
-            }
-        return roads + later.sortedWith(compareBy({ it.episode }, { it.pc }))
-    }
-
-    /** The moments of a chapter at which a window opens that was shut: at a border, or by an answer it waits for. */
-    private fun openings(
-        rule: WatchRule,
-        chapter: Chapter,
-    ): List<Pair<Moment, List<Terms>>> {
-        val door = Door.Window(rule.id)
-        val borders = talk.turns[door].orEmpty().filter { it.opens && !it.carried && it.at.op in chapter.ops }
-        val answers =
-            rule.terms.filterNot { it.negated }.flatMap { term ->
-                talk.setters[term.flag].orEmpty().filter { it in chapter.ops }.flatMap { op ->
-                    val ask = talk.step(op).question
-                    ask
-                        ?.options
-                        .orEmpty()
-                        .indices
-                        .filter {
-                            term.flag in
-                                ask
-                                    ?.sets(
-                                        it,
-                                    ).orEmpty()
-                        }.map { Moment(op, it) }
-                }
-            }
-        return borders.map { it.at to everywhere } + answers.map { it to standing(door, it) }
-    }
-
-    /** In which worlds the door stands open just before the words of this moment. */
-    private fun standing(
-        door: Door,
-        at: Moment,
-    ): List<Terms> {
-        val start = if (door in talk.seated) everywhere else emptyList()
-        return talk.turns[door].orEmpty().takeWhile { it.at <= at }.fold(start) { ways, turn ->
-            val given = if (turn.carried) emptySet() else talk.given(turn.at)
-            if (turn.opens) {
-                (ways + listOf(given)).tidy()
-            } else {
-                ways
-                    .flatMap { way ->
-                        given.map { way + it.opposite() }
-                    }.tidy()
-            }
-        }
-    }
-
-    private fun List<Terms>.roads(
-        person: ContactId,
-        at: Moment,
-        rule: String?,
-    ): List<Road> {
-        val chapter = talk.chapter(at.op)
-        return mapNotNull { it.by(at) }.tidy().map { given ->
-            Road(person, chapter.number, at.op - chapter.ops.first, at.option, given.expr(), rule)
-        }
-    }
-
-    /** A flag that nothing has set by then stands nowhere, so it forbids nothing and allows nothing. */
-    private fun Terms.by(at: Moment): Terms? {
-        val (open, never) =
-            partition { term ->
-                talk.setters[term.flag].orEmpty().any {
-                    it < at.op ||
-                        (it == at.op && at.option != null)
-                }
-            }
-        return open.toSet().takeIf { never.all { it.negated } }
-    }
-
-    private fun Terms.expr(): FlagExpr? =
-        takeIf { it.isNotEmpty() }?.let { FlagExpr(sortedBy { term -> term.flag.value }) }
-
-    /** Drops what cannot be and what another way already says. */
-    private fun List<Terms>.tidy(): List<Terms> {
-        val possible = filter { way -> way.none { it.opposite() in way } }.distinct()
-        // Open in both branches is open.
-        val joined = possible.flatMap { way -> way.filter { way - it + it.opposite() in possible }.map { way - it } }
-        val all = (possible + joined).distinct()
-        return all.filter { way -> all.none { it != way && way.containsAll(it) } }
-    }
-
-    private val WatchRule.terms: Terms get() = given?.terms.orEmpty().toSet()
+    /** He settled a question with this option. A wrong one after which he was asked again does not count. */
+    data class Chose(
+        val answer: EndingTable.Settled,
+    ) : Fact
 }
 
-internal fun FlagExpr.Term.opposite(): FlagExpr.Term = copy(negated = !negated)
+/** A moment that decided: the option he took at [op], or null when he left it. Picking up a pin is option 0. */
+internal data class Turn(
+    val episode: Int,
+    val op: Int,
+    val option: Int?,
+)
+
+/** What stands on one kind of road, and one example of how to get there, with as few turns as possible. */
+internal data class Road(
+    val facts: Set<Fact>,
+    val turns: List<Turn>,
+)
+
+/**
+ * Every road through a season, for a few watched facts. To the watched facts the walk adds each flag that decides
+ * whether a place is reached at which one of them comes true. In every other branch nothing of this happens, so it does
+ * not matter whether he goes in. Roads that agree in these facts are one road from there on: nothing is guessed, and the
+ * number stays small.
+ *
+ * What it takes for granted: he holds the pin that a proof asks for, and a pin he may pick up is there to be picked up.
+ */
+internal class Roads private constructor(
+    private val bits: Map<Fact, Long>,
+    private val arrivals: Map<Int, List<States?>>,
+    private val last: States,
+) {
+    /** What can stand just before a watched [place] runs. Empty when no road comes by. */
+    fun at(place: Fact.Passed): List<Road> {
+        require(place in bits) { "Watch the place too, or the branch it stands in is not looked at" }
+        return arrivals[place.episode]?.getOrNull(place.op)?.let(::roads).orEmpty()
+    }
+
+    /** What can stand when the season is over. */
+    val end: List<Road> by lazy { roads(last) }
+
+    private fun roads(states: States): List<Road> {
+        val mask = bits.values.fold(NOTHING, Long::or)
+        val seen = States()
+        states.trails.forEach { (state, trail) -> seen.add(state and mask, trail) }
+        return seen.trails.map { (state, trail) ->
+            Road(bits.filterValues { it and state != NOTHING }.keys, trail.turns())
+        }
+    }
+
+    companion object {
+        /** So many different states at one moment is more than a rule about a handful of facts should ever need. */
+        const val MAX_STATES = 65_536
+        private const val MAX_FACTS = 48
+
+        /** [player] is the sender whose lines wait for his thumb: a question left open can be answered there. */
+        fun of(
+            season: List<EpisodePack>,
+            watched: Collection<Fact>,
+            player: ContactId,
+            limit: Int = MAX_STATES,
+        ): Outcome<Roads> {
+            val facts = season.withGuards(watched, player)
+            if (facts.size > MAX_FACTS) return unproven("${facts.size} facts depend on each other")
+            val bits = facts.withIndex().associate { (index, fact) -> fact to (LOWEST shl index) }
+            val arrivals = mutableMapOf<Int, List<States?>>()
+            var states = States().apply { add(NOTHING, null) }
+            for (pack in season.sortedBy { it.header.episode }) {
+                val number = pack.header.episode
+                val episode = EpisodeWalk(pack, bits, player, limit)
+                states = episode.run(states) ?: return unproven("episode $number needs more than $limit states")
+                arrivals[number] = episode.arrivals
+            }
+            val own = watched.toSet()
+            return Outcome.Ok(Roads(bits.filterKeys { it in own }, arrivals, states))
+        }
+
+        private fun unproven(why: String): Outcome.Err {
+            val message = "Not proven, too many roads: $why."
+            return Outcome.Err(listOf(Problem(ProblemCode.STORY_RULE_FAILED, Severity.ERROR, message)))
+        }
+    }
+}
+
+/** The branches around every place at which [fact] can come true. A place outside every branch gives null. */
+internal fun List<EpisodePack>.guards(fact: Fact): List<FlagExpr?> =
+    flatMap { pack ->
+        pack.ops.indices
+            .filter { pack.makes(fact, it) }
+            .map(pack::guard)
+    }
+
+/** The branch that [op] stands in. Branches never stand inside each other. */
+internal fun EpisodePack.guard(op: Int): FlagExpr? =
+    ops
+        .take(op)
+        .filterIsInstance<Op.JumpUnless>()
+        .lastOrNull()
+        ?.takeIf { it.to > op }
+        ?.expr
+
+private fun EpisodePack.makes(
+    fact: Fact,
+    pc: Int,
+): Boolean =
+    when (fact) {
+        is Fact.Passed -> fact.episode == header.episode && fact.op == pc
+        is Fact.Held -> (ops[pc] as? Op.Grant)?.pin == fact.pin
+        is Fact.Flagged -> (ops[pc] as? Op.Ask)?.let { sets(it, fact.flag) } == true
+        is Fact.Chose -> fact.answer.episode == header.episode && ops[pc] == Op.Ask(fact.answer.interaction)
+    }
+
+private fun EpisodePack.sets(
+    ask: Op.Ask,
+    flag: FlagId,
+): Boolean = interactions[ask.interaction].options.any { flag in it.flags }
+
+private fun List<EpisodePack>.withGuards(
+    watched: Collection<Fact>,
+    player: ContactId,
+): Set<Fact> {
+    val known = watched.toMutableSet()
+    val open = ArrayDeque(known)
+    while (open.isNotEmpty()) {
+        val fact = open.removeFirst()
+        val guards =
+            flatMap { pack ->
+                pack.ops.indices
+                    .filter { pack.makes(fact, it) }
+                    .flatMap { pack.around(it, player) }
+            }
+        guards.flatMap { it.flags }.map(Fact::Flagged).filterTo(open, known::add)
+    }
+    return known
+}
+
+/** The branch of a place. What he may leave open comes true later, so the branches of the later stops count too. */
+private fun EpisodePack.around(
+    pc: Int,
+    player: ContactId,
+): List<FlagExpr> {
+    val stops = (pc until (openUntil(pc) ?: pc)).filter { waits(it, player) }
+    return (stops + pc).mapNotNull(::guard).distinct()
+}
+
+internal const val NOTHING = 0L
+internal const val LOWEST = 1L

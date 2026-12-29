@@ -1,0 +1,48 @@
+id = "p73"
+name = "The Last Bus"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A line closes on Friday. Somebody must take the last bus."
+[[seasons]]
+id = "s1"
+name = "Line Seven"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="Tuesday"},
+  {id="e2", number=2, file="e2.story", name="Wednesday"},
+  {id="e3", number=3, file="e3.story", name="Thursday"},
+  {id="e4", number=4, file="e4.story", name="Friday"},
+  {id="e5", number=5, file="e5.story", name="Later"},
+]
+
+[vocab]
+me = "ME"
+tools = { CLOCK="clock" }
+unknownToken = "unsure"
+appNames = ["Files"]
+replyPrompts = ["Reply"]
+saidWords = ["you", "did", "who", "where", "please"]
+actionWords = ["inspect", "read", "save", "leave"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Talk"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Papers"
+[[apps]]
+id = "radio"
+kind = "external"
+label = "Radio"
+[phone]
+owner = "Ash"

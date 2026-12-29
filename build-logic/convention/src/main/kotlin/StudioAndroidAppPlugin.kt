@@ -36,6 +36,9 @@ private fun Project.configureAppVariants() {
     val allowUnsigned = internalUnsigned && credentials.all { it.isNullOrEmpty() }
     extensions.configure<ApplicationExtension> {
         defaultConfig.targetSdk = sdk
+        // A title's asset is named by its digest and has no ending of its own, so its last digit stands for one. Films and
+        // recordings then lie open in the APK and play from their place. checkReleaseContents holds this.
+        androidResources.noCompress += DIGITS.map(Char::toString)
         if (configured) {
             signingConfigs.create("release") {
                 storeFile = file(requireNotNull(store))
@@ -60,6 +63,8 @@ private fun Project.configureAppVariants() {
         if (name in releaseTasks) dependsOn(signing)
     }
 }
+
+private const val DIGITS = "0123456789abcdef"
 
 private val releaseTasks =
     setOf(

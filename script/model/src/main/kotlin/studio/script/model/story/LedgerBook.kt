@@ -71,6 +71,7 @@ public data class Witness(
 @Serializable
 @Suppress("LongParameterList") // One row of the file, word by word.
 public data class Paper(
+    @Shows(Shows.PAPER)
     val file: AssetId,
     val thing: String? = null,
     val place: String? = null,

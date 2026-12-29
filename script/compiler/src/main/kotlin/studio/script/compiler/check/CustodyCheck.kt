@@ -28,78 +28,88 @@ internal class CustodyCheck(
 
     /** A question about a paper, in one world in which it is asked. */
     private class Case(
-        val at: Moment,
-        val ref: SourceRef,
         val question: InteractionDef,
         val paper: ReadPaper,
         val world: Set<FlagId>,
     )
 
-    fun check(): List<Problem> = twice() + input.episodes.flatMap(::cases).flatMap(::judge)
+    private val worlds = FlagWorlds(input, talk.player)
+
+    fun check(): List<Problem> = twice() + input.episodes.flatMap(::questions)
 
     private fun twice(): List<Problem> =
-        rows.hands
-            .filter { it.thing }
-            .groupBy { it.held.thing }
-            .flatMap { (thing, hands) ->
-                val sorted = hands.sortedBy { it.held.from }
-                sorted
-                    .filterIndexed { index, two -> sorted.take(index).any { it.held.meets(two.held) } }
-                    .map { invalid(it.ref, "Two people hold '$thing' at one time", ProblemCode.STORY_HELD_TWICE) }
-            }
+        rows.hands.filter { it.thing }.groupBy { it.held.thing }.flatMap { (thing, hands) ->
+            val sorted = hands.sortedBy { it.held.from }
+            worlds
+                .of(sorted.map { it.held }.flags())
+                .flatMap { world ->
+                    val here = sorted.filter { it.held.given?.holds(world) != false }
+                    here.filterIndexed { index, two -> here.take(index).any { it.held.meets(two.held) } }
+                }.distinct()
+                .map { invalid(it.ref, "Two people hold '$thing' at one time", ProblemCode.STORY_HELD_TWICE) }
+        }
 
-    /** Only when both are true for certain in one world. */
     private fun Held.meets(later: Held): Boolean {
-        val mine = given?.terms.orEmpty().toSet()
-        val other =
-            later.given
-                ?.terms
-                .orEmpty()
-                .toSet()
-        val together = mine.containsAll(other) || other.containsAll(mine)
         val end = until
-        return by != later.by && together && (end == null || later.from < end)
+        return by != later.by && (end == null || later.from < end)
     }
 
-    private fun cases(episode: LoweredEpisode): List<Case> =
+    private fun List<Held>.flags(): Set<FlagId> = flatMap { it.given?.flags.orEmpty() }.toSet()
+
+    private fun questions(episode: LoweredEpisode): List<Problem> =
         episode.pack.ops.withIndex().flatMap { (pc, op) ->
             val question = (op as? Op.Ask)?.let { episode.pack.interactions[it.interaction] }
             val file = (episode.pack.direction["choice.$pc"]?.get("artifact") as? JsonPrimitive)?.content
             val papers = rows.papers.filter { file == "log(${it.paper.file.value})" }
-            if (question == null || papers.isEmpty()) return@flatMap emptyList()
-            val start = talk.chapters.first { it.number == episode.pack.header.episode }
-            val at = Moment(start.ops.first + pc)
-            val here = talk.given(at).filterNot { it.negated }.mapTo(mutableSetOf()) { it.flag }
-            val sure = papers.filter { it.paper.given?.holds(here) != false }
-            sure.ifEmpty { papers }.map { paper ->
-                val more =
-                    paper.paper.given
-                        ?.terms
-                        .orEmpty()
-                        .filterNot { it.negated }
-                        .map { it.flag }
-                Case(at, episode.sources.refs[pc], question, paper, here + more)
+            if (question?.options?.none { it.result == ChoiceResult.RIGHT } != false) return@flatMap emptyList()
+            val place = Fact.Passed(episode.pack.header.episode, pc)
+            val ref = episode.sources.refs[pc]
+            papers.groupBy { it.paper.subject }.flatMap { (_, same) ->
+                val flags = rows.held.filter { it.thing == same.first().paper.subject }.flags() + same.flags()
+                val cases = worlds.of(flags, place).flatMap { world -> same.cases(question, world) }
+                val liars = cases.map { it.paper }.distinct().mapNotNull { liar(it, talk.moment(ref)) }
+                faults(cases, flags).map { invalid(ref, it, ProblemCode.BIND_FACT_INVALID) } + liars
             }
         }
 
-    private fun judge(case: Case): List<Problem> {
-        val right = case.stretches { it == ChoiceResult.RIGHT }
-        if (right.isEmpty()) return emptyList()
-        val thing = case.paper.paper.subject
-        val gap = rows.held.gaps(thing, case.world).singleOrNull()
-        val problems = mutableListOf<Problem>()
-        if (gap == null) {
-            val found = rows.held.gaps(thing, case.world).size
-            problems.add(case.fault("The ledger has $found gaps for '$thing' here. A question needs exactly one"))
-        } else {
-            if (right.any { !case.shows(gap, it) }) {
-                problems.add(case.fault("The right answer is not two neighbouring lines around the gap of '$thing'"))
-            }
-            if (case.stretches { it != ChoiceResult.RIGHT }.any { case.shows(gap, it) }) {
-                problems.add(case.fault("An answer that is called wrong is the gap of '$thing'"))
-            }
+    @JvmName("flagsOfPapers")
+    private fun List<ReadPaper>.flags(): Set<FlagId> =
+        flatMap {
+            it.paper.given
+                ?.flags
+                .orEmpty()
+        }.toSet()
+
+    private fun List<ReadPaper>.cases(
+        question: InteractionDef,
+        world: Set<FlagId>,
+    ): List<Case> =
+        filter { it.paper.given?.holds(world) != false }.ifEmpty { take(ONE) }.map { Case(question, it, world) }
+
+    /** What is wrong with a question about one thing, and in which world, unless it is wrong in all of them. */
+    private fun faults(
+        cases: List<Case>,
+        flags: Set<FlagId>,
+    ): List<String> {
+        val all = cases.map { it.world }.toSet()
+        val faults = cases.flatMap { case -> weigh(case).map { it to case.world } }
+        return faults.groupBy({ it.first }, { it.second }).map { (words, where) ->
+            if (where.toSet() == all) words else "In the world ${where.first().named(flags)}: $words"
         }
-        return problems + listOfNotNull(liar(case))
+    }
+
+    private fun weigh(case: Case): List<String> {
+        val thing = case.paper.paper.subject
+        val gaps = rows.held.gaps(thing, case.world)
+        val gap =
+            gaps.singleOrNull()
+                ?: return listOf("The ledger has ${gaps.size} gaps for '$thing' here. A question needs exactly one")
+        val missed = case.stretches { it == ChoiceResult.RIGHT }.any { !case.shows(gap, it) }
+        val wrong = case.stretches { it != ChoiceResult.RIGHT }.any { case.shows(gap, it) }
+        return listOfNotNull(
+            "The right answer is not two neighbouring lines around the gap of '$thing'".takeIf { missed },
+            "An answer that is called wrong is the gap of '$thing'".takeIf { wrong },
+        )
     }
 
     private fun Case.stretches(result: (ChoiceResult) -> Boolean): List<Target.Time> =
@@ -114,22 +124,26 @@ internal class CustodyCheck(
             one.at.clock == answer.from && two.at.clock == answer.to && one.at <= gap.from && two.at == gap.until
         }
 
-    private fun liar(case: Case): Problem? {
-        val paper = case.paper.paper
-        if (paper.forged.isEmpty()) return null
-        val ref = lines.at("${case.paper.path}.forged")
+    private fun liar(
+        read: ReadPaper,
+        asked: Moment?,
+    ): Problem? {
+        val paper = read.paper
+        if (paper.forged.isEmpty() || asked == null) return null
         val message =
             if (paper.against.isEmpty()) {
                 "The player has to see somewhere that this line lies. Name the line of the script with 'against'"
             } else {
-                when (val seen = lines.seen(paper.against, case.at)) {
+                when (val seen = lines.seen(paper.against, asked)) {
                     Reach.Yes -> return null
                     Reach.No -> "The player sees only after the question that this line lies"
-                    is Reach.Unless -> "In the world ${seen.flags} the player never sees that this line lies"
+                    is Reach.Unless -> "The player never sees that this line lies${seen.lack()}"
                 }
             }
-        return invalid(ref, message, ProblemCode.BIND_FACT_INVALID)
+        return invalid(lines.at("${read.path}.forged"), message, ProblemCode.BIND_FACT_INVALID)
     }
 
-    private fun Case.fault(message: String) = invalid(ref, message, ProblemCode.BIND_FACT_INVALID)
+    private companion object {
+        const val ONE = 1
+    }
 }

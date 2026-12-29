@@ -17,5 +17,3 @@ Phase 53's own title: two short episodes, three decisions, and somebody who read
 
 `LEFT` and `OUT` decide whether Papa can read what you write to him at night. It is the only device the player can see, and the only harmless one.
 `watch.seen` stands in episode 2 in both worlds: after `CUT` the last rows of the conversation were never read.
-
-The question about the key is a plain list until the kind `channel` compiles; its binding then goes into `e1.bind.toml`.

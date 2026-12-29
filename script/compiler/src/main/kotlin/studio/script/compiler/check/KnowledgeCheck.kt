@@ -18,12 +18,7 @@ internal class KnowledgeCheck(
         who: ContactId,
     ): Problem? {
         val words = told[deed.fact].orEmpty()
-        val world =
-            when (val reach = lines.readable.reaches(words, who, deed.at)) {
-                Reach.Yes -> return null
-                Reach.No -> ""
-                is Reach.Unless -> reach.flags?.let { " in the world $it" } ?: " in every world"
-            }
+        val world = lines.readable.reaches(words, who, deed.at).lack() ?: return null
         val message = "Here $who acts on '${deed.fact}', which nobody has told him yet$world. ${later(
             words,
             deed,
@@ -39,8 +34,8 @@ internal class KnowledgeCheck(
         who: ContactId,
     ): String {
         val now = lines.talk.chapter(deed.at.op)
-        val here = compareBy<Road>({ it.episode }, { it.pc })
-        val by = Road(who, now.number, deed.at.op - now.ops.first, null, null, null)
+        val here = compareBy<ReadRoad>({ it.episode }, { it.pc })
+        val by = ReadRoad(who, now.number, deed.at.op - now.ops.first, null, null, null)
         val next =
             words
                 .flatMap { speech -> lines.readable.roads(speech).map { it to speech.ref } }

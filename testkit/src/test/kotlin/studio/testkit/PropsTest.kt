@@ -71,6 +71,18 @@ internal class PropsTest {
     }
 
     @Test
+    fun theOwnClockSeesWorkAndNotTheTimeInWhichOthersHadTheComputer() {
+        val asleep = Bench.median(ZERO, SLEEP_RUNS, Bench::ownNanos) { Thread.sleep(SLEEP_MS) }
+        assertTrue(asleep < BUDGET_MS, "$asleep ms")
+        val busy =
+            Bench.median(ZERO, SLEEP_RUNS, Bench::ownNanos) {
+                val end = Bench.ownNanos() + WORK_NANOS
+                while (Bench.ownNanos() < end) Thread.onSpinWait()
+            }
+        assertTrue(busy >= BUDGET_MS, "$busy ms")
+    }
+
+    @Test
     fun invalidCountsAndBudgetsDoNotRunTheBody() {
         assertFailsWith<IllegalArgumentException> { Props.forAll(runs = ZERO) { error("unexpected run") } }
         assertFailsWith<IllegalArgumentException> { Bench.medianMs(runs = ZERO) { error("unexpected run") } }
@@ -93,6 +105,7 @@ internal class PropsTest {
         const val WARMUP = 2
         const val SLEEP_MS = 30L
         const val BUDGET_MS = 5
+        const val WORK_NANOS = 5_000_000L
         const val SLEEP_RUNS = 3
     }
 }

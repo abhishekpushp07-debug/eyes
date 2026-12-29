@@ -28,8 +28,8 @@ A register is its own ledger: change a line on the paper and the gap moves with 
 
 | Block | Key | Meaning |
 |---|---|---|
-| `fact` | `id` | Its name for the studio. |
-| `fact` | `is` | What it is, in your own words. For you alone. |
+| `fact` | `id` | Its name for the studio. It travels in the pack, so a dull one: `kiln`, never `false-address`. |
+| `fact` | `is` | What it is, in your own words. For you alone: a pack that holds it is refused. |
 | `fact` | `false` | `true` for a lie. |
 | `fact` | `told` | The lines that say it. Everybody who can read such a line knows it from then on. |
 | `fact` | `acts` | The lines in which somebody acts on it. The check refuses one who could not know it yet. |

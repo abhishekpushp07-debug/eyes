@@ -1,0 +1,26 @@
+# The same room as porch. A piece of 0.707 s is missing.
+length = 15.0
+seed = 622
+
+[[voice]]
+kind = "babble"
+at = 0.5
+for = 13.4
+hz = 118
+level = -20
+
+[[room]]
+kind = "room"
+tones = [[50, -40], [100, -43], [150, -49], [300, -54]]
+noise = -62
+
+[[behind]]
+kind = "bell"
+at = 10.2
+for = 3.2
+hz = 620
+level = -32
+
+[[cut]]
+at = 6.4
+drop = 0.707

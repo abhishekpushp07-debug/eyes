@@ -1,0 +1,21 @@
+[[folder]]
+id = "papers"
+name = "Papers"
+
+[[file]]
+id = "register"
+folder = "papers"
+name = "Night register, page 40"
+kind = "document"
+date = "2 Feb 2028"
+doc = "register"
+visibleFrom = "P02"
+
+[[file]]
+id = "repair"
+folder = "papers"
+name = "Repair note"
+kind = "document"
+date = "3 Feb 2028"
+doc = "repair"
+visibleFrom = { episode = 1, anchor = "event(\"Miss Odell: \"So you see\")" }

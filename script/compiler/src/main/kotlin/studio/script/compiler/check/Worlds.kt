@@ -215,7 +215,7 @@ internal class Worlds(
         (if (world.knows) good else bad).add(world.flags intersect names)
     }
 
-    private fun World.turn(turn: Turn): World =
+    private fun World.turn(turn: DoorTurn): World =
         if (knows) this else copy(open = if (turn.opens) open + turn.door else open - turn.door)
 
     private fun World.hear(

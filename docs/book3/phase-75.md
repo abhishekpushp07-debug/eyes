@@ -21,11 +21,11 @@ season plays without 3D and without video, and what Book 3 really built against 
 
 **Reads.** docs/laws.md 3, 6, 9, 11; docs/budgets.md; docs/book3/survey/build-gate.md, section "75".
 
-**Stands on.** `:sim` `Campaign`, `EndingRules`, `Stuck` and the task `finalCampaign`; `SizeBudget`; `studioc doctor`; `tools/slice_check.py`; `tools/device`
-(Book 1). `EndingTable` (S15, P72.01). `EpisodeMedia` and `mediaGate` (S13, P69.01, P69.03). `GroupCounts` (S05, P57.01). `pockets.json` and the
-ledgers (P65.04).
+**Stands on.** `:sim` `Campaign`, `EndingRules`, `Stuck` and the task `finalCampaign`; `tools/slice_check.py`; `tools/device` (Book 1). The three reports of
+decision 35: missing files (S04), weights and plain forms (S13), endings (S15). `EndingTable` (S15, P72.01). `GroupCounts` (S05, P57.01). `pockets.json`
+and the ledgers (P65.04).
 
-**Gives.** `docs/book3/season.toml`, the task `:sim:seasonCampaign`, `studioc debt`, `tools/book3/season_gate.py`, `docs/book3/handoff.md`. Book 4 begins
+**Gives.** `docs/book3/season.toml`, `docs/book3/screens.toml`, the task `:sim:seasonCampaign`, `tools/book3/season_gate.py`, `docs/book3/handoff.md`. Book 4 begins
 with them.
 
 **One idea carries the phase.** A gate is a list of claims, and each claim points at the file that proves it. The gate opens no app and runs no
@@ -51,31 +51,33 @@ Done when:
 - [SIM] compiles; every option of both episodes can be chosen
 - [JVM] the three endings are read from the table under the ids the folder promises
 
-## P75.02 [U] :sim: Every ending is reached
+## P75.02 [U] tools: Three owners, one form
 
-Depends on: P75.01
+Depends on: P65.04
 
 Files:
-- `sim/src/main/kotlin/studio/sim/EndingReach.kt`
-- `sim/src/test/kotlin/studio/sim/EndingReachTest.kt`
+- `tools/book3/season_reports.py`
+- `tools/book3/test_season_reports.py`
 
-Folds the ends of a campaign over the `EndingTable`. Each finished season must hold exactly one ending. An ending that no run reached is
-named together with the flag of its shortest row that was seen least, because that is where a writer looks first.
+This phase reads and does not walk again (decision 35). Three reports lie in `build/reports/season/`, each written by its owner: `missing.json` (S04,
+`studioc missing --json`), `media.json` (S13, weights and plain forms), `endings.json` (S15, which ending has a road). One form for all three:
 
-Contract:
-```kotlin
-internal data class EndingReach(val ending: EndingId, val runs: Int, val rarest: FlagId?)
-internal data class SeasonEnds(val reached: List<EndingReach>, val none: Int, val several: Int)
+```json
+{"title": "p75", "hash": "<content hash of the compiled title>", "seen": 214,
+ "faults": [{"kind": "clip", "id": "cart", "episode": 2, "what": "no_plain_form"}],
+ "numbers": {"episode_bytes_1": 5242880}}
 ```
 
+`seen` says how much was looked at, so that a report that saw nothing cannot look like a clean one. No field holds a sentence of the story.
+
 Done when:
-- [JVM] EndingReachTest: three endings counted; an ending behind a flag nobody sets is named with that flag; a season with none and one with
-  two endings are counted apart
-- [JVM] the same seeds give the same report, whatever the number of threads
+- [JVM] test_season_reports: a file that is absent, one of another hash and one with `seen` 0 are waiting, each with its reason; a fault is failed; only
+  a report of this build that saw something and found nothing is passed
+- [JVM] a text with a space in `id` or `what` is refused with the name of the report
 
 ## P75.03 [U] :sim: Ten thousand seasons
 
-Depends on: P75.02
+Depends on: P75.01
 
 Files:
 - `sim/src/test/kotlin/studio/sim/SeasonCampaignTest.kt`
@@ -84,97 +86,97 @@ Files:
 - `build-logic/convention/src/test/kotlin/StudioCoveragePluginTest.kt`
 
 `:sim:seasonCampaign -Pstudio.title=<folder> -Pstudio.seasons=10000` plays whole seasons and writes `build/reports/season/campaign.json`: seasons, stuck,
-failures with their seeds, endings. Beside `finalCampaign`, outside `gateFast` and outside coverage, as that one is.
+failures with their seeds, and how often each ending of the `EndingTable` came. S15 says which ending has a road; this says that robots walk it. A
+finished season with no ending or with two is a failure. Beside `finalCampaign`, outside `gateFast` and outside coverage, as that one is.
 
 Done when:
-- [SIM] 10,000 seasons of the fixture: 0 stuck, 3 of 3 endings, the time in the ledger row
-- [JVM] a stuck season is written down with a seed that replays it; the coverage test names the new task
+- [SIM] SeasonCampaignTest: 10,000 seasons of the fixture: 0 stuck, 3 of 3 endings, the time in the ledger row
+- [JVM] SeasonCampaignTest: a stuck season is written down with a seed that replays it; the same seeds give the same report with one thread and with four
+- [JVM] StudioCoveragePluginTest names the new task
 
-## P75.04 [U] :script:cli: What is still a placeholder
+## P75.04 [S] tools: The debt list, dated
 
-Depends on: P75.01
+Depends on: P75.02
 
 Files:
-- `script/cli/src/main/kotlin/studio/script/cli/DebtCommand.kt`
-- `script/cli/src/test/kotlin/studio/script/cli/DebtCommandTest.kt`
+- `tools/book3/season_debt.py`
+- `tools/book3/test_season_debt.py`
 
-`studioc debt <compiled title>` lists every asset that is a placeholder: kind, id, episode, how often it is used. An asset used in two episodes
-is one debt, listed under the first. The words of the asset's brief are not printed: they may be story.
-
-Contract:
-```kotlin
-internal data class Debt(val kind: String, val asset: AssetId, val episode: Int, val uses: Int)
-internal fun debts(title: Path): Outcome<List<Debt>>
-```
+What `missing.json` names is a debt. `season_debt.py --out <folder>` writes `debt.csv` and keeps for every line the day on which it was first seen. A line that is
+gone moves to the end with the day it was paid. The counts for each kind go to `debt.json`, the only part that may enter the repository.
 
 Done when:
-- [JVM] DebtCommandTest: the fixture owes four, one of each kind; a finished copy owes none; a damaged pack is a named fault, never an empty list
-- [JVM] the text of a brief is not in the output
+- [JVM] test_season_debt: a second run on a later day keeps the first day; a paid debt gets its day once; a debt that comes back keeps its history
+- [JVM] `debt.json` holds counts and no id; without a report of this build nothing is paid
 
-## P75.05 [S] :script:cli: The debt list, dated
+## P75.05 [U] docs: What each new screen may take
 
-Depends on: P75.04
+Depends on: P65.04
 
 Files:
-- `script/cli/src/main/kotlin/studio/script/cli/DebtSheet.kt`
-- `script/cli/src/test/kotlin/studio/script/cli/DebtSheetTest.kt`
-- `script/cli/src/main/kotlin/studio/script/cli/DebtCommand.kt`
+- `docs/book3/screens.toml`
+- `tools/book3/screens.py`
+- `tools/book3/test_screens.py`
 
-`--out <folder>` writes `debt.csv` and keeps for every line the day on which it was first seen. A line that is gone moves to the end with the day it
-was paid. The counts for each kind go to `debt.json`, the only part the gate reads, and the only part that may enter the repository.
+The limits come now and not at the end (decision 35), so that a crew sees its number while it builds. One line for each new screen of Phases 51 to 74
+on a phone with 4 GB: owner, memory (PSS), decoders open at the same time, frame time, battery for ten minutes. A screen that shows only text and
+lists has no line of its own: it falls under the chat of `docs/budgets.md`, which is named and not copied.
 
 Done when:
-- [JVM] DebtSheetTest: a second run on a later day keeps the first day; a paid debt gets its day once; a debt that comes back keeps its history
-- [JVM] `debt.json` holds counts and no id
+- [JVM] test_screens: every tool kind and every app that a `PxxWiring.kt` brings has a line or stands in the list of plain screens; one that has neither
+  is named with its crew
+- [JVM] a limit above "3D viewer open" of budgets.md, or one that budgets.md no longer has, is an error
+- [DOC] each number has its reason beside it in one sentence
 
-## P75.06 [S] :build-logic: What an episode weighs
+## P75.06 [U] :app: Decoders are counted
 
-Depends on: P65.05
+Depends on: P75.05, P65.02
 
 Files:
-- `build-logic/convention/src/main/kotlin/studio/build/EpisodeWeight.kt`
-- `build-logic/convention/src/test/kotlin/EpisodeWeightTest.kt`
+- `app/src/test/kotlin/studio/app/book3/DecoderLimitTest.kt`
 
-Adds the bytes of each episode from the title's `index.json`: script, pictures, sound, clips, places, each in the normal and in the small size. A
-file that two episodes use counts for the first one that needs it. The sum of the parts equals the staged folder to the byte.
+A weak phone has few video decoders, and one that is not given back stops the next film. The test opens every screen with a film, a layered recording
+or a room through its real wiring, with counted players, one after the other and one over the other: a film over a chat, a call over a film.
 
 Done when:
-- [JVM] EpisodeWeightTest: a shared file is counted once; the sum equals the folder; a file missing from the index is an error with its path
+- [JVM] DecoderLimitTest: never more open than `screens.toml` allows; after each screen is left, and after the app goes to the background, none is open
+- [JVM] a player that is not closed on purpose is named with its screen
 
 ## P75.07 [S] docs: The limits of a season
 
-Depends on: P75.06
+Depends on: P75.05
 
 Files:
 - `docs/book3/season.toml`
 - `tools/book3/season_limits.py`
 - `tools/book3/test_season_limits.py`
 
-One file with every number of the gate: seasons to run, bytes for each episode and for the season, start-up, memory, heat, battery for each tier.
-A number that Book 1 or 2 already owns is not copied: the file names its place in `docs/budgets.md`, and the reader follows it.
+One file with every number of the gate: seasons to run, bytes for each episode and for the season, start-up, heat. A number that Book 1, Book 2 or
+`screens.toml` already owns is not copied: the file names its place, and the reader follows it. The weights themselves are read from S13's `media.json`.
 
 Done when:
-- [JVM] the reader finds each number at its place; a line that budgets.md no longer has is an error, not a zero
+- [JVM] test_season_limits: the reader finds each number at its place; a line that budgets.md no longer has is an error, not a zero
+- [JVM] an episode that is one byte over its limit fails with its number; one without a weight is waiting
 - [DOC] each number that is new here has its reason beside it in one sentence
 
-## P75.08 [U] :script:compiler: No scene without its plain form
+## P75.08 [S] tools/device: One screen, ten minutes
 
-Depends on: P75.01, P69.01
+Depends on: P75.05
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/report/PlainSeason.kt`
-- `script/compiler/src/test/kotlin/studio/script/compiler/PlainSeasonTest.kt`
+- `tools/device/screen_health.py`
+- `tools/device/test_screen_health.py`
 
-Walks `EpisodeMedia` of the whole season as a phone would that has neither 3D nor a video decoder. Every clip, place, bench and model must lead to a
-still, a text or a list, and that form must exist, be no placeholder, and fit the small size.
+Holds one screen open for ten minutes on a phone with 4 GB and reads the phone's own reports: memory, frames, open decoders, battery. A crew can run it for its
+own screen long before the season is whole.
 
 Done when:
-- [JVM] PlainSeasonTest: the fixture passes; without its still the clip is named with episode and item; a plain form that is itself a clip fails
-- [JVM] an episode without media passes and says 0 of 0, not "all"
+- [JVM] test_screen_health: recorded reports of three Android versions are read; a missing field is "not measured"; charging voids the battery line
+- [DEV] each line of `screens.toml` once on the weakest phone
 
 ## P75.09 [U] :app: The season without 3D and video
 
-Depends on: P75.08
+Depends on: P75.06
 
 Files:
 - `app/src/debug/kotlin/studio/app/book3/PlainMode.kt`
@@ -226,8 +228,8 @@ Files:
 - `tools/device/test_season_health.py`
 - `tools/device/season-run.sh`
 
-Reads the phone's own reports at the start and the end of every episode. Battery only counts without the cable. The highest value of the season is
-held against the limit of its tier, and the episode in which it stood is named.
+Takes `screen_health.py` at the start and the end of every episode. Battery only counts without the cable. The highest value of the season is held
+against the limit of its tier, and the episode in which it stood is named.
 
 Done when:
 - [JVM] test_season_health: reports recorded on three Android versions are read; a missing field is "not measured"; charging voids the battery line
@@ -235,7 +237,7 @@ Done when:
 
 ## P75.13 [S] tools: An ending reached by hand
 
-Depends on: P75.02
+Depends on: P75.03
 
 Files:
 - `docs/book3/endings.csv`
@@ -281,7 +283,7 @@ Done when:
 
 ## P75.16 [U] tools: The gate
 
-Depends on: P75.03, P75.05, P75.06, P75.07, P75.08, P75.12, P75.13, P75.15
+Depends on: P75.02, P75.03, P75.04, P75.07, P75.12, P75.13, P75.15
 
 Files:
 - `tools/book3/season_gate.py`
@@ -313,8 +315,8 @@ Done when:
 Depends on: P75.16, P75.17
 
 Files:
-- `build-logic/src/main/kotlin/studio/build/SeasonGate.kt`
-- `build-logic/src/test/kotlin/studio/build/SeasonGateTest.kt`
+- `build-logic/convention/src/main/kotlin/studio/build/SeasonGate.kt`
+- `build-logic/convention/src/test/kotlin/SeasonGateTest.kt`
 - `build.gradle.kts`
 
 `./gradlew seasonGate -Pstudio.title=<folder>` runs what a computer can run, then the gate, then the page. It is not part of `gate`: a story that is
@@ -322,7 +324,7 @@ not finished must not stop somebody's work.
 
 Done when:
 - [BUILD] on the fixture: exit as the gate says, with the page printed
-- [JVM] `gate` does not depend on it
+- [JVM] SeasonGateTest: `gate` does not depend on it
 
 ## P75.19 [S] .github: The same, by hand, in the hosted build
 

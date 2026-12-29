@@ -66,7 +66,7 @@ internal class LedgerRowsTest {
         val bad =
             listOf(
                 Triple("[[fakt]]\nid = \"meet\"", 1, shape),
-                Triple("[[fact]]\nid = \"Meet Me\"\nis = \"x\"", 1, shape),
+                Triple("[[fact]]\nid = \"Meet Me\"\nis = \"x\"", 2, shape),
                 Triple("[[fact]]\nid = \"meet\"", 1, shape),
                 Triple(fact + fact, 4, ProblemCode.BIND_DUPLICATE_KEY),
                 Triple(
