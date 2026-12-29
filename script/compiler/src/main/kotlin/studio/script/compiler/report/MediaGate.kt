@@ -86,7 +86,7 @@ internal class MediaGate(
         val shorter = "Shorten or drop one of the heaviest."
         return over("its films in the small size", load.films, MediaLimit.SMALL_FILMS, shorter) +
             over("its films in the large size", load.films, MediaLimit.LARGE_FILMS, shorter, weights::large) +
-            over("what it installs", load.files, MediaLimit.EPISODE, "Make one of the heaviest smaller.")
+            over("what else it installs", load.others, MediaLimit.EPISODE, "Make one of the heaviest smaller.")
     }
 
     @Suppress("LongParameterList") // One sentence with five parts.

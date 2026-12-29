@@ -71,14 +71,22 @@ internal class MediaGateTest {
         )
         assertContains(faults(mapOf("model/box.glb" to 701)).single(), "model box weighs 701 KB of 700 KB")
         val small = faults(mapOf("clip/e3/call.mp4" to 7_701)).single()
-        assertContains(small, "its films in the small size weighs 8,401 KB of 8,389 KB")
+        assertContains(small, "its films in the small size weighs 8,401 KB of 8,000 KB")
         assertContains(small, "Heaviest: call 7,701 KB, cart 700 KB.")
         assertContains(
             faults(mapOf("clip/e3/cart.large.mp4" to 22_701)).last(),
-            "large size weighs 25,201 KB of 25,166 KB",
+            "large size weighs 25,201 KB of 24,000 KB",
         )
         val whole = faults(mapOf("img/e3/photo.webp" to 14_000)).single()
-        assertContains(whole, "of 16,778 KB. Make one of the heaviest smaller. Heaviest: photo 14,000 KB, room ")
+        assertContains(whole, "of 12,000 KB. Make one of the heaviest smaller. Heaviest: photo 14,000 KB, room ")
+    }
+
+    /** Films of seven megabytes and everything else of almost twelve: each stays inside its own budget. */
+    @Test
+    fun filmsHaveABudgetBesideTheRest() {
+        val full = mapOf("clip/e3/call.mp4" to 6_300, "img/e3/photo.webp" to 9_000)
+        assertEquals(emptyList(), faults(full))
+        assertContains(faults(full + ("img/e3/photo.webp" to 10_000)).single(), "what else it installs weighs")
     }
 
     @Test
@@ -97,7 +105,7 @@ internal class MediaGateTest {
         assertEquals(listOf("s1.e3: place room weighs 3,001 KB"), both(heavy, isAsked = false))
         assertEquals(2, both(heavy, isAsked = true).size)
         val whole = both(mapOf("img/e3/photo.webp" to 14_000), isAsked = true)
-        assertContains(whole.single(), "s1.e3: what it installs weighs")
+        assertContains(whole.single(), "s1.e3: what else it installs weighs")
     }
 
     @Test
