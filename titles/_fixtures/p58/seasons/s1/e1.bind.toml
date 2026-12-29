@@ -12,6 +12,7 @@ device = "Rear camera"
 place = "Mill Lane"
 [[choice]]
 at = "FIND · When was this picture made?"
+resolve = "retry"
 [[choice.option]]
 at = "Two hours ago"
 targets = ['detail(gate, made)']
@@ -35,6 +36,7 @@ at = "UNLOCK · What opens the phone?"
 clues = ['message(mine-nell, "He moved into")']
 [[choice]]
 at = "UNLOCK · What opens the phone?"
+resolve = "retry"
 [[choice.option]]
 at = "The day he moved in"
 targets = ['text("1407")']
@@ -47,6 +49,7 @@ onTimeout = true
 
 [[choice]]
 at = "FIND · Where was the van at eight?"
+resolve = "retry"
 [[choice.option]]
 at = "In the yard"
 targets = ['row(cars, 2)']
@@ -66,6 +69,7 @@ at = "UNLOCK · What opens the folder?"
 clues = ['message(found-rosa, "Then draw")', 'hotspot(shed-door, letter)']
 [[choice]]
 at = "UNLOCK · What opens the folder?"
+resolve = "retry"
 [[choice.option]]
 at = "The letter on the shed"
 targets = ['text("14789")']
@@ -78,6 +82,7 @@ onTimeout = true
 
 [[choice]]
 at = "FIND · Who else has a key?"
+resolve = "retry"
 [[choice.option]]
 at = "Lorne has"
 targets = ['line(keys, 2)']
