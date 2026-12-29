@@ -1,0 +1,1613 @@
+base 37523ae062c3f49e255fa179d4cd0a7648efc16c
+diff --git a/engine/src/main/kotlin/studio/engine/director/Revealed.kt b/engine/src/main/kotlin/studio/engine/director/Revealed.kt
+index dddbed608..3dfbd4755 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Revealed.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Revealed.kt
+@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.PersistentMap
+ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.collections.immutable.persistentMapOf
+ import studio.engine.edit.changedThreads
++import studio.engine.phone.inHand
+ import studio.engine.query.DayBreaks
+ import studio.engine.query.InteractionView
+ import studio.engine.query.collectIncomingMessages
+@@ -156,7 +157,9 @@ public class RevealedWorld internal constructor(
+ 
+     public val ended: Boolean get() = revealed == raw.seq && raw.status == Status.ENDED
+ 
++    /** On every phone. Only what the player may see is [incomingInHand]. */
+     internal val incoming by lazy { collectIncomingMessages() }
++    internal val incomingInHand by lazy { inHand(incoming) }
+ 
+     internal val changed by lazy { changedThreads() }
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/phone/LaidDown.kt b/engine/src/main/kotlin/studio/engine/phone/LaidDown.kt
+new file mode 100644
+index 000000000..918c566b4
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/phone/LaidDown.kt
+@@ -0,0 +1,35 @@
++package studio.engine.phone
++
++import studio.engine.director.RevealedWorld
++import studio.engine.session.ViewState
++import studio.engine.session.ViewState.PhoneView
++import studio.script.model.ir.OpContext
++
++/** The phone is laid down as it stands, and the next one taken up as it was left. A new one shows its home screen. */
++internal fun ViewState.takingUp(
++    before: RevealedWorld,
++    after: RevealedWorld,
++): ViewState {
++    val old = Phones.handAt(before, before.revealed) ?: return this
++    val new = Phones.handAt(after, after.revealed) ?: return this
++    if (old.since == new.since || old.phone == new.phone) return this
++    val phones = player.phones.putting(old.phone, PhoneView(route, openThread, lookOn(old, after)))
++    val left = phones[new.phone]?.takeIf { it.thread == null || after.reaches(OpContext.InThread(it.thread)) }
++    return copy(route = left?.route ?: HOME, openThread = left?.thread).copy(player = player.copy(phones = phones))
++}
++
++/** Only what was opened since the phone was taken up. An earlier look was closed again when it was laid down. */
++private fun ViewState.lookOn(
++    hand: Phones.Hand,
++    view: RevealedWorld,
++) = player.looks
++    .lastOrNull {
++        it.phone == hand.phone && it.since == hand.since &&
++            it.season == view.raw.episode.season.value && it.episode == view.raw.episode.episode
++    }?.target
++
++/** An update may have taken the conversation away, or have given it to somebody else. */
++private fun RevealedWorld.reaches(place: OpContext.InThread): Boolean =
++    raw.cast.threads.any { it.id == place.id } && holds(place)
++
++private const val HOME = "home"
+diff --git a/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt b/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt
+new file mode 100644
+index 000000000..83384965e
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt
+@@ -0,0 +1,92 @@
++package studio.engine.phone
++
++import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.PersistentMap
++import kotlinx.collections.immutable.mutate
++import kotlinx.collections.immutable.toPersistentMap
++import studio.engine.director.DirectorState
++import studio.engine.director.Notice
++import studio.engine.director.Recap
++import studio.engine.director.RevealedWorld
++import studio.engine.query.IncomingIds
++import studio.engine.query.unreadCount
++import studio.engine.session.SessionState
++import studio.engine.world.Ctx
++import studio.engine.world.Item
++import studio.kernel.PhoneId
++import studio.kernel.ThreadId
++import studio.script.model.ThreadDef
++import studio.script.model.ir.OpContext
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.PhonesTable
++
++/** On which phone each conversation lies. Empty for a title that is one phone, and then nobody asks any further. */
++internal fun TitlePack.conversations(): PersistentMap<ThreadId, PhoneId> =
++    PhonesTable.TABLE
++        .of(this)
++        ?.devices
++        .orEmpty()
++        .flatMap { phone -> phone.threads.map { it to phone.id } }
++        .toMap()
++        .toPersistentMap()
++
++/** A conversation lies on its phone, any other row on the one it came to. The place of a scene is on every phone. */
++internal fun RevealedWorld.holds(
++    place: Ctx,
++    seq: Int = revealed,
++): Boolean {
++    if (raw.phones.isEmpty()) return true
++    val here = Phones.handAt(this, revealed)?.phone ?: return true
++    val on = if (place is OpContext.InThread) raw.phones[place.id] ?: here else Phones.handAt(this, seq)?.phone
++    return on == here
++}
++
++internal val RevealedWorld.conversationsInHand: List<ThreadDef>
++    get() {
++        val all = raw.cast.threads
++        return if (raw.phones.isEmpty()) all else all.filter { holds(OpContext.InThread(it.id)) }
++    }
++
++internal fun RevealedWorld.rowsInHand(place: Ctx): List<Item> {
++    val all = items(place)
++    return if (raw.phones.isEmpty() || place == OpContext.InScene) all else all.filter { holds(place, it.seq) }
++}
++
++internal fun RevealedWorld.inHand(messages: IncomingIds): IncomingIds =
++    if (raw.phones.isEmpty()) {
++        messages
++    } else {
++        messages.mutate { all -> all.keys.retainAll { holds(OpContext.InThread(it)) } }
++    }
++
++/** The director keeps every notice. What belongs to another phone is left out until that one is taken up again. */
++internal fun RevealedWorld.inHand(screen: DirectorState): DirectorState =
++    if (raw.phones.isEmpty()) {
++        screen
++    } else {
++        screen.copy(notices = inHand(screen.notices), recap = screen.recap?.let { Recap(inHand(it.lastNotices)) })
++    }
++
++private fun RevealedWorld.inHand(notices: PersistentList<Notice>): PersistentList<Notice> =
++    notices.removingAll { !holds(it.context, it.seq ?: revealed) }
++
++internal fun SessionState.unreadOn(phone: PhoneId): Int {
++    val chats =
++        view.raw.phones
++            .filterValues { it == phone }
++            .keys
++    if (view.raw.phones.isEmpty() || phone == Phones.inHand(this)?.phone) return chats.sumOf { unreadCount(it) }
++    val through = view.laidDownAt(phone) ?: return NOTHING
++    return chats.sumOf { chat ->
++        view.incoming[chat].orEmpty().count { it <= through && it > (readThrough[chat] ?: Int.MIN_VALUE) }
++    }
++}
++
++/** The last row that the player saw with this phone in his hand. Null for one that he never held. */
++private fun RevealedWorld.laidDownAt(phone: PhoneId): Int? =
++    raw.hands
++        .filter { it.since <= revealed }
++        .map { it.since.dec() }
++        .lastOrNull { Phones.handAt(this, it)?.phone == phone }
++
++private const val NOTHING = 0
+diff --git a/engine/src/main/kotlin/studio/engine/phone/Phones.kt b/engine/src/main/kotlin/studio/engine/phone/Phones.kt
+index 088cd8d05..f112ab8cf 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/Phones.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/Phones.kt
+@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toPersistentList
+ import studio.engine.director.RevealedWorld
+ import studio.engine.session.SessionState
+ import studio.engine.social.Social
++import studio.engine.world.Ctx
+ import studio.kernel.ContactId
+ import studio.kernel.PhoneId
+ import studio.kernel.StoryInstant
+@@ -106,5 +107,28 @@ public object Phones {
+     /** What lay on the phone in hand when it was taken up. Empty when nothing came, and for a title that is one phone. */
+     public fun meanwhile(frame: SessionState): Meanwhile = frame.meanwhile(inHand(frame)?.since ?: NO_ROW)
+ 
++    /**
++     * Whether a place lies on the phone in hand, or with [seq] what came there. Always for a title that is one phone.
++     * The lists, counts and notices of the engine have asked already.
++     */
++    public fun holds(
++        frame: SessionState,
++        place: Ctx,
++        seq: Int = frame.view.revealed,
++    ): Boolean = frame.view.holds(place, seq)
++
++    /**
++     * For a phone that is not in hand it is what was unread when the player laid it down, never what came since. No
++     * screen may ask for one: a number on a phone that lies elsewhere says that something waits there. It is meant for
++     * tests and for the writer's own tools.
++     */
++    public fun unread(
++        frame: SessionState,
++        phone: PhoneId,
++    ): Int = frame.unreadOn(phone)
++
++    /** What the clock of the phone in hand shows. Rows that came to a phone while it lay away never set it. */
++    public fun clock(frame: SessionState): StoryInstant? = frame.view.storyClock
++
+     private const val NO_ROW = 0
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/query/ArgumentView.kt b/engine/src/main/kotlin/studio/engine/query/ArgumentView.kt
+index c58c47731..3caa573af 100644
+--- a/engine/src/main/kotlin/studio/engine/query/ArgumentView.kt
++++ b/engine/src/main/kotlin/studio/engine/query/ArgumentView.kt
+@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
+ import studio.engine.director.DirectorMode
+ import studio.engine.director.RevealedWorld
+ import studio.engine.files.RevealedFiles
++import studio.engine.phone.conversationsInHand
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+@@ -117,7 +118,7 @@ private fun SessionState.evidence(
+ 
+ /** A call is a source only by the words that somebody kept. */
+ private fun RevealedWorld.sources(): List<Pair<ThreadDef, List<Item>>> =
+-    raw.cast.threads
++    conversationsInHand
+         .filter { it.kind != ThreadKind.ARCHIVE }
+         .map { it to lasting(it.id) }
+         .filter { (thread, rows) -> thread.kind != ThreadKind.CALL || rows.any { it is Item.Bubble } }
+diff --git a/engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt b/engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt
+index f30967397..c938bc659 100644
+--- a/engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt
++++ b/engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt
+@@ -31,8 +31,11 @@ import studio.script.model.ir.Target
+ import studio.script.model.ir.parts
+ import java.lang.ref.WeakReference
+ 
+-/** Identifiers only. Seeds, archive conversations, player output and control events never raise a badge. */
+-public fun RevealedWorld.incomingMessages(): PersistentMap<ThreadId, PersistentList<Int>> = incoming
++/**
++ * Identifiers only. Seeds, archive conversations, player output and control events never raise a badge.
++ * A conversation on a phone that is not in hand is left out.
++ */
++public fun RevealedWorld.incomingMessages(): PersistentMap<ThreadId, PersistentList<Int>> = incomingInHand
+ 
+ /** A notification can precede disclosure. Keep its badge out of incomingMessages and search. */
+ public fun SessionState.unreadCount(thread: ThreadId): Int {
+@@ -94,7 +97,7 @@ internal class IncomingCursor {
+                 view.collectIncomingMessages(through, previous)
+             } else {
+                 source = WeakReference(view.raw)
+-                view.incomingMessages()
++                view.incoming
+             }
+         playback = generation
+         through = view.revealed
+diff --git a/engine/src/main/kotlin/studio/engine/query/RevealedRows.kt b/engine/src/main/kotlin/studio/engine/query/RevealedRows.kt
+index d5bf6b542..e0c3d80cd 100644
+--- a/engine/src/main/kotlin/studio/engine/query/RevealedRows.kt
++++ b/engine/src/main/kotlin/studio/engine/query/RevealedRows.kt
+@@ -9,6 +9,7 @@ import studio.engine.director.Typing
+ import studio.engine.director.canShowTyping
+ import studio.engine.director.passive
+ import studio.engine.edit.worded
++import studio.engine.phone.conversationsInHand
+ import studio.engine.world.Ctx
+ import studio.engine.world.Item
+ import studio.kernel.AssetId
+@@ -56,7 +57,7 @@ internal fun RevealedWorld.threadRows(
+     val contacts = raw.cast.contacts.associateBy { it.id }
+     val typing = state.visibleTyping
+     val selections =
+-        raw.cast.threads.mapNotNull { thread ->
++        conversationsInHand.mapNotNull { thread ->
+             val notice = state.waitingIn(thread.id)?.takeIf { thread.kind.acceptsNotices() }
+             if (thread.kind == ThreadKind.CALL || (thread.id !in raw.threads && notice == null)) return@mapNotNull null
+             val context = OpContext.InThread(thread.id)
+diff --git a/engine/src/main/kotlin/studio/engine/search/EarlierMessages.kt b/engine/src/main/kotlin/studio/engine/search/EarlierMessages.kt
+index c3c70ef6b..abf722602 100644
+--- a/engine/src/main/kotlin/studio/engine/search/EarlierMessages.kt
++++ b/engine/src/main/kotlin/studio/engine/search/EarlierMessages.kt
+@@ -25,6 +25,9 @@ internal class EarlierMessages private constructor(
+         return rows.getOrNull(rows.binarySearchBy(location.seq) { it.seq.toLong() })
+     }
+ 
++    fun only(on: (ThreadId) -> Boolean): EarlierMessages =
++        if (threads.keys.all(on)) this else EarlierMessages(threads.filterKeys(on), edits)
++
+     fun times(): Sequence<StoryInstant> =
+         threads.values
+             .asSequence()
+diff --git a/engine/src/main/kotlin/studio/engine/search/RevealedSearch.kt b/engine/src/main/kotlin/studio/engine/search/RevealedSearch.kt
+index ed5786236..0e5e02547 100644
+--- a/engine/src/main/kotlin/studio/engine/search/RevealedSearch.kt
++++ b/engine/src/main/kotlin/studio/engine/search/RevealedSearch.kt
+@@ -21,7 +21,7 @@ internal class RevealedSearch private constructor(
+     private val rows: VisibleRows,
+     private val messages: SearchIndex<Ctx>,
+     private val searchable: SearchIndex<Ctx>,
+-    private val earlier: EarlierMessages?,
++    val earlier: EarlierMessages?,
+     private val words: Map<Ctx, Map<Int, String?>> = emptyMap(),
+ ) {
+     /**
+diff --git a/engine/src/main/kotlin/studio/engine/search/SearchOptions.kt b/engine/src/main/kotlin/studio/engine/search/SearchOptions.kt
+index 9d601c294..cc39fa666 100644
+--- a/engine/src/main/kotlin/studio/engine/search/SearchOptions.kt
++++ b/engine/src/main/kotlin/studio/engine/search/SearchOptions.kt
+@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
+ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.collections.immutable.toPersistentList
+ import studio.engine.director.DirectorMode
++import studio.engine.phone.holds
+ import studio.engine.query.OptionView
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+@@ -87,7 +88,8 @@ private fun SessionState.messageAnswer(
+ ): Input.Submit? {
+     val option = definition.options[position]
+     for (target in option.targets.filterIsInstance<Target.Message>()) {
+-        for (row in view.items(OpContext.InThread(target.thread))) {
++        val chat = OpContext.InThread(target.thread)
++        for (row in view.items(chat).takeIf { view.holds(chat) }.orEmpty()) {
+             if (row !is Item.Bubble) continue
+             val selection = view.raw.selection(target, row.seq) ?: continue
+             if (definition.matchingOption(selection) == position) {
+diff --git a/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt b/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt
+index af1f6e374..0482a85d8 100644
+--- a/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt
++++ b/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt
+@@ -5,6 +5,8 @@ import studio.engine.director.RevealedWorld
+ import studio.engine.edit.lastWords
+ import studio.engine.edit.strayEdits
+ import studio.engine.files.RevealedFiles
++import studio.engine.phone.Phones
++import studio.engine.phone.rowsInHand
+ import studio.engine.query.InteractionView
+ import studio.engine.query.incomingMessages
+ import studio.engine.query.lasting
+@@ -14,6 +16,7 @@ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+ import studio.engine.world.Ctx
+ import studio.engine.world.Item
++import studio.kernel.PhoneId
+ import studio.kernel.StoryInstant
+ import studio.kernel.ThreadId
+ import studio.script.model.ThreadKind
+@@ -47,6 +50,9 @@ internal class SessionSearch(
+     private var snapshot: Snapshot? = null
+     private var earlier: EarlierMessages? = null
+ 
++    /** The part of [earlier] that lies on one phone, made once for each time a phone is taken up. */
++    private var onPhone: Pair<PhoneId?, EarlierMessages>? = null
++
+     /** Disk replay runs outside the phone search lock. Closing or replacing playback discards the result. */
+     suspend fun readEarlier(frame: SessionState): EarlierMessages? =
+         if (frame.open()) EarlierMessages.read(session, frame, ordinary) else null
+@@ -54,6 +60,7 @@ internal class SessionSearch(
+     fun includeEarlier(messages: EarlierMessages) {
+         if (hasEarlier()) return
+         earlier = messages
++        onPhone = null
+         snapshot = null
+     }
+ 
+@@ -61,7 +68,7 @@ internal class SessionSearch(
+ 
+     /** Capture the eligible view while locked. Only the caller on the search dispatcher walks these rows. */
+     fun times(frame: SessionState): Sequence<StoryInstant>? {
+-        val history = earlier ?: return null
++        val history = earlierOn(frame) ?: return null
+         val scope = files() ?: return null
+         if (session.state.value !== frame || !frame.open()) return null
+         return sequence {
+@@ -74,6 +81,13 @@ internal class SessionSearch(
+         }
+     }
+ 
++    private fun earlierOn(frame: SessionState): EarlierMessages? {
++        val all = earlier ?: return null
++        val phone = Phones.inHand(frame)?.phone
++        onPhone?.let { (known, part) -> if (known == phone) return part }
++        return all.only { Phones.holds(frame, OpContext.InThread(it)) }.also { onPhone = phone to it }
++    }
++
+     /** An edit of today can change what was said in an earlier episode. Then the old rows are read again. */
+     fun hasEarlier(): Boolean = earlier?.edits == session.state.value.view.strayEdits
+ 
+@@ -96,9 +110,10 @@ internal class SessionSearch(
+         if (!state.open()) return clear()
+         val rows = scope.chatRows(state)
+         for (context in otherContexts) {
+-            if (context !is OpContext.InThread) rows[context] = state.view.items(context)
++            if (context !is OpContext.InThread) rows[context] = state.view.rowsInHand(context)
+         }
+-        val base = snapshot?.search ?: RevealedSearch.empty(earlier)
++        val past = earlierOn(state)
++        val base = snapshot?.search?.takeIf { it.earlier === past } ?: RevealedSearch.empty(past)
+         val transcripts = session.shownTranscripts.snapshot(state)
+         val updated = base.update(rows, displayed + transcripts.values, state.view.lastWords)
+         if (files() !== scope || session.state.value !== state) return clear()
+diff --git a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+index 4d1f3ecea..2a4d1ad92 100644
+--- a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
++++ b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+@@ -6,6 +6,7 @@ import studio.engine.files.SessionFileIndex
+ import studio.engine.paper.withWriting
+ import studio.engine.phone.Examination
+ import studio.engine.phone.examTimeout
++import studio.engine.phone.holds
+ import studio.engine.query.InteractionView
+ import studio.engine.query.decisionInfo
+ import studio.engine.query.proofChoices
+@@ -60,12 +61,17 @@ internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
+ }
+ 
+ internal fun SessionState.withRoute(intent: Intent.Route): ViewState =
+-    if (intent.playback == playback && status == SessionStatus.PLAYING) {
++    if (intent.playback == playback && status == SessionStatus.PLAYING && reaches(intent)) {
+         viewState.copy(route = intent.route, openThread = intent.thread)
+     } else {
+         viewState
+     }
+ 
++/** A late word from the page of the phone that was just laid down must not open it on the next one. */
++private fun SessionState.reaches(intent: Intent.Route): Boolean =
++    view.raw.hands.isEmpty() ||
++        (!director.locked && intent.thread?.let { view.holds(OpContext.InThread(it)) } != false)
++
+ /** Merge just this thread's position into the latest route, read marks and search history. */
+ internal fun SessionState.withScroll(
+     intent: Intent.Scroll,
+diff --git a/engine/src/main/kotlin/studio/engine/session/Restore.kt b/engine/src/main/kotlin/studio/engine/session/Restore.kt
+index bd5397d91..2030f2370 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Restore.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Restore.kt
+@@ -9,6 +9,7 @@ import studio.engine.director.EpisodeEnding
+ import studio.engine.director.Notice
+ import studio.engine.director.NoticeKind
+ import studio.engine.director.Recap
++import studio.engine.director.RevealedWorld
+ import studio.engine.director.attention
+ import studio.engine.director.banners
+ import studio.engine.director.displayedLockIndex
+@@ -16,6 +17,8 @@ import studio.engine.director.draft
+ import studio.engine.director.notice
+ import studio.engine.director.silent
+ import studio.engine.files.FileTimeline
++import studio.engine.phone.holds
++import studio.engine.phone.takingUp
+ import studio.engine.save.SaveFile
+ import studio.engine.vm.Block
+ import studio.engine.vm.Emit
+@@ -214,12 +217,15 @@ internal fun SessionState.restoring(
+     val view = file.current?.let { file.view.withoutPendingDismissals(it.director.revealed) } ?: file.view
+     val draft = view.draft?.let { restoredDraft(boot, it) }
+     val saved = boot.point
++    val through = saved?.revealed ?: INITIAL
++    val closed = RevealedWorld(this.view.raw, minOf(through, this.view.revealed), this.view.pack)
++    val player = if (draft == view.draft) view else view.copy(player = view.player.copy(draft = draft))
+     val notified = saved?.notices?.maxOfOrNull { it.seq ?: INITIAL } ?: INITIAL
+     return copy(
+         readThrough = file.view.readThrough,
+-        viewState = if (draft == view.draft) view else view.copy(player = view.player.copy(draft = draft)),
++        viewState = player.takingUp(closed, this.view),
+         notice = boot.notice,
+-        restoredThrough = maxOf(saved?.revealed ?: INITIAL, notified),
++        restoredThrough = maxOf(through, notified),
+         restoredRecap = restoredRecap,
+         committedInputs =
+             file.current
+@@ -253,13 +259,14 @@ internal fun Restored.recap(
+     if (saved.ended || saved.ending != null) return null
+     val save = file ?: return null
+     val now = clock.epochMs()
++    val view = RevealedWorld(step.world, through, pack)
+     if (through <= INITIAL || !save.returningAfterBreak(now)) return null
+     val earlier =
+         step.world
+             .noticeEvents(through)
+             .asReversed()
+             .asSequence()
+-            .filter { it.item.seq > INITIAL }
++            .filter { it.item.seq > INITIAL && view.holds(it.context, it.item.seq) }
+             .flatMap { event -> event.recapNotices(title) }
+             .filterNot {
+                 it.context == OpContext.InScene ||
+diff --git a/engine/src/main/kotlin/studio/engine/session/SessionSave.kt b/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
+index bfea17ead..6e149cb77 100644
+--- a/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
++++ b/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
+@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import studio.engine.director.DirectorSnapshot
++import studio.engine.director.RevealedWorld
++import studio.engine.phone.takingUp
+ import studio.engine.save.AtomicStore
+ import studio.engine.save.CurrentEpisode
+ import studio.engine.save.SaveFile
+@@ -81,7 +83,9 @@ internal class SessionSave(
+         run: Int,
+         replacement: Boolean,
+     ) {
+-        val view = frame.viewState.withDraftDismissal(state.dismissedDraft)
++        // The director may be ahead of the last frame. The view that is saved belongs to the same phone as the point.
++        val shown = RevealedWorld(state.world, state.point.revealed, state.pack)
++        val view = frame.viewState.takingUp(frame.view, shown).withDraftDismissal(state.dismissedDraft)
+         val previous = latest.current
+         if (previous == null && latest.season.results.size >= state.world.episode.episode) {
+             val opened = keep(view)
+diff --git a/engine/src/main/kotlin/studio/engine/session/SessionState.kt b/engine/src/main/kotlin/studio/engine/session/SessionState.kt
+index 3212f7fe7..63c125a2f 100644
+--- a/engine/src/main/kotlin/studio/engine/session/SessionState.kt
++++ b/engine/src/main/kotlin/studio/engine/session/SessionState.kt
+@@ -9,6 +9,9 @@ import studio.engine.director.DirectorState
+ import studio.engine.director.ItemsPrefix
+ import studio.engine.director.Recap
+ import studio.engine.director.RevealedWorld
++import studio.engine.phone.holds
++import studio.engine.phone.inHand
++import studio.engine.phone.takingUp
+ import studio.engine.query.InteractionView
+ import studio.engine.query.visibleArrival
+ import studio.engine.vm.choiceDirection
+@@ -66,7 +69,7 @@ public data class SessionState(
+             if (view.revealed != director.revealed) return null
+             val question = interaction ?: return null
+             val waiting = director.mode == DirectorMode.WAITING_FOCUS && question.index in view.raw.pending.optional
+-            return question.context.takeIf { waiting || director.mode == DirectorMode.IDLE }
++            return question.context.takeIf { (waiting || director.mode == DirectorMode.IDLE) && view.holds(it) }
+         }
+ 
+     /** A bound tool may replace its generic miss message only while the player can see its question. */
+@@ -112,16 +115,17 @@ public data class SessionState(
+ internal const val INITIAL = 0
+ 
+ internal fun SessionState.advance(
+-    screen: DirectorState,
++    played: DirectorState,
+     visible: RevealedWorld,
+     restart: Boolean,
+     accepted: Boolean,
+ ): SessionState {
+-    if (status == SessionStatus.FAULTED && !restart) return copy(director = screen)
++    if (status == SessionStatus.FAULTED && !restart) return copy(director = view.inHand(played))
++    val screen = visible.inHand(played)
+     // An equal frame keeps the projections that readers have already made from it.
+     val view = this.view.takeIf { it.raw === visible.raw && it.revealed == visible.revealed } ?: visible
+     val status = view.raw.status(screen)
+-    val activeView = viewState.after(view.raw, restart)
++    val activeView = if (restart) viewState.starting(view.raw.episode) else viewState.following(this.view, view)
+     return copy(
+         view = view,
+         director = screen,
+@@ -136,15 +140,14 @@ internal fun SessionState.advance(
+     )
+ }
+ 
+-private fun ViewState.after(
+-    visible: World,
+-    restart: Boolean,
+-): ViewState =
+-    when {
+-        restart -> starting(visible.episode)
+-        draft?.page?.let { it in visible.pages } == true -> copy(player = player.copy(draft = null))
+-        else -> this
+-    }
++private fun ViewState.following(
++    before: RevealedWorld,
++    after: RevealedWorld,
++): ViewState {
++    val signed = draft?.page?.let { it in after.raw.pages } == true
++    val view = if (signed) copy(player = player.copy(draft = null)) else this
++    return view.takingUp(before, after)
++}
+ 
+ private fun World.status(screen: DirectorState): SessionStatus =
+     when {
+diff --git a/engine/src/main/kotlin/studio/engine/social/FeedLines.kt b/engine/src/main/kotlin/studio/engine/social/FeedLines.kt
+index 43412ea2a..791217257 100644
+--- a/engine/src/main/kotlin/studio/engine/social/FeedLines.kt
++++ b/engine/src/main/kotlin/studio/engine/social/FeedLines.kt
+@@ -1,6 +1,7 @@
+ package studio.engine.social
+ 
+ import studio.engine.director.RevealedWorld
++import studio.engine.phone.holds
+ import studio.engine.session.SessionState
+ import studio.engine.world.PlayerPin
+ import studio.kernel.AppId
+@@ -20,7 +21,10 @@ internal fun SessionState.feedSource(
+     val views = past.episodes + view
+     val packs = views.mapNotNull { it.pack }
+     // Every episode begins with the seeds of the title. They are the same rows, so only the running one brings them.
+-    val lines = views.flatMap { it.lines(app, from = if (it === view) Int.MIN_VALUE else FIRST_LIVE) }
++    val lines =
++        views
++            .flatMap { it.lines(app, from = if (it === view) Int.MIN_VALUE else FIRST_LIVE) }
++            .filter { view.holds(OpContext.InThread(it.place.thread)) }
+     return FeedSource(
+         lines =
+             lines
+diff --git a/engine/src/main/kotlin/studio/engine/vm/Execution.kt b/engine/src/main/kotlin/studio/engine/vm/Execution.kt
+index b454be20b..2384b41f9 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/Execution.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Execution.kt
+@@ -47,7 +47,7 @@ internal class Execution(
+         next: Cursor = world.cursor,
+         answer: Input.Choose? = world.cursor.frame?.let { Input.Choose(it.interaction, it.option) },
+     ) {
+-        world = if (away == null) world.append(value, next) else world.appendAway(value, next)
++        world = if (unseen) world.appendAway(value, next) else world.append(value, next)
+         story?.row(value, origin, answer)
+         if (publish) emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin, answer))
+     }
+diff --git a/engine/src/main/kotlin/studio/engine/vm/OpsSend.kt b/engine/src/main/kotlin/studio/engine/vm/OpsSend.kt
+index beed8698b..2627c5cf1 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/OpsSend.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/OpsSend.kt
+@@ -1,15 +1,18 @@
+ package studio.engine.vm
+ 
+ import studio.engine.MAX_OPS_PER_INPUT
++import studio.engine.director.RevealedWorld
++import studio.engine.phone.holds
+ import studio.engine.world.current
+ import studio.kernel.StoryInstant
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
+ import studio.script.model.story.PhoneTurns
++import studio.script.model.story.StoryEvents
+ 
+ internal fun Execution.waitsForSend(op: Op): Boolean =
+     op is Op.Say && op.from == world.player && !op.meta.dated && !op.meta.sendsItself &&
+-        world.cursor.frame == null && away == null
++        world.cursor.frame == null && !unseen
+ 
+ internal fun EpisodePack.away(operation: Int): PhoneTurns.Away? = PhoneTurns.TABLE.of(this)?.away(operation)
+ 
+@@ -17,6 +20,16 @@ internal fun EpisodePack.away(operation: Int): PhoneTurns.Away? = PhoneTurns.TAB
+ internal val Execution.away: PhoneTurns.Away?
+     get() = if (world.cursor.frame == null) pack.away(world.cursor.pc) else null
+ 
++/** Nobody could open the conversation of the next line, so nothing may wait for him there. A change of phone is no line. */
++internal val Execution.elsewhere: Boolean
++    get() {
++        if (world.phones.isEmpty()) return false
++        val event = (pack.ops.getOrNull(world.cursor.pc) as? Op.Sys)?.event
++        return event?.kind != StoryEvents.HANDOVER && !RevealedWorld(world, world.seq, pack).holds(world.context)
++    }
++
++internal val Execution.unseen: Boolean get() = away != null || elsewhere
++
+ /** For a row without a time of its own. In what came meanwhile it is the last one written there, not the story's. */
+ internal val Execution.minute: StoryInstant?
+     get() {
+diff --git a/engine/src/main/kotlin/studio/engine/vm/Timeline.kt b/engine/src/main/kotlin/studio/engine/vm/Timeline.kt
+index c3333e751..c3fdeb9fe 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/Timeline.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Timeline.kt
+@@ -110,7 +110,7 @@ private fun Execution.delivery(
+     sent: Op.Say? = null,
+ ): Op? {
+     if (sent != null && pc == world.cursor.pc) return sent
+-    if (pack.away(pc) != null) return null
++    if (elsewhere || pack.away(pc) != null) return null
+     return when (val op = pack.ops.getOrNull(pc)) {
+         is Op.Say -> op.takeUnless { waitsForSend(it) }
+         is Op.Narrate, is Op.Hold -> op
+diff --git a/engine/src/main/kotlin/studio/engine/world/World.kt b/engine/src/main/kotlin/studio/engine/world/World.kt
+index cf8191caa..bdc9fddec 100644
+--- a/engine/src/main/kotlin/studio/engine/world/World.kt
++++ b/engine/src/main/kotlin/studio/engine/world/World.kt
+@@ -11,11 +11,13 @@ import kotlinx.collections.immutable.toPersistentMap
+ import kotlinx.serialization.Serializable
+ import kotlinx.serialization.UseSerializers
+ import studio.engine.phone.Phones
++import studio.engine.phone.conversations
+ import studio.engine.save.SavedSeasonId
+ import studio.engine.save.SavedTitleId
+ import studio.kernel.ContactId
+ import studio.kernel.FlagId
+ import studio.kernel.MeterId
++import studio.kernel.PhoneId
+ import studio.kernel.PlaceId
+ import studio.kernel.ProblemCode
+ import studio.kernel.Rng
+@@ -87,6 +89,8 @@ public data class World internal constructor(
+     val seq: Int = 0,
+     val pending: Pending = Pending(),
+     internal val pages: PersistentMap<Int, PageResult> = persistentMapOf(),
++    /** On which phone each conversation lies. Empty for a title that is one phone. */
++    internal val phones: PersistentMap<ThreadId, PhoneId> = persistentMapOf(),
+     /** The changes of phone delivered so far, each one also a row of the story. */
+     internal val hands: PersistentList<Phones.Hand> = persistentListOf(),
+     /** The rows that came while their phone lay away. They keep their own minutes and never move the clock. */
+@@ -158,6 +162,7 @@ public data class World internal constructor(
+                 cards = carry.cards,
+                 counters = carry.counters,
+                 rng = Rng(seed),
++                phones = title.conversations(),
+             )
+         }
+ 
+diff --git a/engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt b/engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt
+new file mode 100644
+index 000000000..32f2b6687
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt
+@@ -0,0 +1,247 @@
++package studio.engine
++
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.runBlocking
++import studio.engine.HandOverStory.Companion.ASH
++import studio.engine.HandOverStory.Companion.ELEVEN
++import studio.engine.HandOverStory.Companion.HALF
++import studio.engine.HandOverStory.Companion.KIT
++import studio.engine.HandOverStory.Companion.SINGLE
++import studio.engine.HandOverStory.Companion.START
++import studio.engine.TwoPhones.Companion.FEW
++import studio.engine.TwoPhones.Companion.MIDNIGHT
++import studio.engine.TwoPhones.Companion.NIGHT_ASH
++import studio.engine.TwoPhones.Companion.NIGHT_END
++import studio.engine.TwoPhones.Companion.NIGHT_KIT
++import studio.engine.TwoPhones.Companion.PHONES
++import studio.engine.TwoPhones.Companion.ROUNDS
++import studio.engine.director.Cue
++import studio.engine.phone.Phones
++import studio.engine.phone.inHand
++import studio.engine.query.DayBreaks
++import studio.engine.query.Selectors
++import studio.engine.query.incomingMessages
++import studio.engine.query.unreadCount
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.SessionStatus
++import studio.kernel.AppId
++import studio.kernel.Lexicon
++import studio.kernel.PhoneId
++import studio.kernel.PinId
++import studio.script.model.AttentionMode
++import studio.script.model.ir.Body
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertSame
++import kotlin.test.assertTrue
++
++/** Ten messages on each of two phones. The player sees, counts and hears only the one in his hand. */
++internal class PhoneCountsTest {
++    private val two = TwoPhones()
++    private val hour = two.hour
++
++    @Test
++    fun afterEveryChangeOnlyThePhoneInHandCounts() {
++        (two.title() to two.pack()).sessionClock().use { time ->
++            val cues = mutableListOf<Pair<Long, Cue>>()
++            time.observe(time.director.cues) { cues.add(time.nowMs to it) }
++            val came = mutableMapOf(ASH to START, KIT to START)
++            for (turn in START..ROUNDS * PHONES) {
++                val from = if (turn % PHONES == START) ASH else KIT
++                time.perform(Intent.Unlock())
++                if (turn < ROUNDS * PHONES) came[from] = came.getValue(from) + FEW
++                val state = time.director.state.value
++                assertEquals(if (from == ASH) KIT else ASH, held(state))
++                assertEquals(two.at(turn), Phones.clock(state))
++                state.shows(came)
++                for (phone in came.keys) assertEquals(came[phone], Phones.unread(state, phone), "$phone at $turn")
++            }
++            assertEquals(listOf(FEW * ROUNDS, FEW * ROUNDS), came.values.toList())
++            time.perform(Intent.Unlock())
++            assertEquals(SessionStatus.EPISODE_ENDED, time.director.state.value.status)
++            val frames = time.timeline()
++            for (frame in frames) assertTrue(frame.state.placesOfNotices().all { it == held(frame.state) })
++            // One sound for each message and one for the end. A notice that is there again makes none.
++            assertEquals(came.values.sum().inc(), cues.size)
++            val changes = frames.zipWithNext().filter { (old, new) -> held(old.state) != held(new.state) }
++            assertTrue(changes.none { (_, new) -> cues.any { it.first == new.atMs } })
++        }
++    }
++
++    private fun SessionState.shows(came: Map<PhoneId, Int>) {
++        val here = held(this)
++        val rows = rows()
++        assertTrue(rows.all { two.owner(it.row.id) == here })
++        assertEquals(came[here], rows.sumOf { it.row.unread })
++        assertEquals(
++            came[here],
++            view.raw.cast.threads
++                .sumOf { unreadCount(it.id) },
++        )
++        assertEquals(came[here], view.incomingMessages().values.sumOf { it.size })
++        assertEquals(List(came.getValue(here)) { here }, placesOfNotices())
++        for (thread in view.raw.cast.threads) {
++            assertEquals(two.owner(thread.id) == here, Phones.holds(this, OpContext.InThread(thread.id)))
++        }
++        assertTrue(Phones.holds(this, OpContext.InScene))
++        // A row of an app belongs to the phone on which it came.
++        for (seq in SINGLE..view.revealed) {
++            val came = Phones.handAt(this, seq)?.phone
++            assertEquals(came == here, Phones.holds(this, OpContext.InApp(AppId("notes")), seq))
++        }
++    }
++
++    private fun SessionState.rows() = runBlocking { Selectors(MutableStateFlow(this@rows)).conversationRows.first() }
++
++    private fun <T> List<T>.changes(): List<T> = filterIndexed { index, value -> value != getOrNull(index.dec()) }
++
++    private fun SessionState.placesOfNotices() = director.notices.map { two.owner(it.context.chat) }
++
++    /** Nothing is cleared at a change. What was not opened waits there, as it was. */
++    @Test
++    fun aNoticeLeftOpenIsThereAgain() {
++        (two.title() to two.pack()).sessionClock().use { time ->
++            time.perform(Intent.Unlock())
++            val left = time.timeline().last { held(it.state) == ASH }.state
++            assertEquals(FEW, left.director.notices.size)
++            assertEquals(
++                START,
++                time.director.state.value.director.notices.size,
++            )
++            time.perform(Intent.Unlock())
++            assertEquals(left.director.notices, time.director.state.value.director.notices)
++            time.director.intent(Intent.Unlock())
++            time.director.intent(Intent.Focus(hour.old))
++            time.advance(START.toLong())
++            assertEquals(
++                START,
++                time.director.state.value.director.notices.size,
++            )
++        }
++    }
++
++    /** No script does this. If a pack does, nobody waits for a line on a phone that he cannot open. */
++    @Test
++    fun aLineOnThePhoneThatLiesElsewhereIsPassedInSilence() {
++        val ops =
++            listOf(
++                Op.Enter(hour.old),
++                hour.line(hour.old, "Before", ELEVEN),
++                hour.handOver(KIT, ELEVEN + SINGLE.toLong()),
++                Op.Enter(hour.old),
++                hour.line(hour.old, "Lost", ELEVEN + HALF),
++                Op.Say(hour.me, Body.Text("Sent")),
++                Op.Enter(hour.one),
++                hour.line(hour.one, "Here", ELEVEN + PHONES.toLong()),
++                hour.handOver(ASH, null),
++                Op.Lock("End", true),
++            )
++        for (mode in AttentionMode.entries) {
++            (two.title(mode) to hour.phones(ops)).sessionClock().use { time ->
++                time.perform(Intent.Unlock())
++                time.perform(Intent.Focus(hour.old))
++                time.perform(Intent.Unlock())
++                time.perform(Intent.Focus(hour.one))
++                val frames = time.timeline().map { it.state }
++                val there = frames.last { held(it) == KIT }
++                assertEquals(listOf("Here"), there.texts(hour.one), "$mode")
++                assertEquals(SINGLE, Phones.unread(there, ASH))
++                assertTrue(frames.none { it.view.storyClock == ELEVEN + HALF })
++                assertTrue(frames.filter { held(it) == KIT }.none { state -> ASH in state.placesOfNotices() })
++                val back = time.director.state.value
++                assertEquals(ASH, held(back))
++                assertEquals(listOf("Before", "Lost", "Sent"), back.texts(hour.old))
++                assertEquals(PHONES, Phones.unread(back, ASH))
++                assertEquals(ELEVEN + PHONES.toLong(), Phones.clock(back))
++            }
++        }
++    }
++
++    /** The clock goes back over midnight with the phone, and the date with it. */
++    @Test
++    fun oneNightIsToldOnTwoPhones() {
++        (two.title() to two.night()).sessionClock().use { time ->
++            repeat(PHONES + SINGLE) { time.perform(Intent.Unlock()) }
++            val frames = time.timeline().map { it.state }.filter { it.view.storyClock != null }
++            val clocks = NIGHT_ASH.map { ASH to it } + NIGHT_KIT.map { KIT to it } + (ASH to NIGHT_END)
++            assertEquals(clocks, frames.map { held(it) to checkNotNull(Phones.clock(it)) - MIDNIGHT }.changes())
++            val before = (MIDNIGHT + NIGHT_KIT.first()).date
++            val names =
++                frames.map {
++                    DayBreaks
++                        .Labels(
++                            checkNotNull(it.view.storyDate),
++                            Lexicon(emptyMap()),
++                        ).label(before)
++                }
++            assertEquals(listOf("Today", "Yesterday", "Today", "Yesterday"), names.changes())
++            val stamps =
++                frames
++                    .flatMap { frame -> frame.rows().filter { it.row.id in listOf(hour.old.id, hour.one.id) } }
++                    .filter { it.row.preview in listOf("ash", "kit") }
++                    .map { it.row.id to it.time }
++            assertEquals(
++                listOf(hour.old.id to listOf("23:50", "00:20", "00:30"), hour.one.id to listOf("23:55", "00:05")),
++                stamps.distinct().groupBy({ it.first }, { it.second }).toList(),
++            )
++            for (frame in frames) {
++                assertTrue(frame.rows().all { two.owner(it.row.id) == held(frame) })
++                assertTrue(frame.placesOfNotices().all { it == held(frame) })
++            }
++            for (chat in listOf(hour.old, hour.one)) {
++                val rows = frames.last().view.items(chat)
++                val days = rows.indices.filter { rows[it].seq > START }.mapNotNull(rows::dayBreak)
++                assertEquals(listOf(before, MIDNIGHT.date), days)
++            }
++        }
++    }
++
++    /** Nor does anything call him to a question there. */
++    @Test
++    fun aQuestionOnThePhoneThatLiesElsewhereIsNotAnnounced() {
++        val show = listOf(OptionDef("Show", pins = listOf(PinId("P01"))))
++        val question = InteractionDef(Presentation.PROOF, null, Resolution.PATIENCE, "Show", null, show)
++        for ((chat, place) in listOf(hour.old to null, hour.one to hour.one)) {
++            val before = listOf(Op.Enter(hour.old), hour.line(hour.old, "Before", ELEVEN), hour.handOver(KIT, ELEVEN))
++            val ops = before + listOf(Op.Enter(chat), hour.line(chat, "Here"), Op.Ask(START), Op.Lock("End", true))
++            (two.title() to hour.phones(ops, questions = listOf(question))).sessionClock().use { time ->
++                repeat(PHONES) { time.perform(Intent.Unlock()) }
++                time.perform(Intent.Focus(chat))
++                val state = time.director.state.value
++                assertEquals(KIT, held(state))
++                assertEquals(place, state.decisionContext)
++            }
++        }
++    }
++
++    /** The question is not even asked, so the lists cost what they cost before. */
++    @Test
++    fun aTitleThatIsOnePhoneIsNotAsked() {
++        (hour.title(AttentionMode.FREE) to sample().second).sessionClock().use { time ->
++            time.perform(Intent.Unlock())
++            val frame = time.director.state.value
++            assertNull(Phones.inHand(frame))
++            assertTrue(
++                frame.view.raw.phones
++                    .isEmpty(),
++            )
++            assertSame(frame.director, frame.view.inHand(frame.director))
++            assertSame(frame.view.incoming, frame.view.incomingMessages())
++            assertTrue(
++                frame.view.raw.cast.threads
++                    .all { Phones.holds(frame, OpContext.InThread(it.id)) },
++            )
++            assertEquals(START, Phones.unread(frame, ASH))
++            assertEquals(frame.view.storyClock, Phones.clock(frame))
++        }
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/PhonesLaidDownTest.kt b/engine/src/test/kotlin/studio/engine/PhonesLaidDownTest.kt
+new file mode 100644
+index 000000000..a8fc500d7
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/PhonesLaidDownTest.kt
+@@ -0,0 +1,204 @@
++package studio.engine
++
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.collections.immutable.persistentMapOf
++import kotlinx.coroutines.CoroutineDispatcher
++import studio.engine.HandOverStory.Companion.ASH
++import studio.engine.HandOverStory.Companion.KIT
++import studio.engine.HandOverStory.Companion.SINGLE
++import studio.engine.HandOverStory.Companion.START
++import studio.engine.director.snapshot
++import studio.engine.phone.takingUp
++import studio.engine.save.AtomicStore
++import studio.engine.session.Checkpoint
++import studio.engine.session.Intent
++import studio.engine.session.ScrollAnchor
++import studio.engine.session.SessionSave
++import studio.engine.session.SessionState
++import studio.engine.session.SessionStorage
++import studio.engine.session.TitleSession
++import studio.engine.session.ViewState
++import studio.engine.session.ViewState.PhoneView
++import studio.engine.vm.Journal
++import studio.engine.world.Carry
++import studio.kernel.ContactId
++import studio.kernel.PhoneId
++import studio.kernel.ThreadId
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.Device
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertIs
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++
++/** A phone keeps the app, the conversation and the place in it where it was laid down. */
++internal class PhonesLaidDownTest {
++    private val two = TwoPhones()
++    private val hour = two.hour
++    private val fixture = two.title() to two.pack()
++
++    @Test
++    fun backOnThePhoneThePlayerStandsWhereHeLeftIt() = there(reopened = null)
++
++    @Test
++    fun aGameClosedInBetweenKnowsItToo() = there(reopened = fixture.first)
++
++    /** An update brings a new phone and lists it first. Each place belongs to a name and not to a number. */
++    @Test
++    fun onePhoneMoreInFrontOfThemMovesNothing() =
++        there(reopened = two.title(before = listOf(Device(PhoneId("lee"), ContactId("lee")))))
++
++    private fun there(reopened: TitlePack?) {
++        var title = fixture.first
++        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to fixture.second }).use { rig ->
++            var session = rig.open()
++
++            fun stop() {
++                rig.time.advanceUntilIdle()
++                title = reopened ?: return
++                rig.close(session)
++                session = rig.open()
++                rig.time.advanceUntilIdle()
++            }
++            session.takeUp(hour.old, "app/chat")
++            while (session.state.value
++                    .texts(hour.old)
++                    .isEmpty()
++            ) {
++                rig.time.advance(STEP_MS)
++            }
++            val anchor = ScrollAnchor(session.seq(hour.old), START)
++            session.intent(Intent.Scroll(hour.old.id, anchor, session.state.value.playback, ROW))
++            stop()
++            session.stands(KIT, "home", null)
++            assertEquals(PhoneView("app/chat", hour.old.id), session.state.value.viewState.player.phones[ASH])
++            session.takeUp(hour.one, "direct/chat")
++            stop()
++            session.stands(ASH, "app/chat", hour.old)
++            assertEquals(anchor, session.state.value.viewState.scroll[hour.old.id])
++            session.intent(Intent.Unlock())
++            session.intent(Intent.Route("home", null, session.state.value.playback))
++            stop()
++            session.stands(KIT, "direct/chat", hour.one)
++            session.intent(Intent.Unlock())
++            stop()
++            session.stands(ASH, "home", null)
++            rig.close(session)
++        }
++    }
++
++    private fun TitleSession.takeUp(
++        chat: OpContext.InThread,
++        route: String,
++    ) {
++        intent(Intent.Unlock())
++        intent(Intent.Focus(chat))
++        intent(Intent.Route(route, chat.id, state.value.playback))
++    }
++
++    private fun TitleSession.stands(
++        phone: PhoneId,
++        route: String,
++        chat: OpContext.InThread?,
++    ) {
++        val frame = state.value
++        assertEquals(phone, held(frame))
++        assertEquals(route to chat?.id, frame.viewState.route to frame.viewState.openThread)
++    }
++
++    private fun TitleSession.seq(chat: OpContext.InThread): Int =
++        state.value.view
++            .items(chat)
++            .last()
++            .seq
++
++    /** The page of the old phone may still speak when the new one lies there already. */
++    @Test
++    fun aLateWordFromTheOldPhoneOpensNothingOnTheNewOne() =
++        fixture.sessionClock().use { time ->
++            time.perform(Intent.Unlock())
++            val playback = time.director.state.value.playback
++            time.perform(Intent.Route("app/chat", hour.one.id, playback))
++            time.director.stands(KIT, "home", null)
++            time.director.intent(Intent.Unlock())
++            time.director.intent(Intent.Route("app/chat", hour.old.id, playback))
++            time.advance(START.toLong())
++            time.director.stands(KIT, "home", null)
++            time.director.intent(Intent.Route("app/chat", hour.one.id, playback))
++            time.advance(START.toLong())
++            time.director.stands(KIT, "app/chat", hour.one)
++        }
++
++    /** An update took the conversation away, or gave it to the other phone. */
++    @Test
++    fun aRouteThatNoLongerExistsOpensHome() {
++        val (ash, kit) = change()
++        for (chat in listOf(ThreadId("gone"), hour.old.id)) {
++            val left = ViewState.Player(phones = persistentMapOf(KIT to PhoneView("app/chat", chat)))
++            val view = ViewState(left).takingUp(ash.view, kit.view)
++            assertEquals("home", view.route)
++            assertNull(view.openThread)
++        }
++        val apart = ViewState(ViewState.Player(phones = persistentMapOf(KIT to PhoneView("app/mail"))))
++        assertEquals("app/mail", apart.takingUp(ash.view, kit.view).route)
++    }
++
++    /** What was opened on an earlier stay was closed again when that one ended. */
++    @Test
++    fun onlyALookOfThisStayIsLaidDownWithThePhone() {
++        val (ash, kit) = change()
++        val key = ash.episode
++        val look = ViewState.Look(key.season.value, key.episode, ASH, Target.Pick(START))
++        for ((since, kept) in listOf(START to look.target, SINGLE to null)) {
++            val player = ViewState.Player(looks = persistentListOf(look.copy(since = since)))
++            val view = ViewState(player).takingUp(ash.view, kit.view)
++            assertEquals(PhoneView("home", null, kept), view.player.phones[ASH])
++        }
++    }
++
++    /** The director may already have changed the phone when a read mark makes the game save the last frame. */
++    @Test
++    fun aSaveNeverPutsTheRouteOfOnePhoneOnTheOther() {
++        val (ash, kit) = change()
++        val frame = ash.copy(viewState = ash.viewState.copy(route = "app/chat", openThread = hour.old.id))
++        SaveRig(AtomicStore(MemoryFileSpace())).use { rig ->
++            val files = AtomicStore(MemoryFileSpace())
++            val dispatcher = assertIs<CoroutineDispatcher>(rig.time.scope.coroutineContext[ContinuationInterceptor])
++            val save =
++                SessionSave(
++                    rig.time.scope,
++                    SessionStorage(files, dispatcher),
++                    fixture.first,
++                    rig.time.clock,
++                ) { _, _, _, _ -> }
++            val point = kit.director.snapshot()
++            save.capture(
++                Checkpoint(fixture.second, kit.view.raw, Journal(), point, Carry(), START.toLong()),
++                frame,
++                SINGLE,
++                false,
++            )
++            rig.time.advanceUntilIdle()
++            val saved = assertNotNull(files.load().getOrNull()).view
++            assertEquals("home" to null, saved.route to saved.openThread)
++            assertEquals(PhoneView("app/chat", hour.old.id), saved.player.phones[ASH])
++        }
++    }
++
++    /** The last frame with the first phone in hand and the first one with the other. */
++    private fun change(): Pair<SessionState, SessionState> =
++        fixture.sessionClock().use { time ->
++            time.perform(Intent.Unlock())
++            val frames = time.timeline().map { it.state }
++            frames.last { held(it) == ASH } to frames.first { held(it) == KIT }
++        }
++
++    private companion object {
++        const val STEP_MS = 50L
++        const val ROW = 40
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/PhonesSearchTest.kt b/engine/src/test/kotlin/studio/engine/PhonesSearchTest.kt
+new file mode 100644
+index 000000000..0788b6a39
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/PhonesSearchTest.kt
+@@ -0,0 +1,185 @@
++package studio.engine
++
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.launch
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.put
++import studio.engine.HandOverStory.Companion.ASH
++import studio.engine.HandOverStory.Companion.ELEVEN
++import studio.engine.HandOverStory.Companion.KIT
++import studio.engine.HandOverStory.Companion.SINGLE
++import studio.engine.HandOverStory.Companion.START
++import studio.engine.TwoPhones.Companion.FEW
++import studio.engine.TwoPhones.Companion.MIDNIGHT
++import studio.engine.TwoPhones.Companion.NIGHT_END
++import studio.engine.TwoPhones.Companion.NIGHT_KIT
++import studio.engine.TwoPhones.Companion.PHONES
++import studio.engine.TwoPhones.Companion.ROUNDS
++import studio.engine.phone.Phones
++import studio.engine.query.argumentView
++import studio.engine.query.localToolOptions
++import studio.engine.query.searchOptions
++import studio.engine.save.AtomicStore
++import studio.engine.search.PhoneSearch
++import studio.engine.session.Intent
++import studio.engine.session.SessionStatus
++import studio.kernel.StoryDate
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.testkit.VirtualDirector
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Search finds what lies on the phone in hand, of this episode and of the ones before. */
++internal class PhonesSearchTest {
++    private val two = TwoPhones()
++    private val hour = two.hour
++
++    /** The messages of the episodes before lie on the same phones. */
++    @Test
++    fun anEarlierEpisodeIsSearchedOnThePhoneInHand() {
++        val packs = List(PHONES) { two.pack(it.inc()) }
++        val source = SamplePacks { _, episode -> two.title() to packs[episode.dec()] }
++        SaveRig(AtomicStore(MemoryFileSpace()), source = source).use { rig ->
++            val session = rig.open()
++            repeat(ROUNDS * PHONES + PHONES) {
++                session.intent(Intent.Unlock())
++                rig.time.advanceUntilIdle()
++            }
++            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
++            session.intent(Intent.StartEpisode(PHONES))
++            rig.time.advanceUntilIdle()
++            PhoneSearch(session, two.title()).use { search ->
++                for (phone in listOf(ASH, KIT, ASH)) {
++                    session.intent(Intent.Unlock())
++                    rig.time.advance(START.toLong())
++                    rig.time.scope.launch { search.prepareHistory() }
++                    rig.time.advance(START.toLong())
++                    assertEquals(phone, held(session.state.value))
++                    val old = listOf(ASH, KIT).flatMap { search.query(it.value) }.filter { it.earlier != null }
++                    assertEquals(List(FEW * ROUNDS) { phone }, old.map { two.owner(it.thread) })
++                    rig.time.advanceUntilIdle()
++                }
++            }
++            rig.close(session)
++        }
++    }
++
++    @Test
++    fun searchFindsOnlyWhatLiesOnThePhoneInHand() {
++        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> two.title() to two.pack() }).use { rig ->
++            val session = rig.open()
++            PhoneSearch(session, two.title()).use { search ->
++                for (phone in listOf(ASH, KIT, ASH, KIT)) {
++                    session.intent(Intent.Unlock())
++                    rig.time.advance(START.toLong())
++                    rig.time.untilFew(search)
++                    assertEquals(phone, held(session.state.value))
++                    assertEquals(setOf(phone), search.found().map { two.owner(it.thread) }.toSet())
++                    rig.time.advanceUntilIdle()
++                }
++            }
++            rig.close(session)
++        }
++    }
++
++    /** Closed at 23:55 on the second phone. What the first one showed at 00:20 is not on it, not even its day. */
++    @Test
++    fun theNightGoesOnAfterARestore() {
++        SaveRig(
++            AtomicStore(MemoryFileSpace()),
++            source =
++                SamplePacks {
++                    _,
++                    _,
++                    ->
++                    two.title() to two.night()
++                },
++        ).use { rig ->
++            val first = rig.open()
++            first.intent(Intent.Unlock())
++            rig.time.advanceUntilIdle()
++            rig.close(first)
++            val session = rig.open()
++            val frame = session.state.value
++            assertEquals(KIT to MIDNIGHT + NIGHT_KIT.first(), held(frame) to Phones.clock(frame))
++            session.intent(Intent.Unlock())
++            while (session.state.value
++                    .texts(hour.one)
++                    .isEmpty()
++            ) {
++                rig.time.advance(STEP_MS)
++            }
++            PhoneSearch(session, two.title()).use { search ->
++                var days = emptyList<StoryDate>()
++                rig.time.scope.launch { days = search.days() }
++                rig.time.advance(START.toLong())
++                assertTrue((MIDNIGHT + NIGHT_KIT.first()).date in days)
++                assertTrue(MIDNIGHT.date !in days)
++                assertTrue(search.query("ash").isEmpty())
++                assertEquals(START, search.countBetween(MIDNIGHT, MIDNIGHT + NIGHT_END))
++            }
++            rig.close(session)
++        }
++    }
++
++    /** What he cannot open here he cannot hand in, so neither the board nor the list of last resort names it. */
++    @Test
++    fun aQuestionOffersOnlyWhatLiesOnThePhoneInHand() {
++        val options = listOf(hour.old to "Before", hour.one to "Here").map { (chat, text) -> named(text, chat) }
++        for (tool in listOf("search", "exhibit")) {
++            val before = listOf(Op.Enter(hour.old), hour.line(hour.old, "Before", ELEVEN), hour.handOver(KIT, ELEVEN))
++            val ops = before + listOf(Op.Enter(hour.one), hour.line(hour.one, "Here"))
++            val question = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Which?", null, options)
++            val pack = hour.phones(ops + Op.Ask(START) + Op.Lock("End", true), questions = listOf(question))
++            val fields = mapOf("choice.${ops.size}" to buildJsonObject { put("missLimit", SINGLE) })
++            val asking =
++                EpisodePack(
++                    pack.header,
++                    pack.ops,
++                    pack.interactions,
++                    direction = fields,
++                ).withTables(pack.tables)
++            (two.title() to asking).sessionClock().use { time ->
++                repeat(PHONES) { time.perform(Intent.Unlock()) }
++                time.perform(Intent.Focus(hour.one))
++                val session = time.director
++                val frame = session.state.value
++                val rows =
++                    if (tool == "search") {
++                        session.searchOptions(frame, SINGLE, NOW)
++                    } else {
++                        val board = assertNotNull(session.argumentView(frame, assertNotNull(frame.interaction)))
++                        val chats = board.evidence.mapNotNull { (it.first as? Target.Message)?.thread }
++                        assertEquals(setOf(hour.one.id), chats.toSet())
++                        session.localToolOptions(frame, SINGLE, NOW)
++                    }
++                assertEquals(listOf("Here"), rows.map { it.label }, tool)
++            }
++        }
++    }
++
++    private fun named(
++        text: String,
++        chat: OpContext.InThread,
++    ) = OptionDef(text, targets = listOf(Target.Message(chat.id, text.lowercase())))
++
++    private fun PhoneSearch.found() = listOf(ASH, KIT).flatMap { query(it.value) }
++
++    private fun VirtualDirector<*, *>.untilFew(search: PhoneSearch) {
++        while (search.found().run { isEmpty() || size % FEW != START }) advance(STEP_MS)
++    }
++
++    private companion object {
++        const val STEP_MS = 100L
++        const val NOW = 0L
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/TwoPhones.kt b/engine/src/test/kotlin/studio/engine/TwoPhones.kt
+new file mode 100644
+index 000000000..0a5ad6627
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/TwoPhones.kt
+@@ -0,0 +1,96 @@
++package studio.engine
++
++import studio.engine.HandOverStory.Companion.ASH
++import studio.engine.HandOverStory.Companion.ELEVEN
++import studio.engine.HandOverStory.Companion.KIT
++import studio.kernel.ContactId
++import studio.kernel.PhoneId
++import studio.kernel.StoryInstant
++import studio.kernel.ThreadId
++import studio.script.model.AttentionMode
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.Device
++import studio.script.model.story.PhonesTable
++
++/** Ten messages on each of two phones, taken up in turn, five at a time. */
++internal class TwoPhones {
++    val hour = HandOverStory()
++    val chats =
++        mapOf(
++            ASH to (
++                hour.fixture.first.cast.threads
++                    .map { it.id } - hour.one.id - hour.two.id
++            ),
++            KIT to listOf(hour.one.id, hour.two.id),
++        )
++
++    fun title(
++        mode: AttentionMode = AttentionMode.FREE,
++        before: List<Device> = emptyList(),
++    ): TitlePack {
++        val devices = before + chats.map { (phone, threads) -> Device(phone, ContactId(phone.value), threads) }
++        return hour.title(mode).copy(
++            tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
++        )
++    }
++
++    fun pack(episode: Int = HandOverStory.SINGLE): EpisodePack {
++        val turns = listOf(ASH to KIT, KIT to ASH, ASH to KIT, KIT to ASH, ASH to KIT)
++        val ops =
++            turns.flatMapIndexed { index, (from, to) ->
++                val sent = if (index < ROUNDS * PHONES) few(from, index / PHONES) else emptyList()
++                sent + hour.handOver(to, at(index))
++            }
++        val pack = hour.phones(ops + Op.Lock("End", true))
++        return EpisodePack(pack.header.copy(episode = episode), pack.ops).withTables(pack.tables).withHashes()
++    }
++
++    /** One night on two phones, as the story tells it: until 00:20 on the first, from 23:55 on the second, 00:30 on the first. */
++    fun night(): EpisodePack {
++        val ops =
++            listOf(Op.Enter(hour.old)) +
++                NIGHT_ASH.map { hour.line(hour.old, "ash", MIDNIGHT + it) } +
++                hour.handOver(KIT, MIDNIGHT + NIGHT_KIT.first()) +
++                Op.Enter(hour.one) +
++                NIGHT_KIT.map { hour.line(hour.one, "kit", MIDNIGHT + it) } +
++                hour.handOver(ASH, MIDNIGHT + NIGHT_END) +
++                Op.Enter(hour.old) +
++                hour.line(hour.old, "ash", MIDNIGHT + NIGHT_END) +
++                Op.Lock("End", true)
++        return hour.phones(ops).withHashes()
++    }
++
++    /** The minute at which the phone changes hands for the time [turn]. */
++    fun at(turn: Int): StoryInstant = ELEVEN + (turn.inc() * TURN_MINUTES)
++
++    fun owner(thread: ThreadId): PhoneId = chats.entries.single { thread in it.value }.key
++
++    private fun few(
++        phone: PhoneId,
++        round: Int,
++    ): List<Op> =
++        List(FEW) { index ->
++            val chat = if (phone == ASH) hour.old else listOf(hour.one, hour.two)[index % PHONES]
++            listOf(Op.Enter(chat), hour.line(chat, "$phone ${round * FEW + index}"))
++        }.flatten()
++
++    companion object {
++        const val FEW = 5
++        const val PHONES = 2
++        const val ROUNDS = 2
++        const val NIGHT_END = 30L
++        private const val FIVE = 5L
++        private const val TWO_DAYS = 2_880L
++        val MIDNIGHT = StoryInstant(TWO_DAYS)
++
++        /** Minutes after midnight on the first phone, then on the second. */
++        val NIGHT_ASH = listOf(-TURN_MINUTES, TURN_MINUTES + TURN_MINUTES)
++        val NIGHT_KIT = listOf(-FIVE, FIVE)
++        private const val TURN_MINUTES = 10L
++    }
++}
++
++internal val OpContext.chat: ThreadId get() = (this as OpContext.InThread).id
+diff --git a/engine/src/test/kotlin/studio/engine/social/SocialReaderTest.kt b/engine/src/test/kotlin/studio/engine/social/SocialReaderTest.kt
+index a8eb97696..c27dedb33 100644
+--- a/engine/src/test/kotlin/studio/engine/social/SocialReaderTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/SocialReaderTest.kt
+@@ -12,6 +12,7 @@ import studio.engine.world.PlayerPin
+ import studio.engine.world.World
+ import studio.kernel.AppId
+ import studio.kernel.ContactId
++import studio.kernel.PhoneId
+ import studio.kernel.SeasonId
+ import studio.kernel.StoryDate
+ import studio.kernel.StoryInstant
+@@ -34,11 +35,15 @@ import studio.script.model.ir.SeedHistory
+ import studio.script.model.ir.SysEvent
+ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.Comment
++import studio.script.model.story.Device
+ import studio.script.model.story.Edit
+ import studio.script.model.story.EditTable
++import studio.script.model.story.PhoneTurns
++import studio.script.model.story.PhonesTable
+ import studio.script.model.story.Post
+ import studio.script.model.story.SocialTable
+ import studio.script.model.story.Story
++import studio.script.model.story.StoryEvents
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -79,8 +84,9 @@ internal class SocialReaderTest {
+         pack: EpisodePack,
+         revealed: Int? = null,
+         vararg kept: PlayerPin,
++        title: TitlePack = villageTitle,
+     ): RevealedWorld {
+-        val step = CheckedVm.run(pack, World.start(villageTitle, pack))
++        val step = CheckedVm.run(pack, World.start(title, pack))
+         val world = step.world.copy(inventory = Inventory(playerPins = persistentSetOf(*kept)))
+         val rows = StoryRows.Builder().record(step).build()
+         return RevealedWorld(world, revealed ?: world.seq, pack, rows)
+@@ -136,6 +142,44 @@ internal class SocialReaderTest {
+         )
+     }
+ 
++    /** Two phones with one page each. Neither shows what was posted to the other, tonight or in the episode before. */
++    @Test
++    fun aFeedHasThePagesOfThePhoneInHand() {
++        val (ann, bo) = listOf(PhoneId("ann") to pond, PhoneId("bo") to lake)
++        val devices = listOf(ann, bo).map { (phone, page) -> Device(phone, ContactId(phone.value), listOf(page)) }
++        val title =
++            villageTitle.copy(
++                tables =
++                    mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
++            )
++        val turns = PhoneTurns.TABLE.encode(PhoneTurns(ann.first, me.id))
++        val change = SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "bo", "holder" to "bo"))
++        val (early, late) =
++            listOf(1, 2).map { episode ->
++                val ops =
++                    listOf(
++                        Op.Enter(OpContext.InThread(pond)),
++                        say("Ann $episode", day(episode, 20)),
++                        Op.Sys(change, day(episode, 21)),
++                        Op.Enter(OpContext.InThread(lake)),
++                        say("Bo $episode", day(episode, 22), studio.engine.social.bo),
++                        Op.Lock("End", true),
++                    )
++                pack(episode, ops).withTables(mapOf(PhoneTurns.TABLE.name to turns))
++            }
++        val past = Social.Past(listOf(played(early, title = title)))
++        val said =
++            listOf(
++                listOf("Ann 1", "Last winter"),
++                listOf("Ann 2", "Ann 1", "Last winter"),
++                listOf("Bo 1"),
++                listOf("Bo 2", "Bo 1"),
++            )
++        for ((revealed, words) in said.withIndex()) {
++            assertEquals(words, Social.feed(frame(played(late, revealed, title = title)), square, past).said())
++        }
++    }
++
+     @Test
+     fun withoutTheEpisodesBeforeItBeginsHere() {
+         val feed = Social.feed(frame(played(morning)), square)
+diff --git a/sim/src/main/kotlin/studio/sim/LiveSession.kt b/sim/src/main/kotlin/studio/sim/LiveSession.kt
+index 357412e35..5e5350b2b 100644
+--- a/sim/src/main/kotlin/studio/sim/LiveSession.kt
++++ b/sim/src/main/kotlin/studio/sim/LiveSession.kt
+@@ -1,6 +1,7 @@
+ package studio.sim
+ 
+ import studio.engine.director.DirectorMode
++import studio.engine.phone.Phones
+ import studio.engine.query.interactionView
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+@@ -87,7 +88,7 @@ internal class LiveSession(
+             } else {
+                 title.cast.threads
+                     .map { OpContext.InThread(it.id) }
+-                    .filter { state.view.items(it).isNotEmpty() }
++                    .filter { Phones.holds(state, it) && state.view.items(it).isNotEmpty() }
+             }
+         return SessionAttention(director.locked, notices, director.focus, canUnlock, chats)
+     }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
+index 07fc3fb96..a416c55f9 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
+@@ -73,7 +73,11 @@ internal class DirectorNotices(
+             add(OpContext.InScene)
+         }
+ 
+-    fun prefix(view: RevealedWorld): NoticePrefix {
++    /** The engine has counted for the phone in hand. Only pills that are notices themselves still have to be asked. */
++    fun prefix(
++        view: RevealedWorld,
++        holds: (Ctx, Int) -> Boolean = { _, _ -> true },
++    ): NoticePrefix {
+         val messages =
+             view.incomingMessages().map { (id, rows) ->
+                 ThreadReadState(threads.getValue(id).host, id, rows.map { it.toLong() })
+@@ -85,7 +89,8 @@ internal class DirectorNotices(
+                     for (item in view.items(context)) {
+                         if (item !is Item.Pill) continue
+                         if (item.event.kind == "banners") batches += item.seq
+-                        (item.reminder(context) ?: item.externalNotice())?.let(::add)
++                        val row = item.reminder(context) ?: item.externalNotice() ?: continue
++                        if (holds(context, item.seq)) add(row)
+                     }
+                 }
+             }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/PlaybackNotices.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/PlaybackNotices.kt
+index 1d16368b2..1a2732f42 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/PlaybackNotices.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/notify/PlaybackNotices.kt
+@@ -32,6 +32,7 @@ internal class PlaybackNotices(
+     private var center = NotificationCenter<NoticeTarget>()
+     private var lead = Leading<NoticeTarget>()
+     private var seen = SeenNotices()
++    private var hand: Int? = null
+     private var recap: Recap<NoticeTarget>? = null
+     private var waitingForRestore = true
+     private var pausedAt: Long? = null
+@@ -127,7 +128,11 @@ internal class PlaybackNotices(
+             bursts = BurstPlayback(snapshot.restoredThrough)
+         }
+         if (snapshot.view !== lastView) {
+-            prefix = source.prefix(snapshot.view)
++            // What was seen on the phone that was laid down is not told again on this one.
++            val taken = Phones.inHand(snapshot)?.since
++            if (taken != hand) seen = SeenNotices()
++            hand = taken
++            prefix = source.prefix(snapshot.view) { place, seq -> Phones.holds(snapshot, place, seq) }
+             lastView = snapshot.view
+         }
+     }
