@@ -31,8 +31,9 @@ internal class DecoderLease(
         private set
     var visible = true
         private set
-    var active: ClipPlayback? = null
-        private set
+    private var owner: ClipPlayback? = null
+    private var closing = false
+    val active: ClipPlayback? get() = if (closing) null else owner
 
     init {
         require(decoderBytes > 0 && pictureBytes in 1..Long.MAX_VALUE - decoderBytes)
@@ -41,8 +42,8 @@ internal class DecoderLease(
     }
 
     fun replace(open: () -> ClipPlayback): ClipPlayback {
-        active?.close()
-        return open().also { active = it }
+        owner?.close()
+        return open().also { owner = it }
     }
 
     fun acquire(clip: ClipRef, frame: Int): Boolean {
@@ -62,7 +63,17 @@ internal class DecoderLease(
         budget.sampleBeforeRefund()
         releasePending = false
         held = false
-        host.release(checkNotNull(active).frame())
+        host.release(checkNotNull(owner).frame())
+    }
+
+    fun close(viewer: ClipPlayback, retire: () -> Unit) {
+        if (owner !== viewer) return
+        // Retire the visit once. Keep its owner only to retry the unpaid part of close.
+        if (!closing) {
+            closing = true
+            retire()
+        }
+        close()
     }
 
     fun close() {
@@ -72,7 +83,8 @@ internal class DecoderLease(
             host.clearPicture()
             pinned = false
         }
-        active = null
+        owner = null
+        closing = false
     }
 
     fun background() {

@@ -36,6 +36,7 @@ class DecoderLeaseTest {
         var available = true
         var held = 0
         var attempts = 0
+        var clears = 0
         var picture: Int? = null
         var acquiredAt = -1
         var voice = false
@@ -58,7 +59,8 @@ class DecoderLeaseTest {
         }
 
         override fun clearPicture() {
-            check(held == 0)
+            check(held == 0 && picture != null)
+            clears++
             picture = null
         }
 
@@ -226,7 +228,8 @@ class DecoderLeaseTest {
     private class Pictures : Pool {
         override val name = PoolKind.DECODED_PICTURES.id
         var resident = 1024L
-        override fun bytes() = resident
+        var unreadable: () -> Boolean = { false }
+        override fun bytes() = if (unreadable()) -1L else resident
         override fun trim(toBytes: Long) {
             resident = minOf(resident, maxOf(128L, toBytes))
         }
@@ -296,6 +299,55 @@ class DecoderLeaseTest {
         p.close()
         assertNull(host.picture)
         assertEquals(128L, owner.bytes())
+    }
+
+    @Test
+    fun interruptedCloseRetiresPlaybackBeforeEitherRefund() {
+        for (decoderFirst in listOf(false, true)) {
+            val images = Pictures()
+            val shared = MemoryBudget(DeviceTier.Lite)
+            val owner = DecoderLease(host, shared, 4096, 512, images)
+            val viewer = MediaVideoEngine(owner, clock)
+            val surface = Surface()
+            val old = viewer.open(clip)
+            old.attach(surface)
+            old.play()
+            val attempts = host.attempts
+            val clears = host.clears
+            now += 1125
+            // Fail the decoder sample or only the next sample after its successful release.
+            images.unreadable = { decoderFirst || host.held == 0 }
+            assertFailsWith<IllegalArgumentException> { old.close() }
+            assertEquals(if (decoderFirst) 1 else 0, host.held)
+            assertEquals(if (decoderFirst) null else 27, host.picture)
+            assertFailsWith<IllegalArgumentException> { viewer.open(clip) }
+            now += 60_000
+            old.play()
+            old.attach(surface)
+            old.seekTo(41)
+            old.step(-1)
+            assertEquals(27, old.frame())
+            assertFalse(clock.attached || host.screen || host.voice)
+            assertEquals(clears, host.clears)
+            images.unreadable = { false }
+            images.resident = 0
+            assertEquals(if (decoderFirst) 4608L else 512L, owner.bytes())
+            old.attach(surface)
+            old.play()
+            assertEquals(attempts, host.attempts)
+            owner.pressure()
+            assertEquals(27, host.picture)
+            assertEquals(512L, owner.bytes())
+            images.resident = shared.hardBytes - 511
+            old.close()
+            old.close()
+            assertEquals(clears + 1, host.clears)
+            assertEquals(shared.hardBytes + 1, shared.peakBytes)
+            images.resident = 0
+            assertTrue(shared.check().requestStills)
+            assertFalse(shared.check().requestStills)
+            assertEquals(0L, owner.bytes())
+        }
     }
 
     @Test

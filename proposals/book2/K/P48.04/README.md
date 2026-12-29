@@ -9,6 +9,12 @@ Immediately before returning either charge, sample the registered total through
 P47.05 sampleBeforeRefund(). During a budget-driven trim the pre-trim sample covers
 both. A failed read leaves that charge and host resource intact for a cleanup retry
 after the owner has corrected the pool. No sampling call consumes the pending action.
+Close retires the surface, clock, voice and window flag before sampling. A failed
+decoder or final picture refund leaves the visit closed to playback. Its owner can
+retry close directly or by opening a replacement. Pressure may return the decoder
+at the frozen frame while the final picture remains charged until cleanup succeeds.
+Call close on the viewer. Direct lease cleanup bypasses retirement. Only the earlier
+P48.19 caller needs the no-argument lease method until it adopts the same sequence.
 If background, pressure or detach interrupts a live clip, a failed refund leaves
 the old decoder due for release. A poll, step, seek or eligible play retries it
 before the frame can move or the decoder can be reused. After recovery the host

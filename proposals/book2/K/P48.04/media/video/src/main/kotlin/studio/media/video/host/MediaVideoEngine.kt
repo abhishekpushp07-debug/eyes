@@ -94,11 +94,10 @@ internal class MediaVideoEngine(
             retireIfNeeded()
         }
 
-        override fun close() {
-            if (lease.active !== this) return
-            pause()
-            lease.close()
+        override fun close() = lease.close(this) {
+            attached = false
             player.close()
+            silence()
         }
     }
 }
