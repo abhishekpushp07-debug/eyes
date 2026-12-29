@@ -20,6 +20,7 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.ir.Body
+import studio.script.model.ir.ClaimId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ClauseTerms
 import studio.script.model.ir.Details
@@ -119,6 +120,52 @@ internal class TargetWorldTest {
     fun theDetailsOfOneBubbleAreNotTakenFromAnother() {
         val pack = pack(Details(said("was off")), "the lamp was off", "the lamp")
         assertFalse(accepts(pack, Input.Submit(0, Details(said("the lamp")), seq = 2)))
+    }
+
+    /** The boards send no row number. He marked the second bubble whole, so the first one around the same words is not meant. */
+    @Test
+    fun aWholeBubbleIsNeverTakenForALongerOne() {
+        val first = "nine was fine at the platform"
+        val second = said("fine at the platform")
+        val claim = ClaimId("then")
+        val right = said("nine was fine")
+        for ((declared, handed) in listOf(
+            right to second,
+            Target.Against(claim, right) to Target.Against(claim, second),
+            Phrase(right, "platform") to Phrase(second, "platform"),
+            Target.Against(claim, Phrase(right, "platform")) to Target.Against(claim, Phrase(second, "platform")),
+            Details(right) to Details(second),
+            Target.Against(claim, Details(right)) to Target.Against(claim, Details(second)),
+            Target.Sequence(listOf(right, said("wall"))) to Target.Sequence(listOf(second, said("the wall"))),
+        )) {
+            val pack = pack(declared, first, second.fragment, "the wall")
+            assertFalse(accepts(pack, Input.Submit(0, handed)), "$declared took $handed")
+            assertTrue(accepts(pack, Input.Submit(0, declared)), "$declared")
+        }
+    }
+
+    /** The player marks what he sees. A vowel sign or a currency sign makes another word of it. */
+    @Test
+    fun aMarkedWordIsComparedWithItsSigns() {
+        val line = said("line")
+
+        fun same(
+            declared: String,
+            marked: String,
+        ) = Phrase(line, declared).matches(Phrase(line, marked))
+        for ((one, other) in listOf(
+            "पिता" to "पति",
+            "मेरा" to "मेरी",
+            "₹500" to "$500",
+            "50%" to "50",
+            "..." to "?!",
+        )) {
+            assertFalse(same(one, other), "$one is not $other")
+            assertFalse(same(other, one), "$other is not $one")
+            assertTrue(same(one, one), one)
+        }
+        assertTrue(same("Near  the Gate", "near the gate"))
+        assertTrue(same("caf\u00e9", "cafe\u0301"))
     }
 
     /** Twenty loose parts fit each other in more ways than could be tried one by one. */

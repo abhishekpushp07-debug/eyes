@@ -41,19 +41,20 @@ internal fun Execution.submit(input: Input.Submit): String? {
 
 /**
  * The number itself is kept: looking it up again by its content could find another target that fits as well. A clause
- * keeps its words, and the papers of a case come with it.
+ * keeps its words, and the papers of a case come with it. When an update took the thing away, the option still stands.
  */
 private fun Execution.pickNumbered(
     def: InteractionDef,
-    number: Target.Pick,
+    submitted: Target.Pick,
     input: Input.Submit,
 ): String? {
+    val number = def.placed(submitted)
+    val option = number?.option ?: return "Target index is out of range"
+    val thing = def.declared(number)
     val table = input.target.table()
-    val option =
-        def.numberedOption(number.index) { table != null || world.allowsInfo(pack, it) }
-            ?: return "Target index is out of range"
-    val kept = if (table != null) input.target else def.declared(number) as? ClauseTarget
-    return pick(Input.Choose(input.interaction, option), kept ?: input.target.takeIf { def.names(option) })
+    if (table == null && thing != null && !world.allowsInfo(pack, thing)) return "Target index is out of range"
+    val kept = if (table != null) input.target else thing as? ClauseTarget
+    return pick(Input.Choose(input.interaction, option), kept ?: number.takeIf { thing != null && def.names(option) })
 }
 
 /** Whether the option alone cannot say which of the declared things the player handed in. */
@@ -68,7 +69,7 @@ private fun World.given(
     if (selected is ClauseTarget) return selected
     val targets = question.options[option].targets
     val chosen = targets.indexOfFirst { it.matches(selected) }
-    val number = Target.Pick(question.options.take(option).sumOf { it.targets.size } + chosen)
+    val number = Target.Pick(chosen, option)
     val table = selected.table()
     if (table != null && targets[chosen].isDeclaration()) return laid(number, table)
     return number.takeIf { question.names(option) }
@@ -80,23 +81,7 @@ internal fun World.given(
     interaction: Int,
 ): Target? {
     val answer = pending.attempt(interaction).answer as? Target.Pick ?: return pending.attempt(interaction).answer
-    return pack.interactions[interaction]
-        .options
-        .flatMap { it.targets }
-        .getOrNull(answer.index)
-}
-
-/** Preserve the original flattened numeric references in older journals. */
-private inline fun InteractionDef.numberedOption(
-    index: Int,
-    allowed: (Target) -> Boolean,
-): Int? {
-    var relative = index
-    for ((option, entry) in options.withIndex()) {
-        if (relative in entry.targets.indices) return option.takeIf { allowed(entry.targets[relative]) }
-        relative -= entry.targets.size
-    }
-    return null
+    return pack.interactions[interaction].declared(answer)
 }
 
 internal fun EpisodePack.choiceDirection(index: Int): JsonObject? {
@@ -189,7 +174,7 @@ private fun World.message(
     target: Target.Message,
     seq: Int?,
 ): Item.Bubble? {
-    if (seq == null) return bubbles(target).firstOrNull()
+    if (seq == null) return candidates(target).firstOrNull()
     return threads[target.thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
 }
 

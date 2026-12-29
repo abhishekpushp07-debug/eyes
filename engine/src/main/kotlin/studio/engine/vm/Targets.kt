@@ -1,7 +1,25 @@
 package studio.engine.vm
 
 import studio.kernel.Fold
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Target
+
+/** The thing that a number stands for. Null when the script no longer has it. */
+public fun InteractionDef.declared(number: Target.Pick): Target? {
+    val placed = placed(number) ?: return null
+    return options[placed.option ?: return null].targets.getOrNull(placed.index)
+}
+
+/** A number that counts through all options, as journals of the first book do, becomes a place inside its option. */
+internal fun InteractionDef.placed(number: Target.Pick): Target.Pick? {
+    if (number.option != null) return number.takeIf { it.option in options.indices }
+    var place = number.index
+    for ((option, entry) in options.withIndex()) {
+        if (place in entry.targets.indices) return Target.Pick(place, option)
+        place -= entry.targets.size
+    }
+    return null
+}
 
 /** Matching is directional. A declaration can be less specific than the selected item, and it accepts itself. */
 internal fun Target.matches(submitted: Target): Boolean =

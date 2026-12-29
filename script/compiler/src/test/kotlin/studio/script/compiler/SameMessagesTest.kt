@@ -49,7 +49,7 @@ internal class SameMessagesTest {
         val script =
             good.replace(
                 "! 09:30",
-                "? Which one?\n- [ok] He comes => Kit: \"Yes.\"\n- [no] He waits => Kit: \"No.\"\n! 09:30",
+                "? Which one?\n- [ok] He comes => Kit: \"Yes.\"\n- [x] He waits => Kit: \"No.\"\n! 09:30",
             )
         val bind =
             """
