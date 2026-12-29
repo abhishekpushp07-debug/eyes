@@ -375,6 +375,39 @@ internal class KeptViewsTest {
     private fun bind(viewer: Viewer?) =
         keptViewSnapshot(live, viewer, Viewer::pose, Viewer::restore, Viewer::snapshot)
 
+    @Test fun failedOffscreenAllocationUsesTheSameStateStillAndCanRetry() = runImmediate {
+        val original = live.pose()
+        rig.pixels = { _, _ -> throw OutOfMemoryError("thumbnail pixels") }
+        assertTrue(cache.show(capture = bind(rig)))
+        assertEquals(listOf("near"), events)
+        assertEquals(0L, cache.thumbnailBytes)
+        rig.pixels = { w, h -> IntArray(w * h) { 7 } }
+        assertTrue(cache.show(capture = bind(rig)))
+        assertEquals(listOf("near", "draw/7"), events)
+        assertEquals(16L, cache.thumbnailBytes)
+        assertEquals(original, live.pose())
+    }
+
+    @Test fun failedAllocationAfterTrimCannotDrawEvenTheFallback() {
+        lateinit var waiting: Continuation<IntArray?>
+        rig.pixels = { _, _ -> suspendCoroutine { waiting = it } }
+        val result = start { cache.show(capture = bind(rig)) }
+        cache.trimThumbnails()
+        waiting.resumeWith(Result.failure(OutOfMemoryError("trimmed capture")))
+        assertFalse(result())
+        assertTrue(events.isEmpty())
+        assertEquals(0L, cache.thumbnailBytes)
+        runImmediate { assertTrue(cache.show()) }
+        assertEquals(16L, cache.thumbnailBytes)
+    }
+
+    @Test fun unrelatedViewerErrorsStillPropagate() {
+        rig.pixels = { _, _ -> throw AssertionError("broken viewer") }
+        assertThrows(AssertionError::class.java) { runImmediate { cache.show(capture = bind(rig)) } }
+        assertTrue(events.isEmpty())
+        assertEquals(0L, cache.thumbnailBytes)
+    }
+
     @Test fun absentOrSharedViewerUsesStillsEvenWithCachedPixels() = runImmediate {
         assertTrue(cache.show(capture = bind(rig)))
         assertTrue(cache.show(capture = bind(live)))

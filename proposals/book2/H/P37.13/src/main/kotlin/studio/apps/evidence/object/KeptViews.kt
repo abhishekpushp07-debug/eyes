@@ -141,6 +141,8 @@ internal class KeptViews(
             throw cancelled
         } catch (_: Exception) {
             null
+        } catch (_: OutOfMemoryError) {
+            null
         } finally {
             pending = null
         }

@@ -43,7 +43,14 @@ still. The host must ensure two distinct wrappers never share a rig and that
 the pose cannot change and change back during capture. No viewer is allocated
 here. Never move the visible viewer to capture a thumbnail.
 
-Twenty-two synthetic JVM tests use method-compatible fakes and in-memory snapshots.
+If the offscreen snapshot throws `OutOfMemoryError`, an active slot uses the nearest
+same-state still. A capture invalidated during suspension draws nothing, including
+the fallback. Both paths leave the slot free to retry. Two tests inject allocation
+failure before a 2×2 image is returned and verify a later 16-byte capture. Another
+checks that an unrelated assertion still propagates. The tests leave the heap intact.
+An actual fallback still needs enough memory to select and draw the still.
+
+Twenty-five synthetic JVM tests use method-compatible fakes and in-memory snapshots.
 The small ViewPose declaration stands in for the shared viewer API. Remove
 that file when compiling with the real API. P37.02 shared fake, stable catalog wiring, real
 snapshots, gesture handling, animation and the three-view screenshot remain open.
