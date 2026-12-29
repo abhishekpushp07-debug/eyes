@@ -1,3 +1,8 @@
 id,status,commit,date,checks,notes
 P54.01,pending-build,c12704354,2026-12-29,"JVM FakeVideoEngineTest 11/11, FrameClockTest 3/3","ClipSurface and VideoSlot not compiled: Google's repository is closed; a second agent has not broken it yet"
 P54.02,built,de72606e3,2026-12-29,"JVM WallTableTest 5/5 with Gradle","no second agent has broken it yet"
+P54.03,built,this,2026-12-29,"JVM WallClockTest 6/6","six cameras at 10,000 places, 0 frames apart; waits for A to break it"
+P54.04,built,this,2026-12-29,"JVM WallClockTest: 200 random walls against a slow count","holes, lanes, next, before"
+P54.05,built,this,2026-12-29,"JVM WallClockTest: trail, back, start anew","answer is a Sequence of Hotspot(wall, camera)"
+P56.06,built,this,2026-12-29,"SIM FirstChoiceTest 3/3 with Gradle","the small fixture asks after 11.5 s"
+P54.22,pending-build,this,2026-12-29,"JVM SpokenFilmTest 3/3: the list says what the picture shows at 85,000 places","the pure half only; the screen half waits for the pages"
