@@ -8,11 +8,14 @@ import studio.engine.query.DayBreaks
 import studio.engine.query.InteractionView
 import studio.engine.query.collectIncomingMessages
 import studio.engine.query.interactionView
+import studio.engine.vm.Input
+import studio.engine.vm.StoryRows
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.PinOffer
 import studio.engine.world.Status
 import studio.engine.world.World
+import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -21,12 +24,14 @@ import studio.script.model.ir.OpContext
 
 private const val START = 0
 private const val HALF = 2
+private val NO_FACTS = IntArray(START)
 
 public class ItemsPrefix internal constructor(
     private val source: PersistentList<Item>,
-    revealed: Int,
+    private val revealed: Int,
+    private val facts: IntArray = NO_FACTS,
 ) : AbstractList<Item>() {
-    override val size: Int =
+    private val played =
         run {
             var low = START
             var high = source.size
@@ -36,6 +41,8 @@ public class ItemsPrefix internal constructor(
             }
             low
         }
+
+    override val size: Int = played - facts.count { it < played }
 
     /** Resolve each marker on demand. The unrevealed tail cannot contribute even its date. */
     public fun dayBreak(index: Int): StoryDate? {
@@ -47,15 +54,38 @@ public class ItemsPrefix internal constructor(
 
     override fun get(index: Int): Item {
         if (index !in indices) throw IndexOutOfBoundsException(index.toString())
-        return source[index]
+        return source[position(index)]
+    }
+
+    /** Whether playback stayed on this timeline from the given row until now. Silent facts are part of the stay. */
+    public fun unbrokenFrom(index: Int): Boolean = revealed - get(index).seq == played.dec() - position(index)
+
+    private fun position(index: Int): Int {
+        var position = index
+        for (fact in facts) if (fact <= position) position++
+        return position
     }
 }
 
-public class RevealedWorld(
+/** Where story facts stand in a timeline. Facts happen in live play only, so the walk never enters history. */
+private fun PersistentList<Item>.facts(): IntArray? {
+    val live = binarySearchBy(START) { it.seq }.inv()
+    val found = (live until size).filter { this[it].silent }
+    return if (found.isEmpty()) null else found.toIntArray()
+}
+
+public class RevealedWorld internal constructor(
     @get:JvmSynthetic internal val raw: World,
     public val revealed: Int,
-    @get:JvmSynthetic internal val pack: EpisodePack? = null,
+    @get:JvmSynthetic internal val pack: EpisodePack?,
+    private val story: StoryRows,
 ) {
+    public constructor(
+        raw: World,
+        revealed: Int,
+        pack: EpisodePack? = null,
+    ) : this(raw, revealed, pack, StoryRows.EMPTY)
+
     init {
         require(revealed in START..raw.seq)
     }
@@ -67,10 +97,40 @@ public class RevealedWorld(
         public val firstLines: String,
     )
 
+    /** Every row the phone may show. Story facts share the numbering, but no screen, list or reader ever meets one. */
     public fun items(ctx: Ctx): ItemsPrefix {
         val source = if (ctx is OpContext.InThread) raw.threads[ctx.id]?.items else raw.timelines[ctx]
-        return ItemsPrefix(source ?: persistentListOf(), revealed)
+        return ItemsPrefix(source ?: persistentListOf(), revealed, facts[ctx] ?: NO_FACTS)
     }
+
+    private val facts: Map<Ctx, IntArray> by lazy {
+        buildMap {
+            for ((id, thread) in raw.threads) thread.items.facts()?.let { put(OpContext.InThread(id), it) }
+            for ((ctx, items) in raw.timelines) items.facts()?.let { put(ctx, it) }
+        }
+    }
+
+    /** The main operation behind a row. Null for a seed, for a line of an answer and for a row not seen yet. */
+    internal fun pcOf(seq: Int): Int? = if (seq > revealed) null else story.pcOf(seq)
+
+    /** The question and the option whose answer this row belongs to, the player's own line included. */
+    internal fun answerOf(seq: Int): Input.Choose? = if (seq > revealed) null else story.answerOf(seq)
+
+    /** The row that an operation came with, or the first one after it. Null until then, and for a branch not taken. */
+    internal fun playedAt(pc: Int): Int? = story.playedAt(pc)?.takeIf { it <= revealed }
+
+    /** Every pill of one kind that the player has passed, in order. */
+    internal fun pills(kind: String): List<Item.Pill> {
+        val all = story.pills(kind)
+        return if (all.isEmpty() || all.last().seq <= revealed) all else all.filter { it.seq <= revealed }
+    }
+
+    /** The main operation of the last visible row, or of the last one before it that has any. */
+    internal val reached: Int? get() = story.reached(revealed)
+
+    /** The row after which a flag counts, zero for one that was carried in. */
+    internal fun setAt(flag: FlagId): Int? =
+        if (flag in raw.flags) (story.setAt(flag) ?: START).takeIf { it <= revealed } else null
 
     public val interaction: InteractionView?
         get() {

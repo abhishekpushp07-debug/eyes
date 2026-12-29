@@ -124,6 +124,19 @@ private fun RootHost.resetConfirmation(
     return resetProgressDialog(name, cancel) { startOver(failure) }
 }
 
+// Compose may retain an equal failure from before a retry. Bind consent to the current attempt.
+internal fun RootHost.requestReset(failure: RootState.Hub) {
+    val active = current.value as? RootState.Hub ?: return
+    if (active == failure) resetPrompt.value = active
+}
+
+internal fun RootHost.startOver(failure: RootState.Hub) {
+    val id = failure.failedTitle ?: return
+    if (exiting || current.value !== failure || failure.message != BootResult.Failure.SaveDamaged.message) return
+    current.value = RootState.Booting(id)
+    boot(id, clear = true)
+}
+
 /** Everybody reads the same sentence. A test build keeps the technical record one tap away. */
 internal fun CrashReport.message(
     record: Boolean,
