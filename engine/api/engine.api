@@ -1,3 +1,43 @@
+public final class studio/engine/bench/Clarity : java/lang/Enum {
+	public static final field CLEAR Lstudio/engine/bench/Clarity;
+	public static final field SILENT Lstudio/engine/bench/Clarity;
+	public static final field SMUDGE Lstudio/engine/bench/Clarity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/bench/Clarity;
+	public static fun values ()[Lstudio/engine/bench/Clarity;
+}
+
+public final class studio/engine/bench/HearingKt {
+	public static final fun clarity (Lstudio/script/model/story/SoundBench;Lstudio/script/model/story/SoundMark;Lstudio/engine/bench/Mix;)Lstudio/engine/bench/Clarity;
+	public static final fun clarity (Lstudio/script/model/story/SoundBench;Lstudio/script/model/story/SoundMark;Lstudio/engine/bench/Mix;J)Lstudio/engine/bench/Clarity;
+	public static final fun clearFrom (Lstudio/script/model/story/SoundBench;Lstudio/script/model/story/SoundMark;Lstudio/engine/bench/Mix;)Ljava/lang/Long;
+}
+
+public final class studio/engine/bench/Mix {
+	public static final field AHEAD I
+	public static final field FULL I
+	public static final field NOTHING I
+	public fun <init> ()V
+	public fun <init> (IIII)V
+	public synthetic fun <init> (IIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (IIII)Lstudio/engine/bench/Mix;
+	public static synthetic fun copy$default (Lstudio/engine/bench/Mix;IIIIILjava/lang/Object;)Lstudio/engine/bench/Mix;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBehind ()I
+	public final fun getRoom ()I
+	public final fun getTurn ()I
+	public final fun getVoice ()I
+	public fun hashCode ()I
+	public final fun level (Lstudio/script/model/story/LayerKind;)I
+	public final fun share (Lstudio/script/model/story/SoundSide;)I
+	public fun toString ()Ljava/lang/String;
+	public final fun with (Lstudio/script/model/story/LayerKind;I)Lstudio/engine/bench/Mix;
+}
+
 public final class studio/engine/director/Ambient {
 	public static final field Companion Lstudio/engine/director/Ambient$Companion;
 	public fun <init> (Ljava/lang/String;)V
@@ -2028,6 +2068,19 @@ public final class studio/engine/session/Intent$View$Companion {
 	public final fun invoke-rUdxDF4 (Ljava/lang/String;IJ)Lstudio/engine/session/Intent$Read;
 }
 
+public final class studio/engine/session/Intent$Watch : studio/engine/session/Intent {
+	public fun <init> (JLjava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;)Lstudio/engine/session/Intent$Watch;
+	public static synthetic fun copy$default (Lstudio/engine/session/Intent$Watch;JLjava/lang/String;ILjava/lang/Object;)Lstudio/engine/session/Intent$Watch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getPlayback ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/session/Loader {
 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/engine/session/PackSource;Lkotlin/jvm/functions/Function1;Lstudio/kernel/WallClock;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlinx/coroutines/CoroutineDispatcher;JZZ)V
 	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/engine/session/PackSource;Lkotlin/jvm/functions/Function1;Lstudio/kernel/WallClock;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlinx/coroutines/CoroutineDispatcher;JZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2670,6 +2723,15 @@ public final class studio/engine/sitting/SittingView$Move {
 
 public final class studio/engine/social/Social {
 	public static final field INSTANCE Lstudio/engine/social/Social;
+	public final fun attend-1I8r74A (Lstudio/engine/session/SessionState;Ljava/lang/String;)Lstudio/engine/session/Intent;
+	public final fun feed-l7ss0ws (Lstudio/engine/session/SessionState;Ljava/lang/String;Lstudio/engine/social/Social$Past;)Lstudio/engine/social/Social$Feed;
+	public static synthetic fun feed-l7ss0ws$default (Lstudio/engine/social/Social;Lstudio/engine/session/SessionState;Ljava/lang/String;Lstudio/engine/social/Social$Past;ILjava/lang/Object;)Lstudio/engine/social/Social$Feed;
+	public final fun keep (Lstudio/engine/session/SessionState;Lstudio/engine/social/Social$Line;)Lstudio/engine/vm/Input;
+	public final fun pages-1I8r74A (Lstudio/script/model/Cast;Ljava/lang/String;)Lkotlinx/collections/immutable/PersistentList;
+	public final fun past (Lstudio/engine/session/TitleSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun picture-L7RPE7I (Lstudio/engine/session/SessionState;Lstudio/engine/social/Social$Past;Ljava/lang/String;)Lstudio/script/model/ir/AssetRef;
+	public final fun unread-1I8r74A (Lstudio/engine/session/SessionState;Ljava/lang/String;)I
+	public final fun words (Lstudio/engine/session/SessionState;Lstudio/engine/world/Item;)Ljava/lang/String;
 }
 
 public final class studio/engine/social/Social$Change {
@@ -2722,21 +2784,23 @@ public final class studio/engine/social/Social$Feed {
 }
 
 public final class studio/engine/social/Social$Line {
-	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/engine/world/PlayerPin;
 	public final fun component2-0Cjv_1o ()Ljava/lang/String;
 	public final fun component3-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun component4 ()Lstudio/script/model/ir/Body;
 	public final fun component5 ()Z
 	public final fun component6 ()Lstudio/engine/social/Social$Change;
-	public final fun copy-QXrEaMw (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;)Lstudio/engine/social/Social$Line;
-	public static synthetic fun copy-QXrEaMw$default (Lstudio/engine/social/Social$Line;Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;ILjava/lang/Object;)Lstudio/engine/social/Social$Line;
+	public final fun component7 ()Lstudio/engine/world/PlayerPin;
+	public final fun copy-aWPSQuM (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;)Lstudio/engine/social/Social$Line;
+	public static synthetic fun copy-aWPSQuM$default (Lstudio/engine/social/Social$Line;Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ILjava/lang/Object;)Lstudio/engine/social/Social$Line;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getBody ()Lstudio/script/model/ir/Body;
 	public final fun getChange ()Lstudio/engine/social/Social$Change;
 	public final fun getFrom-0Cjv_1o ()Ljava/lang/String;
+	public final fun getKeep ()Lstudio/engine/world/PlayerPin;
 	public final fun getKept ()Z
 	public final fun getPlace ()Lstudio/engine/world/PlayerPin;
 	public fun hashCode ()I
@@ -2755,6 +2819,14 @@ public final class studio/engine/social/Social$Note : studio/engine/social/Socia
 	public fun getPlace ()Lstudio/engine/world/PlayerPin;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/social/Social$Past {
+	public static final field Companion Lstudio/engine/social/Social$Past$Companion;
+}
+
+public final class studio/engine/social/Social$Past$Companion {
+	public final fun getNone ()Lstudio/engine/social/Social$Past;
 }
 
 public final class studio/engine/social/Social$PostView : studio/engine/social/Social$Entry, studio/engine/social/Social$Thing {

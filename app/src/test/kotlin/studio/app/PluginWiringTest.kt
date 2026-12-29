@@ -10,6 +10,8 @@ import studio.engine.session.TitleSession
 import studio.kernel.SeasonId
 import studio.kernel.TitleId
 import studio.script.model.AppDef
+import studio.script.model.PhoneProfile
+import studio.script.model.TitleManifest
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Target
 import studio.script.model.pack.PackExpectation
@@ -39,6 +41,10 @@ import kotlin.test.assertTrue
 internal class PluginWiringTest {
     private val plugins = PluginWiring.build()
 
+    // Tools of Book 3 that a fixture title asks for already and no phase draws yet: the card asks instead. Whoever
+    // brings the tool in its PxxWiring takes the line out. case: S15, Phase 72.
+    private val waitingTools = setOf("case")
+
     @Test
     fun everyDeclaredKindHasARegistrationOrAnExplicitPendingEntry() {
         val installed = compiledTitles()
@@ -57,7 +63,7 @@ internal class PluginWiringTest {
         addTemplate(namedApps, namedTools)
         assertEquals(PluginWiring.pendingApps, namedApps - plugins.apps.keys.toSet())
         val added = installed.flatMap { phaseTools(it) }.toSet()
-        assertEquals(PluginWiring.pendingTools, namedTools - plugins.surfaces.keys.toSet() - added)
+        assertEquals(PluginWiring.pendingTools + waitingTools, namedTools - plugins.surfaces.keys.toSet() - added)
         assertTrue(plugins.surfaces.keys.containsAll(listOf("card", "dialog")))
         for (app in AppDef.defaults) assertNotNull(plugins.apps[app.kind])
     }
@@ -111,10 +117,43 @@ internal class PluginWiringTest {
         }
     }
 
+    /** A phase whose file stands in no list is missing from the phone, and nothing says so. */
+    @Test
+    fun everyWiringFileIsListedInTheOrderOfThePhases() {
+        val folder = Fixtures.repoRoot().resolve("app/src/main/kotlin/studio/app/book3").toFile()
+        val files =
+            folder
+                .list()
+                .orEmpty()
+                .filter { it.matches(Regex("P[0-9]+Wiring[.]kt")) }
+                .sorted()
+        assertTrue(files.isNotEmpty())
+        assertEquals(files, phaseWirings.map { "${it.javaClass.simpleName}.kt" })
+    }
+
+    @Test
+    fun aTitleWithoutTheCoachHasNoneInTheToolsOfAPhase() {
+        val phases = listOf(SamplePhase("one", mapOf("one" to PULL)))
+        playing(folder(MINI_ID)) { at ->
+            val loud = at.title.manifest
+            val quiet =
+                TitleManifest(
+                    loud.id,
+                    loud.name,
+                    loud.version,
+                    loud.engineApi,
+                    seasons = loud.seasons,
+                    vocab = loud.vocab,
+                    phone = PhoneProfile(gestureCoach = false),
+                )
+            val still = PlayingTitle(at.title.copy(manifest = quiet), at.pack, at.owner, at.tools, at.details)
+            assertTrue(PluginWiring.install(still, phases).surface("one") is SampleTool)
+        }
+    }
+
     @Test
     fun theCoachStandsInAToolWhoseMovementThePhaseNames() {
-        val pull = Gesture(Finger(MIDDLE, LOW), Finger(MIDDLE, MIDDLE), "sample.pull")
-        val phases = listOf(SamplePhase("one", mapOf("one" to pull)), SamplePhase("two"))
+        val phases = listOf(SamplePhase("one", mapOf("one" to PULL)), SamplePhase("two"))
         playing(folder(MINI_ID)) { at ->
             val installed = PluginWiring.install(at, phases)
             assertEquals("one", installed.surface("one").kind)
@@ -237,5 +276,6 @@ private const val FIRST_PACK = "s1/e01.pack"
 private const val HASH_LENGTH = 64
 private const val MIDDLE = 0.5f
 private const val LOW = 0.8f
+private val PULL = Gesture(Finger(MIDDLE, LOW), Finger(MIDDLE, MIDDLE), "sample.pull")
 private val BOOK_ONE_APPS = listOf("chat", "messages", "files", "ledger", "evidence", "recorder")
 private val BOOK_ONE_TOOLS = listOf("card", "dialog", "clock", "search", "compare", "cross")
