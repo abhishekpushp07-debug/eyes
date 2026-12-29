@@ -13,9 +13,11 @@ import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.PathSensitive
@@ -34,6 +36,7 @@ class StudioModuleGraphPlugin : Plugin<Project> {
             group = "verification"
             description = "Verify direct project and library dependencies against the module policy."
             policy.set(project.layout.projectDirectory.file("docs/architecture/modules.toml"))
+            pureOnly.set(project.providers.environmentVariable("STUDIO_PURE").isPresent)
         }
 
         // api and implementation are declaration buckets. Resolve through their production
@@ -112,14 +115,19 @@ abstract class CheckModuleGraphTask : DefaultTask() {
     @get:Input
     abstract val modulePaths: ListProperty<String>
 
+    /** The Android modules are absent from this build. Check the edges of those that are here. */
+    @get:Input
+    @get:Optional
+    abstract val pureOnly: Property<Boolean>
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val inventories: ConfigurableFileCollection
 
     @TaskAction
     fun verify() {
-        val rules = modulePolicy(policy.get().asFile)
         val modules = modulePaths.get().toSet()
+        val rules = modulePolicy(policy.get().asFile).filterKeys { !pureOnly.getOrElse(false) || it in modules }
         val problems = sortedSetOf<String>()
         (modules - rules.keys).forEach { problems.add("$it has no dependency policy") }
         (rules.keys - modules).forEach { problems.add("$it is not a Studio module") }
