@@ -15,7 +15,9 @@ internal class FlashPolicy(val reducedMotion: Boolean, reduceFlashes: Boolean? =
     val shake = !reducedMotion && !noFlashes
     val glitch = !reducedMotion && !noFlashes
 
-    fun stage(cue: Cue, elapsedMs: Long) = StreamEffects.frame(cue, elapsedMs, noFlashes)
+    /** Keep this playback with the session path, even when the view or current settings are replaced. */
+    fun stage(playback: StreamEffects.Playback, ordinal: Int, cue: Cue, atActiveMs: Long, activeMs: Long) =
+        playback.sample(ordinal, cue, atActiveMs, activeMs, noFlashes, reducedMotion)
 
     /** Dim the stationary signal to 90% and restore it over two seconds after an admitted cue. */
     fun signalGain(elapsedMs: Long): Double {
