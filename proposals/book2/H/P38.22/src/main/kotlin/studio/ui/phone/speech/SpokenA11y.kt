@@ -189,7 +189,9 @@ internal class SpokenA11yHost(
 
     fun voiceUnavailable(voice: SpokenA11y.PlayVoice) = receive(voice, Signal.FAILED)
 
-    fun ended(token: SpokenA11y.Playback) = receive(token, Signal.FINISHED)
+    // A bare silence acknowledgement after a cut says nothing about how much was heard.
+    fun ended(token: SpokenA11y.Playback) =
+        receive(token, if (wanted === token) Signal.FINISHED else Signal.CANCELLED)
 
     // One independent observation after a possible missed callback. Elapsed time cannot prove silence.
     fun reconcile() = drain(checkStatus = true)
@@ -205,9 +207,9 @@ internal class SpokenA11yHost(
         }
         playing = null
         stopping = false
-        val naturalEnd = wanted === token && signal == Signal.FINISHED
         if (wanted === token) wanted = null
-        apply(if (naturalEnd) policy.finished(token) else policy.unavailable(token))
+        // A confirmed natural end still counts if mute arrived between completion and drain.
+        apply(if (signal == Signal.FINISHED) policy.finished(token) else policy.unavailable(token))
     }
 
     private fun apply(commands: List<SpokenA11y.Command>) {

@@ -887,6 +887,27 @@ class SpokenVoiceTest {
     private fun surface(show: (Display) -> Unit = {}) = SpokenOutput(show, reader::read, voice::speak)
     private val host = SpokenA11yHost(true, true, surface())
 
+    @Test fun mutingBetweenNaturalCompletionAndDrainDoesNotReadTheHeardCaption() {
+        host.present(line)
+        val voice = voices.getValue(1)
+        voice(Event.FINISHED)
+        host.output(readerOn = true, soundOn = false)
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        voice(Event.DRAINED)
+        host.present(line.copy(occurrence = 2, caption = "next"))
+        assertEquals(listOf("play 1", "cut 1 30", "read next"), log)
+    }
+
+    @Test fun recoveredNaturalEndAfterDrainAndMuteDoesNotRepeatTheCaption() {
+        host.present(line)
+        voices.getValue(1)(Event.DRAINED)
+        host.output(readerOn = true, soundOn = false)
+        evidence[1] = setOf(Event.FINISHED)
+        repeat(2) { host.reconcile() }
+        host.present(line.copy(occurrence = 2, caption = "next"))
+        assertEquals(listOf("play 1", "cut 1 30", "read next"), log)
+    }
+
     @Test fun enablingReaderDuringMuteFadeReadsTheCurrentCaptionOnceAfterSilence() {
         host.output(readerOn = false, soundOn = true)
         host.present(line, surface { log.add("show ${it.text}") })
