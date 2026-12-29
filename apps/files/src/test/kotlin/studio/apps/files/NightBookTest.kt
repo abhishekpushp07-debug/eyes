@@ -29,6 +29,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import studio.ui.testkit.ViewFrames
+import studio.ui.testkit.audit.readAloud
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -126,6 +127,22 @@ internal class NightBookTest {
             use()
             assertEquals(listOf<Target>(Target.Time(StoryClock(23 * 60), StoryClock(0))), taken)
         }
+    }
+
+    private fun heard(answers: LogAnswers): Set<String> {
+        var heard = emptySet<String>()
+        show(night, answers) {
+            nodes()
+            heard = readAloud().toSet()
+        }
+        return heard
+    }
+
+    @Test
+    fun aQuestionSilencesNoLine() {
+        val asked = heard(LogAnswers(gap = { taken += it }))
+        assertEquals(heard(LogAnswers()), asked.filterNot { it.startsWith("Between") }.toSet())
+        assertEquals(5, asked.count { it.startsWith("Between") })
     }
 
     /** From 01:00 to 03:00 nobody walked. Every entry is short here, so the writing does not explain a difference. */

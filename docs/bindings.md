@@ -372,6 +372,11 @@ A question that asks where to say something has `tool = "channel"`. Each option 
 `contact(tove)` for saying it in person. The words are the message that the script writes after the option, and they are
 the same on every way.
 
+A question about a device has `tool = "devices"` and is answered on the page where the player's account is open. The option
+that shuts a row is the button of that row, and the one option that shuts nothing stands below the rows. No `targets`. When
+an answer has no place there, the question stands on a card with all its options. More in `docs/bindings/watch.md`, which
+also tells how a line of the script opens a conversation as the watcher saw it (`watch.seen`).
+
 ## Who knows, who had it, who looked
 
 One file for the title, `book/ledger.toml`. It is for the compiler. What a fact is, that it is a lie, and in which hour
