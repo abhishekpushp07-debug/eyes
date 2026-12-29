@@ -2,6 +2,8 @@ package studio.engine.vm
 
 import org.junit.Assert.*
 import org.junit.Test
+import studio.script.compiler.bind.DeliveryOrder
+import studio.script.compiler.bind.ForeseenBinding as Binder
 import studio.engine.world.Pending
 import studio.engine.world.World
 import studio.script.model.ir.ForeseenIssue
@@ -158,8 +160,8 @@ internal class ForeseenChoicesTest {
     }
 
     @Test fun coldResumeRestoresSendsAndAutomaticCausesAcrossBindings() {
-        val writer = requireNotNull(ForeseenChoices.bind(plan, pack, "run-1"))
-        val reader = requireNotNull(ForeseenChoices.bind(ForeseenPlan(ForeseenIssue("fixture", links)), pack, "run-1"))
+        val writer = requireNotNull(ForeseenChoices.bind(published, pack))
+        val reader = requireNotNull(ForeseenChoices.bind(ForeseenPlan(ForeseenIssue("fixture", links, "run-1")), pack))
         val prefix = requireNotNull(writer.choose(writer.open(first), action))
         val restored = requireNotNull(reader.resume(first, requireNotNull(writer.save(prefix))))
         val end = requireNotNull(reader.accept(restored, Input.Send))
@@ -175,17 +177,17 @@ internal class ForeseenChoicesTest {
     }
 
     @Test fun wrongPublicationAndPackFailBeforeAnyReducerCall() {
-        val writer = requireNotNull(ForeseenChoices.bind(plan, pack, "run-1"))
+        val writer = requireNotNull(ForeseenChoices.bind(published, pack))
         val saved = requireNotNull(writer.save(requireNotNull(writer.choose(writer.open(first), action))))
         for ((hash, key) in listOf("fixture" to "run-2", "changed" to "run-1", "fixture" to " ")) {
             val guard = EpisodePack(PackHeader(hash)) { _, _ -> error("unexpected dispatch") }
-            val reader = requireNotNull(ForeseenChoices.bind(ForeseenPlan(ForeseenIssue(hash, links)), guard, key))
+            val reader = requireNotNull(ForeseenChoices.bind(ForeseenPlan(ForeseenIssue(hash, links, key)), guard))
             assertNull(reader.resume(first, saved))
         }
     }
 
     @Test fun rejectTornRecordsTrailingBytesAndForgedAutomaticCause() {
-        val writer = requireNotNull(ForeseenChoices.bind(plan, pack, "run-1"))
+        val writer = requireNotNull(ForeseenChoices.bind(published, pack))
         val prefix = requireNotNull(writer.choose(writer.open(first), action))
         val saved = requireNotNull(writer.save(requireNotNull(writer.accept(prefix, Input.Send))))
         for (size in saved.indices) assertNull(writer.resume(first, saved.copyOf(size)))
@@ -193,8 +195,46 @@ internal class ForeseenChoicesTest {
         val changed = saved.copyOf()
         changed[changed.lastIndex] = 0 // actual second cause is option one
         assertNull(writer.resume(first, changed))
-        val different = ForeseenPlan(ForeseenIssue("fixture", emptyList()))
-        val unlinked = requireNotNull(ForeseenChoices.bind(different, pack, "run-1"))
+        val different = ForeseenPlan(ForeseenIssue("fixture", emptyList(), "run-1"))
+        val unlinked = requireNotNull(ForeseenChoices.bind(different, pack))
         assertNull(unlinked.resume(first, saved))
+    }
+
+    private val published = ForeseenPlan(ForeseenIssue("fixture", links, "run-1"))
+
+    private fun compile(id: String?, last: String = "x", reverse: Boolean = false): Binder.Result {
+        val sites = listOf(7, 2, 4).mapIndexed { pc, interaction ->
+            Binder.Site("site$pc", pc, interaction, listOf(Binder.Option("x", "X"), Binder.Option("y", "Y")))
+        }
+        val rules = listOf(
+            Binder.Request("site0", "X", "site1", "y"),
+            Binder.Request("site1", "Y", "site2", last),
+        )
+        val graph = requireNotNull(DeliveryOrder.build(0, listOf(listOf(1), listOf(2), emptyList())))
+        return Binder.bind("fixture", graph, sites, if (reverse) rules.reversed() else rules, id)
+    }
+
+    @Test fun compilerOwnsPublicationAndUnpublishedPlayCannotSave() {
+        for (id in listOf("", " ", "x".repeat(257))) {
+            assertEquals(Binder.Invalid("BIND_FORESEEN_PUBLICATION"), compile(id))
+        }
+        val local = requireNotNull(ForeseenChoices.bind(ForeseenPlan((compile(null) as Binder.Bound).issue), pack))
+        assertNull(local.save(requireNotNull(local.choose(local.open(first), action))))
+    }
+
+    @Test fun changedFutureRuleRejectsPrefixBeforeDispatchEvenWhenIdIsReused() {
+        fun planFor(id: String, last: String, reverse: Boolean = false) =
+            ForeseenPlan((compile(id, last, reverse) as Binder.Bound).issue)
+        val writer = requireNotNull(ForeseenChoices.bind(planFor("one", "x"), pack))
+        val prefix = requireNotNull(writer.choose(writer.open(first), action))
+        val bytes = requireNotNull(writer.save(prefix))
+        val guard = EpisodePack { _, _ -> error("stale prefix dispatched") }
+        for (plan in listOf(planFor("one", "y"), planFor("two", "x"))) {
+            assertNull(requireNotNull(ForeseenChoices.bind(plan, guard)).resume(first, bytes))
+        }
+        val reader = requireNotNull(ForeseenChoices.bind(planFor("one", "x", reverse = true), pack))
+        val restored = requireNotNull(reader.resume(first, bytes))
+        assertArrayEquals(bytes, reader.save(restored))
+        assertEquals(Block.Ended, reader.accept(restored, Input.Send)?.step?.block)
     }
 }

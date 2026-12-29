@@ -51,7 +51,16 @@ internal object ForeseenBinding {
     class Bound(val issue: ForeseenIssue) : Result
     data class Invalid(val code: String) : Result
 
-    fun bind(hash: String, order: DeliveryOrder, sites: List<Site>, requests: List<Request>): Result {
+    fun bind(
+        hash: String,
+        order: DeliveryOrder,
+        sites: List<Site>,
+        requests: List<Request>,
+        publication: String? = null,
+    ): Result {
+        if (publication != null && (publication.isBlank() || publication.length > 256 || hash.length > 256)) {
+            return Invalid("BIND_FORESEEN_PUBLICATION")
+        }
         val byName = sites.associate { it.anchor to it.copy(options = it.options.toList()) }
         if (hash.isBlank() || byName.size != sites.size ||
             sites.distinctBy { it.pc }.size != sites.size || sites.distinctBy { it.interaction }.size != sites.size ||
@@ -79,6 +88,6 @@ internal object ForeseenBinding {
                 ForeseenIssue.Pick(second.interaction, implied),
             ))
         }
-        return Bound(ForeseenIssue(hash, links))
+        return Bound(ForeseenIssue(hash, links, publication))
     }
 }

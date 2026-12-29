@@ -35,10 +35,12 @@ It cannot validate authenticity or the actual pack codec.
 
 ## Saved segments
 
-Pass a stable, nonblank publication identifier to bind for a verified lowering. Change it on
+Pass a stable, nonblank publication identifier to ForeseenBinding.bind at lowering. Change it on
 every reissue, including identical rules. The pack hash and identifier each allow up to 256
 UTF-16 units. Without a key, play remains in memory. Store save(frame) atomically alongside
-the initial checkpoint. Call resume(initial, bytes) with the trusted original starting step.
+the initial checkpoint. The engine reads the key only from the trusted issue. Draft version 2
+adds every rule in implied interaction order, so a reused key with a changed future rule
+rejects a saved prefix before replay. Version 1 has no rule table and is rejected. Call resume(initial, bytes) with the trusted original starting step.
 The private draft encoding carries a version, pack hash, publication key and a count of
 sends, manual picks and implied picks with causes. Resume checks the header before dispatch,
 then validates the rebuilt segment byte for byte, including every cause. Suppress external

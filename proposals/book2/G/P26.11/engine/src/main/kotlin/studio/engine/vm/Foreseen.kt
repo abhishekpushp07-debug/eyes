@@ -10,6 +10,8 @@ internal class ForeseenPlan(private val issue: ForeseenIssue) {
     data class Foreseen(val cause: Pick, override val pick: Pick) : Entry
 
     val contentHash: String get() = issue.contentHash
+    val publication: String? get() = issue.publication
+    val links: List<ForeseenIssue.Link> get() = issue.links
 
     fun matches(contentHash: String): Boolean = contentHash.isNotBlank() && issue.contentHash == contentHash
 

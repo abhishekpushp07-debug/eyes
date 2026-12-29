@@ -6,7 +6,11 @@ package studio.script.model.ir
  * deserialize it, infer it from pack bytes, or publish it on a failed lowering.
  * Identical rules issued again still represent a new publication.
  */
-public class ForeseenIssue(public val contentHash: String, links: List<Link>) {
+public class ForeseenIssue(
+    public val contentHash: String,
+    links: List<Link>,
+    public val publication: String? = null,
+) {
     public data class Pick(val interaction: Int, val option: Int)
     public data class Link(val earlier: Pick, val implied: Pick)
 

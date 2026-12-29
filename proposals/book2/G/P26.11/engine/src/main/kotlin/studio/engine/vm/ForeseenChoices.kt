@@ -14,17 +14,15 @@ import studio.script.model.ir.ForeseenIssue.Pick
 /** One segment of sends and choices, using the same pure VM transition for play and replay. */
 internal class ForeseenChoices(
     private val plan: ForeseenPlan,
-    private val publication: String? = null,
     private val send: (World) -> Step? = { null },
     private val apply: (World, Input.Choose) -> Step?,
 ) {
     companion object {
         /** The caller supplies a verified pack and the trusted issue from that lowering. */
-        fun bind(plan: ForeseenPlan, pack: EpisodePack, publication: String? = null): ForeseenChoices? {
+        fun bind(plan: ForeseenPlan, pack: EpisodePack): ForeseenChoices? {
             if (!plan.matches(pack.header.contentHash)) return null
             return ForeseenChoices(
                 plan,
-                publication,
                 { world -> Vm.apply(pack, world, Input.Send).getOrNull() },
                 { world, choice -> Vm.apply(pack, world, choice).getOrNull() },
             )
@@ -113,13 +111,21 @@ internal class ForeseenChoices(
 
     // The host pins the publication independently of the save. No key means memory-only play.
     private fun header(): ByteArray? {
-        val key = publication?.takeIf { it.isNotBlank() } ?: return null
+        val key = plan.publication?.takeIf { it.isNotBlank() } ?: return null
         if (plan.contentHash.length > 256 || key.length > 256) return null
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use {
-            it.writeInt(0x46534A01)
+            it.writeInt(0x46534A02)
             it.writeUTF(plan.contentHash)
             it.writeUTF(key)
+            // Include even rules beyond the saved cursor. Lowering order is immaterial.
+            it.writeInt(plan.links.size)
+            for (link in plan.links.sortedBy { rule -> rule.implied.interaction }) {
+                it.writeInt(link.earlier.interaction)
+                it.writeInt(link.earlier.option)
+                it.writeInt(link.implied.interaction)
+                it.writeInt(link.implied.option)
+            }
         }
         return bytes.toByteArray()
     }
