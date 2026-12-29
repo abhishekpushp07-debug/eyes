@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.script.model.story.EditTable
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
@@ -54,6 +55,7 @@ internal class EditRulesTest {
             "e1.bind.toml:2 Line 16 does not change a message, as event(\"This message was deleted\") does",
             fault("event(\"The lamp\")", hello),
         )
+        assertContains(fault("event(\"Bruno · online\")", hello), "Line 17 does not change a message")
         assertEquals(
             "e1.bind.toml:2 Line 15 brings no new words. The pattern for msg.edited in title.toml must catch them as (?<text>…)",
             fault("event(\"22:09 · Bruno changed\")", hello),
@@ -114,6 +116,7 @@ internal class EditRulesTest {
             * 22:08 · Bruno changed it to "Look at this."
             * 22:09 · Bruno changed it to ""
             * The lamp flickers.
+            * Bruno · online
         """
     }
 }
