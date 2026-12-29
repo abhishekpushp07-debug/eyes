@@ -4,7 +4,7 @@ import studio.script.model.ir.Grounds
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 
-/** The papers of an answer. One paper alone may come without its set. A declaration is not an answer. */
+/** What he laid. One paper alone may come without its set. A declaration cannot be submitted. */
 internal fun Target.papers(): Set<Target>? =
     when (this) {
         is Grounds -> null
