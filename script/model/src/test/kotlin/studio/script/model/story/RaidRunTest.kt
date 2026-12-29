@@ -95,6 +95,7 @@ class RaidRunTest {
             ),
             run?.steps?.map { "${it.event.name.lowercase()} ${it.who} ${it.at}" },
         )
+        assertEquals(listOf("one", "two", "one", null, "two", "two", "one", "one"), run?.steps?.map { it.unit })
     }
 
     @Test

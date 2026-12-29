@@ -73,10 +73,9 @@ internal object FieldSamples {
             ),
             FieldTruth.Raid(listOf(FieldTruth.Runner("the man inside", TWO, listOf("gate"), THREE))),
             listOf(
-                RadioCall("reached.gate", "Unit 1", "First at the gate."),
-                RadioCall("reached.gate", "Unit 2", "Second at the gate."),
-                RadioCall("held.gate", "Unit 1", "Stop there!"),
-                RadioCall("held.gate", "Unit 2", "Hands up."),
+                RadioCall("reached.gate", line = "At the gate."),
+                RadioCall("held.gate", line = "Stop there!"),
+                RadioCall("gone.gate", line = "He is out."),
                 RadioCall("open.gate", "Desk", "The gate stands open."),
             ),
         )

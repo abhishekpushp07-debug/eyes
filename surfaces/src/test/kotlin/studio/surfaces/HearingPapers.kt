@@ -8,6 +8,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import studio.kernel.AssetId
 import studio.kernel.StoryDate
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
@@ -68,15 +69,24 @@ internal fun hearingFiles(header: PackHeader): FileDirectory {
     return FileDirectory(listOf(FileFolder(FOLDER, "Papers")), files)
 }
 
-/** Asks for a paper against [AT_HOME]. Each of the [papers] is an answer the writer has foreseen. */
-internal fun paperQuestion(vararg papers: Target): HearingQuestion {
-    val options = papers.map { OptionDef(it.toString(), targets = listOf(Target.Against(atHome, it))) }
+/** Asks for a paper against one of the [claims]. Each of the [papers] is an answer the writer has foreseen, with this [result]. */
+internal fun paperQuestion(
+    vararg papers: Target,
+    claims: Map<ClaimId, String> = mapOf(atHome to AT_HOME),
+    result: ChoiceResult = ChoiceResult.RIGHT,
+): HearingQuestion {
+    val options =
+        claims.keys.flatMap { claim ->
+            papers.map { OptionDef("$claim $it", result = result, targets = listOf(Target.Against(claim, it))) }
+        }
     val note =
         buildJsonObject {
             putJsonArray("claim") {
-                addJsonObject {
-                    put("id", atHome.value)
-                    put("from", "message(nell, 10:03, \"$AT_HOME\")")
+                for ((claim, words) in claims) {
+                    addJsonObject {
+                        put("id", claim.value)
+                        put("from", "message(nell, 10:03, \"$words\")")
+                    }
                 }
             }
         }
