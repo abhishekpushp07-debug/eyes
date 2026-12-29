@@ -27,9 +27,11 @@ A failure makes the gate exit with an error. The summary gives the task path and
 `docs/book*/pockets.json`. A crew's ledger holds only the phases of that crew. An open mark needs an open check: `pending-device`
 a `DEV`, `pending-live` a `LIVE`, `pending-story` a `STORY`. `built` means its checks ran green and no second agent has confirmed it:
 it is open, never finished, and a crew with more than five is warned. A `done` pocket may stand on all of these and on
-`pending-build`, never on one that is blocked, waiting or missing. Book 1 keeps its four marks.
-The keeper of the join writes Book 3's index with `python3 tools/book3/pockets.py`. Everybody may read what is wrong with a
-work order with `--check`; until a phase has 25 pockets most rules only warn.
+`pending-build`, never on one that is blocked, waiting or missing. Book 1 keeps its four marks. From Book 2 on a `done` row with a
+`JVM` check needs a test named in its order. The result counts in every module that the head of the pocket or its `Files` name.
+The keeper of the join writes Book 3's index with `python3 tools/book3/pockets.py`. A phase with an error in its orders is left
+out and named, the others are written. Everybody may read what is wrong with a work order with `--check`; until a phase has 25
+pockets most rules only warn.
 
 The plan labels stages without registered tasks as skipped. Use `./gradlew koverHtmlReport` for the
 merged JVM and Android report in `build/reports/kover/html/index.html`.
