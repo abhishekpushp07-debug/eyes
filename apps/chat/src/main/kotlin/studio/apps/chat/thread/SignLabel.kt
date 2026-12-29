@@ -71,8 +71,11 @@ internal class ShownSign(
 }
 
 @Composable
-internal fun ChatHost.shownSign(thread: ThreadId): ShownSign {
-    val playback = (this as? RouteHost)?.playback
+internal fun ChatHost.shownSign(thread: ThreadId): ShownSign = (this as? RouteHost)?.playback.shownSign(thread)
+
+@Composable
+internal fun ChatPlayback?.shownSign(thread: ThreadId): ShownSign {
+    val playback = this
     val shown =
         remember(playback, thread) {
             val now = playback?.run { signNow(session.state.value, thread, NO_SIGN) }
