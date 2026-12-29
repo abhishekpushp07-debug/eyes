@@ -72,6 +72,24 @@ internal class ObjectA11yII(
             now.entries.all { (key, value) -> value.isNotBlank() && parts.any { it.id == key } } &&
             now.kept.size <= 6 && now.kept.valid()
 
+    /** Bind a single object's displayed layer. A pending wipe grants no access to the incoming words. */
+    fun showState(
+        viewer: StateSwitch,
+        entriesByState: Map<String, Map<String, String>> = emptyMap(),
+        kept: List<Named> = emptyList(),
+    ): Screen? {
+        val frame = viewer.frame()
+        val state = frame?.shown?.pose?.state
+        val item = items.singleOrNull()
+        if (state == null || item == null || frame.asset != item.asset ||
+            viewer.choices.map { Named(it.id, it.label) } != item.states
+        ) {
+            close()
+            return null
+        }
+        return show(Shown(state, entriesByState[state].orEmpty(), kept))
+    }
+
     /** Rebind only after a state, still or link change actually reaches the screen. Retire stale callbacks first. */
     fun show(first: Shown, second: Shown? = null, linked: Boolean? = null): Screen? {
         token = null

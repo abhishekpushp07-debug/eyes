@@ -8,6 +8,7 @@ import studio.apps.evidence.`object`.KeptViews
 import studio.apps.evidence.`object`.ObjectA11yII
 import studio.apps.evidence.`object`.ObjectA11yII.*
 import studio.apps.evidence.`object`.ObjectPair
+import studio.apps.evidence.`object`.StateSwitch
 import studio.render.scene3d.api.ViewPose
 
 class ObjectA11yIITest {
@@ -21,6 +22,90 @@ class ObjectA11yIITest {
 
     private fun session(item: Item, second: Item? = null, pair: PairLabels? = null, held: LightLabels? = null) =
         ObjectA11yII(item, second, pair, held, requests::add, speech::add)
+
+    private val entries = mapOf("s1" to mapOf("p3" to "0 4"), "s2" to mapOf("p3" to "0 7"))
+
+    private fun viewer(item: Item = tag, live: Boolean = true, reduceMotion: Boolean = false): StateSwitch {
+        val first = ViewPose(0f, 0f, 1f, "s1", 0f, 45f)
+        val states = item.states.map {
+            val pose = first.copy(state = it.id)
+            StateSwitch.State(it.id, it.label, listOf(
+                StateSwitch.Still("${it.id}-side", pose.copy(yaw = 90f)),
+                StateSwitch.Still("${it.id}-front", pose),
+            ))
+        }
+        return StateSwitch(item.asset, states, first, live, reduceMotion)
+    }
+
+    private fun controls(viewer: StateSwitch) = ObjectA11yII(tag, send = { request ->
+        requests.add(request)
+        if (request is Request.Select) {
+            assertEquals(tag.asset, request.asset)
+            assertTrue(viewer.select(request.state))
+        }
+    }, announce = speech::add)
+
+    @Test fun wipeSpeaksOnlyTheConfirmedStateAndItsOwnEntry() {
+        val viewer = viewer()
+        val ui = controls(viewer)
+        val before = ui.showState(viewer, entries)!!.objects.single()
+        assertTrue(before.states.single { it.action.label == "After" }.action.activate())
+        assertNotNull(viewer.frame(110L)!!.incoming)
+        val midway = ui.showState(viewer, entries)!!.objects.single()
+        assertEquals("Before", midway.states.single { it.selected }.action.label)
+        assertFalse(before.states.last().action.activate())
+        assertTrue(midway.parts.last().readEntry!!.invoke())
+        assertEquals(listOf("Before", "0 4"), speech)
+        viewer.useStills()
+        assertEquals("s1-front", viewer.frame()!!.shown.still)
+        val still = ui.showState(viewer, entries)!!.objects.single()
+        assertFalse(midway.parts.last().readEntry!!.invoke())
+        assertFalse(midway.parts.last().action.activate())
+        assertEquals("s2-front", viewer.frame(220L)!!.shown.still)
+        val after = ui.showState(viewer, entries)!!.objects.single()
+        assertEquals("After", after.states.single { it.selected }.action.label)
+        assertEquals(before.parts.map { it.action.label }, after.parts.map { it.action.label })
+        assertFalse(still.states.last().action.activate())
+        val face = after.parts.single { it.action.label == "Face" }
+        assertTrue(face.readEntry!!.invoke())
+        assertTrue(face.action.activate())
+        assertEquals(listOf("Before", "0 4", "After", "0 7"), speech)
+        assertEquals(listOf(Request.Select("a", "s2"), Request.Pick("a", "p3")), requests)
+    }
+
+    @Test fun reducedMotionStillsSwitchBothWaysByNameWithTheSameAnswer() {
+        val viewer = viewer(live = false, reduceMotion = true)
+        val ui = controls(viewer)
+        fun shown() = ui.showState(viewer)!!.objects.single()
+        val first = shown()
+        assertTrue(first.parts.last().action.activate())
+        assertTrue(first.states.single { it.action.label == "After" }.action.activate())
+        assertEquals("s2-front", viewer.frame()!!.shown.still)
+        val second = shown()
+        assertTrue(second.parts.last().action.activate())
+        assertTrue(second.states.single { it.action.label == "Before" }.action.activate())
+        assertEquals("s1-front", viewer.frame()!!.shown.still)
+        assertEquals("Before", shown().states.single { it.selected }.action.label)
+        assertEquals(listOf("Before", "After", "Before"), speech)
+        assertEquals(List(2) { Request.Pick("a", "p3") }, requests.filterIsInstance<Request.Pick>())
+    }
+
+    @Test fun wrongObjectReorderedChoicesAndClosedViewerRetireActionsWithoutSpeaking() {
+        val ui = session(tag)
+        val current = viewer()
+        val other = viewer(tag.copy(asset = "other"))
+        val reordered = viewer(tag.copy(states = tag.states.reversed()))
+        for (invalid in listOf(other, reordered, current)) {
+            val old = ui.showState(current, entries)!!.objects.single()
+            if (invalid === current) current.close()
+            assertNull(ui.showState(invalid, entries))
+            assertFalse(old.states.last().action.activate())
+            assertFalse(old.parts.last().readEntry!!.invoke())
+            assertFalse(old.parts.last().action.activate())
+        }
+        assertEquals(List(3) { "Before" }, speech)
+        assertTrue(requests.isEmpty())
+    }
 
     @Test fun tagUsesNamedStatesAndKeepsEveryPart() {
         val ui = session(tag)

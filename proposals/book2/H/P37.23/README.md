@@ -4,7 +4,11 @@ P37.23 is an isolated Kotlin/JVM proposal. Use one serialized session per questi
 
 Call `show` with the confirmed display state in live and stills modes. It announces changes, exposes named choices and a checked link switch, and retires old actions. Ignore a superseded screen. On invalid input, fall back to the existing accessible detail. The next valid display announces the state again. A direct switch from live to stills in the same state retires the old controls without repeating the announcement. Call `close` on exit. The host owns stable view IDs, naming and persistence. A true action result means a request or announcement was dispatched.
 
-Fifteen synthetic tests include tag, key and pair questions through actions alone. P37.18 checks two pins sharing a still. P37.13 restores a renamed view after an earlier view is removed, even when a closer still shows the wrong state. P37.14 submits the same lower part and reads its own entry with a JVM buffer viewer, on stills and after viewer loss. The fixture supplies the name list and maps actions to each draft. Use the P37.13 ViewPose stand-in only until the shared API is available.
+For a single stateful object, route `Request.Select` to the current P37.05 switch. Once the host displays a change, call `showState` with that switch, authorized entries by state and the current kept views. The host advances the wipe. Bind only on display changes that affect controls, including the transition to stills. Until the switch settles, speech and selected labels stay on the previous state. A closed switch, a different asset or a mismatch in ordered IDs or labels retires the actions and returns null. Use a fresh session after a pack change.
+
+Eighteen synthetic tests include tag, key and pair questions through actions alone. Three exercise the P37.05 draft. A loss halfway through a wipe preserves the original text until the new still appears. Reduced motion on stills switches both ways by name and submits the same part. A mismatched or closed switch retires old choices, reading and picks.
+
+P37.18 checks two pins sharing a still. P37.13 restores a renamed view after an earlier view is removed, even when a closer still shows the wrong state. P37.14 submits the same lower part and reads its own entry with a JVM buffer viewer, on stills and after viewer loss. The fixture supplies the name list and maps actions to each draft. Use the P37.13 ViewPose stand-in only until the shared API is available.
 
 Each held-light label maps directly to a direction. Leading and trailing whitespace is trimmed before checking for blank or duplicate labels. In the P37.14 fixture the host supplies four synthetic light presets. Both objects share the light even with rotation unlinked. Switching to stills keeps the chosen light on both objects and retires the old actions. Closing retires the new actions too.
 
@@ -21,6 +25,6 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 \
-    -Werror -classpath "$cp" -d "$out" "$p/P37.23/src" "$p"/P37.{13,14,18}/src/main
+    -Werror -classpath "$cp" -d "$out" "$p/P37.23/src" "$p"/P37.{05,13,14,18}/src/main
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.apps.evidence.ObjectA11yIITest
 ```
