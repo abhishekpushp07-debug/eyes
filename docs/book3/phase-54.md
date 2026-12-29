@@ -72,21 +72,23 @@ Done when:
 
 ## P54.03 [U] :script:model: One clock for every camera
 
-Builder A. Depends on P54.02. Files: `script/model/.../story/WallClock.kt`, `WallClockTest`.
+Builder L, checked by A. Depends on P54.02. Files: `script/model/.../story/WallClock.kt`, `WallClockTest`.
 
 What every camera shows at one millisecond of the shared line. The line `at` is the printed time as the player has laid the lanes:
 printed = at + shift, true = at + shift - fastMs. A camera with `known` starts with shift = fastMs, every other with 0; it is right when shift = fastMs.
 A film ends on its last frame and the empty view comes back; before the first and after the last millisecond of the wall a camera is `Outside`,
 which is not dark. Integer sums only, no drift, no state.
+A camera cut its record by the clock it prints, so a wrong clock covers other true minutes than its neighbours: its lane looks like all others until it is set right, and
+only then an end of it is empty.
 
 Contract:
 ```kotlin
-public class WallClock(wall: WallSpec, films: FilmTable, shifts: Map<String, Long> = emptyMap()) {
-    public val from: Long; public val until: Long
-    public fun picture(feed: String, at: Long): FeedPicture      // Quiet, Film(film, frame), Dark, Outside
-    public fun printed(feed: String, at: Long): Long             // milliseconds after wall.span.starts, as this camera prints it
-    public fun shifted(feed: String, toMs: Long): WallClock
-    public fun isRight(feed: String): Boolean
+public class WallClock(wall: WallSpec, films: FilmTable) {
+    public val places: LongRange
+    public fun picture(feed: WallFeed, place: Long): FeedPicture      // Quiet, Film(film, frame), Dark, Outside
+    public fun printed(feed: WallFeed, place: Long): Long
+    public fun shifted(feed: WallFeed, ms: Long): WallClock
+    public fun right(): WallClock
 }
 ```
 
@@ -96,10 +98,10 @@ Done when:
 
 ## P54.04 [U] :script:model: Lanes, quiet and the hole
 
-Builder A. Depends on P54.03. Files: `WallLanes.kt`, `WallLanesTest`.
+Builder L, checked by A. Depends on P54.03. Files: `WallLanes.kt`, `WallLanesTest`.
 
-The lane of a camera: its films, dark spans and quiet, in order and without holes. `next` and `before` from any place to the nearest event of any camera
-or of one. `blind`: where every camera is dark at once, in the time of the line as it lies now; `Outside` never counts as dark. A hole becomes `Span`
+The lane of a camera: its films, dark spans and quiet, in order and without holes. `next` and `before` from any place to the nearest film of any
+camera, `busy` while there is one. `holes`: where every camera is dark at once, in the time of the line as it lies now; `Outside` never counts as dark. A hole becomes `Span`
 with the lane named after the wall, its start rounded down and its end up to a whole minute. The same gap on S12's timeline is the same target.
 
 Done when:
@@ -108,15 +110,15 @@ Done when:
 
 ## P54.05 [U] :script:model: Following somebody from frame to frame
 
-Builder A. Depends on P54.03. Files: `WallTrail.kt`, `WallTrailTest`.
+Builder L, checked by A. Depends on P54.03. Files: `WallTrail.kt`, `WallTrailTest`.
 
-A trail is where the player looked for somebody: cameras in order, each with the moment he left the one before. `leave(feed, at, point)` gives the way out
-under the finger and the cameras behind it, at least two, in the order of the wall and never of the truth. `enter(feed)` goes on, `back()` takes the last
-step off, a step can be repeated. Every way out can be used at any time, somebody there or not, so that trying teaches nothing by itself.
+A trail is where the player looked for somebody: cameras in order, each with the moment he left the one before. `behind(exit)` gives the cameras
+behind a way out in the order of the wall and never of the truth. `follow(from, place, to)` goes on, or starts anew from another camera, `back()` takes the last
+step off, a camera can come twice. Every way out can be used at any time, somebody there or not, so that trying teaches nothing by itself.
 The answer is `Sequence(Hotspot(AssetId(wall.id), feed.id), …)` from the first camera to the last.
 
 Done when:
-- [JVM] WallTrailTest: a right way, a wrong way and back; six cameras in a ring; two ways out that overlap take the smaller; the answer of the wrong
+- [JVM] WallTrailTest: a right way, a wrong way and back; six cameras in a ring; the answer of the wrong
   trail differs from the declared one and is no error
 
 ## P54.06 [U] :engine: Answers in time
@@ -242,8 +244,10 @@ Done when:
 
 Builder A. Depends on P54.03, P54.04, P54.15's stage. Files: `surfaces/.../wall/{WallPage,WallLane,WallRail}.kt`, pictures.
 
-One camera large, one lane for each camera below it: two to four fit at 360 dp by 640, five and six scroll. A tap on a lane makes it large without
-moving time. Dragging anywhere over the lanes moves all cameras; the line catches softly on events. Play runs one second a second and races through
+From top to bottom: the question, the large camera (16 to 9, full width), its own film strip for the exact frame, five controls, then one lane of 60 dp for
+each camera: its picture now (80 by 45 dp), its name, its events on a line. The lanes show the whole wall from first to last minute; the strip shows seconds. Two to four
+cameras fit at 360 dp by 640, five and six scroll. A tap on a lane makes it large without moving time. Dragging over the lanes moves all cameras; the line catches softly
+on events. Play runs one second a second and races through
 quiet. The time of each camera is printed on its picture. Dark is dark with the camera's own words, never a loading ring.
 
 Done when:
@@ -253,7 +257,7 @@ Done when:
 
 Builder A. Depends on P54.05, P54.17. Files: `wall/{WayOut,TrailBar}.kt`, pictures.
 
-He walks to the edge. The player touches it, the picture steps back, the cameras he could enter light up, the rest dims. A touch, and that camera comes forward
+Every way out has a thin mark at the edge of the picture, always, whoever is there. He walks to it. The player touches it, the picture steps back, the cameras he could enter light up, the rest dims. A touch, and that camera comes forward
 from its lane while the clock runs on, racing through the empty seconds. He walks in, or nobody does. The way so far stands as a row of small pictures, the last
 can be taken off. A plan of S13 is drawn when the title gives one; without it nothing is missing.
 
@@ -265,8 +269,8 @@ Done when:
 
 Builder A. Depends on P54.17. Files: `wall/{LaneSlide,HoleMark}.kt`, pictures.
 
-Hold a lane and it lifts; slide it, and the printed difference stands beside it: "4 min 00 s". It catches softly where two events of two cameras meet, on every such place
-and not only the right one. Plus and minus one second for a finger that cannot hold. A hole across all lanes is drawn as one dark band; a touch marks
+Hold a lane and it lifts; slide it, and the printed difference stands beside it: "4 min 00 s". It catches softly on every whole minute, the right one like any
+other, and the player sees it is right when a door closes on two cameras at once. Plus and minus one second for a finger that cannot hold. A hole across all lanes is drawn as one dark band; a touch marks
 it, and it can be kept or given. The band is there whenever it is there: nothing announces it.
 
 Done when:

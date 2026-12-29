@@ -22,7 +22,7 @@ come with the final story: those pockets stand here, marked STORY, with everythi
 **Stands on** `VideoEngine`, `FilmDef`, `ClipSurface` (P54); `LiveSession` and the virtual clock of `:sim`; `AssetManifest`, `Doctor`; the picture
 sheets of S06 and S01's needs table for what an episode asks for; S05's counts over players for the strangers.
 
-**Gives** `Opening`, `OpeningClock`, `FirstChoice`, `EpisodeStandard`, `Missing`, `Price`; `studioc missing`, `studioc first`, `studioc twins`, `studioc price`.
+**Gives** `Opening`, `OpeningClock`, `FirstChoice`, `EpisodeStandard`, `Missing`; `studioc missing`, `studioc first`, `studioc twins`, `tools/gold/price.py`.
 
 ## Decisions of this phase
 
@@ -103,13 +103,13 @@ Files: `tools/book3/gold/missing.py` or the CLI's own HTML. One page an episode,
 
 ## P56.10 [U] What it cost
 
-Files: `script/compiler/.../emit/Price.kt`, tests. From the sidecars: hours by hand, generated seconds, tries for each one kept, money and currency, bytes. Whole paise, no floating sums. Unknown stays unknown and is counted.
+Files: `tools/gold/price.py`, tests: it reads files beside the assets and never a pack, so it needs no compiler. From the sidecars: hours by hand, generated seconds, tries for each one kept, money and currency, bytes. Whole paise, no floating sums. Unknown stays unknown and is counted.
 
 Done when: [JVM] 200 made sidecars against a sum by hand; one unknown is named and the total says "at least"
 
 ## P56.11 [S] The price page and the season's budget
 
-Files: `studioc price`, its page. One episode by kind, the dearest ten things, what was thrown away, and the season: this episode times what the needs table says of the others, as a span and never one number.
+Files: the same tool's page, written to `build/`. One episode by kind, the dearest ten things, what was thrown away, and the season: this episode times what the needs table says of the others, as a span and never one number.
 
 Done when: [DOC] the page of the fixture on one sheet · [STORY] the real one
 

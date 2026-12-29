@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""What an episode cost, added up from the records beside its files. Nothing is guessed: unknown stays unknown.
+
+    python3 tools/gold/price.py <folder with *.asset.toml> [--needs needs.toml] [--out build/price.html]
+
+Beside every finished file lies `<name>.asset.toml`. Whoever spent something writes it down there:
+
+    [cost]
+    hours = 2.5          # work by hand
+    tries = 4            # how many were made for the one that was kept
+    money = "412.50"     # as a text, so that no paisa is lost
+    currency = "INR"
+
+`--needs` names what other episodes ask for: a table for each episode, kind = how many.
+"""
+import argparse
+from collections import defaultdict
+from decimal import Decimal, InvalidOperation
+from html import escape
+from pathlib import Path
+import sys
+import tomllib
+
+FIELDS = ("hours", "tries", "money")
+KINDS = {"mp4": "film", "webp": "picture", "ogg": "sound", "glb": "object", "toml": "paper"}
+DEAREST = 10
+FEW = 4
+
+
+class Refused(Exception):
+    """One plain sentence for the person who wrote the record."""
+
+
+def number(record, field, path):
+    value = record.get(field)
+    if value is None:
+        return None
+    try:
+        found = Decimal(value if field == "money" and isinstance(value, str) else str(value))
+    except InvalidOperation:
+        raise Refused(f"{path}: {field} is not a number") from None
+    if field == "money" and not isinstance(value, str):
+        raise Refused(f'{path}: write money as a text, "12.50"')
+    if not found.is_finite() or found < 0 or (field == "money" and found != round(found, 2)):
+        raise Refused(f"{path}: {field} cannot be {value}")
+    return found
+
+
+def read(folder):
+    """One row for each record: name, kind, bytes and what is known of its cost."""
+    rows = []
+    for path in sorted(Path(folder).rglob("*.asset.toml")):
+        told = tomllib.loads(path.read_text("utf-8"))
+        name = path.name.removesuffix(".asset.toml")
+        files = [f for f in path.parent.iterdir() if f.name.startswith(name + ".") and f != path]
+        kind = told.get("kind") or next((KINDS[f.suffix[1:]] for f in sorted(files) if f.suffix[1:] in KINDS), "other")
+        cost = told.get("cost", {})
+        row = {"name": name, "kind": kind, "bytes": sum(f.stat().st_size for f in files),
+               **{field: number(cost, field, path) for field in FIELDS}, "currency": cost.get("currency")}
+        if row["money"] and not row["currency"]:
+            raise Refused(f"{path}: money needs its currency")
+        rows.append(row)
+    return rows
+
+
+def add(rows):
+    """Sums of what is known, money by currency, and how many rows say nothing about it."""
+    money = defaultdict(Decimal)
+    for row in rows:
+        if row["money"]:
+            money[row["currency"]] += row["money"]
+    return {"files": len(rows), "bytes": sum(row["bytes"] for row in rows), "money": dict(sorted(money.items())),
+            "hours": sum((row["hours"] or 0 for row in rows), Decimal()),
+            "thrown": sum((row["tries"] - 1 for row in rows if row["tries"]), Decimal()),
+            "unknown": {field: sum(row[field] is None for row in rows) for field in FIELDS}}
+
+
+def middle(values):
+    """The span in which one more of its kind will probably fall: without the odd ones, once there are enough."""
+    ordered = sorted(values)
+    cut = len(ordered) // 4 if len(ordered) >= FEW else 0
+    return ordered[cut], ordered[-1 - cut]
+
+
+def season(rows, needs):
+    """For each episode the span of money by currency, and the kinds nothing is known of."""
+    known, asked = defaultdict(list), {}
+    for row in rows:
+        if row["money"] is not None:
+            known[row["kind"], row["currency"] or ""].append(row["money"])
+    for episode, wants in needs.items():
+        spans, blind = defaultdict(lambda: [Decimal(), Decimal()]), []
+        for kind, count in wants.items():
+            found = [(currency, middle(values)) for (k, currency), values in known.items() if k == kind]
+            if not found and count:
+                blind.append(kind)
+            for currency, (low, high) in found:
+                spans[currency][0] += low * count
+                spans[currency][1] += high * count
+        asked[episode] = {k: tuple(v) for k, v in spans.items() if v[1]}, blind
+    return asked
+
+
+def sums(money):
+    return " + ".join(f"{value:,.2f} {currency}" for currency, value in money.items()) or "0"
+
+
+def table(head, lines):
+    cells = lambda tag, row: "<tr>" + "".join(f"<{tag}>{escape(str(cell))}</{tag}>" for cell in row) + "</tr>"
+    return "<table>" + cells("th", head) + "".join(cells("td", line) for line in lines) + "</table>"
+
+
+def page(rows, needs):
+    total = add(rows)
+    least = {field: "at least " if missing else "" for field, missing in total["unknown"].items()}
+    kinds = {kind: add([r for r in rows if r["kind"] == kind]) for kind in sorted({r["kind"] for r in rows})}
+    dearest = sorted((r for r in rows if r["money"]), key=lambda r: (r["currency"], -r["money"]))[:DEAREST]
+    parts = [f"<h1>{least['money']}{escape(sums(total['money']))}</h1>",
+             f"<p>{total['files']} files, {total['bytes'] / 1e6:.1f} MB, {least['hours']}{total['hours']} hours by hand, "
+             f"{least['tries']}{total['thrown']} tries thrown away.</p>",
+             table(("kind", "files", "MB", "hours", "money"),
+                   [(k, t["files"], f"{t['bytes'] / 1e6:.1f}", t["hours"], sums(t["money"])) for k, t in kinds.items()])]
+    silent = {field: [r["name"] for r in rows if r[field] is None] for field in FIELDS}
+    for field, names in silent.items():
+        if names:
+            shown = ", ".join(names[:DEAREST]) + (f" and {len(names) - DEAREST} more" if len(names) > DEAREST else "")
+            parts.append(f"<p><b>Nobody wrote down {field}</b> for {len(names)}: {escape(shown)}</p>")
+    if dearest:
+        parts += ["<h2>The dearest</h2>", table(("name", "kind", "money"),
+                                                [(r["name"], r["kind"], sums({r["currency"]: r["money"]})) for r in dearest])]
+    if needs:
+        lines = [(episode, ("more than " if blind and spans else "") +
+                  (" + ".join(f"{low:,.0f} to {high:,.0f} {c}" for c, (low, high) in spans.items()) or "unknown"),
+                  ", ".join(blind)) for episode, (spans, blind) in season(rows, needs).items()]
+        parts += ["<h2>The other episodes, if they cost what these did</h2>", table(("episode", "money", "nothing known of"), lines)]
+    style = ("body{font:16px/1.5 system-ui;margin:24px auto;max-width:640px;padding:0 16px;color-scheme:light dark}"
+             "table{border-collapse:collapse;width:100%;margin:16px 0}td,th{text-align:left;padding:6px 8px;"
+             "border-bottom:1px solid #8885;font-variant-numeric:tabular-nums}h1{line-height:1.2}")
+    return ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+            f"<title>What it cost</title><style>{style}</style>" + "".join(parts) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--needs", type=Path)
+    parser.add_argument("--out", type=Path, default=Path("build/price.html"))
+    options = parser.parse_args()
+    try:
+        rows = read(options.folder)
+        needs = tomllib.loads(options.needs.read_text("utf-8")) if options.needs else {}
+        text = page(rows, needs)
+    except (Refused, OSError, tomllib.TOMLDecodeError) as fault:
+        sys.exit(str(fault))
+    options.out.parent.mkdir(parents=True, exist_ok=True)
+    options.out.write_text(text, "utf-8")
+    total = add(rows)
+    print(f"{total['files']} files, {sums(total['money'])}, {total['hours']} hours; unknown {total['unknown']}; {options.out}")
+
+
+if __name__ == "__main__":
+    main()

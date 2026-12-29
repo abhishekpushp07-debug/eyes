@@ -33,7 +33,7 @@ internal class WallTableTest {
         WallFeed(
             "yard",
             "Yard",
-            FeedCamera(AssetId("yard-quiet"), fastMs = 240_000),
+            FeedCamera(AssetId("yard-quiet"), fastMs = 4_000),
             FeedRecord(listOf(FeedFilm(film.id, 10_000)), listOf(DarkSpan(20_000, 30_000))),
             listOf(exit),
         )
@@ -98,6 +98,27 @@ internal class WallTableTest {
     }
 
     @Test
+    fun anOpeningFilmIsShortAndHasWords() {
+        fun faults(change: FilmDef.() -> FilmDef) = FilmTable(listOf(film.change()), film.id).faults()
+        assertEquals(emptyList(), faults { this })
+        assertEquals(emptyList(), faults { copy(size = size.copy(frames = 3_000)) })
+        assertEquals(
+            "the opening film runs longer than two minutes",
+            faults {
+                copy(size = size.copy(frames = 3_001))
+            }.single(),
+        )
+        assertEquals(
+            "the opening film has no words for somebody who cannot see it",
+            faults { copy(words = words.copy(seen = emptyList())) }.single(),
+        )
+        assertEquals(
+            "the opening film 'none' is not among the films",
+            FilmTable(listOf(film), AssetId("none")).faults().single(),
+        )
+    }
+
+    @Test
     fun everyFaultOfAWallIsNamed() {
         fun faults(vararg feeds: WallFeed) = wall.copy(feeds = feeds.toList()).faults(films)
         assertEquals("a wall has two to six cameras", faults(gate).single())
@@ -111,10 +132,12 @@ internal class WallTableTest {
         )
         val over = yard.copy(record = FeedRecord(yard.record.films, listOf(DarkSpan(13_999, 14_500))))
         assertEquals("camera 'yard': two films, or a film and a dark part, overlap", faults(over, gate).single())
-        val next = yard.copy(record = FeedRecord(yard.record.films, listOf(DarkSpan(14_000, 60_000))))
+        val next = yard.copy(record = FeedRecord(yard.record.films, listOf(DarkSpan(14_000, 56_000))))
         assertEquals(emptyList(), faults(next, gate))
-        val beyond = yard.copy(record = FeedRecord(dark = listOf(DarkSpan(59_000, 60_001))))
-        assertEquals("camera 'yard': something lies outside the wall", faults(beyond, gate).single())
+        val beyond = yard.copy(record = FeedRecord(dark = listOf(DarkSpan(55_000, 56_001))))
+        assertEquals("camera 'yard': something lies outside what the camera recorded", faults(beyond, gate).single())
+        val told = yard.copy(camera = yard.camera.copy(known = true), record = next.record)
+        assertEquals(emptyList(), faults(told.copy(record = FeedRecord(dark = listOf(DarkSpan(0, 60_000)))), gate))
         val lost = yard.copy(record = FeedRecord(listOf(FeedFilm(AssetId("none"), 0))))
         assertEquals("camera 'yard': there is no film 'none'", faults(lost, gate).single())
         val home = yard.copy(exits = listOf(exit.copy(to = listOf("yard"))))

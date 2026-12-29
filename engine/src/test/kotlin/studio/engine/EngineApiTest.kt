@@ -81,7 +81,7 @@ internal class EngineApiTest {
     }
 
     private companion object {
-        const val MAX_TYPES = 90
+        const val MAX_TYPES = 120
         const val FILE_FACADE = 2
     }
 }
