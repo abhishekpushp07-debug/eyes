@@ -10,3 +10,4 @@ P73.19,built,bbee5ebd8,2026-12-29,CutTest 6/6: 39 seasons of mini p72 and the re
 P72.03,built,7ac01a33c,2026-12-29,RoadsTest and GroundsBindingTest; 6000 random seasons against a plain recursion once; the whole pure suite 1507/0,checked by B: done against the order; nine test holes that B and the lead found are closed in the follow-up; waits for P72.02
 P72.04,built,22a080a66,2026-12-29,CaseBoardTest 6/6,checked by the lead with two seeded faults (an unseen exhibit; a stale frame): caught; waits for P72.02
 P72.05,built,659b0d66e,2026-12-29,WeakPointTest 5/5 and LaidPapersTest 3/3,checked by the lead: a stranger before what is missing is caught; the untested line of LaidPapers has its test now; waits for P72.02
+P72.12,built,bf073995f,2026-12-29,ChaptersTest 6/6 and SessionBookTest 1/1; six chapters of the reference title under 200 ms,checked by the lead: two of three seeded faults caught; two findings with B (the last rows of a finished evening; days with a gap)
