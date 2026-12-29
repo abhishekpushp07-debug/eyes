@@ -18,7 +18,7 @@ public data class RowFault(
  * A table is taken whole or not at all. One bad row would otherwise go missing in silence, and the player would
  * search for a thing that is not there.
  */
-internal fun <T : Any> soundTable(
+internal fun <T : Any> wholeTable(
     name: String,
     rows: KSerializer<T>,
     faults: (T) -> List<RowFault>,

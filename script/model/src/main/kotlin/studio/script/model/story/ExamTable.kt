@@ -72,6 +72,6 @@ public data class ExamTable private constructor(
             exams.repeated(EXAM, Exam::phone) { "phone ${it.phone} has an examination already, keep one row" }
 
     public companion object {
-        public val TABLE: StoryTable<ExamTable> = soundTable(EXAM, serializer(), ExamTable::faults)
+        public val TABLE: StoryTable<ExamTable> = wholeTable(EXAM, serializer(), ExamTable::faults)
     }
 }
