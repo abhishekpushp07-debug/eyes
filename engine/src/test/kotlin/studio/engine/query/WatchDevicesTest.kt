@@ -1,0 +1,135 @@
+package studio.engine.query
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.vm.Input
+import studio.kernel.FlagId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Op
+import studio.script.model.ir.Resolution
+import studio.script.model.story.WatchRule
+import studio.script.model.story.WatchWay
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+// The numbers are items, ops and minutes of the small stories written beside them.
+@Suppress("MagicNumber")
+internal class WatchDevicesTest {
+    private val noon = StoryInstant(StoryDate(2020, 3, 2), StoryClock(720))
+    private val words =
+        mapOf(
+            "watch.laptop" to page("Lamp desk", "Harbour"),
+            "watch.tablet" to page("Old tablet", "Kitchen"),
+            "watch.torch" to page("Night Light"),
+        )
+    private val laptop = rule("laptop", through = PLAYER, given = "-CUT")
+    private val tablet = own("tablet", given = "-OFF")
+
+    private fun page(
+        name: String,
+        place: String? = null,
+    ) = JsonObject(listOfNotNull("name" to JsonPrimitive(name), place?.let { "place" to JsonPrimitive(it) }).toMap())
+
+    /** A second device of the player: it reads nothing that he does not. */
+    private fun own(
+        id: String,
+        given: String? = null,
+        from: Int = -1,
+    ) = WatchRule(id, PLAYER, PLAYER, emptyList(), WatchWay.LINKED, from, given = given?.let(::flags))
+
+    private fun story(
+        rules: List<WatchRule>,
+        vararg ops: Op,
+        resolve: Resolution = Resolution.COMMIT,
+    ): WatchStory {
+        val ask = question("CUT" to emptyList(), "OFF" to emptyList(), "KEEP" to emptyList(), resolve = resolve)
+        return WatchStory(rules, listOf(inThread(ONA_CHAT)) + ops, listOf(ask), direction = words)
+    }
+
+    @Test
+    fun hisOwnDeviceAndAnyOtherAreRowsOfOneKind() {
+        val rows = story(listOf(laptop, tablet), say(ONA, at = noon), Op.Ask(0)).at().devices()
+        assertEquals(
+            listOf(
+                Watch.Device("Lamp desk", "Harbour", noon, app = false, open = true, answer = 0),
+                Watch.Device("Old tablet", "Kitchen", noon, app = false, open = true, answer = 1),
+            ),
+            rows,
+        )
+    }
+
+    @Test
+    fun aRowThatWasShutStaysWithItsLastMinute() {
+        val story = story(listOf(laptop, tablet), say(ONA, at = noon), Op.Ask(0), say(ONA, at = noon + 9L))
+        story.play(Input.Choose(0, 0))
+        val (cut, kept) = story.at().devices()
+        assertEquals(Watch.Device("Lamp desk", "Harbour", noon, app = false, open = false, answer = null), cut)
+        assertEquals(Watch.Device("Old tablet", "Kitchen", noon + 9L, app = false, open = true, answer = null), kept)
+        assertEquals(story.at().devices(), story.replayed().at().devices())
+        assertEquals(
+            emptyList(),
+            WatchStory(listOf(laptop), listOf(say(ONA)), carried = setOf(FlagId("CUT"))).at().devices(),
+        )
+    }
+
+    @Test
+    fun rowsStandInTheOrderInWhichTheyWereOpened() {
+        val torch = rule("torch", through = PLAYER, way = WatchWay.GRANTED, from = 2)
+        val story = story(listOf(torch, own("tablet", from = 1), laptop), say(ONA, at = noon), say(ONA, at = noon + 1L))
+        assertEquals(listOf("Lamp desk", "Old tablet", "Night Light"), story.at().devices().map { it.name })
+        assertEquals(listOf(false, false, true), story.at().devices().map { it.app })
+        assertEquals(
+            listOf(1, 2, 3),
+            (0..2).map { story.at(it).devices().size },
+            "none before its item is on the screen",
+        )
+    }
+
+    @Test
+    fun whatThePlayerCannotReachIsNotOnHisPage() {
+        val hers = rule("laptop")
+        val hand = rule("tablet", through = PLAYER, way = WatchWay.IN_HAND)
+        assertEquals(emptyList(), story(listOf(hers, hand), say(ONA)).at().devices())
+    }
+
+    @Test
+    fun aNumberStandsOnlyWhileTheStoryAsksAndOnlyWhereAnAnswerIsLeft() {
+        val unasked = story(listOf(laptop), say(ONA)).at().devices()
+        assertEquals(listOf(null), unasked.map { it.answer })
+        val late = story(listOf(laptop, tablet), Op.Ask(0), say(ONA), say(PLAYER), resolve = Resolution.OPTIONAL)
+        assertEquals(listOf(0, 1), late.at().devices().map { it.answer })
+        val locked = late.at { it.copy(locked = true) }
+        assertEquals(listOf(null, null), locked.devices().map { it.answer })
+        assertEquals(
+            listOf(null, null),
+            late
+                .play(Input.Choose(0, 0))
+                .at()
+                .devices()
+                .map { it.answer },
+        )
+    }
+
+    @Test
+    fun aDeviceIsAsRecentAsTheLastMessageItGot() {
+        val desk = rule("laptop", through = PLAYER, threads = listOf(TOVE_CHAT), from = 2)
+        val elsewhere =
+            arrayOf(
+                say(ONA, at = noon),
+                say(ONA, at = noon + 5L),
+                inThread(TOVE_CHAT),
+                say(
+                    TOVE,
+                    at =
+                        noon + 8L,
+                ),
+            )
+        val story = story(listOf(desk, tablet), *elsewhere, inThread(ONA_CHAT), say(ONA, at = noon + 20L))
+        assertEquals(listOf(5L, 8L, 8L), (2..4).map { story.at(it).minutes("Lamp desk") })
+        assertEquals(20L, story.at().minutes("Old tablet"))
+    }
+
+    private fun Watching.minutes(name: String): Long? = devices().first { it.name == name }.active?.let { it - noon }
+}
