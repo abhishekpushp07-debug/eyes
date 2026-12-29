@@ -107,6 +107,25 @@ class RoundTest {
     }
 
     @Test
+    fun aPlaceholderHasOneAssetAndOneDigest() {
+        val row = FIRST_ROUND.substringAfter("\"placeholders\": [").substringBefore("]")
+        val two = FIRST_ROUND.replace(row, row.trimEnd() + "," + row.replace("lobby-map", "gate"))
+        assertEquals(listOf("lobby-map", "gate"), whole(two).story.placeholders.map { it.asset })
+        val digest = "\"digest\": \"${"0b".repeat(Int.SIZE_BITS)}\","
+        for (text in listOf(FIRST_ROUND, two)) {
+            assertEquals("asset", refused(text.replaceFirst("\"asset\"", "\"asset\": \"gate\", \"asset\"")))
+            assertEquals("digest", refused(text.replaceFirst("\"digest\"", "$digest \"digest\"")))
+        }
+    }
+
+    @Test
+    fun aLaterRoundDoesNotBeginBeforeTheOneItFollows() {
+        val first = whole(FIRST_ROUND)
+        assertEquals(first.days.first, whole(SECOND_ROUND, first).days.first, "on the same day it may")
+        assertEquals("first", refused(SECOND_ROUND.replace("2027-01-10", "2027-01-09"), first))
+    }
+
+    @Test
     fun aRoundFollowsTheOneItNamesAndNoOther() {
         val third = SECOND_ROUND.replace("\"round\": 2", "\"round\": 3").replace("\"after\": 1", "\"after\": 2")
         val first = whole(FIRST_ROUND)
