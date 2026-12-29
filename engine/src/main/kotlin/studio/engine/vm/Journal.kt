@@ -5,7 +5,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.Serializable
 import studio.engine.save.SavedList
 import studio.engine.world.World
+import studio.script.model.ir.Phrase
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 
 /** An accepted input extends a journal. Older versions remain valid replay points. */
 @Serializable
@@ -47,6 +49,7 @@ internal fun Target.hasText(): Boolean =
     when (this) {
         is Target.Text -> true
         is Target.Message -> fragment.isNotEmpty()
-        is Target.Sequence -> items.any { it.hasText() }
-        else -> false
+        is Phrase -> true
+        is Target.Against -> false
+        else -> parts().any { it.hasText() }
     }
