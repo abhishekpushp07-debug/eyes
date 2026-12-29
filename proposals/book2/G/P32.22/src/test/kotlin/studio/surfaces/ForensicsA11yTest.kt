@@ -330,4 +330,57 @@ class ForensicsA11yTest {
         assertFalse(host.Page(owner).speak("Closed"))
         assertEquals(listOf("Cannot be changed", "Visible"), spoken)
     }
+
+    @Test fun passiveUpdatesRequireTheVisiblePageAndCannotReenterItsActions() {
+        val host = reader(true)
+        val owner = Any()
+        val first = host.Page(owner)
+        assertFalse(first.continued)
+        val arm = requireNotNull(first.answer { error("single press") })
+        assertFalse(first.observe {
+            assertFalse(arm.perform())
+            assertFalse(first.speak("Nested"))
+            false
+        })
+        arm.press()
+        assertFalse(first.observe { error("consumed") })
+        val armed = host.Page(owner)
+        assertTrue(armed.continued)
+        assertTrue(armed.observe { true })
+        val current = host.Page(owner)
+        assertTrue(current.continued)
+        assertFalse(armed.observe { error("replaced") })
+        val confirm = requireNotNull(current.answer { true })
+        assertEquals("Confirm", confirm.label)
+        confirm.press()
+        val closed = host.Page(owner)
+        assertFalse(closed.continued)
+        assertFalse(closed.observe { error("closed") })
+        assertEquals(listOf("Cannot be changed"), spoken)
+    }
+
+    @Test fun returningToTheSameOwnerAfterAnInterruptionBeginsANewObservation() {
+        var preview: Any? = Any()
+        val host = ForensicsA11y(words, false, spoken::add) { preview }
+        val owner = Any()
+        val old = host.Page(owner)
+        preview = Any()
+        assertFalse(old.observe { error("old preview") })
+        val restored = host.Page(owner)
+        assertFalse(restored.continued)
+        host.cancel()
+        assertFalse(restored.observe { error("cancelled") })
+        assertFalse(host.Page(owner).continued)
+        assertFalse(host.Page(Any()).continued)
+        preview = null
+        val absent = host.Page(owner)
+        assertFalse(absent.continued)
+        assertFalse(absent.observe { error("absent") })
+        preview = Any()
+        val live = host.Page(owner)
+        assertFalse(live.continued)
+        assertTrue(live.observe { true })
+        host.depart()
+        assertFalse(live.observe { error("departed") })
+    }
 }

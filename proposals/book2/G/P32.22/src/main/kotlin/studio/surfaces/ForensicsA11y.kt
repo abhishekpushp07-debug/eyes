@@ -70,9 +70,10 @@ internal class ForensicsA11y(
     inner class Page(owner: Any, private val unchanged: () -> Boolean = { true }) {
         private val preview = currentPreview()
         private var used = false
+        val continued = !closed && preview != null && bound === owner && revision === preview
 
         init {
-            if (bound !== owner || revision !== preview) bar.cancel()
+            if (!continued) bar.cancel()
             bound = owner
             revision = preview
             current = this
@@ -84,15 +85,19 @@ internal class ForensicsA11y(
             return unchanged() && currentPreview() === preview && !closed && current === this
         }
 
-        /** Only speak for the current view. Speech neither spends an activation nor edits the preview. */
-        fun speak(spoken: String): Boolean {
+        /** Passive updates share the page guard but never spend an activation or edit the answer. */
+        fun observe(update: () -> Boolean): Boolean {
             if (!claim()) return false
-            try {
-                announce(spoken)
+            return try {
+                update()
             } finally {
                 used = false
             }
-            return true
+        }
+
+        fun speak(spoken: String) = observe {
+            announce(spoken)
+            true
         }
 
         fun action(label: String, edit: Boolean = true, invoke: () -> Boolean) = Action(label) {

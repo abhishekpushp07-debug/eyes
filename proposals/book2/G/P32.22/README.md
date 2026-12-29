@@ -12,6 +12,9 @@ Each displayed page accepts one action. Re-read after every action, including a 
 Call depart before leaving the question. Feed arrival only when a message is actually revealed.
 For speech tied to a displayed view, use Page.speak with localized text. It checks the current
 preview and page again and leaves the answer, confirmation and available action intact.
+Use Page.observe for passive player updates on the UI thread. Retire that callback after each
+activation or redraw. Use Page.continued to compare readings only across redraws with the same
+owner and live preview. Interruption, replacement or departure starts a new baseline.
 
 - On hosts with interruptions pass a pure currentPreview getter. Return the same object until
   the preview changes, null while inactive and a fresh identity on every replacement or return.
