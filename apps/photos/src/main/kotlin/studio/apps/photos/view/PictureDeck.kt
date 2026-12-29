@@ -27,9 +27,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import studio.apps.photos.Open
 import studio.apps.photos.PhotoRows
 import studio.apps.photos.Picture
+import studio.apps.photos.Visit
 import studio.engine.query.GalleryView
 import studio.script.model.ir.Target
 import studio.script.model.words.P58Words
@@ -64,8 +66,8 @@ internal class Table(
     val small: () -> IntSize?,
     val tile: (String) -> PhotoBounds?,
     val links: StoryLinks,
-    /** Null: put it back. */
-    val look: (Open?) -> Unit,
+    /** Turns the page, starts a film or puts the picture back. */
+    val move: ((Visit) -> Visit) -> Unit,
 )
 
 /** The pictures of one page of the app, one behind the other, in the order of the grid. */
@@ -79,13 +81,14 @@ internal fun pictureDeck(
     val frame = shown.frame(open.frame)
     if (!mayShow(Target.File(frame.asset))) {
         // The time with this phone is over. The grid may be read on, without a picture that hides it from the ear.
-        LaunchedEffect(open) { table.look(null) }
+        LaunchedEffect(open) { table.move { it.look(null) } }
         return
     }
-    var details by remember(open) { mutableStateOf(false) }
-    val flight = rememberFlight({ table.tile(open.picture) }) { table.look(null) }
+    var details by remember(open.picture, open.frame) { mutableStateOf(false) }
+    val flight = rememberFlight({ table.tile(open.picture) }) { table.move { it.look(null) } }
     evidenceViewer()
     PageBackHandler(flight::leave)
+    LifecycleResumeEffect(table.move) { onPauseOrDispose { table.move { it.run(false) } } }
     val sheet = if (details) detailsSheet(shown, frame, table.links) else null
     OverlayHost(sheet, { details = false }) {
         val ground = Studio.colors.surface0
@@ -95,7 +98,13 @@ internal fun pictureDeck(
                 table.links.read(frame.asset)
             }
             pages(rows, open, table, flight)
-            burstStrip(shown, open.frame, table, Modifier.graphicsLayer { alpha = flight.progress }.safeBottom())
+            val foot = Modifier.graphicsLayer { alpha = flight.progress }.safeBottom()
+            val clip = shown.clip
+            if (clip == null) {
+                burstStrip(shown, open.frame, table, foot)
+            } else {
+                clipFoot(clip, open.running, foot) { film -> table.move { it.run(film) } }
+            }
         }
     }
 }
@@ -147,12 +156,12 @@ private fun ColumnScope.pages(
 ) {
     val pictures by rememberUpdatedState(rows.pictures)
     val current by rememberUpdatedState(open)
-    val look by rememberUpdatedState(table.look)
+    val move by rememberUpdatedState(table.move)
     val pager = remember { PagerState(rows.page(open.picture) ?: FIRST) { pictures.size } }
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { page ->
             val turned = pictures.getOrNull(page)?.key
-            if (turned != null && turned != current.picture) look(Open(turned))
+            if (turned != null && turned != current.picture) move { it.look(Open(turned)) }
         }
     }
     val place = Modifier.onPlaced { it.positionInRoot().run { flight.area = ImagePoint(x, y) } }
@@ -165,24 +174,24 @@ private fun ColumnScope.pages(
             key = { pictures.getOrNull(it)?.key ?: it },
         ) { page ->
             val picture = pictures.getOrNull(page) ?: return@HorizontalPager
-            onePage(picture, open.frame.takeIf { picture.key == open.picture }, window, table, flight)
+            onePage(picture, open.takeIf { picture.key == open.picture }, window, table, flight)
         }
     }
 }
 
 /**
- * [index] is null on the pages beside the open one. The frames of a burst share one zoom, so that the same corner
+ * [open] is null on the pages beside the open one. The frames of a burst share one zoom, so that the same corner
  * can be compared from one to the next.
  */
 @Composable
 private fun onePage(
     picture: Picture,
-    index: Int?,
+    open: Open?,
     window: IntSize,
     table: Table,
     flight: Flight,
 ) {
-    val frame = picture.frame(index ?: FIRST)
+    val frame = picture.frame(open?.frame ?: FIRST)
     val art = frame.art?.takeUnless { it.placeholder }
     val images = table.images
     if (art == null || images == null) {
@@ -191,14 +200,17 @@ private fun onePage(
     }
     val size = art.displaySize()
     val zoom = remember(size, window) { ZoomState(size, window, CLOSEST) }
-    if (index != null) SideEffect { flight.front = zoom }
-    val asked = table.links.spot
+    if (open != null) SideEffect { flight.front = zoom }
+    val film = picture.clip?.takeIf { open?.running == true && !flight.leaving }
+    // A film that moves takes no answer. It is asked where it stands still, with a player and without.
+    val asked = table.links.spot.takeIf { film == null }
     val words = Studio.lexicon
     val sight =
-        remember(frame, table, words) {
+        remember(frame, table, words, film, asked) {
             val spot = asked?.let { answer -> { region: String? -> answer(frame.asset, region) } }
-            Sight(art, picture.described(frame, words), images, table.small(), spot)
+            val said = listOfNotNull(picture.described(frame, words), picture.clip?.seen).joinToString()
+            Sight(art, said, Prints(images, table.small()), spot, film)
         }
     // A region answers only the frame it is seen in, and only the question it was chosen for.
-    key(frame.asset, asked) { pictureView(sight, zoom, flight) }
+    key(frame.asset, asked, film) { pictureView(sight, zoom, flight) }
 }
