@@ -14,7 +14,17 @@ internal fun lowerMessage(
     from: ContactId,
     parsed: MediaMessage?,
     at: StoryInstant?,
-): List<Op> {
+): List<Op> =
+    messageBodies(item, parsed).map {
+        val forwarded = parsed?.media.orEmpty().contains(Media.ForwardedLabel)
+        Op.Say(from, it, at, SayMeta(forwarded = forwarded, dated = ':' !in item.time))
+    }
+
+/** What stands in the bubbles of one line of the script. A forwarded bundle with words under it is two. */
+internal fun messageBodies(
+    item: Item.Message,
+    parsed: MediaMessage?,
+): List<Body> {
     val caption = parsed?.caption ?: item.text
     val tags = parsed?.media.orEmpty()
     val payloads =
@@ -23,22 +33,10 @@ internal fun lowerMessage(
             .mapIndexed { index, media ->
                 tagBody(media, caption.takeIf { index == tags.indices.first }.orEmpty())
             }.filterNotNull()
-    val bodies =
-        when {
-            payloads.isEmpty() -> listOf(Body.Text(caption))
-            payloads.first() is Body.Forward && caption.isNotEmpty() -> payloads + Body.Text(caption)
-            else -> payloads
-        }
-    return bodies.map {
-        Op.Say(
-            from,
-            it,
-            at,
-            SayMeta(
-                forwarded = Media.ForwardedLabel in tags,
-                dated = ':' !in item.time,
-            ),
-        )
+    return when {
+        payloads.isEmpty() -> listOf(Body.Text(caption))
+        payloads.first() is Body.Forward && caption.isNotEmpty() -> payloads + Body.Text(caption)
+        else -> payloads
     }
 }
 

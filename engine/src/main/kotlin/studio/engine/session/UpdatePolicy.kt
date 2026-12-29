@@ -29,7 +29,8 @@ internal enum class Update { SAME, TEXT, RESTART }
 internal fun CurrentEpisode.update(pack: EpisodePack): Update =
     when {
         contentHash == pack.header.contentHash -> Update.SAME
-        structureHash.isNotEmpty() && structureHash == pack.header.structureHash -> Update.TEXT
+        structureHash.isEmpty() -> Update.RESTART
+        structureHash == pack.header.structureHash || structureHash == pack.formerStructure -> Update.TEXT
         else -> Update.RESTART
     }
 

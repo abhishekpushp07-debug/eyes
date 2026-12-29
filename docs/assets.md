@@ -21,7 +21,8 @@ Replace N with the one-based episode number. A depth map shares the photograph's
 
 The player finds every file by its name alone, whatever its kind or episode. Two different files with
 one name are refused, so call a photograph and a clip of the same door `door` and `door-clip`.
-A clip, place or bench file whose name is not a lower-case slug is left out of the title.
+A file under `assets/` or `book/` whose folder, name or ending fits none of these paths is an error with its path: the
+player could never see it. So is a folder called `books` or `Asset`. Notes ending in `.md` and names that begin with `_` or `.` may lie anywhere.
 
 Story tables that belong to the whole title live beside the assets in `book/<name>.toml`.
 
@@ -36,9 +37,11 @@ Story tables that belong to the whole title live beside the assets in `book/<nam
 | Place | Binary glTF, views and coordinates together at most 3,000,000 bytes; longest side of a view at most 4096 px |
 | Sound bench | Opus in Ogg, at most 48 kbps for each channel |
 | Episode pack without media | At most 60 KB compressed |
-| Season media | Average at most 8 MB per episode across the season |
+| One episode | At most 16 MB installed, of it at most 8 MB small films |
+| Season media | Installed at most 8 MB an episode on average across the season |
 
-For a season with six episodes, the average allows 48 MB of media in total.
+For a season with six episodes, the average allows 48 MB of media in total, and one episode may take more than its share.
+The large size of a film is never installed, so it does not count here, and a release refuses it until there is a way to deliver it.
 Every asset must be original or licensed. Record its path, author, source,
 licence and any required attribution in `assets/LICENSES.md` before shipping.
 

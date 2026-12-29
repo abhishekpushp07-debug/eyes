@@ -113,6 +113,8 @@ public data class PackHeader(
 )
 
 private const val OPENING = "episode.opening"
+private const val FORMER = "episode.former"
+private const val FORMER_HASH = "structure"
 private const val FIRST_MINUTE = "minuteOfDay"
 private const val MINUTES_PER_DAY = 24 * 60
 private const val MIDNIGHT = 0
@@ -201,6 +203,19 @@ public data class EpisodePack private constructor(
         }
         return copy(header = header.copy(contentHash = ""), direction = updated.frozenMap())
     }
+
+    /**
+     * The structure hash as it was when every episode held the pins of the whole season. A save from then is still at its
+     * place and takes the present hash when it is written next. Such a save knew no tables, so a pack with tables has none.
+     */
+    public val formerStructure: String?
+        get() = (direction[FORMER]?.get(FORMER_HASH) as? JsonPrimitive)?.content?.takeIf { tables.isEmpty() }
+
+    public fun withFormerStructure(hash: String): EpisodePack =
+        copy(
+            header = header.copy(contentHash = ""),
+            direction = (direction + (FORMER to JsonObject(mapOf(FORMER_HASH to JsonPrimitive(hash))))).frozenMap(),
+        )
 
     public fun withInfoPages(pages: Collection<InfoPage>): EpisodePack =
         copy(header = header.copy(contentHash = ""), infoPages = pages.frozenList())

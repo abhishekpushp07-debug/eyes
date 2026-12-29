@@ -2,11 +2,13 @@ package studio.script.compiler.lower
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.kernel.PinId
 import studio.kernel.PlaceId
 import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.resolve.PinRecord
 import studio.script.compiler.resolve.PinRegistry
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.compiler.resolve.authoredClock
@@ -22,6 +24,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.PageDef
 import studio.script.model.ir.PinDef
+import studio.script.model.pack.StructureHash
 
 internal data class PackTimeline(
     val ops: List<Op>,
@@ -65,23 +68,23 @@ internal fun makePack(
             ast.logline,
             engineApi = manifest.engineApi,
         )
-    // With the later papers in it, every new chapter would also restart the saves of this one.
-    val entries =
-        pins
-            .upTo(ast.number)
-            .values
-            .map { PinDef(it.pin.id, it.pin.title, it.pin.description) }
-    val pack =
+
+    fun pack(papers: Map<PinId, PinRecord>) =
         EpisodePack(
             header,
             timeline.ops,
             timeline.interactions,
             timeline.pages,
-            entries,
+            papers.values.map { PinDef(it.pin.id, it.pin.title, it.pin.description) },
             places,
             direction = timeline.missDefaults(manifest.toolMiss),
-        )
-    return pack.withFirstAuthoredTime(timeline.firstAuthoredTime).withHashes()
+        ).withFirstAuthoredTime(timeline.firstAuthoredTime)
+
+    // With the later papers in it, every new chapter would restart the saves of this one.
+    val own = pack(pins.upTo(ast.number))
+    val whole = pack(pins.pins)
+    val moved = own.pins.size < whole.pins.size
+    return (if (moved) own.withFormerStructure(StructureHash.of(whole)) else own).withHashes()
 }
 
 /** Keep older packs byte-identical. Only a bound question can need an alternative to its targets. */

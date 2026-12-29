@@ -37,6 +37,15 @@ internal class StoryTablesBreakTest : OddBooks() {
     }
 
     @Test
+    fun aMomentIsTypedInWordsAndNeverAsANumber() {
+        val year = "28 Feb 2028, 14.05"
+        assertEquals(30_589_325, crate(head + "since = \"$year\"\n").since?.epochMinute)
+        val fault = faults(head + "since = 1405\n").single()
+        assertEquals(3, fault.ref?.line)
+        assertContains(fault.message, "28 Feb 2028, 23.49")
+    }
+
+    @Test
     fun aRuleInsideARowIsNamedAtTheRow() {
         val fine = head + "\n[[crate]]\nid = \"b\"\n"
         assertEquals(listOf<Int?>(4), lines(fine + "size = 0\n"))

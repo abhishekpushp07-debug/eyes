@@ -75,9 +75,7 @@ internal class TargetScope(
     /** What to say about [raw] when it names nothing: the right form, or the nearest word that has one. */
     fun advice(raw: String): String {
         val later = (anchors.tree.pins.pins - pins.keys).entries.find { (id) -> "pin(${id.value})" in raw }
-        if (later !=
-            null
-        ) {
+        if (later != null) {
             return "${later.key.value} is first found in episode ${later.value.episode}, nobody can show it here"
         }
         val word = raw.substringBefore('(').trim()

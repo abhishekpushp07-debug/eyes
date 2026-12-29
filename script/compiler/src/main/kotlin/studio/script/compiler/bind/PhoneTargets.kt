@@ -7,10 +7,12 @@ import studio.kernel.PinId
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.messageBodies
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
+import studio.script.model.ir.searchableText
 
 private val CLAIM = Regex("[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*")
 private const val ONE = 1
@@ -35,11 +37,31 @@ internal object PhoneTargets {
     }
 
     fun message(call: TargetCall): Target? {
-        val anchors = call.scope.anchors
-        val message = anchors.at(call.raw, call.ref).getOrNull() as? Item.Message ?: return null
-        val thread = call.arg.substringBefore(',').trim()
-        return Target.Message(ThreadId(thread), Fold.normalize(message.text))
+        val message =
+            call.scope.anchors
+                .at(call.raw, call.ref)
+                .getOrNull() as? Item.Message ?: return null
+        val typed = Fold.normalize(message.text)
+        val bubbles = call.scope.bubbles(message).map(Fold::normalize)
+        // A mark such as [2 photos] or [forwarded] is no word of the bubble, so an answer that held it could never be given.
+        val words = if (bubbles.any { typed in it }) typed else bubbles.last()
+        return Target.Message(ThreadId(call.arg.substringBefore(',').trim()), words)
     }
+
+    /** The words the player can mark in the message that [raw] names. */
+    fun words(
+        call: TargetCall,
+        raw: String,
+    ): List<String> {
+        val message =
+            call.scope.anchors
+                .at(raw, call.ref)
+                .getOrNull() as? Item.Message ?: return emptyList()
+        return call.scope.bubbles(message)
+    }
+
+    private fun TargetScope.bubbles(message: Item.Message): List<String> =
+        messageBodies(message, anchors.episode.media[message.ref]).map { it.searchableText() }
 
     fun text(call: TargetCall): Target? =
         call.arg.takeIf { it.startsWith('"') && it.endsWith('"') }?.let {

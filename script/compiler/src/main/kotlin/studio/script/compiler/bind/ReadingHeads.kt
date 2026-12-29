@@ -32,9 +32,9 @@ internal object ReadingHeads {
         if (call.parts.size != PAIR) return null
         val quoted = call.parts.last()
         val words = quoted.removeSurrounding("\"")
-        if (words == quoted || Fold.tokens(words).isEmpty()) return null
+        if (words == quoted || words.isBlank()) return null
         val of = call.nested(call.parts.first()) ?: return null
-        val told = of !is Target.Message || of.fragment.holds(words)
+        val told = of !is Target.Message || PhoneTargets.words(call, call.parts.first()).any { it.holds(words) }
         return if (told) Phrase(of, words) else null
     }
 
@@ -85,8 +85,11 @@ internal object ReadingHeads {
 
     private fun String.kebab(): String = replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "-").lowercase()
 
+    /** Whole words with every sign they carry, as the player marks them: पिता is not पति and ₹500 is not $500. */
     private fun String.holds(words: String): Boolean {
-        val sought = Fold.tokens(words)
-        return Fold.tokens(this).windowed(sought.size).any { it == sought }
+        val sought = Regex.escape(Fold.asItStands(words))
+        return Regex("(?<!$LETTER)$sought(?!$LETTER)").containsMatchIn(Fold.asItStands(this))
     }
+
+    private const val LETTER = """[\p{L}\p{M}\p{N}]"""
 }

@@ -82,6 +82,24 @@ class TargetHeadsTest {
     }
 
     @Test
+    fun commasInQuotesAndInBracketsBelongToTheirArgument() {
+        val person = firstAnchors.tree.contacts.first()
+        val asked = assertIs<Phrase>(read("""phrase(details(set(nothing(), contact($person))), "wait, (what")"""))
+        assertEquals("wait, (what", asked.words)
+        assertNull(read("phrase(nothing(), wait, what)"))
+    }
+
+    @Test
+    fun anOpenChainHasTwoLinksAndNothingNestsForEver() {
+        assertNull(read("sequence(nothing(), *)"))
+        assertNotNull(read("sequence(nothing(), nothing(), *)"))
+
+        fun nested(times: Int) = "details(".repeat(times) + "nothing()" + ")".repeat(times)
+        assertNotNull(read(nested(16)))
+        assertNull(read(nested(17)))
+    }
+
+    @Test
     fun aNearMissIsRefusedAndNeverBreaks() {
         val wrong =
             listOf(

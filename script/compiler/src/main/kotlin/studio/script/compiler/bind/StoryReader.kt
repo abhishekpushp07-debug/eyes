@@ -150,7 +150,12 @@ internal class StoryReader(
             problems.addAll(meant.problemsOrEmpty())
             return meant.getOrNull() ?: value
         }
-        val fault = if (value.fits(type)) names.unknown(name, value.content) else "Expected ${type.words()}"
+        val fault =
+            when {
+                name == INSTANT -> "Expected a moment, as in \"28 Feb 2028, 23.49\""
+                value.fits(type) -> names.unknown(name, value.content)
+                else -> "Expected ${type.words()}"
+            }
         if (fault != null) reject(path, fault)
         return value
     }

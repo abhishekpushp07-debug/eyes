@@ -12,7 +12,6 @@ import studio.script.compiler.report.flagsAsked
 import studio.script.model.PhoneProfile
 import studio.script.model.StatusIndicator
 import studio.script.model.story.EndingTable
-import studio.script.model.story.StoryTable
 import studio.testkit.Fixtures
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readLines
@@ -76,7 +75,7 @@ internal class BranchMapTest {
                 .toFile()
                 .copyRecursively(root.toFile(), true),
         )
-        val endings = StoryTable(EndingTable.TABLE, EndingTable.serializer())
+        val endings = EndingTable.TABLE
         root.resolve("book").createDirectories().resolve("endings.toml").writeText(
             """
             after = 2

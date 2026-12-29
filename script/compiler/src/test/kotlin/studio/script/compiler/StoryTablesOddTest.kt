@@ -15,6 +15,7 @@ import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.StoryInstant
 import studio.script.compiler.bind.Binder
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryTables
@@ -73,6 +74,7 @@ internal data class Crate(
     @Serializable(SlugSerializer::class) val art: AssetId? = null,
     val inner: List<Crate> = emptyList(),
     val size: Int = 1,
+    val since: StoryInstant? = null,
 ) {
     init {
         require(size > EMPTY) { "A crate is never empty" }

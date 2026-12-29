@@ -53,6 +53,19 @@ public object Fold {
         return if (folded.isEmpty()) emptyList() else folded.split(' ')
     }
 
+    /**
+     * What the player marks stands on his screen, so only capitals and spaces are levelled. A vowel sign or a currency sign
+     * makes another word of it. [normalize] drops such signs and is for typed search.
+     */
+    public fun asItStands(text: String): String =
+        Normalizer
+            .normalize(text, Normalizer.Form.NFC)
+            .lowercase(Locale.ROOT)
+            .trim()
+            .replace(spaces, " ")
+
+    private val spaces = Regex("\\s+")
+
     private fun String.inWord(
         at: Int,
         result: StringBuilder,

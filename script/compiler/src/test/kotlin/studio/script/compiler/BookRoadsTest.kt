@@ -117,10 +117,16 @@ internal class BookRoadsTest {
                 "assets/img/e1/a.PNG",
                 "assets/models/a.glb",
                 "book/A.toml",
+                "book/s1/phones.toml",
+                "book/phones.tml",
+                "Book/phones.toml",
+                "books/phones.toml",
+                "season/s1/e1.story",
             )
         for (path in lost) put(root, path, movie())
         put(root, "assets/LICENSES.md", movie())
         put(root, "assets/_raw/gate.mov", movie())
+        put(root, "drafts/phones.toml", movie())
         val problems = AssetManifest.collect(read(root)).problems.filter { it.stops() }
         assertEquals(lost.sorted(), problems.mapNotNull { it.ref?.file }.sorted())
         assertContains(problems.first { it.ref?.file == lost.first() }.message, "assets/clip/e<N>/<name>.mp4")

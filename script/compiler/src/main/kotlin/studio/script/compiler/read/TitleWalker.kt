@@ -43,7 +43,14 @@ public object TitleWalker {
 
     /** Files that no road leads to, such as a film in the wrong folder: the player would never see them. Notes may lie anywhere. */
     internal fun strays(titleDir: Path): List<Path> =
-        walk(titleDir) { (it.startsWith("assets/") || it.startsWith("book/")) && !it.endsWith(".md") && !allowed(it) }
+        walk(titleDir) { !allowed(it) && !it.endsWith(".md") && looked(it.substringBefore('/', "")) }
+
+    private fun looked(folder: String) = folder in setOf("assets", "book") || misspelt(folder)
+
+    /** `Book`, `books` or `asset`: he meant one of ours, and everything in it would be lost without a word. */
+    private fun misspelt(folder: String) = folder !in folders && folders.any { it.stem() == folder.stem() }
+
+    private fun String.stem() = lowercase().removeSuffix("s")
 
     private fun walk(
         titleDir: Path,
@@ -61,7 +68,11 @@ public object TitleWalker {
                     if (dir == titleDir) return FileVisitResult.CONTINUE
                     val name = dir.fileName.toString()
                     if (hidden(name) || name.equals("builders", ignoreCase = true)) return FileVisitResult.SKIP_SUBTREE
-                    if (dir.parent == titleDir && name !in folders) return FileVisitResult.SKIP_SUBTREE
+                    if (dir.parent == titleDir && name !in folders &&
+                        !misspelt(name)
+                    ) {
+                        return FileVisitResult.SKIP_SUBTREE
+                    }
                     return FileVisitResult.CONTINUE
                 }
 
