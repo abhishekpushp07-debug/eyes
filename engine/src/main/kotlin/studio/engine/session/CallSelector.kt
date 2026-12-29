@@ -70,3 +70,12 @@ public val SessionState.callLine: Ctx?
                 ?.lastOrNull()
                 ?.takeIf { it.kind == NoticeKind.CALL && it.seq == null }
                 ?.context
+
+/** Who is at the other end of [callLine]: the one who rings or talks, or the one the story waits for him to call. */
+public val SessionState.callWith: ContactId?
+    get() =
+        call.live ?: callLine?.let { line ->
+            val phone = Phones.inHand(this)?.phone
+            val cast = view.raw.cast
+            cast.contacts.firstOrNull { cast.lineTo(it.id, phone) == line }?.id
+        }

@@ -11,6 +11,7 @@ import studio.apps.calls.sound.CallOutput
 import studio.apps.calls.sound.CallTone
 import studio.apps.calls.sound.Loudness
 import studio.apps.calls.sound.play
+import studio.engine.director.TimePolicy
 import studio.engine.query.OptionView
 import studio.kernel.ContactId
 import studio.kernel.PinId
@@ -34,6 +35,7 @@ internal object CallSample {
     private const val OVER_MS = 4_000L
     private const val START_MS = 0L
     private const val LONG_MS = 400_000L
+    private const val HALF_MS = 200_000L
     private const val HALF = 0.5f
     private const val FIRST = 0
     private const val NEXT = 1
@@ -58,6 +60,9 @@ internal object CallSample {
             Spoken(SHUT, "It's shut. Everything is shut.", Spoken.Voice.Mine),
             Spoken(WIM, "Then it has to be Wim. He has my spare key since the flood.", Spoken.Voice.Hers),
         )
+
+    /** It stands, so that a picture is always the same one. */
+    val halfGone = CallTime(TimePolicy.Deadline(QUESTION, LONG_MS, HALF_MS, null))
     val speaks = Talk(ravi, Talk.Phase.Open, lines, time = TalkTime(FROM_MS, TO_MS, OVER_MS))
     val waits = speaks.copy(turn = Turn.Say(WIM, "On the porch. My key is inside."), time = TalkTime(TO_MS))
     val asks =
@@ -68,7 +73,7 @@ internal object CallSample {
                     listOf(OptionView(FIRST, NEVER, tried = false), OptionView(NEXT, ONE, tried = false)),
                 ),
             time = TalkTime(TO_MS),
-            fuse = RingFuse(HALF, null),
+            answerIn = halfGone,
         )
     val key = Thing(PinId("key"), "Spare key")
     val note = Thing(PinId("note"), "Note from Wim", shown = true)
