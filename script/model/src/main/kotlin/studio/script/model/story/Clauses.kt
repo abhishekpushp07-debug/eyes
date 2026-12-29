@@ -92,8 +92,11 @@ public data class Statement(
     )
 }
 
-/** Table `clauses` of an episode: one [Statement] for each composed answer, by its id. */
+/**
+ * Table `clauses` of an episode: one [Statement] for each composed answer, by its id. What an answer must say stands in
+ * the options, and a save keeps the ids of the clauses, so other words here never begin an evening again.
+ */
 public object Clauses {
     public val TABLE: StoryTable<Map<String, Statement>> =
-        StoryTable("clauses", MapSerializer(String.serializer(), Statement.serializer()))
+        StoryTable("clauses", MapSerializer(String.serializer(), Statement.serializer()), picture = true)
 }
