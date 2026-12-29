@@ -4,8 +4,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -16,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -26,7 +29,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import studio.script.model.LexKeys
@@ -87,12 +89,26 @@ internal fun <Answer : Any> HeldAnswer(
     ) {
         Text(
             words,
-            Modifier.widthIn(max = WIDE.dp).padding(Studio.dimens.space12, Studio.dimens.space4),
+            Modifier.padding(Studio.dimens.space12, Studio.dimens.space4),
             Studio.type.label.copy(textAlign = TextAlign.Center),
             color,
             maxLines = LINES,
         )
     }
+}
+
+/** Everything that can be done with one answer: side by side, and with large letters below one another. */
+@Composable
+internal fun AnswerChoices(
+    modifier: Modifier = Modifier,
+    choices: @Composable () -> Unit,
+) {
+    FlowRow(
+        modifier.fillMaxWidth(),
+        Arrangement.SpaceEvenly,
+        Arrangement.spacedBy(Studio.dimens.space8, Alignment.CenterVertically),
+        Alignment.CenterVertically,
+    ) { choices() }
 }
 
 private fun Modifier.filling(
@@ -142,7 +158,6 @@ private class Held(
     }
 }
 
-private const val WIDE = 150
 private const val LINES = 2
 private const val EMPTY = 0f
 private const val FULL = 1f

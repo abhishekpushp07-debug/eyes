@@ -17,10 +17,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -56,11 +58,14 @@ internal class WallHands(
         video: VideoEngine? = null,
         give: ((Target) -> Unit)? = null,
         keep: ((Target) -> Unit)? = null,
+        language: String = "en",
+        letters: Float = 1f,
     ) {
         view.setContent {
             StudioTheme(dark = true, reduceMotion = reduced) {
                 CompositionLocalProvider(
-                    LocalStudioLexicon provides Words.of("en"),
+                    LocalStudioLexicon provides Words.of(language),
+                    LocalDensity provides Density(LocalDensity.current.density, letters),
                     LocalFilmPictures provides FilmPictures(stills::get),
                     LocalHapticPlayer provides { tick() },
                 ) {

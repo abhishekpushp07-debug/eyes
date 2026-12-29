@@ -6,7 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -39,17 +40,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.script.model.story.LanePart
 import studio.script.model.story.WallSpec
 import studio.script.model.story.gap
 import studio.script.model.story.minutes
 import studio.script.model.words.P54Words
+import studio.surfaces.answer.AnswerChoices
 import studio.surfaces.answer.Asked
 import studio.surfaces.answer.HeldAnswer
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.SecondaryButton
 import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
 import kotlin.math.roundToInt
 
 /** The minutes that no camera saw, one dark band through all lanes and behind them. It is there whenever it is there. */
@@ -166,13 +172,15 @@ private fun WallSpec.unseen(minutes: LongRange): String =
         "to" to (span.starts + minutes.last).clock.format(),
     )
 
-/** What can be done with the hole he marked. It takes its place from the lanes, which scroll above it. */
+/**
+ * What can be done with the hole he marked. It takes its place from the lanes, all of it with the largest letters, so it
+ * can be put away here as well. When even that is too little the words scroll and never the buttons.
+ */
 @Composable
 internal fun HoleBar(
     state: WallState,
     asked: Asked,
     answers: WallAnswers,
-    modifier: Modifier = Modifier,
 ) {
     val marked by remember(state) { derivedStateOf { state.marked?.let { it.minutes() to state.wall.gap(it) } } }
     val (minutes, target) = marked ?: return
@@ -180,18 +188,20 @@ internal fun HoleBar(
     val space = Studio.dimens
     val words = Studio.lexicon
     Column(
-        modifier
+        Modifier
             .fillMaxWidth()
             .background(Studio.colors.surface2)
-            .verticalScroll(rememberScrollState())
             .padding(space.space12, space.space8),
         Arrangement.spacedBy(space.space8),
     ) {
-        Text(state.wall.unseen(minutes), style = Studio.type.body)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(space.space8),
-            verticalArrangement = Arrangement.spacedBy(space.space8),
-        ) {
+        Row(Modifier.weight(ALL, fill = false), verticalAlignment = Alignment.CenterVertically) {
+            val scrolls = Modifier.weight(ALL).verticalScroll(rememberScrollState())
+            Text(state.wall.unseen(minutes), scrolls, style = Studio.type.meta)
+            Pressable({ state.marked?.let(state::mark) }, description = words.text(LexKeys.EVIDENCE_REMOVE)) {
+                Icon(Icons.Close, null, tint = Studio.colors.onSurfaceMedium)
+            }
+        }
+        AnswerChoices {
             answers.keep?.let { keep ->
                 val count = (minutes.last - minutes.first).toString()
                 val word = if (kept) words.text(P54Words.KEPT) else words.text(P54Words.KEEP_HOLE, "count" to count)
@@ -212,6 +222,7 @@ internal class WallAnswers(
     val keep: ((Target) -> Unit)? = null,
 )
 
+private const val ALL = 1f
 private const val TARGET = 48
 private const val HALF = 2
 private const val HAIR = 1

@@ -3,12 +3,10 @@ package studio.surfaces.wall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,27 +70,10 @@ internal fun WallPage(
             FrontCamera(state, look, motion)
             CameraStrip(state, look)
             WallControls(state, Modifier.padding(vertical = Studio.dimens.space4))
-            Lanes(state, look, motion, Modifier.weight(WHOLE)) { HoleBar(state, asked, answers, it) }
+            CameraLanes(state, look, motion, Modifier.weight(WHOLE))
+            HoleBar(state, asked, answers)
         }
         ComingCamera(state, look, motion)
-    }
-}
-
-@Composable
-private fun Lanes(
-    state: WallState,
-    look: WallLook,
-    motion: WayMotion,
-    modifier: Modifier,
-    below: @Composable (Modifier) -> Unit,
-) {
-    BoxWithConstraints(modifier) {
-        // With the largest letters a lane still shows, or nobody could take the mark away again.
-        val most = maxHeight - LANE_SEEN.dp
-        Column {
-            CameraLanes(state, look, motion, Modifier.weight(WHOLE))
-            below(Modifier.heightIn(max = most))
-        }
     }
 }
 
@@ -164,4 +145,3 @@ private const val SHADE = 0.6f
 private const val MINUTE_MS = 60_000L
 private const val SINGLE = 1
 private const val WHOLE = 1f
-private const val LANE_SEEN = 72

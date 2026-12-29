@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -62,7 +63,8 @@ internal fun TrailBar(
         Pressable(state.walk::back, description = Studio.lexicon.text(P54Words.TRAIL_BACK)) {
             Icon(Icons.Reply, null, tint = Studio.colors.onSurfaceMedium)
         }
-        if (give != null) HeldAnswer(Studio.lexicon.text(P54Words.GIVE), answer, asked, give = give)
+        if (give == null) return@Row
+        HeldAnswer(Studio.lexicon.text(P54Words.GIVE), answer, asked, Modifier.widthIn(max = GIVING.dp), give)
     }
 }
 
@@ -134,6 +136,7 @@ private const val ALL = 1f
 private const val HIGH = 48
 private const val GAP = 6
 private const val WIDE = 54
+private const val GIVING = 150
 private const val TALL = 30
 private const val MARK = 16
 private const val DASH = 3
