@@ -1,0 +1,288 @@
+package studio.app
+
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.app.pay.PurchaseCoordinator
+import studio.services.core.access.*
+import studio.services.core.delivery.DeliveryOwner
+import studio.services.core.delivery.DeliveryState
+import studio.services.core.delivery.PrefetchPolicy.Asset
+import studio.services.core.delivery.PrefetchPolicy.Facts
+import studio.services.core.delivery.PrefetchPolicy.FileKey
+import studio.services.core.delivery.PrefetchPolicy.Network
+import studio.services.core.delivery.PrefetchPolicy.Status
+import studio.services.core.delivery.PrefetchPolicy.Trigger
+import studio.services.core.delivery.UnitId
+import studio.services.core.fake.FakeDelivery
+import studio.services.core.fake.FakeDelivery.Event
+import studio.services.core.fake.FakeStore
+import studio.services.core.pay.*
+import studio.services.core.pay.StoreResult.Failure
+import studio.services.core.pay.StoreResult.Value
+import studio.ui.hub.pay.BuyProgress
+import studio.ui.hub.pay.BuyProgress.Action
+import studio.ui.hub.pay.OfferSheet
+
+/** Draft model boundaries only. No engine, app composition or production coordinator. */
+class PurchaseUiBoundaryTest {
+    @get:Rule val files = TemporaryFolder()
+    private val title = TitleId("demo")
+    private val pass = ProductId("alpha")
+    private val coverage = mapOf(1 to emptySet(), 2 to setOf(pass))
+    private val details = ProductDetails(pass, "Example", "  STORE\u00a0TEXT  ")
+    private val store = FakeStore(listOf(details))
+    private val paid = BuyState.Purchased(pass, "fixture", "checked", "sample")
+    private val free = UnitId(title.value, "a", "v1", 1)
+    private val next = free.copy(file = "b", chapter = 2)
+    private val words = OfferSheet.Words("now", "later", "dates", "once", "single", "restore", "buy")
+    private var presses = 0
+
+    private inner class Host(dir: Path) {
+        private val progress = dir.resolve("completed")
+        private val disk = EntitlementStore(dir.resolve("held"), mapOf(title to coverage)) { id, proof ->
+            id == pass && proof == EntitlementSource.Purchase(paid.receipt, paid.signature)
+        }
+        private val channel = FakeDelivery(mapOf(free to 1L, next to 4L), setOf(free))
+        private val verified = mutableSetOf(free)
+        private val owner = DeliveryOwner(DeliveryOwner.Journal("demo", channel) { 1L })
+        private val client = owner.openClient()
+        private var epoch = 0L
+        private val policy = AccessPolicy { error("No clock in own pace") }
+        private val snapshot = TitleSnapshot(Handover.Next, Pace.Own, null)
+        private var current: InProgress? = null
+        private var refunds: RevokePolicy? = null
+        private lateinit var session: RestorePurchases
+        val sheet = OfferSheet(words, coverage, coverage.keys, emptyMap())
+        val line = BuyProgress(pass, "waiting") { it.name }
+        var queries = 0
+        var fetches = 0
+
+        fun history() = if (Files.exists(progress)) Files.readAllBytes(progress) else byteArrayOf()
+        private fun completed() = history().map { title.value to it.toInt() }.toSet()
+
+        fun row(unit: UnitId = next, playing: InProgress? = current): EpisodeAccess {
+            val bytes = if (unit == free) 1L else 4L
+            val raw = channel.state(unit).value
+            val state = if (raw == DeliveryState.Installed && unit !in verified)
+                DeliveryState.Downloading(bytes, bytes) else raw
+            val delivery = AccessDelivery(unit, state, bytes, false, true, 0)
+            val held = disk.read()
+            val policyAfterRefund = refunds
+            val answer = if (policyAfterRefund == null) policy.access(snapshot, unit, completed(), delivery, held)
+            else policyAfterRefund.access(policy, snapshot, unit, completed(), delivery, held, playing)
+            if (held.covers(title, unit.chapter)) {
+                val chapter = ChapterDelivery(unit, listOf(RequiredFile(unit, bytes)), mapOf(unit to raw),
+                    verified.toSet(), false, true, true, 0)
+                check(answer == policy.access(snapshot, unit, completed(), chapter))
+            }
+            return answer
+        }
+
+        private val pending = dir.resolve("pending")
+        private val coordinator = PurchaseCoordinator(
+            store, disk,
+            verify = { it == paid },
+            acknowledged = { it.token in store.acknowledgements },
+            current = { true }, // One stable synthetic account per test.
+            pending = { product, waiting ->
+                check(product == pass)
+                if (waiting) Files.writeString(pending, product.value) else Files.deleteIfExists(pending)
+            },
+            publish = line::ownership,
+        )
+
+        fun waiting() = Files.exists(pending)
+
+        suspend fun start() {
+            check(owner.commit(client, checkNotNull(owner.prepare(client))))
+            session = RestorePurchases.start({
+                queries++
+                coordinator.refresh()
+            }) { reply -> if (reply is Value) check(reply.value.owned() == disk.read().owned()) }
+            check(queries == 1)
+            schedule()
+        }
+
+        suspend fun refresh() = session.restore()
+
+        suspend fun refund() {
+            store.revoke(pass)
+            // P45.10 cannot reconcile missing purchases yet. A separate complete query drives P45.11.
+            check(refresh() == Failure(StoreFailure.Rejected))
+            check(store.owned() == Value(emptyList<BuyState.Purchased>()))
+            val decision = RevokePolicy.decide(disk.read(), Value(emptySet()), current, Removal.Refunded, refunds)
+            check(decision.removals == mapOf(pass to Removal.Refunded))
+            for ((id, reason) in decision.removals) check(disk.remove(id, reason) == reason)
+            refunds = decision
+            check((refresh() as Value).value.owned().isEmpty())
+            schedule()
+        }
+
+        // A service event drives scheduling. Rendering a row never requests a file.
+        private suspend fun schedule() {
+            val key = FileKey(next.title, next.chapter, next.file, next.version)
+            val status = if (next in verified) Status.Verified else Status.Missing
+            val facts = Facts(Trigger.ForegroundBetweenChapters, title.value, 1, ++epoch,
+                mapOf(2 to listOf(Asset(key, status))), completed(), Network.Unmetered)
+            val request = owner.select(facts, disk.read()) ?: return
+            check(request.file == key && row() == NeedsDownload(4) && line.row.action == Action.Delivery)
+            val op = checkNotNull(owner.reserve(client, request))
+            check(owner.start(client, op))
+            fetches++
+            check(row() == Downloading(0f))
+            check(owner.advance(client, op, Event.Progress(4)))
+            check(row() == Downloading(1f))
+            check(owner.advance(client, op, Event.Verified))
+            check(row() == Downloading(1f))
+            check(owner.confirm(client, op, DeliveryOwner.Phase.Rescanned) && owner.consume(client, op))
+            verified.add(next)
+            check(row() == EpisodeAccess.Ready)
+        }
+
+        fun enter(unit: UnitId) {
+            check(current == null && row(unit) == EpisodeAccess.Ready)
+            current = InProgress(unit)
+            check(sheet.pressPassRow(OfferSheet.Surface.Phone, 2, pass) == null && sheet.visible == null)
+        }
+
+        suspend fun finish() {
+            val unit = checkNotNull(current).unit
+            check(row(unit) == EpisodeAccess.Ready && sheet.visible == null)
+            Files.write(progress, history() + unit.chapter.toByte())
+            current = null
+            if (unit == free) schedule()
+        }
+
+        suspend fun offer(): OfferSheet.Offer {
+            check(current == null && row() == NeedsPass(pass) && line.row.action == Action.Offer)
+            val request = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
+            check(request.price == null && !request.buyEnabled && line.pressBuy(sheet) == null)
+            sheet.details(request, store.details(listOf(request.product)))
+            return checkNotNull(sheet.visible)
+        }
+
+        suspend fun buy(outcome: BuyState): StoreResult<Entitlements> {
+            val shown = offer()
+            check(shown.available == listOf(2) && shown.price == details.formattedPrice && shown.buyEnabled)
+            val attempt = checkNotNull(line.pressBuy(sheet))
+            check(attempt === shown && sheet.visible == null && line.pressBuy(sheet) == null)
+            store.outcomes += outcome
+            presses++
+            var result: StoreResult<Entitlements>? = null
+            store.buy(attempt.product).collect { state ->
+                val reply = coordinator.update(attempt.product, state)
+                val event = if (reply is Failure) BuyState.Failed(reply.reason) else state
+                line.update(attempt, event)
+                result = reply
+            }
+            if (result is Value) schedule()
+            return checkNotNull(result)
+        }
+
+        fun locked() {
+            check(disk.read().owned().isEmpty() && row() == NeedsPass(pass))
+            check(fetches == 0 && channel.active == null && channel.state(next).value == DeliveryState.NotInstalled(4))
+            check(store.acknowledgements.isEmpty())
+        }
+    }
+
+    private suspend fun first() = Host(files.root.toPath()).apply {
+        start()
+        enter(free)
+        finish()
+        check(history().contentEquals(byteArrayOf(1)))
+        locked()
+    }
+
+    private suspend fun purchased() = first().apply {
+        check(buy(paid) is Value)
+        check(presses == 1 && store.acknowledgements == setOf(paid.token))
+        check(fetches == 1 && row() == EpisodeAccess.Ready && line.row.action == Action.Delivery)
+        check(history().contentEquals(byteArrayOf(1)))
+    }
+
+    @Test fun paidRequiresInstallation() = runBlocking {
+        val host = purchased()
+        store.failure = StoreFailure.Unavailable
+        check(host.refresh() == Failure(StoreFailure.Unavailable))
+        host.enter(next)
+        host.finish()
+        check(host.history().contentEquals(byteArrayOf(1, 2)))
+    }
+
+    @Test fun pendingSettlesWhileClosed() = runBlocking {
+        first().apply {
+            check(buy(BuyState.Pending) is Value)
+            check(waiting() && line.row == BuyProgress.Row(Action.None, "waiting"))
+            locked()
+        }
+        store.settle(paid)
+        val reopened = Host(files.root.toPath())
+        reopened.start()
+        check(!reopened.waiting() && presses == 1 && reopened.queries == 1 && reopened.fetches == 1)
+        check(reopened.row() == EpisodeAccess.Ready && store.acknowledgements == setOf(paid.token))
+    }
+
+    @Test fun cancelledReturnsToOffer() = runBlocking {
+        val host = first()
+        host.buy(BuyState.Cancelled)
+        host.locked()
+        check(host.line.row == BuyProgress.Row(Action.Offer) && host.offer().buyEnabled && presses == 1)
+    }
+
+    @Test fun unavailableNeverShowsPrice() = runBlocking {
+        store.failure = StoreFailure.Unavailable
+        val host = first()
+        val offer = host.offer()
+        check(!offer.buyEnabled && offer.price == null && host.line.pressBuy(host.sheet) == null)
+        check(presses == 0)
+        host.locked()
+    }
+
+    @Test fun refundPreservesCompletedHistory() = runBlocking {
+        val host = purchased()
+        host.enter(next)
+        host.finish()
+        val completed = host.history()
+        host.refund()
+        check(completed.contentEquals(byteArrayOf(1, 2)) && host.history().contentEquals(completed))
+        check(host.row() == NeedsPass(pass) && host.sheet.visible == null)
+    }
+
+    @Test fun refundPreservesOnlyTheActiveEntry() = runBlocking {
+        val host = purchased()
+        host.enter(next)
+        host.refund()
+        check(host.row() == EpisodeAccess.Ready && host.row(playing = InProgress(next)) == NeedsPass(pass))
+        check(host.refresh() is Value && host.sheet.visible == null)
+        host.finish()
+        check(host.history().contentEquals(byteArrayOf(1, 2)) && host.row() == NeedsPass(pass))
+    }
+
+    @Test fun secondInstallRestoresOnlyOwnership() = runBlocking {
+        purchased()
+        val second = Host(files.newFolder().toPath())
+        second.start()
+        check(second.line.row.action == Action.Delivery && second.queries == 1 && second.history().isEmpty())
+        check(second.row() == EpisodeAccess.Unavailable(AccessBlock.PreviousChapterIncomplete))
+        check(second.fetches == 0 && presses == 1)
+        second.enter(free)
+        second.finish()
+        check(second.fetches == 1 && second.row() == EpisodeAccess.Ready && presses == 1)
+    }
+
+    @Test fun invalidProofOpensNothingEvenAfterRestart() = runBlocking {
+        val host = first()
+        check(host.buy(paid.copy(signature = "invalid")) == Failure(StoreFailure.Rejected))
+        host.locked()
+        check(host.line.row.action == Action.Retry)
+        val reopened = Host(files.root.toPath())
+        reopened.start()
+        reopened.locked()
+        check(presses == 1 && reopened.history().contentEquals(byteArrayOf(1)))
+    }
+}
