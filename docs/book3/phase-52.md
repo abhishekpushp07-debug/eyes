@@ -294,13 +294,13 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
 `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what reached this phone, or was sent from it, while it lay elsewhere. `# SAME: M0101` before two messages says
-they are one. All of them agree in every letter and in their minute, come from the same person, and lie in different conversations. A message to a group may
-lie on three phones, so there is no limit of two. Pointing at one copy answers a question that asks for another: the compiler gives the answer every copy as a target.
+they are one. All of them agree in every letter and in their minute, come from the same person, and lie on different phones: one between two
+people on their two phones, one to a group in the same group. A message to a group may lie on three phones, so there is no limit of two. Pointing at one copy answers a question that asks for another: the compiler gives the answer every copy as a target.
 
 Contract: `PhoneTurns.away`, `PhoneTurns.copies`; `STORY_SAME_MESSAGE_DIFFERS` shows both lines and marks the first letter that differs.
 
 Done when:
-- [JVM] SameMessagesTest: one changed letter, one changed minute, a mark without a partner, two copies in one conversation, another sender: each refused
+- [JVM] SameMessagesTest: one changed letter, one changed minute, a mark without a partner, two copies on one phone, another sender, another day, the chat of a third person: each refused
 - [JVM] SameMessagesTest: an answer takes every copy, also inside a set or a sequence
 - [JVM] PhoneFaultsTest: a block that never ends, lies inside another or reaches past its change of phone is refused
 - [JVM] a question inside a block is refused: nobody could answer it

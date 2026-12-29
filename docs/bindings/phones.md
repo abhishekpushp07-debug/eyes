@@ -27,7 +27,8 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 - After `# AWAY END` the last heading goes on. After a new note, and after the `% END` of an `% IF` with a note, write the heading again;
   a question without one is refused.
 - A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that
-  points at one copy takes the other.
+  points at one copy takes the other. Copies have the same date, minute, letters and sender. One between two people lies on their two
+  phones, one to a group in this group on every phone.
 - A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`.
 
 **What time**

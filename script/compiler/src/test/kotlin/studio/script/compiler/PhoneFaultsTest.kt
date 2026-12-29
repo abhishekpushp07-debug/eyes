@@ -78,6 +78,16 @@ internal class PhoneFaultsTest {
     }
 
     @Test
+    fun aBlockInsideABlockIsRefused() {
+        val nested =
+            rig.errors(
+                "# PHONE: Ash, from 07:30\n# AWAY: 06:00 to 07:30\n@ Kit\n06:10 Kit: Look.\n# AWAY: 06:20 to 07:00\n" +
+                    "06:30 Kit: Still.\n# AWAY END\n# AWAY END\n@ Kit\n07:31 Kit: Now.\n! Later",
+            )
+        assertContains(nested.joinToString { it.message }, "Close this stretch")
+    }
+
+    @Test
     fun itIsAlwaysCertainWhosePhoneItIs() {
         val unsaid =
             rig
