@@ -92,6 +92,13 @@ internal val badSeals: Map<String, Pair<String, () -> WrittenTitle>> =
                     "[phone]" to "[phone]\nindicators = [{icon=\"dot\", label=\"dot\", condition=\"SAID_W\"}]",
                 )
             },
+        "a widget shows it" to
+            Pair("case.toml:3 SAID_T, which only some of the options set, changes the phone in title.toml at once.") {
+                WrittenTitle().change(
+                    "title.toml",
+                    "[phone]" to "[phone]\nwidgets = [{key=\"drawer\", value=\"closed\", condition=\"SAID_T\"}]",
+                )
+            },
         "another paper" to
             Pair(
                 "case.toml:8 He may also show pin(P01) here, and no option takes it. " +
