@@ -1,20 +1,17 @@
-import com.android.build.api.artifact.SingleArtifact
-import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
-import org.gradle.api.Project
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import org.gradle.kotlin.dsl.getByType
-import org.gradle.kotlin.dsl.register
 import org.gradle.work.DisableCachingByDefault
 import studio.build.releaseNativePaths
 import java.io.File
@@ -22,45 +19,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-
-internal fun Project.installReleaseInspection() {
-    val components = extensions.getByType<ApplicationAndroidComponentsExtension>()
-    val starter = rootProject.layout.projectDirectory.file("titles/_template/title.toml")
-    val seeds = rootProject.layout.projectDirectory.file("config/genericity/seed.txt")
-    val requested = providers.gradleProperty("studio.solo").orElse(providers.gradleProperty("studio.titles"))
-    components.onVariants(components.selector().withBuildType("release")) { variant ->
-        val name = variant.name.replaceFirstChar { it.uppercase() }
-        val output = variant.artifacts.get(SingleArtifact.APK)
-        val obfuscation = variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE)
-        val outputBundle = variant.artifacts.get(SingleArtifact.BUNDLE)
-
-        fun inspection(
-            task: String,
-            choose: CheckReleaseContentsTask.() -> Unit,
-        ) = tasks.register<CheckReleaseContentsTask>(task) {
-            group = "verification"
-            choose()
-            mapping.set(obfuscation)
-            seed.set(seeds)
-            template.set(starter)
-            requestedTitles.set(
-                requested.orNull
-                    .orEmpty()
-                    .split(',')
-                    .map(String::trim)
-                    .filter(String::isNotEmpty)
-                    .toSet(),
-            )
-        }
-
-        val validation = inspection("checkReleaseContents$name") { packages.set(output) }
-        val bundleCheck = inspection("checkBundleContents$name") { bundle.set(outputBundle) }
-        tasks.matching { it.name == "assemble$name" || it.name == "bundle$name" }.configureEach {
-            dependsOn(validation)
-            if (this.name == "bundle$name") dependsOn(bundleCheck)
-        }
-    }
-}
 
 @DisableCachingByDefault(because = "Validates final packaged content")
 abstract class CheckReleaseContentsTask : DefaultTask() {
@@ -82,23 +40,20 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val seed: RegularFileProperty
 
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val template: RegularFileProperty
+    /** The title.toml of every practice title: the starter and the folders of titles/_fixtures. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val fixtures: ConfigurableFileCollection
 
     @get:Input
     abstract val requestedTitles: SetProperty<String>
 
-    private val fixtures: Set<String> by lazy {
-        val slug = Regex("""^\s*id\s*=\s*["']([a-z0-9_-]+)["']\s*(?:#.*)?$""")
-        val id =
-            template.get().asFile.useLines { lines ->
-                lines
-                    .takeWhile { !it.trimStart().startsWith('[') }
-                    .mapNotNull { slug.matchEntire(it)?.groupValues?.last() }
-                    .single()
-            }
-        setOf("mini", "_template", id)
+    private val practice: Set<String> by lazy {
+        val slug = Regex("""^\s*(?:id|"id"|'id')\s*=\s*["']([a-z0-9_-]+)["']\s*(?:#.*)?$""")
+        fixtures.files.flatMapTo(mutableSetOf()) { manifest ->
+            val root = manifest.readLines().takeWhile { !it.trimStart().startsWith('[') }
+            root.mapNotNull { slug.matchEntire(it)?.groupValues?.last() } + manifest.parentFile.name
+        }
     }
 
     @TaskAction
@@ -134,6 +89,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         originals: Set<String>,
         prefix: String,
     ) {
+        archive.entries().asSequence().forEach { refuseFixture(it.name) }
         val inventory = ReleaseTitleInventory(requestedTitles.get())
         val libraries = apkLibrariesFor(prefix)
         val missing = mutableSetOf(CATALOG)
@@ -152,6 +108,15 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         inventory.verify()
     }
 
+    // Whole folder names only. A short ID such as p52 is an honest part of a digest, a class or a file name,
+    // and the folder of a season. Asking for a fixture does not make it fit to ship.
+    private fun refuseFixture(name: String) {
+        val path = name.substringAfter("assets/", "")
+        val folders = path.split('/').dropLast(1)
+        val named = if (path.startsWith("titles/")) folders.drop(1).take(1) else folders
+        named.firstOrNull(practice::contains)?.let { reject("fixture $it") }
+    }
+
     private fun validateLocation(
         name: String,
         missing: MutableSet<String>,
@@ -161,7 +126,6 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         } else {
             val path = name.removePrefix(TITLES).split('/')
             val id = path.first()
-            if (id in fixtures && id !in requestedTitles.get()) reject("unrequested fixture")
             if (id !in requestedTitles.get() || path.any(invalidSegments::contains)) {
                 reject("unexpected title directory")
             }

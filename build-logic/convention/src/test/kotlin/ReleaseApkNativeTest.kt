@@ -23,7 +23,6 @@ class ReleaseApkNativeTest {
             packages.set(packagesDir)
             mapping.set(temp.newFile("mapping"))
             seed.set(temp.root.resolve("seed").apply { writeText("harbour") })
-            template.set(temp.root.resolve("template").apply { writeText("id = \"starter\"") })
             requestedTitles.set(setOf("island"))
         }
     }

@@ -1,3 +1,4 @@
+import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -9,6 +10,19 @@ import org.junit.rules.TemporaryFolder
 class CheckGenericityTaskTest {
     @get:Rule
     val temporary = TemporaryFolder()
+
+    @Test
+    fun practiceTitlesForbidNoWordsToAnybody() {
+        for (folder in listOf("harbour", "_fixtures/p52")) {
+            for (file in listOf("title.toml", "cast.toml")) {
+                temporary.root.resolve("titles/$folder/$file").apply { parentFile.mkdirs() }.writeText("")
+            }
+        }
+        val project = ProjectBuilder.builder().withProjectDir(temporary.root).build()
+        StudioGenericityPlugin().apply(project)
+        val manifests = (project.tasks.getByName("checkGenericity") as CheckGenericityTask).manifests.files
+        assertEquals(setOf("harbour"), manifests.map { it.parentFile.name }.toSet())
+    }
 
     @Test
     fun combinesSeedWithWriterFacingFieldsOnly() {

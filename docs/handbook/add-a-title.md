@@ -37,6 +37,10 @@ Debug discovers manifests in `titles/` and `titles/_fixtures/`, skipping
 switch titles, then return. Check that each resumes separately. See the
 [app](add-an-app.md) and [tool](add-a-surface.md) guides for new capabilities.
 
+A practice title lives in `titles/_fixtures/<id>/`. The release check reads its folder name and its ID from there and
+refuses a release that holds either as a folder of its assets, even if `studio.titles` asked for it. Any short ID will do.
+Its cast and vocabulary forbid no words to other modules.
+
 **Skipped-step check.** Leaving out `cast.toml` made `studioc check` exit 1
 with `PARSE_TOML`. To repeat the check in an empty temporary directory, run
 the following in the same shell. Expect the error at `cast.toml:1`.

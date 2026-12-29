@@ -90,7 +90,6 @@ class ReleaseDexTest {
         project.tasks.register(name, CheckReleaseContentsTask::class.java).get().apply {
             mapping.set(mappingFile)
             seed.set(temp.root.resolve("seed").apply { writeText("harbour") })
-            template.set(temp.root.resolve("template").apply { writeText("id = \"starter\"") })
             requestedTitles.set(setOf("island"))
         }
 }
