@@ -75,15 +75,7 @@ public object ThreadNames {
         if (number.containsMatchIn(written)) return Checked(ThreadName(ThreadKind.UNKNOWN_NUMBER, written))
         if (written in vocab.appNames) return Checked(ThreadName(ThreadKind.APP, written))
         val label = written.substringBefore(SEPARATOR, missingDelimiterValue = "")
-        val kind =
-            when (label) {
-                vocab.groupPrefix -> ThreadKind.GROUP
-                vocab.smsPrefix -> ThreadKind.SMS
-                vocab.archivePrefix -> ThreadKind.ARCHIVE
-                vocab.callPrefix -> ThreadKind.CALL
-                in vocab.appNames -> ThreadKind.APP
-                else -> ThreadKind.CHAT
-            }
+        val kind = vocab.kindOf(label)
         if (kind != ThreadKind.CHAT) return Checked(ThreadName(kind, written.substringAfter(SEPARATOR)))
         val chat = ThreadName(kind, written)
         if (!prefix.matches(label)) return Checked(chat)
@@ -95,4 +87,14 @@ public object ThreadNames {
             )
         return Checked(chat, listOf(issue))
     }
+
+    private fun Vocab.kindOf(label: String): ThreadKind =
+        when (label) {
+            groupPrefix -> ThreadKind.GROUP
+            smsPrefix -> ThreadKind.SMS
+            archivePrefix -> ThreadKind.ARCHIVE
+            callPrefix -> ThreadKind.CALL
+            in appNames -> ThreadKind.APP
+            else -> ThreadKind.CHAT
+        }
 }

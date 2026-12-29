@@ -48,20 +48,18 @@ internal data class Countdown(
         ms: Long,
         policy: TimePolicy,
     ): Countdown = copy(left = (left - ms * policy.rate).coerceAtLeast(NOTHING))
-
-    private companion object {
-        const val NOTHING = 0L
-    }
 }
 
+private const val NOTHING = 0L
+private const val ONCE = 1L
 private const val THIRDS = 3L
 
-private val TimePolicy.allowance: Long get() = if (this == TimePolicy.Extended) THIRDS else 1L
+private val TimePolicy.allowance: Long get() = if (this == TimePolicy.Extended) THIRDS else ONCE
 
 private val TimePolicy.rate: Long
     get() =
         when (this) {
             TimePolicy.Standard -> THIRDS
-            TimePolicy.Extended -> 1L
-            TimePolicy.Untimed -> 0L
+            TimePolicy.Extended -> ONCE
+            TimePolicy.Untimed -> NOTHING
         }
