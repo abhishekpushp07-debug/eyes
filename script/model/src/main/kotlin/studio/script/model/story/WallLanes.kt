@@ -1,6 +1,8 @@
 package studio.script.model.story
 
 import studio.kernel.AssetId
+import studio.script.model.ir.SpanTarget
+import studio.script.model.ir.Target
 
 private const val MINUTE_MS = 60_000L
 private const val ONE = 1
@@ -69,6 +71,10 @@ public class WallLanes(
     private fun LanePart.and(other: LanePart): LanePart? =
         copy(from = maxOf(from, other.from), until = minOf(until, other.until)).takeIf { it.from < it.until }
 }
+
+/** A hole as an answer: the same target as the same gap on a timeline, in the lane that carries the name of the wall. */
+public fun WallSpec.gap(hole: LanePart): Target =
+    hole.minutes().run { SpanTarget(span.starts + first, span.starts + last, id) }
 
 /** The whole minutes a stretch touches, counted from the start of the wall: rounded outwards, as people name them. */
 public fun LanePart.minutes(): LongRange = from.floorDiv(MINUTE_MS)..-(-until).floorDiv(MINUTE_MS)

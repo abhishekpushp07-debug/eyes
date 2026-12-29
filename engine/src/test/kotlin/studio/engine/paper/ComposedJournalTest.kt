@@ -1,0 +1,130 @@
+package studio.engine.paper
+
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.test.runTest
+import studio.engine.EngineFixture
+import studio.engine.director.RevealedWorld
+import studio.engine.paper.Desk.kept
+import studio.engine.paper.Desk.page
+import studio.engine.paper.Desk.play
+import studio.engine.save.CurrentEpisode
+import studio.engine.save.SaveCodec
+import studio.engine.save.SaveFile
+import studio.engine.session.History
+import studio.engine.session.ReplayCodes
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.world.EpisodeResult
+import studio.engine.world.SeasonState
+import studio.engine.world.World
+import studio.kernel.Rng
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.ClauseTerms
+import studio.script.model.ir.OptionDef
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+internal class ComposedJournalTest {
+    private val desk = Desk.episode()
+
+    private class Die(
+        seed: Int,
+    ) {
+        private var rng = Rng(seed.toLong())
+
+        fun roll(sides: Int): Int = rng.nextInt(sides).also { rng = it.second }.first
+    }
+
+    /** A page written the way a hand does: here a sentence, there one taken back, and at last what the officer waits for. */
+    private fun Die.pages(): List<Input.Submit> {
+        var page = Composition.of(Desk.form)
+        val pages =
+            List(roll(MOST)) {
+                repeat(roll(TOUCHES)) {
+                    val at = roll(Desk.form.clauses.size)
+                    page = if (roll(TWO) == NONE) page.write(at) else page.takeBack(roll(page.places.size))
+                }
+                page
+            }
+        val last = page.write(OPENED)
+        return (pages.filter { "opened" !in it.picked } + last).map { Input.Submit(NONE, it.answer) }
+    }
+
+    private fun EngineFixture.file(
+        current: CurrentEpisode? = null,
+        result: EpisodeResult? = null,
+    ): SaveFile {
+        val season = SeasonState(result?.let { persistentListOf(it) } ?: persistentListOf())
+        val file = SaveFile(first.manifest.id, first.manifest.version, current = current, season = season)
+        return assertNotNull(SaveCodec.decode(SaveCodec.encode(file)).getOrNull())
+    }
+
+    /** What the disk gives back of the running episode and of the finished one. */
+    private fun EngineFixture.saved(played: Pair<World, Journal>): Pair<Journal, SeasonState> {
+        val (world, journal) = played
+        val hashes = second.header.run { contentHash to structureHash }
+        val running = file(CurrentEpisode(world.episode, hashes.first, hashes.second, journal = journal)).current
+        val result = assertNotNull(world.result)
+        val codes = ReplayCodes(first, second, result).record(assertNotNull(running))
+        return running.journal to file(result = result.copy(replay = codes)).season
+    }
+
+    private fun RevealedWorld.words() =
+        signedStatements().map { paper ->
+            paper.lines.map { it.text to it.struck } to paper.signed?.at
+        }
+
+    @Test
+    fun fiveHundredPagesComeBackAsTheyWereWritten() =
+        runTest {
+            var struck = NONE
+            for (seed in ONE..PAGES) {
+                val route = Die(seed).pages()
+                val played = desk.play(*route.toTypedArray())
+                val live = RevealedWorld(played.first, played.first.seq, desk.second).words()
+                assertEquals(ONE, live.size, "$seed")
+                val (journal, season) = desk.saved(played)
+                assertEquals<List<Input>>(route, journal.inputs, "$seed")
+                assertEquals<List<Input>>(route, desk.kept(played).inputs, "$seed")
+                val key = played.first.episode
+                val past = History(desk.first) { desk.second }.episodes(key.copy(episode = key.episode.inc()), season)
+                assertEquals(live, past.single().words(), "$seed")
+                struck += live.single().first.count { (_, out) -> out }
+            }
+            assertTrue(struck > STRUCK, "$struck")
+        }
+
+    @Test
+    fun aSentenceTheTableHasLostLeavesTheRestAndNeverAnEmptySheet() {
+        val anything = OptionDef("Any page", targets = listOf(ClauseTarget(listOf("opened"), ClauseTerms())))
+        val before = Desk.episode(options = listOf(anything))
+        for ((picked, expected) in listOf(
+            listOf("knew", "monday") to "On Monday I had the key.",
+            listOf("knew") to DEED,
+        )) {
+            val journal = before.play(page(*picked.toTypedArray())).second
+            val later =
+                Desk.episode(
+                    Desk.form.copy(clauses = Desk.form.clauses.filter { it.id != "knew" }),
+                    listOf(anything),
+                )
+            val world = later.play(*journal.inputs.toTypedArray()).first
+            val paper = RevealedWorld(world, world.seq, later.second).words().single()
+            assertEquals(listOf(expected to false), paper.first)
+        }
+    }
+
+    private companion object {
+        const val NONE = 0
+        const val ONE = 1
+        const val TWO = 2
+        const val OPENED = 2
+        const val MOST = 4
+        const val TOUCHES = 6
+        const val PAGES = 500
+        const val STRUCK = 50
+        const val DEED = "I opened the box."
+    }
+}
