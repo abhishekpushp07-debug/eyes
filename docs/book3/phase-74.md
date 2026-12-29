@@ -23,7 +23,7 @@ closest. He changes one line, runs it again, and the page is empty.
 **Stands on.** `FlagRegistry`, `SimulationRules`, `ClueLedger` (`:script:compiler`), `Campaign`, `PolicyMix`, `Scripted`, `CarryMatrix`, `Exhaustive`, `Coverage` (`:sim`). From S01: `SeasonCheck`,
 `NeedsTable`. From S15: `Threads`, `EndingTable`, the walk over all roads. From S11: the season campaign, `EndingReach`.
 
-**Gives.** `Roads` or its successor (P74.01), `FlagLedger` (P74.04), `RoadBook` (P74.07), `SeasonPage` (P74.17).
+**Gives.** `FlagLedger` (P74.04), `RoadBook` (P74.07), `SeasonPage` (P74.17).
 
 **What is not here, because somebody else has it.** One ending on every road and an ending nobody reaches: P73.03. What the story owes: P72.14. The last scene of an ending: P73.07. Ten
 thousand seasons and which endings they reached: P75.02, P75.03. Placeholders: P75.04. Budgets: Phase 69. This phase calls them and prints what they say.
@@ -36,22 +36,19 @@ thousand seasons and which endings they reached: P75.02, P75.03. Placeholders: P
 
 ---
 
-## P74.01 [U] :script:compiler: Which roads through a season exist
+## P74.01 [U] :sim: The walk over all roads and the engine say the same
 
-Depends on: nothing
+Depends on: P72.03
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/road/Road.kt`
-- `script/compiler/src/main/kotlin/studio/script/compiler/road/Roads.kt`
-- `script/compiler/src/main/kotlin/studio/script/compiler/road/Walk.kt`
-- `script/compiler/src/test/kotlin/studio/script/compiler/road/RoadsTest.kt`
+- `sim/src/test/kotlin/studio/sim/RoadsAndEngineTest.kt`
 
-A question about all roads at once: can somebody stand here with this true? Only what decides the answer is told apart, so a season stays small. The answer is a road, a proof that there is
-none, or "not known". S15 built the same kind of walk for P72.03. The two are compared on the same seasons and one of them stays.
+The book has one walk over all roads of a season, `check/Roads.kt` of S15 (P72.03). Phase 74 builds on its "nobody gets there", so the engine itself is the judge: random small seasons are
+played in every way there is, and the walk must not miss one ending. What was found on the way stands in `docs/blockers/P74.01.md`.
 
 Done when:
-- [JVM] RoadsTest: 1,500 random small seasons agree with playing every road; late answers, lapses, misses and episode borders; a cut-off search says Unknown
-- [JVM] RoadsTest: this walk and the one of P72.03 agree, or the difference is written down with a season that shows it
+- [SIM] RoadsAndEngineTest: 1,000 random seasons with cards, proofs, late answers, clues given once and twice: no end the engine reaches is unknown to the walk; without proof questions
+  both know exactly the same ends
 
 ## P74.02 [U] titles/_fixtures/p74: A season with one fault of each kind
 
