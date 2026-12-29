@@ -46,13 +46,18 @@ internal class RobolectricGlass(
         settle()
     }
 
-    /** Nobody touches a thing that still slides or whose list still grows. He waits until it lies still. */
+    /**
+     * Nobody touches a thing that still slides or whose list still grows. A list that rolls out moves by less than a
+     * pixel at its end, and there a touch only stops it, on every phone. So the thing must lie still for a while.
+     */
     private fun resting(thing: Seen): Seen {
         var last = thing
+        var still = 0
         repeat(REST) {
             frames.step()
             val now = shown.firstOrNull { it.id == thing.id } ?: return last
-            if (now.bounds == last.bounds) return now
+            still = if (now.bounds == last.bounds) still.inc() else 0
+            if (still == STILL) return now
             last = now
         }
         return last
@@ -188,7 +193,8 @@ internal class RobolectricGlass(
         const val LONG_PRESS = 640L
         const val LEAP = 352L
         const val SETTLE = 6
-        const val REST = 60
+        const val REST = 90
+        const val STILL = 12
         const val FIRST = 1
         const val STEPS = 8
         const val NONE = 0f
