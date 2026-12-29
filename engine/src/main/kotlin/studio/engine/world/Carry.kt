@@ -44,6 +44,7 @@ public data class CardKey(
 
 @Suppress("LongParameterList")
 @Serializable
+@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 public data class Carry(
     @Serializable(with = SavedSet::class)
     val flags: PersistentSet<FlagId> = persistentSetOf(),
@@ -55,29 +56,11 @@ public data class Carry(
     val counters: Stats = Stats(),
     @Serializable(with = SavedMap::class)
     val patience: PersistentMap<ContactId, Int> = persistentMapOf(),
-)
-
-@Serializable
-@Suppress("LongParameterList")
-@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
-public data class EpisodeResult(
-    val carry: Carry,
-    val stats: Stats,
-    @Serializable(with = SavedList::class)
-    val attempts: PersistentList<InteractionRecord> = persistentListOf(),
-    val playSeconds: Long = 0L,
-    val journalHash: Long = 0L,
-    val replay: Replay = Replay(),
-    /** The structure of the edition in which he played it, so that he can look back at it after a correction. */
+    /** Null after an evening that was finished before there were such facts. */
     @IntroducedAt("1.1")
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val edition: String = "",
-    @IntroducedAt("1.2")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val facts: SeasonFacts? = null,
 ) {
-    public val flags: PersistentSet<FlagId> get() = carry.flags
-
     /**
      * What the player last saw of people and chats, for the next episode to begin with. The first four are the contract of
      * Book 2. What stands at the top belongs to the first phone, or to a title that is one phone: a name learned on one
@@ -109,6 +92,25 @@ public data class EpisodeResult(
         @Serializable(with = SavedMap::class)
         val phones: PersistentMap<PhoneId, SeasonFacts> = persistentMapOf(),
     )
+}
+
+@Serializable
+@Suppress("LongParameterList")
+@OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
+public data class EpisodeResult(
+    val carry: Carry,
+    val stats: Stats,
+    @Serializable(with = SavedList::class)
+    val attempts: PersistentList<InteractionRecord> = persistentListOf(),
+    val playSeconds: Long = 0L,
+    val journalHash: Long = 0L,
+    val replay: Replay = Replay(),
+    /** The structure of the edition in which he played it, so that he can look back at it after a correction. */
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val edition: String = "",
+) {
+    public val flags: PersistentSet<FlagId> get() = carry.flags
 }
 
 /** Results expose persistent snapshots. The episode's timeline is deliberately absent. */
