@@ -73,3 +73,24 @@ class IntakeTest(unittest.TestCase):
         with Image.open(self.target) as result:
             self.assertEqual(result.getpixel((0, 0))[3], 128)
         self.assertEqual(tomllib.loads(self.sidecar.read_text())["model"], "sample")
+
+    def test_verified_wheel_bound_to_sidecar(self):
+        Image.new("RGB", (8, 8)).save(self.original)
+        self.invoke()
+        pins = SCRIPT.parents[3] / "P36.23/tools/art/tools.lock"
+        proof = tomllib.loads(self.sidecar.read_text())
+        self.assertEqual(proof["lock_sha256"], hashlib.sha256(pins.read_bytes()).hexdigest())
+
+    def test_encoder_mismatch_before_writing(self):
+        Image.new("RGB", (8, 8)).save(self.original)
+        for path in ("P36.02/tools/art/intake.py", "P36.23/tools/art/lock.py", "P36.23/tools/art/tools.lock"):
+            copy = self.root / path
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            data = (SCRIPT.parents[3] / path).read_bytes()
+            copy.write_bytes(data.replace(b"1.6.0", b"1.6.1") if path.endswith(".lock") else data)
+        self.args[1] = str(self.root / "P36.02/tools/art/intake.py")
+        result = subprocess.run(self.args + ["--licence", "internal"], capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"encoder differs", result.stderr)
+        self.assertFalse(self.sidecar.exists())
+        self.assertFalse(self.target.exists())

@@ -5,6 +5,7 @@ import io
 import json
 import os
 import re
+import runpy
 import tempfile
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -84,6 +85,8 @@ def main() -> None:
     target = args.title / "assets" / folder / f"{args.asset}.webp"
     sidecar = args.title / "provenance" / folder / f"{args.asset}.asset.toml"
     try:
+        verifier = Path(__file__).resolve().parents[3] / "P36.23/tools/art/lock.py"
+        fields["lock_sha256"] = runpy.run_path(str(verifier))["verify"]()
         if args.file.resolve() in (target.resolve(), sidecar.resolve()):
             parser.error("use a separate original")
         with args.file.open("rb") as handle:

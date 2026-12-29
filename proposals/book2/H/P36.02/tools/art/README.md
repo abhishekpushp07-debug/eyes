@@ -26,3 +26,8 @@ MediaBudget.Asset inputs. nextStepBytes measures the immediate next rung
 on the same prepared pixels, even when it would increase size. Null means
 the final rung. Retain the facts in build storage only. Verify the output
 hash before associating these measurements with the staged file.
+
+Run in the proposal tree with sibling P36.23 present. Intake verifies its
+image-only lock before reading input and stamps lock_sha256 into every sidecar.
+The compiler needs the P36.03 lock-aware reader. Pass the independently pinned
+digest for this batch. Depth and production approval remain separate.
