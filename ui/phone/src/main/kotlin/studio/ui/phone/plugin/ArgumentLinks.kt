@@ -54,7 +54,7 @@ public class ArgumentLinks internal constructor(
         attach: (Target) -> Boolean,
     ): AutoCloseable? {
         val prompt = frame.interaction ?: return null
-        if (prompt.tool != CROSS || frame !== session.state.value) return null
+        if (!prompt.roams || frame !== session.state.value) return null
         val view = session.argumentView(frame, prompt) ?: return null
         val allowed = view.evidence.mapTo(mutableSetOf()) { it.first }
         for (entry in session.argumentFiles(frame)) {
@@ -102,9 +102,5 @@ public class ArgumentLinks internal constructor(
         return pinned() && frame.playback == request.frame.playback && frame.view === request.frame.view &&
             frame.interaction == request.frame.interaction && frame.status == SessionStatus.PLAYING &&
             !screen.locked && screen.gate == null && screen.mode == DirectorMode.IDLE
-    }
-
-    private companion object {
-        const val CROSS = "cross"
     }
 }

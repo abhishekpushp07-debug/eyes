@@ -1,0 +1,29 @@
+# ADR-3051 · Room for Book 3 in packs and in the engine API
+
+Accepted by the CTO on 29 December 2026 (`docs/book3/CONTRACT.md`, section 2).
+
+## Context
+
+Twenty-five phases add story data and queries at the same time. The engine had 90 public top-level types and a ceiling of 90.
+A pack had one free envelope, `direction`, which a saved episode ignores.
+
+## Decision
+
+1. `EpisodePack.tables` and `TitlePack.tables` map a table name to one JSON object. Each phase owns its table names and publishes
+   one typed reader, `StoryTable`, in `studio.script.model.story`. Empty tables leave no trace: old packs keep every byte.
+2. A filled table is story. `StructureHash` covers its whole content, so a saved episode restarts when it changes.
+   What only changes the picture stays in `direction`. Player-visible wording that may still be corrected belongs in a title table.
+3. A pack that holds a table or one of the new targets says `formatMinor = 2`. A reader refuses a number above its own with
+   `PACK_FORMAT_TOO_NEW`. The major version stays 1.
+4. The ceiling of public top-level engine types rises from 90 to 120: one public object for each phase, its results nested,
+   everything else internal. The test that counts them stays.
+
+## Consequences
+
+An older player cannot open a pack that uses Book 3 data. It could not have played it either. Nobody edits `EpisodePack` or
+`TitlePack` for a new phase again.
+
+## Reversal
+
+Remove the two fields and `STORY_MINOR`. Every pack without a table decodes unchanged; `StoryTableTest` and
+`ArgumentTargetsTest` compare the bytes of old packs.

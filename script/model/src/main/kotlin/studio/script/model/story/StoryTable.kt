@@ -2,62 +2,53 @@ package studio.script.model.story
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-
-/** Where the rows of a table go. */
-public enum class TableUse {
-    /** Into the pack, and into the hash that protects saved games: they decide what happens. */
-    RULE,
-
-    /** Into the pack, outside that hash: they change nothing but the picture. */
-    PICTURE,
-
-    /** No further than the compiler, which checks them or makes something else of them. */
-    WRITER,
-}
+import kotlinx.serialization.json.jsonObject
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Data a writer adds beside the script. [row] is the only description of it there is: the compiler checks the TOML against
- * this type, and the engine reads the same type back. Checks inside one row belong into its `init`, as `require(..) { words }`.
+ * One phase keeps its data in a pack under one name and reads it through one of these.
+ * The compiler reports a damaged table; at run time it reads as absent, so content never stops the player.
  *
- * [name] is the `[[name]]` of the rows in an episode's binding file.
+ * [format] is the only description of the data there is: the writer's file is checked against it too, and its names are
+ * what he types. A [picture] table changes nothing but what is seen, so a change of it never restarts a saved game.
  */
-public class EpisodeTable<T : Any>(
+public class StoryTable<T : Any>(
     public val name: String,
-    public val row: KSerializer<T>,
-    public val use: TableUse = TableUse.RULE,
+    public val format: KSerializer<T>,
+    public val picture: Boolean = false,
 ) {
-    /** In the writer's order. Decodes on every call, so hold the result. A row this build cannot read is left out. */
-    public fun rows(tables: Map<String, JsonObject>): List<T> =
-        (tables[name]?.get(ROWS) as? JsonArray).orEmpty().mapNotNull { decode(row, it) }
+    public fun of(pack: EpisodePack): T? = pack.decoded.read(this, if (picture) pack.direction else pack.tables)
 
-    public fun pack(rows: List<JsonObject>): JsonObject = JsonObject(mapOf(ROWS to JsonArray(rows)))
+    public fun of(title: TitlePack): T? = title.decoded.read(this, title.tables)
 
-    private companion object {
-        const val ROWS = "rows"
-    }
+    public fun encode(value: T): JsonObject = Json.encodeToJsonElement(format, value).jsonObject
+
+    internal fun decode(raw: JsonObject): T? =
+        try {
+            Json.decodeFromJsonElement(format, raw)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 }
 
-/** The same for the whole title: [name] is the file `book/<name>.toml`, and [book] is all of it. */
-public class TitleTable<T : Any>(
-    public val name: String,
-    public val book: KSerializer<T>,
-    public val use: TableUse = TableUse.RULE,
-) {
-    /** Null for a title without this file. Decodes on every call, so hold the result. */
-    public fun read(tables: Map<String, JsonObject>): T? = tables[name]?.let { decode(book, it) }
-}
+/** Every table of a pack is decoded once. Queries may ask in every frame. */
+internal class DecodedTables {
+    private val values = ConcurrentHashMap<StoryTable<*>, Decoded>()
 
-private val format = Json { ignoreUnknownKeys = true }
-
-private fun <T> decode(
-    type: KSerializer<T>,
-    value: JsonElement,
-): T? =
-    try {
-        format.decodeFromJsonElement(type, value)
-    } catch (_: IllegalArgumentException) {
-        null
+    // The key and its value are written together below, so the type of the key is the type of the value.
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> read(
+        table: StoryTable<T>,
+        tables: Map<String, JsonObject>,
+    ): T? {
+        val raw = tables[table.name] ?: return null
+        return values.getOrPut(table) { Decoded(table.decode(raw)) }.value as T?
     }
+
+    private class Decoded(
+        val value: Any?,
+    )
+}

@@ -111,17 +111,17 @@ private class LoweringRun(
                 pages.toList(),
                 firstAuthoredTime = firstAuthoredTime,
             ).direct(overrides, refs, player)
-        return storyRows(timeline.ops).flatMap { rows ->
-            val full = timeline.copy(direction = timeline.direction + rows.pictures)
+        return tables(timeline.ops).flatMap { tables ->
+            val full = timeline.copy(direction = timeline.direction + tables.pictures)
             val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
-            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), rows), problems)
+            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), tables), problems)
         }
     }
 
-    private fun storyRows(played: List<Op>): Outcome<StoryRows> {
-        val toml = overrides.file?.story ?: return Outcome.Ok(StoryRows())
-        val lines = ScriptLines(Anchors(season, episode), played, refs)
-        return StoryRowReader(toml, StoryNames(source, listOf(season)), lines).read()
+    private fun tables(played: List<Op>): Outcome<StoryData> {
+        val file = overrides.file ?: return Outcome.Ok(StoryData())
+        val lines = ScriptLines(Anchors(season, episode), file, played, refs)
+        return StoryDataReader(StoryNames(source, listOf(season)), lines).also { file.story?.let(it::episode) }.result()
     }
 
     private fun emitPage(

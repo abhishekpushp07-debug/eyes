@@ -12,6 +12,7 @@ package studio.script.model.ir
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -41,6 +42,7 @@ import studio.script.model.frozenList
 import studio.script.model.frozenMap
 import studio.script.model.pack.PackEnvelope
 import studio.script.model.pack.StructureHash
+import studio.script.model.story.DecodedTables
 import java.nio.charset.CharacterCodingException
 
 @Serializable
@@ -115,6 +117,9 @@ private const val FIRST_MINUTE = "minuteOfDay"
 private const val MINUTES_PER_DAY = 24 * 60
 private const val MIDNIGHT = 0
 
+/** A phase without data in this episode leaves no trace in its pack, its hash or its version. */
+private fun Map<String, JsonObject>.filled(): Map<String, JsonObject> = filterValues { it.isNotEmpty() }.frozenMap()
+
 @OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @Serializable
 @Suppress("LongParameterList")
@@ -140,7 +145,13 @@ public data class EpisodePack private constructor(
     val infoPages: List<InfoPage> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val formatMinor: Int = ORIGINAL_MINOR,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @Serializable(with = FrozenMapSerializer::class)
+    val tables: Map<String, JsonObject> = emptyMap(),
 ) {
+    @Transient
+    internal val decoded: DecodedTables = DecodedTables()
+
     public constructor(
         header: PackHeader,
         ops: Collection<Op>,
@@ -153,6 +164,8 @@ public data class EpisodePack private constructor(
         direction: Map<String, JsonObject> = emptyMap(),
         @IntroducedAt("1.2")
         infoPages: Collection<InfoPage> = emptyList(),
+        @IntroducedAt("1.3")
+        tables: Map<String, JsonObject> = emptyMap(),
     ) : this(
         header,
         ops.frozenList(),
@@ -163,7 +176,8 @@ public data class EpisodePack private constructor(
         assets.frozenList(),
         direction.frozenMap(),
         infoPages.frozenList(),
-        interactions.requiredMinor(),
+        requiredMinor(interactions, tables),
+        tables.filled(),
     )
 
     /** Only an explicitly authored opening minute can appear before the first reveal. */
@@ -191,6 +205,18 @@ public data class EpisodePack private constructor(
     public fun withInfoPages(pages: Collection<InfoPage>): EpisodePack =
         copy(header = header.copy(contentHash = ""), infoPages = pages.frozenList())
 
+    /** [pictures] stand with everything that changes only what is seen, outside the hash that protects saved games. */
+    public fun withTables(
+        tables: Map<String, JsonObject>,
+        pictures: Map<String, JsonObject> = emptyMap(),
+    ): EpisodePack =
+        copy(
+            header = header.copy(contentHash = ""),
+            formatMinor = requiredMinor(interactions, tables),
+            direction = (direction + pictures).frozenMap(),
+            tables = tables.filled(),
+        )
+
     public fun withAssets(
         release: Boolean,
         refs: List<AssetRef>,
@@ -210,15 +236,9 @@ public data class EpisodePack private constructor(
         public fun decode(bytes: ByteArray): Outcome<EpisodePack> =
             try {
                 val pack = Json.decodeFromString(serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
-                if (pack.formatMinor != pack.interactions.requiredMinor()) {
-                    val code =
-                        if (pack.formatMinor >
-                            ARGUMENT_MINOR
-                        ) {
-                            ProblemCode.PACK_FORMAT_TOO_NEW
-                        } else {
-                            ProblemCode.PACK_INVARIANT
-                        }
+                if (pack.formatMinor != requiredMinor(pack.interactions, pack.tables)) {
+                    val newer = pack.formatMinor > STORY_MINOR
+                    val code = if (newer) ProblemCode.PACK_FORMAT_TOO_NEW else ProblemCode.PACK_INVARIANT
                     Outcome.Err(listOf(Problem(code, Severity.ERROR, "Invalid argument format")))
                 } else {
                     Outcome.Ok(pack)

@@ -16,7 +16,6 @@ import studio.engine.search.allowedSearchOptions
 import studio.engine.search.submitSearchOption
 import studio.engine.session.HistoryItem
 import studio.engine.session.SessionState
-import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.engine.world.EpisodeKey
@@ -56,17 +55,7 @@ public class Selectors(
         states.permissionIndicator(choice)
 
     /** Typed, revealed rows only. A later VM publication cannot expose a grant ahead of the director. */
-    public fun groupInfo(thread: ThreadId): Flow<VisibleInfo?> =
-        states
-            .distinctUntilChanged { previous, next ->
-                previous.view.raw === next.view.raw && previous.view.pack === next.view.pack &&
-                    previous.view.revealed == next.view.revealed && previous.status == next.status &&
-                    previous.playback == next.playback
-            }.map { state ->
-                val view = state.view
-                val active = state.status == SessionStatus.PLAYING || state.status == SessionStatus.EPISODE_ENDED
-                view.pack?.takeIf { active }?.let { view.raw.infoAt(it, thread, view.revealed) }
-            }.distinctUntilChanged(::sameGroupInfo)
+    public fun groupInfo(thread: ThreadId): Flow<VisibleInfo?> = states.groupInfo(thread)
 
     /** Validate the displayed page again at tap time, even before the UI observes a newer frame. */
     public fun canAnswerInfo(
@@ -117,12 +106,7 @@ public class Selectors(
     ): PinId? = states.value.matchingOffer(thread, seq)
 
     /** Publish a header's status in the same frame as the line that changed it. */
-    public fun header(thread: ThreadId): Flow<Pair<Timeline, DirectorState.PeerStatus?>> {
-        val context = OpContext.InThread(thread)
-        return states
-            .map { state -> state.timeline(context) to state.director.presence[thread] }
-            .distinctUntilChanged { old, next -> old.second == next.second && sameTimeline(old.first, next.first) }
-    }
+    public fun header(thread: ThreadId): Flow<Pair<Timeline, DirectorState.PeerStatus?>> = states.header(thread)
 
     public fun timeline(ctx: Ctx): Flow<Timeline> = states.map { it.timeline(ctx) }.distinctUntilChanged(::sameTimeline)
 
@@ -133,19 +117,9 @@ public class Selectors(
     )
 
     public fun currentConversation(thread: ThreadId): Conversation =
-        states.value.visibleConversation(OpContext.InThread(thread))
+        states.value.conversation(OpContext.InThread(thread))
 
-    private fun SessionState.visibleConversation(context: OpContext.InThread): Conversation =
-        Conversation(timeline(context), releasingBeats(context))
-
-    public fun conversation(thread: ThreadId): Flow<Conversation> {
-        val context = OpContext.InThread(thread)
-        return states
-            .map { it.visibleConversation(context) }
-            .distinctUntilChanged { old, next ->
-                old.releasing === next.releasing && sameTimeline(old.timeline, next.timeline)
-            }
-    }
+    public fun conversation(thread: ThreadId): Flow<Conversation> = states.conversation(thread)
 
     /** Localized text and the skin's glyph name for an already revealed attachment. */
     @ConsistentCopyVisibility
