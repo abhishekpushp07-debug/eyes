@@ -24,7 +24,13 @@ internal class CallsA11yTest {
             else -> Resolve(id, Kind.Declined)
         })
     }
-    private val reader = CallsA11y(host, heard::add)
+    private var ends = 0
+    private val end = EndControl(selected) { id, act ->
+        assertEquals("e", act)
+        ends++
+        selected.accept(Finish(id, 3))
+    }
+    private val reader = CallsA11y(host, end, heard::add)
     private val choice = Offer.Choice("a", "d", "m")
 
     private fun gain(grant: RealInterruptions.Grant) =
@@ -57,6 +63,7 @@ internal class CallsA11yTest {
             focus = gain(connected)
             reader.caption(focus, id, row.copy(occurrence = "other"))
             reader.caption(focus, id, row.copy(speaker = "other"))
+            reader.caption(focus, id, row.copy(words = "   "))
             reader.caption(focus, "future", row)
             reader.caption(focus, id, row)
             focus.loss()
@@ -66,14 +73,8 @@ internal class CallsA11yTest {
         assertEquals(listOf<Announcement>(
             Incoming("Caller", listOf(Answer)), PoliteLine("c", "x"), PoliteLine("c", "x")
         ), heard)
-        var ends = 0
-        val end = EndControl(selected) { id, act ->
-            assertEquals("e", act)
-            ends++
-            selected.accept(Finish(id, 3))
-        }
         val waiting = end.authorize(AwaitingHand(open, Hand.CallEnd, "e"))
-        val window = assertNotNull(end.attach(waiting, selected))
+        val window = assertNotNull(reader.attachEnd(focus, waiting, selected))
         val stale = assertNotNull(reader.endAction(focus, window))
         focus.loss()
         stale()
@@ -82,6 +83,36 @@ internal class CallsA11yTest {
         repeat(2) { action() }
         assertEquals(1, ends)
         assertIs<CallState.Ended>(selected.call)
+    }
+
+    @Test fun aMatchingCallOnAnotherWriterCannotSupplyTheEndAction() {
+        fun CallsA11yTest.connect(): RealInterruptions.Focus {
+            selected.accept(open)
+            selected.accept(Answered(open.id))
+            return gain(assertNotNull(host.authorize(open)))
+        }
+        val focus = connect()
+        val other = CallsA11yTest()
+        val elsewhere = other.connect()
+        val prompt = AwaitingHand(open, Hand.CallEnd, "e")
+        val grant = assertNotNull(end.authorize(prompt))
+        val foreign = assertNotNull(other.end.authorize(prompt))
+        assertNull(reader.attachEnd(focus, foreign, selected))
+        assertNull(reader.attachEnd(elsewhere, grant, selected))
+        val window = assertNotNull(reader.attachEnd(focus, grant, selected))
+        val foreignWindow = assertNotNull(other.reader.attachEnd(elsewhere, foreign, other.selected))
+        assertNull(reader.endAction(focus, foreignWindow))
+        assertNull(reader.endAction(elsewhere, window))
+        val action = assertNotNull(reader.endAction(focus, window))
+        window.detach()
+        action()
+        assertEquals(0, ends + other.ends)
+        val next = assertNotNull(reader.attachEnd(focus, grant, selected))
+        action()
+        assertEquals(0, ends + other.ends)
+        assertNotNull(reader.endAction(focus, next)).invoke()
+        assertEquals(1, ends)
+        assertEquals(0, other.ends)
     }
 
     @Test fun allChoiceActionsUseOneNodeAndOnlyConfirmationSendsTheExactReply() {
@@ -208,6 +239,12 @@ internal class CallsA11yTest {
         val muted = assertNotNull(node.ring(sound = false, ringHaptic = false, reduceMotion = false))
         assertTrue(muted.fullScreen)
         assertEquals(CallsA11y.PULSE_HZ, muted.pulseHz)
+        for ((ms, level) in listOf(0L to 1f, 250L to 0.5f, 250L to 0f, 500L to 1f)) {
+            current.sample(ms)
+            assertEquals(level, assertNotNull(node.ring(false, false, false)).highlight)
+            assertEquals(1f, assertNotNull(node.ring(false, false, true)).highlight)
+        }
+        assertEquals(1, heard.size)
         val still = assertNotNull(node.ring(sound = false, ringHaptic = false, reduceMotion = true))
         assertTrue(still.fullScreen)
         assertEquals(0, still.pulseHz)

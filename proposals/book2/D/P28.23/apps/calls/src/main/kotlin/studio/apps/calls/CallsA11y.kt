@@ -2,11 +2,17 @@ package studio.apps.calls
 
 import studio.apps.calls.screen.*
 import studio.engine.session.CallFact.LengthOnly
+import studio.engine.session.CallSelector
 import studio.engine.session.CallState.Connected
 import studio.engine.session.CallState.Ringing
+import kotlin.math.abs
 
 /** Retain on the serial writer, outside both restorable views. Only finished, revealed lines enter here. */
-internal class CallsA11y(private val host: RealInterruptions, private val announce: (Announcement) -> Unit) {
+internal class CallsA11y(
+    private val host: RealInterruptions,
+    private val ends: EndControl,
+    private val announce: (Announcement) -> Unit,
+) {
     companion object {
         const val PULSE_HZ = 1
     }
@@ -16,15 +22,19 @@ internal class CallsA11y(private val host: RealInterruptions, private val announ
     data class PoliteLine(val speaker: String?, val words: String) : Announcement
     data class Duration(val time: String, val note: String?) : Announcement
 
-    data class Ring(val sound: Boolean, val ringHaptic: Boolean, val reduceMotion: Boolean) {
+    data class Ring(val sound: Boolean, val ringHaptic: Boolean, val reduceMotion: Boolean, val activeMs: Long) {
         val fullScreen = true
         val pulseHz = if (reduceMotion) 0 else PULSE_HZ
+        // Modulate only the highlight. The full-screen caller and controls never fade out.
+        private val halfMs = 500L / PULSE_HZ
+        val highlight = if (reduceMotion) 1f else abs(activeMs % (2 * halfMs) - halfMs) / halfMs.toFloat()
     }
 
     private val arrivals = mutableSetOf<String>()
     private val lines = mutableSetOf<Pair<String, String>>()
     private val durations = mutableSetOf<String>()
     private var sheet: CallReplies.Visit.Sheet? = null
+    private var attachedEnd: EndControl.Window? = null
 
     /** P28.06 via the active P28.21 visit. Message offers require the P28.10 sheet. */
     fun incoming(caller: String, grant: RealInterruptions.Grant, focus: RealInterruptions.Focus): Node? {
@@ -73,8 +83,10 @@ internal class CallsA11y(private val host: RealInterruptions, private val announ
     ) {
         val actions get() = if (live() && sheet?.text == null) description.actions else emptyList()
 
-        fun ring(sound: Boolean, ringHaptic: Boolean, reduceMotion: Boolean): Ring? =
-            if (live()) Ring(sound, ringHaptic, reduceMotion) else null
+        fun ring(sound: Boolean, ringHaptic: Boolean, reduceMotion: Boolean): Ring? {
+            if (!live()) return null
+            return Ring(sound, ringHaptic, reduceMotion, host.save?.activeMs ?: return null)
+        }
 
         /** Supply the active time delta once. Only Message opens a sheet and requires a second action. */
         fun perform(control: Control, ms: Long): CallReplies.Visit.Sheet? {
@@ -99,16 +111,26 @@ internal class CallsA11y(private val host: RealInterruptions, private val announ
     private fun connected(focus: RealInterruptions.Focus) = active(focus) && host.save?.state is Connected
 
     fun caption(focus: RealInterruptions.Focus, lineId: String, row: Caption) {
-        if (!connected(focus) || lineId.isBlank()) return
+        if (!connected(focus) || lineId.isBlank() || row.words.isBlank()) return
         val saved = host.save ?: return
         val state = saved.state as? Connected ?: return
         if (saved.open.id != row.occurrence || saved.lineId != lineId || state.speaking != row.speaker) return
         if (lines.add(row.occurrence to lineId)) announce(PoliteLine(row.speaker, row.words))
     }
 
+    /** Share the retained issuer's one window between the touch control and its semantics action. */
+    fun attachEnd(
+        focus: RealInterruptions.Focus,
+        grant: EndControl.Grant?,
+        view: CallSelector,
+    ): EndControl.Window? {
+        if (grant == null || !connected(focus) || grant.waiting.open != host.save?.open) return null
+        return ends.attach(grant, view)?.also { attachedEnd = it }
+    }
+
     fun endAction(focus: RealInterruptions.Focus, end: EndControl.Window): (() -> Unit)? {
-        if (!connected(focus) || !end.enabled) return null
-        return { if (connected(focus)) end.end() }
+        if (attachedEnd !== end || !connected(focus) || !end.enabled) return null
+        return { if (attachedEnd === end && connected(focus)) end.end() }
     }
 
     /** Invoke from the lapse reveal callback only. No frame or running timer is a live region. */
