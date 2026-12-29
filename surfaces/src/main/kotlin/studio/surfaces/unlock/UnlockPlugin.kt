@@ -17,6 +17,7 @@ import studio.engine.query.LockView
 import studio.engine.query.lockView
 import studio.engine.query.routeAnswer
 import studio.engine.query.selectors
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -61,7 +62,7 @@ private class UnlockPlugin(
         val locks = remember(frame.playback, index) { session.state.mapNotNull(session::lockView) }
         val lock = locks.collectAsState(session.lockView(frame)).value ?: return
         val owner = (lock.before as? LockDef.Door.Phone)?.let { PhonesTable.TABLE.of(title)?.device(it.id) }
-        key(frame.playback, index) {
+        key(frame.playback, index, lock.answers) {
             if (owner == null) {
                 Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
                     pad(lock, index, host, Modifier.fillMaxSize())
@@ -100,6 +101,8 @@ private class UnlockPlugin(
             val answer = Input.Submit(question, Target.Text(code))
             val refused = { frame: SessionState ->
                 miss(frame)
+                // A wrong code takes its minutes on this phone like everything else that is tried on it.
+                session.intent(Intent.Look(frame.playback, Target.Text(code)))
                 state = state.refuse(code)
             }
             // False: the story has moved on, and the next frame shows what it wants now.

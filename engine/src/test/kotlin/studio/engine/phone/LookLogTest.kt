@@ -88,7 +88,12 @@ internal class LookLogTest {
             assertEquals(wrong, look(frame, typed))
             assertNull(look(frame, typed, listOf(sample.look(frame, wrong))))
             assertNull(look(frame, Target.Text(ExamSample.RIGHT)))
-            assertNull(look(frame, Target.Text(ExamSample.GUESS)), "The story answers a code that it knows")
+            val guess = sample.lock().wrongTry(ExamSample.GUESS)
+            assertEquals(
+                guess,
+                look(frame, Target.Text(ExamSample.GUESS)),
+                "Wrong, though the writer has an answer for it",
+            )
             assertNull(look(frame, Target.Text("00")), "Too short for this pad")
             assertNull(look(frame, sample.chat), "The phone is still shut")
         }
