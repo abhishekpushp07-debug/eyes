@@ -49,17 +49,6 @@ late belongs to the moment it was given, not to the op of its question. So `pcOf
 `Watch` is called on every recomposition. Decoding a JsonObject each time is out of the question, and a cache per crew is five caches. Please:
 `public fun <T : Any> EpisodePack.table(name: String, form: KSerializer<T>): T?`, memoized inside the pack instance (a private transient map; not in equality, not encoded).
 
-## S06 · Files app: the night book, and any two lines can be marked
-
-`form = "book"` on a `[[log]]` is a register that a person kept by hand (P61.20, `log/NightBook.kt`, new, touches nothing of yours). The compiler takes the key since today and `titles/_fixtures/p61` has it.
-It needs one line in `EpisodeFiles.reading` (as it stands on your branch), and in `NightBook.kt` our own call becomes `logScreen(file, rows, LogFace(headers), answers)`:
-
-```kotlin
-if (pack.isBook(content)) nightBook(file.id, rows, headers, answers) else logScreen(file.id, rows, LogFace(headers, table.kind), answers)
-```
-
-In the printed form 01:00 to 03:00 counts as the right answer 01:00 to 02:00, because `Target.Time.overlaps` is content with half, and 23:00 to 00:00 becomes 00:00 to 23:00 (`LogViewer.gap` sorts its two ends). `Ledgers.name(owner, frame, stretch, miss)` (P61.14) refuses what is not a pair of neighbours; `Ledgers.gaps(owner, frame)` says which pairs there are. For a question that is not about a register `gaps` is null and the old way stays.
-
 ## S02 · `ui/phone/.../shell/SurfaceDrawing.kt`: one statement (P53.20)
 In `InstalledSurfaces.dialog`, before the last two lines. A request with the words of the app is drawn by `AskedPermission.kt` (ours);
 every other dialog stays as it is. Nothing else in your file was touched. If you move `dialog`, take the statement with you:
@@ -109,3 +98,11 @@ private val shipped = setOf(ProblemCode.STORY_WATCH_UNFAIR)
 - `DocBinding`: `form = "book"` on a `[[log]]`, any other word is refused with a sentence. `DocBindingTest`: 1 new test, red before.
 - `:script:cli`: `studioc ledger <title>` writes `build/reports/titles/<title>/ledger-<season>.md` (`LedgerCommand.kt`, one line each in `Args`, `Commands`, `Main`). On your
   branch `Args` has another shape; the only line that counts there is `"ledger"` in the set of commands. `PrivateLines` needs nothing: no line of the page can stand in a pack.
+
+## S14 · could he have seen the paper he quotes? (HOLES G58, G59; P71.12)
+We build one internal function in `script/compiler`, package `check`, on `Readable` (`WatchBooks.readable(input)` gives it once a season):
+`fun signed(ask: SourceRef, person: ContactId, by: SourceRef): Reach`: was he there, or did he read along, when the question at `ask` was answered for good, before `by` is played?
+You pass the line of `[[statement]] at`, the speaker of the quoting line, and that line. `Yes` is silent, `No` and `Unless(flags)` are a **warning** with the road, never an error.
+A road on which the player did not sign is left out, because your own check speaks there already. A scene that names nobody counts as "anybody can have been there".
+What the ledger cannot know is who was shown the paper later. The writer needs one word for it. Our proposal, the name is yours: an optional `through = 'e2 message(rask, "I gave it
+to Kit")'` in the row of the quote. With it you call `reaches(through, speaker, at)`, which exists, and `signed` is not asked. Whether the sentence stood on the page stays with you.
