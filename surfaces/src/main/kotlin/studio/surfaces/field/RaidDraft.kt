@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentMap
+import studio.engine.query.Field
 import studio.script.model.scene.FloorPlan
 import studio.script.model.scene.PlanPoint
 import studio.script.model.story.FieldBrief
@@ -19,6 +20,7 @@ internal class RaidDraft(
     posts: Map<String, String> = emptyMap(),
     /** He comes back from a chat to the minute where he left them. */
     val clock: RunClock = RunClock(),
+    override val voices: Voices = Voices(),
 ) : FieldPlay {
     /** The door of each unit that goes out. One that is missing stays behind. */
     var posts: PersistentMap<String, String> by mutableStateOf(posts.toPersistentMap())
@@ -32,7 +34,17 @@ internal class RaidDraft(
     override val order: Order
         get() = Order(brief.units.mapNotNull { unit -> posts[unit.id]?.let { Order.Move(it, unit.id) } })
 
-    override val seen: Boolean get() = clock.over
+    override fun over(run: Field.Run): Boolean = clock.over
+
+    /** What happens is seen before anybody says it. */
+    override suspend fun tell(
+        run: Field.Run,
+        speak: Speak,
+    ) = clock.run(run.end) { minute ->
+        val calls = run.calls(minute)
+        if (voices.said < calls.size) stay(BEAT)
+        voices.say(calls, speak)
+    }
 
     /** Whoever takes a unit into his hand again has not decided yet. */
     fun pick(unit: FieldBrief.Unit?) {
@@ -94,4 +106,5 @@ internal fun FloorPlan.caught(
         ?.first
 
 private const val EDGE = 10
+private const val BEAT = 900L
 private const val ONE = 1

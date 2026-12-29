@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import studio.kernel.AssetId
 import studio.kernel.StoryInstant
 import studio.script.model.story.FieldBrief
@@ -44,6 +43,7 @@ internal class Watch(
         private set
     override var given: Order? by mutableStateOf(null)
         private set
+    override val voices: Voices = Voices()
     override val order: Order get() = Order(roll.kept.map { Order.Move(clip.value, it.toString()) })
 
     /** Null when there is nothing to keep, or no camera any more. */
@@ -70,20 +70,15 @@ internal class Watch(
         asking = false
     }
 
-    /** A phone that was away gives back one long step. The watch waited for him. */
-    suspend fun run() {
-        var last = withFrameMillis { it }
-        while (given == null && elapsedMs < line.durationMs) {
-            withFrameMillis { now ->
-                elapsedMs = (elapsedMs + (now - last).coerceAtMost(LONGEST)).coerceAtMost(line.durationMs)
-                last = now
-            }
+    /** Whoever was away has missed nothing. The watch waited for him. */
+    suspend fun run() =
+        whileSeen { ms ->
+            if (given == null) elapsedMs = (elapsedMs + ms).coerceAtMost(line.durationMs)
+            given == null && !over
         }
-    }
 
     companion object {
         private const val START = 0L
-        private const val LONGEST = 100L
 
         fun open(
             brief: FieldBrief.Watch,

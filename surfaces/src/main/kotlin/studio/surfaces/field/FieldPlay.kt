@@ -2,6 +2,7 @@ package studio.surfaces.field
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.saveable.Saver
+import studio.engine.query.Field
 import studio.script.model.story.Order
 
 /** A scene he is in the middle of: a watch, a walk or a plan. */
@@ -13,10 +14,18 @@ internal sealed interface FieldPlay {
     /** The order as he gave it. From then on nothing can be changed. */
     val given: Order?
 
-    /** Everything the order sets off was seen. A walk and a watch are over when he says so. */
-    val seen: Boolean get() = given != null
+    val voices: Voices
 
     fun give()
+
+    /** Whether all that the order sets off was seen and heard. */
+    fun over(run: Field.Run): Boolean = given != null && voices.heard >= run.calls().size
+
+    /** A raid is played out. A walk and a watch are already behind him, and only the calls are left to hear. */
+    suspend fun tell(
+        run: Field.Run,
+        speak: Speak,
+    ) = voices.say(run.calls(), speak)
 }
 
 /**

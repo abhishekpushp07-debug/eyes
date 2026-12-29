@@ -130,7 +130,7 @@ internal class WatchSceneTest {
         play: SpokenScreen.(Watch) -> Unit,
     ) = spokenScreen({
         LaunchedEffect(watch) { watch.run() }
-        fieldDesk { watchScene(watch, "Who comes?", GateSample.stills, felt::add) }
+        fieldDesk { watchScene(watch, "Who comes?", GateSample.stills, feel = felt::add) }
     }) { play(watch) }
 
     private fun SpokenScreen.press() {

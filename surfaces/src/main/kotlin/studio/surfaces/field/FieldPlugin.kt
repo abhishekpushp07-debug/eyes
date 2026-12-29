@@ -8,11 +8,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.flow.filterNotNull
 import studio.engine.query.Field
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -30,23 +33,31 @@ import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 
 /**
- * The field kit. The brief says which of the three scenes a question is. A plan or a still the title lacks may be null.
- * [fallback] takes a question whose scene is missing.
+ * What a title brings for its scenes. A plan or a still that it lacks is null. [voice] plays the voice of a call and
+ * comes back when it is over; the words stand there without it.
+ */
+public class FieldMedia(
+    internal val plans: (String) -> FloorPlan?,
+    internal val stills: @Composable (AssetId) -> ImageBitmap?,
+    internal val voice: suspend (AssetId) -> Unit = {},
+)
+
+/**
+ * The field kit. The brief says which of the three scenes a question is. [fallback] takes a question whose scene is
+ * missing.
  */
 public fun fieldSurface(
     session: TitleSession,
     memory: FieldMemory,
     fallback: SurfacePlugin,
-    plans: (String) -> FloorPlan?,
-    stills: @Composable (AssetId) -> ImageBitmap?,
-): SurfacePlugin = FieldPlugin(session, memory, fallback, plans, stills)
+    media: FieldMedia,
+): SurfacePlugin = FieldPlugin(session, memory, fallback, media)
 
 private class FieldPlugin(
     private val session: TitleSession,
     private val memory: FieldMemory,
     private val fallback: SurfacePlugin,
-    private val plans: (String) -> FloorPlan?,
-    private val stills: Stills,
+    private val media: FieldMedia,
 ) : SurfacePlugin {
     override val kind: String = Field.KIND
 
@@ -70,11 +81,22 @@ private class FieldPlugin(
             SideEffect { memory[place] = play }
             val run = remember(play.given, frame) { play.given?.let { Field.run(frame, it) } }
             if (run == null) keep(play, frame)
+            tell(play, run)
             show(play, run, question.prompt)
             // A phone that was busy refuses an answer without a word. The order stands, and the next frame brings it again.
-            val answer = play.given.takeIf { run != null && play.seen }
+            val answer = play.given.takeIf { run != null && play.over(run) }
             LaunchedEffect(answer, frame, host) { answer?.let { deliver(it, frame, host) } }
         }
+    }
+
+    /** One effect for the whole scene, so that a new step never cuts off a voice. A walk talks on the way. */
+    @Composable
+    private fun tell(
+        play: FieldPlay,
+        run: Field.Run?,
+    ) {
+        val told by rememberUpdatedState(run ?: (play as? Walk)?.view?.run)
+        LaunchedEffect(play) { snapshotFlow { told }.filterNotNull().collect { play.tell(it, media.voice) } }
     }
 
     @Composable
@@ -84,10 +106,9 @@ private class FieldPlugin(
         prompt: String,
     ) {
         if (run != null && play is RaidDraft) {
-            LaunchedEffect(play.clock, run) { play.clock.run(run.end) }
-            runStage(play, run, remember(play) { plans(play.brief.plan) })
+            runStage(play, run, remember(play) { media.plans(play.brief.plan) })
         } else {
-            scene(play, prompt)
+            scene(play, run, prompt)
         }
     }
 
@@ -125,20 +146,21 @@ private class FieldPlugin(
     @Composable
     private fun scene(
         play: FieldPlay,
+        run: Field.Run?,
         prompt: String,
     ) {
         when (play) {
             is Watch -> {
                 LaunchedEffect(play) { play.run() }
-                watchScene(play, prompt, stills, feel())
+                watchScene(play, prompt, media.stills, run?.calls().orEmpty().take(play.voices.said), feel())
             }
 
             is Walk -> {
-                followScene(play, remember(play) { plans(play.plan) }, prompt)
+                followScene(play, remember(play) { media.plans(play.plan) }, prompt)
             }
 
             is RaidDraft -> {
-                raidScene(play, remember(play) { plans(play.brief.plan) }, prompt)
+                raidScene(play, remember(play) { media.plans(play.brief.plan) }, prompt)
             }
         }
     }

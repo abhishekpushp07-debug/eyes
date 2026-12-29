@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.script.model.story.FieldBrief
+import studio.script.model.story.RadioCall
 import studio.script.model.words.P65Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
@@ -58,6 +59,7 @@ internal fun watchScene(
     watch: Watch,
     prompt: String,
     stills: Stills,
+    calls: List<RadioCall> = emptyList(),
     feel: (Roll.Reply) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
@@ -66,7 +68,11 @@ internal fun watchScene(
             finder(watch, stills)
         }
         rollStrip(watch, stills)
-        if (watch.asking) enough(watch) else controls(watch, feel)
+        when {
+            watch.given != null -> Box(Modifier.padding(Studio.dimens.space16)) { callStrip(calls) }
+            watch.asking -> enough(watch)
+            else -> controls(watch, feel)
+        }
     }
 }
 

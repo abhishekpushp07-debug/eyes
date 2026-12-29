@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import studio.engine.query.Field
 import studio.engine.vm.Input
+import studio.kernel.AssetId
+import studio.script.model.Words
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -17,9 +19,13 @@ import studio.script.model.scene.FloorPlan
 import studio.script.model.story.FieldScene
 import studio.script.model.story.FieldTable
 import studio.script.model.story.Order
+import studio.script.model.words.P65Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.ToolSession
 import studio.surfaces.ToolStorage
+import studio.surfaces.activate
+import studio.surfaces.clickable
+import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
@@ -58,9 +64,13 @@ internal class FieldPhone(
 ) : SurfaceHost<Target> {
     val sent = mutableListOf<Target>()
     var busy = false
+
+    /** The voices it was asked for, and how long each of them speaks. Without sound that is no time at all. */
+    val voices = mutableListOf<String>()
+    var voiceMs = SILENT
     var open by mutableStateOf(true)
     private val request = SurfaceRequest(Field.KIND, checkNotNull(run.state.interaction))
-    private val plugin = fieldSurface(run.session, FieldMemory(), Card, ::plan, { null })
+    private val plugin = fieldSurface(run.session, FieldMemory(), Card, FieldMedia(::plan, { null }, ::speak))
 
     @Composable
     fun page() {
@@ -85,6 +95,11 @@ internal class FieldPhone(
 
     override fun dismiss() = Unit
 
+    private suspend fun speak(voice: AssetId) {
+        voices += voice.value
+        if (voiceMs > SILENT) stay(voiceMs)
+    }
+
     private fun plan(id: String): FloorPlan? = HouseSample.plan.takeIf { it.id == id }
 
     private object Card : SurfacePlugin {
@@ -97,9 +112,26 @@ internal class FieldPhone(
         ) = Text(CARD)
     }
 
+    /** He sends each unit to its door and says yes when he is asked once more. */
+    fun send(
+        screen: SpokenScreen,
+        order: Order,
+    ) = with(screen) {
+        for (move in order.moves) {
+            nodes().first { it.clickable && it.label == HouseSample.unit(move.what).sign }.activate()
+            val door = HouseSample.brief.doors.getValue(move.at)
+            nodes().first { it.clickable && it.label.startsWith(door) }.activate()
+        }
+        pick(words.text(P65Words.ORDER))
+        pick(words.text(P65Words.SEND))
+        settle(this)
+    }
+
     companion object {
+        private val words = Words.of("en")
         const val CARD = "The card"
         private const val ROUNDS = 2
+        private const val SILENT = 0L
     }
 }
 
