@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.Problem
@@ -45,10 +44,10 @@ internal fun bindPlaces(
 
     fun reader(
         path: String,
-        id: AssetId,
+        id: String,
         names: List<PartName>,
-    ) = PlaceReader(id.value, names, scope) { problems.add(it.copy(ref = at(path))) }
-    val rooms = rows.place.mapIndexedNotNull { i, row -> reader("place[$i]", row.id, row.names).place(row) }
+    ) = PlaceReader(id, names, scope) { problems.add(it.copy(ref = at(path))) }
+    val rooms = rows.place.mapIndexedNotNull { i, row -> reader("place[$i]", row.id.value, row.names).place(row) }
     val drawings = rows.plan.mapIndexedNotNull { i, row -> reader("plan[$i]", row.id, row.names).plan() }
     val broken = problems.any { it.severity == Severity.ERROR }
     return if (broken) Outcome.Err(problems) else Outcome.Ok(PlaceTable(rooms, drawings), problems)
