@@ -56,6 +56,7 @@ studioc compile mini
 studioc doctor mini
 studioc sim mini --runs 8 --seed 1
 studioc writing-brief mini
+studioc needs mini
 studioc explain PARSE_LINE
 ```
 
@@ -68,6 +69,9 @@ before continuing and review warnings even when the check passes.
 **Doctor** shows **Episodes compiled** and **Rules passed**. The two numbers
 on each line should match. For a failed rule, open `checks.md` beside the
 writing brief. Ask the studio about missing pictures or sounds under **Assets**.
+
+**Needs** writes `needs.md` beside the writing brief: everything your story asks of the phone, with its lines. What
+nobody has built stands first. What waits for a later phase plays as plain text until then.
 
 The **simulation** tries different choices. In `build/reports/sim/mini/index.md`,
 look for **8 ended** per episode, even if several runs reached the same ending.

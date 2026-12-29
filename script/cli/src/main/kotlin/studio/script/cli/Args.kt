@@ -18,12 +18,13 @@ internal data class Args(
                 "art-brief",
                 "voice-brief",
                 "writing-brief",
+                "needs",
                 "explain",
                 "doctor",
                 "diff",
                 "save",
             )
-        private val briefs = setOf("art-brief", "voice-brief", "writing-brief")
+        private val briefs = setOf("art-brief", "voice-brief", "writing-brief", "needs")
 
         fun parse(values: Array<String>): Args? {
             val command = values.firstOrNull() ?: return null

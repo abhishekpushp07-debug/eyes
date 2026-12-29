@@ -16,7 +16,7 @@ class CliTest {
 
     @Test
     fun runsEveryAvailableCommandAndReturnsTheThreeExitCodes() {
-        for (command in listOf("check", "stats", "art-brief", "voice-brief", "writing-brief", "doctor")) {
+        for (command in listOf("check", "stats", "art-brief", "voice-brief", "writing-brief", "needs", "doctor")) {
             val (code, text) = run(command, "mini")
             assertEquals(SUCCESS, code, "$command $text")
         }
