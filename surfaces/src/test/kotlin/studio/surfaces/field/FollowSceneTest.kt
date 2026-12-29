@@ -1,5 +1,11 @@
 package studio.surfaces.field
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,6 +27,7 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
+@Suppress("MagicNumber") // Points on the screen.
 internal class FollowSceneTest {
     private val words = Words.of("en")
 
@@ -53,6 +60,46 @@ internal class FollowSceneTest {
             nodes().single { it.description == "Into the cloth market" }.activate()
             assertEquals("cloth", walk.way)
         }
+
+    @Test
+    fun howCloseHeWalksIsInReachWithLargeLetters() =
+        spokenScreen(
+            { tightDesk { followScene(StreetSample.walk(), StreetSample.plan, "Stay behind the umbrella.") } },
+        ) {
+            for (word in listOf(P65Words.NEAR, P65Words.FAR, P65Words.GO)) assertInReach(word(word))
+        }
+
+    @Test
+    fun aNameThatAMarkCoversOrTheEdgeCutsIsLeftOut() {
+        val lens = PlanLens(PlanLook.whole(StreetSample.plan.frame))
+        lens.map(StreetSample.plan.frame, Size(100f, 80f))
+        lens.taken = listOf(IntRect(40, 40, 60, 60))
+        assertTrue(lens.shows(Rect(0f, 0f, 30f, 10f)))
+        assertFalse(lens.shows(Rect(30f, 30f, 50f, 45f)))
+        assertFalse(lens.shows(Rect(80f, 0f, 101f, 10f)))
+        assertFalse(lens.shows(Rect(0f, 75f, 20f, 81f)))
+    }
+
+    @Test
+    fun marksGiveWayByTheShortestStepAndLieOnNoOther() {
+        val room = Constraints(maxWidth = 100, maxHeight = 50)
+        val size = IntSize(20, 10)
+        val first = freePlace(Offset(50f, 25f), size, emptyList(), room)
+        assertEquals(IntRect(40, 20, 60, 30), first)
+        val second = freePlace(Offset(50f, 28f), size, listOf(first), room)
+        assertEquals(IntRect(40, 30, 60, 40), second)
+        val third = freePlace(Offset(50f, 31f), size, listOf(first, second), room)
+        assertEquals(IntRect(40, 40, 60, 50), third)
+        assertEquals(IntRect(0, 0, 20, 10), freePlace(Offset(-9f, -9f), size, emptyList(), room))
+    }
+
+    @Test
+    fun thePlayerNeverStandsOnTheManHeFollows() {
+        val he = Offset(50f, 50f)
+        assertEquals(Offset(50f, 80f), Offset(50f, 60f).apart(he, 30f))
+        assertEquals(Offset(50f, 90f), Offset(50f, 90f).apart(he, 30f))
+        assertEquals(he, he.apart(he, 30f))
+    }
 
     @Test
     fun aStepCannotBeTakenBack() =

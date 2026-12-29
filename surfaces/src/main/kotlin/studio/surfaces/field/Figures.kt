@@ -15,6 +15,17 @@ import studio.ui.kit.tokens.ColorTokens
 import kotlin.math.PI
 import kotlin.math.atan2
 
+/** Close is close, but two people never stand on one spot. */
+internal fun Offset.apart(
+    other: Offset,
+    gap: Float,
+): Offset {
+    val far = (this - other).getDistance()
+    return if (far == NOTHING || far >= gap) this else other + (this - other) * (gap / far)
+}
+
+private const val NOTHING = 0f
+
 /** The two people on the plan, and the way they have come. A shape for each, so that no colour has to be told apart. */
 internal class Figures(
     private val walk: Walk,
@@ -29,8 +40,10 @@ internal class Figures(
         trail(path.map(map::of))
         val he = walk.spot?.let { plan.spot(it) } ?: return
         val me = behind(path)
+        val gap = DOT.dp.toPx() * (map.closer + HALF)
+        val foot = if (walk.lost) map.of(me) else map.of(me).apart(map.of(he), gap)
         if (walk.lost) ring(map.of(he), age) else dot(map, he, me)
-        arrow(map.of(me), map.of(path.last()))
+        arrow(foot, map.of(path.last()))
     }
 
     /** The player stands on the last leg: close to the corner or well behind it. At the first corner he comes from below. */
