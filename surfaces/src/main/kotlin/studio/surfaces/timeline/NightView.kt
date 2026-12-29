@@ -6,7 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import studio.script.model.story.LaneId
+import kotlin.math.abs
 
 /** What the hand has done to the night: how close it looks, whose threads hang there, which clocks are turned. */
 @Stable
@@ -14,6 +16,7 @@ internal class NightView(
     val night: Night,
 ) {
     private val memory = StrandMemory()
+    val marks = NightMarks()
     var axis by mutableStateOf<LaneAxis?>(null)
         private set
     var turned by mutableStateOf(emptySet<String>())
@@ -42,7 +45,8 @@ internal class NightView(
 
     /** Milliseconds since the new things began to fall. Read only while drawing. */
     var elapsed by mutableDoubleStateOf(TOGETHER)
-    private var arrival by mutableStateOf<Arrival?>(null)
+    var arrival by mutableStateOf<Arrival?>(null)
+        private set
 
     fun arrive(fresh: (Thing) -> Boolean) {
         arrival = Arrival(plan, fresh)
@@ -58,7 +62,13 @@ internal class NightView(
     /** The first [fitting] of the chosen names have a thread. */
     fun shown(fitting: Int): List<LaneId> = chosen.take(fitting)
 
-    /** A name from the row above takes the place of the thread that has hung there longest. */
+    /** The hand is at this thread now. */
+    fun use(lane: LaneId) {
+        since.remove(lane)
+        since.add(lane)
+    }
+
+    /** A name from the row above takes the place of the thread that was used least lately. Its things fall down it. */
     fun choose(
         lane: LaneId,
         fitting: Int,
@@ -66,21 +76,49 @@ internal class NightView(
         val shown = shown(fitting)
         if (lane in shown) return
         val leaves = since.first { it in shown }
-        since.remove(lane)
-        since.add(lane)
-        chosen =
-            chosen.map {
-                if (it == leaves) {
-                    lane
-                } else if (it == lane) {
-                    leaves
-                } else {
-                    it
-                }
-            }
+        use(lane)
+        val swap = mapOf(leaves to lane, lane to leaves)
+        chosen = chosen.map { swap[it] ?: it }
+        if (marks.silence?.lane == leaves) marks.touch(Touched.Empty)
+        val fresh = plan.lanes.first { it.lane.id == lane }.things
+        arrive(fresh::contains)
+    }
+
+    /** Lets the new things fall. */
+    suspend fun fall(still: Boolean) {
+        if (arrival == null) return
+        val start = withFrameNanos { it }
+        while (elapsed < TOGETHER) withFrameNanos { elapsed = if (still) TOGETHER else (it - start) / MILLI }
+        arrival = null
+    }
+
+    /** What lies at [x], [y] of the canvas in dp. A thread is as wide as a finger, the words stand beside it. */
+    fun under(
+        x: Double,
+        y: Double,
+        desk: NightDesk,
+    ): Touched {
+        val axis = axis ?: return Touched.Empty
+        val lanes = shown(desk.columns.count)
+        val column = lanes.indices.minByOrNull { abs(desk.columns.thread(it) - x) }
+        val onThread = column != null && abs(desk.columns.thread(column) - x) <= FINGER * HALF
+        val lane = lanes.getOrNull((if (onThread) column else desk.columns.column(x)) ?: return Touched.Empty)
+        val strands = strands(axis, desk.room)
+        val strand = strands.lanes.firstOrNull { it.lane.lane.id == lane } ?: return Touched.Empty
+        val height = y + strands.height(axis.top)
+        return when {
+            onThread -> strands.touched(strand, height)
+
+            // Its words have stepped back for the bracket.
+            marks.silence?.lane == lane -> Touched.Empty
+
+            else -> strands.spoken(strand, marks.holding.asked, height)
+        }
     }
 
     private companion object {
         const val START = 0.0
+        const val HALF = 0.5
+        const val MILLI = 1_000_000.0
     }
 }

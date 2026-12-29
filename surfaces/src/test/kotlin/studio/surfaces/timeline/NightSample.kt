@@ -34,6 +34,7 @@ internal fun night(
             }.toImmutableList(),
         clocks.toImmutableList(),
         SampleReading(facts, marks.map { it['%'] }, clocks, roads.map(::road)),
+        SampleSpeech,
     )
 }
 
@@ -69,6 +70,12 @@ internal object NightSamples {
             "car 23:05-23:35 @road /otto",
             dials = listOf("book -7"),
         )
+}
+
+private object SampleSpeech : NightSpeech {
+    override fun day(date: StoryDate) = date.format().substringBeforeLast(' ')
+
+    override fun length(minutes: Int) = "$minutes minutes"
 }
 
 private class SampleReading(

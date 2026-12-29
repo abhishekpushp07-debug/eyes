@@ -1,10 +1,13 @@
 package studio.surfaces.timeline
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.AnnotatedString.Range
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import studio.kernel.StoryClock
 import kotlin.math.floor
 
@@ -21,6 +24,7 @@ internal class NightWords(
     private val talls = arrayOfNulls<TextLayoutResult>(night.notes.size)
     private val unders = arrayOfNulls<TextLayoutResult>(night.notes.size)
     private val clocks = arrayOfNulls<TextLayoutResult>(DAY)
+    private val lengths = HashMap<Int, TextLayoutResult>()
     private val days = HashMap<Long, TextLayoutResult>()
 
     /** How many texts have been laid out. It stands still while the night only moves. */
@@ -56,9 +60,21 @@ internal class NightWords(
     fun day(minute: Double): TextLayoutResult {
         val at = floor(minute).toLong()
         return days.getOrPut(at.floorDiv(DAY.toLong())) {
-            lay(dayOf(minute), letters.day)
+            lay(night.day(minute), letters.day)
         }
     }
+
+    /** `19 minutes`: the number large, its unit as quiet as any other word. */
+    fun length(minutes: Int): TextLayoutResult =
+        lengths.getOrPut(minutes) {
+            val said = night.speech.length(minutes)
+            val large =
+                digits
+                    .findAll(
+                        said,
+                    ).map { Range(letters.number.toSpanStyle(), it.range.first, it.range.last.inc()) }
+            lay(AnnotatedString(said, large.toList()), letters.words.copy(lineHeight = TextUnit.Unspecified), TWO_LINES)
+        }
 
     /** Measures a few texts before they are needed. False when there is nothing left to do. */
     fun warm(few: Int): Boolean {
@@ -73,6 +89,12 @@ internal class NightWords(
         text: String,
         style: TextStyle,
         lines: Int = ONE_LINE,
+    ): TextLayoutResult = lay(AnnotatedString(text), style, lines)
+
+    private fun lay(
+        text: AnnotatedString,
+        style: TextStyle,
+        lines: Int,
     ): TextLayoutResult {
         measured++
         return measurer.measure(
@@ -86,6 +108,7 @@ internal class NightWords(
     }
 
     private companion object {
+        val digits = Regex("\\d+")
         const val NONE = 0
         const val DAY = 1_440
         const val ONE_LINE = 1

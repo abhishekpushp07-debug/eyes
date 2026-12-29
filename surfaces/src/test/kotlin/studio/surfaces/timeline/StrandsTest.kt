@@ -123,6 +123,20 @@ class StrandsTest {
 
     private fun NightPlan.at(scale: Double) = Strands(this, scale, WordRoom(WORDS, LINE)).lanes.first()
 
+    @Test
+    fun aTouchBringsTheWordsOfItsKnotForwardAndLettingGoBringsTheOthersBack() {
+        val plan = NightPlan(night("a 21:00", "b 21:20", "c 21:22", "d 21:50"))
+        val strands = Strands(plan, MIDDLE, WordRoom(WORDS, LINE))
+        val strand = strands.lanes.first()
+
+        fun words(held: List<Thing>) = strands.speaking(strand, held).map { it.thing.note.words }.sorted()
+        val silent = strand.lane.things.filter { thing -> strand.captions.none { it.thing === thing } }
+        assertEquals(listOf("b"), silent.map { it.note.words })
+        assertEquals(listOf("a", "b", "d"), words(silent))
+        assertEquals(listOf("a", "c", "d"), words(emptyList()))
+        assertEquals(listOf("a", "c", "d"), words(strand.lane.things.take(SINGLE)), "who speaks already moves nobody")
+    }
+
     private fun Strand.knotWords() = knots.map { knot -> knot.things.joinToString(" ") { it.note.words } }
 
     private fun Knot.over(bare: Bare): Double =
@@ -161,6 +175,7 @@ class StrandsTest {
         const val MOST = 0.7
         const val START = 0.0
         const val NONE = 0
+        const val SINGLE = 1
         const val NEAR = 0.000_1
         const val ROUNDS = 50
         const val MEDIAN = 25

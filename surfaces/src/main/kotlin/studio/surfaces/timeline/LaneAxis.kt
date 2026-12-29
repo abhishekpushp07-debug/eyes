@@ -1,6 +1,8 @@
 package studio.surfaces.timeline
 
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.pow
 
 /** The first and the last minute there is something to see, and the [height] in dp it is seen through. */
 internal data class NightReach(
@@ -72,10 +74,21 @@ internal data class LaneAxis(
         return ticks.firstOrNull { it * scale >= room } ?: (ceil(room / (scale * DAY)) * DAY).toInt()
     }
 
-    /** The finest marks arrive slowly while the fingers spread, so that no row of numbers jumps in. */
+    /** The finest marks come in half inked and darken while the fingers spread. Paler ones look like dirt by day. */
     fun tickInk(line: Double): Double {
         val room = maxOf(line, NEAREST_TICKS)
-        return ((tick(line) * scale - room) / (room * ARRIVES)).coerceIn(NOTHING, WHOLE)
+        return HALF_INK + (WHOLE - HALF_INK) * ((tick(line) * scale - room) / (room * ARRIVES)).coerceIn(NOTHING, WHOLE)
+    }
+
+    /** On the way to [other]. Coming closer to one spot keeps the minute of that spot in its place all the way. */
+    fun toward(
+        other: LaneAxis,
+        part: Double,
+    ): LaneAxis {
+        val near = scale * (other.scale / scale).pow(part)
+        val far = WHOLE / scale - WHOLE / other.scale
+        val way = if (abs(far) < SAME) part else (WHOLE / scale - WHOLE / near) / far
+        return other.copy(top = top + (other.top - top) * way, scale = near)
     }
 
     companion object {
@@ -111,6 +124,8 @@ private const val SHORTEST_NIGHT = 1.0
 private const val STEP = 2.5
 private const val SHARE = 0.75
 private const val ARRIVES = 0.5
+private const val HALF_INK = 0.5
+private const val SAME = 0.000_001
 private const val SIDES = 2.0
 private const val WHOLE = 1.0
 private const val NOTHING = 0.0

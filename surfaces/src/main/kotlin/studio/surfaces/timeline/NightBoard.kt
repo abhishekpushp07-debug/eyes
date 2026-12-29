@@ -7,8 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import studio.ui.kit.Studio
 
 /** The names and the threads that hang from them. [onDesk] hears of every new layout of the words. */
 @Composable
@@ -17,22 +24,23 @@ internal fun nightBoard(
     modifier: Modifier = Modifier,
     onDesk: (NightDesk) -> Unit = {},
 ) {
-    LaunchedEffect(view) { view.letFall() }
+    val still = Studio.reduceMotion
+    val scope = rememberCoroutineScope()
+    val glide = remember(view, scope, still) { NightGlide(view, scope, still) }
+    val bite = rememberUpdatedState(nightTick())
+    LaunchedEffect(view, still) {
+        launch { snapshotFlow { view.arrival }.collectLatest { view.fall(still) } }
+        snapshotFlow { view.marks.silence }.collectLatest { view.marks.grow(still) { bite.value() } }
+    }
     BoxWithConstraints(modifier) {
         val desk = rememberDesk(view.night, maxWidth.value.toDouble(), nightStyle())
         SideEffect { onDesk(desk) }
         Column(Modifier.fillMaxSize()) {
-            nightHeads(view, desk.columns)
-            nightCanvas(view, desk, Modifier.fillMaxWidth().weight(REST))
+            nightHeads(view, desk)
+            val hand = Modifier.pointerInput(view, desk, glide) { nightHand(view, desk, glide) }
+            nightCanvas(view, desk, Modifier.fillMaxWidth().weight(REST).then(hand))
         }
     }
 }
 
-private suspend fun NightView.letFall() {
-    if (elapsed >= TOGETHER) return
-    val start = withFrameNanos { it }
-    while (elapsed < TOGETHER) withFrameNanos { elapsed = (it - start) / MILLI }
-}
-
 private const val REST = 1f
-private const val MILLI = 1_000_000.0

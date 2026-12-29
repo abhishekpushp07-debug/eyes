@@ -5,13 +5,12 @@ import kotlin.math.abs
 /** Turns the minutes of one lane into heights. The rules of the night itself are not here. */
 internal class StrandLayout(
     private val lane: PlannedLane,
-    private val origin: Double,
     private val view: Strands,
 ) {
     private val things = lane.things
     private val bares =
         lane.silences
-            .map { Bare(it, height(it.at.minutes), height(it.until.minutes)) }
+            .map { Bare(it, height(it.gap.at.minutes), height(it.gap.until.minutes)) }
             .filter { it.to - it.from >= SEEN }
 
     /** How many visible silences lie above each thing: things with the same number may share a knot. */
@@ -38,7 +37,7 @@ internal class StrandLayout(
         return height(things.first().from)..height(things.maxOf(Thing::to))
     }
 
-    private fun height(minute: Double): Double = (minute - origin) * view.scale
+    private fun height(minute: Double): Double = view.height(minute)
 
     private fun Thing.isPoint(): Boolean = (to - from) * view.scale < BEAD * BOTH
 

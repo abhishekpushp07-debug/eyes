@@ -13,10 +13,12 @@ internal enum class Side(
 
 /** All heights are dp under the first minute of the night, so that a pan moves the picture and lays nothing anew. */
 internal class Bare(
-    val gap: Gap,
+    val quiet: Quiet,
     val from: Double,
     val to: Double,
-)
+) {
+    val gap: Gap get() = quiet.gap
+}
 
 /** Ink along the thread. A stay carries its [thing]; without one the stroke only bridges people being quiet. */
 internal class Stroke(
@@ -138,7 +140,9 @@ internal class Strands(
     val scale: Double,
     val words: WordRoom,
 ) {
-    val lanes: List<Strand> = plan.lanes.map { StrandLayout(it, plan.origin, this).lay() }
+    val lanes: List<Strand> = plan.lanes.map { StrandLayout(it, this).lay() }
+
+    fun height(minute: Double): Double = (minute - plan.origin) * scale
 }
 
 /** Lays anew only when the clocks, the zoom or the reader's font change. A pan finds the same strands again. */

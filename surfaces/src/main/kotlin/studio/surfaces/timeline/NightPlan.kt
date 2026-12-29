@@ -18,11 +18,18 @@ internal class Thing(
     val to: Double = fact.until.minutes
 }
 
+/** A silence and the two things it lies between. */
+internal class Quiet(
+    val gap: Gap,
+    val after: Thing,
+    val before: Thing,
+)
+
 /** One lane in minutes. [room] is how far each thing stands from every thing whose words come first. */
 internal class PlannedLane(
     val lane: NightLane,
     val things: List<Thing>,
-    val silences: List<Gap>,
+    val silences: List<Quiet>,
     val doubles: List<TwoPlaces>,
 ) {
     val room: DoubleArray = roomForWords(DoubleArray(things.size) { things[it].from })
@@ -74,7 +81,9 @@ internal class NightPlan(
                 PlannedLane(
                     lane,
                     byLane[lane.id].orEmpty().map(things::getValue),
-                    silences[lane.id].orEmpty(),
+                    silences[lane.id].orEmpty().map {
+                        Quiet(it, things.getValue(it.after), things.getValue(it.before))
+                    },
                     doubles[lane.id].orEmpty().map {
                         TwoPlaces(
                             things.getValue(it.first),

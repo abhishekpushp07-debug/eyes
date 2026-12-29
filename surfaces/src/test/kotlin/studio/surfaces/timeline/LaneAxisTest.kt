@@ -35,7 +35,7 @@ class LaneAxisTest {
                 val zooms = everyZoom(LaneAxis.whole(DAYS.copy(height = height)))
                 for (axis in zooms) {
                     assertTrue(axis.tick(line) * axis.scale >= maxOf(line, NEAREST), "$line at ${axis.scale}")
-                    assertTrue(axis.tickInk(line) in START..FULL)
+                    assertTrue(axis.tickInk(line) in HALF..FULL)
                 }
                 assertTrue(zooms.map { it.tick(line) }.toSet().containsAll(NAMED_TICKS), "$height $line")
             }
@@ -75,6 +75,11 @@ class LaneAxisTest {
         val nearer = axis.step(MIDDLE, nearer = true)
         assertTrue(nearer.scale > axis.scale)
         assertEquals(axis.minute(MIDDLE), nearer.minute(MIDDLE), NEAR)
+        val half = axis.toward(nearer, HALF)
+        assertEquals(axis.minute(MIDDLE), half.minute(MIDDLE), NEAR)
+        assertTrue(half.scale > axis.scale && half.scale < nearer.scale)
+        val far = nearer.pan(FAR)
+        assertEquals(listOf(nearer.top, far.top), listOf(nearer.toward(far, START).top, nearer.toward(far, FULL).top))
     }
 
     @Test

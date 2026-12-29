@@ -35,6 +35,28 @@ internal class NightShotsTest {
     }
 
     @Test
+    fun theBracketHalfGrownAndGrown() {
+        for (config in everyScreen()) {
+            for ((name, elapsed) in listOf("half" to HALF_GROWN, "grown" to SilenceMark.DONE)) {
+                Shot.capture("night-mark-$name", config) {
+                    sampleBoard(marked(elapsed), config.dark, still = false)
+                }
+            }
+        }
+    }
+
+    /** A bracket as it stands after [elapsed] ms in the longest silence of the first thread. */
+    private fun marked(elapsed: Double): NightView {
+        val view = NightView(NightSamples.three)
+        val lane = view.plan.lanes.first()
+        val quiet = lane.silences.maxBy { it.gap.minutes }
+        val at = quiet.gap.at.minutes + quiet.gap.minutes / THIRD
+        view.marks.open(SilenceMark(lane.lane.id, quiet, at))
+        view.marks.grown = elapsed
+        return view
+    }
+
+    @Test
     fun aPanOfSixtyFramesRecomposesNothingAndLaysOutNoText() {
         val view = NightView(NightSamples.three)
         var desk: NightDesk? = null
@@ -69,6 +91,8 @@ internal class NightShotsTest {
 
     private companion object {
         const val SETTLE = 320L
+        const val HALF_GROWN = 60.0
+        const val THIRD = 3
         const val FRAME = 16L
         const val PAN = 60
         const val STEP = -3.0

@@ -3,8 +3,13 @@ package studio.surfaces.timeline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.ColorTokens
@@ -56,3 +61,15 @@ internal fun nightStyle(): NightStyle {
 private fun ColorTokens.inks() = NightInks(surface0, onSurfaceHigh, pin, outline, accent)
 
 private fun TypeTokens.letters() = NightLetters(bodySmall, meta, meta.copy(fontWeight = FontWeight.SemiBold), header)
+
+/** The width of a bare thread in dp. */
+internal const val HAIR = 1f
+
+/** Words on their way in or out. Mixed with the ground, because joined letters show their seams when they are see-through. */
+internal fun DrawScope.write(
+    text: TextLayoutResult,
+    color: Color,
+    at: Offset,
+    ink: Float,
+    ground: Color,
+) = drawText(text, lerp(ground, color, ink), at)

@@ -89,7 +89,7 @@ internal class ThreadPainter(
         val tall = y(spot, span.second) - top
         if (tall <= START || top > size.height || top + tall < START) return
         val round = CornerRadius(minOf(wide, tall) / HALF)
-        drawRoundRect(color, Offset(spot.x - wide / HALF, top), Size(wide, tall), round, alpha = ink * spot.ink)
+        drawRoundRect(color.seen(spot), Offset(spot.x - wide / HALF, top), Size(wide, tall), round, alpha = ink)
     }
 
     private fun DrawScope.strandOf(
@@ -110,13 +110,13 @@ internal class ThreadPainter(
         path.cubicTo(x, below, spot.x, below, spot.x, end)
         val color = if (split.bare) inks.bare else sideInk(side.lean)
         val wide = if (split.bare) HAIR else TWINE
-        val ink = spot.ink * split.open.toFloat()
-        drawPath(path, color, ink, Pen(wide.dp.toPx()))
+        val ink = split.open.toFloat()
+        drawPath(path, color.seen(spot), ink, Pen(wide.dp.toPx()))
         if (split.bare) return
         for (bare in split.silent) {
             val (top, foot) = Offset(x, y(spot, bare.from)) to Offset(x, y(spot, bare.to))
             drawLine(inks.ground, top, foot, (TWINE + HAIR).dp.toPx(), alpha = ink)
-            drawLine(inks.bare, top, foot, HAIR.dp.toPx(), alpha = ink)
+            drawLine(inks.bare.seen(spot), top, foot, HAIR.dp.toPx(), alpha = ink)
         }
     }
 
@@ -147,13 +147,15 @@ internal class ThreadPainter(
         }
     }
 
+    /** Paler by mixing with the ground, so that the bare thread does not shine through what lies on it. */
+    private fun Color.seen(spot: ThreadSpot): Color = lerp(inks.ground, this, spot.ink)
+
     private fun sideInk(lean: Double): Color = lerp(inks.ink, inks.second, lean.coerceAtLeast(MIDDLE).toFloat())
 
     private companion object {
         const val START = 0f
         const val MIDDLE = 0.0
         const val HALF = 2f
-        const val HAIR = 1f
         const val QUIET = 2f
         const val TWINE = 3f
         const val STAY = 6f

@@ -7,6 +7,7 @@ import studio.script.model.story.Clash
 import studio.script.model.story.Gap
 import studio.script.model.story.LaneFact
 import studio.script.model.story.LaneId
+import kotlin.math.floor
 
 /** The three questions the drawing asks about a night, for the clocks the player has turned. The board answers them. */
 internal interface NightReading {
@@ -24,6 +25,7 @@ internal class Night(
     val notes: ImmutableList<NightNote>,
     val dials: ImmutableList<NightDial> = persistentListOf(),
     val reading: NightReading,
+    val speech: NightSpeech,
 ) {
     /** The same ends whichever clocks are turned, so that turning one never moves the ground under the finger. */
     val ends: Pair<Double, Double>? by lazy(LazyThreadSafetyMode.NONE) {
@@ -34,12 +36,11 @@ internal class Night(
     /** The widest things on the rail: the first and the last day. */
     fun days(): List<String> {
         val (first, last) = ends ?: return listOf("")
-        return listOf(dayOf(first), dayOf(last))
+        return listOf(day(first), day(last))
     }
-}
 
-/** Day and month. The year is on the papers. */
-internal fun dayOf(minute: Double): String = StoryInstant(minute.toLong()).date.format().substringBeforeLast(' ')
+    fun day(minute: Double): String = speech.day(StoryInstant(floor(minute).toLong()).date)
+}
 
 internal data class NightLane(
     val id: LaneId,
