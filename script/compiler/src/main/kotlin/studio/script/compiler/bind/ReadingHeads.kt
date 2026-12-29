@@ -84,9 +84,10 @@ internal object ReadingHeads {
     fun comment(call: TargetCall): Target? = call.arg.word()?.let(::CommentTarget)
 
     private fun String.kebab(): String = replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "-").lowercase()
+}
 
-    private fun String.holds(words: String): Boolean {
-        val sought = Fold.tokens(words)
-        return Fold.tokens(this).windowed(sought.size).any { it == sought }
-    }
+/** Whether these words stand in it one after another, whatever is between them. */
+internal fun String.holds(words: String): Boolean {
+    val sought = Fold.tokens(words)
+    return sought.isNotEmpty() && Fold.tokens(this).windowed(sought.size).any { it == sought }
 }
