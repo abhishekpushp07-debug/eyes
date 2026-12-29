@@ -292,27 +292,22 @@ index 000000000..a07160b78
 +}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
 new file mode 100644
-index 000000000..b92a4a25d
+index 000000000..1b41fc903
 --- /dev/null
 +++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,99 @@
 +package studio.surfaces.place
 +
 +import androidx.compose.foundation.background
 +import androidx.compose.foundation.layout.Arrangement
-+import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.Column
 +import androidx.compose.foundation.layout.Row
 +import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.padding
-+import androidx.compose.foundation.rememberScrollState
-+import androidx.compose.foundation.text.BasicText
-+import androidx.compose.foundation.verticalScroll
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.remember
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
-+import androidx.compose.ui.semantics.clearAndSetSemantics
 +import studio.engine.place.Places.Ask
 +import studio.engine.place.Slip
 +import studio.kernel.AssetId
@@ -320,7 +315,6 @@ index 000000000..b92a4a25d
 +import studio.script.model.ir.Target
 +import studio.script.model.words.P68Words
 +import studio.ui.kit.Studio
-+import studio.ui.kit.a11y.liveRegion
 +import studio.ui.kit.components.PrimaryButton
 +import studio.ui.kit.components.QuietButton
 +import studio.ui.kit.components.Text
@@ -400,22 +394,6 @@ index 000000000..b92a4a25d
 +            things.find { it.id == state.thing }?.label
 +        }
 +    return name.orEmpty()
-+}
-+
-+/** Room for so many [lines], whatever is said in it. Longer words scroll, so the picture above never changes its size. */
-+@Composable
-+internal fun Steady(
-+    text: String,
-+    lines: Int,
-+    modifier: Modifier = Modifier,
-+) {
-+    val style = Studio.type.label
-+    Box(modifier) {
-+        BasicText("", Modifier.clearAndSetSemantics {}, style, minLines = lines)
-+        Box(Modifier.matchParentSize().verticalScroll(rememberScrollState()), Alignment.CenterStart) {
-+            Text(text, Modifier.liveRegion(polite = true), style)
-+        }
-+    }
 +}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceMarks.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceMarks.kt
 index 850bdb1f1..9c364e1e6 100644
@@ -526,22 +504,21 @@ index 000000000..49889a720
 +): (String) -> Slip? = { spot -> Places.slip(frame, place, spot, revealedFiles(frame)) }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSlip.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSlip.kt
 new file mode 100644
-index 000000000..2a805d3e7
+index 000000000..48aeaf04f
 --- /dev/null
 +++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSlip.kt
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,82 @@
 +package studio.surfaces.place
 +
 +import androidx.compose.foundation.background
 +import androidx.compose.foundation.gestures.detectTapGestures
 +import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.BoxScope
 +import androidx.compose.foundation.layout.Column
 +import androidx.compose.foundation.layout.Row
 +import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.padding
-+import androidx.compose.foundation.rememberScrollState
-+import androidx.compose.foundation.verticalScroll
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.remember
 +import androidx.compose.ui.Alignment
@@ -558,7 +535,7 @@ index 000000000..2a805d3e7
 +import studio.ui.kit.components.Text
 +
 +private const val WHOLE = 1f
-+private const val THIRD = 3
++private const val HALF = 2
 +private const val NONE = 0
 +
 +/** What lies on the picture, so that the picture never moves under his finger: one word for nothing, or a slip. */
@@ -589,15 +566,17 @@ index 000000000..2a805d3e7
 +    Row(
 +        modifier
 +            .fillMaxWidth()
-+            .aThird()
++            .halfAtMost()
 +            .background(Studio.colors.surface1, Studio.shapes.card)
 +            .padding(space),
 +        Arrangement.spacedBy(space),
 +        Alignment.CenterVertically,
 +    ) {
-+        Column(Modifier.weight(WHOLE).verticalScroll(rememberScrollState()).liveRegion(polite = true)) {
-+            slip.title?.let { Text(it, style = Studio.type.label) }
-+            slip.text?.let { Text(it, style = Studio.type.body) }
++        Box(Modifier.weight(WHOLE).then(scrolls())) {
++            Column(Modifier.liveRegion(polite = true)) {
++                slip.title?.let { Text(it, style = Studio.type.label) }
++                slip.text?.let { Text(it, style = Studio.type.body) }
++            }
 +        }
 +        val file = slip.file
 +        if (file != null && onFile != null) QuietButton(words.text(P68Words.OPEN), { onFile(file) })
@@ -605,12 +584,69 @@ index 000000000..2a805d3e7
 +    }
 +}
 +
-+/** As high as its words, and never more than a third of the picture. */
-+private fun Modifier.aThird(): Modifier =
++/** As high as its words, and never more than half of the picture. */
++private fun Modifier.halfAtMost(): Modifier =
 +    layout { paper, picture ->
-+        val shown = paper.measure(picture.copy(minHeight = NONE, maxHeight = picture.maxHeight / THIRD))
++        val shown = paper.measure(picture.copy(minHeight = NONE, maxHeight = picture.maxHeight / HALF))
 +        layout(shown.width, shown.height) { shown.place(IntOffset.Zero) }
 +    }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/Steady.kt b/surfaces/src/main/kotlin/studio/surfaces/place/Steady.kt
+new file mode 100644
+index 000000000..cc9e6b9cd
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/Steady.kt
+@@ -0,0 +1,51 @@
++package studio.surfaces.place
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithContent
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.semantics.clearAndSetSemantics
++import studio.ui.kit.Studio
++import studio.ui.kit.a11y.liveRegion
++import studio.ui.kit.components.Text
++
++private const val CLEAR = 0f
++
++/** Room for so many [lines], whatever is said in it. Longer words scroll, so the picture above never changes its size. */
++@Composable
++internal fun Steady(
++    text: String,
++    lines: Int,
++    modifier: Modifier = Modifier,
++) {
++    val style = Studio.type.label
++    Box(modifier) {
++        BasicText("", Modifier.clearAndSetSemantics {}, style, minLines = lines)
++        Box(Modifier.matchParentSize().then(scrolls()), Alignment.CenterStart) {
++            Text(text, Modifier.liveRegion(polite = true), style)
++        }
++    }
++}
++
++/** What is too long scrolls. While there is more to come, the lower edge fades, so that nobody takes a line for the last. */
++@Composable
++internal fun scrolls(): Modifier {
++    val state = rememberScrollState()
++    val paper = Studio.colors.surface1
++    val edge = Studio.dimens.space24
++    return Modifier
++        .drawWithContent {
++            drawContent()
++            if (state.canScrollForward) {
++                val from = size.height - edge.toPx()
++                val fade = Brush.verticalGradient(listOf(paper.copy(alpha = CLEAR), paper), from, size.height)
++                drawRect(fade, Offset(CLEAR, from))
++            }
++        }.verticalScroll(state)
++}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt b/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt
 index a8b234168..bb6d3040a 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt
@@ -631,24 +667,25 @@ index a8b234168..bb6d3040a 100644
  }
  
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-index b6b686a68..66c4253ee 100644
+index b6b686a68..f69735766 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
+@@ -5,8 +5,10 @@ import androidx.compose.animation.core.keyframes
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Arrangement
  import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.FlowRow
  import androidx.compose.foundation.layout.Row
  import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.heightIn
  import androidx.compose.foundation.layout.padding
-+import androidx.compose.foundation.rememberScrollState
-+import androidx.compose.foundation.verticalScroll
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.LaunchedEffect
- import androidx.compose.runtime.getValue
-@@ -20,10 +23,11 @@ import androidx.compose.ui.geometry.Offset
+@@ -20,10 +22,12 @@ import androidx.compose.ui.geometry.Offset
  import androidx.compose.ui.geometry.Size
  import androidx.compose.ui.graphics.drawscope.DrawScope
  import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.platform.LocalDensity
 +import androidx.compose.ui.unit.dp
  import kotlinx.coroutines.delay
  import studio.render.scene3d.api.PicturePoint
@@ -658,23 +695,20 @@ index b6b686a68..66c4253ee 100644
  import studio.script.model.words.P68Words
  import studio.ui.kit.Studio
  import studio.ui.kit.a11y.liveRegion
-@@ -33,6 +37,15 @@ import studio.ui.phone.plan.PlanLayout
+@@ -33,6 +37,12 @@ import studio.ui.phone.plan.PlanLayout
  
  private const val WHOLE = 1f
  private const val EVEN = 0
 +
-+/** The length stands first, so a cut name hides nothing. */
-+private const val KEPT_LINES = 2
-+
-+/** Two ends with their names, and what an old length says about them. */
++/** Two ends with their names. What an old length says takes one more. */
 +private const val READING_LINES = 3
 +
-+/** Two readings and the head of a third. */
-+private const val KEPT_HEIGHT = 128
++/** A row of buttons. */
++private const val KEPT_HEIGHT = 48
  private const val REST = 0f
  private const val NO_TOUCH = 0
  private const val SHAKE_MS = 240
-@@ -41,21 +54,20 @@ private const val TO_THE_RIGHT_MS = 150
+@@ -41,21 +51,20 @@ private const val TO_THE_RIGHT_MS = 150
  private const val WORD_MS = 1_500L
  
  /** The old length over the new one, in the model, in a round and in a still. */
@@ -701,18 +735,22 @@ index b6b686a68..66c4253ee 100644
  internal fun DrawScope.tape(
      tape: Tape,
      layout: PlanLayout,
-@@ -105,18 +117,23 @@ internal fun TapeBar(
+@@ -104,37 +113,57 @@ internal fun TapeBar(
+     modifier: Modifier = Modifier,
  ) {
      val words = Studio.lexicon
-     val side = Studio.dimens.space16
+-    val side = Studio.dimens.space16
 -    Column(modifier.fillMaxWidth().background(Studio.colors.surface1).padding(side, Studio.dimens.space8)) {
++    val gap = Arrangement.spacedBy(Studio.dimens.space8)
 +    Column(
-+        modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = side),
-+        Arrangement.spacedBy(Studio.dimens.space8),
++        modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = Studio.dimens.space16),
++        verticalArrangement = gap,
 +    ) {
          val name = tape.evidence
 -        TapeRow(tape.said(words), Modifier.liveRegion(polite = true)) {
-+        TapeRow({ Steady(tape.said(words), READING_LINES, it) }) {
++        Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
++            val lines = if (shelf.carried == null) READING_LINES else READING_LINES.inc()
++            Steady(tape.said(words), lines, Modifier.weight(WHOLE))
              if (name != null && name !in shelf.names) {
                  QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
              }
@@ -722,35 +760,55 @@ index b6b686a68..66c4253ee 100644
 -                val deed = if (old.name == shelf.carried) P68Words.PUT_DOWN else P68Words.CARRY
 -                QuietButton(words.text(deed), { onShelf(shelf.carry(old.name)) })
 -                QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(old.name)) })
-+        Column(Modifier.heightIn(max = KEPT_HEIGHT.dp).verticalScroll(rememberScrollState())) {
++        // One of them stands there whole and the next one shows its head, whatever the size of the letters is.
++        val line =
++            with(LocalDensity.current) {
++                Studio.type.label.lineHeight
++                    .toDp()
++            }
++        Column(Modifier.heightIn(max = KEPT_HEIGHT.dp + line * READING_LINES).then(scrolls())) {
 +            for (old in kept) {
-+                TapeRow({ Text(old.text, it, Studio.type.label, maxLines = KEPT_LINES) }) {
-+                    val deed = if (old.name == shelf.carried) P68Words.PUT_DOWN else P68Words.CARRY
-+                    QuietButton(words.text(deed), { onShelf(shelf.carry(old.name)) })
-+                    QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(old.name)) })
-+                }
++                TapeRow(
++                    old,
++                    old.name == shelf.carried,
++                    { onShelf(shelf.carry(old.name)) },
++                    { onShelf(shelf.drop(old.name)) },
++                )
              }
          }
      }
-@@ -124,8 +141,7 @@ internal fun TapeBar(
+ }
  
++/** The words are always whole. The buttons go under them when there is no room beside them. */
  @Composable
  private fun TapeRow(
 -    text: String,
 -    modifier: Modifier = Modifier,
-+    text: @Composable (Modifier) -> Unit,
-     deeds: @Composable () -> Unit,
+-    deeds: @Composable () -> Unit,
++    old: KeptTape,
++    lies: Boolean,
++    onCarry: () -> Unit,
++    onDrop: () -> Unit,
  ) {
-     Row(
-@@ -133,7 +149,7 @@ private fun TapeRow(
-         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
-         verticalAlignment = Alignment.CenterVertically,
+-    Row(
++    val words = Studio.lexicon
++    FlowRow(
+         Modifier.fillMaxWidth(),
+-        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
+-        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.SpaceBetween,
++        itemVerticalAlignment = Alignment.CenterVertically,
      ) {
 -        Text(text, modifier.weight(WHOLE), style = Studio.type.label)
-+        text(Modifier.weight(WHOLE))
-         deeds()
+-        deeds()
++        Text(old.text, style = Studio.type.label)
++        Row(horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
++            QuietButton(words.text(if (lies) P68Words.PUT_DOWN else P68Words.CARRY), onCarry)
++            QuietButton(words.text(P68Words.DROP), onDrop)
++        }
      }
  }
+ 
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
 index 7a537123b..37293fc48 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
@@ -790,10 +848,10 @@ index 7a537123b..37293fc48 100644
          val actions = nodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
          check(actions.single { it.label == label }.action())
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt
-index 8bb115d50..3caa2874e 100644
+index 8bb115d50..1db4b9d01 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt
-@@ -71,7 +71,7 @@ internal class CarriedLengthTest {
+@@ -71,13 +71,13 @@ internal class CarriedLengthTest {
          val words = Words.of("en")
          val long = place.tape(listOf("hatch-a", "hatch-b"), crate)
          assertEquals("60 cm  +40", long.number(words))
@@ -801,7 +859,101 @@ index 8bb115d50..3caa2874e 100644
 +        assertEquals("The old one is 100 cm, 40 cm too long. 60 cm, hatch-a to hatch-b", long.said(words))
          val short = place.tape(listOf("crate-a", "crate-b"), hatch)
          assertEquals("100 cm  \u221240", short.number(words))
-         assertTrue(short.said(words).endsWith("The old one is 60 cm, 40 cm short"))
+-        assertTrue(short.said(words).endsWith("The old one is 60 cm, 40 cm short"))
++        assertTrue(short.said(words).startsWith("The old one is 60 cm, 40 cm short"))
+         val even = place.tape(listOf("window-a", "window-b"), crate)
+         assertEquals("100 cm", even.number(words))
+-        assertTrue(even.said(words).endsWith("The old one is 100 cm too"))
++        assertTrue(even.said(words).startsWith("The old one is 100 cm too"))
+     }
+ 
+     @Test
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/LargeLettersTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/LargeLettersTest.kt
+new file mode 100644
+index 000000000..fcc6a67a3
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/LargeLettersTest.kt
+@@ -0,0 +1,80 @@
++package studio.surfaces.place
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.place.Places
++import studio.engine.place.Places.Ask
++import studio.engine.place.Slip
++import studio.engine.place.evidence
++import studio.script.model.LexKeys
++import studio.script.model.Words
++import studio.surfaces.SpokenScreen
++import studio.surfaces.StoreRoomPlace
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.testkit.ShotConfig
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The smallest phone with the letters at one and a half. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class LargeLettersTest {
++    private val place = StoreRoomPlace.named
++    private val phone = ShotConfig.PhoneSmall
++    private val confirm = Words.of("en").text(LexKeys.DECISION_CONFIRM)
++    private val words = "Nailed shut. The nails are new, and the lid has never been lifted since."
++
++    private fun page(
++        ask: Ask,
++        touched: List<String>,
++        play: SpokenScreen.(OpenPlace) -> Unit,
++    ) {
++        val open = OpenPlace(place, ask, PlaceSession(place).open(PlaceMeans(model = false, rounds = false)))
++        touched.forEach { open.touch(listOf(it)) }
++        val deeds = PlaceDeeds({ id -> Slip(null, words).takeIf { id == "crate" } }, "Where did it stand?") {}
++        spokenScreen({
++            val pixels = LocalDensity.current.density
++            CompositionLocalProvider(LocalDensity provides Density(pixels, ShotConfig.ACCESSIBLE_FONT)) {
++                Box(Modifier.size(phone.widthDp.dp, phone.heightDp.dp)) {
++                    InWords { PlaceSheet(open, PlaceMedia(null) { null }, deeds) }
++                }
++            }
++        }) { play(open) }
++    }
++
++    private fun SpokenScreen.node(said: String): SemanticsNode = nodes().single { said in it.label }
++
++    /** Nothing that scrolls or stands around it cuts a line of it. */
++    private fun assertWhole(node: SemanticsNode) =
++        assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, "'${node.label}' is cut")
++
++    @Test
++    fun aSlipOfTwoSentencesStandsThereWhole() = page(Ask.TOUCH, listOf("crate")) { assertWhole(node("Nailed")) }
++
++    @Test
++    fun aKeptLengthIsReadWholeAndItsButtonsStandUnderItOrBesideIt() =
++        page(Ask.TAPE, listOf("d", "hatch-b", "hatch-c")) { open ->
++            val first = checkNotNull(Places.evidence(place, "crate-a", "crate-b"))
++            val second = checkNotNull(Places.evidence(place, "square-b", "square-c"))
++            open.shelf = TapeShelf().keep(first).carry(first)
++            val row = node("100 cm, Crate, first corner to Crate, second corner")
++            val deed = node("Take it off")
++            listOf(row, deed, node("The old one is 100 cm"), node(confirm)).forEach(::assertWhole)
++            val under = deed.boundsInRoot.top >= row.boundsInRoot.bottom
++            assertTrue(under || deed.boundsInRoot.left >= row.boundsInRoot.right, "$deed lies on $row")
++            open.shelf = open.shelf.keep(second)
++            assertWhole(node("100 cm, Crate"))
++            assertWhole(node(confirm))
++        }
++}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt
 new file mode 100644
 index 000000000..5cd6cf8f8
@@ -974,10 +1126,10 @@ index a6670b8a2..929634c3f 100644
              PlaceDelivery(phone.session, old, host) {}.submit(length("crate-a", "crate-b"))
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt
 new file mode 100644
-index 000000000..d33f65104
+index 000000000..20a6ba8f0
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlacePluginTest.kt
-@@ -0,0 +1,231 @@
+@@ -0,0 +1,230 @@
 +package studio.surfaces.place
 +
 +import androidx.compose.runtime.Composable
@@ -1013,7 +1165,6 @@ index 000000000..d33f65104
 +private val LIST = AssetId("list")
 +private const val CARD = "The card"
 +private const val LONG = 40
-+private const val THIRD = 3
 +
 +/** The whole page on a phone that can read no picture and has no model: the drawing and its buttons are enough. */
 +@RunWith(RobolectricTestRunner::class)
@@ -1177,7 +1328,7 @@ index 000000000..d33f65104
 +            custom(name("crate"))
 +            assertEquals(quiet, picture(), "a thing with a slip")
 +            val slip = nodes().single { "Nailed" in it.label }.boundsInRoot
-+            assertTrue(slip.top >= quiet.bottom - quiet.height / THIRD, "$slip covers more than a third of $quiet")
++            assertTrue(slip.top >= quiet.center.y, "$slip covers more than half of $quiet")
 +            custom(name("lamp"))
 +            assertEquals(quiet, picture(), "a thing without one")
 +            open.touch(emptyList())
@@ -1275,12 +1426,20 @@ index 000000000..6ae604714
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt
 new file mode 100644
-index 000000000..dfaa657ba
+index 000000000..112098f10
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,86 @@
 +package studio.surfaces.place
 +
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
 +import org.junit.Test
 +import org.junit.runner.RunWith
 +import org.robolectric.RobolectricTestRunner
@@ -1289,10 +1448,15 @@ index 000000000..dfaa657ba
 +import studio.engine.place.Places.Ask
 +import studio.engine.place.Slip
 +import studio.engine.place.evidence
++import studio.render.scene3d.api.PlaceView
++import studio.render.scene3d.camera.PlacePictures
 +import studio.surfaces.StoreRoomPlace
++import studio.ui.kit.Studio
 +import studio.ui.kit.StudioTheme
 +import studio.ui.testkit.Shot
 +import studio.ui.testkit.ShotConfig
++
++private const val WHOLE = 1f
 +
 +/** The whole page with what lies on the picture and what stands under it. */
 +@RunWith(RobolectricTestRunner::class)
@@ -1301,8 +1465,33 @@ index 000000000..dfaa657ba
 +    private val place = StoreRoomPlace.named
 +    private val small = ShotConfig.PhoneSmall
 +    private val screens = listOf(small, small.copy(dark = true), small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
-+    private val media = PlaceMedia(null) { StoreRoomPlace.image(it.value) }
++    private val media = PlaceMedia(null) { null }
 +    private val crate = checkNotNull(Places.evidence(place, "crate-a", "crate-b"))
++
++    /** The page with its picture there from the first frame, because a shot does not wait for one to be read. */
++    @Composable
++    private fun Page(
++        open: OpenPlace,
++        deeds: PlaceDeeds,
++    ) = Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
++        val hand = rememberPlaceHand(open)
++        val stand = open.state.at.stand
++        val still = checkNotNull(place.stands.first { it.id == stand }.pictures).still
++        val pictures = remember { PlacePictures(StoreRoomPlace.scene, false).apply { go(PlaceView.Inside(stand)) } }
++        Box(Modifier.fillMaxWidth().weight(WHOLE)) {
++            RoundView(
++                StandShot(still, StoreRoomPlace.image(still.asset.value)),
++                pictures,
++                {},
++                Modifier.matchParentSize(),
++            ) {
++                with(hand) { over(it) }
++            }
++            PlaceOver(open, deeds)
++        }
++        PlaceWays(remember { PlacePage(place, media, hand, enters = false) })
++        PlaceBar(open, deeds)
++    }
 +
 +    private fun shoot(
 +        name: String,
@@ -1316,7 +1505,7 @@ index 000000000..dfaa657ba
 +            val slip = Slip(null, "Nailed shut. The nails are new, and the lid has never been lifted since.")
 +            val deeds = PlaceDeeds({ id -> slip.takeIf { id == "crate" } }, "Where did it stand?") {}
 +            Shot.capture(name, screen) {
-+                InWords { StudioTheme(dark = screen.dark, reduceMotion = true) { PlaceSheet(open, media, deeds) } }
++                InWords { StudioTheme(dark = screen.dark, reduceMotion = true) { Page(open, deeds) } }
 +            }
 +        }
 +    }
