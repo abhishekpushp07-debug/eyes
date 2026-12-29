@@ -11,7 +11,6 @@ import studio.engine.vm.WorldHash
 import studio.script.model.Words
 import studio.script.model.ir.Target
 import studio.script.model.scene.PlanPoint
-import studio.script.model.story.Order
 import studio.script.model.words.P65Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.ToolStorage

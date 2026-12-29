@@ -53,7 +53,7 @@ internal class Voices(
             if (said == heard) said++
             val call = calls[said - ONE]
             coroutineScope {
-                val voice = launch { voice(call, speak) }
+                val voice = launch { speakOnce(call, speak) }
                 var past = START
                 whileSeen { ms ->
                     past += ms
@@ -75,9 +75,9 @@ internal class Voices(
     suspend fun follow(
         calls: List<RadioCall>,
         speak: Speak,
-    ): Unit = snapshotFlow { said }.collectLatest { if (it > NONE) voice(calls[it - ONE], speak) }
+    ): Unit = snapshotFlow { said }.collectLatest { if (it > NONE) speakOnce(calls[it - ONE], speak) }
 
-    private suspend fun voice(
+    private suspend fun speakOnce(
         call: RadioCall,
         speak: Speak,
     ) {
