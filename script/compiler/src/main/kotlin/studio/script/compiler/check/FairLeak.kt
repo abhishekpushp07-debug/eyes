@@ -25,10 +25,10 @@ internal class FairLeak(
 
     fun check(): List<Problem> =
         book.value.leak.flatMapIndexed { index, leak ->
-            if (lines.isHere(leak.at)) judge(leak, book.at("leak[$index]")) else emptyList()
+            if (lines.isHere(leak.at)) weigh(leak, book.at("leak[$index]")) else emptyList()
         }
 
-    private fun judge(
+    private fun weigh(
         leak: Leak,
         ref: SourceRef,
     ): List<Problem> {

@@ -35,7 +35,7 @@ internal class CustodyCheck(
         val world: Set<FlagId>,
     )
 
-    fun check(): List<Problem> = twice() + input.episodes.flatMap(::cases).flatMap(::judge)
+    fun check(): List<Problem> = twice() + input.episodes.flatMap(::cases).flatMap(::weigh)
 
     private fun twice(): List<Problem> =
         rows.hands
@@ -82,7 +82,7 @@ internal class CustodyCheck(
             }
         }
 
-    private fun judge(case: Case): List<Problem> {
+    private fun weigh(case: Case): List<Problem> {
         val right = case.stretches { it == ChoiceResult.RIGHT }
         if (right.isEmpty()) return emptyList()
         val thing = case.paper.paper.subject

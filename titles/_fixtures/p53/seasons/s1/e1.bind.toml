@@ -5,3 +5,17 @@ pause = 5.0
 [[stage]]
 at = 'message(chat, 21:05, "Third pot")'
 pause = 4.0
+# The same words, whichever way they go. The easy way is the one he reads.
+[[choice]]
+at = "Tell Tove where the spare key is"
+present = "tool"
+tool = "channel"
+[[choice.option]]
+at = "Write it here"
+targets = ["thread(chat)"]
+[[choice.option]]
+at = "Send it as a text"
+targets = ["thread(sms)"]
+[[choice.option]]
+at = "Tell her at the laundry door"
+targets = ["contact(tove)"]

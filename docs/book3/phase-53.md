@@ -287,8 +287,9 @@ Depends on: P53.04, P53.10, P53.13
 Files:
 - `sim/src/test/kotlin/studio/sim/WatchWorldsTest.kt`
 
-Plays the fixture through `TitleSession` on both ways, and the same journal through the bare `Vm`. Compares the hash after every input. Then every order of cutting the link, granting
-the app and choosing the way: each world is what the table says. 2,000 seasons with the check of exit gate 3 on every frame.
+Plays the fixture through `TitleSession` on both ways, and the same journal through the bare `Vm`. Compares every row a phone can show before every input. Then every order of cutting the link, granting
+the app and choosing the way: each world is what the table says. 2,000 seasons with the check of exit gate 3 on every frame, and at the end of each one
+a comparison that no table holds: the lamp burns if, and only if, somebody could read the way at the moment the question was asked.
 
 Done when:
 - [SIM] WatchWorldsTest: two different ends, equal twins, zero stuck, zero untrue signs
