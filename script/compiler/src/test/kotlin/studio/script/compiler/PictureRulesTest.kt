@@ -40,6 +40,23 @@ internal class PictureRulesTest {
     }
 
     @Test
+    fun theExampleIsTheShortestRoadThatIsStuck() {
+        val fork = "@ Bruno\n? Wait for her?\n- [ok] Stay => You wait. {STAY}\n- [ok] Go => You leave. {GO}"
+        val more = "@ Bruno\n? Tell her?\n- [ok] Yes => You do. {TOLD}\n- [ok] No => You wait."
+        val down = "% IF TOLD | She takes it down\n@ Noticeboard · Ines\n* This message was deleted\n% END"
+        val rows = "$REEL[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(page, \"Look who\")'\n"
+        val evening = "$fork\n% IF STAY | She comes\n$POSTED\n$more\n% END\n$down\n@ Bruno\n22:10 Bruno: Well?\n$CLOCK"
+        val some = faults(evening, rows).single()
+        assertTrue(some.endsWith("For example: e1 line 3 > Go"), some)
+    }
+
+    @Test
+    fun oneShowingOfTheClipIsEnough() {
+        val again = REEL.replace("visit", "again").replace("Look who", "Once more")
+        assertEquals(emptyList(), faults("$POSTED\n$CLOCK\n@ Noticeboard · Ines\n22:20 Ines: Once more.", REEL + again))
+    }
+
+    @Test
     fun aClipThatNobodyShowsIsNamed() {
         val says = "e1.bind.toml:7 P01 is a picture of a clip, but nothing in the story shows the clip"
         assertEquals(listOf("$says 'dor'. Did you mean 'door'?"), faults("$POSTED\n$CLOCK", clip = "dor"))

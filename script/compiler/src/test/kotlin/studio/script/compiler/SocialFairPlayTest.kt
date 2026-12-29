@@ -126,6 +126,17 @@ internal class SocialFairPlayTest {
         assertContains(some, "For example: e1 line 6 > Stay")
     }
 
+    /** Fifty lines that only some hear are more than the walk can follow. The writer is told, and he can go on. */
+    @Test
+    fun whatCannotBeProvenIsAWarningAtTheQuestion() {
+        val many = onlyIf("STAY", (10..59).joinToString("\n") { "22:$it Bruno: Well?" })
+        val asked = Evening(morning("22:09").script.replace("? Show", "$many\n? Show"))
+        val title = FeedTitle(Evening("$POSTED\n$PIN\n$FORK", STORY + FOUND), asked)
+        assertEquals(emptyList(), title.faults)
+        val (told) = title.season.problems.filter { "Not proven" in it.message }
+        assertEquals("seasons/s1/e2.story" to 56, told.ref?.file to told.ref?.line)
+    }
+
     @Test
     fun anAnswerOutsideTheFeedIsAWayOut() {
         val ticket = morning("08:05").script.replace("[pin P09 x]", "[pin P09]")
@@ -148,6 +159,7 @@ internal class SocialFairPlayTest {
                 Phrase(BUS, "bus"),
                 Details(BUS),
                 Target.Against(ClaimId("bus"), BUS),
+                Target.Against(ClaimId("bus"), Phrase(BUS, "bus")),
                 Target.Sequence(listOf(outside, BUS)),
                 SetOf(setOf(outside, BUS)),
             )
