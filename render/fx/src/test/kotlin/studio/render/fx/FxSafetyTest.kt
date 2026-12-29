@@ -2,6 +2,7 @@ package studio.render.fx
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
+import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -17,9 +18,12 @@ import studio.render.fx.depth.SOURCE
 import studio.render.fx.fault.Glitch
 import studio.render.fx.fault.Shake
 import studio.render.fx.grade.TensionGrade
+import studio.render.fx.relief.RELIEF_SOURCE
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.tokens.Sounds
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sin
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -50,7 +54,7 @@ internal class FxSafetyTest {
         assertTrue(reduced.isEmpty())
         assertTrue(resumed.isNotEmpty())
         assertTrue(TensionGrade.darkness(ONE) > ZERO)
-        assertEquals(Form.FULL, registry.form(Effects.GRADE, conditions))
+        for (id in listOf(Effects.GRADE, Effects.RELIEF)) assertEquals(Form.FULL, registry.form(id, conditions))
     }
 
     @Test
@@ -86,6 +90,7 @@ private class Strip {
     private val grade = load(TensionGrade.SOURCE)
     private val depth = load(SOURCE)
     private val glitch = load(Glitch.SOURCE)
+    private val relief = load(RELIEF_SOURCE)
 
     private fun load(path: String): RuntimeShader {
         val assets = RuntimeEnvironment.getApplication().assets
@@ -110,16 +115,25 @@ private class Strip {
         } else {
             surface.drawPaint(paint)
         }
+        effect(id, frame, elapsed)
+        pixels = picture.readback()
+        if (id == Effects.GRADE) assertEquals(pattern.getPixel(CENTER, START), pixels.getPixel(CENTER, START))
+        return meanLuminance()
+    }
+
+    private fun effect(
+        id: String,
+        frame: Int,
+        elapsed: Int,
+    ) {
         when (id) {
             Effects.GRADE -> drawGrade(elapsed)
             Effects.GLITCH -> if (elapsed < GLITCH_MS) drawGlitch(elapsed)
             Effects.DEPTH -> drawDepth(frame)
+            Effects.RELIEF -> drawRelief(frame)
             Effects.SHAKE -> Unit
             else -> error("Register a safety rendering for $id")
         }
-        pixels = picture.readback()
-        if (id == Effects.GRADE) assertEquals(pattern.getPixel(CENTER, START), pixels.getPixel(CENTER, START))
-        return meanLuminance()
     }
 
     private fun drawGrade(elapsed: Int) {
@@ -146,6 +160,17 @@ private class Strip {
         depth.setFloatUniform("shift", WIDTH * MAX_SHIFT * direction, ZERO)
         paint.shader = depth
         surface.drawPaint(paint)
+    }
+
+    /** A quick finger: from overhead to one rim, across to the other and back within a second. */
+    private fun drawRelief(frame: Int) {
+        relief.setInputBuffer("heights", samples)
+        relief.setFloatUniform("mapSize", WIDTH.toFloat(), HEIGHT.toFloat())
+        relief.setFloatUniform("lamp", sin(frame * BOTH * PI.toFloat() / SAMPLES), ZERO)
+        paint.shader = relief
+        paint.blendMode = BlendMode.MODULATE
+        surface.drawPaint(paint)
+        paint.blendMode = BlendMode.SRC_OVER
     }
 
     private fun meanLuminance(): Double {
