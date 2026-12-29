@@ -1,4 +1,4 @@
-base 3a2fb26e2013e9ba81af574e5fb9698658467645 (the question sheet, lead)
+base 9c31a2f309328799a90d1f8a4f17d4c58c031217 (the question sheet, lead)
 diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
 index 56742563..9ebdeed3 100644
 --- a/app/src/main/kotlin/studio/app/PluginWiring.kt
@@ -692,7 +692,7 @@ index fa2a15de..dbe8e519 100644
  
  private const val ACTION_WIDTH = 1f
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
-index 9582592a..052e4080 100644
+index 9582592a..a8d27f04 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
 @@ -18,8 +18,10 @@ import kotlinx.coroutines.flow.map
@@ -706,15 +706,16 @@ index 9582592a..052e4080 100644
  import studio.ui.phone.plugin.AppRoute
  import studio.ui.phone.plugin.ArgumentLinks
  import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
-@@ -136,8 +138,11 @@ internal class InstalledSurfaces(
+@@ -136,8 +138,12 @@ internal class InstalledSurfaces(
      fun promptBar() {
          val request = shown ?: return
          val receiver = host ?: return
 -        val prompt = request.interaction.prompt.ifBlank { mount.host.title.manifest.name }
 -        pinnedPrompt(prompt) { if (!arguments.resume()) receiver.pin(false) }
 +        val prompt = request.interaction.prompt
-+        val tool = installation.wordFor(request.kind, prompt) ?: Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
-+        pinnedPrompt(prompt.without(tool).ifBlank { mount.host.title.manifest.name }, tool) {
++        val word = installation.wordFor(request.interaction.tool.orEmpty(), prompt)
++        val held = word?.takeIf { request.kind != "card" } ?: Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
++        pinnedPrompt(prompt.without(word.orEmpty()).ifBlank { mount.host.title.manifest.name }, held) {
 +            if (!arguments.resume()) receiver.pin(false)
 +        }
      }
@@ -902,10 +903,10 @@ index 937dc339..f5d43e87 100644
  }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
 new file mode 100644
-index 00000000..237b7580
+index 00000000..7f182b90
 --- /dev/null
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
-@@ -0,0 +1,217 @@
+@@ -0,0 +1,218 @@
 +package studio.ui.phone
 +
 +import android.accessibilityservice.AccessibilityServiceInfo
@@ -1031,11 +1032,12 @@ index 00000000..237b7580
 +            val button = view.shellNodes().single { it.says(WRONG) }.boundsInRoot
 +            view.touch(button.center)
 +            val hint = view.refusal().single().boundsInRoot
-+            assertTrue(hint.bottom <= button.center.y && button.center.y - hint.bottom < NEAR)
++            // The button lies at the very top, so the line stands below the finger. It never lies under it.
++            assertTrue(hint.top - button.center.y in 1f..NEAR, "$hint $button")
 +            assertEquals(button, view.shellNodes().single { it.says(WRONG) }.boundsInRoot)
 +            view.settleShell(FRAMES_TO_READ * 2)
 +            assertEquals(1, view.refusal().size)
-+            view.touch(Offset(EDGE, EDGE))
++            view.touch(Offset(EDGE, view.height - EDGE))
 +            assertTrue(view.refusal().isEmpty())
 +        }
 +
