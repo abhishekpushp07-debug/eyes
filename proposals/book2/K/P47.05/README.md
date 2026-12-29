@@ -112,7 +112,7 @@ old completion even when the original asset appears again.
 With the same `h` and `texture`, point `pair` at H P37.14 from
 `f8efc366edcae0e28d7d420b7975dd7c9fab041a` and run
 `bash K/P47.05/visible.sh lib build-pair-visible "$h" "$texture" "$pair"`.
-This also runs H's ObjectPair tests, the ten Mid allocation cases and ten
+This also runs H's ObjectPair tests, the ten Mid allocation cases and fourteen
 Reference cases. The first two leave 19 bytes under the pair ceiling
 and 27 under the platform ceiling. An eight-byte upper slot and a seven-byte
 worker force a swap to admit eight retained and four staging bytes. The worker
@@ -152,6 +152,19 @@ stills without uploading. The renderer worker then returns, but a failed
 platform reading leaves its four bytes charged. The same two limits still
 apply under critical pressure. After a successful refund and a duplicate,
 the next load can use exactly 16 or 15 bytes while the draw remains visible.
+
+Four replacement cases start after seven scratch bytes return to the viewer
+and the platform refund fails. An idle load and a covered wipe each need
+32 texture bytes and four bytes of overlap. With the old eight-byte draw
+still pinned, 51 bytes suffice. At 50 the host selects stills without an
+upload. Once the old draw completes over the matching still, a fresh viewer
+can publish the replacement even while the worker refund is pending.
+
+The swap acquires a separate draw handle. With reporting offline, close the
+staged handle twice and fail the worker refund again. After recovery and
+critical pressure, four bytes fit beside both draws, or eleven after stills.
+Retrying the worker frees seven bytes exactly once. Late callbacks cannot
+release the replacement. Its last draw returns all 32 bytes.
 
 The draws and teardown notifications are synthetic. No pixel reference escapes
 the viewer. Native resource disposal, production wiring and device pressure
