@@ -69,6 +69,13 @@ internal val badSeals: Map<String, Pair<String, () -> WrittenTitle>> =
                     "before it opens. " +
                     "What stands there tells him. $FOR_SOMEBODY",
             ) { sealed(AT_LAID to "'$ON_NAMED'") },
+        "opens twice on one road" to
+            Pair(
+                "case.toml:9 On one road it opens twice (e4 line 17 and e4 line 26). " +
+                    "For example: e1 line 12 > Say: \"I will tell nobody that you asked.\"",
+            ) {
+                sealed(AT_LAID to "$AT_LAID, 'e4 message(floor, 08:50, \"Nobody told you\")'")
+            },
         "opens at a pin" to
             Pair("case.toml:9 It opens at a pin, and nobody can read there. Take the line before or behind it.") {
                 sealed(AT_LAID to "'e4 pin(P11)'")

@@ -33,6 +33,7 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.CaseTable
 import studio.script.model.story.Mark
 import studio.script.model.story.Threads
 import kotlin.test.assertNotNull
@@ -90,6 +91,7 @@ internal class FourDays(
     ): Input? {
         val index = (step.block as? Block.NeedsChoice)?.interaction ?: return firstRightInput(pack, step)
         val def = pack.interactions[index]
+        if (def.tool == CaseTable.ENVELOPE) return Input.Choose(index, START)
         if (def.present == Presentation.PROOF) {
             val tried =
                 step.world.pending
