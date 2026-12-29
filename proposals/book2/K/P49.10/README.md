@@ -1,0 +1,34 @@
+# P49.10 · Rehearsal strip
+
+From the checkpoint root run `bash K/P49.10/run.sh lib build-strip`. Use
+`proposals/book2/K/P49.10/run.sh` from the checkout. Supply JDK 17+, Bash 4+, existing
+Kotlin 2.5.0 and JUnit 4.13.2 jars, the adjacent K drafts and a fresh output path.
+
+Keep this surface in ui/hub/src/debug and tests in testDebug. The strip presents a
+panel only when pulled open outside golden capture. Omit both drawing and hit area on
+null. Refresh the panel on each reveal, reload, change of selection, close or capture.
+Dispose it with the scene. Calls and callbacks run serially without reentry.
+
+Pass the same live occurrence object selected before any reads. Retire it permanently
+on replacement, edit or loss, even on equal bytes. Supply a projection of the accepted
+P49.08 redraw with version, content hash, time of last successful reload in epoch ms
+(null before the first), revealed row count and zero-based instruction per ordered row.
+Keep nulls for unmapped rows. Lookup must use the checked P49.09 map of that same pack,
+episode and generation. Missing lines stay unknown. Never infer a line from row order.
+
+Bind hurryWait to the director's skippable wait only. The host validates jump bounds,
+tier, language and window options. Apply normal accessibility, cost and tier caps.
+Forward approved commands to the rehearsal host, including the P49.11 inspector switch.
+No save, dispatch or recovery authority follows from this panel or a local marker.
+Preserve F0 enrollment before reads and H3 independent recovery decisions.
+
+The runner compiles hub separately with explicit API and standard library only, then
+tests it alongside synthetic P49.08/.09 inputs. The extra class check builds a tiny host
+with this draft's main plus release or debug sources. Only debug contains the strip.
+Real Android release and beta class scans, Compose gestures, golden exclusion, app
+routing, VM hash and director integration remain open. The hash test uses a synthetic
+journal with restart as a positive control. No formal acceptance.
+
+Retain P49.08, P49.09, P13.13, P25.25, Book 1 GO, immutable approved P26.01, P26.25,
+independent P35/P42 review, P42.25 GO, P50 owner GO, CAST-01, LOG_ROW, level 0 and
+2D stills. The Book 2 skills reference was unavailable in the supplied pin.
