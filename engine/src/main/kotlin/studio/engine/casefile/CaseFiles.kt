@@ -29,6 +29,7 @@ internal fun Book.caseFile(): CaseFile {
         proved = proved(),
         open = open,
         sealed = envelopes(),
+        suspected = suspicions(),
         scenes = scenes(open),
     )
 }
