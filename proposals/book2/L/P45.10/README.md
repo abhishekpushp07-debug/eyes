@@ -32,7 +32,7 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-Eleven tests use synthetic data, isolated fake accounts and five injected stops. An already
+Twelve tests use synthetic data, isolated fake accounts and five injected stops. An already
 cancelled caller cannot add or clear pending state or start a store query. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
 The late-reply test suspends ownership and acknowledgement, then cancels the caller
@@ -40,6 +40,12 @@ or replaces the session before delivering success, unavailability or an I/O exce
 In all 12 cases the original pending marker survives and no late response publishes.
 Cancellation propagates and retired sessions return Rejected even for failed replies.
 Two refreshes on a fresh host recover the original account with one acknowledgement.
+
+The two-row settlement test retires the session during commit, the first acknowledgement
+lookup, the first marker clear or publication. Retirement stops the next callback and
+returns Rejected. Work already performed by the retiring callback stays in effect.
+In particular, the host must scope publication to its own session. Two refreshes on
+a fresh host recover both rows with exactly one acknowledgement per token in total.
 
 To reproduce the stale event, start a press, replace its coordinator, and deliver
 the old Pending to the new coordinator. Then mark a new press pending and deliver

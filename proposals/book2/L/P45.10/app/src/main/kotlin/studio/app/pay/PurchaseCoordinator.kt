@@ -94,6 +94,7 @@ class PurchaseCoordinator(
         saved: Entitlements,
     ): StoreResult<Entitlements> {
         for (row in rows) {
+            if (!isCurrent()) return Failure(StoreFailure.Rejected)
             val known = acknowledged(row)
             if (!isCurrent()) return Failure(StoreFailure.Rejected)
             if (!known) {
@@ -109,6 +110,6 @@ class PurchaseCoordinator(
         }
         if (!isCurrent()) return Failure(StoreFailure.Rejected)
         publish(saved)
-        return Value(saved)
+        return if (isCurrent()) Value(saved) else Failure(StoreFailure.Rejected)
     }
 }

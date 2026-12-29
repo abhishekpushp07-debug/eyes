@@ -281,6 +281,72 @@ class PurchaseCoordinatorTest {
         }
     }
 
+    private enum class Callback { Commit, Status, Marker, Publish }
+
+    @Test fun replacingSessionDuringSettlementStopsBeforeTheNextCallback() = runBlocking {
+        val second = Purchased(ProductId("beta"), "other", "checked", "second")
+        val rows = listOf(paid, second)
+        val proofs = rows.associate { it.product to EntitlementSource.Purchase(it.receipt, it.signature) }
+        val products = proofs.keys
+        for (stop in Callback.entries) {
+            val store = FakeStore(products.map { ProductDetails(it, "Example", "STORE") })
+            for (row in rows) {
+                store.outcomes += row
+                check(store.buy(row.product).last() == row)
+            }
+            val file = files.newFolder().toPath().resolve("held")
+            val disk = EntitlementStore(file, mapOf(title to mapOf(2 to products))) { product, proof ->
+                proofs[product] == proof
+            }
+            val calls = mutableListOf<String>()
+            val source = object : Store by store {
+                override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                    check(disk.read().purchased() == products)
+                    calls += token
+                    return store.acknowledge(token)
+                }
+            }
+            val waiting = products.toMutableSet()
+            var published: Entitlements? = null
+            fun host(retireAt: Callback? = null): PurchaseCoordinator {
+                var active = true
+                fun visit(at: Callback) {
+                    check(active) { "Called $at after retirement at $retireAt" }
+                    if (retireAt == at) active = false
+                }
+                return PurchaseCoordinator(
+                    source, disk, rows::contains,
+                    acknowledged = {
+                        visit(Callback.Status)
+                        it.token in store.acknowledgements
+                    },
+                    current = { active },
+                    pending = { product, pending ->
+                        check(!pending)
+                        visit(Callback.Marker)
+                        waiting.remove(product)
+                    },
+                    publish = {
+                        published = it
+                        visit(Callback.Publish)
+                    },
+                    plan = { _, _ -> PurchaseCoordinator.RemovalPlan(emptyMap()) { visit(Callback.Commit) } },
+                )
+            }
+            check(host(stop).refresh() == Failure(StoreFailure.Rejected)) { "Returned success at $stop" }
+            val settled = when (stop) {
+                Callback.Commit, Callback.Status -> emptyList()
+                Callback.Marker -> listOf(paid)
+                Callback.Publish -> rows
+            }
+            check(calls == settled.map { it.token } && waiting == products - settled.map { it.product })
+            check((published != null) == (stop == Callback.Publish))
+            val retry = host()
+            repeat(2) { check(retry.refresh() is Value) }
+            check(calls == rows.map { it.token } && waiting.isEmpty() && published?.purchased() == products)
+        }
+    }
+
     private enum class Reply { Success, Unavailable, Io }
 
     @Test fun lateStoreRepliesRespectCancellationAndSessionReplacement() = runBlocking {
