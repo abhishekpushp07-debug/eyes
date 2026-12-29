@@ -8,7 +8,7 @@ if ! grep -qs "^sdk.dir=" local.properties; then
   if [ -d "$SDK/platforms" ]; then echo "sdk.dir=$SDK" >> local.properties; else export STUDIO_PURE=1; fi
 fi
 mkdir -p build/book3-logs; log=build/book3-logs/$(date +%H%M%S)-$$.log
-exec 9>/tmp/book3-gradle.lock; flock 9
+exec 9>"${BOOK3_LOCK:-/tmp/book3-gradle.lock}"; flock 9
 : > "$log.start"
 ./gradlew --console=plain --max-workers=3 "$@" >"$log" 2>&1 9>&-; code=$?
 [ $code = 0 ] || grep -nE -A25 -m1 '^e: |FAILED$|^\* What went wrong' "$log" | cut -c1-260 | head -40

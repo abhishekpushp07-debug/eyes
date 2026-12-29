@@ -1,0 +1,49 @@
+package studio.engine.sitting
+
+import kotlinx.collections.immutable.PersistentList
+import studio.engine.paper.WrittenPaper
+import studio.kernel.ContactId
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Target
+import studio.script.model.story.Sitting
+
+/** A sitting as far as it has been revealed. What may still be asked, shown or decided is not in here. */
+@Suppress("LongParameterList")
+public class SittingView internal constructor(
+    public val id: String,
+    public val name: String,
+    public val kind: Sitting.Kind,
+    public val seats: PersistentList<Sitting.Seat>,
+    /** Who may ask and show now. */
+    public val floor: ContactId?,
+    /** Who spoke last. */
+    public val speaker: ContactId?,
+    public val record: WrittenPaper,
+    public val exhibits: PersistentList<Exhibit>,
+    /** The open question, when it is one of this sitting's moves. */
+    public val move: Move?,
+    public val custody: Custody?,
+    /** The outcome in the writer's words, once the sitting is over. */
+    public val outcome: String?,
+) {
+    /** A paper on the table. [mark] is its number in the record, for example `D-2`. */
+    public class Exhibit internal constructor(
+        public val mark: String,
+        public val by: ContactId,
+        public val item: Target,
+        public val label: String,
+    )
+
+    public class Move internal constructor(
+        public val ask: Int,
+        public val kind: Sitting.MoveKind,
+        public val voices: Int,
+    )
+
+    /** [left] counts story minutes down to the moment the person must be let go or brought before the bench. */
+    public class Custody internal constructor(
+        public val who: ContactId,
+        public val until: StoryInstant,
+        public val left: Int,
+    )
+}
