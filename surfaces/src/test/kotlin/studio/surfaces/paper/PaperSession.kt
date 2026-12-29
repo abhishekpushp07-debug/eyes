@@ -105,8 +105,7 @@ internal class PaperSession(
                     pages.entries.associate { (id, lines) ->
                         "doc.$id" to
                             JsonObject(mapOf("pages" to JsonArray(listOf(JsonPrimitive(lines.joinToString("\n"))))))
-                    },
-            tables = mapOf(PaperTable.NAME to PAPERS.encode(sheets.mapKeys { it.key.id })),
+                    } + (PaperTable.NAME to PAPERS.encode(sheets.mapKeys { it.key.id })),
         )
     private val time =
         VirtualDirector(

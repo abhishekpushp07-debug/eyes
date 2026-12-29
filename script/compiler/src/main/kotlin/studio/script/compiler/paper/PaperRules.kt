@@ -27,7 +27,7 @@ import studio.script.model.story.StoryTable
 
 /** Table "papers" as the writer types it. Here a mistake is told; at run time `PAPERS` leaves the broken sheet out. */
 internal val writtenPapers: StoryTable<Map<String, PaperSheet>> =
-    StoryTable(PaperTable.NAME, MapSerializer(String.serializer(), PaperSheet.serializer()))
+    StoryTable(PaperTable.NAME, MapSerializer(String.serializer(), PaperSheet.serializer()), picture = true)
 
 /** One sheet of an episode, the words on its page and the line where it is written. */
 internal class PaperRecord(
