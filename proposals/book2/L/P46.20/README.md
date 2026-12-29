@@ -32,3 +32,10 @@ chunks. Stop producers during deletion and retry after storage errors before all
 Use encodeDeletion(ids) in the delete callback to generate compact UTF-8 for the collector.
 The encoder accepts one nonempty chunk at a time, including IDs with either sign bit set.
 Only return true after the collector confirms removal. Encoding alone never retires an ID.
+
+Use the P46.06 guarded queue revision. Open JournaledForgetSettings once per process with a
+synchronous settings read and atomic replacement. Fail startup closed on read errors. Create
+every queue through settings.queue, including the sender's. Trigger recovery on open. The marker
+precedes any purge and outlives all confirmed removals. If its initial write throws, show failure
+and retry request before restarting. A process cannot recover an intent that never reached disk.
+The test models settings and file faults in memory. Platform persistence remains open.

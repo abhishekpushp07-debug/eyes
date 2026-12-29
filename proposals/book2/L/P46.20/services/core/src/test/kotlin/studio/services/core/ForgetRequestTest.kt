@@ -9,6 +9,7 @@ import studio.services.core.telemetry.BatchId
 import studio.services.core.telemetry.BatchQueue
 import studio.services.core.telemetry.ForgetRequest
 import studio.services.core.telemetry.ForgetSettings
+import studio.services.core.telemetry.JournaledForgetSettings
 import studio.services.core.telemetry.QueueFile
 import studio.services.core.telemetry.encodeDeletion
 
@@ -97,6 +98,44 @@ object ForgetRequestTest {
         check(!resumed.pending && calls.size == 3 && file.data.isEmpty())
         resumed.request()
         check(!resumed.pending && calls.size == 3)
+        calls.clear()
+        var marker = false
+        var failMarker = true
+        fun settingsOnDisk() = JournaledForgetSettings({ marker }) {
+            if (failMarker) throw java.io.IOException()
+            marker = it
+        }
+        var journal = settingsOnDisk()
+        fun guardedRequest() = ForgetRequest(journal.queue(file) { day }, journal, { online }) {
+            calls += it
+            true
+        }
+        add(Usage, 8, sent = true)
+        add(Diagnostics, 9)
+        check(runCatching { guardedRequest().request() }.exceptionOrNull() is java.io.IOException)
+        check(!marker && journal.deletionPending && journal.queue(file) { day }.body(Diagnostics, id(9)) == null)
+        online = false
+        check(runCatching { guardedRequest().trigger() }.exceptionOrNull() is java.io.IOException)
+        check(!marker && queue.pending(Diagnostics) == listOf(id(9)))
+        failMarker = false
+        file.fail = true
+        check(runCatching { guardedRequest().trigger() }.exceptionOrNull() is java.io.IOException)
+        check(marker && calls.isEmpty())
+        journal = settingsOnDisk()
+        file.fail = false
+        val guarded = journal.queue(file) { day }
+        check(guarded.body(Diagnostics, id(9)) == null && !guarded.append(Usage, id(10), byteArrayOf(1)))
+        online = false
+        guardedRequest().trigger()
+        check(marker && calls.isEmpty() && queue.pending(Diagnostics).isEmpty())
+        online = true
+        failMarker = true
+        check(runCatching { guardedRequest().trigger() }.exceptionOrNull() is java.io.IOException)
+        check(marker && journal.deletionPending && file.data.isEmpty())
+        failMarker = false
+        journal = settingsOnDisk()
+        guardedRequest().trigger()
+        check(!marker && !guardedRequest().pending && calls.single() == setOf(id(8)))
         calls.clear()
         val many = (10..945).map(::id)
         for (n in 10..945) add(Usage, n, sent = true)

@@ -4,6 +4,31 @@ package studio.services.core.telemetry
 abstract class ForgetSettings {
     abstract var deletionPending: Boolean
     internal var deleting = false
+    internal open fun beforePurge() = Unit
+}
+
+// Open before producers. A failed marker write blocks this process until the request is retried.
+class JournaledForgetSettings(
+    read: () -> Boolean,
+    private val replace: (Boolean) -> Unit
+) : ForgetSettings() {
+    private var needsWrite = false
+    override var deletionPending = read()
+        set(value) {
+            if (value) {
+                field = true
+                needsWrite = true
+            }
+            replace(value)
+            needsWrite = false
+            field = value
+        }
+
+    internal override fun beforePurge() {
+        if (needsWrite) deletionPending = true
+    }
+
+    fun queue(file: QueueFile, day: () -> Int) = BatchQueue(file, { deletionPending }, day)
 }
 
 // Compact {"ids":[...]} takes 9 bytes plus 35 per quoted 128-bit hex id including separators.
@@ -36,6 +61,7 @@ class ForgetRequest(
         if (!pending || settings.deleting) return
         settings.deleting = true
         try {
+            settings.beforePurge()
             queue.clearPending()
             val requested = queue.remembered().toMutableSet()
             while (requested.isNotEmpty()) {
