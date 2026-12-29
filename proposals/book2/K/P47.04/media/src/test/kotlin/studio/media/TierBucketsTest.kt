@@ -1,0 +1,159 @@
+package studio.media
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.media.image.SizedDecode.Picture
+import studio.media.image.SizedDecode.Request
+import studio.media.image.SizedDecode.Size
+import studio.media.image.SizedDecode.Tile
+import studio.media.image.TierBuckets
+import studio.media.image.TierBuckets.Slot
+import studio.platform.device.DeviceTier
+import kotlin.math.abs
+
+internal class TierBucketsTest {
+    private class Image(
+        val read: Request,
+        val size: Size = read.output,
+        val bytes: Long = size.width.toLong() * size.height * 4,
+    )
+
+    private val large = Size(8192, 6144)
+    private val square = Size(4096, 4096)
+    private val reads = mutableListOf<Request>()
+    private val discarded = mutableListOf<Image>()
+
+    private fun cache(
+        tier: DeviceTier = DeviceTier.Lite,
+        aggregate: Long = Long.MAX_VALUE,
+        read: (Request, (Long) -> Boolean) -> Image? = { request, _ -> Image(request) },
+    ) = TierBuckets(tier, aggregate, true, Image::size, Image::bytes, discarded::add) { request, grow ->
+        reads.add(request)
+        read(request, grow)
+    }
+
+    @Test fun backdropPreservesSourceAndUsesOneScaleBeforeSlotCap() {
+        val cache = cache()
+        val picture = Picture("a", Size(1280, 720))
+        val half = checkNotNull(cache.load(picture, Slot.Backdrop, Size(640, 360))).read
+        assertEquals(picture, half.picture)
+        assertNull(half.tile)
+        assertEquals(Size(640, 360), half.output)
+        val capped = checkNotNull(cache.load(Picture("b", large), Slot.Backdrop, Size(4096, 3072))).read
+        assertEquals(large, capped.picture.source)
+        assertEquals(Size(768, 576), capped.output)
+        assertEquals(Size(160, 90), cache.load(picture, Slot.Backdrop, Size(160, 90))?.size)
+    }
+
+    @Test fun allTiersLimitEverySlotBeforeDecodingAndKeepShaderReadsSoftware() {
+        val expected = listOf(
+            listOf(128, 512, 1024, 768, 256, 12),
+            listOf(160, 768, 1536, 1024, 384, 24),
+            listOf(192, 1024, 2048, 1536, 512, 48),
+            listOf(256, 1280, 2560, 2048, 512, 80),
+        )
+        val huge = Size(Int.MAX_VALUE, Int.MAX_VALUE)
+        for ((tier, row) in DeviceTier.entries.zip(expected)) {
+            val cache = cache(tier)
+            val picture = Picture("a", huge)
+            for ((slot, cap) in Slot.entries.zip(row)) {
+                val read = checkNotNull(cache.load(picture, slot, huge, shader = true)).read
+                assertEquals(Size(cap, cap), read.output)
+                assertFalse(read.hardware)
+            }
+            val zoom = checkNotNull(cache.zoomTile(picture, 3.0, 1, 1)).read
+            assertEquals(Size(row[4], row[4]), zoom.output)
+            assertTrue(zoom.hardware)
+            assertEquals(row[5] * 1024L * 1024L, cache.limits.cacheBytes)
+        }
+    }
+
+    @Test fun zoomClipsLastTileAndRejectsOutOfRangeCoordinatesBeforeReading() {
+        val cache = cache()
+        val picture = Picture("edge", Size(1031, 769))
+        val read = checkNotNull(cache.zoomTile(picture, 3.0, 4, 3)).read
+        assertEquals(Tile(1024, 768, Size(7, 1)), read.tile)
+        assertEquals(Size(7, 1), read.output)
+        for (x in listOf(-1, 5, Int.MAX_VALUE)) {
+            assertThrows(IllegalArgumentException::class.java) { cache.zoomTile(picture, 3.0, x, 0) }
+        }
+        for (zoom in listOf(Double.NaN, Double.POSITIVE_INFINITY, 2.0)) {
+            assertThrows(IllegalArgumentException::class.java) { cache.zoomTile(picture, zoom, 0, 0) }
+        }
+        assertEquals(1, reads.size)
+    }
+
+    @Test fun fiveThousandLiteVisitsStayWithinCeilingAndKeepVisiblePictures() {
+        val cache = cache()
+        val pictures = List(200) { Picture(it.toString(), square) }
+        repeat(5000) { index ->
+            val position = index % pictures.size
+            cache.viewport((position - 1..position + 1).associate { it.toString() to abs(it - position) })
+            val here = pictures[position]
+            val held = checkNotNull(cache.load(here, Slot.ViewerRest, square))
+            checkNotNull(cache.load(pictures[(position + 1) % pictures.size], Slot.Bubble, large))
+            assertSame(held, cache.load(here, Slot.ViewerRest, square))
+            assertTrue(cache.accountedBytes <= cache.limits.cacheBytes)
+        }
+        assertTrue(reads.size >= 5000)
+        assertTrue(reads.all { it.output.width <= 1024 && it.output.height <= 1024 })
+        assertTrue(cache.peakBytes <= cache.limits.cacheBytes)
+    }
+
+    @Test fun farthestGoesFirstAndAllVisibleRefusesWithoutAnotherRead() {
+        val cache = cache()
+        fun load(id: String) = cache.load(Picture(id, square), Slot.ViewerRest, square)
+        cache.viewport(mapOf("a" to 0, "b" to 1, "c" to 9, "d" to 0))
+        val a = checkNotNull(load("a"))
+        val b = checkNotNull(load("b"))
+        val c = checkNotNull(load("c"))
+        checkNotNull(load("d"))
+        assertSame(a, load("a"))
+        assertSame(b, load("b"))
+        cache.viewport(mapOf("a" to 0, "b" to 0, "d" to 0))
+        assertNull(load("c"))
+        assertEquals(4, reads.size)
+        cache.viewport(mapOf("a" to 0, "b" to 0, "d" to 5))
+        assertNotSame(c, checkNotNull(load("c")))
+        assertSame(a, load("a"))
+        assertSame(b, load("b"))
+    }
+
+    @Test fun exactFitAndOverBudgetProposalsRespectOtherPools() {
+        val picture = Picture("fit", Size(192, 160))
+        for (excess in listOf(0L, 1L, 2304L, 6400L)) {
+            val cache = cache(aggregate = 122880L)
+            assertTrue(cache.tryOtherBytes(excess))
+            val value = cache.load(picture, Slot.Bubble, large)
+            assertEquals(excess == 0L, value != null)
+            assertEquals(if (excess == 0L) 122880L else 0L, cache.accountedBytes)
+        }
+        assertEquals(1, reads.size)
+    }
+
+    @Test fun oversizedOutputOrBackingIsDiscardedOnceAndSmallerBackingRefunded() {
+        val cache = cache { request, _ ->
+            when (request.picture.id) {
+                "wide" -> Image(request, Size(11, 7), 308)
+                "tall" -> Image(request, Size(8, 9), 288)
+                "over" -> Image(request, bytes = 321)
+                else -> Image(request, bytes = 288)
+            }
+        }
+        fun load(id: String) = cache.load(Picture(id, Size(10, 8)), Slot.Bubble, large)
+        for (id in listOf("wide", "tall", "over")) {
+            assertNull(load(id))
+            assertEquals(0L, cache.accountedBytes)
+        }
+        assertEquals(listOf("wide", "tall", "over"), discarded.map { it.read.picture.id })
+        checkNotNull(load("valid"))
+        assertEquals(288L, cache.accountedBytes)
+        assertEquals(320L, cache.peakBytes)
+    }
+}
