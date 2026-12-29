@@ -264,7 +264,8 @@ Files:
 - `render/scene3d/src/main/kotlin/studio/render/scene3d/camera/PlaceCamera.kt`, its test
 
 Outside: turning around the middle, never under the floor, the place never leaves the picture. Inside: feet stay on the stand, the head turns all round and 50 degrees up and down; the wall follows the finger. Pinching in from outside steps to
-the nearest stand in the middle of the picture, pinching out steps back outside. Above: straight down, then the drawn plan takes over. Moves take 450 ms along one curve and stop when touched. Reduced motion cuts. At rest nothing is drawn.
+the nearest stand in the middle of the picture, pinching out steps back outside. Above: straight down, then the drawn plan takes over. Moves take 450 ms along one curve; a finger turns the head at once and the step still finishes, so nobody hangs between two places. Pinching in keeps
+the heading the player had; choosing a stand lands on its still. Reduced motion cuts. At rest nothing is drawn.
 
 Done when:
 - [JVM] PlaceCameraTest: 10,000 random gestures keep the middle in the picture and the eye above the floor; at a stand the camera equals the still's; a finger moved by one picture width turns by the picture's angle; settles to rest

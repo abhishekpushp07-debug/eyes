@@ -15,3 +15,5 @@ P68.12,done,30f71a2d4,2026-12-29,JVM PlacesTest 8,confirmed by the lead; a tape 
 P69.16,built,4f55a5f10,2026-12-29,JVM MediaReportTest 4 EmitterTest,second reader open; seen at 390 px in light and dark; its command waits for S01
 P68.11,built,8accd6ad9,2026-12-29,JVM PlaceBudgetTest 4 of 6 ran,confirmed by the lead; the two checks against budget.json and the real room run with P68.07
 P68.15,pending-build,f17a00e98,2026-12-29,JVM FakePlaceTest 7 in the side build,confirmed by the lead; the real Android build has not compiled it
+P69.11,open,50681913d,2026-12-29,SIM ThroughEpisodeTest 3,10000 seasons over p69 wait for P69.10
+P68.16,pending-build,ee02256c5,2026-12-29,JVM PlaceCameraTest 8 PlaceStepsTest 6 in the side build (10000 gestures),confirmed by the lead; pinching in will keep the heading
