@@ -1,7 +1,7 @@
 import io
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -117,6 +117,23 @@ class HandoffTest(unittest.TestCase):
                     self.assertEqual((code, 0), (handoff.main(["--check"]), handoff.main([])))
         self.assertTrue(said.getvalue().startswith("phase 74: is open\n# Book 3"))
         self.assertIn("1 pockets, no fault\n# Book 3", said.getvalue())
+
+    def test_at_the_end_whatever_is_open_and_waits_for_nothing_needs_a_reason(self):
+        """Only with --end: while the crews build, most pockets are open."""
+        keys = [f"P51.{number:02d}" for number in range(1, 10)]
+        rows = [row(keys[0], "done"), row(keys[1], "pending-device"), row(keys[2], "waiting"), row(keys[3], "built"), row(keys[4], "built", notes=" "),
+                row(keys[5], "built", notes="nobody was left to read it"), row(keys[6], "blocked", notes=None), row(keys[7], "blocked", notes="D5")]
+        with patch.object(handoff, "load", side_effect=lambda root: ([pocket(key, "JVM") for key in keys], rows, [])):
+            for words, code, said in ((["--check"], 0, "9 pockets, no fault\n"), (["--check", "--end"], 1, "".join(
+                    f"{key}: is {mark}, and nobody has written why\n"
+                    for key, mark in ((keys[3], "built"), (keys[4], "built"), (keys[6], "blocked"), (keys[8], "not begun"))))):
+                with redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual((code, said), (handoff.main(words), out.getvalue()))
+
+    def test_a_word_that_nobody_knows_is_no_clean_check(self):
+        for words in (["--end"], ["--chek"], ["--check", "--edn"]):
+            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
+                self.assertEqual((2, ""), (handoff.main(words), out.getvalue()), words)
 
     def test_the_real_tree_can_be_read(self):
         pockets, rows, _ = handoff.load(handoff.ROOT)

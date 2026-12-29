@@ -1,18 +1,18 @@
 # Book 3: what you must know on the first morning
 
-Written by hand on 29 December 2026, 10:00 UTC, while the crews were still building. For the owner first, then for the crews of Book 4.
+Written by hand on 29 December 2026 and read again at 10:30 UTC, while the crews were still building. For the owner first, then for the crews of Book 4.
 The numbers are not here. They stand in [handoff.md](handoff.md), which a program writes.
 
-**Two things must be made new when the last crew has finished:** `handoff.md` (one command, below) and the parts of this page marked **AT THE END**.
+**Two things must be made new when the last crew has finished:** `handoff.md` (one command, below) and the part of this page marked **AT THE END**.
 
 ## Where we stand
 
 **AT THE END**: read this part again, it is the first to grow old.
 
 - Book 3 is Phases 51 to 75: photographs, two phones, films, calls, sound, rooms, papers in front of a judge, the endings.
-- It is not finished. On the crews' own branches, at 09:50 UTC, of 637 pockets 150 were done, 201 built and read by nobody else, 274 not begun.
-  `handoff.md` shows less, because it counts only what was joined when it was made.
-- Hardly begun: Phase 55 (nothing at all), 74, 66, 71, 73 and 60. They are the ones that lean most on the final story.
+- It is not finished. `handoff.md` says for each phase what is done, what is built and what is not begun. A pocket is one small piece of work.
+  That page counts only what was joined when it was made. The crews' own branches were further by then.
+- Furthest back at 10:25 UTC, of 25 pockets each: Phase 74 with 1 done or built, 71 with 5, 60 and 73 with 7. They are among those that lean most on the final story.
 - **Nothing of Book 3 has ever run on a real phone.**
 - "Built" means: its own tests are green, and nobody else has looked yet. Only "done" is finished. Do not add the two together.
 - The final story is not in it. Everything was tried on small practice stories.
@@ -20,7 +20,8 @@ The numbers are not here. They stand in [handoff.md](handoff.md), which a progra
 
 ## Find the three things
 
-You need a computer with Git, Python 3.11 and Java. First get everything that is joined:
+You need a Linux computer with Git, Python 3.11 and Java 17 and 21. `setup.sh` fetches the Android tools, about 650 MB. The scripts
+are made for Linux: on a Mac or on Windows they do not run as they are. First get everything that is joined:
 
 ```sh
 git fetch origin
@@ -28,7 +29,7 @@ git switch -c morning origin/book3/joined
 bash tools/book3/setup.sh
 ```
 
-The last line says READY, or which site is closed.
+The last line says READY, or what is missing.
 
 ### 1. The join: where all the work comes together
 
@@ -39,10 +40,10 @@ The last line says READY, or which site is closed.
 ### 2. The build: the app you can put on a phone
 
 ```sh
-tools/book3/g.sh :app:assembleDebug -Pstudio.titles=mini
+tools/book3/g.sh :app:assembleDebug -Pstudio.titles=mini -Pstudio.applicationId=studio.app.phonecheck -Pstudio.appName=EyesCheck
 ```
 
-- The app then lies at `app/build/outputs/apk/debug/app-debug.apk`.
+- `exit 0` in the last line means that it worked. The app then lies at `app/build/outputs/apk/debug/app-debug.apk` and is called EyesCheck on the phone.
 - `mini` is a practice story, `p75` the practice season. For another story put the name of its folder there.
 - How to put it on a phone, step by step: `tools/device/phone-check.md`.
 - Always use `tools/book3/g.sh`. It lets one build run at a time. Two at once have been killed here for lack of memory.
@@ -57,13 +58,14 @@ There are two. Do not mix them up.
 | Can the season go to players? | `tools/book3/g.sh seasonGate -Pstudio.title=p75` | One page: PASSED, FAILED or WAITING, with every reason. |
 
 - `p75` is the practice season. Put the folder name of the real one there.
-- **AT THE END**: that morning the season gate was still on the branch `book3/s11` and not yet in the join. If the command is unknown, start from that branch.
-- The same page can be asked for at GitHub: Actions, "Season gate", "Run workflow". Nobody has started it there yet.
+- `g.sh` shows only the beginning of the season's page. For the whole page type this after it: `python3 tools/book3/season_report.py build/titles/p75`
+- GitHub cannot make this page yet. Its button "Season gate" appears under Actions only when `.github/workflows/book3-season.yml` is on the branch `main`.
 - **WAITING is not a pass.** It says what is missing and who brings it. Today the season gate waits for almost everything, and that is right.
-- The page is printed on the screen. The papers it reads lie in `build/reports/season/`.
+  `g.sh` calls it a failure (`exit 1`), because an open season is not finished.
+- The papers that the page reads lie in `build/reports/season/`.
 - Two lists are filled by hand: `docs/book3/endings.csv` (how: `docs/book3/endings.md`) and the limits in `docs/book3/season.toml`.
 - Count again what is planned and built: `python3 tools/book3/handoff.py > docs/book3/handoff.md`. What is wrong with the lists:
-  `python3 tools/book3/handoff.py --check`.
+  `python3 tools/book3/handoff.py --check`. When no crew builds any more, add `--end`: then every open pocket needs a written reason, too.
 
 ## What does not bend
 
@@ -142,7 +144,7 @@ The gate waits for three strangers who finish the season, a panel of thirty, and
 
 Testers get builds that only a secret key can sign. The real key has not been made. No crew and no program may make it. `docs/book3/keys.md` says how.
 
-- **A.** Only you. Simple. If it is lost, no new private build opens in the apps that are out.
+- **A.** Only you. Simple. If something happens to you, nobody can sign a new private build.
 - **B.** You and one person you trust. One more person to tell, and one accident does not end it.
 - **We would take B.**
 
@@ -186,5 +188,5 @@ Book 1, the ground under everything, is not closed: its last gate and its phone 
 4. Decide D1 to D9. One word each is enough.
 5. A crew begins with `docs/book3/README.md`, then its line in `CREWS.md`, then its hand page. It mends what stands in `AUDIT-3.md` before it builds new things.
 
-Open since Book 1 and 2: `docs/blockers/`. A page that begins with "Resolved" is closed. The newest ones are crew S12's; they carry the finished change
-with them and wait only for the owner of the other file.
+Open since Book 1 and 2: `docs/blockers/`. A page in which a line begins with "Resolved" is closed. The newest ones (`P67`, `P74`) are crew S12's. Its hand
+page, `docs/book3/hand/s12.md`, says which of them are still open.
