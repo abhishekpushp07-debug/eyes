@@ -75,15 +75,22 @@ public class FakePlace internal constructor(
     override suspend fun pick(
         x: Float,
         y: Float,
-    ): String? =
-        if (shown) place.inFront(sights.value, PicturePoint(x.toDouble() / width, y.toDouble() / height)) else null
+    ): List<String> =
+        if (shown) {
+            place.inFront(
+                sights.value,
+                PicturePoint(x.toDouble() / width, y.toDouble() / height),
+            )
+        } else {
+            emptyList()
+        }
 }
 
-/** The nearest hold whose reach the way of the finger goes through. */
+/** The holds whose reach the way of the finger goes through, the nearest first. */
 private fun PlaceScene.inFront(
     sight: PlaceSight,
     finger: PicturePoint,
-): String? {
+): List<String> {
     val way = sight.through(finger)
     val length = way dot way
     return holds
@@ -91,7 +98,6 @@ private fun PlaceScene.inFront(
         .filter { (hold, along) ->
             val aside = hold.at - sight.eye - way * along
             along > HERE && (aside dot aside) <= hold.reach * hold.reach
-        }.minByOrNull { (_, along) -> along }
-        ?.first
-        ?.id
+        }.sortedBy { (_, along) -> along }
+        .map { (hold) -> hold.id }
 }

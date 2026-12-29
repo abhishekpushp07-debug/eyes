@@ -6,7 +6,6 @@ import kotlin.math.tan
 
 private const val LEVEL = 0.0
 private const val HALF = 0.5
-private const val WHOLE = 1.0
 private const val BEHIND = 0.0
 
 /** Metres. x runs to the right of the drawing, y is up and z runs away from the top of the drawing, as in glTF. */
@@ -48,13 +47,15 @@ public data class PicturePoint(
 
 /**
  * One look into a place. [angle] is the opening from the lower to the upper edge in degrees, [aspect] the width by the
- * height. The model, the stills and every mark drawn on top of them use this one projection.
+ * height. Eye level lies at [horizon] of the height, from the top: a level look may show more floor than ceiling, and
+ * upright lines stay upright. The model, the stills and every mark drawn on top of them use this one projection.
  */
 public data class PlaceSight(
     val eye: ScenePoint,
     val look: PlaceLook,
     val angle: Double,
     val aspect: Double,
+    val horizon: Double = HALF,
 ) {
     private val rise get() = tan(Math.toRadians(angle * HALF))
 
@@ -63,16 +64,13 @@ public data class PlaceSight(
         val way = point - eye
         val depth = way dot look.ahead
         if (depth <= BEHIND) return null
-        val half = depth * rise
-        val across = (way dot look.right) / (half * aspect)
-        val above = (way dot look.up) / half
-        return PicturePoint(HALF * (WHOLE + across), HALF * (WHOLE - above))
+        val height = depth * rise / HALF
+        return PicturePoint(HALF + (way dot look.right) / (height * aspect), horizon - (way dot look.up) / height)
     }
 
     /** The way that goes through a point of the picture. Its part along the look is one metre long. */
     public fun through(point: PicturePoint): ScenePoint {
-        val across = (point.x / HALF - WHOLE) * rise * aspect
-        val above = (WHOLE - point.y / HALF) * rise
-        return look.ahead + look.right * across + look.up * above
+        val height = rise / HALF
+        return look.ahead + look.right * ((point.x - HALF) * height * aspect) + look.up * ((horizon - point.y) * height)
     }
 }

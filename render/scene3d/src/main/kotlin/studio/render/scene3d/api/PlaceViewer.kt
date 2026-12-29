@@ -6,13 +6,16 @@ import studio.kernel.AssetId
 private const val STILL_ANGLE = 75.0
 private const val STILL_ASPECT = 0.75
 
+/** Where eye level lies from a stand, as a share of the height from the top. One number for still, round and model. */
+public const val STAND_HORIZON: Double = 1.0 / 3.0
+
 /** Where one can stand. Arriving there shows exactly the still that was taken from it. */
 public data class PlaceStand(
     val id: String,
     val eye: ScenePoint,
     val facing: Double,
 ) {
-    public val still: PlaceSight get() = PlaceSight(eye, PlaceLook(facing), STILL_ANGLE, STILL_ASPECT)
+    public val still: PlaceSight get() = PlaceSight(eye, PlaceLook(facing), STILL_ANGLE, STILL_ASPECT, STAND_HORIZON)
 }
 
 /** Anything that can be touched. [reach] is in metres. */
@@ -77,9 +80,9 @@ public interface PlaceViewer : SceneViewer {
     /** The small crosses where the tape holds. */
     public fun tape(shown: Boolean)
 
-    /** The id of the hold in front, or null. */
+    /** The ids of what is under the finger, the one in front first. The caller knows which of them it wants now. */
     public suspend fun pick(
         x: Float,
         y: Float,
-    ): String?
+    ): List<String>
 }

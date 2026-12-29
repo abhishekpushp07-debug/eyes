@@ -17,6 +17,7 @@ private const val TURN = 360.0
 private const val LOW_PITCH = -10.0
 private const val HIGH_PITCH = 80.0
 private const val OBJECT_ANGLE = 45.0
+private const val MIDDLE = 0.5
 private const val AXES = 3
 private const val X = 0
 private const val Y = 1
@@ -53,6 +54,14 @@ internal class CameraOutput {
     var near = ORIGIN
     var far = ORIGIN
     var angle = OBJECT_ANGLE
+    var horizon = MIDDLE
+    private val height get() = near * tan(Math.toRadians(angle * MIDDLE)) / MIDDLE
+
+    /** The edges of the picture on the near plane. Eye level lies at [horizon] of the height, from the top. */
+    val top get() = height * horizon
+    val bottom get() = height * (horizon - UNIT)
+
+    fun right(aspect: Double) = height * aspect * MIDDLE
 }
 
 /**
@@ -236,11 +245,12 @@ internal class OrbitCamera(
         return output
     }
 
+    // The camera goes round against the finger, so that the near side of the object goes with it.
     private fun rotate(
         horizontal: Double,
         vertical: Double,
     ) {
-        yaw = wrap(yaw + horizontal)
+        yaw = wrap(yaw - horizontal)
         pitch = (pitch + vertical).coerceIn(limits.bottom, limits.top)
     }
 

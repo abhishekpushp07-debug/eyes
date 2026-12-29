@@ -124,14 +124,20 @@ internal class PlaceCamera(
     private fun grow(factor: Double) {
         val next = closeness * factor
         closeness = next.coerceIn(STEP_IN, WHOLE)
-        val into = if (next < STEP_IN) inTheMiddle() else null
-        if (into == null) stance.cut(aimed()) else go(PlaceView.Inside(into.id))
+        if (next >= STEP_IN || !stepIn()) stance.cut(aimed())
     }
 
     private fun step(factor: Double) {
         pinched = if (view is PlaceView.Inside) maxOf(WHOLE, pinched * factor) else pinched * factor
         if (pinched > STEP_OUT) go(PlaceView.Outside)
-        if (pinched < WHOLE / STEP_OUT) inTheMiddle()?.let { go(PlaceView.Inside(it.id)) }
+        if (pinched < WHOLE / STEP_OUT) stepIn()
+    }
+
+    /** The hand says closer to what I look at, not turn me round: only a chosen stand looks the way of its still. */
+    private fun stepIn(): Boolean {
+        val into = inTheMiddle() ?: return false
+        go(PlaceView.Inside(into.id), PlaceLook(gaze.now[HEADING]))
+        return true
     }
 
     /** Return whether another frame is needed. */
@@ -150,7 +156,7 @@ internal class PlaceCamera(
         val behind = feet[Feet.SPAN] / slope(angle)
         // Who steps out while he looks up would go down through the floor.
         val room = if (ahead.y > AT_REST) maxOf(AT_REST, pivot.y - frames.floor - LOWEST_EYE) / ahead.y else behind
-        return PlaceSight(pivot - ahead * minOf(behind, room), look, angle, aspect)
+        return PlaceSight(pivot - ahead * minOf(behind, room), look, angle, aspect, feet[Feet.HORIZON])
     }
 
     fun view(sight: PlaceSight): CameraOutput {
@@ -163,6 +169,7 @@ internal class PlaceCamera(
         output.near = maxOf(NEAREST, distance - frames.radius * PADDING)
         output.far = distance + frames.radius * PADDING
         output.angle = sight.angle
+        output.horizon = sight.horizon
         return output
     }
 
@@ -182,7 +189,7 @@ internal class PlaceCamera(
 
     private fun tiltPerPixel(): Double =
         if (view is PlaceView.Inside) {
-            frames.insideAngle(aspect) / height
+            frames.insideHeight(aspect) / height
         } else {
             -HALF_TURN /
                 width

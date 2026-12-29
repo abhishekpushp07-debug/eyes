@@ -223,7 +223,7 @@ internal class NativeViewer(
             val delta = elapsed(time)
             lastTime = time
             val auto = turning && !reduced && quality.current.idleTurn
-            if (auto) orbit.orbit(delta * TURN_RATE, ZERO, HALF)
+            if (auto) orbit.orbit(-delta * TURN_RATE, ZERO, HALF)
             val moving = orbit.advance(delta)
             quality.motion(moving, now())
             quality.restoreAtMs?.let {
