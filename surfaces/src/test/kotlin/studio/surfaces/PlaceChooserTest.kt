@@ -4,9 +4,16 @@ package studio.surfaces
 
 import android.view.KeyEvent
 import android.view.View
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -49,7 +56,7 @@ internal class PlaceChooserTest {
         write {
             for (words in listOf("On Monday I had the key.", "I opened the box.", LEAVE, "I knew.")) {
                 val steps = generateSequence { press(KeyEvent.KEYCODE_TAB) }.take(FAR)
-                assertTrue(focus() == words || steps.any { focus() == words }, "no way to '$words'")
+                assertTrue(focused() == words || steps.any { focused() == words }, "no way to '$words'")
                 press(KeyEvent.KEYCODE_ENTER)
             }
             assertEquals(listOf("On Monday I had the key.", "I opened the box.", "I knew."), office.written)
@@ -159,6 +166,7 @@ internal class PlaceChooserTest {
     ) {
         lateinit var screen: SpokenScreen
         lateinit var view: View
+        lateinit var focus: FocusManager
         var plugin by mutableStateOf(StatementPlugin(office.session, NoSitting))
         var away by mutableStateOf(false)
 
@@ -180,10 +188,13 @@ internal class PlaceChooserTest {
         /** Everything under the page that can be tapped. */
         fun offers() = nodes().filter { it.clickable && it.label.isNotEmpty() }.map { it.label }
 
-        fun focus() = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }?.label
+        fun focused() = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }?.label
 
         fun press(key: Int) {
-            if (!view.hasFocus()) view.requestFocus()
+            if (key == KeyEvent.KEYCODE_TAB) {
+                focus.moveFocus(FocusDirection.Next)
+                return
+            }
             for (action in listOf(
                 KeyEvent.ACTION_DOWN,
                 KeyEvent.ACTION_UP,
@@ -200,13 +211,23 @@ internal class PlaceChooserTest {
             val request = SurfaceRequest("statement", checkNotNull(session.state.interaction))
             spokenScreen({
                 office.view = LocalView.current
-                hearingDesk { if (!office.away) office.plugin.Surface(request, Nowhere) }
+                office.focus = LocalFocusManager.current
+                CompositionLocalProvider(LocalInputModeManager provides Keyboard) {
+                    hearingDesk { if (!office.away) office.plugin.Surface(request, Nowhere) }
+                }
             }) {
                 office.screen = this
                 nodes()
                 office.play()
             }
         }
+
+    /** Nothing takes the focus while a finger is on the glass. */
+    private object Keyboard : InputModeManager {
+        override val inputMode = InputMode.Keyboard
+
+        override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Keyboard
+    }
 
     private object Nowhere : SurfaceHost<Target> {
         override fun submit(target: Target) = error("Nothing is signed yet")
