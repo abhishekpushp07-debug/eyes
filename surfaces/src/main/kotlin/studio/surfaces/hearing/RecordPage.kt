@@ -58,17 +58,18 @@ internal fun recordPage(
     val look = recordLook()
     val stable = rememberStableCallback(take)
     val hand = remember(pen, look) { RecordHand(pen, look, stable) }
-    val end = sheet.rows.size + ONE
+    val rows = sheet.lines
+    val end = rows.size + ONE
     val list = rememberLazyListState(end)
     val reading = remember(list) { RecordReading(list) }
-    pageLife(sheet.rows.lastOrNull(), pen) { still -> reading.follow(end, still) }
+    pageLife(sheet.rows.lastOrNull(), sheet.coming, pen) { still -> reading.follow(end, still) }
     LaunchedEffect(reading) { reading.watch() }
     Box(modifier.background(look.ink.paper).border(HAIR.dp, look.ink.hair).ruled(look)) {
         list.StudioLazyColumn(reverseLayout = false, modifier = Modifier.fillMaxSize()) {
             item(HEAD, HEAD) { recordHead(sheet.title, look) }
-            items(sheet.rows.size, { sheet.rows[it].number }, { LINE }) { at ->
-                val row = sheet.rows[at]
-                recordLine(row, sheet.opens(at), row.number == held, hand)
+            items(rows.size, { rows[it].number }, { LINE }) { at ->
+                val row = rows[at]
+                recordLine(row, rows.opens(at), row.number == held, hand, sheet.breath.takeIf { row == sheet.coming })
             }
             item(FOOT, FOOT) { Spacer(Modifier.height(FOOT_ROOM.dp)) }
         }
@@ -80,6 +81,7 @@ internal fun recordPage(
 @Composable
 private fun pageLife(
     newest: RecordRow?,
+    coming: RecordRow?,
     pen: RecordPen,
     follow: suspend (still: Boolean) -> Unit,
 ) {
@@ -88,6 +90,10 @@ private fun pageLife(
         if (newest == null) return@LaunchedEffect
         launch { follow(still) }
         pen.write(newest, still)
+    }
+    LaunchedEffect(pen, coming) {
+        pen.awaits(coming != null)
+        if (coming != null) follow(still)
     }
     LaunchedEffect(pen, still) { if (!still) pen.blink() }
     val lexicon = Studio.lexicon
@@ -103,9 +109,9 @@ private fun pageLife(
 }
 
 /** A new speaker begins a new paragraph. So does whoever has no name yet, and the last word of a sitting, which is nobody's: without a label. */
-private fun RecordSheet.opens(at: Int): Boolean {
-    val row = rows[at]
-    val before = rows.getOrNull(at - ONE)
+private fun List<RecordRow>.opens(at: Int): Boolean {
+    val row = this[at]
+    val before = getOrNull(at - ONE)
     return row.time.isNotEmpty() || row.who != before?.who.orEmpty()
 }
 

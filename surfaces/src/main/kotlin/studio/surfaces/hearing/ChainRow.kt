@@ -17,12 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -46,62 +41,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import kotlinx.collections.immutable.PersistentList
-import kotlinx.collections.immutable.toPersistentList
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.MotionTokens
-
-/** What lies in one place of a chain: the heading of the paper, and the words in it that he means. */
-@Immutable
-internal data class ChainLink(
-    val title: String,
-    val words: String,
-)
-
-/** The places under one claim. It knows what lies in them and which two are one voice, and never whether anything in it is right. */
-@Stable
-internal class Chain(
-    private val count: Int,
-) {
-    var links: PersistentList<ChainLink?> by mutableStateOf(empty())
-        private set
-
-    /** From one proof to another of the same voice: every join between them is open. */
-    var parted: IntRange? by mutableStateOf(null)
-        private set
-
-    /** The first empty place, or -1. */
-    val next: Int get() = links.indexOf(null)
-
-    fun lay(link: ChainLink) = put(next, link)
-
-    fun part(
-        first: Int,
-        second: Int,
-    ) {
-        parted = first..second
-    }
-
-    fun takeOut(place: Int) {
-        put(place, null)
-        parted = null
-    }
-
-    fun clear() {
-        links = empty()
-        parted = null
-    }
-
-    private fun put(
-        place: Int,
-        link: ChainLink?,
-    ) {
-        links = links.mapIndexed { at, old -> if (at == place) link else old }.toPersistentList()
-    }
-
-    private fun empty() = List<ChainLink?>(count) { null }.toPersistentList()
-}
 
 /** The line he answers, and side by side under it a place for each voice it takes. [reason] is what the bench says to an open join. */
 @Composable
@@ -123,7 +65,7 @@ internal fun chainRow(
                 with(LocalDensity.current) {
                     DpSize(
                         max((maxWidth - gaps.dp) / chain.links.size, words.fontSize.toDp() * SLIP_WIDTH),
-                        look.who.lineHeight.toDp() + words.lineHeight.toDp() * WORD_LINES + (COLUMN + COLUMN).dp,
+                        lineOf(look.who) + lineOf(words) * WORD_LINES + (COLUMN + COLUMN + HAIR).dp,
                     )
                 }
             slips(chain, reason, takeOut, look, slip)
@@ -194,11 +136,11 @@ private fun proof(
         .padding(COLUMN.dp)
         .clearAndSetSemantics {},
 ) {
-    val headed = if (link.words.isEmpty()) WORD_LINES else ONE
-    Text(link.title, Modifier, look.who, look.ink.quiet, maxLines = headed, overflow = TextOverflow.Ellipsis)
+    // The name is what he compares: it has the first right to the room, and the words take the lines that are left.
+    Text(link.title, Modifier, look.who, look.ink.quiet, maxLines = WORD_LINES, overflow = TextOverflow.Ellipsis)
     if (link.words.isNotEmpty()) {
         val style = look.words(link.words)
-        Text(link.words, Modifier, style, look.ink.words, maxLines = WORD_LINES, overflow = TextOverflow.Ellipsis)
+        Text(link.words, Modifier.weight(END), style, look.ink.words, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -26,7 +26,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -50,6 +53,34 @@ internal class RecordHand(
     }
 }
 
+/** What was said can be taken up and answered. */
+@Composable
+private fun Modifier.taken(
+    row: RecordRow,
+    held: Boolean,
+    hand: RecordHand,
+): Modifier {
+    val lexicon = Studio.lexicon
+    val spoken = remember(row, lexicon) { row.spoken(lexicon) }
+    return this
+        .heldBy(held, hand.look)
+        .clickable(onClickLabel = lexicon.text(if (held) RELEASE else TAKE)) { hand.touch(row.number) }
+        .semantics {
+            contentDescription = spoken
+            selected = held
+        }
+}
+
+/** The line that nobody has said yet. A screen reader hears of it after the question. */
+@Composable
+private fun Modifier.coming(row: RecordRow): Modifier {
+    val said = Studio.lexicon.text(COMING, "number" to row.number.toString())
+    return clearAndSetSemantics {
+        contentDescription = said
+        liveRegion = LiveRegionMode.Polite
+    }
+}
+
 /** [opens] is true when somebody else speaks or the time has moved on: then the line says who and when. */
 @Composable
 internal fun recordLine(
@@ -57,19 +88,14 @@ internal fun recordLine(
     opens: Boolean,
     held: Boolean,
     hand: RecordHand,
+    breath: Breath? = null,
 ) {
     val look = hand.look
-    val lexicon = Studio.lexicon
-    val spoken = remember(row, lexicon) { row.spoken(lexicon) }
     Box(
         Modifier
             .fillMaxWidth()
-            .heldBy(held, look)
-            .clickable(onClickLabel = lexicon.text(if (held) RELEASE else TAKE)) { hand.touch(row.number) }
-            .semantics {
-                contentDescription = spoken
-                selected = held
-            }.heightIn(min = Studio.dimens.minTouchTarget)
+            .then(if (breath == null) Modifier.taken(row, held, hand) else Modifier.coming(row).warmedBy(breath, look))
+            .heightIn(min = Studio.dimens.minTouchTarget)
             .padding(top = if (opens) OPENING.dp else CLOSE.dp, bottom = CLOSE.dp),
     ) {
         Column {
@@ -201,6 +227,7 @@ private const val SAID = "hearing.record.line"
 private const val PLAIN = "hearing.record.plain"
 private const val STRUCK = "hearing.record.struck"
 private const val STAMPED_AS = "hearing.record.mark"
+private const val COMING = "hearing.breath.coming"
 private const val TAKE = "hearing.record.take"
 private const val RELEASE = "hearing.record.release"
 private const val STAMPING_MS = 110

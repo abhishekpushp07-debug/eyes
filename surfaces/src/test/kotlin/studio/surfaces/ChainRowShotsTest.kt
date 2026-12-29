@@ -61,6 +61,10 @@ internal class ChainRowShotsTest {
             remember {
                 HearingState(lines.size).apply {
                     table.has(papers)
+                    // The last he had in his hand, and a line of it is marked.
+                    table.pull("book")
+                    table.mark(ONE)
+                    table.putBack()
                     pen.stopped = true
                     chain = Chain(places).apply(before)
                     this.word = word
@@ -76,8 +80,8 @@ internal class ChainRowShotsTest {
         const val CLAIM = 3
         val proofs =
             listOf(
-                ChainLink("Gate book, page forty", "21:12 · in, one van, no name given"),
-                ChainLink("Weighbridge ticket", "One van, 21:12, gross 2,140 kg. Stamped at the yard gate."),
+                ChainLink("Gate book, page forty", "21:12 · in, one van, no name given", "book", ONE),
+                ChainLink("Weighbridge ticket", "One van, 21:12, gross 2,140 kg. Stamped at the yard gate.", "ticket"),
             )
     }
 }

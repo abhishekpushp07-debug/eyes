@@ -70,7 +70,8 @@ internal fun hearing(
     acts: HearingActs,
     still: (@Composable () -> Unit)? = null,
 ) {
-    val reading = state.table.reading
+    // Whoever has to hear the question lets the paper sink. It is in his hand again when the breath is over.
+    val reading = state.table.reading.takeIf { sheet.breath == null }
     var rail by remember { mutableIntStateOf(NONE) }
     Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Column {
@@ -87,7 +88,7 @@ internal fun hearing(
                     )
                     state.chain?.let { chainRow(sheet.answered(state.held), it, state.word, acts.takeOut) }
                     state.word?.let { benchWord(it) }
-                    tableEdge(state.table, acts.fetch)
+                    lowerEdge(state, acts.fetch, sheet.breath)
                 }
                 if (reading != null) paperInHand(reading, sheet.answered(state.held), state, acts)
             }
@@ -98,6 +99,17 @@ internal fun hearing(
             paperOnItsWay(it, state.table.markOn(it.id), state.hush) { rail }
         }
     }
+}
+
+/** What lies under his thumb: his papers, and for the length of one breath the word that stops it. */
+@Composable
+private fun lowerEdge(
+    state: HearingState,
+    fetch: () -> Unit,
+    breath: Breath?,
+) = Box {
+    tableEdge(state.table, state.chain, fetch, if (breath == null) Modifier else Modifier.clearAndSetSemantics {})
+    if (breath != null) standUp(breath, Modifier.matchParentSize())
 }
 
 @Composable

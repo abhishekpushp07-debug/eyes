@@ -3,6 +3,7 @@
 :surfaces studio/surfaces/ArgumentSample.kt
 :surfaces studio/surfaces/ChainRowShotsTest.kt
 :surfaces studio/surfaces/HearingWords.kt
+:surfaces studio/surfaces/ObjectionShotsTest.kt
 :surfaces studio/surfaces/RecordPageShotsTest.kt
 :surfaces studio/surfaces/RecordPageTest.kt
 :surfaces studio/surfaces/RoomShotsTest.kt
