@@ -1,4 +1,7 @@
 import java.nio.file.Files
+import java.nio.file.Path
+import studio.script.compiler.delivery.*
+import studio.script.compiler.report.MediaBudget
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -8,7 +11,11 @@ import org.junit.rules.TemporaryFolder
 
 class DeliveryPacksPluginTest {
     @get:Rule val temp = TemporaryFolder()
-    private val pair = listOf(CompiledUnit("x_e1", true), CompiledUnit("x_e2", false))
+    private val pair = listOf(CompiledUnit("x_e1", true, listOf(1)), CompiledUnit("x_e2", false, listOf(2)))
+
+    private fun generateDeliveryPacks(
+        build: Path, compiled: Path, units: List<CompiledUnit>, debug: Boolean, realDebugPacks: Boolean = false
+    ) = prepareDeliveryPacks(build, emptySet(), units, debug, realDebugPacks).also { it.populate(compiled, units) }
 
     private fun compile(units: List<CompiledUnit>) = temp.newFolder().toPath().also { root ->
         for ((id) in units) {
@@ -19,6 +26,44 @@ class DeliveryPacksPluginTest {
     }
 
     private fun hash(data: String) = MessageDigest.getInstance("SHA-256").digest(data.encodeToByteArray()).toHexString()
+
+    @Test fun settingsPrecedeCompilerAndConsumeItsActualFolders() {
+        val root = temp.root.toPath()
+        fun Cut.unit() = CompiledUnit(id, base, episodes)
+        val planned = deliveryPlan(listOf(Declaration("demo", 3))).flatten().map { it.unit() }
+        val settings = prepareDeliveryPacks(root, setOf(":app"), planned, false)
+        check(settings.projects.keys == setOf(":demo_e2", ":demo_e3"))
+        val packs = (1..3).associateWith { byteArrayOf(it.toByte()) }
+        val budget = MediaBudget(packs.keys.associateWith { emptyList() })
+        val (tree, cuts) = writeDeliveryUnits(listOf(Season("demo", packs, budget, emptyMap())), root)
+        val actual = cuts.map { it.unit() }
+        fun reject(changed: List<CompiledUnit>) {
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { settings.populate(tree, changed) }
+        }
+        reject(actual.dropLast(1))
+        reject(actual.take(2) + actual.last().copy(base = true))
+        reject(actual.take(2) + actual.last().copy(episodes = listOf(2)))
+        settings.populate(tree, actual.reversed())
+        for ((name, base, episodes) in actual) {
+            val assets = if (base) settings.baseAssets
+            else settings.projects.getValue(":$name").resolve("src/main/assets")
+            val unit = assets.resolve(name)
+            check(Files.mismatch(unit.resolve("manifest.tsv"), tree.resolve("$name/manifest.tsv")) == -1L)
+            val n = episodes.single()
+            check(Files.readAllBytes(unit.resolve("packs/e$n.pack")).contentEquals(packs.getValue(n)))
+        }
+    }
+
+    @Test fun occupiedProjectsAndTheirParentsCannotBeReplaced() {
+        val root = temp.root.toPath()
+        for (occupied in listOf(":x_e2", ":x_e2:child")) {
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                prepareDeliveryPacks(root, setOf(occupied), pair, false)
+            }
+        }
+        check(Files.list(root).use { it.count() } == 0L)
+        check(prepareDeliveryPacks(root, setOf(":x_e2"), pair, true).projects.isEmpty())
+    }
 
     @Test fun releaseProjectsMatchBundleProjection() {
         val generated = generateDeliveryPacks(temp.root.toPath(), compile(pair), pair, false)
@@ -60,7 +105,7 @@ class DeliveryPacksPluginTest {
     }
 
     @Test fun changingCutAddsThenDropsProjectWithoutStaleContent() {
-        val three = pair + CompiledUnit("x_e3", false)
+        val three = pair + CompiledUnit("x_e3", false, listOf(3))
         val root = temp.root.toPath()
         val first = generateDeliveryPacks(root, compile(three), three.reversed(), false)
         val second = generateDeliveryPacks(root, compile(pair), pair, false)
@@ -80,7 +125,7 @@ class DeliveryPacksPluginTest {
         }
         reject(pair.take(1))
         reject(pair + pair.first())
-        for (id in listOf("base", "../x", "x\"")) reject(pair + CompiledUnit(id, false))
+        for (id in listOf("base", "../x", "x\"")) reject(pair + CompiledUnit(id, false, listOf(3)))
         Files.createSymbolicLink(source.resolve("x_e2/link"), source.resolve("x_e1"))
         reject(pair)
         Files.delete(source.resolve("x_e2/link"))

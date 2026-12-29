@@ -1,7 +1,14 @@
 # Generated pack layout · isolated Kotlin proposal
 
-Use JDK 21 and existing Kotlin 2.5.0, coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3 jars. Keep the sibling P43.21 projection source and run `JARS=/absolute/jars bash check.sh` here.
+Use JDK 21 and existing Kotlin 2.5.0, coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3 jars. Keep sibling P43.03 and P43.21. Use the H P36.16 source pinned in P43.03. Run here.
 
-Pass one complete, stable compiler output directory with one child per P43.03 unit and its trusted cut. Supply an existing writable build directory outside that tree. The generator returns the base assets directory and a sorted map from proposed Gradle project paths to asset pack project directories. Include only the returned projects and supply those keys to the app. Debug defaults to base assets only. The explicit realDebugPacks input exercises the release layout. Each run owns a fresh subtree. Never discover projects by scanning old build folders. Failed roots are unreferenced build scratch.
+```bash
+export MEDIA_BUDGET=/absolute/path/to/proposals/book2/H/P36.16/src/main/kotlin/studio/script/compiler/report/MediaBudget.kt
+JARS=/absolute/path/to/jars bash check.sh
+```
 
-Tests use synthetic compiler-shaped directories and the P43.21 ZIP projection with synthetic module manifests. This does not validate an Android bundle or execute the generated scripts. Keep P43.03, P06.19 and P13.20 open. Actual settings-time cut discovery, project path collision checks against the real graph, deferred compiler task wiring, debug property and variant selection, plugin resolution, app registration, mini and third-unit builds and support documentation are pending. No external dependency was installed.
+Before compilation, supply prepareDeliveryPacks with the complete parsed unit plan, an existing writable build directory and all occupied Gradle project paths. Project generation rejects direct collisions and occupied parents implied by a child project. Debug defaults to base assets only. The explicit realDebugPacks input exercises the release layout. Register only the returned projects and supply those keys to the app. Never discover projects by scanning old build folders.
+
+After compilation, call populate once with the stable, complete output directory outside the generated subtree and the actual cuts. It checks unit names, install mode and ordered episode membership against the plan before copying assets. Package only after successful completion. Each invocation owns fresh output. Leave failed scratch trees to build cleanup.
+
+The JVM tests join P43.03 declarations to actual P43.03 disk output using synthetic inputs. Only tests import compiler code. The separate P43.21 ZIP projection uses synthetic module manifests. Keep P43.03, P06.19 and P13.20 open. Actual settings parsing and graph inspection, deferred task wiring, property and variant selection, plugin resolution, app registration, mini and third-unit builds and support documentation are pending. No Android bundle or generated script ran.
