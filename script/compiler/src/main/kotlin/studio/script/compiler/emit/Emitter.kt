@@ -36,7 +36,22 @@ internal data class PreparedTitle(
     val needs: List<Need>,
 )
 
+/** A title compiled in memory: the files of the game, what they were made from, and the media that lies ready for them. */
+public data class DraftTitle(
+    val files: Map<String, ByteArray>,
+    val seasons: List<CheckedSeason>,
+    val assets: AssetManifest,
+)
+
 public object Emitter {
+    /** The title as it stands in its folder now. Nothing is written. */
+    public fun draft(source: TitleSource): Outcome<DraftTitle> {
+        val prepared = prepare(source, CompileOptions())
+        val problems = prepared.compilation.problems
+        if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
+        return Outcome.Ok(DraftTitle(prepared.files, prepared.seasons, prepared.assets), problems)
+    }
+
     /** What the title shows and plays and what each of it still lacks, or why nobody can say. */
     public fun needs(source: TitleSource): Outcome<List<Need>> {
         val prepared = prepare(source, CompileOptions())

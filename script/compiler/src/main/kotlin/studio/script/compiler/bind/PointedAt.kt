@@ -20,7 +20,10 @@ public data class Corner(
 
 /** What a hand can point at. */
 public sealed interface Pointed {
-    /** Two opposite corners of a rectangle or every corner of an outline. A second place with the same [name] moves the first. */
+    /**
+     * Two opposite corners of a rectangle or every corner of an outline. A second place with the same [name] moves the first.
+     * Without corners it is the place that already has this name, where it stands.
+     */
     public data class Place(
         val picture: AssetId,
         val corners: List<Corner>,
@@ -77,7 +80,14 @@ public class PointedAt(
         beside: Boolean = false,
     ): Outcome<Stroke> {
         val (question, index) = question(option) ?: return refused(option, "This line of the script is no answer")
-        val drawn = if (pointed is Pointed.Place) draw(text, pointed, option) else Outcome.Ok(text)
+        val drawn =
+            if (pointed is Pointed.Place &&
+                pointed.corners.isNotEmpty()
+            ) {
+                draw(text, pointed, option)
+            } else {
+                Outcome.Ok(text)
+            }
         return drawn.flatMap { ready ->
             read(ready)
                 .flatMap { file -> AnswerRow(anchors, short, file, question, index).edit(option, pointed, beside) }
@@ -85,6 +95,20 @@ public class PointedAt(
                 .map { Stroke.between(text, it) }
         }
     }
+
+    /** What [option] takes for its answer in [text], as a person typed it. */
+    public fun said(
+        text: String,
+        option: SourceRef,
+    ): List<String> {
+        val (question, index) = question(option) ?: return emptyList()
+        val file = read(text).getOrNull() ?: return emptyList()
+        return AnswerRow(anchors, short, file, question, index).said
+    }
+
+    /** The pictures and papers of [text] that a hand can point at. */
+    public fun shelf(text: String): Outcome<Shelf> =
+        read(text).map { Shelf.of(TargetScope(anchors, it, anchors.tree.apps)) }
 
     /** What changes in [text] when somebody looked at the new [picture] and every place on it still fits. */
     public fun stillFits(
@@ -133,6 +157,9 @@ private class AnswerRow(
     private val choices = file.blocks("choice")
     private val row = choices.indexOfFirst { anchors.choice(it).getOrNull() == question }
     private val options = choices.getOrNull(row)?.children("option").orEmpty()
+    private val at = options.indexOfFirst { chosen(it) == index }
+
+    val said: List<String> get() = options.getOrNull(at)?.strings("targets").orEmpty()
 
     fun edit(
         ref: SourceRef,
@@ -141,9 +168,7 @@ private class AnswerRow(
     ): Outcome<BindingEdit> =
         PointedWords(scope, short, ref).of(pointed, others()).flatMap { words ->
             val target = scope.target(words, ref) ?: return@flatMap refused(ref, scope.advice(words))
-            val at = options.indexOfFirst { chosen(it) == index }
-            val old = options.getOrNull(at)?.strings("targets").orEmpty()
-            val kept = old.filter { beside || scope.target(it, ref) == target }
+            val kept = said.filter { beside || scope.target(it, ref) == target }
             val new = if (kept.any { scope.target(it, ref) == target }) kept else kept + words
             val cells = mapOf("targets" to JsonArray(new.map(::JsonPrimitive)))
             if (at in options.indices) Outcome.Ok(BindingEdit("choice[$row].option[$at]", cells)) else fresh(cells, ref)

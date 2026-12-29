@@ -125,7 +125,7 @@ internal class MovePage(
         val page =
             buildJsonObject {
                 put("headline", headline)
-                put("playable", !moved.stopped)
+                put("playable", !moved.stopped && !stuck)
                 put("mend", JsonArray(moved.faults.map { it.json() }))
                 put("questions", JsonArray(moved.questions.map { it.json() }))
                 put("versions", JsonArray(moved.versions.map { it.json() }))

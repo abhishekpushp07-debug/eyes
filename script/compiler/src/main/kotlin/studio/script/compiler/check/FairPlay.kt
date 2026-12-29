@@ -1,5 +1,6 @@
 package studio.script.compiler.check
 
+import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.Problem
@@ -15,16 +16,20 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Moment
 import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 
 /**
  * On every road that reaches a question, one right answer to it was on the phone before: its message, its paper, its
- * picture or its file. A warning, for the list of answers always opens. Words the player types, a time and a place inside
- * an app are answers of another kind and are not judged here.
+ * picture, its film or its file. A warning, for the list of answers always opens. Words the player types or chooses, a
+ * time and a place inside an app are answers of another kind. Those are judged only when an opening film gives them away.
  */
 internal object FairPlay : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
@@ -34,7 +39,7 @@ internal object FairPlay : SeasonCheck {
             val judged = OwnJudges.of(episode)
             episode.pack.ops.mapIndexedNotNull { pc, op ->
                 val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged }
-                val ways = ask?.let { things.ways(index, episode.pack.interactions[it.interaction]) }
+                val ways = ask?.let { things.ways(Spot(index, pc), episode.pack.interactions[it.interaction]) }
                 val missing = ways?.let { roads.find(Spot(index, pc), it) }.orEmpty()
                 if (missing.isEmpty()) null else problem(episode.sources.refs[pc], missing, ways.orEmpty().flatten())
             }
@@ -80,9 +85,11 @@ private class Things(
             .orEmpty()
     }
 
+    private val opening = OpeningFilms(input)
+
     /** One list for each way to be right, with all that this way needs. Null when one way needs nothing known here. */
     fun ways(
-        episode: Int,
+        at: Spot,
         question: InteractionDef,
     ): List<List<Thing>>? {
         val right = question.options.filter { it.result == ChoiceResult.RIGHT }
@@ -90,30 +97,49 @@ private class Things(
             if (question.present == Presentation.PROOF) {
                 right.flatMap { option -> option.pins.map { listOf(pin(it)) } }
             } else {
-                if (right.any { it.targets.isEmpty() }) return null
-                right.flatMap { it.targets }.map { target ->
-                    val needs = target.leaves().filterNot { question.brings(it) }
-                    needs.mapNotNull { thing(episode, it) }.ifEmpty { return null }
-                }
+                right.flatMap { needs(question, it, at) }.onEach { if (it.isEmpty()) return null }
             }
         return ways.ifEmpty { null }
     }
+
+    /** An answer that is only chosen from a list needs what its own words say. */
+    private fun needs(
+        question: InteractionDef,
+        option: OptionDef,
+        at: Spot,
+    ): List<List<Thing>> =
+        option.targets
+            .filterNot { it is Target.Pick }
+            .map { target -> target.leaves().filterNot { question.brings(it) }.mapNotNull { thing(at, it) } }
+            .ifEmpty { listOf(listOfNotNull(opening.words(option.label, at.ref))) }
 
     /** A comparison shows its own two pictures. */
     private fun InteractionDef.brings(target: Target) = tool == COMPARE && target is Target.Hotspot
 
     private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }
 
+    private val Spot.ref get() = input.episodes[episode].sources.refs[pc]
+
+    /** What the question [at] this place points at. */
     private fun thing(
-        episode: Int,
+        at: Spot,
         target: Target,
     ): Thing? =
         when (target) {
-            is Target.Message -> message(episode, target)
+            is Target.Message -> message(at.episode, target)
             is Target.Pin -> pin(target.id)
             is Target.Hotspot -> picture(target.asset.value)
             is Target.File -> file(target.id.value)
             is Target.Line -> file(target.file.value)
+            is Target.Text -> opening.words(target.folded, at.ref)
+            else -> target.film()?.let { picture(it.value) }
+        }
+
+    private fun Target.film(): AssetId? =
+        when (this) {
+            is Moment -> clip
+            is Stretch -> clip
+            is RegionAt -> clip
             else -> null
         }
 
@@ -169,7 +195,7 @@ private class Things(
                     asset in shown.art[ref]?.assets.orEmpty() || shown.pins[ref]?.card == asset
                 }
             }
-        return if (from.isEmpty()) file(asset) else Thing("the picture $asset", from.toSet())
+        return if (from.isEmpty()) opening.film(asset) ?: file(asset) else Thing("the picture $asset", from.toSet())
     }
 
     private fun file(id: String): Thing? {

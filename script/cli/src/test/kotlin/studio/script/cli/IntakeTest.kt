@@ -90,6 +90,7 @@ internal class IntakeTest {
         val fixed =
             listOf(
                 "docs/dsl-diagnostics.md",
+                "docs/questions.md",
                 "script/compiler/src/main/resources/abilities.tsv",
             ).map(Fixtures::read)
         return (words(texts.joinToString(" ")) - words(fixed.joinToString(" ") + HEADINGS)).intersect(words(said)).size

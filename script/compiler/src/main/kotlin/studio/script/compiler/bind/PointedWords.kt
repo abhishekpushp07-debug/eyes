@@ -19,6 +19,20 @@ private const val NEAR = 4
 /** What a hand takes along with the words it means. Every other sign belongs to them: ₹500 is not $500, and पिता is not पत. */
 private const val AROUND = " \t\n,.;:!?…\"'“”‘’()[]–—·।॥،۔؟"
 
+/** The lines of a paper. It may belong to another episode, and the file at hand is newer than the season. */
+internal fun TargetScope.lines(link: FileLink): List<String> {
+    val bound = anchors.tree.episodes.flatMap { it.bindings.overrides.documents }
+    val blocks = file.blocks(link.key) + bound.filter { it.kind == link.key }.map { it.block }
+    val block = blocks.find { it["id"] == link.value } ?: return emptyList()
+    if (link.key == "doc") return block.strings("pages").flatMap { it.lines() }
+    val rows =
+        FileContent.Log.Table
+            .read(block.data)
+            ?.rows
+            .orEmpty()
+    return rows.map { (listOf(it.text) + it.cells).joinToString(" ") }
+}
+
 /** The words for an answer, as a person types them into `targets`. Null for a place that has no region yet. */
 internal class PointedWords(
     private val scope: TargetScope,
@@ -66,28 +80,12 @@ internal class PointedWords(
                 ?.link
         val head = mapOf("doc" to "line", "log" to "row")[link?.key]
         if (link == null || head == null) return refused(ref, "files.toml has no paper '$file'")
-        val lines = lines(link)
+        val lines = scope.lines(link)
         val line = lines.getOrNull(pointed.line.dec()) ?: return refused(ref, "This paper has ${lines.size} lines")
         val words = "$head($file, ${pointed.line})"
         val marked = pointed.words?.trim(AROUND::contains) ?: return Outcome.Ok(words)
         if (!line.holds(marked)) return refused(ref, "These words do not stand in line ${pointed.line}")
         return Outcome.Ok("phrase($words, \"$marked\")")
-    }
-
-    /** The paper may belong to another episode, and the file at hand is newer than the season. */
-    private fun lines(link: FileLink): List<String> {
-        val bound =
-            scope.anchors.tree.episodes
-                .flatMap { it.bindings.overrides.documents }
-        val blocks = scope.file.blocks(link.key) + bound.filter { it.kind == link.key }.map { it.block }
-        val block = blocks.find { it["id"] == link.value } ?: return emptyList()
-        if (link.key == "doc") return block.strings("pages").flatMap { it.lines() }
-        val rows =
-            FileContent.Log.Table
-                .read(block.data)
-                ?.rows
-                .orEmpty()
-        return rows.map { (listOf(it.text) + it.cells).joinToString(" ") }
     }
 
     private fun film(

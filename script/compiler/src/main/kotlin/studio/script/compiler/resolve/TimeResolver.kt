@@ -111,6 +111,7 @@ private class Timeline(
         problems.addAll(backwards)
         for ((open, refs) in branches) walk(refs.map { it to clocks[it] }, times.getValue(open), times) {}
         times.putAll(archive)
+        problems.addAll(RoadClock(times, clocks.keys, phones).check(episode))
         problems.addAll(phones.problems)
         return Outcome.Ok(times.toMap(), problems)
     }

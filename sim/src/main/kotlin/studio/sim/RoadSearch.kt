@@ -51,8 +51,8 @@ internal class RoadResult(
 
 /**
  * The robot's own moves in the real engine, so a road that is found is a road that plays. The first walk goes straight
- * for the goal and tells whether there is a road at all. The second looks for the fewest inputs. Neither compares more
- * than [BUDGET] places: without that limit an episode with many early choices would hold the desk for minutes.
+ * for the goal and tells whether there is a road at all. The second looks for the fewest inputs. Neither goes on for
+ * ever: without a limit an episode with many early choices would hold the desk for minutes.
  */
 internal class RoadSearch(
     private val pack: EpisodePack,
@@ -88,7 +88,7 @@ internal class RoadSearch(
         private val seen = mutableSetOf<Place>()
         private var order = NONE
         val refused = mutableSetOf<Input>()
-        val tired: Boolean get() = seen.size >= BUDGET
+        val tired: Boolean get() = seen.size >= if (known == null) BUDGET else POLISH
 
         fun run(start: Step): Node? {
             add(start, null, null)
@@ -194,7 +194,10 @@ internal class RoadSearch(
     private companion object {
         const val NONE = 0
         const val ONE = 1
+
+        // Places to compare. No shorter road was ever found after the first 5000, in 222 searches through five titles.
         const val BUDGET = 20_000
+        const val POLISH = 5_000
         const val SEED = 1L
         val SAMPLE = Rng(SEED)
     }

@@ -9,6 +9,7 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.compiler.ast.Item
+import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.Turn
@@ -16,6 +17,7 @@ import studio.script.compiler.sem.StoryNote
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.io.path.useLines
 import kotlin.math.abs
 
 /**
@@ -24,10 +26,10 @@ import kotlin.math.abs
  */
 internal object Continuity : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
-        val cast = input.source.cast
         val lines = input.tree.episodes.flatMap { it.said(input) }
         val found =
-            Names(cast, lines).slips() + lines.flatMap(::wrongDays) + Calls(input, lines).slips() + borrowed(input)
+            Names(input.source, lines).slips() + lines.flatMap { wrongDays(it, input.source) } +
+                Calls(input, lines).slips() + borrowed(input)
         val meant = input.tree.episodes.flatMapTo(mutableSetOf()) { it.meant() }
         return found.filterNot { it.ref in meant }
     }
@@ -66,8 +68,8 @@ internal object Continuity : SeasonCheck {
     ): Problem? {
         val at = times[message.ref] ?: return null
         val since = times[note.ref]?.takeIf { at >= it } ?: return null
-        val slip = "${message.who} writes at ${at.clock} on a phone that ${note.who} has had since ${since.clock}."
-        return clash(ProblemCode.STORY_PHONE_NOT_HELD, slip, message.ref)
+        val slip = "${message.who} writes at ${at.clock} on a phone that ${note.who} has had since ${since.clock}"
+        return clash(ProblemCode.STORY_PHONE_NOT_HELD, slip, message.ref, note.ref)
     }
 }
 
@@ -79,13 +81,18 @@ internal class Said(
     val by: ContactId?,
 )
 
+/** Two places disagree, and only the writer knows which one is right. So both are named, [other] in the sentence. */
 internal fun clash(
     code: ProblemCode,
     message: String,
     ref: SourceRef,
-): Problem = Problem(code, Severity.WARNING, "$message If it is meant, write '# MEANT: why' above it.", ref)
+    other: SourceRef,
+): Problem {
+    val place = "${other.file}:${other.line}"
+    return Problem(code, Severity.WARNING, "$message ($place). If it is meant, write '# MEANT: why' above it.", ref)
+}
 
-private fun SeasonEpisode.said(input: SeasonInput): List<Said> {
+internal fun SeasonEpisode.said(input: SeasonInput): List<Said> {
     val episode = ast ?: return emptyList()
     val resolved = input.tree.resolved
     var day = episode.date
@@ -123,14 +130,22 @@ private val dated =
         Regex("""\b$DAY $MONTH\b$YEAR,? \(?$WEEKDAY\b"""),
     )
 
-private fun wrongDays(said: Said): List<Problem> =
+private fun wrongDays(
+    said: Said,
+    source: TitleSource,
+): List<Problem> =
     dated.flatMap { it.findAll(said.text) }.mapNotNull { found ->
         val part = { name: String -> found.groups[name]?.value.orEmpty() }
         val date = near(said.day, "${part("day")} ${part("month").take(LETTERS)}", part("year"))
         val right = date?.dayOfWeek?.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
         if (right == null || right.startsWith(part("weekday").take(LETTERS))) return@mapNotNull null
-        clash(ProblemCode.STORY_DATE_CLASH, "'${found.value}': that day of ${date.year} is a $right.", said.ref)
+        val message = "'${found.value}': by the date of the chapter that day of ${date.year} is a $right"
+        clash(ProblemCode.STORY_DATE_CLASH, message, said.ref, source.heading(said.ref.file))
     }
+
+/** The first line of a chapter that holds anything is its heading. */
+private fun TitleSource.heading(file: String): SourceRef =
+    SourceRef(file, titleDir.resolve(file).useLines { lines -> lines.indexOfFirst { it.isNotBlank() } }.inc())
 
 /** A date without a year is the one nearest to the day it is said on. */
 private fun near(

@@ -97,14 +97,15 @@ private class DraftNotes(
     private val episodes = draft.tree.episodes
 
     fun findings(): List<Finding> {
-        val strange = phones().map { it.chapter to it.line }.toSet()
+        val strange = phones().map { (it) -> it.chapter to it.line }.toSet()
         return episodes
             .flatMap { one -> one.story.problems.map { finding(NOTE_UNREAD, one, it.ref) } }
             .filterNot { (it.chapter to it.line) in strange }
             .distinct()
     }
 
-    fun questions(): List<Finding> = phones() + open() + alone()
+    /** Whoever holds a phone does so in every chapter. Once is enough to ask who it is. */
+    fun questions(): List<Finding> = phones().distinctBy { (_, name) -> name }.map { it.first } + open() + alone()
 
     private inline fun <reified N : StoryNote> each(): List<Pair<SeasonEpisode, N>> =
         episodes.flatMap { one -> one.story.notes<N>().map { one to it.note } }
@@ -112,7 +113,7 @@ private class DraftNotes(
     private fun phones() =
         each<StoryNote.Phone>()
             .filter { (_, note) -> draft.source.cast.resolve(note.who) == null }
-            .map { (one, note) -> finding(PHONE_NAME, one, note.ref) }
+            .map { (one, note) -> finding(PHONE_NAME, one, note.ref) to Fold.normalize(note.who) }
 
     private fun open() =
         each<StoryNote.How>().filter { it.second.way == Way.Other }.map { finding(WAY_OPEN, it.first, it.second.ref) } +

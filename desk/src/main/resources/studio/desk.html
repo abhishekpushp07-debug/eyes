@@ -11,15 +11,22 @@ body{display:flex;flex-direction:column;height:100vh;margin:0;background:var(--s
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 370px 230px;gap:10px}
 main[aria-busy=true] *{cursor:progress}
 section{display:flex;flex-direction:column;min-width:0;min-height:0}
+[hidden]{display:none!important}
 h2,#message{margin:0;padding:8px;min-height:30px;font-size:11px;font-weight:700;color:var(--onSurfaceMedium)}
-.list,#talk{flex:1;min-height:0;overflow-y:scroll;scrollbar-width:thin;scrollbar-color:var(--outline) var(--surface0)}
-.list{background:var(--surface1)}
-#answers{flex:0 0 190px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar>:first-child{flex:1;min-width:0}
+.act{flex:none;padding:5px 14px;border:0;border-radius:15px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;background:var(--accent);color:var(--onAccent)}
+.quiet{background:var(--surface3);color:var(--onSurfaceHigh)}
+.list,#talk,#stage{flex:1;min-height:0;overflow-y:scroll;scrollbar-width:thin;scrollbar-color:var(--outline) var(--surface0)}
+.list{position:relative;background:var(--surface1)}
+#answers,#waiting{flex:0 0 190px}
+#options{flex:0 1 auto;max-height:190px}
 .line{display:grid;grid-template-columns:44px minmax(0,1fr);width:100%;margin:0;padding:3px 0;border:0;font:inherit;text-align:left;background:var(--surface1);color:var(--onSurfaceHigh)}
 button.line{cursor:pointer}
 .line small{padding:2px 4px;font-size:11px}
 .line span{padding:0 4px}
 span,p{white-space:pre-wrap;overflow-wrap:anywhere}
+.line em{grid-column:2;padding:0 4px;font:11px/1.4 ui-monospace,monospace;color:inherit;opacity:.8}
 .line.rest{color:var(--onSurfaceLow)}
 .line.new{background:var(--surface3)}
 .line.now{background:var(--accent);color:var(--onAccent)}
@@ -33,26 +40,70 @@ span,p{white-space:pre-wrap;overflow-wrap:anywhere}
 .them{align-self:flex-start;background:var(--bubbleIn);color:var(--onBubbleIn)}
 .you{align-self:flex-end;background:var(--bubbleOut);color:var(--onBubbleOut)}
 .note{align-self:center;text-align:center;font-size:11px;background:var(--pill);color:var(--onSurfaceMedium)}
+#point label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--onSurfaceMedium)}
+#point select,#name{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--outline);border-radius:6px;font:inherit;background:var(--surface1);color:var(--onSurfaceHigh)}
+#stage{flex:0 1 auto;padding:8px 5px}
+#point .bar{padding:4px 5px}
+#stage [data-line]{cursor:pointer}
+#stage [data-line]:hover{outline:1px solid var(--link)}
+#stage small,#stage b,#stage time{user-select:none}
+.chat{display:flex;flex-direction:column;gap:6px}
+.sheet{padding:10px 8px;border-radius:4px;background:var(--paper);color:var(--onPaper)}
+.sheet p{display:grid;grid-template-columns:28px minmax(0,1fr);margin:0;padding:3px 0}
+.sheet small{font-size:10px;opacity:.6}
+.picture{position:relative;touch-action:none;cursor:crosshair;user-select:none}
+.picture img,#stage video{display:block;width:100%;background:var(--surface3)}
+.picture svg{position:absolute;inset:0;width:100%;height:100%}
+.picture .spot{fill:transparent;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;paint-order:stroke;filter:drop-shadow(0 0 1px #000)}
+.picture .fresh{stroke:var(--accent);stroke-width:3}
+.picture .drawn{stroke-dasharray:4 3}
+.picture .no{stroke:var(--danger)}
+.picture i{position:absolute;max-width:60%;padding:1px 5px;border-radius:3px;font:11px/1.4 system-ui,sans-serif;pointer-events:none;background:#000b;color:#fff}
+.refusal{position:relative;z-index:1;margin:4px 0;padding:6px 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--surface3);color:var(--danger);border-left:3px solid var(--danger)}
+.picture .refusal{position:absolute;margin:4px 0 0;pointer-events:none}
+.film{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;font-size:12px}
+.film input,.film output{flex:1 0 100%;margin:0}
+#point #draft{padding:8px;background:var(--surface2)}
+#draft p{margin:0;font:12px/1.4 ui-monospace,monospace}
+/* A narrow window, or one at 200 %: the script stays, and beside it the lists stand under the phone. */
+@media(max-width:900px){
+main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(400px,1fr) 420px;overflow-y:auto}
+main>:first-child{position:sticky;top:0;grid-row:1/3;height:calc(100vh - 46px)}
+main>:last-child{grid-column:2}
+#answers,#waiting{flex-basis:110px}
+#options{flex-shrink:0;max-height:76px}
+}
 </style>
 <main>
 <section><h2>Script</h2><div class="list" id="script"></div></section>
-<section><h2 id="place"></h2><div id="talk"></div><h2 id="question"></h2><div class="list" id="answers"></div></section>
-<section><h2>Flags</h2><div class="list" id="flags"></div><h2>Pins</h2><div class="list" id="pins"></div></section>
+<section id="phone"><h2 id="place"></h2><div id="talk"></div><div class="bar"><h2 id="question"></h2><button class="act" id="aim">Point</button></div><div class="list" id="answers"></div></section>
+<section id="point" hidden>
+<div class="bar"><h2>What is touched for this answer?</h2><button class="act quiet" id="close">Close</button></div>
+<div class="list" id="options"></div>
+<div class="bar"><label>On <select id="thing"></select></label></div>
+<div id="stage"></div>
+<div class="bar" id="naming"><label>Read aloud as <input id="name" autocomplete="off" maxlength="80"></label><label><input type="checkbox" id="outline">Outline</label></div>
+<label class="bar" id="also"><span><input type="checkbox" id="beside"> As well as what it has</span></label>
+<div class="bar" id="draft"><p id="words"></p><button class="act quiet" id="drop">No</button><button class="act" id="write">Write it</button></div>
+</section>
+<section><h2 id="open"></h2><div class="list" id="waiting"></div><h2>Flags</h2><div class="list" id="flags"></div><h2>Pins</h2><div class="list" id="pins"></div></section>
 </main>
-<p id="message" role="status"></p>
+<template id="marks"><svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg></template>
+<div class="bar"><p id="message" role="status"></p><button class="act quiet" id="undo">Undo the last one written</button></div>
 <script nonce="{{pass}}">
 // A script may hold anything, so words only ever go in as textContent.
 const at=id=>document.getElementById(id)
 const say=(part,words)=>{if(part.textContent!==words)part.textContent=words}
 const part=(tag,words='')=>{const made=document.createElement(tag);made.textContent=words;return made}
-function fill(id,lines,hand){
+function fill(id,lines,act){
   const list=at(id)
   while(list.children.length>lines.length)list.lastChild.remove()
   lines.forEach((line,index)=>{
     if(!list.children[index]){
-      const made=part(hand?'button':'div')
+      const made=part(act?'button':'div')
       made.append(part('small'),part('span'))
-      if(hand)made.onclick=()=>send(hand+'/'+index)
+      // The second click of a double click would fall on whatever stands there by then.
+      if(act)made.onclick=event=>event.detail<2&&act(index)
       list.append(made)
     }
     const item=list.children[index]
@@ -69,33 +120,41 @@ function row(it){
   if(it.time)made.append(part('time',it.time))
   return made
 }
+let stood=-1,seen=0
 function show(view){
   say(at('message'),view.message)
   document.querySelector('main').setAttribute('aria-busy',view.busy)
   if(view.busy)return
+  seen=view.talk.turn
   document.title=view.title
   say(at('place'),view.talk.place)
   say(at('question'),view.talk.question)
-  fill('script',view.lines.script,'go')
-  fill('answers',view.lines.answers,'answer')
-  fill('flags',view.lines.flags,'flag')
+  fill('script',view.lines.script,index=>send('go/'+index))
+  fill('answers',view.lines.answers,index=>send('answer/'+index))
+  fill('flags',view.lines.flags,index=>send('flag/'+index))
   fill('pins',view.lines.pins)
   at('talk').replaceChildren(...view.talk.rows.map(row))
   at('talk').scrollTop=at('talk').scrollHeight
-  const now=document.querySelector('.now')
-  if(now)now.scrollIntoView({block:'center'})
+  // The script stays where the writer left it unless another line is waiting now.
+  const now=view.lines.script.findIndex(it=>it.look==='NOW')
+  const script=at('script'),line=script.children[now]
+  if(now!==stood&&line)script.scrollTop=line.offsetTop-(script.clientHeight-line.offsetHeight)/2
+  stood=now
+  point(view.lines.pen)
 }
-async function ask(path,method){
-  const reply=await fetch(path,{method})
+async function ask(path,method,body){
+  const reply=await fetch(path,{method,body:body&&JSON.stringify(body)})
   if(!reply.ok)throw Error(reply.status)
   return reply.json()
 }
 // One hand after the other. While the robot looks for a road, its last view stays and only the message changes.
+// Each hand says which turn it saw, for another window may have moved on.
 let turn=Promise.resolve(),waiting=0
-function send(hand,method='POST'){
+function send(hand,body,method='POST'){
+  const path=hand+'?turn='+seen
   waiting++
   turn=turn.then(async()=>{
-    let view=await ask(hand,method)
+    let view=await ask(path,method,body)
     for(show(view);view.busy;show(view)){
       await new Promise(done=>setTimeout(done,30))
       view=await ask('state','GET')
@@ -103,12 +162,17 @@ function send(hand,method='POST'){
   }).catch(()=>say(at('message'),'The desk is silent. Is it still running?')).finally(()=>waiting--)
 }
 addEventListener('keydown',key=>{
+  if(aim){
+    if(key.key==='Escape')leave()
+    return
+  }
   if(key.ctrlKey||key.altKey||key.metaKey||key.repeat&&waiting)return
   const hand={ArrowUp:'back',ArrowDown:'forth'}[key.key]||(/^[1-9]$/.test(key.key)?'answer/'+(key.key-1):'')
   if(!hand)return
   key.preventDefault()
   send(hand)
 })
-send('state','GET')
+{{point}}
+send('state',undefined,'GET')
 </script>
 </html>

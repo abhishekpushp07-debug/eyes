@@ -7,6 +7,7 @@ import studio.kernel.SourceRef
 import studio.kernel.TitleId
 import studio.script.cli.DraftSource
 import studio.script.cli.Intake
+import studio.script.cli.PHONE_NAME
 import studio.script.cli.intakeOf
 import studio.script.cli.ownWords
 import studio.script.compiler.Compiler
@@ -125,7 +126,7 @@ internal class MoveIn(
         val compiled = Compiler.compile(source)
         if (compiled.problems.any { it.severity == Severity.ERROR }) return refused(compiled.problems)
         if (title != null) versions.forEach { it.saves = saveEffect(title, source, compiled, it.name) }
-        val moved = settled(source, title, season)
+        val moved = settled(source, title, season, compiled.problems)
         before(Step.TAKE)
         if (!move.dry) exchange.take()
         return moved
@@ -135,26 +136,42 @@ internal class MoveIn(
         source: TitleSource,
         title: TitleSource?,
         season: LooseSeason,
+        problems: List<Problem>,
     ): Moved {
         val people =
             title?.let { People(season.chapters, season.vocab, it.written) } ?: People(season.chapters, season.vocab)
         val intake = intakeOf(season.sources, move.folder, season.vocab)
         val open = Skeleton.open(Skeleton.files(exchange.folder))
-        val asked = intake.questions.map { Doubt(it.code, SourceRef("e${it.chapter}.txt", it.line)) }
+        // Whose phone it is, People asks better: with a title at hand it knows more names than one evening's chapters do.
+        val asked =
+            intake.questions
+                .filterNot {
+                    it.code == PHONE_NAME
+                }.map { Doubt(it.code, SourceRef("e${it.chapter}.txt", it.line)) }
+        // What the season's rules only warn of plays all the same. Still, nobody but the writer can say whether it is meant.
+        val warned =
+            problems
+                .filter { it.severity == Severity.WARNING && it.code.name in Questions.rows }
+                .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
         val lacking =
             Emitter
                 .needs(source)
                 .getOrNull()
                 .orEmpty()
                 .filter { need -> need.lacks.any { it in made } }
-        return Moved(ask(people.doubts() + asked + open), emptyList(), intake, lacking, versions)
+        return Moved(ask(people.doubts() + asked + warned + open), emptyList(), intake, lacking, versions)
     }
 
-    /** Problems the writer can answer are questions. For every other one there is a line to mend. */
+    /**
+     * Problems the writer can answer are questions. For every other one there is a line to mend. A problem without a line, such
+     * as a pack that does not hold together, often comes from one that has a line, so it waits until those are mended.
+     */
     private fun refused(problems: List<Problem>): Moved {
+        val errors = problems.filter { it.severity == Severity.ERROR }
         val doubts =
-            problems
-                .filter { it.severity == Severity.ERROR }
+            errors
+                .filter { it.ref != null }
+                .ifEmpty { errors }
                 .map { lost(it.ref) ?: Doubt(it.code.name, it.ref ?: SourceRef(TITLE, FIRST)) }
                 .distinct()
         val (asked, faults) = doubts.partition { it.code in Questions.rows }

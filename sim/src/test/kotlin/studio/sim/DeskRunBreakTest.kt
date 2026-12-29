@@ -38,6 +38,32 @@ internal class DeskRunBreakTest {
     private val people = title.cast.contacts.groupBy({ it.kind == ContactKind.ME }, { it.id })
 
     @Test
+    fun aFlagThatCutsTheRoadSaysSoAndTheNextOneTriesItWhole() {
+        val desk = assertNotNull(studio.desk("big", FIRST).getOrNull()).run
+        val flag = FlagId("Q01B")
+        assertEquals(
+            DeskRoad.THERE,
+            desk.to(
+                desk.frame.lines.now
+                    .copy(line = LATE),
+            ),
+        )
+        val before = desk.frame
+        assertEquals(false, desk.force(flag, true))
+        val cut = desk.frame.journal
+        assertEquals(before.journal.take(cut.size), cut)
+        assertTrue(cut.size < before.journal.size)
+        assertEquals(true, desk.force(flag, false))
+        assertEquals(before.journal to before.lines.now, desk.frame.journal to desk.frame.lines.now)
+        // Whoever plays on from the end of the short road has left the long one.
+        desk.force(flag, true)
+        desk.play(FIRST)
+        val other = desk.frame.journal
+        desk.force(flag, false)
+        assertTrue(desk.frame.journal.size <= other.size, "${desk.frame.journal}")
+    }
+
+    @Test
     fun aRoadGoesOnFromWhereThePlayerStands() {
         val end =
             LocalPacks.mini
@@ -147,9 +173,10 @@ internal class DeskRunBreakTest {
         fail("The walk did not end after $LIMIT moves")
     }
 
-    private fun desk(number: Int) = assertNotNull(studio.desk("mini", number))
+    private fun desk(number: Int) = assertNotNull(studio.desk("mini", number).getOrNull()).run
 
     private companion object {
+        const val LATE = 1237
         const val NONE = 0
         const val FIRST = 1
         const val SECOND = 2
