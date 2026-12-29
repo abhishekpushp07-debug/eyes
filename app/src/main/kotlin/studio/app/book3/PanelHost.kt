@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,7 +74,11 @@ internal class PanelHost(
 
     /** Comes back when nothing stands before the library any more. In a build without doors that is at once. */
     suspend fun pass() {
-        if (!withContext(writer) { packs.sealed }) return
+        if (!withContext(writer) { packs.sealed }) {
+            // An app for everybody over the build of a tester: it could neither show him his page nor take it away.
+            afterwards.launch { if (packs.dismissAll()) folder.deleteRecursively() }
+            return
+        }
         invited = true
         // Turning the phone ends the one who waits here and not what he waits for: what was typed stays.
         val walk = passing?.takeIf { it.isActive } ?: afterwards.launch { for (id in packs.titles()) come(id) }
@@ -82,8 +87,9 @@ internal class PanelHost(
     }
 
     private suspend fun come(id: TitleId) {
-        if (packs.lock(id) != null) {
-            val door = PanelStep.Door(id, packs.lost(id), DoorState { code, yes -> knock(id, code, yes) })
+        val open = packs.lock(id) == null
+        if (!open || unsaid(id)) {
+            val door = PanelStep.Door(id, open || packs.lost(id), DoorState { code, yes -> knock(id, code, yes) })
             steps.take { door }
         }
         if (packs.door(id) != null) inside.update { it + id }
@@ -93,6 +99,12 @@ internal class PanelHost(
         }
         steps.take { questions(id) }
     }
+
+    /** The door is open and his page does not say what he promised: it was lost or could not be written. */
+    private suspend fun unsaid(id: TitleId): Boolean =
+        deskOf(id)?.let {
+            it.page.value.yes.promise == null
+        } == true
 
     /** Never on top of an ending: he is asked when he has left it, or when he opens the app again. */
     fun ask(id: TitleId): Job? = if (invited) afterwards.launch { steps.take { questions(id) } } else null
@@ -114,16 +126,21 @@ internal class PanelHost(
         return desk.open(at).takeIf { it.isNotEmpty() }?.let { at to it }
     }
 
-    /** True when his code opens the door. His yeses are written before he sees the first thing of the story. */
+    /**
+     * True when his code opens the door. His yeses are written before it counts as open, and a screen that goes away in
+     * this second does not part the one from the other.
+     */
     suspend fun knock(
         id: TitleId,
         invitation: Invitation,
         yes: PanelYes,
-    ): Boolean {
-        if (!packs.admit(id, invitation)) return false
-        withContext(writer) { deskOf(id)?.agree(yes) }
-        return true
-    }
+    ): Boolean =
+        afterwards
+            .async {
+                packs.admit(id, invitation) { door ->
+                    withContext(writer) { BuildMark.of(door.mark)?.let { desk(id, it).agree(yes) } }
+                }
+            }.await()
 
     /** Watches one playback until it is cancelled. [episode] gives the pack that the player has open. */
     suspend fun play(
@@ -213,10 +230,14 @@ internal class PanelHost(
     /** What the panel knows lies on the disk, so a desk that is not in use can be made again at any time. */
     private suspend fun deskOf(id: TitleId): PanelDesk? {
         val mark = packs.door(id)?.let { BuildMark.of(it.mark) } ?: return null
-        val place = ShownLine { key -> open?.takeIf { it.first == key }?.second }
         val used = current.value?.takeIf { title == id } ?: opened.value?.takeIf { it.title == id }?.desk
-        return used ?: PanelDesk(File(folder, id.value), mark, place, now)
+        return used ?: desk(id, mark)
     }
+
+    private fun desk(
+        id: TitleId,
+        mark: BuildMark,
+    ) = PanelDesk(File(folder, id.value), mark, ShownLine { key -> open?.takeIf { it.first == key }?.second }, now)
 
     companion object {
         /** This looks at no file yet. Whether the build is sealed is asked in [pass], away from the first picture. */

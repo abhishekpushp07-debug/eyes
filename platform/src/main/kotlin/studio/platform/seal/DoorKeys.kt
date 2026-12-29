@@ -77,6 +77,12 @@ public class DoorKeys internal constructor(
         return File(folder, title.value).deleteRecursively()
     }
 
+    public fun forgetAll(): Boolean {
+        open.clear()
+        lost.clear()
+        return folder.deleteRecursively()
+    }
+
     private fun name(
         title: TitleId,
         door: Door,

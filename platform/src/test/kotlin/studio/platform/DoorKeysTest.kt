@@ -15,6 +15,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -111,9 +112,17 @@ public class DoorKeysTest {
             val stranger = Invitation.create(PracticeFolder.DOOR, ByteArray(Invitation.RANDOM_BYTES))
             assertFalse(first.admit(title, stranger))
             assertNotNull(first.lock(title))
+            assertFailsWith<IllegalStateException> {
+                first.admit(
+                    title,
+                    studio.invitation,
+                ) { error("the phone went off") }
+            }
+            assertNotNull(first.lock(title), "what he says is written before the door counts as open")
             assertTrue(first.admit(title, studio.invitation))
             assertNotNull(first.title(title).getOrNull())
-            assertFalse(first.admit(title, studio.invitation))
+            assertTrue(first.admit(title, studio.invitation), "the right code is right on an open door too")
+            assertFalse(first.admit(title, stranger))
 
             studio.install(studio.sealed(studio.plain(SECOND.inc())))
             val next = AssetPackSource(app, dispatchers, release = false, studio.seal(null, nextStart()))

@@ -44,6 +44,7 @@ internal fun PanelGate(
         }
         page?.let { Over { PanelPageScreen(host, panel, it) } }
         step?.let { Over { PanelStepScreen(host, panel.steps, it) } }
+        Marked(panel)
     }
     PanelSaver(host, panel, page)
     Watched(host, panel)

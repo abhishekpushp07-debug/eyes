@@ -51,7 +51,7 @@ internal class PanelAgainTest : PanelScreens() {
     }
 
     private fun insideTheStory() {
-        await { activity.shows(words(P57Words.DOOR_HEAD)) }
+        await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
         comesIn(activity)
         await { activity.inLibrary }
         checkNotNull(activity.host).open(MINI_ID)
@@ -68,13 +68,13 @@ internal class PanelAgainTest : PanelScreens() {
     @Test
     fun whatHeTypedAtTheDoorIsStillThere() =
         evening {
-            await { activity.shows(words(P57Words.DOOR_HEAD)) }
-            activity.tap(words(P57Words.YES_PROMISE))
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
+            activity.tap(atDoor(P57Words.YES_PROMISE))
             val field = activity.nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetText)?.action }
             assertTrue(field(AnnotatedString(app.mini.invitation.shown)))
             again()
-            await { activity.shows(words(P57Words.DOOR_HEAD)) }
-            activity.tap(words(P57Words.DOOR_ENTER))
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
+            activity.tap(atDoor(P57Words.DOOR_ENTER))
             await { activity.inLibrary }
         }
 
