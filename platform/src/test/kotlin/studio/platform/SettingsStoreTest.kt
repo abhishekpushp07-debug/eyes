@@ -61,15 +61,15 @@ internal class SettingsStoreTest {
             val io = checkNotNull(coroutineContext[ContinuationInterceptor])
             val store = SettingsStore.open(files, io)
             val defaults = checkNotNull(files.read(MAIN))
-            val saved =
+            val chosen =
                 store.state.value
-                    .copy(quality = Quality.HIGH)
+                    .copy(quality = Quality.HIGH, soundWords = false)
                     .json()
-                    .toString()
+            val saved = chosen.toString()
             val flags =
                 listOf("autoSend", "haptics", "reduceMotion", "soundEnabled", "lightHaptics", "objects3d", "soundWords")
             for (flag in flags) {
-                val before = Settings().json().getValue(flag).toString()
+                val before = chosen.getValue(flag).toString()
                 val damage = saved.replace("\"$flag\":$before", "\"$flag\":\"trux\"")
                 assertTrue(damage != saved)
                 files.writeTemp(MAIN, damage.encodeToByteArray())
