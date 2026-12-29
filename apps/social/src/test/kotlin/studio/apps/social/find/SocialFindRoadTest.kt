@@ -94,17 +94,19 @@ internal class SocialFindRoadTest {
             assertTrue(sees("Found: 2"))
             write("ann home")
             assertTrue(sees("Found: 1") && sees(HOME) && !sees(NIGHT))
-            write("")
-            assertFalse(sees("Found") || sees(HOME))
+            screen.press("Clear")
+            settle()
+            assertFalse(sees("Found") || sees(HOME) || sees("Clear"), "${screen.said()}")
+            assertTrue(field().focused(), "one touch, and he writes again")
         }
 
     @Test
     fun aStoryThatIsUpOpensAndOneThatIsOverStandsNowhere() =
         looking {
             write("moment")
-            assertTrue(sees("“moment” stands nowhere") && !sees(BRIEF), "it ended at half past seven")
+            assertTrue(sees("“moment” appears nowhere") && !sees(BRIEF), "it ended at half past seven")
             write("boat")
-            assertTrue(sees("“boat” stands nowhere") && !sees(BOAT), "he took it down")
+            assertTrue(sees("“boat” appears nowhere") && !sees(BOAT), "he took it down")
             write("sleeping")
             touch(NIGHT)
             assertTrue(sees("Keep") && sees(NIGHT))
@@ -115,7 +117,8 @@ internal class SocialFindRoadTest {
     fun aLineThatComesWhileHeLooksIsFound() =
         looking {
             write("well")
-            assertTrue(sees("“well” stands nowhere"))
+            assertTrue(sees("New post"), "his words wait below, and they are no answer to this page")
+            assertTrue(sees("“well” appears nowhere"))
             screen.press("Post")
             settle()
             assertTrue(sees("Found: 1"), "${screen.said()}")

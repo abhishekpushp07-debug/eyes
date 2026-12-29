@@ -64,6 +64,12 @@ public object Social {
         app: AppId,
     ): Intent? = frame.attendTo(app)
 
+    /** Whose post or story the words that wait to be put up are a comment on. Null for a post of the player's own character. */
+    public fun replyTo(
+        frame: SessionState,
+        past: Past,
+    ): ContactId? = frame.replyTo(past)
+
     /** The search in [feed]. Build it once for a feed, away from the screen. */
     public fun search(
         frame: SessionState,

@@ -3,12 +3,14 @@ package studio.apps.social.find
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import studio.apps.social.KeptMark
+import studio.apps.social.Leads
 import studio.apps.social.SocialWords
 import studio.apps.social.feed.Knot
 import studio.apps.social.feed.Marked
@@ -35,6 +38,8 @@ import studio.engine.find.Finds
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pressable
+
+private const val FULL = 1f
 
 internal enum class Found { POST, STORY, COMMENT }
 
@@ -89,12 +94,20 @@ private fun FoundWords(
     val of = remember(found, style) { style.words.what(found) }
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(Studio.dimens.space4)) {
         RailRow(style.rail, found.stamp.minute, Knot.BEGIN) {
-            Written(found.from.name, style, Studio.type.header)
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Written(found.from.name, style, Studio.type.header, Modifier.weight(FULL))
+                if (found.leads) Leads()
+            }
         }
         if (said.words.isNotEmpty()) RailRow(style.rail, "", Knot.NONE) { Written(said.words, style, Studio.type.body) }
         said.picture?.let { picture ->
             RailRow(style.rail, "", Knot.NONE) {
-                Written(style.words.spoken(picture), style, Studio.type.bodySmall, Studio.colors.onSurfaceMedium)
+                Written(
+                    style.words.spoken(picture),
+                    style,
+                    Studio.type.bodySmall,
+                    color = Studio.colors.onSurfaceMedium,
+                )
             }
         }
         if (of.isNotEmpty()) RailRow(style.rail, "", Knot.NONE) { Small(of) }
@@ -107,10 +120,11 @@ private fun Written(
     words: String,
     style: FoundStyle,
     type: TextStyle,
+    modifier: Modifier = Modifier,
     color: Color = Studio.colors.onSurfaceHigh,
 ) {
     val ink = SpanStyle(Studio.colors.accent, fontWeight = FontWeight.SemiBold)
-    BasicText(remember(words, style, ink) { marked(words, style.typed, ink) }, style = type.copy(color = color))
+    BasicText(remember(words, style, ink) { marked(words, style.typed, ink) }, modifier, type.copy(color = color))
 }
 
 /** Every word he typed, wherever it stands. The writing stays as it is. */

@@ -70,7 +70,7 @@ internal class FindStripTest {
     fun nothingFoundIsToldAndCanBeKept() =
         strip { view ->
             view.write("boat")
-            assertEquals(listOf("“boat” stands nowhere"), view.told())
+            assertEquals(listOf("“boat” appears nowhere"), view.told())
             assertEquals(emptyList(), view.named("Next place") + view.named("Previous place"))
             view.press("Keep")
             assertEquals(listOf("boat"), kept)

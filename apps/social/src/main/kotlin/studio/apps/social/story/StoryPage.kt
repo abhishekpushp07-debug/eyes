@@ -50,6 +50,7 @@ import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 
 private const val PART = 0.72f
+private const val WITH_COMMENTS = 0.5f
 private const val UPRIGHT = 0.74f
 private const val TALLEST = 0.5f
 private const val WIDEST = 1.6f
@@ -65,7 +66,9 @@ internal fun StoryPage(
     val size = Studio.dimens
     val words = style.words
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val tall = maxHeight * PART
+        // Words need no height of their own. A picture does: it may hold what he looks for.
+        val short = story.comments.isNotEmpty() && story.said?.picture == null
+        val tall = maxHeight * if (short) WITH_COMMENTS else PART
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = size.space16),
             Arrangement.spacedBy(size.space12),
