@@ -54,4 +54,57 @@ class ProvenanceTest {
             Files.delete(dir)
         }
     }
+
+    @get:org.junit.Rule val temp = org.junit.rules.TemporaryFolder()
+    private val path = "assets/img/e2/a-b_2.webp"
+    private val intake = """
+        source = "stock"
+        maker = "A, \"B\""
+        licence = "=test"
+        date = "2024-02-29"
+        input_sha256 = "${hash(0)}"
+        output_sha256 = "${hash(1)}"
+    """.trimIndent()
+
+    private fun stage(text: String) {
+        val file = temp.root.toPath().resolve("provenance/img/e2/a-b_2.asset.toml")
+        Files.createDirectories(file.parent)
+        Files.writeString(file, text)
+    }
+
+    @Test fun stagedImageChecksMeasuredHashAndCredit() {
+        val root = temp.root.toPath()
+        val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
+        fun verify(value: AssetsLedger.Image) = AssetsLedger.writeFromIntake(root.resolve("out"), root, listOf(value), true)
+        check(verify(image).getValue(path).issue == Issue.ASSET_PROVENANCE_MISSING)
+        stage(intake)
+        check(verify(image).isEmpty())
+        check(Provenance.read(root, path) == fields + ("date" to "2024-02-29"))
+        check(verify(image.copy(sha256 = hash(2))).getValue(path).issue == Issue.ASSET_CHECKSUM_MISMATCH)
+    }
+
+    @Test fun malformedIntakeCannotDowngradeToMissingWarning() {
+        for (bad in listOf(
+            intake + "\nsource = \"stock\"",
+            intake.replace("2024", "2023"),
+            intake.replace("2024", "0000"),
+            intake.replace("stock", "stock\" #"),
+            intake.replace("=test", "\\x01"),
+            intake.replace("=test", "\\u123"),
+            intake.replace("=test", "x\"y"),
+            intake + "\nmodel = \"",
+        )) {
+            stage(bad)
+            val parsed = Provenance.read(temp.root.toPath(), path)
+            check(Provenance.check(hash(1), parsed, false) == Provenance.Finding(Issue.ASSET_PROVENANCE_INVALID, true))
+        }
+    }
+
+    @Test fun escapedTextAndExactLookup() {
+        stage(intake.replace("=test", """α\\n\n\t\u0001"""))
+        val root = temp.root.toPath()
+        check(Provenance.read(root, path)?.get("licence") == "α\\n\n\t\u0001")
+        check(Provenance.read(root, path.replace("e2", "e3")) == null)
+        check(Provenance.read(root, path.replace("e2", "e2/../e2")) == emptyMap<String, String>())
+    }
 }

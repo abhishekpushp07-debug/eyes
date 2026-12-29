@@ -17,6 +17,9 @@ internal object AssetsLedger {
         val depth: Boolean,
     )
 
+    fun writeFromIntake(buildDir: Path, stage: Path, images: List<Image>, release: Boolean) =
+        write(buildDir, images, release) { path -> Provenance.read(stage, path) }
+
     fun write(
         buildDir: Path,
         images: List<Image>,

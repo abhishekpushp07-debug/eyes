@@ -7,9 +7,15 @@ the measured output hash even when the declaration is stale. Keep the sidecar,
 CSV and all metadata away from the pack writer. Use forbiddenKey on decoded image
 object keys before accepting a pack. It does not inspect prose or raw bytes.
 
-The field spellings are provisional until intake is agreed. Treat both hashes as SHA-256.
-The TOML reader must enforce dates and reject duplicate keys. Actual manifest,
-sidecar parsing and decoded pack scan wiring remain open. No title data required.
+Call AssetsLedger.writeFromIntake with the staging root and the measured manifest.
+Use the exact relative path emitted by P36.02, such as assets/img/e2/a-b_2.webp.
+Provenance.read accepts the flat quoted strings written by that tool. It rejects
+duplicate keys and unsupported syntax. Provenance.check validates calendar dates
+when writing the ledger. Missing files return
+null. Other read or format errors give an invalid record. Use a private, stable
+stage with ordinary files and bounded credits. The caller must hash the actual
+image and prevent edits during packaging. Manifest registration and the decoded
+pack scan remain open.
 
 ## Reproduce from the checkout with existing Kotlin and JUnit jars
 
