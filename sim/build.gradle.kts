@@ -32,6 +32,9 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/mini/*.toml",
                     "_fixtures/mini/seasons/s*/e*.story",
                     "_fixtures/mini/seasons/s*/e*.bind.toml",
+                    "_fixtures/three/*.toml",
+                    "_fixtures/three/book/*.toml",
+                    "_fixtures/three/seasons/s*/e*",
                     "_fixtures/*/book/endings.json",
                 )
                 exclude("**/builders/**")

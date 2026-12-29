@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
@@ -27,6 +28,7 @@ import studio.kernel.AssetId
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.action
+import studio.ui.kit.a11y.say
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
@@ -38,6 +40,7 @@ private const val LINES = 9
 private const val FULL = 1f
 private const val TALLEST = 4f / 3f
 private const val WIDEST = 2f
+private const val PORTRAIT = 1.25f
 
 @Immutable
 internal data class Person(
@@ -76,11 +79,15 @@ internal data class Said(
     val clip: String? = null,
 )
 
-/** When something was changed. [day] only when it was not the day of the post: a minute alone would mislead. */
+/**
+ * When something was changed. [day] only when it was not the day of the post: a minute alone would mislead.
+ * [before] is what it said until then. It is only known when the player kept it.
+ */
 @Immutable
 internal data class Change(
     val minute: String,
     val day: String = "",
+    val before: String = "",
 )
 
 /** What the app itself knows. [gone] is when it was taken down. */
@@ -172,41 +179,54 @@ internal fun NoteRow(
     }
 }
 
-/** The small upright portrait of a form, at the far edge. The name is what one reads first. */
+/** The name is what one reads first. The portrait stands at the far edge. */
 @Composable
-private fun Writer(
+internal fun Writer(
     person: Person,
     picture: PictureSlot,
 ) {
     val size = Studio.dimens
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(size.space12)) {
         Text(person.name, Modifier.weight(FULL), Studio.type.header, maxLines = SINGLE)
-        Box(
-            Modifier
-                .size(size.space32, size.space32 + size.space8)
-                .clip(RoundedCornerShape(size.space4))
-                .background(Studio.colors.surface3),
-            contentAlignment = Alignment.Center,
-        ) {
-            val initial = remember(person.name) { nameInitial(person.name, skipNonAlphanumeric = true) }
-            Text(initial, style = Studio.type.label, maxLines = SINGLE)
-            person.face?.let { picture(it, Modifier.fillMaxSize()) }
-        }
+        Portrait(person, picture, size.space32)
     }
 }
 
-/** Words first, then the picture, cut to the width of a glance: the whole of it is one touch away. */
+/** Upright like the photo on a form, never round. */
 @Composable
-private fun SaidRow(
+internal fun Portrait(
+    person: Person,
+    picture: PictureSlot,
+    width: Dp,
+) {
+    Box(
+        Modifier
+            .size(width, width * PORTRAIT)
+            .clip(RoundedCornerShape(Studio.dimens.space4))
+            .background(Studio.colors.surface3),
+        contentAlignment = Alignment.Center,
+    ) {
+        val initial = remember(person.name) { nameInitial(person.name, skipNonAlphanumeric = true) }
+        Text(initial, style = Studio.type.label, maxLines = SINGLE)
+        person.face?.let { picture(it, Modifier.fillMaxSize()) }
+    }
+}
+
+/** Words first, then the picture. In the feed both are cut to a glance, the [whole] of it is one touch away. */
+@Composable
+internal fun SaidRow(
     said: Said,
     style: FeedStyle,
+    whole: Boolean = false,
 ) {
     if (said.words.isNotEmpty()) {
-        RailRow(style.rail, "", Knot.NONE) { Text(said.words, maxLines = LINES) }
+        RailRow(style.rail, "", Knot.NONE) { Text(said.words, maxLines = if (whole) Int.MAX_VALUE else LINES) }
     }
     said.picture?.let { shown ->
         RailRow(style.rail, "", Knot.NONE) {
-            val frame = Modifier.fillMaxWidth().aspectRatio(shown.ratio.coerceIn(TALLEST, WIDEST))
+            val ratio = if (whole) shown.ratio else shown.ratio.coerceIn(TALLEST, WIDEST)
+            val spoken = remember(shown, style) { style.words.spoken(shown) }
+            val frame = Modifier.fillMaxWidth().aspectRatio(ratio).say(spoken)
             style.picture(shown.asset, frame.clip(RoundedCornerShape(Studio.dimens.space4)))
         }
     }
@@ -229,12 +249,12 @@ private fun PrintRow(
 }
 
 @Composable
-private fun Small(text: String) {
+internal fun Small(text: String) {
     Text(text, style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)
 }
 
 @Composable
-private fun Marked(
+internal fun Marked(
     text: String,
     mark: @Composable () -> Unit,
 ) {
