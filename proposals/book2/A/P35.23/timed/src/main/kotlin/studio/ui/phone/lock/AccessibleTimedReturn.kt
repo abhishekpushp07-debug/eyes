@@ -13,7 +13,38 @@ internal class AccessibleTimedReturn<H : Any>(
     heading: (Int) -> String,
     attach: () -> H?,
 ) {
-    private val visit = TimedReturn(saved, labels.resume, attach)
+    companion object {
+        /** One paused chat deadline. The host reads only its exact receipt while it still owns the wait. */
+        fun <H : Any> deadline(
+            saved: Saved,
+            labels: Labels,
+            pausedMs: () -> Long?,
+            holdForReturn: () -> (() -> Boolean),
+            pause: (H) -> Unit,
+            restart: () -> H?,
+        ): AccessibleTimedReturn<H>? {
+            val ms = saved.windows.deadlineMs ?: return null
+            if (ms <= 0 || saved.scene != null || saved.windows.spanMs != null || saved.windows.ring != null) return null
+            if (pausedMs() != ms) return null
+            val view = AccessibleTimedReturn(saved, labels, { error("No scene on a chat deadline") }) start@{
+                // Replace the released hold synchronously, before lifecycle callbacks can publish.
+                val publish = holdForReturn()
+                val active = restart() ?: return@start null
+                if (publish()) active else {
+                    pause(active)
+                    null
+                }
+            }
+            val release = holdForReturn()
+            view.releaseDeadline = { pausedMs() == ms && release() }
+            return view
+        }
+    }
+
+    private var releaseDeadline: (() -> Boolean)? = null
+    private val visit = TimedReturn(saved, labels.resume) {
+        if (releaseDeadline?.invoke() == false) null else attach()
+    }
     private val scene = saved.scene?.let { heading(it.headingId) }
     private val recap = buildList {
         if (saved.question != null) add(labels.question)
@@ -53,12 +84,16 @@ internal class AccessibleTimedReturn<H : Any>(
 
     fun perform(shown: Button): Boolean {
         if (shown !== button) return false
-        // Consume before external selection. A refusal needs fresh speech and a new press.
+        // Consume before external selection. A refusal never leaves a live button.
         button = null
         advancing = true
+        var moved = false
         try {
-            return visit.dismiss(screen)
+            moved = visit.dismiss(screen)
+            return moved
         } finally {
+            // A lost hold or refused restart requires a new receipt check and a fresh hold.
+            if (!moved && releaseDeadline != null) visit.cancel()
             advancing = false
         }
     }
