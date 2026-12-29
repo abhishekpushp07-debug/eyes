@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import android.view.View.MeasureSpec
+import android.view.ViewGroup.LayoutParams
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
@@ -24,7 +25,8 @@ internal fun pixels(
 ): Bitmap =
     Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
         val view = ComposeView(owner.get())
-        owner.get().setContentView(view)
+        // The window would measure at its own size in between.
+        owner.get().setContentView(view, LayoutParams(size.width, size.height))
         view.setContent { StudioTheme(dark = false, reduceMotion = true, content = content) }
         // The second round draws what the first one measured.
         repeat(2) {
