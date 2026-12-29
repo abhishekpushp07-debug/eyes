@@ -1,7 +1,11 @@
 /** Pure predicates for the proposed build task. The :app host is separate from :apps:* story modules. */
 object CheckPayBoundaryTask {
     private val restricted = setOf("kernel", "engine", "sim", "apps", "surfaces")
-    private val payPackage = Regex("""\bstudio\.services\.(core|play)\.pay\b""")
+    // The coordinator, hub, access row and fake can expose payment types without a direct pay import.
+    private val paymentReference = Regex(
+        """\bstudio\.(?:(?:services\.(?:core|play)|app|ui\.hub)\.pay|""" +
+            """services\.core\.(?:access\.NeedsPass|fake\.FakeStore))\b"""
+    )
     private val dotted = Regex("""\s*\.\s*""")
     private val productType = Regex("""\b(Product|ProductId|ProductDetails|Entitlements?)\b""")
 
@@ -93,11 +97,11 @@ object CheckPayBoundaryTask {
             }
         }
         if (depth > 0 || quote.isNotEmpty() || templates.isNotEmpty()) return true
-        return payPackage.containsMatchIn(code.toString().replace(dotted, "."))
+        return paymentReference.containsMatchIn(code.toString().replace(dotted, "."))
     }
 
     fun forbiddenApi(dump: String): Boolean {
         val names = dump.replace('/', '.').replace("Lstudio.", " studio.")
-        return payPackage.containsMatchIn(names) || productType.containsMatchIn(names)
+        return paymentReference.containsMatchIn(names) || productType.containsMatchIn(names)
     }
 }
