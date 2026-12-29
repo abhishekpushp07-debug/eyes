@@ -10,6 +10,8 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.bind.InfoPages
+import studio.script.compiler.bind.NamedAsset
+import studio.script.compiler.bind.assets
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.TitleSource
 import studio.script.model.LexKeys
@@ -73,6 +75,12 @@ private class MediaRefs(
                 else -> Unit
             }
         }
+        val named =
+            overrides.file
+                ?.story
+                ?.assets()
+                .orEmpty()
+        named.distinctBy { it.id to it.kind }.mapTo(refs, ::fromTable)
         return refs.toList()
     }
 
@@ -123,12 +131,7 @@ private class MediaRefs(
         ref: SourceRef,
         image: ArtBinding? = null,
     ) {
-        val asset = assets.files.firstOrNull { it.kind == kind && it.matches(id) }
-        if (release && asset == null) {
-            problems.add(
-                Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Episode ${episode.number} requires $kind $id", ref),
-            )
-        }
+        val asset = find(id, kind, ref)
         val aspect = aspect(ref, asset)
         val brief =
             if (!release && kind == "image" && asset == null) {
@@ -151,6 +154,26 @@ private class MediaRefs(
                 details = image?.pictureDetails(id),
             ),
         )
+    }
+
+    private fun find(
+        id: String,
+        kind: String,
+        ref: SourceRef,
+    ): AssetFile? {
+        val asset = assets.files.firstOrNull { it.kind == kind && it.matches(id) }
+        if (release && asset == null) {
+            val message = "Episode ${episode.number} requires $kind $id"
+            problems.add(Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, message, ref))
+        }
+        return asset
+    }
+
+    /** A table does not say how a picture is cut, so the shape of the file counts. */
+    private fun fromTable(named: NamedAsset): AssetRef {
+        val asset = find(named.id, named.kind, named.ref)
+        val shape = asset?.facts?.takeIf { it.width > NONE && it.height > NONE }?.run { "$width:$height" }
+        return AssetRef(named.id, named.kind, asset == null, shape ?: "4:3", hash = asset?.sha256)
     }
 
     /** An artist note can request a placeholder, but its words never enter the player pack. */
@@ -202,6 +225,7 @@ private class MediaRefs(
     }
 
     private companion object {
+        const val NONE = 0
         const val MIN_COUNT = 1
         const val MAX_COUNT = 1024
     }
