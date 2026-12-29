@@ -51,10 +51,14 @@ internal class SecondYes(
         item: String,
     ): Boolean = last(pack).any { it.item == item && it.story == pack.storyMark() }
 
+    /** What is wrong with the last word on an item of [pack], by its name. */
+    fun faults(pack: EpisodePack): Map<String, String> =
+        last(pack).mapNotNull { word -> word.fault(pack)?.let { word.item to it } }.toMap()
+
     /** A beat bound again keeps its earlier answers, because a save in the middle of the episode holds one of them. */
     fun apply(pack: EpisodePack): Outcome<EpisodePack> {
         val own = last(pack)
-        val faults = own.mapNotNull { word -> word.fault(pack)?.let { "${word.item} $it" } }
+        val faults = faults(pack).map { (item, why) -> "$item $why" }
         if (faults.isNotEmpty()) {
             return Outcome.Err(
                 faults.map { Problem(ProblemCode.BIND_INVALID, Severity.ERROR, it) },

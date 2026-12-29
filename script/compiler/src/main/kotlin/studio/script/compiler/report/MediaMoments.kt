@@ -15,14 +15,14 @@ import studio.script.model.story.FilmWords
  * The moments of a film that no line of its text leads to. Who cannot see the film goes from line to line and stands
  * where each begins, so one line has to begin inside what is right. Of several ways to give it, one is enough.
  */
-internal fun EpisodePack.untold(): List<String> {
+internal fun EpisodePack.untold(): List<MediaFault> {
     val films = films()
     return interactions
         .flatMapIndexed { question, asked ->
             val right = asked.options.filter { it.result == ChoiceResult.RIGHT }
             right.flatMap { option ->
                 val ways = option.targets.map { way -> way.moments().filterNot { it.isTold(films) } }
-                ways.minByOrNull { it.size }.orEmpty().map { it.sentence(question.inc()) }
+                ways.minByOrNull { it.size }.orEmpty().map { it.untold(question.inc()) }
             }
         }.distinct()
 }
@@ -40,12 +40,13 @@ private class FilmMoment(
         return (begins + ends).any(frames::contains)
     }
 
-    fun sentence(question: Int): String =
-        "film $film: question $question is answered at frame ${listOf(
-            frames.first,
-            frames.last,
-        ).distinct().joinToString(" to ")}" +
-            ", and no line of its text begins there. Write what is seen or heard at that moment."
+    fun untold(question: Int): MediaFault {
+        val at = listOf(frames.first, frames.last).distinct().joinToString(" to ")
+        val sentence =
+            "film $film: question $question is answered at frame $at, and no line of its text begins there. " +
+                "Write what is seen or heard at that moment."
+        return film(film).has(Wrong.UNTOLD, sentence)
+    }
 }
 
 private fun Target.moments(): List<FilmMoment> =
