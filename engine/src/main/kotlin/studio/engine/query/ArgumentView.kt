@@ -188,6 +188,15 @@ internal fun TitleSession.visibleCrossSubmission(
     return containsSources(frame, board, items)
 }
 
+/** The [parts] that he may hand in now, each asked by itself with the rule for the whole. */
+internal fun TitleSession.partsAtHand(
+    frame: SessionState,
+    parts: List<Target>,
+): List<Target> {
+    val board = frame.interaction?.let { argumentView(frame, it) } ?: return emptyList()
+    return parts.filter { containsSources(frame, board, listOf(it)) }
+}
+
 private fun TitleSession.containsSources(
     frame: SessionState,
     board: ArgumentView,

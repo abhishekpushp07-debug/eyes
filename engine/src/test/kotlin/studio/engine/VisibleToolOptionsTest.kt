@@ -13,15 +13,25 @@ import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
+import studio.script.model.ir.Details
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Phrase
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
@@ -42,6 +52,16 @@ internal class VisibleToolOptionsTest {
     private val ticket = PinId("ticket")
     private val map = PinId("map")
     private val held = listOf(ticket, map)
+    private val files =
+        fixture.second.header.run {
+            val gates = listOf(FileVisibility.Always, FileVisibility.Granted(PinId("later"), season))
+            val rows =
+                gates.mapIndexed { index, gate ->
+                    val paper = FileContent.Document("paper$index", FileOrigin(season, episode), SECOND)
+                    FileDef(AssetId("paper$index"), FileDetails("box", "Paper", date), paper, gate)
+                }
+            FileDirectory(listOf(FileFolder("box", "Box")), rows)
+        }
     private val pinOptions =
         listOf(
             option("Map", Target.Pin(map)),
@@ -172,6 +192,30 @@ internal class VisibleToolOptionsTest {
         assertEquals(listOf("Map"), rows(sources.size))
     }
 
+    /** A pin he does not hold, a paper that is not open yet, and what belongs to one of them: he cannot hand it in. */
+    @Test
+    fun aSetIsListedWithoutWhatHeMayNotHandInYet() {
+        val (open, closed) = files.files.map { Target.File(it.id) }
+        val later = Target.Pin(PinId("later"))
+        val fields = buildJsonObject { put("missLimit", LIMIT) }
+        val own = listOf(Target.Message(thread.id, "ticket"), open)
+        for (missing in listOf(later, closed, Details(later), Details(closed), Phrase(later, "words"))) {
+            for ((enough, label) in listOf(own.size to "Enough", own.size.inc() to null)) {
+                val set = option("Enough", SetOf((own + missing).toSet(), enough))
+                open("exhibit", listOf(set, option("Map", Target.Pin(map))), fields).use { time ->
+                    val session = time.director
+                    val frame = session.state.value
+                    val rows = session.localToolOptions(frame, LIMIT, NO_TIME)
+                    assertEquals(listOfNotNull(label, "Map"), rows.map { it.label }, "$missing")
+                    val receipts = mutableListOf<Boolean>()
+                    assertTrue(session.confirmLocalToolOption(frame, rows.first(), LIMIT, NO_TIME, receipts::add))
+                    time.advanceUntilIdle()
+                    assertEquals(listOf(true), receipts)
+                }
+            }
+        }
+    }
+
     private fun option(
         label: String,
         target: Target,
@@ -182,7 +226,7 @@ internal class VisibleToolOptionsTest {
         options: List<OptionDef>,
         fields: JsonObject,
     ): SessionClock {
-        val title = fixture.first
+        val title = fixture.first.copy(files = files)
         val me =
             title.cast.contacts
                 .first { it.kind == ContactKind.ME }
