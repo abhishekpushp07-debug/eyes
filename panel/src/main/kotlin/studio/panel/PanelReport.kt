@@ -176,7 +176,7 @@ private fun PanelRecord.facts(): List<PanelFact> =
             listOf(PanelFact.Solved(hint))
         }
 
-        is PanelRecord.Left, is PanelRecord.Answer, is PanelRecord.Finished -> {
+        is PanelRecord.Left, is PanelRecord.Answer, is PanelRecord.Broken, is PanelRecord.Finished -> {
             emptyList()
         }
     }

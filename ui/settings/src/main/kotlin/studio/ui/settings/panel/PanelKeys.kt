@@ -12,4 +12,17 @@ internal object PanelKeys {
             LostWhy.TOO_MUCH -> P57Words.LOST_MUCH
             LostWhy.NOT_BELIEVED -> P57Words.LOST_BELIEF
         }
+
+    /** The three plain sentences of the letter. */
+    val doorLetter = listOf(P57Words.DOOR_UNFINISHED, P57Words.DOOR_MARK, P57Words.DOOR_STAYS)
+
+    fun of(says: CodeSays): String =
+        when (says) {
+            CodeSays.Paste -> P57Words.CODE_PASTE
+            is CodeSays.More -> P57Words.CODE_MORE
+            CodeSays.Whole -> P57Words.CODE_WHOLE
+            CodeSays.Slip -> P57Words.CODE_SLIP
+            CodeSays.NotThere -> P57Words.CODE_NONE
+            CodeSays.OtherBuild -> P57Words.CODE_OTHER
+        }
 }
