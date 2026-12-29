@@ -37,6 +37,7 @@ internal fun MarkLayer(mark: BuildMark) {
             val cell = size.width / ScreenMark.SIDE
             shader.setLocalMatrix(Matrix().apply { setScale(cell, cell) })
             val brush = ShaderBrush(shader)
+            val ways = ways()
             onDrawBehind { for (way in ways) drawRect(brush, blendMode = way) }
         },
     )
@@ -44,9 +45,9 @@ internal fun MarkLayer(mark: BuildMark) {
 
 /**
  * The first takes from what is dark, the second from what is light. Android 8 and 9 know only the second, so there a
- * picture of a dark page names nobody.
+ * picture of a dark page names nobody. Drawn there all the same, the first would hide the whole story behind its tile.
  */
-private val ways = listOf(BlendMode.ColorBurn, BlendMode.Modulate).filter { it.isSupported() }
+internal fun ways() = listOf(BlendMode.ColorBurn, BlendMode.Modulate).filter { it.isSupported() }
 
 private fun tileOf(mark: BuildMark) =
     Bitmap
