@@ -1,0 +1,382 @@
+From 431506c570f72fdc776b382cbc11c3ec68d0ad9a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 06:13:25 +0000
+Subject: [PATCH] P71.03: Every answer with its place, and a reply sent as he
+ put it
+
+Six lines of S02's files change: Attempt keeps a list of answers with place and minute, the player's first line after a composed
+reply has his words, and a page pushed back twice for one fault meets the writer's next answer.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FchHRnX4Pbikb1ynmgsoVv
+[skip ci]
+---
+ .../studio/engine/session/ReplayCodes.kt      |   4 +-
+ .../kotlin/studio/engine/vm/ApplyChoice.kt    |  11 +-
+ .../kotlin/studio/engine/vm/ComposedReply.kt  |  33 +++++
+ .../main/kotlin/studio/engine/vm/Execution.kt |   2 +-
+ .../kotlin/studio/engine/vm/ResolveCommit.kt  |   6 +
+ .../kotlin/studio/engine/vm/ResolveTool.kt    |   2 +-
+ .../kotlin/studio/engine/world/Pending.kt     |  15 +-
+ .../test/kotlin/studio/engine/paper/Desk.kt   |  10 +-
+ .../studio/engine/vm/ComposedReplyTest.kt     | 133 ++++++++++++++++++
+ 9 files changed, 203 insertions(+), 13 deletions(-)
+ create mode 100644 engine/src/main/kotlin/studio/engine/vm/ComposedReply.kt
+ create mode 100644 engine/src/test/kotlin/studio/engine/vm/ComposedReplyTest.kt
+
+diff --git a/engine/src/main/kotlin/studio/engine/session/ReplayCodes.kt b/engine/src/main/kotlin/studio/engine/session/ReplayCodes.kt
+index f5eddc9d6..7c6e9a81b 100644
+--- a/engine/src/main/kotlin/studio/engine/session/ReplayCodes.kt
++++ b/engine/src/main/kotlin/studio/engine/session/ReplayCodes.kt
+@@ -62,11 +62,11 @@ internal class ReplayCodes(
+         }
+         for ((index, attempt) in after.world.pending.attempts) {
+             val prior = before.pending.attempt(index)
+-            val selected = attempt.tried.firstOrNull { it !in prior.tried } ?: continue
++            if (attempt.answers.size == prior.answers.size) continue
+             when (val answer = attempt.answer) {
+                 is ClauseTarget -> composed(index, answer)
+                 is Target.Pick -> addAll(listOf(ANSWER, index, answer.index))
+-                else -> write(Input.Choose(index, selected))
++                else -> write(Input.Choose(index, attempt.answers.last().option))
+             }
+             return
+         }
+diff --git a/engine/src/main/kotlin/studio/engine/vm/ApplyChoice.kt b/engine/src/main/kotlin/studio/engine/vm/ApplyChoice.kt
+index 64bcbbe92..fc5470d68 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/ApplyChoice.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/ApplyChoice.kt
+@@ -1,5 +1,6 @@
+ package studio.engine.vm
+ 
++import studio.script.model.ir.ClauseTarget
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Target
+ 
+@@ -11,11 +12,13 @@ internal fun Execution.pick(
+     val def = open(index) ?: return "Interaction is not open"
+     val option = def.options.getOrNull(input.option) ?: return "Option index is out of range"
+     if (def.present == Presentation.PROOF) return pickProof(index, option)
+-    if (input.option in world.pending.attempt(index).tried) return "Option has already been used"
++    if (given !is ClauseTarget &&
++        input.option in world.pending.attempt(index).tried
++    ) {
++        return "Option has already been used"
++    }
+     attempt(index, input.option)
+-    val pending = world.pending
+-    world = world.copy(pending = pending.update(index, pending.attempt(index).copy(answer = given)))
+-    answer(index, input.option, def.retries(option.result))
++    answer(index, input.option, def.retries(option.result), given)
+     if (def.present == Presentation.ACTION) offerActionPin(index)
+     recordInput(input, option.result)
+     return null
+diff --git a/engine/src/main/kotlin/studio/engine/vm/ComposedReply.kt b/engine/src/main/kotlin/studio/engine/vm/ComposedReply.kt
+new file mode 100644
+index 000000000..1ac0ea244
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/vm/ComposedReply.kt
+@@ -0,0 +1,33 @@
++package studio.engine.vm
++
++import studio.engine.paper.Composition
++import studio.engine.paper.statement
++import studio.script.model.ir.Body
++import studio.script.model.ir.ClauseTarget
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.Target
++import studio.script.model.story.Statement
++
++/** A composed reply opens its outcome with his own words, where the option has the writer's example. */
++internal fun Execution.composed(op: Op.Say): Op.Say {
++    val frame = world.cursor.frame?.takeIf { it.index == FIRST && op.from == world.player } ?: return op
++    val page = world.pending.attempt(frame.interaction).answer as? ClauseTarget ?: return op
++    val statement = pack.statement(frame.interaction)?.takeIf { it.kind == Statement.Kind.REPLY } ?: return op
++    val example = op.body as? Body.Text ?: return op
++    val words = Composition.of(statement, page.picked).lines.joinToString(" ") { it.text }
++    return op.copy(body = example.copy(text = words + example.text.takeLastWhile { it in CLOSING }))
++}
++
++/** A page pushed back twice for one fault meets the writer's next answer to it, and the last one again when there is no more. */
++internal fun InteractionDef.answering(
++    given: Target,
++    tried: Set<Int>,
++): Int? {
++    if (given !is ClauseTarget) return matchingOption(given)
++    val fitting = options.indices.filter { index -> options[index].targets.any { it.matches(given) } }
++    return fitting.firstOrNull { it !in tried } ?: fitting.lastOrNull()
++}
++
++private const val FIRST = 0
++private const val CLOSING = ".!?\u2026\u0964"
+diff --git a/engine/src/main/kotlin/studio/engine/vm/Execution.kt b/engine/src/main/kotlin/studio/engine/vm/Execution.kt
+index 4c3534033..086246502 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/Execution.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Execution.kt
+@@ -52,7 +52,7 @@ internal class Execution(
+         op: Op.Say,
+         consume: Boolean = false,
+     ) {
+-        val message = op.message(world.nextSeq, world.clock)
++        val message = composed(op).message(world.nextSeq, world.clock)
+         val next = if (consume) world.cursor.advance(pack) else world.cursor
+         item(message, if (publish) mediaOrigin(op) else null, next)
+     }
+diff --git a/engine/src/main/kotlin/studio/engine/vm/ResolveCommit.kt b/engine/src/main/kotlin/studio/engine/vm/ResolveCommit.kt
+index 664b880ae..d6413637c 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/ResolveCommit.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/ResolveCommit.kt
+@@ -1,14 +1,20 @@
+ package studio.engine.vm
+ 
++import studio.engine.world.Answered
+ import studio.engine.world.outcome
++import studio.script.model.ir.Target
+ 
+ /** Optional answers may arrive at a different stop. Only the matching ask consumes the current op. */
+ internal fun Execution.answer(
+     index: Int,
+     option: Int,
+     retry: Boolean,
++    given: Target? = null,
+ ) {
+     val selected = pack.interactions[index].options[option]
++    val record = world.pending.attempt(index)
++    val answers = record.answers.adding(Answered(option, given, world.nextSeq, world.clock))
++    world = world.copy(pending = world.pending.update(index, record.copy(answers = answers)))
+     effects(selected)
+     if (!retry) close(index, CloseReason.CHOSEN, option)
+     playOutcome(index, option, retry)
+diff --git a/engine/src/main/kotlin/studio/engine/vm/ResolveTool.kt b/engine/src/main/kotlin/studio/engine/vm/ResolveTool.kt
+index f78879782..2edefa1bc 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/ResolveTool.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/ResolveTool.kt
+@@ -28,7 +28,7 @@ internal fun Execution.submit(input: Input.Submit): String? {
+         return pick(Input.Choose(index, option), target.takeIf { def.names(option) })
+     }
+     val selected = availableSelection(target, input.seq)
+-    val option = selected?.let { def.matchingOption(it) }
++    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried) }
+     if (option != null) return pick(Input.Choose(index, option), def.given(option, selected))
+     val pending = world.pending
+     val previous = pending.attempt(index)
+diff --git a/engine/src/main/kotlin/studio/engine/world/Pending.kt b/engine/src/main/kotlin/studio/engine/world/Pending.kt
+index 650fa9495..1c20c42d7 100644
+--- a/engine/src/main/kotlin/studio/engine/world/Pending.kt
++++ b/engine/src/main/kotlin/studio/engine/world/Pending.kt
+@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.persistentMapOf
+ import kotlinx.collections.immutable.persistentSetOf
+ import studio.kernel.ContactId
+ import studio.kernel.PinId
++import studio.kernel.StoryInstant
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.Presentation
+@@ -27,6 +28,14 @@ internal data class ProofAnchor(
+     val contact: ContactId,
+ )
+ 
++/** One accepted answer and where in the story it fell. [given] is as in [Attempt.answer]. */
++internal data class Answered(
++    val option: Int,
++    val given: Target?,
++    val seq: Int,
++    val clock: StoryInstant?,
++)
++
+ public enum class AttemptState { OPEN, RESOLVED, EXHAUSTED, EXPIRED, TIMED_OUT }
+ 
+ @Suppress("LongParameterList")
+@@ -43,9 +52,11 @@ public data class Attempt internal constructor(
+     internal val anchor: ProofAnchor? = null,
+     internal val presentation: Presentation? = null,
+     internal val state: AttemptState = AttemptState.OPEN,
++    internal val answers: PersistentList<Answered> = persistentListOf(),
++) {
+     /** The composed paper, or a [Target.Pick] where several things fit one option. Null when the option says it all. */
+-    internal val answer: Target? = null,
+-)
++    internal val answer: Target? get() = answers.lastOrNull()?.given
++}
+ 
+ @ConsistentCopyVisibility
+ public data class Pending internal constructor(
+diff --git a/engine/src/test/kotlin/studio/engine/paper/Desk.kt b/engine/src/test/kotlin/studio/engine/paper/Desk.kt
+index c5352c247..4ec3c21a0 100644
+--- a/engine/src/test/kotlin/studio/engine/paper/Desk.kt
++++ b/engine/src/test/kotlin/studio/engine/paper/Desk.kt
+@@ -24,6 +24,7 @@ import studio.script.model.story.Statement
+ internal object Desk {
+     private const val ASK = 0
+     private val cast = sample().first.cast
++    val player = cast.contacts.first { it.kind == ContactKind.ME }.id
+     private val officer = cast.contacts.first { it.kind != ContactKind.ME }.id
+     private val room = OpContext.InThread(cast.threads.first().id)
+ 
+@@ -43,7 +44,7 @@ internal object Desk {
+             pen = true,
+         )
+ 
+-    private fun says(words: String) = Op.Say(officer, Body.Text(words))
++    fun says(words: String) = Op.Say(officer, Body.Text(words))
+ 
+     private fun page(
+         vararg picked: String,
+@@ -65,9 +66,12 @@ internal object Desk {
+             ),
+         )
+ 
+-    fun episode(statement: Statement = form): EngineFixture {
++    fun episode(
++        statement: Statement = form,
++        options: List<OptionDef> = answers,
++    ): EngineFixture {
+         val (title, pack) = sample()
+-        val ask = InteractionDef(Presentation.TOOL, "statement", Resolution.RETRY, "Write it down.", null, answers)
++        val ask = InteractionDef(Presentation.TOOL, "statement", Resolution.RETRY, "Write it down.", null, options)
+         val ops = listOf(Op.Enter(room), says("Sit down."), Op.Ask(ASK), says("You may go."), Op.Lock("End", true))
+         val tables = mapOf(Clauses.TABLE.name to Clauses.TABLE.encode(mapOf("first" to statement)))
+         return title to EpisodePack(pack.header, ops, listOf(ask), tables = tables)
+diff --git a/engine/src/test/kotlin/studio/engine/vm/ComposedReplyTest.kt b/engine/src/test/kotlin/studio/engine/vm/ComposedReplyTest.kt
+new file mode 100644
+index 000000000..a017a693d
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/vm/ComposedReplyTest.kt
+@@ -0,0 +1,133 @@
++package studio.engine.vm
++
++import studio.engine.EngineFixture
++import studio.engine.paper.Desk
++import studio.engine.save.CurrentEpisode
++import studio.engine.session.ReplayCodes
++import studio.engine.world.Item
++import studio.engine.world.World
++import studio.script.model.ir.Body
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.ClauseTarget
++import studio.script.model.ir.ClauseTerms
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Target
++import studio.script.model.story.Clause
++import studio.script.model.story.Statement
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++internal class ComposedReplyTest {
++    private val words = listOf(Clause("not", "Not"), Clause("her", "her"), Clause("today", "today"))
++    private val reply = Desk.form.copy(kind = Statement.Kind.REPLY, clauses = words, rules = emptyList(), paper = null)
++
++    private fun mine(text: String) = Op.Say(Desk.player, Body.Text(text))
++
++    private fun anything(
++        label: String,
++        vararg reaction: Op,
++        result: ChoiceResult = ChoiceResult.RIGHT,
++        picked: String = "opened",
++        targets: List<Target> = listOf(ClauseTarget(listOf(picked), ClauseTerms())),
++    ) = OptionDef(label, result = result, targets = targets, outcome = reaction.toList())
++
++    private val answered =
++        Desk.episode(reply, listOf(anything("Not her.", mine("Not her."), mine("Ask me tomorrow."), picked = "not")))
++
++    private fun EngineFixture.play(vararg inputs: Input): Pair<World, Journal> {
++        var world = Vm.run(second, World.start(first, second)).world
++        var journal = Journal()
++        for (input in inputs) {
++            val step = assertNotNull(Vm.apply(second, world, input).getOrNull(), "$input")
++            journal = journal.append(input, world, step)
++            world = step.world
++        }
++        return world to journal
++    }
++
++    private fun page(vararg picked: String) = Input.Submit(ASK, ClauseTarget(picked.toList()))
++
++    /** Without the old messages of the practice title. */
++    private fun World.texts() =
++        threads.values
++            .flatMap { it.items }
++            .filter { it.seq > NONE }
++            .filterIsInstance<Item.Bubble>()
++            .mapNotNull { (it.body as? Body.Text)?.text }
++
++    @Test
++    fun theMessageHasHisWordsInHisOrder() {
++        val (world) = answered.play(page("today", "not", "her"))
++        assertEquals(listOf("Sit down.", "today Not her.", "Ask me tomorrow.", "You may go."), world.texts())
++    }
++
++    @Test
++    fun theOptionListKeepsTheWritersWords() {
++        val (world) = answered.play(Input.Choose(ASK, FIRST))
++        assertEquals(listOf("Sit down.", "Not her.", "Ask me tomorrow.", "You may go."), world.texts())
++    }
++
++    @Test
++    fun aRestoredAndAFinishedEpisodeSayTheSame() {
++        val (world, journal) = answered.play(page("her", "today"))
++        val result = assertNotNull(world.result)
++        val current = CurrentEpisode(world.episode, "", "", journal = journal)
++        val codes = ReplayCodes(answered.first, answered.second, result).record(current)
++        val again = ReplayCodes(answered.first, answered.second, result.copy(replay = codes)).journal()
++        assertEquals(world, answered.play(*journal.inputs.toTypedArray()).first)
++        assertEquals(world.texts(), answered.play(*again.inputs.toTypedArray()).first.texts())
++        assertEquals("her today.", world.texts()[SECOND])
++    }
++
++    @Test
++    fun theSameFaultMeetsHisNextAnswerAndThenTheLastOneAgain() {
++        val needsDeed = listOf(ClauseTarget(listOf("opened"), ClauseTerms(listOf(listOf("opened")))))
++        val desk =
++            Desk.episode(
++                options =
++                    listOf(
++                        anything("With it", Desk.says("Thank you."), targets = needsDeed),
++                        anything("Once", Desk.says("And?"), result = ChoiceResult.WRONG),
++                        anything("Twice", Desk.says("I asked you."), result = ChoiceResult.WRONG),
++                    ),
++            )
++        val route = listOf(page("tuesday"), page("monday"), page("monday", "knew"), page("monday", "opened"))
++        val (world, journal) = desk.play(*route.toTypedArray())
++        val officer = listOf("Sit down.", "And?", "I asked you.", "I asked you.", "Thank you.", "You may go.")
++        assertEquals(officer, world.texts())
++        val answers = world.pending.attempt(ASK).answers
++        assertEquals(listOf(SECOND, THIRD, THIRD, FIRST), answers.map { it.option })
++        assertEquals(route.map { it.target }, answers.map { it.given })
++        val rows =
++            world.threads.values
++                .flatMap { it.items }
++                .filter { it.seq > NONE && it is Item.Bubble }
++        assertEquals(
++            officer.drop(SECOND).dropLast(SECOND),
++            answers.map { given ->
++                rows.first { it.seq >= given.seq }.words()
++            },
++        )
++        val result = assertNotNull(world.result)
++        val codes =
++            ReplayCodes(
++                desk.first,
++                desk.second,
++                result,
++            ).record(CurrentEpisode(world.episode, "", "", journal = journal))
++        val again = ReplayCodes(desk.first, desk.second, result.copy(replay = codes)).journal()
++        assertEquals<List<Input>>(route, again.inputs)
++    }
++
++    private fun Item.words() = ((this as? Item.Bubble)?.body as? Body.Text)?.text
++
++    private companion object {
++        const val ASK = 0
++        const val NONE = 0
++        const val FIRST = 0
++        const val SECOND = 1
++        const val THIRD = 2
++    }
++}
+-- 
+2.43.0
+
