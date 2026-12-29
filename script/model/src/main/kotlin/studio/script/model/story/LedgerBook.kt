@@ -30,12 +30,14 @@ import studio.script.model.ir.PinSerializer
  * was told and which paper hangs where, but not what a fact is, whether it is a lie, or in which hour nobody was there.
  */
 @Serializable
+@Suppress("LongParameterList") // One list for each block of the file.
 public data class LedgerBook(
     val fact: List<Fact> = emptyList(),
     val told: List<Witness> = emptyList(),
     val acts: List<Witness> = emptyList(),
     val paper: List<Paper> = emptyList(),
     val held: List<Hold> = emptyList(),
+    val leak: List<Leak> = emptyList(),
 ) {
     public companion object {
         public val TABLE: StoryTable<LedgerBook> = StoryTable(LedgerTable.NAME, serializer())
@@ -53,14 +55,14 @@ public data class Fact(
 )
 
 /**
- * The same for a line that does not say it itself, such as something said at a door, and for one answer to a question.
- * Without [who] it is everybody who can read that answer, and for an act the one who gives it.
+ * The same for a line that does not say it itself, such as something said at a door, and for one option of a question.
+ * Without [who] it is everybody who can read its words, and for an act the one who says them.
  */
 @Serializable
 public data class Witness(
     val fact: FactId,
     val at: StoryLine,
-    /** The first words of the answer. */
+    /** The first words of that option. */
     val option: String? = null,
     val who: List<ContactId> = emptyList(),
 )
@@ -98,4 +100,14 @@ public data class Hold(
     val from: StoryInstant,
     val until: StoryInstant? = null,
     val given: FlagExpr? = null,
+)
+
+/** A question that is answered by the player's own words: somebody uses a sentence that he wrote to one person only. */
+@Serializable
+public data class Leak(
+    /** The question. */
+    val at: StoryLine,
+    val fact: FactId,
+    /** The lines in which the words come back, one for each world. They stand in the episode of the question. */
+    val came: List<StoryLine>,
 )

@@ -24,7 +24,7 @@ internal class CustodyCheck(
     private val rows: LedgerRows,
     private val lines: LedgerLines,
 ) {
-    private val talk = lines.readable.talk
+    private val talk = lines.talk
 
     /** A question about a paper, in one world in which it is asked. */
     private class Case(

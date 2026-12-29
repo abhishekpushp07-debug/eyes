@@ -93,7 +93,7 @@
 - [x] Ivo => You read him again, and he sounds different now. {MISNAMED}
 % END
 % IF IVO_PAID | You wrote that to one person
-? Those are your words. Who had them from you?
+? You wrote that to one person. To whom?
 - [x] Bea => You read her again, and she sounds different now. {MISNAMED}
 - [ok] Ivo => There it is, just below his four twenties. {NAMED}
 % END

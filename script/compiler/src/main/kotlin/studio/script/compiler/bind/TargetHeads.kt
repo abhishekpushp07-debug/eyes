@@ -27,6 +27,7 @@ internal object TargetHeads {
             "file" to PhoneTargets::file,
             "line" to PhoneTargets::line,
             "row" to PhoneTargets::row,
+            "contact" to ::personTarget,
         )
 }
 

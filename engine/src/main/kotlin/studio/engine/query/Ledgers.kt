@@ -36,12 +36,6 @@ public object Ledgers {
         val words: String,
     )
 
-    /** The same words stand at [here] in one sentence and at [there] in the other, cut at whole words. */
-    public data class Shared(
-        val here: IntRange,
-        val there: IntRange,
-    )
-
     public fun known(
         frame: SessionState,
         who: ContactId,
@@ -67,12 +61,6 @@ public object Ledgers {
         val paper = labels.find { it.pin == pin } ?: return null
         return files.files.find { it.id == paper.file }
     }
-
-    /** What two sentences have in common, longest run first. */
-    public fun shared(
-        here: String,
-        there: String,
-    ): PersistentList<Shared> = sharedWords(here, there)
 }
 
 /** The seam to the pack and the session, as in [Watch]. */
