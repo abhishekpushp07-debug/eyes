@@ -3,6 +3,7 @@ package studio.script.compiler.bind
 import studio.kernel.AppId
 import studio.kernel.SourceRef
 import studio.script.compiler.film.FilmTargets
+import studio.script.compiler.film.WallTargets
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 
@@ -48,6 +49,7 @@ internal object TargetHeads {
             TargetHead("moment(yard, 12.4)", FilmTargets::moment),
             TargetHead("stretch(yard, 12, 15.5)", FilmTargets::stretch),
             TargetHead("thing(yard, door)", FilmTargets::thing),
+            TargetHead("camera(depot-wall, gate)", WallTargets::camera),
             TargetHead("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)""", TimeHeads::span),
         ).associateBy { it.example.substringBefore('(') }
 }

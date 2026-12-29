@@ -18,6 +18,7 @@ import kotlin.math.roundToLong
 private const val SECOND = 1_000
 private const val NOW = 0.0
 private const val AFTER_ID = 1
+private const val START = 0
 private const val MOMENT = 1
 private const val STRETCH = 2
 
@@ -38,14 +39,14 @@ internal object FilmTargets {
         if (call.row("film") == null) return TimeHeads.moment(call)
         val (id, clock) = call.film() ?: return null
         val (at, within) = call.seconds(MOMENT) ?: return null
-        return Moment(id, clock.frame(at.single()) ?: return null, clock.within(within))
+        return Moment(id, clock.answer(at.single()), clock.within(within))
     }
 
     fun stretch(call: TargetCall): Target? {
         if (call.row("film") == null) return TimeHeads.stretch(call)
         val (id, clock) = call.film() ?: return null
         val (ends, within) = call.seconds(STRETCH) ?: return null
-        val (from, to) = ends.map { clock.frame(it) ?: return null }
+        val (from, to) = ends.map { clock.answer(it) }
         return if (from <= to) Stretch(id, from, to, clock.within(within)) else null
     }
 
@@ -54,11 +55,14 @@ internal object FilmTargets {
         if (call.row("film") == null) return TimeHeads.thing(call)
         val (id, clock) = call.film() ?: return null
         val name = call.parts.drop(AFTER_ID).singleOrNull() ?: return null
-        val thing = call.row("film")?.children("things")?.firstOrNull { it["id"] == name } ?: return null
-        val seconds = thing.children("path").map { it["at"]?.toDoubleOrNull() }
-        val frames = seconds.map { at -> at?.let(clock::frame) ?: return null }
-        return if (frames.isEmpty()) null else RegionAt(id, frames.min(), name, frames.max())
+        val thing = call.row("film")?.children("things")?.firstOrNull { it["id"] == name }
+        val seconds = thing?.children("path").orEmpty().map { it["at"]?.toDoubleOrNull() ?: return null }
+        val frames = seconds.map { clock.answer(it) }.ifEmpty { listOf(START) }
+        return RegionAt(id, frames.min(), name, frames.max())
     }
+
+    /** A second the film does not have becomes the first frame it does not have, for [FairAnswer] to speak of. */
+    private fun FrameClock.answer(second: Double): Int = frame(second) ?: frames
 
     private fun TargetCall.film(): Pair<AssetId, FrameClock>? {
         val size = row("film")?.data?.get("size") as? JsonObject ?: return null

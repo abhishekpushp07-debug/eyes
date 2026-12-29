@@ -5,6 +5,7 @@ import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import studio.script.compiler.film.FilmRows
+import studio.script.compiler.film.WallRows
 import studio.script.compiler.read.TomlSource
 import studio.script.model.story.StoryTable
 
@@ -50,6 +51,7 @@ internal class StoryTables(
                 // 53
                 // 54
                 WriterTable(FilmRows.TABLE, packed = false),
+                WriterTable(WallRows.TABLE, packed = false),
                 // 57
                 // 58
                 // 59

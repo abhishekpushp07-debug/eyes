@@ -12,12 +12,18 @@ import studio.script.compiler.bind.TargetBinding
 import studio.script.compiler.bind.invalid
 import studio.script.model.ir.Moment
 import studio.script.model.ir.RegionAt
+import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 
 internal const val FILM_TOOL = "film"
 
-/** What a question about films opens: `film(yard)`, or `film(yard, gate)` for two takes of one moment. */
+private const val FILM = "film"
+private const val WALL = "wall"
+private const val TAKES = 2
+private const val ONE = 1
+
+/** What such a question opens: `film(yard)`, `film(yard, gate)` for two takes of one moment, or `wall(depot-wall)`. */
 internal data class FilmArtifact(
     val kind: String,
     val ids: List<String>,
@@ -25,18 +31,18 @@ internal data class FilmArtifact(
     override fun toString(): String = ids.joinToString(",", "$kind(", ")")
 
     companion object {
-        private val form = Regex("""(film)\(([^()]+)\)""")
-        private const val TAKES = 2
+        private val form = Regex("""(film|wall)\(([^()]+)\)""")
+        private val most = mapOf(FILM to TAKES, WALL to ONE)
 
         fun of(raw: String?): FilmArtifact? {
             val (kind, names) = form.matchEntire(raw.orEmpty().trim())?.destructured ?: return null
             val ids = names.split(',').map(String::trim)
-            return FilmArtifact(kind, ids).takeIf { ids.toSet().size == ids.size && ids.size <= TAKES }
+            return FilmArtifact(kind, ids).takeIf { ids.toSet().size == ids.size && ids.size <= most.getValue(kind) }
         }
     }
 }
 
-/** The questions whose answers lie in a film. Everything an option points at has to be in what the question opens. */
+/** The questions whose answers lie in a film or on a wall. What an option points at has to be in what the question opens. */
 internal class FilmChoices(
     private val file: BindingFile,
 ) {
@@ -47,11 +53,11 @@ internal class FilmChoices(
         val block = choice.block
         val artifact = FilmArtifact.of(block["artifact"])?.takeIf(::known)
         if (artifact == null) {
-            return Outcome.Err(listOf(invalid(block.ref, "artifact names a film, or two, of this file")))
+            return Outcome.Err(listOf(invalid(block.ref, "artifact names a film, two films or a wall of this file")))
         }
         val parsed = parser.resolve(choice)
         val targets = parsed.getOrNull() ?: return Outcome.Err(parsed.problemsOrEmpty())
-        val strange = targets.values.flatten().firstOrNull { it.clip() !in artifact.ids }
+        val strange = targets.values.flatten().firstOrNull { !artifact.shows(it) }
         if (strange != null) {
             val message = "An option points outside $artifact"
             return Outcome.Err(listOf(invalid(block.ref, message, ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT)))
@@ -68,6 +74,14 @@ internal class FilmChoices(
     private fun known(artifact: FilmArtifact) =
         artifact.ids.all { id -> file.blocks(artifact.kind).any { it["id"] == id } }
 
+    private fun FilmArtifact.shows(target: Target): Boolean =
+        when (target) {
+            is Target.Hotspot -> kind == WALL && target.asset.value in ids
+            is Target.Sequence -> target.items.all { it is Target.Hotspot && shows(it) }
+            is SpanTarget -> kind == WALL && target.lane in ids
+            else -> target.clip() in films()
+        }
+
     private fun Target.clip(): String? =
         when (this) {
             is Moment -> clip.value
@@ -75,4 +89,11 @@ internal class FilmChoices(
             is RegionAt -> clip.value
             else -> null
         }
+
+    /** A question about a wall can want something in one of its films. */
+    private fun FilmArtifact.films(): List<String> {
+        if (kind == FILM) return ids
+        val cameras = file.blocks(WALL).filter { it["id"] in ids }.flatMap { it.children("cameras") }
+        return cameras.flatMap { it.children("films") }.mapNotNull { it["film"] }
+    }
 }

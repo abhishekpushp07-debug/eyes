@@ -96,5 +96,6 @@ The message that shows the film comes first, `[video, 0.07]` in the script. `art
 | `stretch(yard, 12, 15.5)` | marks from here to there. Each end may be half a second off, or as much as a third number says. |
 | `thing(yard, bag)` | touches the thing, at any moment while it is in the picture. |
 
-An answer has to lie in what the question opens. A clip that has no `[[film]]` in this file is counted in frames instead, see
+An answer has to be one that anybody can find, on the poorest phone: what is refused and why stands under [fair answers](walls.md#fair-answers).
+It has to lie in what the question opens. A clip that has no `[[film]]` in this file is counted in frames instead, see
 [answers](targets.md).

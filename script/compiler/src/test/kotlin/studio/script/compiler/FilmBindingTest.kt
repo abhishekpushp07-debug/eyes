@@ -29,7 +29,7 @@ internal class FilmBindingTest {
     @Test
     fun secondsBecomeTheRightFrames() {
         for ((fps, at, within) in listOf(Triple(24, 201, 12), Triple(25, 210, 13), Triple(30, 252, 15))) {
-            val pack = title(300, fps, 1.0).pack()
+            val pack = title(300, fps).pack()
             val told = pack.interactions.flatMap { it.options }.flatMap { it.targets }
             assertContains(told, Moment(yard, at, within), "8.4 seconds at $fps")
             assertContains(told, Stretch(yard, 2 * fps, 4 * fps, fps), "2 to 4 seconds at $fps")
@@ -94,7 +94,7 @@ internal class FilmBindingTest {
                 ?: error("$old: ${all.map { it.message }}")
         }
 
-        assertContains(fault("to = 0.4", "to = 1.2").message, "second 1.2 lies outside the film")
+        assertContains(fault("to = 4.00", "to = 12.0").message, "second 12.0 lies outside the film")
         val shape = fault("coords = [0.5,", "coords = [0.95,")
         assertEquals(
             "film 'yard': 'bag' has no name, no shape, or leaves the film" to 2,
@@ -102,8 +102,7 @@ internal class FilmBindingTest {
         )
         for ((old, new, words) in listOf(
             Triple("id = \"yard\"", "id = \"Yard\"", "'Yard' cannot name a file"),
-            Triple("frames = 15, fps = 15", "frames = 15, fps = 0", "No film has 15 frames at 0 a second"),
-            Triple("moment(yard, 0.84)", "moment(yard, 1.84)", "Such an answer looks like moment(yard, 12.4)"),
+            Triple("frames = 150, fps = 15", "frames = 150, fps = 0", "No film has 150 frames at 0 a second"),
         )) {
             val told = title().change(old, new).faults().map { it.message }
             assertTrue(told.any { words in it }, "$told")
@@ -148,7 +147,7 @@ internal class FilmBindingTest {
         val heavy = made().put("assets/clip/e1/yard.large.mp4", FilmTitle.film("plain.large.mp4").copyOf(HEAVY))
         assertContains(needs(heavy).first().lacks, Lack.LIMIT)
         for (words in listOf("[[film.seen]]", "[[film.heard]]")) {
-            val block = words + bind().substringAfter(words).substringBefore("[[")
+            val block = words + short().substringAfter(words).substringBefore("[[")
             assertEquals(setOf(Lack.WORDS), needs(made().change(block, "")).first().lacks, words)
         }
         val unused = AssetManifest.collect(made().source).problems.filter { it.code == ProblemCode.ASSET_UNUSED }
@@ -162,24 +161,26 @@ internal class FilmBindingTest {
         return Missing(shelf) { good }.needs(listOf(season), packs)
     }
 
-    /** With all its files. */
+    /** With all its files, which last a second: too short for a fair answer, so its options have none. */
     private fun made(): FilmTitle =
-        title()
+        FilmTitle(STORY, short())
             .film("yard.mp4", "plain.mp4")
             .film("yard.large.mp4", "plain.large.mp4")
             .picture("yard-strip", 640, 270)
             .picture("yard-poster", 960, 540)
 
+    private fun short() = bind(15, 15, 0.1).lines().filterNot { it.startsWith("targets") }.joinToString("\n")
+
     private fun title(
-        frames: Int = 15,
+        frames: Int = 150,
         fps: Int = 15,
-        second: Double = 0.1,
+        second: Double = 1.0,
     ) = FilmTitle(STORY, bind(frames, fps, second))
 
     private fun bind(
-        frames: Int = 15,
+        frames: Int = 150,
         fps: Int = 15,
-        second: Double = 0.1,
+        second: Double = 1.0,
     ): String {
         fun at(seconds: Double) = "%.2f".format(Locale.ROOT, seconds * second)
         return """
