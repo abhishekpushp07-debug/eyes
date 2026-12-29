@@ -89,7 +89,7 @@ internal class RoadStates(
             // A mistake that may be made again leaves its flags, in any number and order.
             val before = def.mistakes().fold(here) { now, wrong -> now + now.with(wrong.bits()) }
             val asks = def.resolve != Resolution.OPTIONAL
-            val answered = if (asks) ways.flatMapTo(mutableSetOf(), before::with) else emptySet()
+            val answered = if (asks) ways.flatMapTo(mutableSetOf()) { before.with(it) } else emptySet()
             val left = if (asks && (ways.isEmpty() || def.passes(fields))) before else emptySet()
             here = answered + left + if (def.canWait()) here.waitingFor(def, ways) else emptySet()
         }
