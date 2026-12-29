@@ -22,6 +22,7 @@ public data class RealtimeSpan(
         public const val UNTIL: String = "until"
         public const val CAP: String = "cap"
         public const val PLAYERS_PACE: Long = 0L
+        private const val NO_TIME = 0.0
         private const val SECOND_MS = 1_000.0
 
         /** Real time is direction, never story. A pack without it reads the same and keeps its structure hash. */
@@ -32,7 +33,7 @@ public data class RealtimeSpan(
             val fields = pack.direction["stage.$pc"]?.get(FIELD) as? JsonObject ?: return null
             val until = (fields[UNTIL] as? JsonPrimitive)?.content ?: return null
             val minute = StoryClock.parse(until).getOrNull()?.minuteOfDay ?: return null
-            val seconds = (fields[CAP] as? JsonPrimitive)?.doubleOrNull?.takeIf { it > 0 && it.isFinite() }
+            val seconds = (fields[CAP] as? JsonPrimitive)?.doubleOrNull?.takeIf { it > NO_TIME && it.isFinite() }
             return RealtimeSpan(pc, minute, seconds?.let { (it * SECOND_MS).roundToLong() } ?: PLAYERS_PACE)
         }
     }

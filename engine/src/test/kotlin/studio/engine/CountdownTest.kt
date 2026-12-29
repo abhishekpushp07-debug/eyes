@@ -12,10 +12,10 @@ internal class CountdownTest {
     fun extendedGivesThreeTimesTheTimeAndUntimedNeverEnds() {
         val clock = Countdown(FUSE)
         assertEquals(FUSE, clock.remaining(TimePolicy.Standard))
-        assertEquals(FUSE * 3, clock.total(TimePolicy.Extended))
+        assertEquals(LONG_FUSE, clock.total(TimePolicy.Extended))
         assertTrue(clock.spend(FUSE, TimePolicy.Standard).spent)
-        assertFalse(clock.spend(FUSE * 3 - 1, TimePolicy.Extended).spent)
-        assertTrue(clock.spend(FUSE * 3, TimePolicy.Extended).spent)
+        assertFalse(clock.spend(LONG_FUSE - A_THIRD, TimePolicy.Extended).spent)
+        assertTrue(clock.spend(LONG_FUSE, TimePolicy.Extended).spent)
         assertEquals(clock, clock.spend(Long.MAX_VALUE, TimePolicy.Untimed))
     }
 
@@ -25,21 +25,27 @@ internal class CountdownTest {
         repeat(FUSE.toInt()) { ms ->
             assertFalse(clock.spent)
             // One long millisecond, then two short ones: a third and two thirds of the written one.
-            clock = clock.spend(1L, TimePolicy.Extended).spend(2L, TimePolicy.Extended)
-            assertEquals(FUSE - ms - 1, clock.remaining(TimePolicy.Standard))
+            clock = clock.spend(A_THIRD, TimePolicy.Extended).spend(TWO_THIRDS, TimePolicy.Extended)
+            assertEquals(FUSE - ms - SHORTEST, clock.remaining(TimePolicy.Standard))
         }
         assertTrue(clock.spent)
     }
 
     @Test
     fun aClockThatStillHasAThirdOfAMillisecondShowsTime() {
-        val last = Countdown(1L).spend(2L, TimePolicy.Extended)
-        assertEquals(1L, last.remaining(TimePolicy.Standard))
-        assertEquals(1L, last.remaining(TimePolicy.Extended))
-        assertTrue(last.spend(Long.MAX_VALUE / 3, TimePolicy.Standard).spent)
+        val last = Countdown(SHORTEST).spend(TWO_THIRDS, TimePolicy.Extended)
+        assertEquals(SHORTEST, last.remaining(TimePolicy.Standard))
+        assertEquals(SHORTEST, last.remaining(TimePolicy.Extended))
+        assertTrue(last.spend(FUSE, TimePolicy.Standard).spent)
     }
 
     private companion object {
         const val FUSE = 8_000L
+        const val LONG_FUSE = 24_000L
+        const val SHORTEST = 1L
+
+        // While time is extended a real millisecond spends a third of a written one.
+        const val A_THIRD = 1L
+        const val TWO_THIRDS = 2L
     }
 }
