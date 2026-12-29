@@ -1,0 +1,52 @@
+package studio.ui.phone.notify
+
+import studio.platform.a11y.SystemComfort
+
+/** One display lifetime. Send monotonic samples on timer, accessibility focus and pointer changes. */
+class PatientTransients(private val phone: SystemComfort) {
+    class Lifetime internal constructor(
+        private val startMs: Long,
+        private val durationMs: Int,
+        private val banner: Boolean,
+        private val expire: () -> Unit,
+    ) {
+        private var lastMs = startMs
+        var visible = true
+            private set
+        var nextCheckMs: Long? = durationMs.toLong()
+            private set
+
+        /** Focus and contact are current levels. A held overdue banner waits for a release event. */
+        fun update(nowMs: Long, focused: Boolean = false, touching: Boolean = false) {
+            if (!visible || nowMs < lastMs) return
+            lastMs = nowMs
+            val left = durationMs - (nowMs - startMs)
+            nextCheckMs = left.takeIf { it > 0 }
+            if (left > 0 || banner && (focused || touching)) return
+            close()
+            expire()
+        }
+
+        /** Invalidate the old timer when the owner leaves, confirms or binds a different target. */
+        fun close() {
+            visible = false
+            nextCheckMs = null
+        }
+    }
+
+    private fun lifetime(startMs: Long, baseMs: Int, banner: Boolean, expire: () -> Unit): Lifetime {
+        require(startMs >= 0 && baseMs > 0)
+        return Lifetime(startMs, maxOf(baseMs, phone.recommendedTimeoutMs(baseMs)), banner, expire)
+    }
+
+    fun <T : Any> banner(item: T, startMs: Long, baseMs: Int, keepInShade: (T) -> Unit) =
+        lifetime(startMs, baseMs, true) {}.also { keepInShade(item) }
+
+    fun <T : Any> line(item: T, startMs: Long, baseMs: Int, keepInConversation: (T) -> Unit) =
+        lifetime(startMs, baseMs, false) {}.also { keepInConversation(item) }
+
+    fun coachMark(startMs: Long, baseMs: Int) = lifetime(startMs, baseMs, false) {}
+
+    /** For an already armed owner without its own timer. Never arms or confirms. */
+    fun armedTimeout(startMs: Long, baseMs: Int, cancel: () -> Unit) = lifetime(startMs, baseMs, false, cancel)
+}
