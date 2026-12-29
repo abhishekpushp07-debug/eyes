@@ -8,6 +8,7 @@ import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.story.Clauses
 import studio.script.model.story.Statement
+import studio.script.model.story.question
 
 /** What he has signed in this episode, as far as he has seen it taken, the newest first. A page pushed back is no paper. */
 internal fun RevealedWorld.signedStatements(): List<WrittenPaper> = signatures().map { (_, paper) -> paper }
@@ -20,8 +21,9 @@ internal fun RevealedWorld.signatures(): List<Pair<Int, WrittenPaper>> {
         ?.values
         .orEmpty()
         .mapNotNull { statement ->
-            val signature = signature(statement.ask) ?: return@mapNotNull null
-            pack.signed(this, statement, signature)?.let { signature.seq to it }
+            val ask = pack.question(statement.at) ?: return@mapNotNull null
+            val signature = signature(ask) ?: return@mapNotNull null
+            pack.signed(this, statement, ask, signature)?.let { signature.seq to it }
         }.sortedByDescending { (seq) -> seq }
 }
 
@@ -35,11 +37,12 @@ private fun RevealedWorld.signature(ask: Int): Answered? {
 private fun EpisodePack.signed(
     view: RevealedWorld,
     statement: Statement,
+    ask: Int,
     answer: Answered,
 ): WrittenPaper? {
     val form = statement.paper ?: return null
     // Whoever answers through the list of options signs the writer's example, and so does a page none of whose sentences are left.
-    val example = interactions[statement.ask].options[answer.option].targets.firstOrNull()
+    val example = interactions[ask].options[answer.option].targets.firstOrNull()
     val pages = listOfNotNull(answer.given, example).filterIsInstance<ClauseTarget>()
     val page = pages.map { Composition.of(statement, it.picked) }.firstOrNull { it.lines.isNotEmpty() }
     val his =

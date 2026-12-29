@@ -143,6 +143,8 @@ over the speech is a paper too, if the writer gave it a title: his own words as 
 
 Decided while building: his answer is his at once, the next breath only when the room has finished; the card shows no point before a question has offered it;
 if the story takes the floor from him early, the card goes with the first line after the speech and not a moment sooner, for that would tell him.
+A point the room pushes back (`RETRY`) has been said: it leaves the card and stands on the paper with the rest, and the breath is still his, also the last one. The minute
+stands in the margin only where it changes, as in every record, so a line of the same minute as the one before has none.
 
 Done when:
 - [JVM] SpeechReaderTest: said points leave the card and keep their order; between two questions the floor is the room's; a silence stands in the order
@@ -189,6 +191,10 @@ Texts are the writer's: the binding hands them through letter by letter, in ever
 question is set when the keyword did not. Nothing else of the episode changes.
 An option's label is shown as what he did ("You sign"), so the page for writers warns against writing the reason of a refusal into it.
 
+Decided while building: the block is `[statements.first]` with one row to a line, like every other table (`docs/bindings/statements.md`). A form names its question by
+the line, `at`. A rule is one row with `needs`, `bars` or `apart = ["knew", "never"]`: each tag may stand there and the two together may not, and the page points at the line
+of the pair he wrote last. Two papers of one evening have two ids. `words` is one number: a title has one language, so its table is the table of that language.
+
 Done when:
 - [JVM] ClauseBindingTest: the example lowers to the record of `ClausesTest`; operations are byte for byte those without the block; a second clause of
   one id, a rule for a tag nobody says, a missing `why`, more than 12 places, 6 sentences a place or 12 words of a reply are refused with their line
@@ -203,6 +209,9 @@ Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ClauseTarget
 `clauses()` is anything else. A name may be a clause or a tag, a tag stands for its clauses. The first option that fits wins, as everywhere.
 The compiler works out one valid page for the option and keeps it as the example.
 
+Decided while building: a name that is a sentence and a tag at once is refused only when the two mean different sentences, so the row `knew` may say `knew`. A tag stands for its
+retired sentences too, for a page that was signed before meets the same answer again. The example is the shortest page that no earlier answer takes.
+
 Done when:
 - [JVM] ClauseTargetsTest: each form above; the example matches its own option and not an earlier one; a name that is neither clause nor tag, and one
   that is both, are refused
@@ -216,6 +225,9 @@ Files: `script/compiler/src/main/kotlin/studio/script/compiler/check/ClauseCheck
 All compositions that keep the rules are counted before they are built, and built once: for a statement one choice for each place or none, for a reply
 every set of its words (at most twelve words, which are 4,095 sets), a struck line only where an answer asks about it. Above 4,096 the count is refused with the places that cost most.
 A page that reaches no answer and an answer that no page reaches are errors, each with the shortest such page written out; so is a rule nothing can satisfy.
+
+Decided while building: an answer that pushes the page back leaves it to the next one, for the page can come again. The answer of a silence needs no page. A form with too many
+rows is told so first, and its answers are looked at when it is mended.
 
 Done when:
 - [JVM] ClauseCheckTest: the count of a table worked out by hand (three places of 3, 2, 1: 23 pages, the empty one left out); 4,096 passes and 4,097

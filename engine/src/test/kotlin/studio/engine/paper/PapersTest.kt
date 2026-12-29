@@ -59,7 +59,7 @@ internal class PapersTest {
             listOf(exhibit, exhibit, signed),
             pins = mapOf(pin.value to "message(desk, 09:00, \"I will\")"),
             sittings = mapOf("first" to hearing, "second" to sitting(AGAIN, ops.lastIndex)),
-            statements = mapOf("form" to Desk.form.copy(ask = SIGNS)),
+            statements = mapOf("form" to Desk.form.copy(at = line(ops.indexOf(Op.Ask(SIGNS))))),
         )
     private val book = SittingBook(room.pack)
 

@@ -25,7 +25,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a stretch of one | `stretch(clip, 310, 420, 4)` | The last number may go: how far off each end may be. |
 | a thing in a clip | `thing(clip, door, 310, 420)` | Tapped in any frame between the two. One number is one frame. |
 | what a hand does to a phone | `control(recorder-stop)` | With a thing after a comma when it is done to that thing. |
-| a paper of clauses | `clauses(came, ~alone, left)` | In this order. `~` is a line written and struck out. |
+| a paper of clauses | `clauses(came, ~alone, left)` | In this order. `~` is a line written and struck out. In front of a form it asks for more, see [statements](statements.md). |
 | a post, a comment | `post(beach)` `comment(beach-3)` | |
 | he says or sends nothing | `nothing()` | The question takes silence for an answer. |
 

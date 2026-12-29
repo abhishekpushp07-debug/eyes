@@ -5,6 +5,7 @@ import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import studio.script.compiler.read.TomlSource
+import studio.script.model.story.Clauses
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.Sittings
 import studio.script.model.story.StoryTable
@@ -63,6 +64,7 @@ internal class StoryTables(
                 // 70
                 WriterTable(Sittings.TABLE),
                 // 71
+                WriterTable(Clauses.TABLE),
                 // 72
                 // 73
             )

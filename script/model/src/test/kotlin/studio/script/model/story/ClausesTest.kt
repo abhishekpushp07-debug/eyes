@@ -1,5 +1,7 @@
 package studio.script.model.story
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import studio.kernel.AssetId
@@ -10,20 +12,19 @@ import studio.kernel.TitleId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.PackHeader
 import studio.script.model.pack.StructureHash
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 internal class ClausesTest {
+    private val place = StoryLine(SeasonId("s1"), ASK, ASK)
     private val form =
         Statement(
-            ask = ASK,
+            at = place,
             kind = Statement.Kind.STATEMENT,
             clauses =
                 listOf(
                     Clause("late", "I came after closing.", slot = "when", says = listOf("time")),
                     Clause("took", "I took the parcel.", says = listOf("deed")),
                 ),
-            rules = listOf(ClauseRule.Needs("deed", "It must say what you did.")),
+            rules = listOf(ClauseRule("It must say what you did.", needs = "deed")),
             paper = Statement.Paper(AssetId("form"), "Statement", ContactId("nell")),
             pen = true,
         )
@@ -40,8 +41,8 @@ internal class ClausesTest {
 
     @Test
     fun whatTheWriterDidNotSayIsNotWritten() {
-        val short = Statement(ASK, Statement.Kind.REPLY, listOf(Clause("no", "No")), words = PAIR)
-        assertEquals(setOf("ask", "kind", "clauses", "words"), encoded(short).jsonObject.keys)
+        val short = Statement(place, Statement.Kind.REPLY, listOf(Clause("no", "No")), words = PAIR)
+        assertEquals(setOf("at", "kind", "clauses", "words"), encoded(short).jsonObject.keys)
     }
 
     /** Mending a letter of a sentence must not begin a running evening again. */

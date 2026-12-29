@@ -9,6 +9,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
 import studio.script.model.story.Clauses
 import studio.script.model.story.Statement
+import studio.script.model.story.question
 
 /** The page the open question asks for, with everything he has written on it. */
 public class Writing internal constructor(
@@ -71,4 +72,4 @@ internal fun EpisodePack.statement(ask: Int): Statement? =
     Clauses.TABLE
         .of(this)
         ?.values
-        ?.find { it.ask == ask }
+        ?.find { question(it.at) == ask }

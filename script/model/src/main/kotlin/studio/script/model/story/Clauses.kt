@@ -35,36 +35,52 @@ public data class Clause(
     val retired: Boolean = false,
 )
 
-/** What the paper itself insists on before it can be signed. [why] is the sentence the player reads when it does not hold. */
+/**
+ * What the paper itself insists on before it can be signed: that a sentence with the tag [needs] stands on it, that none
+ * with the tag [bars] does, or that the two tags of [apart] do not stand on it together. [why] is the sentence the player
+ * reads when it does not hold.
+ */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-public sealed interface ClauseRule {
-    public val says: String
-    public val why: String
+public data class ClauseRule(
+    val why: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val needs: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val bars: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @Serializable(with = FrozenListSerializer::class)
+    val apart: List<String> = emptyList(),
+) {
+    init {
+        require(why.isNotBlank()) { "why is the sentence he reads when the page is refused" }
+        require(listOfNotNull(needs, bars, apart.firstOrNull()).singleOrNull() != null) {
+            "A rule has needs, bars or apart, one of them"
+        }
+        require(apart.isEmpty() || (apart.size == PAIR && apart.first() != apart.last())) {
+            "apart names two different tags"
+        }
+    }
 
-    @Serializable
-    @SerialName("needs")
-    public data class Needs(
-        override val says: String,
-        override val why: String,
-    ) : ClauseRule
+    /** What it looks for on the page. */
+    public val tags: List<String> get() = listOfNotNull(needs, bars) + apart
 
-    @Serializable
-    @SerialName("bars")
-    public data class Bars(
-        override val says: String,
-        override val why: String,
-    ) : ClauseRule
+    /** Whether a page on which these sentences stand holds to it. */
+    public fun keeps(standing: List<Clause>): Boolean =
+        tags.all { tag -> standing.any { tag in it.says } } == (needs != null)
 }
 
+private const val PAIR = 2
+
 /**
- * Everything one composed text can be, for the question [ask]. The order of [clauses] is the order on the paper,
+ * Everything one composed text can be, for the question [at]. The order of [clauses] is the order on the paper,
  * except in a reply, which reads in the order the words were picked.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @Suppress("LongParameterList")
 public data class Statement(
-    val ask: Int,
+    val at: StoryLine,
     val kind: Kind,
     @Serializable(with = FrozenListSerializer::class)
     val clauses: List<Clause>,
@@ -82,11 +98,22 @@ public data class Statement(
     val pen: Boolean = false,
 ) {
     @Serializable
-    public enum class Kind { STATEMENT, REPLY }
+    public enum class Kind {
+        @SerialName("statement")
+        STATEMENT,
+
+        @SerialName("reply")
+        REPLY,
+    }
+
+    /** One line of the paper each. The sentences of one slot shut each other out, and one without a slot stands alone. */
+    public fun places(): List<List<Clause>> =
+        clauses.groupBy { clause -> clause.slot to clause.id.takeIf { clause.slot == null } }.values.toList()
 
     /** The printed form around the clauses. */
     @Serializable
     public data class Paper(
+        @property:Shows(Shows.PAPER)
         val id: AssetId,
         val title: String,
         val by: ContactId,
@@ -100,12 +127,12 @@ public data class Statement(
 }
 
 /**
- * Table `clauses` of an episode: one [Statement] for each composed answer, by its id. What an answer must say stands in
+ * Table `statements` of an episode: one [Statement] for each composed answer, by its id. What an answer must say stands in
  * the options, and a save keeps the ids of the clauses, so other words here never begin an evening again.
  */
 public object Clauses {
     public val TABLE: StoryTable<Map<String, Statement>> =
-        StoryTable("clauses", MapSerializer(String.serializer(), Statement.serializer()), picture = true)
+        StoryTable("statements", MapSerializer(String.serializer(), Statement.serializer()), picture = true)
 }
 
 /**
@@ -125,7 +152,7 @@ public fun EpisodePack.rewrittenPapers(later: EpisodePack): List<String> {
             if (now == null ||
                 !(
                     form.looksLike(now, sentences.keys) &&
-                        examples(form.ask) == later.examples(now.ask).take(examples(form.ask).size)
+                        examples(form.at) == later.examples(now.at).take(examples(form.at).size)
                 )
             ) {
                 listOf(name)
@@ -145,16 +172,14 @@ private fun Statement.looksLike(
 
 /** The sentences that shut each other out share a place, and the places are read in the order of the table. */
 private fun Statement.places(among: Set<String>): List<Set<String>> =
-    clauses
-        .groupBy { clause -> clause.slot to clause.id.takeIf { clause.slot == null } }
-        .values
+    places()
         .map { place -> place.map { it.id }.filter { it in among }.toSet() }
         .filter { it.isNotEmpty() }
 
 /** An answer from the list of options is kept as the option, and its first target is the page. */
-private fun EpisodePack.examples(ask: Int): List<List<String>?> =
-    interactions
-        .getOrNull(ask)
+private fun EpisodePack.examples(at: StoryLine): List<List<String>?> =
+    question(at)
+        ?.let(interactions::getOrNull)
         ?.options
         .orEmpty()
         .map { (it.targets.firstOrNull() as? ClauseTarget)?.picked }
