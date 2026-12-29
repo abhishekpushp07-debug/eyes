@@ -20,13 +20,13 @@ import kotlin.coroutines.CoroutineContext
 /** The files behind a bench. Only what the title has on its list is opened, and only as it was when the title was built. */
 internal class BenchFiles(
     private val title: TitlePack,
-    private val packs: PackSource,
+    private val packs: PackSource?,
     private val background: CoroutineContext,
 ) : BenchPictures {
     fun open(file: AssetId): InputStream? {
         val digest = title.assets[file.value] ?: return null
         val hash = runCatching { ContentHash(digest) }.getOrNull() ?: return null
-        return packs.openVerifiedMedia(title.manifest.id, file, hash).getOrNull()
+        return packs?.openVerifiedMedia(title.manifest.id, file, hash)?.getOrNull()
     }
 
     override suspend fun piece(
