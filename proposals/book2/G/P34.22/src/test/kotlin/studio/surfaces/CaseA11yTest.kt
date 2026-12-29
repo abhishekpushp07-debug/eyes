@@ -470,6 +470,41 @@ class CaseA11yTest {
         assertTrue(speech.isEmpty())
     }
 
+    @Test fun panelRequiresOneCompleteOrderedPageBeforeAndAfterBinding() {
+        val row = Row(Source.MESSAGE, "Source", "Text", 1)
+        val search = DaySearch(listOf(DayHit(7, 2, 2021, row), DayHit(7, 2, null, row)))
+        search.groups(7, 2)
+        val sections = host.daySearch(search, "Day only") { "Year $it" }
+        val peer = case(false).daySearch(search, "Day only") { "Year $it" }
+        val first = sections.first()
+        for (bad in listOf(sections.reversed(), sections.take(1), listOf(first, first), listOf(first, peer.last()))) {
+            assertTrue(host.dayPanel(bad, 7, 2) { error("mixed page") }.isEmpty())
+        }
+        val changed = sections.toMutableList()
+        assertTrue(host.dayPanel(changed, 7, 2) {
+            changed[1] = peer.last()
+            emptyList()
+        }.isEmpty())
+        assertEquals(2, host.dayPanel(sections, 7, 2) { emptyList() }.size)
+    }
+
+    @Test fun rollbackWhileBindingActionsDiscardsThePanelAndStopsReadingRetiredRows() {
+        val row = Row(Source.MESSAGE, "Source", "Text", 1)
+        val search = DaySearch(listOf(DayHit(7, 2, 2021, row), DayHit(7, 2, null, row)))
+        search.groups(7, 2)
+        val sections = host.daySearch(search, "Day only") { "Year $it" }
+        var reads = 0
+        val panel = host.dayPanel(sections, 7, 2) {
+            reads++
+            assertTrue(search.replace { emptyList() })
+            listOf(CaseA11y.DayAction("Open", chosen::add))
+        }
+        assertTrue(panel.isEmpty())
+        assertEquals(1, reads)
+        assertFalse(sections.first().speakHeading())
+        assertTrue(chosen.isEmpty())
+    }
+
     @Test fun aYearlessDateUsesOnlyTheLocalizedHeadingAndAbsentDatesHaveNone() {
         val row = Row(Source.MESSAGE, "Source", "Text", 1)
         val search = DaySearch(listOf(DayHit(7, 2, null, row)))

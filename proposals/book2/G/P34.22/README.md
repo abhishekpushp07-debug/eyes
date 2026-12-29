@@ -5,6 +5,11 @@ Hamcrest Core 1.3. JVM 17, warnings as errors. BASE contains P26.08, P26.23, P32
 P32.06 and P32.08. The sibling drafts supply P32.11, P32.22, P34.01, P34.03, P34.05 and P34.08. If all folders
 are together, omit BASE.
 
+For the two host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
+drafts. DATES defaults to WORK/P34.08 and supplies DaySearch and SearchTimeFilter. SEARCH is
+the surfaces/src/main/kotlin/studio/surfaces/search folder at technical reference
+5318a2bce38e7d2a08aaed51390d89613e977155. Only the Compose Immutable marker is stubbed for the JVM.
+
 Use one ForensicsA11y per attempt with the live preview identity, localized labels and ordinary
 announcement callback. Follow its cancel and depart rules, including external tab or focus changes.
 Refresh after every change or action, even a refusal. Each page accepts one activation.
@@ -29,16 +34,20 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the
   original ticket to the writer. Only its terminal receipt may settle that ticket. Keep Find with
   the mounted board's Finder and refresh after a result, refusal or visibility change.
-- Select the current wheels with DaySearch.groups, then pass that DaySearch, a localized day-only
-  label and a year formatter. Mark each section label as a heading before its rows. If the host
-  supplies speech on heading focus, call speakHeading once instead of duplicating native speech.
-  Bind each eligible open, answer or pin with DaySection.action using the displayed wheels,
-  original row and localized action label. The action checks the reader preview and passes the
-  exact displayed group and row through DaySearch.route. Keep eligibility and confirmation with
-  the ordinary host. Empty or retired previews expose no sections, even if the search survives.
+- After SearchTimeFilter.selectDate commits, call daySearch with the same DaySearch, localized
+  day-only label and year formatter. Capture the returned sections with the displayed wheels.
+  Use dayPanel on that snapshot and supply the eligible DayAction labels and ordinary handlers
+  for each row. Render the same DayGroup rows for touch and speech. Mark section.heading as a
+  heading before its rows. If the host supplies speech on focus, call section.speakHeading once.
+  Use the shared row actions for open, answer and pin. DaySection.action checks the preview and
+  routes the original group and row. Keep eligibility and confirmation with the ordinary host.
+  A delayed render must retain its captured sections. Recheck section.current() before a deferred
+  paint and clear both views on an empty result. Replacing the preview retires the old actions
+  even when the same groups remain. Bind only a complete page in display order. Any replacement
+  during binding discards the panel.
   Refresh on date, visibility, preview or locale changes. Entering search cancels the previous
   spoken confirmation. It never settles a return or starts Find.
 
-Synthetic JVM semantics only. Live P34.08 wiring, actual mini, Android, TalkBack, both themes,
+Synthetic JVM semantics only. Production P34.08 UI and notebook wiring, actual mini, Android, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,
 owner GO and the approved P26.01 baseline.

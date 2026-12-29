@@ -158,10 +158,42 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         private val page: ForensicsA11y.Page,
     ) {
         val rows get() = group.rows
+        fun current() = page.observe { true }
+        fun matches(sections: List<DaySection<T>>): Boolean {
+            val shown = search.displayed
+            return shown.size == sections.size && shown.indices.all { index ->
+                val section = sections[index]
+                section.page === page && section.group === shown[index]
+            } && current()
+        }
         fun speakHeading() = page.speak(heading)
 
         fun action(label: String, day: Int, month: Int, row: DaySearch.Row<T>, perform: (T) -> Boolean) =
             page.action(label) { search.route(day, month, group, row, perform) }
+    }
+
+    class DayAction<T : Any>(val label: String, val perform: (T) -> Boolean)
+    class DayGroup<T : Any>(val section: DaySection<T>, val rows: List<ReadingSemantics.Row>)
+
+    /** Bind once per committed wheel result. Touch and speech share each row and activation. */
+    fun <T : Any> dayPanel(
+        sections: List<DaySection<T>>,
+        day: Int,
+        month: Int,
+        eligible: (DaySearch.Row<T>) -> List<DayAction<T>>,
+    ): List<DayGroup<T>> {
+        val snapshot = sections.toList()
+        val first = snapshot.firstOrNull() ?: return emptyList()
+        if (!first.matches(snapshot)) return emptyList()
+        val groups = snapshot.map { section ->
+            val rows = section.rows.map { row ->
+                if (!section.current()) return emptyList()
+                val actions = eligible(row).map { section.action(it.label, day, month, row, it.perform) }
+                ReadingSemantics.Row(row.label, row.text, actions)
+            }
+            DayGroup(section, rows)
+        }
+        return if (first.matches(sections)) groups else emptyList()
     }
 
     /** Enter the displayed search. Bind each heading before its existing answerable, pinnable rows. */

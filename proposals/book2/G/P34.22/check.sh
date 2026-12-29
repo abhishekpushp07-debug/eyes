@@ -3,6 +3,8 @@ set -euo pipefail
 lib="$(realpath "${1:?compiler library directory}")"
 base="$(realpath "${2:-$(dirname "$0")/..}")"
 work="$(realpath "${3:-$(dirname "$0")/..}")"
+if [[ $# -ge 4 ]]; then search="$(realpath "$4")"; fi
+dates="$(realpath "${5:-$work/P34.08}")"
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
@@ -12,7 +14,7 @@ sources=(
     "$work/P34.01/src/main/kotlin"
     "$work/P34.03/src/main/kotlin"
     "$work/P34.05/src/main/kotlin"
-    "$work/P34.08/src/main/kotlin"
+    "$dates/src/main/kotlin"
     "$base/P26.08/src/main/kotlin/studio/surfaces/cross/GatherBoard.kt"
     "$base/P26.23/src/main/kotlin/studio/surfaces/ReadingSemantics.kt"
     "$base/P32.03/surfaces/src/main/kotlin/studio/surfaces/tool/PictureRows.kt"
@@ -21,10 +23,17 @@ sources=(
     "$base/P32.08/surfaces/src/main/kotlin"
     "$work/P32.11/src/main/kotlin"
 )
+tests=(studio.surfaces.CaseA11yTest)
+if [[ $# -ge 4 ]]; then
+    printf '%s\n' 'package androidx.compose.runtime' 'annotation class Immutable' > "$out/Immutable.kt"
+    sources+=("$search"/{TimeSearch,SearchState,SearchSurface}.kt "$out/Immutable.kt"
+        "$dates/host/src/main/kotlin/studio/surfaces/search/SearchTimeFilter.kt" host/src/test/kotlin)
+    tests+=(studio.surfaces.DayPanelTest)
+fi
 cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
 java=(java -Xmx300m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:-UsePerfData)
 find "${sources[@]}" -name '*.kt' -print0 | sort -z | xargs -0 sha256sum > "$out/source.sha256"
 "${java[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 \
     -classpath "$cp" "${sources[@]}" -d "$out/test.jar"
-"${java[@]}" -cp "$out/test.jar:$cp" org.junit.runner.JUnitCore studio.surfaces.CaseA11yTest
+"${java[@]}" -cp "$out/test.jar:$cp" org.junit.runner.JUnitCore "${tests[@]}"
 sha256sum --check "$out/source.sha256"
