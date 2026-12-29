@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 101. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 326 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 106. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 348 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -68,6 +68,19 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.TimePolicy$Companion`
 - `studio.engine.director.Typing`
 
+### ending (2)
+
+- `studio.engine.ending.Afterwards`
+- `studio.engine.ending.AfterwardsKt`
+
+### find (5)
+
+- `studio.engine.find.Finds`
+- `studio.engine.find.Finds$Found`
+- `studio.engine.find.Finds$Paper`
+- `studio.engine.find.Finds$Place`
+- `studio.engine.find.Finds$Span`
+
 ### paper (5)
 
 - `studio.engine.paper.WrittenPaper`
@@ -76,7 +89,12 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.paper.WrittenPaper$Signature`
 - `studio.engine.paper.WrittenPapers`
 
-### query (47)
+### phone (2)
+
+- `studio.engine.phone.Phones`
+- `studio.engine.phone.Phones$Hand`
+
+### query (55)
 
 - `studio.engine.query.AnchorView`
 - `studio.engine.query.CaseFile`
@@ -89,6 +107,14 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.CaseFile$MomentKind`
 - `studio.engine.query.CaseFile$Person`
 - `studio.engine.query.CaseFile$Question`
+- `studio.engine.query.Cases`
+- `studio.engine.query.Cases$Board`
+- `studio.engine.query.Cases$Paper`
+- `studio.engine.query.Cases$Sentence`
+- `studio.engine.query.Cases$Table`
+- `studio.engine.query.Cases$Weak`
+- `studio.engine.query.Cases$Weak$Foreign`
+- `studio.engine.query.Cases$Weak$Missing`
 - `studio.engine.query.ConversationRow`
 - `studio.engine.query.InteractionView`
 - `studio.engine.query.InteractionView$ArgumentView`
@@ -139,7 +165,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile$$serializer`
 - `studio.engine.save.SaveFile$Companion`
 
-### session (68)
+### session (72)
 
 - `studio.engine.session.CallSelectorKt`
 - `studio.engine.session.CallState`
@@ -195,6 +221,10 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.SessionState$PinArrival`
 - `studio.engine.session.SessionStatus`
 - `studio.engine.session.SessionStorage`
+- `studio.engine.session.StreamState`
+- `studio.engine.session.StreamState$Ended`
+- `studio.engine.session.StreamState$Live`
+- `studio.engine.session.StreamState$None`
 - `studio.engine.session.TitleSession`
 - `studio.engine.session.TitleSession$SavedLine`
 - `studio.engine.session.ViewState`
@@ -222,9 +252,10 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.sitting.SittingView$Exhibit`
 - `studio.engine.sitting.SittingView$Move`
 
-### social (10)
+### social (11)
 
 - `studio.engine.social.Social`
+- `studio.engine.social.Social$Change`
 - `studio.engine.social.Social$CommentView`
 - `studio.engine.social.Social$Entry`
 - `studio.engine.social.Social$Feed`

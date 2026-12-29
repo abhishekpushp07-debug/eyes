@@ -1,0 +1,7 @@
+id,status,commit,date,checks,notes
+P63.01,built,67b9a7844+cf925370b,2026-12-29,"[JVM] SocialTableTest 5, StreamsModelTest 2: exit 0 (tools/book3/p.sh)","not checked by a second agent yet; API model"
+P63.02,built,29f78430e,2026-12-29,"[JVM] SocialFeedTest exit 0, also on every prefix of the episode","the public reader Social.feed(state, app) waits for S02's SessionStoryIndex; not checked by a second agent yet"
+P63.03,built,9fc21139e,2026-12-29,"[JVM] StoryLifeTest and SocialFeedTest exit 0; studio.engine.social together 13 tests","not checked by a second agent yet"
+P63.26,built,b16e679b3,2026-12-29,"[JVM] SetForLaterTest 3, SetForLaterSerialTest 1: exit 0; whole :engine 648 and :script:model 98 tests, 0 failed","setAt instead of a yes or no; not checked by a second agent yet; API model"
+P63.32,built,b27ea5f01,2026-12-29,"[JVM] PaperFindTest 6 exit 0; 2000 lines: median 1.2 ms of 200 runs (limit 4)","not checked by a second agent yet; API engine"
+P63.33,built,b27ea5f01+cf925370b,2026-12-29,"[JVM] ExcerptsTest 3 and PaperFindTest aPartOfAPaper exit 0","in the commit of P63.32, one reader serves both; not checked by a second agent yet; API model"
