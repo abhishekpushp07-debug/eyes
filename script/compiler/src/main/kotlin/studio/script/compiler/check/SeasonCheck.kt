@@ -4,6 +4,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
@@ -64,8 +65,13 @@ internal class SeasonRules(
 ) {
     fun check(input: SeasonInput): List<Problem> = checks.flatMap { rule -> guarded { rule.check(input) }.reported() }
 
-    fun make(input: SeasonInput): Outcome<MadeTables> {
+    /** The parts of the [shared] files stand in the packs before a maker adds its own. */
+    fun make(
+        input: SeasonInput,
+        shared: List<WriterTable<*>> = emptyList(),
+    ): Outcome<MadeTables> {
         val made = MadeTables(input)
+        val makers = shared.map { TableMaker(it::share) } + makers
         val problems = makers.flatMap { maker -> guarded { maker.make(input, made) }.problemsOrEmpty() }
         return if (problems.isEmpty()) Outcome.Ok(made) else Outcome.Err(problems)
     }
