@@ -78,14 +78,17 @@ public class Cover(val roads: List<Road>, val untaken: List<Place>)
 public sealed interface Place { data class Passage(val op: Int); data class Answer(val op: Int, val option: Int); data class Ending(val row: Int) }
 ```
 
-- The players are the best, the one who is wrong first, and `runs` random ones. When one of them gets stuck there is no cover, but a sentence with his road.
+- The players are the best, the one who is wrong first, and `runs` random ones. What they leave is then looked for on purpose: `Road.Toward(goal, seed)`
+  answers what sets the flags around the place, fetches the pins its answer needs, and does all else right (even seed) or by dice (odd seed), twenty
+  ways for each place. When a player gets stuck there is no cover, but a sentence with his road.
 - A tool and a page are taken with the instruction that asks for them. An ending counts here when it can be decided on this evening alone; with an epilogue
   its scenes are passages of that episode. What hangs on an earlier evening is P66.19's.
 - `untaken` is what the chosen roads leave out: usually what nobody could reach, and with twelve roads perhaps what found no room. What follows
   a missing instruction is missing for the same reason and is not named again.
 
 Done when:
-- [SIM] the cover of each fixture takes every option that any of 400 runs took; an option nobody can reach is named; at most twelve roads an episode
+- [SIM] the cover of each fixture takes every option that any of 400 runs took; an option nobody can reach is named; at most twelve roads an episode;
+  a place behind eight right answers and one word not said is found with 40 random players
 
 ## P66.03 [U] :app: The glass
 
@@ -195,7 +198,19 @@ Files: `sim/src/main/kotlin/studio/sim/walk/PlayingTime.kt`, test
 
 The director's time, the reading time of what is not read aloud, and a thinking time for each kind of question, for a quick, a usual and a slow reader. The writer's range
 stands beside it.
-- [SIM] the practice title: numbers within a tenth of its measured walk; an episode outside its range is named
+
+```kotlin
+public enum class Reader { QUICK, USUAL, SLOW }
+public class PlayingTime { fun of(reader: Reader): Minutes; fun report(range: IntRange? = null): String
+  companion { fun of(plan: WalkPlan, session: TitleSession, advance: (Long) -> Unit): PlayingTime } }
+public data class Minutes(val told: Double, val read: Double, val thought: Double) { val all: Double }
+```
+
+- A real session plays the plan on a clock that only `advance` moves. He reads while the story is told, so reading counts only where it keeps the story
+  waiting. A sound is heard, not read. A question with a clock never takes longer than its clock.
+- The seconds of thinking (table `THINKING` in `Watch.kt`) and the words a minute are guesses. Nobody measured them; the first watched players correct them there.
+- No title says yet how long an episode should be. The range is a parameter until a key for it exists.
+- [SIM] the practice titles: within a tenth of a robot that really waits before each answer; an episode outside its range is named
 
 ## P66.16 [S] :app: What a walk weighs
 
@@ -223,6 +238,16 @@ Over S01's needs: each beat is bound, or left as plain text with a reason that s
 Files: `sim/src/main/kotlin/studio/sim/walk/CarriedOn.kt`, test
 
 An episode begins from every carry that the ones before can really leave: who knows what, open deeds, pins, the case file. The recap says no thing that this player never did.
+
+```kotlin
+public object CarriedOn { fun beginnings(title: TitlePack, before: List<EpisodePack>, runs: Int = 400): List<Beginning>
+  fun farthest(beginnings: List<Beginning>): Pair<Beginning, Beginning> }
+public class Beginning { val before: Carry; val way: List<Road> /* one for each evening before */ }
+```
+
+- Two beginnings are the same when their flags, pins and meters are. A long season has tens of thousands, so more than 2,000 are refused with a sentence;
+  fewer `runs` help.
+- The recap does not exist yet, so nothing tests it here.
 - [SIM] all distinct carries of the fixture season walked in the engine; the two farthest apart through the screens
 
 ## P66.20 [STORY] Episode 7: needs closed, bound, staged, every road walked
