@@ -21,6 +21,10 @@ class LiveSettings(
     }
 
     data class Values(val pace: Pace, val opening: LocalTime, val display: Display, val askAboutHours: Boolean)
+    data class Selection(val title: String, val occurrence: Long, val revision: Long)
+    data class Receipt(val selection: Selection, val values: Values)
+    enum class Destination { AppNotifications, ArrivalChannel }
+    data class Disabled(val line: String, val button: String, val target: Destination)
 
     class Visit(
         val title: String,
@@ -28,7 +32,30 @@ class LiveSettings(
         val permitsStoryHours: Boolean,
         val permission: NotificationPermission,
         val values: Values,
-    )
+        val disabled: Disabled? = null,
+    ) {
+        val delivery: Display
+            get() = if (disabled == null && permission == NotificationPermission.Granted && values.pace == Pace.Live) {
+                values.display
+            } else Display.Nothing
+
+        companion object {
+            /** Both the selected revision and the actual preference receipt must be independent of the saves. */
+            fun recover(
+                selected: Selection?,
+                retained: Receipt?,
+                cadence: ChoiceCadence,
+                permitsStoryHours: Boolean,
+                permission: NotificationPermission,
+                disabled: Disabled?,
+            ): Visit? {
+                if (selected == null || retained == null || selected != retained.selection ||
+                    selected.title.isBlank() || selected.occurrence <= 0 || selected.revision !in 0 until Long.MAX_VALUE ||
+                    !cadence.offered || !cadence.permits(retained.values.opening)) return null
+                return Visit(selected.title, cadence, permitsStoryHours, permission, retained.values, disabled)
+            }
+        }
+    }
 
     interface Lexicon {
         fun pace(value: Pace): String
@@ -44,6 +71,7 @@ class LiveSettings(
         val openingHint: String,
         val displayHint: String,
         val storyHint: String?,
+        val disabled: Disabled?,
     )
 
     private var owner: Visit? = null
@@ -61,6 +89,7 @@ class LiveSettings(
             visit.title, values, lexicon.pace(values.pace), lexicon.opening(values.opening),
             lexicon.display(values.display),
             if (visit.permitsStoryHours) lexicon.askAboutHours(values.askAboutHours) else null,
+            visit.disabled,
         )
         if (owner !== visit || current() !== visit) return null
         visible = section
@@ -75,6 +104,15 @@ class LiveSettings(
 
     fun askAboutHours(section: Section, enabled: Boolean) =
         section.storyHint != null && change(section, section.values.copy(askAboutHours = enabled))
+
+    fun openSystemSettings(section: Section, open: (Destination) -> Unit): Boolean {
+        val visit = owner ?: return false
+        val target = visit.disabled?.target ?: return false
+        if (section !== visible || current() !== visit) return false
+        visible = null // Require a fresh system observation even on a lost navigation reply.
+        open(target)
+        return true
+    }
 
     private fun change(section: Section, next: Values): Boolean {
         val visit = owner ?: return false
