@@ -129,11 +129,24 @@ Ninth round, 29 December, 07:46 UTC.
 Tenth round, 29 December, 08:05 UTC. `AUDIT-2.md` is new: what the CTO's readers found in the built pockets of S01 and S02, others follow.
 
 52. **What was accepted once is never judged again.** The journal of an evening is history: when it is played back, nothing in it is tested against words, limits or options that an
-    update has changed. An update may change what stands on the screen, it may never begin an episode again, empty a finished chat or move an answer to another option. Where the
-    thing itself is gone, the answer keeps its option and the row stands as a whole. This settles S02/1 and S02/2. Until both are mended save format 3 is a draft again (44).
+    update has changed. An update may change what stands on the screen, it may never begin an episode again, empty a finished chat or move an answer to another option.
+    *Corrected 08:22, the first version would have done harm:* on replay a kept part stays **exactly as it was recorded, part included, unchecked**; it is not turned into a whole
+    row, or what he drops or keeps later no longer finds it. Only the screen shows the whole row when the part no longer fits. Live input is refused in `SessionActor`, before
+    `applyRecorded`, and not in `Vm.apply`, which the real game does not use. A right answer is stored as option and place only, never with what he gave beside it. Old raw journals
+    must still open. This settles S02/1 and S02/2. Until both are mended save format 3 is a draft again (44).
 53. **What a save keeps is named, not counted**: a file, a conversation, a phone or a paper by its name or the hash of its name, never by its place in a list (S02/4). S02 changes
     `ReplayCodes`, S15 brings its `LAID` row along. One test for all of them: put one more in front, below a running and below a finished episode.
 54. **Decision 42 holds for a whole message too** (S14's find: पिता and पति both become पत). S02 takes both lines in one commit: `PhoneTargets.kt` packs the message as it stands, as a
     guest in S01's file, and `Targets.kt` compares with `asItStands()`. No comparison for older packs is kept: packs are built together with the app. The packs of the titles change
     their bytes this once; the commit names which lines, and a running save of each title is opened before and after, because `StructureHash` does not look at those words.
     Typed answers (`Target.Text`) go on being compared by the fold for search: he types them, he does not mark them.
+
+Eleventh round, 29 December, 08:22 UTC, after the second reader of S02.
+
+55. **A phone is never taken up before the last minute it has shown itself.** "The same night again" goes back against the other phone, not against this one: otherwise he reads a
+    message from the future. The fixture `PhoneRig.HOUR` is changed in the same commit. A second note for the phone already in the hand may skip ahead and never go back.
+56. **"The next day" and "the next evening" add a day even when the hour is later. "The next morning" after midnight is the morning of the same date.** Where a note could mean two dates,
+    the compiler refuses it and names both.
+57. **A clock rule of Phase 52 speaks only in episodes that have `# PHONE` notes.** Titles with one phone go on compiling as they do, roads behind a flag included.
+58. **Every piece handed in names its row**: two voice notes of the same length are told apart by the row and never by their words. The transcript stays out of the fragment. The list of
+    last resort must hold the right voice note too: today such a question cannot be answered at all.
