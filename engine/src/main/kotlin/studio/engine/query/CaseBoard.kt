@@ -20,6 +20,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.story.CaseTable
 
 /**
  * A case: one sentence to one person, and the papers that hold it.
@@ -30,7 +31,7 @@ public object Cases {
     public const val KIND: String = "case"
 
     /** The kind that stands before a seal is opened. The story waits there until his finger opens it. */
-    public const val ENVELOPE: String = "envelope"
+    public const val ENVELOPE: String = CaseTable.ENVELOPE
 
     /** As many papers as fit on the table. It is the same for every case, so it is no hint. */
     public const val MOST: Int = 8

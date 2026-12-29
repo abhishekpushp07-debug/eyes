@@ -74,7 +74,7 @@ internal class FieldBindingTest {
     fun onlyTheEveningThatPlaysASceneCarriesIt() {
         val packs = title(BINDING).season().episodes.map { it.pack }
         for (pack in packs - packs.evening(ONCE)) assertNull(FieldTable.TABLE.of(pack))
-        val later = title("$FIRST_BINDING\n[[field]]\nat = \"Put a name in the drawer\"\n")
+        val later = title("$FIRST_BINDING\n[[field]]\nat = \"CASE · Who had key 3?\"\n")
         assertContains(later.faults().single(), "e1.bind.toml")
     }
 
