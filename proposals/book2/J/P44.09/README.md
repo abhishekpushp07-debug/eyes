@@ -27,6 +27,13 @@ a metadata-only review when its local slot is empty. Use the separate
 welcome path below for an unanswered installation.
 
 For an occupied remote slot with a local save, P44.06 inspects the exact offer.
+For established sync and settings, require P44.04 guarded metadata reads.
+For comparison, use the guarded download from the same offer and pass its
+bytes to P44.06 inspect. Recheck the writer, receipts, link, session and
+input state immediately before dispatch and on return. Sync also requires
+current consent. A settings lookup grants no upload permission. Do not
+fall back to an unguarded read. A retired offer stays retired even if
+another phone publishes identical bytes and metadata during staging.
 The runner repeats P44.06's checked envelope extraction, using its synthetic
 payload reader and omitting serialization and notice pruning. One test
 replays synthetic integer additions against a claimed sum, then exercises

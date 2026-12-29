@@ -65,6 +65,7 @@ class SyncCoordinatorTest {
     private var input = false
     private var playing = false
     private var reads = 0
+    private var summaries = 0
     private var proof: Order? = Order.Descendant
     private var inspect: suspend () -> Unit = {}
     private var allowed = true
@@ -77,10 +78,13 @@ class SyncCoordinatorTest {
     private var afterDelete: suspend () -> Unit = {}
     private var deletionProof = true
     private val observed = object : CloudOffers by cloud {
-        override suspend fun offer(title: TitleId): CloudResult<CloudOffer> {
+        override suspend fun offer(title: TitleId): CloudResult<CloudOffer> = offer(title) { true }
+
+        override suspend fun offer(title: TitleId, admit: () -> Boolean): CloudResult<CloudOffer> {
             reads++
-            val result = cloud.offer(title)
+            val result = cloud.offer(title, admit)
             if (result !is Success) return result
+            summaries++
             val offer = result.value
             return Success(object : CloudOffer by offer {
                 override val deletionId = offer.deletionId.takeIf { deletionProof }
@@ -2106,5 +2110,114 @@ class SyncCoordinatorTest {
         assertNull(window.failedAt)
         assertEquals(0, cloud.uploadAttempts)
         assertTrue(!window.busy)
+    }
+
+    @Test fun replacingAnAcceptedSaveDuringStagingRetiresEvenAnIdenticalCopy() = runBlocking {
+        val peer = remote(1)
+        val host = firstInstall()
+        val grant = RestorePermission(active)
+        val offer = checkNotNull(host.welcome { grant })
+        val before = file.readBytes()
+        val staged = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        beforeQuarantine = {
+            staged.complete(Unit)
+            resume.await()
+        }
+        replay = Replay.Mismatch
+        val inspection = async { offer.accept { true } }
+        staged.await()
+        val same = local(1)
+        assertTrue(peer.delete(title) is Success)
+        assertTrue(peer.upload(title, same.bytes(), same.meta) is Success)
+        resume.complete(Unit)
+        assertNull(inspection.await())
+        assertNull(refused)
+        assertTrue(!offer.current())
+        assertNull(offer.accept { true })
+        assertArrayEquals(before, file.readBytes())
+        replay = Replay.Matches
+        val next = checkNotNull(host.welcome { grant })
+        assertEquals(offer.meta, next.meta)
+        assertEquals(same.bytes().size.toLong(), fresh.downloadedBytes)
+        assertSame(Report.Matched, next.accept { true })
+        assertEquals(2L * same.bytes().size, fresh.downloadedBytes)
+        assertNull(active.local)
+        assertNull(fresh.consent(title))
+        assertEquals(0, fresh.uploadAttempts)
+        assertEquals(0, newGate.count(CloudSave))
+    }
+
+    @Test fun inputDuringSyncPreparationBlocksTheMetadataRead() = runBlocking {
+        remote(1)
+        cloud.enqueue {
+            input = true
+            null
+        }
+        assertNull(sync.on(Moment.Start))
+        assertEquals(1, reads)
+        assertEquals(0, summaries)
+        assertEquals(0L, cloud.downloadedBytes)
+        input = false
+        sync.on(Moment.SignedIn)
+        assertEquals(1, summaries)
+        assertEquals(local(1).bytes().size.toLong(), cloud.downloadedBytes)
+        assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun aSessionOpeningDuringDeletePreparationBlocksTheMetadataReadEvenWithSyncOff() = runBlocking {
+        val peer = remote(1)
+        assertTrue(checkNotNull(cloud.editConsent(title))(false))
+        assertTrue(journal().initialize())
+        val host = reopen()
+        cloud.enqueue {
+            playing = true
+            null
+        }
+        assertNull(host.deletion())
+        assertEquals(1, reads)
+        assertEquals(0, summaries)
+        assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+        playing = false
+        val confirm = checkNotNull(host.deletion())
+        assertEquals(1, summaries)
+        assertTrue(confirm())
+        assertSame(Failure.Missing, peer.download(title))
+        assertEquals(false, cloud.consent(title))
+        assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun losingConnectivityDuringSyncDownloadPreparationReadsNoBytes() = runBlocking {
+        remote(1)
+        cloud.enqueue { null }
+        cloud.enqueue {
+            link.set(Link.None)
+            null
+        }
+        assertNull(sync.on(Moment.Background))
+        assertEquals(1, summaries)
+        assertEquals(0L, cloud.downloadedBytes)
+        assertNull(window.failedAt)
+        assertEquals(0, cloud.uploadAttempts)
+        link.set(Link.Metered)
+        sync.on(Moment.Start)
+        assertEquals(local(1).bytes().size.toLong(), cloud.downloadedBytes)
+    }
+
+    @Test fun retiringTheJournalDuringDownloadPreparationReadsNoBytes() = runBlocking {
+        remote(1)
+        assertTrue(journal().initialize())
+        val host = reopen()
+        cloud.enqueue { null }
+        cloud.enqueue {
+            assertTrue(file.delete())
+            null
+        }
+        assertNull(host.on(Moment.EpisodeEnd))
+        assertEquals(1, summaries)
+        assertEquals(0L, cloud.downloadedBytes)
+        assertTrue(!file.exists())
+        assertNull(window.failedAt)
+        assertEquals(0, cloud.uploadAttempts)
     }
 }

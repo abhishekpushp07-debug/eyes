@@ -133,8 +133,10 @@ internal class SyncCoordinator(
     }
 
     private suspend fun inspect(original: Selection, offer: CloudOffer, eligible: () -> Boolean): Order? {
+        val bytes = read(eligible) { offer.download(it) }
+        if (bytes !is Success) return null
         var evidence: Evidence? = null
-        val report = CloudVerify.inspectOffer(title, offer, eligible, quarantine(original, eligible)) { file ->
+        val report = CloudVerify.inspect(title, bytes.value, quarantine(original, eligible)) { file ->
             val result = compare(original, file)
             evidence = result
             result.replay
@@ -179,11 +181,11 @@ internal class SyncCoordinator(
             val result = submit {
                 if (!pending) return@submit false
                 pending = false
-                admitted = context.isActive && live()
+                admitted = context.isActive && live() && window.journal?.intact() != false
                 admitted
             }
             context.ensureActive()
-            if (!live() || result is Success && !admitted) return null
+            if (!live() || result is Success && !admitted || window.journal?.intact() == false) return null
             return result
         } finally {
             pending = false
@@ -256,17 +258,15 @@ internal class SyncCoordinator(
         val original = selected() ?: return null
         if (!original.valid() || !journal.restore(window, elapsedMs())) return null
         val slot = journal.slot(original) ?: return null
-        if (!current(original, slot)) return null
         window.busy = true
         val offer = try {
-            currentCoroutineContext().ensureActive()
-            (original.client.offer(title) as? Success)?.value ?: return null
+            val result = read({ current(original, slot) }) { original.client.offer(title, it) }
+            (result as? Success)?.value ?: return null
         } finally {
             window.busy = false
         }
-        currentCoroutineContext().ensureActive()
         fun live(): Boolean = current(original, slot) && offer.isCurrent()
-        if (offer.title != title || offer.meta == null || !live() || !journal.intact()) return null
+        if (offer.title != title || offer.meta == null || !live()) return null
         val deletion = Tombstone(offer.deletionId ?: return null, original.edition)
         var used = false
         return confirm@{
@@ -319,10 +319,7 @@ internal class SyncCoordinator(
             val through = active?.through
             fun current(): Boolean = current(original, slot) && consent(original)
 
-            if (!current()) return null
-            val result = original.client.offer(title)
-            currentCoroutineContext().ensureActive()
-            if (!current() || journal?.intact() == false) return null
+            val result = read(::current) { original.client.offer(title, it) } ?: return null
             if (result !is Success) {
                 defer()
                 return null
