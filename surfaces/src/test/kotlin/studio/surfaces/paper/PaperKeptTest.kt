@@ -7,10 +7,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.paper.Papers
-import studio.script.model.AssetId
-import studio.script.model.ClaimId
+import studio.kernel.AssetId
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
-import studio.script.model.ir.Target.SetOf
 
 /** A phone is turned, a call comes in, the app is put away. What the player found so far still lies on the table. */
 @RunWith(RobolectricTestRunner::class)
@@ -34,9 +34,15 @@ internal class PaperKeptTest {
             press("Pressed into the paper: No 3864")
         }
 
+    /** What came through was read out when it came. It is still there, and nobody has to hear it twice. */
     @Test
     fun theLightBehindStaysAsStrongAsItWas() =
-        opened(PaperSample.lit, "Use this place", Target.Hotspot(AssetId("slip"), "line")) {
+        opened(
+            PaperSample.lit,
+            "Use this place",
+            Target.Hotspot(AssetId("slip"), "line"),
+            heard = "wheel with six spokes. In",
+        ) {
             slide("Light behind the page", BRIGHT)
             press("Rubbed out: Take it back on Tuesday")
         }
@@ -58,17 +64,18 @@ internal class PaperKeptTest {
             }
         }
 
-    /** The answer is ready, the tool goes away and comes back, and it is still the same answer. */
+    /** He is ready to answer, the tool goes away and comes back, and he can still say the very same. */
     private fun opened(
         question: Papers.Question,
         answer: String,
         expected: Target,
+        heard: String? = null,
         found: PaperPlay.() -> Unit,
     ) = PaperPlay.of(question) {
         found()
-        val before = spoken()
+        val before = spoken().filter { it.isNotBlank() && (heard == null || heard !in it) }
         reopen()
-        assertEquals(before, spoken())
+        assertEquals(before, spoken().filter(String::isNotBlank))
         assertTrue(sent.isEmpty())
         pick(answer)
         assertEquals(listOf(expected), sent)
