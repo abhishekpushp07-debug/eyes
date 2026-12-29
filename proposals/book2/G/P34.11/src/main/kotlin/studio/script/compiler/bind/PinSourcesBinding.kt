@@ -23,6 +23,40 @@ internal object PinSourcesBinding {
         }
         return Pin(id, description, ids)
     }
+
+    sealed interface Read
+    data class Accepted(val pin: Pin) : Read
+    data class Rejected(val code: String, val file: String? = null) : Read
+
+    /** Read the original block data. A filtered string list can silently discard a malformed paper. */
+    fun <E : Any> readPapers(
+        id: String,
+        description: String,
+        data: Map<String, *>,
+        manual: Boolean,
+        text: (Any?) -> String?,
+        lookup: (AssetId) -> E?,
+        precedes: (E) -> Boolean,
+    ): Read {
+        val invalid = Rejected("BIND_PIN_SOURCES_INVALID")
+        val source = if ("source" in data) text(data["source"]) ?: return invalid else null
+        val sources = if ("sources" in data) {
+            val entries = data["sources"] as? List<*> ?: return invalid
+            entries.map { text(it) ?: return invalid }
+        } else null
+        val pin = parseFiles(id, description, source, sources) ?: return invalid
+        val seen = mutableSetOf<String>()
+        for (file in pin.sources) {
+            if (!seen.add(file)) return Rejected("BIND_PIN_SOURCE_TWICE", file)
+        }
+        for (file in pin.sources) {
+            val key = AssetId.of(file).getOrNull() ?: return invalid
+            val entry = lookup(key) ?: return Rejected("BIND_FILE_TARGET_MISSING", file)
+            if (manual && !precedes(entry)) return Rejected("BIND_PIN_SOURCE_UNREACHABLE", file)
+        }
+        return Accepted(pin)
+    }
+
     data class Passage(val text: String, val file: String?)
     data class Report(
         val pin: String,

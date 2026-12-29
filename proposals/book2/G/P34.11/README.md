@@ -9,7 +9,11 @@ Missing quotations and remaining additions warn in development and fail release.
 fail. Keep diagnostics out of packs. Parser and enforcement in the build remain open.
 
 Use the pinned kernel Fold.kt with its sibling Ids, Problem, Outcome and SourceRef files.
-Call parseFiles after validating the TOML value types. Pass the optional single file expression
-or the ordered array of file expressions. Preserve key presence to reject an empty array.
-Reject a null result for a paper binding. Route non-paper single sources through PinBinding.
-The host still needs to allow the array key and enforce grant reachability on each source.
+For a single paper or an array use readPapers after resolving the pin and grant mode.
+Pass BindingBlock.data directly. Decode only string JsonPrimitive values with isString true.
+BindingBlock.strings drops non-primitives. Use the resolved directory byId lookup and the same
+FileEntry.precedes(anchors, pin) predicate as the single-source reader. A missing declaration
+blocks both modes. Manual grants require precedence on every path for every file.
+Only Accepted pins enter the batch. Attach the binding location to Rejected diagnostics.
+Leave non-paper single sources with PinBinding. The host must still admit the sources key as
+an array of text, connect this reader inside PinBinding and supply actual episode branches.

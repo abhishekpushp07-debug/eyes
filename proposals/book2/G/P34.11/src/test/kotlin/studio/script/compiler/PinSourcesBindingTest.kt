@@ -107,4 +107,37 @@ class PinSourcesBindingTest {
         assertEquals(Level.ERROR, review(pin.copy(sources = emptyList()), false).level)
         assertEquals(Level.ERROR, review(pin.copy(sources = listOf("a", "a")), false).level)
     }
+    private val array = mapOf("sources" to listOf("file(a)", "file(b)", "file(c)"))
+
+    private fun read(data: Map<String, *>, manual: Boolean = true, unavailable: String? = null) =
+        Binder.readPapers("p", pin.description, data, manual, { it as? String }, { files[it.value] }) {
+            check(manual)
+            it.id != unavailable
+        }
+
+    @Test fun everyManualSourceMustPrecedeTheGrant() {
+        assertEquals(Binder.Accepted(pin), read(array))
+        for (id in pin.sources) {
+            assertEquals(Binder.Rejected("BIND_PIN_SOURCE_UNREACHABLE", id), read(array, unavailable = id))
+        }
+        val one = mapOf("source" to "file(c)")
+        assertEquals(Binder.Rejected("BIND_PIN_SOURCE_UNREACHABLE", "c"), read(one, unavailable = "c"))
+    }
+
+    @Test fun automaticStillRequiresDeclaredFilesButDoesNotCheckManualOrder() {
+        assertEquals(Binder.Accepted(pin), read(array, manual = false))
+        val unknown = mapOf("sources" to listOf("file(a)", "file(x)"))
+        assertEquals(Binder.Rejected("BIND_FILE_TARGET_MISSING", "x"), read(unknown, manual = false))
+    }
+
+    @Test fun malformedEntriesCannotBeFilteredAway() {
+        val invalid = Binder.Rejected("BIND_PIN_SOURCES_INVALID")
+        for (bad in listOf(null, 2, mapOf("value" to "file(b)"), listOf("file(b)"))) {
+            assertEquals(invalid, read(mapOf("sources" to listOf("file(a)", bad, "file(c)"))))
+            assertEquals(invalid, read(array + ("source" to bad)))
+        }
+        assertEquals(invalid, read(mapOf("sources" to "file(a)")))
+        val repeated = mapOf("sources" to listOf("file(a)", "file( a )"))
+        assertEquals(Binder.Rejected("BIND_PIN_SOURCE_TWICE", "a"), read(repeated))
+    }
 }
