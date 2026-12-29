@@ -177,3 +177,10 @@ Twelfth round, 29 December, 08:34 UTC.
 67. **`sim/.../ThroughEpisode.kt` belongs to P69.11 (S13)**, where it stands with its test since 50681913d. P60.02 (S05) extends it and depends on it: what S13 has says in words why a season is
     not finished; S05 adds the contract of its order beside it in the same file (`ThroughEpisode`, `EpisodeThrough`, the seasons in and out, the seed of the one that stood still) and
     does not write a second search for unseen passages and ungiven answers.
+
+Thirteenth round, 29 December, 08:52 UTC.
+
+68. **`films` and `walls` are picture tables**, and S13 changes all three places on its branch in one commit (`Films.kt:154`, `Walls.kt:112`, `FilmRows.kt:19`), S04 takes them with the join.
+    Read by the CTO: only `FilmQuery` reads them, for the screen and to refuse a live touch on something that was not shown; the right answer stands in the options, and those count in
+    the hash. So a better film leaves an evening running, and a film whose frame is the answer begins it again, both as it should be. Three tests: log before and film after; an answer
+    given before the film was changed stays as recorded (decision 52); a changed right frame still changes the hash.
