@@ -353,7 +353,7 @@ Done when:
 
 Depends on: P64.10, P64.20, S04's player. Builder L.
 
-Files: `apps/calls/src/main/kotlin/studio/apps/calls/KeptCall.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/KeptCallTest.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/KeptCallShotsTest.kt`
+Files: `apps/calls/src/main/kotlin/studio/apps/calls/KeptCall.kt`, `KeptWords.kt` and `KeptCallScreen.kt` beside it, `apps/calls/src/test/kotlin/studio/apps/calls/KeptCallTest.kt`
 
 A kept call opens from the log and from its pin: her words with their times, the film with the tools of 54 when there is one. A line or a frame can be pinned and shown.
 

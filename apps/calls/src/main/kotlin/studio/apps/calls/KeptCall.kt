@@ -156,10 +156,9 @@ private fun pin(
 ) {
     if (mark == Mark.Old) return
     val hangs = mark != Mark.None
-    val lex = Studio.lexicon
     val icon = if (hangs) Icons.PinFilled else Icons.Pin
     val tint = if (hangs) Studio.colors.accent else Studio.colors.onSurfaceLow
-    val says = lex.text(if (hangs) LexKeys.EVIDENCE_SAVED else LexKeys.EVIDENCE_SAVE)
+    val says = Studio.lexicon.text(LexKeys.EVIDENCE_SAVE)
     Pressable(hang, Modifier.semantics { selected = hangs }, description = says) { Icon(icon, null, tint = tint) }
 }
 
