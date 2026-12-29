@@ -51,6 +51,7 @@ internal object TargetHeads {
             TargetHead("heard(attic, 8.2, 0.5)", SoundTargets::heard),
             TargetHead("side(attic, left)", SoundTargets::side),
             TargetHead("recording(stair)", SoundTargets::recording),
+            TargetHead("order(gate: one, yard: two)", FieldTargets::order),
         ).associateBy { it.example.substringBefore('(') }
 }
 

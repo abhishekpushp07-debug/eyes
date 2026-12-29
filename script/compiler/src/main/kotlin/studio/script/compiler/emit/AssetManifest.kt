@@ -15,6 +15,7 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TitleWalker
 import studio.script.compiler.read.TomlSource
 import studio.script.model.StatusIndicator
+import studio.script.model.story.BenchRows
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -69,7 +70,7 @@ public data class AssetManifest(
             for (file in files) {
                 val ref = SourceRef(file.path, FIRST)
                 if (refs.none(file::serves)) {
-                    problems.add(Problem(ProblemCode.ASSET_UNUSED, Severity.WARNING, "Unused asset", ref))
+                    problems.add(Problem(ProblemCode.ASSET_UNUSED, Severity.WARNING, unused(file), ref))
                 }
                 if (!hashes.add(file.sha256)) {
                     problems.add(Problem(ProblemCode.ASSET_DUPLICATE, Severity.WARNING, "Duplicate asset", ref))
@@ -80,6 +81,11 @@ public data class AssetManifest(
             return AssetManifest(files, missing, problems)
         }
     }
+}
+
+private fun unused(file: AssetFile): String {
+    val size = "Unused asset, ${-(-file.size).floorDiv(KB)} KB"
+    return if (file.kind == "bench") "$size: no [[bench]] opens this recording" else size
 }
 
 private fun collectFiles(
@@ -178,8 +184,9 @@ private fun named(
             toml?.let { table.assets(path.name, it) }.orEmpty()
         }
     val benches = BenchFiles(source.titleDir)
-    val notes = episodes.filter { it.kind == "voice" }.mapNotNull { AssetId.of(it.id).getOrNull() }
-    return (episodes + books).mapTo(mutableSetOf()) { it.id } + notes.flatMap(benches::behind).map { it.value }
+    // Another table may play the plain note. Only a [[bench]] opens its layers.
+    val opened = episodes.filter { it.table == BenchRows.TABLE.name }.mapNotNull { AssetId.of(it.id).getOrNull() }
+    return (episodes + books).mapTo(mutableSetOf()) { it.id } + opened.flatMap(benches::behind).map { it.value }
 }
 
 /** Folder, ending and kind. The first line that fits wins. Each road of TitleWalker below assets/ has its line. */
@@ -227,3 +234,4 @@ internal fun digest(bytes: ByteArray): String =
     HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
 private const val FIRST = 1
+private const val KB = 1024L

@@ -1,0 +1,9 @@
+[[seal]]
+id = "tuesday"
+at = "e2 Put a name in the drawer."
+opens = ['e4 message(olm, 08:41, "Here is what you wrote")']
+
+[[seal]]
+id = "wednesday"
+at = "e3 CASE · Say it once, for the drawer."
+opens = ['e4 message(olm, 08:43, "And this is what you laid down")']

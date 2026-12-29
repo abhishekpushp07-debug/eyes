@@ -2,6 +2,7 @@ package studio.surfaces.bench
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,23 +61,20 @@ internal fun writtenSound(
     page: Page,
     aloud: Boolean,
     modifier: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
 ) {
     val words = Studio.lexicon
     val opening = remember { Opening() }
     SideEffect { opening.over = true }
-    val high =
-        with(LocalDensity.current) {
-            Studio.type.body.lineHeight
-                .toDp()
-        } * LINES
     Box(
-        modifier.fillMaxWidth().height(high).clearAndSetSemantics {
+        modifier.fillMaxWidth().wordsPlace(bench).clearAndSetSemantics {
             contentDescription = words.spoken(bench, page)
             if (aloud) liveRegion = LiveRegionMode.Polite
         },
+        propagateMinConstraints = true,
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = high),
+            Modifier.fillMaxWidth().verticalScroll(scroll),
             verticalArrangement = Storeys,
         ) {
             val lanes = remember(bench, page) { page.plain.groupBy { bench.layer(it)?.kind } }
@@ -103,6 +98,8 @@ internal class Opening {
 
 /** Top, middle and ground. A line that comes or goes on one of them leaves the others where they are, as long as there is room. */
 private object Storeys : Arrangement.Vertical {
+    override val spacing = GAP.dp
+
     override fun Density.arrange(
         totalSize: Int,
         sizes: IntArray,
@@ -111,7 +108,10 @@ private object Storeys : Arrangement.Vertical {
         val (top, middle, ground) = sizes
         outPositions[FIRST] = FIRST
         outPositions[sizes.lastIndex] = totalSize - ground
-        outPositions[NEXT] = ((totalSize - middle) / TWO).coerceIn(top, maxOf(top, totalSize - ground - middle))
+        val gap = spacing.roundToPx()
+        val least = top + gap
+        outPositions[NEXT] =
+            ((totalSize - middle) / TWO).coerceIn(least, maxOf(least, totalSize - ground - gap - middle))
     }
 }
 
@@ -200,14 +200,14 @@ private fun somethingBehind(there: Boolean) {
         Modifier
             .layout { measurable, limits ->
                 val bar = measurable.measure(limits)
-                layout(
-                    bar.width,
-                    if (there) bar.height else FIRST,
-                ) { bar.place(FIRST, if (there) FIRST else -bar.height) }
+                val gap = GAP.dp.roundToPx()
+                layout(bar.width, if (there) gap + bar.height else FIRST) {
+                    bar.place(FIRST, if (there) gap else -bar.height)
+                }
             }.graphicsLayer { alpha = light.value }
             .fillMaxWidth()
             .background(soft)
-            .padding(horizontal = Studio.dimens.space24),
+            .padding(horizontal = Studio.dimens.space12),
         remember(style) { style.copy(textAlign = TextAlign.Center) },
         Studio.colors.onSurfaceMedium,
     )
@@ -232,7 +232,9 @@ internal fun wordsSwitch(
 }
 
 private const val RISE_MS = 180
-private const val LINES = 4
 private const val TWO = 2
 private const val EAR = 3
 private const val LYING = 0.3f
+
+/** Between two lines, so that nobody reads the one as the end of the other. */
+internal const val GAP = 4

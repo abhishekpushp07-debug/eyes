@@ -85,7 +85,7 @@ internal class BenchBudgetTest {
 
     @Composable
     private fun strips() {
-        val shown = rememberScene(desk, phone.pictures)
+        val shown = rememberScene(desk.bench, desk.reel, phone.pictures)
         SideEffect { scene = shown }
         strip(shown, desk.reel, { desk.hands }, Modifier.fillMaxSize())
     }
@@ -200,11 +200,12 @@ internal class BenchBudgetTest {
     fun whatFortyMarksSayIsKnownInATenthOfAMillisecond() {
         val mix = Mix(voice = 40, room = 80, behind = 90, turn = 30)
         val rule = Clock.ownMedianMs(warmup = 2_000, runs = 50) { for (mark in long.marks) long.clarity(mark, mix) }
-        var place = 0L
+        val caught = Caught(long)
+        var at = 0L
         val page =
-            Clock.ownMedianMs(warmup = 200, runs = 200) {
-                long.page(place, false, mix)
-                place += 3_000L
+            Clock.ownMedianMs(warmup = 2_000, runs = 2_000) {
+                caught.page(at, true, mix)
+                at += 16L
             }
         assertTrue(rule < 0.1, "$rule ms")
         assertTrue(page < 1, "$page ms")

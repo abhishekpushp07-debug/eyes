@@ -69,11 +69,11 @@ internal class WrittenSoundTest {
 
     @Test
     fun aSmudgeTellsNothingButThatItIsThere() {
-        val covered = listOf(1_600L, 2_500L, 3_050L).map { bench.page(it, false, Mix()) }
+        val covered = listOf(1_600L, 2_500L, 3_050L).map { bench.page(it, Mix()) }
         val same = Page(listOf(all, left, right), something = true)
         assertEquals(setOf(same), covered.toSet(), "two sounds, one sound, a long or a short one")
         val muted = Mix(room = 0, behind = 0)
-        assertEquals(Page(listOf(all, left, right)), bench.page(1_600L, false, muted), "a muted layer is no secret")
+        assertEquals(Page(listOf(all, left, right)), bench.page(1_600L, muted), "a muted layer is no secret")
         for (language in languages) {
             val lines = Words.of(language).spoken(bench, same).lines()
             assertEquals(4, lines.size)
@@ -83,7 +83,7 @@ internal class WrittenSoundTest {
 
     @Test
     fun whenTheVoiceGoesTheWordsOfWhatWasBehindItStandThere() {
-        fun page(voice: Int) = bench.page(1_600L, false, Mix(voice = voice))
+        fun page(voice: Int) = bench.page(1_600L, Mix(voice = voice))
         assertEquals(
             Page(listOf(all, left, right), something = true),
             page(51),
@@ -110,31 +110,91 @@ internal class WrittenSoundTest {
         assertEquals("Minute 1, second 23.4", Words.of("en").spokenPlace(83_400L))
     }
 
+    /** The strip runs from its beginning to [toMs], a frame after the other, and at each place the faders stand as [mix] says. */
+    private fun SoundBench.ran(
+        toMs: Long,
+        mix: (Long) -> Mix,
+    ): Page {
+        val caught = Caught(this)
+        return (0L..toMs step 16).fold(Page()) { _, at -> caught.page(at, true, mix(at)) }
+    }
+
+    private fun with(vararg marks: SoundMark) =
+        SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, marks.toList())
+
+    private val alone = Mix(voice = 0, room = 0)
+
     @Test
     fun aRunningStripLeavesShortSoundsTimeToBeReadAndARestingOneIsExact() {
-        val alone = Mix(voice = 0, room = 0)
-        assertEquals(listOf(all, knock), bench.page(3_200L, true, alone).plain)
-        assertEquals(listOf(all), bench.page(3_200L, false, alone).plain)
-        assertEquals(listOf(all), bench.page(3_400L, true, alone).plain, "seven signs are read by then")
-        assertEquals(listOf(all, tone), bench.page(2_200L, true, alone).plain)
-        val hidden = bench.page(3_200L, true, Mix(room = 0))
+        assertEquals(listOf(all, knock), bench.ran(3_200L) { alone }.plain)
+        assertEquals(listOf(all), bench.page(3_200L, alone).plain)
+        assertEquals(listOf(all), bench.ran(3_400L) { alone }.plain, "seven signs are read by then")
+        assertEquals(listOf(all, tone), bench.ran(2_200L) { alone }.plain)
+        assertEquals(listOf(all), bench.ran(2_450L) { alone }.plain, "it stood there since it began")
+        val hidden = bench.ran(3_200L) { Mix(room = 0) }
         assertEquals(Page(listOf(all, left, right)), hidden, "a hidden sound leaves nothing behind")
+    }
+
+    /** The gift of `docs/sound-bench.md`: in a pause of a quarter of a second an ear catches what lies behind the voice. */
+    @Test
+    fun whatAPauseGivesAwayCanBeReadAlthoughTheVoiceIsBack() {
+        val before = SoundMark("before", 0L, 4_000L, "I am late", 0)
+        val after = SoundMark("after", 4_250L, 9_000L, "Again?", 0)
+        val wheels = SoundMark("wheels", 3_000L, 6_000L, "Wheels on a rail", 3)
+        val pause = with(before, after, wheels)
+        assertEquals(Page(emptyList(), true), pause.ran(4_112L) { Mix() })
+        assertEquals(Page(listOf(wheels), true), pause.ran(4_144L) { Mix() })
+        assertEquals(
+            Page(listOf(after, wheels), true),
+            pause.ran(4_800L) { Mix() },
+            "something is behind the voice still",
+        )
+        assertEquals(Page(listOf(after), true), pause.ran(4_944L) { Mix() }, "sixteen signs are read by then")
+        assertEquals(Page(listOf(after), true), pause.page(4_800L, Mix()), "where it rests there is no pause")
+        val twice = SoundMark("then", 4_250L, 5_000L, "Again?", 0)
+        val last = SoundMark("last", 5_250L, 9_000L, "Again?", 0)
+        assertEquals(
+            listOf(last, wheels),
+            with(before, twice, last, wheels).ran(5_600L) { Mix() }.plain,
+            "each pause anew",
+        )
+    }
+
+    @Test
+    fun whoTurnsTheVoiceDownTooLateHasNotHeardWhatWasBehindIt() {
+        val voice = SoundMark("voice", 0L, 9_000L, "I am late", 0)
+        val horn = SoundMark("horn", 5_000L, 5_400L, "A horn, far away", 3)
+        val covered = with(voice, horn)
+        assertEquals(Page(), covered.ran(5_600L) { if (it < 5_408L) Mix() else Mix(voice = 0) })
+        assertEquals(listOf(horn), covered.ran(5_600L) { if (it < 5_300L) Mix() else Mix(voice = 0) }.plain)
+    }
+
+    @Test
+    fun whoPutsTheStripElsewhereLeavesTheWordsBehind() {
+        val caught = Caught(bench)
+
+        fun at(ms: Long) = caught.page(ms, true, alone).plain
+        assertEquals(listOf(listOf(all, knock), listOf(all, knock)), listOf(at(3_090L), at(3_106L)))
+        assertEquals(listOf(all), at(2_990L), "back")
+        assertEquals(listOf(listOf(all, knock), listOf(all)), listOf(at(3_090L), at(4_200L)), "far ahead")
+        assertEquals(
+            listOf(all),
+            listOf(at(3_090L), caught.page(3_106L, false, alone).plain, at(3_122L)).last(),
+            "it rested",
+        )
     }
 
     @Test
     fun aNewSoundTakesThePlaceOfTheOneBefore() {
         val next = SoundMark("next", 3_150L, 5_000L, "Steps", 3)
-        val more = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, bench.marks + next)
-        assertEquals(listOf(all, next), more.page(3_200L, true, Mix(voice = 0, room = 0)).plain)
+        assertEquals(listOf(all, next), with(*bench.marks.toTypedArray(), next).ran(3_200L) { alone }.plain)
     }
 
     @Test
     fun ofTwoShortSoundsInOnePlaceTheLaterOneIsRead() {
         val click = SoundMark("click", 3_110L, 3_150L, "A click", 3)
-        for (marks in listOf(listOf(all, knock, click), listOf(all, click, knock))) {
-            val two = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, marks)
-            assertEquals(listOf(all, click), two.page(3_200L, true, Mix(voice = 0, room = 0)).plain)
-        }
+        assertEquals(listOf(all, click), with(all, knock, click).ran(3_200L) { alone }.plain)
+        assertEquals(listOf(all, click), with(all, click, knock).ran(3_200L) { alone }.plain)
     }
 
     private companion object {

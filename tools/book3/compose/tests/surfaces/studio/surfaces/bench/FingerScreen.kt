@@ -29,6 +29,9 @@ internal class FingerScreen(private val desk: Desk) {
     }
 }
 
+/** The desk has one clock for each picture anyway. */
+internal fun onOwnClock(play: () -> Unit) = play()
+
 /** The desk has no volume keys: it is never mute. */
 internal fun loudPhone() = Unit
 

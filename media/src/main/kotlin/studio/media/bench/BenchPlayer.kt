@@ -6,11 +6,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import studio.media.audio.ClipPhase
 import studio.media.audio.SILENT
 
-/** What the keys of the bench show. After [ClipPhase.ERROR] the place still follows the finger, for the pictures and the words. */
+/**
+ * What the keys of the bench show. After [ClipPhase.ERROR] the place still follows the finger, for the pictures and the words.
+ * [mute]: no sound may leave, since a plug was pulled or a call goes on. It runs all the same, and whoever shows it has to say so.
+ */
 public data class BenchState(
     val phase: ClipPhase = ClipPhase.IDLE,
     val slow: Boolean = false,
     val round: LongRange? = null,
+    val mute: Boolean = false,
 )
 
 /** Takes the one speech slot of the title, as `TitleSound.lease` does: null while nothing may speak, `silence` when it is lost. */
@@ -32,6 +36,7 @@ public class BenchPlayer internal constructor(
     private var want = BenchOrder()
     private var levels = IntArray(NOTHING)
     private var turn = NOTHING
+    private var mute = false
 
     /** Read it while drawing. It is where the ear is, or the finger. */
     public val positionMs: Long
@@ -115,6 +120,7 @@ public class BenchPlayer internal constructor(
     override fun close() {
         release()
         sound = null
+        mute = false
         order(BenchOrder(), ClipPhase.IDLE)
     }
 
@@ -133,7 +139,9 @@ public class BenchPlayer internal constructor(
 
     /** Asked again whenever a sound begins without the slot: after a call, or when the voices are turned on. */
     private fun speak() {
-        if (transport != null) speech = speech ?: lease(::silenced) { transport?.volume(it) }
+        if (transport == null) return
+        speech = speech ?: lease(::silenced) { transport?.volume(it) }
+        mute = speech == null
     }
 
     /** A call, a lock, a pulled plug, or another voice. */
@@ -162,7 +170,7 @@ public class BenchPlayer internal constructor(
     ) {
         want = next
         transport?.order(next)
-        changes.value = BenchState(phase, next.slow, next.round)
+        changes.value = BenchState(phase, next.slow, next.round, mute)
     }
 
     private companion object {

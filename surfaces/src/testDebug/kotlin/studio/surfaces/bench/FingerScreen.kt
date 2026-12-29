@@ -3,9 +3,17 @@ package studio.surfaces.bench
 import android.media.AudioManager
 import android.os.SystemClock
 import android.view.MotionEvent
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.WindowRecomposerFactory
+import androidx.compose.ui.platform.WindowRecomposerPolicy
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
 import org.robolectric.RuntimeEnvironment
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ViewFrames
@@ -64,6 +72,18 @@ internal class FingerScreen(
         }
         pause(FRAME)
     }
+}
+
+/** A window waits for a clock that all tests share. After another test it stands still, and no picture would be read. */
+@OptIn(InternalComposeUiApi::class)
+internal fun onOwnClock(play: () -> Unit) {
+    val own =
+        WindowRecomposerFactory { root ->
+            val owner = checkNotNull(root.findViewTreeLifecycleOwner())
+            val context = owner.lifecycleScope.coroutineContext.minusKey(Job)
+            root.createLifecycleAwareWindowRecomposer(context + BroadcastFrameClock())
+        }
+    WindowRecomposerPolicy.withFactory(own, play)
 }
 
 /** A phone of the tests is born mute, and then a bench shows its words by itself. */

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -34,8 +36,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.collections.immutable.PersistentList
-import studio.script.model.LexKeys
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.words.P62Words
@@ -79,7 +81,7 @@ internal enum class Heard {
 /**
  * Two recordings, both without their voices. This one runs up to the line and the [other] one goes on from there, so their two
  * hums touch: from one room they run on through the seam, from two they break. Nothing here says which of it is so.
- * [heard] is null while nothing plays.
+ * [heard] is null while nothing plays. Time runs to the right in every language, or the two would not meet at the line.
  */
 @Composable
 internal fun twoRooms(
@@ -88,37 +90,47 @@ internal fun twoRooms(
     heard: () -> Heard?,
     words: Boolean,
     modifier: Modifier = Modifier,
-) {
-    val line = Studio.colors.accent
+) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Column(modifier.fillMaxWidth()) {
         pair { left ->
             val side = if (left) here else other
             name(side?.name.orEmpty(), left)
         }
-        Row(
-            Modifier.fillMaxWidth().weight(WHOLE).drawBehind {
-                // The line stands only above and below: over the hums it would hide the very place that counts.
-                val x = size.width / HALF
-                val tooth = density * TOOTH
-                drawLine(line, Offset(x, -tooth), Offset(x, ORIGIN), density * TOOTH_WIDTH)
-                drawLine(line, Offset(x, size.height), Offset(x, size.height + tooth), density * TOOTH_WIDTH)
-            },
-        ) {
-            room(here, true, { heard() == Heard.OTHER }, Modifier.weight(WHOLE))
-            if (other == null) {
-                Box(Modifier.weight(WHOLE).fillMaxHeight().padding(Studio.dimens.space16), Alignment.Center) {
-                    Text(
-                        Studio.lexicon.text(P62Words.OTHER),
-                        style = Studio.type.body.copy(textAlign = TextAlign.Center),
-                        color = Studio.colors.onSurfaceMedium,
-                    )
-                }
-            } else {
-                room(other, false, { heard() == Heard.HERE }, Modifier.weight(WHOLE))
-            }
-        }
+        pictures(here, other, heard, Modifier.weight(WHOLE))
         if (words) {
             pair { left -> (if (left) here else other)?.let { said(it, left) } }
+        }
+    }
+}
+
+/** The line stands only above and below: over the hums it would hide the very place that counts. */
+@Composable
+private fun pictures(
+    here: RoomSide,
+    other: RoomSide?,
+    heard: () -> Heard?,
+    modifier: Modifier,
+) {
+    val line = Studio.colors.accent
+    Row(
+        modifier.fillMaxWidth().drawBehind {
+            val x = size.width / HALF
+            val tooth = density * TOOTH
+            drawLine(line, Offset(x, -tooth), Offset(x, ORIGIN), density * TOOTH_WIDTH)
+            drawLine(line, Offset(x, size.height), Offset(x, size.height + tooth), density * TOOTH_WIDTH)
+        },
+    ) {
+        room(here, true, { heard() == Heard.OTHER }, Modifier.weight(WHOLE))
+        if (other == null) {
+            Box(Modifier.weight(WHOLE).fillMaxHeight().padding(Studio.dimens.space16), Alignment.Center) {
+                Text(
+                    Studio.lexicon.text(P62Words.OTHER),
+                    style = Studio.type.body.copy(textAlign = TextAlign.Center),
+                    color = Studio.colors.onSurfaceMedium,
+                )
+            }
+        } else {
+            room(other, false, { heard() == Heard.HERE }, Modifier.weight(WHOLE))
         }
     }
 }
@@ -151,7 +163,7 @@ private fun said(
     val text by remember(side) {
         derivedStateOf {
             side.bench
-                .page(side.reel.placeMs, false, RoomOnly.mix())
+                .page(side.reel.placeMs, RoomOnly.mix())
                 .plain
                 .filter { side.bench.layer(it)?.kind == LayerKind.ROOM }
                 .joinToString("\n") { it.text }
@@ -221,7 +233,7 @@ private fun roomName(
     choose: () -> Unit,
 ) {
     val colors = Studio.colors
-    val tried = Studio.lexicon.text(LexKeys.DECISION_TRIED)
+    val tried = Studio.lexicon.text(P62Words.TRIED)
     val face = if (chosen) Modifier.background(colors.surface3, Studio.shapes.pill) else Modifier
     val style =
         if (room.wrong) {

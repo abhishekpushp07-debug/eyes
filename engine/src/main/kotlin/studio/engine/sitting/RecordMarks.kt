@@ -11,10 +11,12 @@ import studio.engine.world.AttemptState
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting.MoveKind
+import studio.script.model.story.Sitting.Side
 
 /**
  * What was done, among what was said. A mark falls as soon as everything before the answer has been seen: first the stamp,
@@ -29,6 +31,13 @@ internal class RecordMarks(
 ) {
     private val sitting = entry.sitting
     private val player = frame.view.raw.player
+    private val voices = frame.voices(sitting)
+
+    /** The voices of the other side. The bench is nobody's side. */
+    private val others =
+        sitting.seats
+            .filter { it.side == Side.THEIRS || it.side == Side.WITNESS }
+            .map { voices.speaker(OpContext.InScene, it.who) }
     private val numbered = LinkedHashMap<Target, SittingView.Exhibit>()
 
     /** In the order of tendering. */
@@ -63,8 +72,7 @@ internal class RecordMarks(
         return frame.answers(move.ask).map { answer ->
             val option = question.options[answer.option]
             // Without a number the option had a single thing.
-            val number = answer.given as? Target.Pick
-            val shown = if (number == null) option.targets.firstOrNull() else question.declared(number)
+            val shown = (answer.given as? Target.Pick)?.let(question::declared) ?: option.targets.firstOrNull()
             Act(move, answer, option, shown.takeUnless { it is Target.Pick })
         }
     }
@@ -103,8 +111,11 @@ internal class RecordMarks(
         add(if (place == NOWHERE) size else place, RecordLine(seq, line))
     }
 
+    /** Something the other side has said. */
+    fun opposes(entry: RecordLine): Boolean = entry.line.mark == null && entry.voice in others
+
     private fun MutableList<RecordLine>.strike(before: Int) {
-        val place = indexOfLast { it.seq < before && sitting.opposes(it.line) }
+        val place = indexOfLast { it.seq < before && opposes(it) }
         if (place != NOWHERE) set(place, get(place).copy(line = get(place).line.with(struck = true)))
     }
 
@@ -133,8 +144,11 @@ internal class RecordMarks(
         return option == null || answer.option == pass
     }
 
-    private fun theirs(reply: PlayedMove.Reply): WrittenPaper.Line =
-        WrittenPaper.Line(names.of(reply.item), reply.by, mark = number(reply.item, reply.by))
+    private fun theirs(reply: PlayedMove.Reply): WrittenPaper.Line {
+        val number = voices.number(OpContext.InScene, reply.by)
+        val by = reply.by.takeIf { number == null }
+        return WrittenPaper.Line(names.of(reply.item), by, mark = number(reply.item, reply.by), called = number)
+    }
 
     private fun tendered(
         papers: List<Target>,
@@ -148,7 +162,7 @@ internal class RecordMarks(
     private fun List<RecordLine>.putTo(act: Act): String? {
         val quote = (act.shown as? Target.Against)?.let { pack.claims(act.move.ask)[it.claim] }
         return lastOrNull { entry ->
-            entry.seq < act.answer.seq && if (quote == null) sitting.opposes(entry.line) else entry.line.holds(quote)
+            entry.seq < act.answer.seq && if (quote == null) opposes(entry) else entry.line.holds(quote)
         }?.line?.text
     }
 

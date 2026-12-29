@@ -45,6 +45,8 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "bench-turned-left" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(-100f)) } },
         "bench-ahead" to { deskFrame(Bench.Form.SIDE) },
         "bench-turned-right" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(100f)) } },
+        "bench-half" to { deskFrame { half() } },
+        "bench-no-sound" to { deskFrame(noSound = true) },
         "mark-round" to { roundFrame() },
         "words-switch" to {
             Row(Modifier.padding(Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space16)) {
@@ -81,7 +83,7 @@ private fun fadersFrame(
     Column(Modifier.fillMaxSize()) {
         strip(scene, reel, { hands }, Modifier.fillMaxWidth().weight(1f))
         if (words) {
-            val page = BenchFixture.bench.page(reel.placeMs, false, hands.mix())
+            val page = BenchFixture.bench.page(reel.placeMs, hands.mix())
             writtenSound(BenchFixture.bench, page, true, Modifier.padding(Studio.dimens.space16, Studio.dimens.space8))
         }
         stripMap(scene, reel, { hands })
@@ -94,6 +96,14 @@ private fun twoSidesFrame() {
     val bench = BenchFixture.bench
     val (one, two) = bench.marks
     writtenSound(bench, Page(listOf(one, two), something = true), true, Modifier.padding(Studio.dimens.space16))
+}
+
+/** Somebody speaks, the wheels behind are plain, and the hum lies hidden: the most that can stand in words at once. */
+@Suppress("MagicNumber")
+internal fun BenchDesk.half(): BenchDesk {
+    set(hands.copy(voice = 50f, room = 50f))
+    reel.follow(10_700L)
+    return this
 }
 
 /** Voice down, and a pin where the hum breaks. */
@@ -116,9 +126,11 @@ private val questions =
 @Composable
 private fun deskFrame(
     form: Bench.Form = Bench.Form.MOMENT,
+    noSound: Boolean = false,
     play: BenchDesk.() -> Unit = {},
 ) {
-    val phone = remember { BenchFixture.phone() }
+    val sounds = BenchSounds { _, at -> QuietAudio(at).also { it.mute.value = noSound } }
+    val phone = remember { BenchFixture.phone(sounds, wish = !noSound) }
     val desk = remember { BenchDesk(BenchFixture.bench, BenchFixture.TONE).apply(play) }
     val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
     questionFrame(

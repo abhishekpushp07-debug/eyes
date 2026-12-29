@@ -41,20 +41,35 @@ internal fun SessionState.stream(
     streams: List<StreamDef>,
     words: StreamWords,
     line: (seq: Int) -> StoryLine?,
-): StreamState {
-    if (streams.isEmpty()) return StreamState.None
+): StreamState = broadcast(streams, words, line)?.state ?: StreamState.None
+
+/** The same with its first and its last line, for whoever shows what was said in between. */
+internal class Broadcast(
+    val state: StreamState,
+    val open: Item,
+    val end: Item?,
+)
+
+internal fun SessionState.broadcast(
+    streams: List<StreamDef>,
+    words: StreamWords,
+    line: (seq: Int) -> StoryLine?,
+): Broadcast? {
+    if (streams.isEmpty()) return null
     val rows = view.arrivals()
     val lines = rows.mapNotNull { row -> line(row.seq)?.let { it to row } }.toMap()
     val (stream, open) =
         streams
             .mapNotNull { stream -> lines[stream.open]?.let { stream to it } }
-            .maxByOrNull { (_, open) -> open.seq } ?: return StreamState.None
+            .maxByOrNull { (_, open) -> open.seq } ?: return null
     val end = stream.endAfter(open, rows, lines)
-    return when {
-        end != null && rows.any { it.clears(end) } -> StreamState.None
-        end != null || status == SessionStatus.EPISODE_ENDED -> StreamState.Ended(stream.open)
-        else -> stream.live(lines, arriving(line), words)
-    }
+    val state =
+        when {
+            end != null && rows.any { it.clears(end) } -> return null
+            end != null || status == SessionStatus.EPISODE_ENDED -> StreamState.Ended(stream.open)
+            else -> stream.live(lines, arriving(line), words)
+        }
+    return Broadcast(state, open, end)
 }
 
 /** Every revealed line of the episode, wherever it stands. What stood there before the episode is left out. */

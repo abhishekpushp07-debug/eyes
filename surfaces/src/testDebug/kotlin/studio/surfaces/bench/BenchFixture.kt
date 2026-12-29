@@ -76,12 +76,13 @@ internal object BenchFixture {
         sounds: BenchSounds = BenchSounds { _, at -> QuietAudio(at) },
         rooms: RoomSounds = RoomSounds { _, _, _, _ -> QuietTurns() },
         wish: Boolean? = true,
+        silent: Boolean = false,
     ): BenchPhone =
         BenchPhone(
             { sounds },
             { rooms },
             { picture, _, _ -> pictures[bench.layers.first { it.picture == picture }.kind] },
-            { false },
+            { silent },
             {
                 var asked by remember { mutableStateOf(wish) }
                 BenchWords(asked, false) { asked = it }
@@ -142,6 +143,7 @@ internal class QuietAudio(
     override val run = MutableStateFlow(BenchRun.RESTS)
     override var now: BenchRun by run::value
         private set
+    override val mute = MutableStateFlow(false)
     val told = mutableListOf<String>()
     var mix = Mix()
         private set
@@ -190,6 +192,7 @@ internal class QuietAudio(
 internal class QuietTurns : RoomTurns {
     override val heard = MutableStateFlow<Int?>(null)
     override val broken = MutableStateFlow(false)
+    override val mute = MutableStateFlow(false)
     var places = START to START
         private set
     var open = true

@@ -1,0 +1,196 @@
+package studio.surfaces.bench
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.bench.Bench
+import studio.script.model.ir.Target
+import studio.script.model.story.SoundClock
+import studio.script.model.story.SoundSide
+import studio.script.model.story.SoundTable
+import studio.surfaces.SpokenScreen
+import studio.surfaces.activate
+import studio.surfaces.clickable
+import studio.surfaces.description
+import studio.surfaces.label
+import studio.surfaces.spokenScreen
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** The whole bench, moved by its own keys. One recording lies on it, and two hours are known. */
+@Suppress("MagicNumber")
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class BenchScreenTest {
+    private val bench = BenchFixture.bench
+    private val audio = QuietAudio(BenchFixture.TONE)
+    private val desk = BenchDesk(bench, BenchFixture.TONE)
+    private val said = mutableListOf<Target>()
+    private val siren = knownHours.first()
+
+    @Before fun aPhoneThatCanBeHeard() = loudPhone()
+
+    @Test
+    fun aFaderMovesPictureSoundAndWordsAndTheVoiceLiesOnTop() =
+        screen(Bench.Form.MOMENT) {
+            assertEquals(listOf("Voice", "Room", "Behind"), listOf("Behind", "Voice", "Room").sortedBy { top(it) })
+            assertEquals(0, count("tone"), "nobody has asked for words")
+            press("Show sounds in words")
+            assertEquals(listOf(1, 0), listOf("Something behind the voice", "tone").map { count(it) })
+            press("Voice")
+            assertEquals(listOf(0, 0), listOf(desk.hands.voice.toInt(), audio.mix.voice))
+            assertEquals(listOf(0, 1), listOf("Something behind the voice", "tone").map { count(it) })
+            press("Show sounds in words")
+            assertEquals(0, count("tone"), "and sent away again")
+        }
+
+    @Test
+    fun whoTurnedTheVoicesOfTheGameOffReadsThem() =
+        screen(Bench.Form.MOMENT, silent = true) {
+            assertEquals(listOf(1, 0), listOf("Something behind", "Show sounds in words").map { count(it) })
+        }
+
+    @Test
+    fun aRecordingThatCannotBeHeardIsRead() =
+        screen(Bench.Form.MOMENT) {
+            assertEquals(listOf(0, 1), listOf("Something behind", "Play").map { count(it) })
+            audio.run.value = BenchRun.BROKEN
+            assertEquals(listOf(1, 0), listOf("Something behind", "Play").map { count(it) })
+            assertEquals(0, count("Show sounds in words"), "there is nothing else to choose")
+        }
+
+    @Test
+    fun theStripRunsWithTheSoundAndTheSoundEndsWithTheScreen() {
+        screen(Bench.Form.MOMENT) {
+            press("Play")
+            audio.placeMs = 9_500L
+            assertEquals(1, count("Pause"))
+            assertEquals(BenchRun.RUNS to 9_500L, desk.run to desk.reel.placeMs)
+        }
+        assertEquals("closed", audio.told.last())
+        assertEquals(BenchRun.RESTS to 9_500L, desk.run to desk.reel.placeMs)
+        assertNull(desk.audio)
+    }
+
+    @Test
+    fun theKeySaysWhenItBeganOnceAnHourIsLaidAndMovesNoFader() =
+        screen(Bench.Form.CLOCK) {
+            val high = top("Voice")
+            assertEquals(0, nodes().count { "Began" in it.label })
+            press("Factory siren, on the notice, 16:20")
+            advance(MEANT)
+            assertEquals(SoundClock(siren, BenchFixture.TONE), desk.clock)
+            assertEquals(high, top("Voice"))
+            assertEquals(1, count("Began 16:19, ended 16:20"))
+            pick("Began 16:19")
+            assertEquals(listOf<Target>(SoundClock(siren, BenchFixture.TONE).answer), said)
+        }
+
+    @Test
+    fun theKeySaysTheSideTheHeadLooksTo() =
+        screen(Bench.Form.SIDE) {
+            for (turn in listOf(-100f, 100f)) {
+                desk.set(desk.hands.turned(turn))
+                nodes()
+                advance(MEANT)
+                pick(if (turn < 0) "From the left" else "From the right")
+            }
+            assertEquals(listOf(SoundSide.LEFT, SoundSide.RIGHT).map { Bench.side(bench.note, it) }, said)
+        }
+
+    /** The head belongs to the question about a side. Elsewhere nothing could bring it back. */
+    @Test
+    fun onlyTheQuestionAboutASideKeepsATurnedHead() {
+        for ((form, turn) in listOf(Bench.Form.SIDE to -100, Bench.Form.MOMENT to 0)) {
+            desk.set(Hands(turn = -100))
+            screen(form) {
+                nodes()
+                assertEquals(turn, desk.hands.turn)
+            }
+        }
+    }
+
+    @Test
+    fun theKeyAnswersWithTheMarkedPlace() =
+        screen(Bench.Form.MOMENT) {
+            pick("Mark here")
+            nodes()
+            advance(MEANT)
+            press("This is it: Second 9")
+            assertEquals(listOf(Bench.moment(bench.note, BenchFixture.TONE)), said)
+        }
+
+    /** While the strip runs, words stay as long as it takes to read them. At rest there is only what lies there. */
+    @Test
+    fun wordsStayUntilTheyAreReadAndOnlySpeakUpWhereNobodyHears() {
+        val passed = "Iron wheels"
+        for ((silent, aloud) in listOf(false to null, true to LiveRegionMode.Polite)) {
+            desk.set(Hands(voice = 0f))
+            screen(Bench.Form.MOMENT, silent, asked = true) {
+                press("Play")
+                audio.placeMs = 11_800L
+                assertEquals(1, count(passed))
+                audio.placeMs = 12_400L
+                assertEquals(1, count(passed), "it is over and can still be read")
+                assertEquals(aloud, nodes().single { passed in it.description }.config.getOrNull(LiveRegion))
+                press("Pause")
+                assertEquals(0, count(passed))
+                val rests = nodes().single { "A low even hum" in it.description }
+                assertEquals(LiveRegionMode.Polite, rests.config.getOrNull(LiveRegion))
+            }
+        }
+    }
+
+    @Test
+    fun largeWordsLeaveTheStripTheTimeAndTheHeightOfASlip() {
+        desk.set(Hands(voice = 0f))
+        screen(Bench.Form.MOMENT, asked = true, enlarged = true) {
+            val strip = nodes().single { it.description == "Place in the recording" }
+            assertEquals(88, strip.size.height)
+        }
+    }
+
+    private fun screen(
+        form: Bench.Form,
+        silent: Boolean = false,
+        asked: Boolean = false,
+        enlarged: Boolean = false,
+        play: SpokenScreen.() -> Unit,
+    ) {
+        val quiet = BenchFixture.phone({ _, _ -> audio }, wish = asked)
+        val phone = BenchPhone(quiet.sounds, quiet.rooms, quiet.pictures, { silent }, quiet.words)
+        val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
+        val (high, letters) = if (enlarged) 460.dp to 2f else 800.dp to 1f
+        spokenScreen({
+            CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
+                Box {
+                    Box(Modifier.height(high)) {
+                        benchWords { askedBench(desk, phone, form, SoundTable(emptyList(), hours)) { said += it } }
+                    }
+                }
+            }
+        }, play)
+    }
+
+    private fun SpokenScreen.press(name: String) = nodes().single { it.clickable && it.description == name }.activate()
+
+    private fun SpokenScreen.count(words: String) = nodes().count { words in it.description }
+
+    private fun SpokenScreen.top(name: String) = nodes().single { it.description == name }.boundsInRoot.top
+
+    private companion object {
+        const val MEANT = 500L
+    }
+}

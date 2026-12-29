@@ -111,12 +111,12 @@ private fun roomsFrame(
     }
 }
 
-/** The rooms as a question asks about them, with the pictures of all three. */
+/** The rooms as a question asks about them, with the pictures of all three. Nobody had one of them on a bench before. */
 @Composable
 private fun roomsPageFrame(play: RoomsDesk.(List<BenchDesk>) -> Unit) {
     val rooms = listOf(office, officeAgain, garage)
     val phone = remember { roomsPhone() }
-    val desks = remember { rooms.map { BenchDesk(it.bench, 8_000L) } }
+    val desks = remember { rooms.map { BenchDesk(it.bench) } }
     val desk = remember { RoomsDesk(desks.first()).apply { play(desks.drop(1)) } }
     questionFrame(SAME, "bench") {
         roomsPage(desk, desks.drop(1).toPersistentList(), phone, ::sentBy) {}
