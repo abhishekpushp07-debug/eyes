@@ -47,7 +47,8 @@ private fun Details.accepts(selected: Details?): Boolean = selected != null && o
 private fun SetOf.accepts(selected: SetOf?): Boolean {
     if (selected == null || selected.items.size !in enough..items.size) return false
     val declared = items.toList()
-    return pairUp(selected.items.map { thing -> declared.indices.filter { declared[it].matches(thing) } }) != null
+    val fitting = selected.items.map { thing -> declared.indices.filter { declared[it].matches(thing) } }
+    return pairUp(fitting).size == fitting.size
 }
 
 private fun ControlTarget.accepts(selected: ControlTarget?): Boolean {
