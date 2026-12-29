@@ -1,11 +1,11 @@
 package studio.script.compiler.report
 
-import kotlinx.serialization.json.JsonObject
 import studio.script.compiler.assets.MediaLimit
 import studio.script.compiler.assets.kilobytes
 import studio.script.model.ir.EpisodePack
 import studio.script.model.story.FilmTable
 import studio.script.model.story.PlaceTable
+import studio.script.model.story.StoryTable
 import studio.script.model.story.WallTable
 
 private const val HEAVIEST = 3
@@ -116,12 +116,12 @@ internal fun MediaRow.unanswerable(pack: EpisodePack): List<Pair<Int, Int>> =
 
 /** What is written in the tables and does not hold together. The phone would leave it out without a word. */
 private fun EpisodePack.torn(): List<String> {
-    val films = FilmTable.read(table(FilmTable.NAME))
-    val walls = WallTable.read(table(WallTable.NAME))
-    val unread = listOf(films, walls).flatMap { it.problemsOrEmpty() }.map { it.message }
-    val known = films.getOrNull() ?: FilmTable()
-    return unread + known.faults() + walls.getOrNull()?.faults(known).orEmpty() + tornRooms()
+    val unread = listOf(FilmTable.TABLE, WallTable.TABLE, PlaceTable.TABLE).filter { it.isTorn(this) }
+    return unread.map { "${it.name} cannot be read" } + films().faults() + walls().faults(films()) + tornRooms()
 }
+
+private fun StoryTable<*>.isTorn(pack: EpisodePack): Boolean =
+    (if (picture) pack.direction else pack.tables)[name] != null && of(pack) == null
 
 private fun EpisodePack.tornRooms(): List<String> {
     val table = PlaceTable.TABLE.of(this) ?: PlaceTable()
@@ -129,12 +129,9 @@ private fun EpisodePack.tornRooms(): List<String> {
     return rooms.flatMap { (id, faults) -> faults.map { "places.$id left out: $it" } }
 }
 
-/** What only changes a picture stands in `direction`. */
-private fun EpisodePack.table(name: String): JsonObject? = tables[name] ?: direction[name]
+internal fun EpisodePack.films(): FilmTable = FilmTable.TABLE.of(this) ?: FilmTable()
 
-internal fun EpisodePack.films(): FilmTable = FilmTable.read(table(FilmTable.NAME)).getOrNull() ?: FilmTable()
-
-internal fun EpisodePack.walls(): WallTable = WallTable.read(table(WallTable.NAME)).getOrNull() ?: WallTable()
+internal fun EpisodePack.walls(): WallTable = WallTable.TABLE.of(this) ?: WallTable()
 
 internal fun EpisodePack.filmIds(): Set<String> = films().films.mapTo(mutableSetOf()) { it.id.value }
 

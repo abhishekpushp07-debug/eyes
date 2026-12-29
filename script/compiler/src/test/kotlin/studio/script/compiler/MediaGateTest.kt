@@ -1,5 +1,7 @@
 package studio.script.compiler
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
 import studio.script.compiler.assets.MediaLimit
 import studio.script.compiler.assets.kilobytes
@@ -21,6 +23,7 @@ import studio.script.model.story.FilmThing
 import studio.script.model.story.FilmWords
 import studio.script.model.story.HeardLine
 import studio.script.model.story.MomentMark
+import studio.script.model.story.PlaceTable
 import studio.script.model.story.ThingPlace
 import studio.testkit.Fixtures
 import java.nio.file.Files
@@ -43,11 +46,25 @@ internal class MediaGateTest {
         val old = interactions[question]
         val next = with(old) { InteractionDef(present, tool, resolve, prompt, anchor, options.map(option)) }
         val questions = interactions.map { if (it == old) next else it }
-        return EpisodePack(header, ops, questions, direction = direction)
+        return EpisodePack(header, ops, questions, direction = direction).withTables(tables)
     }
 
     @Test
     fun theSampleIsAllowed() = assertEquals(emptyList(), faults())
+
+    /** The phone would open the episode without them and say nothing. */
+    @Test
+    fun aTableThatNobodyCanReadIsNamed() {
+        val torn = JsonObject(listOf("films", "walls", "places").associateWith { JsonPrimitive("?") })
+        val pack = MediaSample.pack()
+        val broken =
+            pack.withTables(
+                pack.tables.mapValues { torn },
+                mapOf(PlaceTable.TABLE.name to torn),
+            )
+        val named = faults(pack = broken).filter { "cannot be read" in it }
+        assertEquals(listOf("films", "walls", "places").map { "s1.e3: $it cannot be read" }, named)
+    }
 
     @Test
     fun whatIsTooHeavySaysByHowMuchAndWhichFile() {
