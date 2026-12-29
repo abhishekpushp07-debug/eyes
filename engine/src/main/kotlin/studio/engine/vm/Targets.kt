@@ -3,7 +3,7 @@ package studio.engine.vm
 import studio.kernel.Fold
 import studio.script.model.ir.Target
 
-/** Matching is directional. A declaration can be less specific than the selected item. */
+/** Matching is directional. A declaration can be less specific than the selected item, and it accepts itself. */
 internal fun Target.matches(submitted: Target): Boolean =
     when (this) {
         is Target.Message -> submitted is Target.Message && contains(submitted)
@@ -11,7 +11,7 @@ internal fun Target.matches(submitted: Target): Boolean =
         is Target.Time -> submitted is Target.Time && overlaps(submitted)
         is Target.Against -> acceptsArgument(submitted)
         is Target.Sequence -> submitted is Target.Sequence && inOrder(submitted)
-        else -> this == submitted
+        else -> holdingMatch(submitted)
     }
 
 private fun Target.Against.acceptsArgument(submitted: Target): Boolean =
