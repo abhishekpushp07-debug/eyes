@@ -10,9 +10,52 @@ import kotlin.test.assertTrue
 import studio.apps.chat.live.DeadlineStrip
 import studio.apps.chat.live.DeadlineSlot
 import studio.apps.chat.live.DeadlineStrip.Site
+import studio.engine.query.OptionView
 import studio.kernel.StoryInstant
 
 internal class DeadlineStripTest {
+    @Test fun presentationTracksBothSitesAndWithdrawsBeforeTheNextPublication() {
+        val slot = DeadlineSlot()
+        val source = slot.replace(1, 0, 100, 100, null)
+        assertFalse(slot.isPresented(source))
+        val header = assertNotNull(slot.route(source)?.present(1, 0, Site.HEADER))
+        assertTrue(slot.isPresented(source))
+        val pending = assertNotNull(slot.route(source))
+        assertFalse(slot.isPresented(source))
+        val bar = assertNotNull(pending.present(1, 0, Site.QUESTION_BAR))
+        header.dispose()
+        assertTrue(slot.isPresented(source))
+        assertFalse(bar.isCurrent(source))
+        bar.dispose()
+        assertFalse(slot.isPresented(source))
+        val next = slot.replace(1, 0, 100, 99, null)
+        assertNotNull(slot.route(next)?.present(1, 0, Site.HEADER))
+        assertFalse(slot.isPresented(source))
+        assertTrue(slot.isPresented(next))
+        next.retire()
+        assertFalse(slot.isPresented(next))
+    }
+
+    @Test fun onlyAnEnabledCurrentHeaderReplyMayReachTheWriter() {
+        val slot = DeadlineSlot()
+        val source = slot.replace(1, 0, 100, 100, null)
+        val header = assertNotNull(slot.route(source)?.present(1, 0, Site.HEADER))
+        val option = OptionView(0, "A", false)
+        val run = Any()
+        fun blocked(token: Any?, row: OptionView = option) {
+            assertFalse(header.reply(source, token, row) { _, _ -> error("invalid reply") })
+        }
+        blocked(null)
+        blocked(run)
+        source.anchor(0, 100, run)
+        blocked(Any())
+        blocked(run, option.copy(tried = true))
+        blocked(run, option.copy(index = -1))
+        assertTrue(header.reply(source, run, option) { token, index -> token === run && index == 0 })
+        source.checkpoint(run, 0)
+        blocked(run)
+    }
+
     @Test fun committedProgressCapsAQueuedFrameAtTheAlertBoundary() {
         val strip = DeadlineStrip(1000, 1000, null)
         val run = Any()

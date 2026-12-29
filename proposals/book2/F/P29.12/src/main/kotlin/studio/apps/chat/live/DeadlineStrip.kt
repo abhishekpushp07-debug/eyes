@@ -1,5 +1,6 @@
 package studio.apps.chat.live
 
+import studio.engine.query.OptionView
 import studio.kernel.StoryInstant
 
 /** One per serial playback host. Navigation changes the visible route, never ownership. */
@@ -34,6 +35,9 @@ internal class DeadlineSlot {
     fun visible(occurrence: Long, interaction: Int?): DeadlineStrip? =
         if (occurrence == this.occurrence && interaction == this.interaction) current else null
 
+    /** Both the header and travelling bar may announce progress while mounted. */
+    fun isPresented(expected: DeadlineStrip): Boolean = current === expected && surface != null
+
     /** Capture on authoritative navigation, before queuing any view work for this route. */
     fun route(expected: DeadlineStrip): Route? {
         if (current !== expected) return null
@@ -64,6 +68,18 @@ internal class DeadlineSlot {
         /** Only the question's own header may expose reply actions. */
         fun isCurrent(expected: DeadlineStrip): Boolean =
             surface === this && strip === expected && strip.live && site == DeadlineStrip.Site.HEADER
+
+        /** Recheck the captured tray at dispatch. Only the director can accept a pick or expire it. */
+        fun reply(
+            expected: DeadlineStrip,
+            capturedRun: Any?,
+            option: OptionView,
+            submit: (Any, Int) -> Boolean,
+        ): Boolean {
+            if (!isCurrent(expected) || capturedRun == null || !strip.running(capturedRun)) return false
+            if (option.tried || option.index < 0) return false
+            return submit(capturedRun, option.index)
+        }
 
         val titleLabel: String?
             get() = if (isCurrent(strip)) strip.titleLabel else null
@@ -115,6 +131,8 @@ internal class DeadlineStrip(
     /** Static label slot beside the title. A seconds-only wait has no story clock label. */
     val titleLabel: String?
         get() = if (live) label else null
+
+    fun running(capturedRun: Any): Boolean = run === capturedRun && confirmed > 0
 
     /** Initial publication, pause or resume. The saved position is silent, even at a tick. */
     fun anchor(nowMs: Long, remainingMs: Long, capturedRun: Any?) {
