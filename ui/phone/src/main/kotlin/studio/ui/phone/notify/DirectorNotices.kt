@@ -11,9 +11,9 @@ import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
-import studio.script.model.Lexicons
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.Words
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.isAnonymousNumber
@@ -56,7 +56,7 @@ internal class DirectorNotices(
     title: TitlePack,
 ) {
     private val titleName = title.manifest.name
-    private val words = Lexicon.layered(Lexicons.defaults, Lexicon(title.lexicon))
+    private val words = Lexicon.layered(Words.of(title.manifest.locale), Lexicon(title.lexicon))
     private val cards = title.manifest.cardSeries.associate { it.id to it.label }
     private val contacts = title.cast.contacts.associateBy { it.id }
     private val anonymous = contacts.filterValues { it.kind == ContactKind.UNKNOWN_NUMBER }.keys
