@@ -34,6 +34,7 @@ internal class TitleLexiconTest {
         assertSame(base, titleLexicon(null, base))
         val words = titleLexicon(mapOf(P65Words.TEXT to "Khud padho"), base)
         assertEquals("Khud padho", words.text(P65Words.TEXT))
-        assertEquals("Aaram se chalo", words.text(P65Words.SLOW))
+        assertEquals(base.text(P65Words.SLOW), words.text(P65Words.SLOW))
+        assertNotEquals(Lexicons.defaults.text(P65Words.SLOW), words.text(P65Words.SLOW))
     }
 }
