@@ -42,6 +42,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.sim.Bot
 import studio.sim.Campaign
 import studio.sim.Coverage
 import studio.sim.FailedRun
@@ -265,13 +266,20 @@ internal class WaitBindingTest {
             return VmStore(episode, SavedStep(save, step, journal))
         }
 
-        fun begin(policy: Policy<Input>, rng: Rng, beforeOffer: (Step) -> Unit = {}) =
-            active.playStored(saved.step, policy, rng, { step ->
-                beforeOffer(step)
-                timer(step)
-            }, advance = ::advance)
+        fun begin(
+            policy: Policy<Input>,
+            rng: Rng,
+            budget: Int = Bot.DEFAULT_BUDGET,
+            beforeOffer: (Step) -> Unit = {},
+        ) = active.playStored(saved.step, policy, rng, { step ->
+            beforeOffer(step)
+            timer(step)
+        }, budget = budget, advance = ::advance)
 
         fun play(policy: Policy<Input>, rng: Rng) = begin(policy, rng).trace
+
+        fun resume(previous: StoredRun, policy: Policy<Input>, rng: Rng) =
+            active.resume(saved.step, saved.journal, previous, policy, rng, ::timer, advance = ::advance)
 
         fun resume(previous: StoredRun, policy: Policy<Input>, rng: Rng, budget: Int) =
             active.resume(
@@ -602,6 +610,66 @@ internal class WaitBindingTest {
             coverage.record(trace)
             check(coverage.report() == mapOf(site to (if (first == timeout) 1 else 0), Expiry.Deadline(1, option) to 1))
         }
+    }
+
+    @Test fun repeatedRefusalsKeepTheOriginalLimitWhenResumeOmitsTheBudget() {
+        val pair = twoAsks(1)
+        val episode = EpisodePack(
+            pair.interactions + question,
+            ops = pair.ops.dropLast(1) + Op.Ask(2) + endOp,
+            direction = pair.direction + ("choice.2" to binding(0)),
+        )
+        val rng = Rng(8)
+        for (first in listOf(manual, timeout)) {
+            var store = VmStore(episode)
+            var refusedDraw: Rng? = null
+            val policy = Policy<Input> { moves, history, draw ->
+                if (history.isEmpty()) moves.single { it.input == first }
+                else {
+                    check(history == listOf(first)) { "The third question exceeds the original two-input budget" }
+                    if (refusedDraw == null) {
+                        refusedDraw = draw
+                        store.refuse = true
+                    }
+                    check(draw == refusedDraw)
+                    moves.single { it.input == secondTimeout }
+                }
+            }
+            var run = store.begin(policy, rng, budget = 2)
+            repeat(4) { attempt ->
+                check(run.trace.stop == Stop.FAULTED && run.refused === store.saved.step)
+                check(run.trace.journal == listOf(first) && store.saved.journal == run.trace.journal)
+                check(run.trace.world.stats.inputs == 1 && store.current.wait?.remainingMs == 0L)
+                check(run.trace.picks == mapOf(OptionKey(0, 0) to 1) && !run.trace.ops[2])
+                store = store.restart()
+                store.refuse = attempt < 3
+                run = store.resume(run, policy, rng)
+                check(store.staged == 1)
+            }
+            check(run.trace.stop == Stop.BUDGET && run.refused == null)
+            check(run.trace.journal == listOf(first, secondTimeout) && run.trace.journal == store.saved.journal)
+            check(run.trace.world.stats.inputs == 2 && store.current.wait?.interaction == 2)
+            check(run.trace.picks == mapOf(OptionKey(0, 0) to 1, OptionKey(1, 1) to 1) && !run.trace.ops[3])
+        }
+    }
+
+    @Test fun aReducedRetryBudgetCannotBeRaisedAfterAnotherRestore() {
+        val store = VmStore(twoAsks(null))
+        val rng = Rng(8)
+        val refusal = store.begin(Policy { moves, history, _ ->
+            store.refuse = history.isNotEmpty()
+            moves.single { it.input == if (history.isEmpty()) manual else secondTimeout }
+        }, rng)
+        val restored = store.restart()
+        restored.refuse = true
+        val reduced = restored.resume(refusal, WaitPolicy(0, expiry = restored.active::expiry), rng, 2)
+        val fresh = restored.restart()
+        val never = Policy<Input> { _, _, _ -> error("No offer above the saved limit") }
+        assertThrows(IllegalArgumentException::class.java) { fresh.resume(reduced, never, rng, 3) }
+        check(fresh.saved == restored.saved && fresh.staged == 0)
+        val done = fresh.resume(reduced, WaitPolicy(0, expiry = fresh.active::expiry), rng)
+        check(done.trace.stop == Stop.ENDED && done.trace.journal == listOf(manual, secondTimeout))
+        check(done.trace.picks == mapOf(OptionKey(0, 0) to 1) && fresh.staged == 1)
     }
 
     @Test fun losingTheOfferedRevisionDuringRetryIsAFaultAndCannotWriteToTheNewVisit() {

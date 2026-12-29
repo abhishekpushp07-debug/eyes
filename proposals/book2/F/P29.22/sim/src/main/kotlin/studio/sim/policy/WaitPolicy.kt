@@ -64,7 +64,7 @@ internal sealed interface Publication {
     data object Fault : Publication
 }
 
-internal class StoredRun(val trace: RunTrace<World, Input>, val refused: Step?)
+internal class StoredRun(val trace: RunTrace<World, Input>, val refused: Step?, val budget: Int)
 
 /** A host can supply independent bindings for a custom Step transition. */
 internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expiry.Deadline>? = null) {
@@ -159,7 +159,7 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         val run = bot.play(initial, policy, rng, budget)
         initial.visited.forEach(run.ops::set)
         val execution = ExecutionCounts(run.ops, run.picks, run.counts)
-        return StoredRun(RunTrace(run.journal, run.world.world, execution, run.stop), refused)
+        return StoredRun(RunTrace(run.journal, run.world.world, execution, run.stop), refused, budget)
     }
 
     /** Replay only committed inputs in memory. The host reapplies the recorded story clock before each timeout. */
@@ -182,7 +182,7 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         rng: Rng,
         timer: (Step) -> Pair<Int, Long>?,
         vocab: Vocab? = null,
-        budget: Int = Bot.DEFAULT_BUDGET,
+        budget: Int = previous.budget,
         advance: (EpisodePack, World, Input) -> Publication,
     ): StoredRun {
         require(initial == previous.refused) { "No matching refused publication" }
@@ -190,7 +190,7 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         val prefix = failed.journal
         require(failed.stop == Stop.FAULTED && initial.world.status == Status.RUNNING)
         require(initial.world == failed.world && committed == prefix && initial.visited.all(failed.ops::get))
-        require(prefix.size <= budget)
+        require(budget in prefix.size..previous.budget)
         // Bot consumes one draw per move. Reuse the refused move's draw and prior policy history.
         var cursor = rng
         repeat(prefix.size) { cursor = cursor.nextLong().second }
@@ -202,7 +202,7 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         }
         tail.ops.or(failed.ops)
         val execution = ExecutionCounts(tail.ops, sum(failed.picks, tail.picks), sum(failed.counts, tail.counts))
-        return StoredRun(RunTrace(prefix + tail.journal, tail.world, execution, tail.stop), retry.refused)
+        return StoredRun(RunTrace(prefix + tail.journal, tail.world, execution, tail.stop), retry.refused, budget)
     }
 
     /** The director supplies the earliest running timer. Never resurrect a closed prompt at zero. */

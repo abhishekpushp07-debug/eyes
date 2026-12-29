@@ -45,10 +45,12 @@ compiled pack, `rebuild` runs the original starting World through the committed 
 Its clock callback restores the recorded story time before each Timeout. Replay must have no
 publication or cue side effects. A host that already restored the full Step can use it directly.
 
-Pass that Step, journal, previous StoredRun, policy, original episode seed and total budget to
-`resume`. It compares the complete Step, including block, emits and visits, and checks the
-journal and budget before offering a move. The host claims exactly the revision it offered.
-A second refusal returns a fresh StoredRun with the same committed prefix and policy draw.
+Pass that Step, journal, previous StoredRun, policy and original episode seed to `resume`.
+It compares the complete Step, including block, emits and visits, and checks the journal and
+budget before offering a move. The host claims exactly the revision it offered.
+Fresh runs use the bot's default limit unless given a budget. Each StoredRun keeps the total
+input limit. A retry inherits it and may lower it as far as the committed journal length.
+After a refusal the same policy draw and committed prefix remain available for the next retry.
 Only committed moves use the budget. Observe the recovered trace once. An already reported
 failure still fails its campaign.
 
@@ -138,6 +140,12 @@ Both first-input variants and all three second-question outcomes match uninterru
 Losing a revision between offer and submit leaves the newer owner untouched. An illegal move,
 a VM input error or an unchanged World cannot authorize a retry. This is in-memory reconstruction.
 The fixture retains the previous StoredRun and uses no production save codec.
+
+A three-question route starts with a two-input limit. After a manual zero or a timeout to zero,
+the store refuses the second expiry four times. Each restart copies the journal and retries
+without an explicit budget. The second expiry commits once and the third question stays open
+at the budget stop. Another check lowers the limit on retry and rejects a later increase
+before drawing a move or claiming the timer.
 
 Production pack loading and lowering, world startup, real queries, session clock persistence, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.
