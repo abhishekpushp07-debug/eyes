@@ -56,3 +56,25 @@ Twelve restored previews span four surfaces at three widths, including a
 fitted cluster, blank lines and a wrapped time at 2×. The six in-memory
 conversation renders use synthetic messages. Actual notebook selection,
 live host wiring, Android screenshots and device review remain open.
+
+## Reader run offsets
+
+Use the P31.10 ReaderLine as the entry source. For each nonempty BodyRun
+pass its UTF-16 start in source.words as sourceStart. Count each tab between
+cells or field parts, including empty cells. Keep the divider for an empty
+cell and skip measuring its text. Never search by value because cells can
+repeat. forEachLine now reports offsets relative to the whole source and
+keeps -1 for a timestamp. Other surfaces still start at zero.
+
+The host/reader test runs against the unmodified G47 reader and scan page.
+Compile it in a joint JVM test module with the host check above, adding
+the following sources and the G47 serialization core jar to the classpath.
+Keep internal reader types out of hub production.
+
+- P31.02 Document.kt and P31.05 DocTemplates.kt
+- P31.07 ScanLines.kt and ScanPage.kt
+- P31.10 ReaderView.kt and host/reader/ReaderOffsetsTest.kt
+
+Run studio.apps.files.doc.ReaderOffsetsTestKt on the same classpath.
+This checks source addressing through mark-word dispatch on a synthetic
+two-page document. Android layout and live selector wiring remain open.

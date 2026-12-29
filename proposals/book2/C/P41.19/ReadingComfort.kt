@@ -22,8 +22,12 @@ data class ReadingComfort(
         val fastGapMs: Long,
         val timestamp: String? = null,
         val timeRevealed: Boolean = false,
+        val sourceStart: Int = 0,
     ) {
-        init { require(text.isNotEmpty() && fastGapMs in 0..normalGapMs && timestamp?.isBlank() != true) }
+        init {
+            require(text.isNotEmpty() && fastGapMs in 0..normalGapMs && timestamp?.isBlank() != true)
+            require(sourceStart in 0..Int.MAX_VALUE - text.length)
+        }
     }
 
     data class Presentation<T>(
@@ -39,12 +43,12 @@ data class ReadingComfort(
             if (!solid) decorate()
         }
 
-        /** UTF-16 offsets in the original entry. -1 marks non-selectable time labels. */
+        /** UTF-16 offsets in the original source, including a run’s start. -1 marks non-selectable time labels. */
         inline fun forEachLine(draw: (line: Line, sourceOffset: Int) -> Unit) {
             var offset = 0
             for (index in block.lines.indices) {
                 val line = block.lines[index]
-                draw(line, if (offset <= entry.text.length) offset else -1)
+                draw(line, if (offset <= entry.text.length) entry.sourceStart + offset else -1)
                 offset += line.text.length
                 if (offset < spoken.length && spoken[offset] == '\n') offset++
             }
