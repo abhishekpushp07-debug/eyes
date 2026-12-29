@@ -1,0 +1,162 @@
+package studio.app
+
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.app.pay.PurchaseCoordinator
+import studio.services.core.fake.FakeStore
+import studio.services.core.pay.*
+import studio.services.core.pay.BuyState.Purchased
+import studio.services.core.pay.StoreResult.Failure
+import studio.services.core.pay.StoreResult.Value
+
+class PurchaseCoordinatorTest {
+    @get:Rule val files = TemporaryFolder()
+    private val title = TitleId("demo")
+    private val id = ProductId("alpha")
+    private val paid = Purchased(id, "fixture", "checked", "sample")
+    private val coverage = mapOf(title to mapOf(1 to emptySet(), 2 to setOf(id)))
+    private class Stop : RuntimeException()
+    private enum class Point { Query, Verify, Record, Acknowledge, Publish }
+
+    private inner class Fixture {
+        val store = FakeStore(listOf(ProductDetails(id, "Example", "STORE")))
+        val dir: Path = files.newFolder().toPath()
+        val waiting = dir.resolve("waiting")
+        val held = dir.resolve("held")
+        var stop: Point? = null
+        var active = true
+        var calls = 0
+        var published: Entitlements? = null
+
+        fun disk() = EntitlementStore(held, coverage) { product, proof ->
+            product == id && proof == EntitlementSource.Purchase(paid.receipt, paid.signature)
+        }
+
+        suspend fun buy(outcome: BuyState) {
+            store.outcomes += outcome
+            check(store.buy(id).last() == outcome)
+        }
+
+        private fun after(point: Point) {
+            if (stop == point) throw Stop()
+        }
+
+        private val observed = object : Store by store {
+            override suspend fun owned() = store.owned().also { after(Point.Query) }
+
+            override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                check(disk().read().purchased() == setOf(id))
+                calls++
+                return store.acknowledge(token).also { after(Point.Acknowledge) }
+            }
+        }
+
+        fun host(source: Store = observed) = PurchaseCoordinator(
+            source, disk(),
+            verify = { (it == paid).also { after(Point.Verify) } },
+            acknowledged = {
+                after(Point.Record)
+                it.token in store.acknowledgements
+            },
+            current = { active },
+            pending = { product, pending ->
+                check(product == id)
+                if (pending) Files.writeString(waiting, product.value) else Files.deleteIfExists(waiting)
+            },
+            publish = {
+                if (it.covers(title, 2)) check(paid.token in store.acknowledgements)
+                published = it
+                after(Point.Publish)
+            },
+        )
+    }
+
+    @Test fun restartAtEveryBoundary() = runBlocking {
+        for (point in Point.entries) with(Fixture()) {
+            buy(paid)
+            stop = point
+            try {
+                host().refresh()
+                error("Missing stop at $point")
+            } catch (_: Stop) {
+                check(Files.exists(held) == (point >= Point.Record))
+                check(calls == if (point >= Point.Acknowledge) 1 else 0)
+            }
+            stop = null
+            val next = host()
+            repeat(2) { check(next.refresh() is Value) }
+            check(published?.purchased() == setOf(id))
+            check(disk().read().purchased() == setOf(id))
+            check(store.acknowledgements == setOf(paid.token) && calls == 1)
+        }
+    }
+
+    @Test fun invalidReceiptsAndDuplicateRowsDoNotReachDisk() = runBlocking {
+        for (row in listOf(paid.copy(signature = "invalid"), paid.copy(token = ""), paid.copy(token = "stale"))) {
+            with(Fixture()) {
+                buy(row)
+                check(host().refresh() == Failure(StoreFailure.Rejected))
+                check(!Files.exists(held) && calls == 0 && published == null)
+            }
+        }
+        with(Fixture()) {
+            val duplicate = object : Store by store {
+                override suspend fun owned() = Value(listOf(paid, paid))
+            }
+            check(host(duplicate).refresh() == Failure(StoreFailure.Rejected))
+            check(!Files.exists(held) && store.acknowledgements.isEmpty() && published == null)
+        }
+    }
+
+    @Test fun pendingSurvivesRestartUntilVerifiedSettlement() = runBlocking {
+        with(Fixture()) {
+            buy(BuyState.Pending)
+            check(host().update(id, BuyState.Pending) is Value)
+            check(host().refresh() is Value && Files.readString(waiting) == id.value)
+            check(published?.covers(title, 2) == false && calls == 0 && !Files.exists(held))
+            check(host().update(id, paid) is Value && Files.exists(waiting))
+            check(published?.covers(title, 2) == false && calls == 0)
+            store.settle(paid)
+            check(host().refresh() is Value && !Files.exists(waiting))
+            check(published?.covers(title, 2) == true && calls == 1)
+        }
+    }
+
+    @Test fun failedQueryStorageAndAcknowledgementNeverPublish() = runBlocking {
+        with(Fixture()) {
+            buy(paid)
+            store.failure = StoreFailure.Unavailable
+            check(host().refresh() == Failure(StoreFailure.Unavailable))
+            store.failure = null
+            Files.createDirectory(held)
+            check(host().refresh() == Failure(StoreFailure.Error))
+            check(calls == 0 && published == null)
+            Files.delete(held)
+            val offline = object : Store by store {
+                override suspend fun acknowledge(token: String) = Failure(StoreFailure.Unavailable)
+            }
+            check(host(offline).refresh() == Failure(StoreFailure.Unavailable))
+            check(published == null && disk().read().purchased() == setOf(id))
+            check(host().refresh() is Value && calls == 1)
+            store.revoke(id)
+            published = null
+            check(host().refresh() == Failure(StoreFailure.Rejected) && published == null)
+        }
+    }
+
+    @Test fun staleQueryCannotGrantAccess() = runBlocking {
+        with(Fixture()) {
+            buy(paid)
+            val stale = object : Store by store {
+                override suspend fun owned() = store.owned().also { active = false }
+            }
+            check(host(stale).refresh() == Failure(StoreFailure.Rejected))
+            check(!Files.exists(held) && store.acknowledgements.isEmpty() && published == null)
+        }
+    }
+}
