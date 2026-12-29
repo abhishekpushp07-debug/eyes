@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import org.junit.runner.RunWith
@@ -26,6 +27,7 @@ import studio.script.model.words.P57AfterWords
 import studio.script.model.words.P57PageWords
 import studio.script.model.words.P57Words
 import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -51,7 +53,7 @@ internal class PanelAgainTest : PanelScreens() {
     }
 
     private fun insideTheStory() {
-        await { activity.shows(words(P57Words.DOOR_HEAD)) }
+        await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
         comesIn(activity)
         await { activity.inLibrary }
         checkNotNull(activity.host).open(MINI_ID)
@@ -65,16 +67,96 @@ internal class PanelAgainTest : PanelScreens() {
         await { activity.shows(inTitle.text(P57PageWords.PAGE_SAVE)) }
     }
 
+    /** Doors, pages and saves are worked on by real threads. What must not happen has had its time after this. */
+    private fun settles() =
+        repeat(PATIENCE) {
+            Thread.sleep(REAL_MS)
+            elapse(REAL_MS)
+        }
+
+    private fun asksToLeave() {
+        insideTheStory()
+        opensHisPage()
+        activity.tap(inTitle.text(P57PageWords.LEAVE_NAME))
+        await { activity.shows(inTitle.text(P57PageWords.LEAVE_ASK)) }
+    }
+
+    private val seen get() =
+        activity
+            .nodes()
+            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+            .joinToString(" | ") { it.text }
+
+    private val left get() =
+        app.folder
+            .walk()
+            .filter(File::isFile)
+            .none()
+
+    /** A key without a word is shown as the key itself, in angle brackets. */
+    private fun everythingHasItsWords(where: String) =
+        assertEquals(emptyList(), Regex("<[a-z0-9.]+>").findAll(seen).map { it.value }.toList(), where)
+
+    @Test
+    fun theDoorIsWrittenInWords() =
+        evening {
+            await {
+                app.graph.panel
+                    ?.steps
+                    ?.now
+                    ?.value != null
+            }
+            elapse(SECOND_MS)
+            everythingHasItsWords("the door")
+        }
+
+    @Test
+    fun theSettingsAndHisPageAreWrittenInWords() =
+        evening {
+            insideTheStory()
+            checkNotNull(activity.host).settingsVisible.value = true
+            settles()
+            everythingHasItsWords("the settings in the story")
+            app.graph.panel?.openPage(MINI_ID)
+            await { activity.shows(inTitle.text(P57PageWords.PAGE_SAVE)) }
+            everythingHasItsWords("his page")
+        }
+
+    @Test
+    fun theSettingsOfTheLibraryAreWrittenInWords() =
+        evening {
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
+            comesIn(activity)
+            await { activity.inLibrary }
+            everythingHasItsWords("the library")
+            checkNotNull(activity.host).settingsVisible.value = true
+            settles()
+            everythingHasItsWords("the settings of the library")
+        }
+
+    @Test
+    fun theLastScreenIsWrittenInWords() =
+        evening {
+            asksToLeave()
+            activity.tap(inTitle.text(P57PageWords.LEAVE_GO))
+            await { left }
+            settles()
+            everythingHasItsWords("the last screen")
+            again()
+            settles()
+            everythingHasItsWords("the last screen after a new start")
+        }
+
     @Test
     fun whatHeTypedAtTheDoorIsStillThere() =
         evening {
-            await { activity.shows(words(P57Words.DOOR_HEAD)) }
-            activity.tap(words(P57Words.YES_PROMISE))
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
+            activity.tap(atDoor(P57Words.YES_PROMISE))
             val field = activity.nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetText)?.action }
             assertTrue(field(AnnotatedString(app.mini.invitation.shown)))
             again()
-            await { activity.shows(words(P57Words.DOOR_HEAD)) }
-            activity.tap(words(P57Words.DOOR_ENTER))
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
+            activity.tap(atDoor(P57Words.DOOR_ENTER))
             await { activity.inLibrary }
         }
 
@@ -141,5 +223,7 @@ internal class PanelAgainTest : PanelScreens() {
     private companion object {
         const val SECOND_MS = 1_000L
         const val ONE = 1
+        const val REAL_MS = 10L
+        const val PATIENCE = 300
     }
 }
