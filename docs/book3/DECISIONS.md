@@ -257,3 +257,18 @@ Nineteenth round, 29 December, 10:15 UTC.
 87. **Corrects 72: the facts of a season stand in `Carry`, not in `EpisodeResult`** (found by S15, measured with SaveFuzzTest; read in the code: `World.start` takes nothing from the evening before but its
     `Carry`, and a running evening saves only that). `val facts: SeasonFacts? = null` is the last field of `Carry`, never written while it is null, and `WorldHash` counts it only when it is there, so old saves and
     old hashes stay byte for byte. The type stays as S02 has it, with `phones`. It goes into the same hash that closes save format 3; everything else in that hash stays.
+
+Twenty-second round, 29 December, 11:00 UTC.
+
+88. **A picture does not prove a number, a name or a word** (found by S04, checked in `Shot.kt`): one pixel in a thousand may differ, and "22:20" turned into "22:00" is less than that. Whatever a screen says in digits or
+    words that matter is asserted as text beside the picture. The limit of the picture stays. Whoever has a clock, a score, a page number or a count on a page looks through its tests once.
+89. **The gate before a release compares with the version that is out** (S14): `studioc diff` against the last published pack, and an update that changes a signed page, an answer or an evening somebody has finished is a no
+    until somebody writes down why. With no version out it says "first release" and not "passed". S11, P75; the older pack is a file the gate is given, never one it looks for.
+90. **A phone in the hand wears its own face**: wallpaper, colours, grid and dock come from `profileInHand()`. S06 draws them in `InstalledDesktop`, `SurfaceDrawing` and the theme and tells S02, who has no hand free. A title
+    with one phone keeps its pictures.
+91. **Decision 30 stands, and S04 puts it into `TitleDirectory.kt` itself** (83): a `.large.mp4` never goes into the installed title. A film that has only a large one is named by the compiler.
+
+At the pause, 29 December, 11:15 UTC.
+
+92. **Films are weighed apart, everywhere.** S13 reads 74 rightly: `episode_bytes_N` is what one episode installs without its films (12,000,000), `films_small_bytes_N` (8,000,000) and `films_large_bytes_N`
+    (24,000,000) stand beside it. S11 changes `season.toml` and `season_limits.py`, which add them up today. The season's average of 8,000,000 is without films too.
