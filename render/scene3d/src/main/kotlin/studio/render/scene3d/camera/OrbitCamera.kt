@@ -16,6 +16,7 @@ private const val HALF_TURN = 180.0
 private const val TURN = 360.0
 private const val LOW_PITCH = -10.0
 private const val HIGH_PITCH = 80.0
+private const val OBJECT_ANGLE = 45.0
 private const val AXES = 3
 private const val X = 0
 private const val Y = 1
@@ -44,13 +45,14 @@ internal data class CameraLimits(
     }
 }
 
-/** Reused output for the look-at and projection calls on the render thread. */
+/** Reused output for the look-at and projection calls on the render thread. The angle opens from bottom to top. */
 internal class CameraOutput {
     val eye = DoubleArray(AXES)
     val target = DoubleArray(AXES)
     val up = DoubleArray(AXES)
     var near = ORIGIN
     var far = ORIGIN
+    var angle = OBJECT_ANGLE
 }
 
 /**
