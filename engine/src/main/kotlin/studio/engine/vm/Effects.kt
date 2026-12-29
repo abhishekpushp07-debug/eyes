@@ -9,7 +9,10 @@ internal fun Execution.effects(option: OptionDef) {
     for (flag in option.flags) {
         val change = world.setFlag(flag)
         world = change.world
-        change.emit?.let { emits.add(Emit.FlagSet(it)) }
+        change.emit?.let {
+            story?.flag(it)
+            emits.add(Emit.FlagSet(it))
+        }
     }
     meterEffects(option)
 }

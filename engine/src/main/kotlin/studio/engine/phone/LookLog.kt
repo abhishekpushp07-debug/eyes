@@ -3,6 +3,7 @@ package studio.engine.phone
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.session.SessionState
+import studio.engine.session.ViewState
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
@@ -27,20 +28,12 @@ public data class LookEntry(
     val at: StoryInstant,
 )
 
-/** A look as a save keeps it. It has no minute: that follows from the order and the packs. */
-internal data class Look(
-    val season: String,
-    val episode: Int,
-    val phone: PhoneId,
-    /** The row that brought the phone, so that each examination has its own purse. */
-    val since: Int,
-    val target: Target,
-) {
-    fun belongsTo(key: EpisodeKey): Boolean = season == key.season.value && episode == key.episode
-}
+internal typealias Look = ViewState.Look
 
-/** The whole log of the season. S02's save field `ViewState.Player.looks` comes in here, and only here. */
-internal val SessionState.looks: List<Look> get() = emptyList()
+/** The whole log of the season. A look has no minute of its own: that follows from the order and the packs. */
+internal val SessionState.looks: PersistentList<Look> get() = viewState.player.looks
+
+internal fun Look.belongsTo(key: EpisodeKey): Boolean = season == key.season.value && episode == key.episode
 
 internal fun List<Look>.during(
     episode: EpisodeKey,

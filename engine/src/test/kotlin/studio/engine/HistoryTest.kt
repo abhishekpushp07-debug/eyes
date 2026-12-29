@@ -10,8 +10,11 @@ import studio.engine.session.History
 import studio.engine.session.HistoryItem
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,9 +89,31 @@ internal class HistoryTest {
             rig.time.advance(NOW)
             assertTrue(rows.isNotEmpty())
             assertTrue(rows.filter { it.history }.map { it.item } == thread.value.items)
+            checkOperations(rig, session, rows)
             assertTrue(session.journal.inputs.isEmpty())
             rig.close(session)
         }
+    }
+
+    private fun checkOperations(
+        rig: SaveRig,
+        session: TitleSession,
+        rows: List<HistoryItem>,
+    ) {
+        val pack = sample().second
+        val written = rows.filter { it.history && it.op != null }
+        assertTrue(written.isNotEmpty())
+        for (row in written) {
+            val op = pack.ops[checkNotNull(row.op)]
+            assertEquals((row.item as? Item.Bubble)?.body, (op as? Op.Say)?.body)
+        }
+        var past = emptyList<RevealedWorld>()
+        rig.time.scope.launch { past = session.pastEpisodes(session.state.value) }
+        rig.time.advance(NOW)
+        val end = past.single()
+        assertEquals(FIRST, end.raw.episode.episode)
+        assertEquals(end.raw.seq, end.revealed)
+        assertEquals(written.map { it.op }, written.map { end.pcOf(it.item.seq) })
     }
 
     @Test

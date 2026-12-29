@@ -30,6 +30,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ViewFrames
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Real fingers on the glass. The grid is 300 px wide, so a dot lies in the middle of each 100. */
 @RunWith(RobolectricTestRunner::class)
@@ -88,7 +89,7 @@ internal class PadTouchTest {
                             node.config.getOrNull(SemanticsActions.OnClick) != null
                     }.config[SemanticsActions.OnClick]
                     .action
-            repeat(2) { tap?.invoke() }
+            repeat(2) { assertTrue(checkNotNull(tap)()) }
             assertEquals(listOf("1234"), sent)
         }
     }

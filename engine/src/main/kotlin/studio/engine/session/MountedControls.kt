@@ -3,6 +3,8 @@ package studio.engine.session
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.files.SessionFileIndex
+import studio.engine.phone.Examination
+import studio.engine.phone.examTimeout
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
 import studio.engine.query.proofChoices
@@ -93,6 +95,7 @@ internal fun SessionState.allows(
     screen: DirectorState,
     input: Input,
     files: SessionFileIndex? = null,
+    exam: Examination? = null,
 ): Boolean {
     if (!matches(expected, screen)) return false
     if (input == Input.Send) {
@@ -104,6 +107,7 @@ internal fun SessionState.allows(
         is Input.SavePin -> files?.canSaveArchive(this, input) == true
         is Input.Act -> interaction?.acceptsAction(input) == true
         is Input.Fill -> acceptsPage(screen, input)
+        is Input.Timeout -> examTimeout(exam) == input
         else -> allowsDecision(input)
     }
 }

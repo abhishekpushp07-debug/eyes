@@ -173,7 +173,7 @@ internal class ScenePlaybackTest {
     @Test
     fun aPlacePinOrEventGetsTheWholeReadingIntervalBeforeTheNotice() {
         val profile = title.manifest.pacing
-        val rows = listOf(Op.Scene(place, emptyList()), Op.Grant(source.pins.first().id), Op.Sys(SysEvent("message")))
+        val rows = listOf(Op.Scene(place, emptyList()), Op.Grant(source.pins.first().id), Op.Sys(SysEvent("email")))
         for (row in rows) {
             singleRow(row, profile).use { time ->
                 time.advance(profile.bubbleGapMs + profile.ceilMs.dec())

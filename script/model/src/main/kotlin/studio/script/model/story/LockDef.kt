@@ -138,7 +138,7 @@ public data class LockDef(
     val before: Door,
     /** The question that asks for the code. */
     val at: StoryLine,
-    /** What tells the player the code. The compiler holds it against the story; no pack may know the way to an answer. */
+    /** What tells the player the code. The compiler holds it against the story; no pack may know the way to the code. */
     @property:WriterOnly
     val clues: List<Target> = emptyList(),
 ) {

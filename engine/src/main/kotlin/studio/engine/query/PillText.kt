@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import studio.engine.director.silent
 import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.StoryClock
@@ -40,7 +41,7 @@ private fun Cast.pillText(
             item.delayText(words(labels))
         }
 
-        event.kind == "draft.deleted" -> {
+        event.kind == "draft.deleted" || item.silent -> {
             null
         }
 
