@@ -3,9 +3,13 @@ package studio.engine
 import studio.engine.phone.Phones
 import studio.engine.phone.nameOf
 import studio.engine.phone.on
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
+import studio.script.model.Cast
+import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.TypingProfile
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
 import studio.script.model.story.PhonesTable
@@ -14,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
+@Suppress("MagicNumber") // How fast one man types.
 internal class PhoneNamesTest {
     private val plain = sample().first
     private val people = plain.cast.contacts
@@ -31,6 +36,28 @@ internal class PhoneNamesTest {
         assertEquals(listOf("Papa", him.name), listOf(hers, his).map { Phones.nameOf(title, it, him.id) })
         assertEquals(listOf("Papa", him.name), listOf(hers, his).map { phone -> title.on(phone).shown(him.id) })
         assertNull(Phones.nameOf(title, hers, ContactId("nobody")))
+    }
+
+    /** How he types, what he says when he has nothing to say and his picture belong to him, not to his name. */
+    @Test
+    fun onlyHisNameIsAnother() {
+        val typing = TypingProfile(cps = 2.0, indicator = false)
+        val full =
+            with(
+                him,
+            ) { Contact(id, name, listOf("Old"), kind, typing, listOf("Later."), "Enough.", AssetId("face"), 7) }
+        val cast = Cast(people.map { if (it.id == him.id) full else it }, title.cast.threads)
+        val seen =
+            title
+                .copy(cast = cast)
+                .on(hers)
+                .cast.contacts
+                .first { it.id == him.id }
+        assertEquals("Papa" to listOf("Old", him.name), seen.name to seen.aliases)
+        with(seen) {
+            val back = Contact(id, him.name, listOf("Old"), kind, typing, brushOffs, exhausted, avatar, colourSeed)
+            assertEquals(full, back)
+        }
     }
 
     /** The script goes on calling him what it always called him, and only his name has changed. */
