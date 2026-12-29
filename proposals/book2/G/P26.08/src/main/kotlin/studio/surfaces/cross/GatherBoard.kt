@@ -21,9 +21,21 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>) {
     private var expected: Install? = null
     private var provider: (() -> List<T>?)? = null
     private var removing: Pair<Removal, T>? = null
+    private var reader: Reader? = null
     private var closed = false
     private var busy = false
     private val editable get() = !closed && !busy && provider != null && removing == null
+
+    // A view replacement transfers semantic actions, never the writer's outstanding edit.
+    fun attachReader() = Reader().also { if (!closed) reader = it }
+
+    inner class Reader {
+        val active get() = reader === this
+
+        fun dispose() {
+            if (active) reader = null
+        }
+    }
 
     // Reserve before scheduling the provider, so a late installation cannot claim a newer visit.
     fun prepare(): Install? = if (closed) null else Install().also { expected = it }
@@ -47,6 +59,7 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>) {
         closed = true
         provider = null
         removing = null
+        reader = null
         selected.clear()
         changed()
     }
@@ -66,8 +79,11 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>) {
         return rows
     }
 
-    fun find(): Request? {
+    fun find(): Request? = findIfCurrent { true }
+
+    fun findIfCurrent(mounted: () -> Boolean): Request? {
         if (selected.size >= capacity || evidence() == null) return null
+        if (!mounted()) return null
         changed()
         return Request().also { pending = it }
     }

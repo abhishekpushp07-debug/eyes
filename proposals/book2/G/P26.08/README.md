@@ -10,13 +10,17 @@ host's message, pin, row and file targets. The host maps the two answer variants
 - Reserve an installation with prepare before scheduling it. Use install with that same ticket and a
   synchronous provider of currently revealed eligible keys. Replace on every evidence change, including
   an equal replacement. A null result or depart permanently closes the board.
-- A fresh Find opens one roaming request. A semantic Use checks that request and the unique visible key
-  again at press time. Dispose the old ReadingA11y binding before activating a replacement. Supply
-  localized labels and counts.
+- Construct ReadingA11y on attachment. The newest instance on this board immediately retires the old
+  one. A late dispose only releases its own attachment. Each gather replaces its previous reading.
+  Supply localized labels and counts. Wire Find, Remove and Send to the returned callbacks.
+- A fresh Find opens one roaming request if there is space. A remount alone leaves that request open.
+  Offer a new Use action on the new attachment. Use checks ownership, the request and the unique
+  visible key again at press time. Provider replacement outside an edit expires the request.
 - Keep the exact beginRemove ticket with the writer. While its outcome is unknown, no Find, chip edit,
   board publication or submission can read the provider. Unrelated navigation stays with the host.
   Settle once from the terminal receipt. Refusal preserves the chip and success drops it. The new state
-  uses the latest provider on the next explicit action. No blocked action is queued.
+  uses the latest provider on the next explicit action. Either outcome requires a fresh Find press
+  when space is available. No blocked action is queued.
 - Submit returns false only for a definite refusal. If the call throws, reconcile the write with the
   host before replacing the attempt.
 

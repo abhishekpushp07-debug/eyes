@@ -5,35 +5,40 @@ import studio.surfaces.cross.GatherBoard.Answer
 import studio.surfaces.cross.GatherBoard.Removal
 import studio.surfaces.cross.GatherBoard.Request
 
-/** One live semantic attachment. Disposing a row host does not close the question. */
+/** Construction replaces the previous semantic attachment without closing the question. */
 internal class ReadingA11y<T : Any>(private val board: GatherBoard<T>) {
     class Row(val label: String, val remove: () -> Removal?)
-    class Reading(val rows: List<Row>, val countLabel: String, val send: (() -> Boolean)?)
+    class Reading(
+        val rows: List<Row>,
+        val countLabel: String,
+        val send: (() -> Boolean)?,
+        val find: (() -> Request?)?,
+    )
 
-    private var active = true
+    private val owner = board.attachReader()
     private var reading: Any? = null
 
     fun dispose() {
-        active = false
+        owner.dispose()
         reading = null
     }
 
     fun use(request: Request, item: T): (() -> Boolean)? {
-        if (!active || !board.offers(request, item) || !active) return null
+        if (!owner.active || !board.offers(request, item) || !owner.active) return null
         var used = false
         return press@{
-            if (!active || used) return@press false
+            if (!owner.active || used) return@press false
             used = true
-            board.attach(request, item) { active }
+            board.attach(request, item) { owner.active }
         }
     }
 
     fun gather(label: (T) -> String, count: (Int) -> String, submit: (Answer<T>) -> Boolean): Reading? {
-        if (!active) return null
+        if (!owner.active) return null
         val before = board.revision
         val mount = Any()
         reading = mount
-        fun live() = reading === mount && board.revision == before
+        fun live() = owner.active && reading === mount && board.revision == before
         val enabled = board.canSend() ?: return null
         if (!live()) return null
         val rows = board.chips.map { item ->
@@ -46,6 +51,9 @@ internal class ReadingA11y<T : Any>(private val board: GatherBoard<T>) {
         val send = if (enabled) {
             { live() && board.commitIfCurrent(::live, submit) }
         } else null
-        return Reading(rows, text, send)
+        val find = if (rows.size < board.capacity) {
+            { if (live()) board.findIfCurrent(::live) else null }
+        } else null
+        return Reading(rows, text, send, find)
     }
 }

@@ -24,7 +24,8 @@ internal class GatherBoardTest {
         })
     }
 
-    private fun read() = host.gather({ it.thread }, { "Send $it" }, answers::add)
+    private fun read(reader: ReadingA11y<Message> = host) =
+        reader.gather({ it.thread }, { "Send $it" }, answers::add)
 
     private fun send(order: List<Message>): Answer<Message> {
         val attempt = GatherBoard<Message>(setOf(3))
@@ -80,11 +81,13 @@ internal class GatherBoardTest {
     private fun pendingRemoval(removed: Boolean) {
         install()
         assertTrue(board.add(a))
-        val request = requireNotNull(board.find())
+        val find = requireNotNull(read()?.find)
+        val request = requireNotNull(find())
         val stale = requireNotNull(host.use(request, b))
         val receipt = requireNotNull(board.beginRemove(a))
         val before = board.revision
         val originalReads = reads
+        var current = host
         var currentReads = 0
         val other = GatherBoard<Message>(setOf(3))
         assertTrue(other.install(requireNotNull(other.prepare())) { rows })
@@ -93,14 +96,15 @@ internal class GatherBoardTest {
 
         fun blocked() {
             assertNull(board.find())
+            assertNull(find())
             assertNull(board.pending)
             assertFalse(board.attach(request, b))
-            assertNull(host.use(request, b))
+            assertNull(current.use(request, b))
             assertFalse(stale())
             assertFalse(board.add(b))
             assertNull(board.beginRemove(a))
             assertFalse(board.commit(answers::add))
-            assertNull(host.gather({ error("label") }, { error("count") }, answers::add))
+            assertNull(current.gather({ error("label") }, { error("count") }, answers::add))
             assertEquals(before, board.revision)
             assertEquals(originalReads, reads)
             assertEquals(0, currentReads)
@@ -108,11 +112,13 @@ internal class GatherBoardTest {
         }
         blocked()
         install { error("retired provider") }
+        current = ReadingA11y(board)
         blocked()
         install {
             currentReads++
             rows.map { it.copy() }
         }
+        host.dispose()
         blocked()
         assertFalse(board.settle(foreign, !removed))
         blocked()
@@ -125,16 +131,17 @@ internal class GatherBoardTest {
         assertEquals(before + 1, board.revision)
         assertEquals(if (removed) emptyList<Message>() else listOf(a), board.chips)
         assertNull(board.pending)
-        assertNull(host.use(request, b))
+        assertNull(current.use(request, b))
         assertFalse(board.attach(request, b))
         assertEquals(0, currentReads)
-        val next = requireNotNull(board.find())
+        assertNull(find())
+        val next = requireNotNull(requireNotNull(read(current)?.find)())
         assertNotSame(request, next)
-        assertEquals(1, currentReads)
-        val use = requireNotNull(host.use(next, b))
+        assertEquals(2, currentReads)
+        val use = requireNotNull(current.use(next, b))
         assertTrue(use())
         assertFalse(use())
-        val reading = requireNotNull(read())
+        val reading = requireNotNull(read(current))
         assertEquals(if (removed) "Send 1" else "Send 2", reading.countLabel)
         assertTrue(requireNotNull(reading.send)())
         assertEquals(SetOf(if (removed) setOf(b) else setOf(a, b)), answers.single())
@@ -146,7 +153,9 @@ internal class GatherBoardTest {
     @Test fun refusalOnFullBoardDoesNotCreateSpace() {
         install()
         rows.forEach { assertTrue(board.add(it)) }
-        val ticket = requireNotNull(requireNotNull(read()).rows.first().remove())
+        val reading = requireNotNull(read())
+        assertNull(reading.find)
+        val ticket = requireNotNull(reading.rows.first().remove())
         assertNull(board.find())
         assertTrue(board.settle(ticket, false))
         assertNull(board.find())
@@ -230,6 +239,123 @@ internal class GatherBoardTest {
         assertFalse(use())
         assertNull(host.use(request, a))
         assertTrue(requireNotNull(ReadingA11y(board).use(request, a))())
+    }
+
+    @Test fun overlapRetiresOldRowsAndSendBeforeLateDisposal() {
+        install()
+        assertTrue(board.add(a))
+        val old = requireNotNull(read())
+        val before = board.revision
+        val atMount = reads
+        val replacement = ReadingA11y(board)
+        assertNull(old.rows.single().remove())
+        assertNull(requireNotNull(old.find)())
+        assertFalse(requireNotNull(old.send)())
+        assertNull(read())
+        assertEquals(atMount, reads)
+        assertEquals(before, board.revision)
+        assertTrue(answers.isEmpty())
+        val live = requireNotNull(read(replacement))
+        host.dispose()
+        assertTrue(requireNotNull(live.send)())
+        assertEquals(SetOf(setOf(a)), answers.single())
+    }
+
+    @Test fun remountTransfersOpenFindWithoutRevivingAnyPreviousOwner() {
+        install()
+        val request = requireNotNull(board.find())
+        val old = requireNotNull(host.use(request, a))
+        val middle = ReadingA11y(board)
+        val delayed = requireNotNull(middle.use(request, a))
+        val current = ReadingA11y(board)
+        val atMount = reads
+        assertFalse(old())
+        assertFalse(delayed())
+        assertNull(host.use(request, a))
+        assertNull(middle.use(request, a))
+        assertEquals(atMount, reads)
+        assertSame(request, board.pending)
+        val use = requireNotNull(current.use(request, a))
+        middle.dispose()
+        host.dispose()
+        assertTrue(use())
+        assertEquals(listOf(a), board.chips)
+    }
+
+    @Test fun overlapDuringOfferAndUseRequiresANewAction() {
+        var replace = false
+        var current = host
+        install {
+            if (replace) current = ReadingA11y(board)
+            rows
+        }
+        val request = requireNotNull(board.find())
+        replace = true
+        assertNull(host.use(request, a))
+        replace = false
+        val stale = requireNotNull(current.use(request, a))
+        replace = true
+        assertFalse(stale())
+        assertTrue(board.chips.isEmpty())
+        assertSame(request, board.pending)
+        replace = false
+        assertTrue(requireNotNull(current.use(request, a))())
+    }
+
+    @Test fun replacementInsideLabelOrCountAbortsPublication() {
+        install()
+        assertTrue(board.add(a))
+        var current = host
+        assertNull(host.gather({
+            current = ReadingA11y(board)
+            it.thread
+        }, { error("stale count") }, answers::add))
+        assertNull(current.gather({ it.thread }, {
+            current = ReadingA11y(board)
+            "Send $it"
+        }, answers::add))
+        val row = requireNotNull(read(current)).rows.single()
+        assertTrue(board.settle(requireNotNull(row.remove()), true))
+        assertTrue(board.chips.isEmpty())
+    }
+
+    @Test fun overlapDuringSendLookupPreventsDispatchAndAllowsRetry() {
+        var replace = false
+        var current = host
+        install {
+            if (replace) current = ReadingA11y(board)
+            rows
+        }
+        assertTrue(board.add(a))
+        val stale = requireNotNull(read()?.send)
+        val before = board.revision
+        replace = true
+        assertFalse(stale())
+        assertTrue(answers.isEmpty())
+        assertEquals(before, board.revision)
+        replace = false
+        assertTrue(requireNotNull(read(current)?.send)())
+        assertEquals(SetOf(setOf(a)), answers.single())
+    }
+
+    @Test fun overlapDuringFindLookupRequiresFreshPressAndLeavesNoRequest() {
+        var replace = false
+        var current = host
+        install {
+            if (replace) current = ReadingA11y(board)
+            rows
+        }
+        val find = requireNotNull(read()?.find)
+        val before = board.revision
+        replace = true
+        assertNull(find())
+        assertNull(board.pending)
+        assertEquals(before, board.revision)
+        replace = false
+        val fresh = requireNotNull(read(current)?.find)
+        val request = requireNotNull(fresh())
+        assertNull(fresh())
+        assertSame(request, board.pending)
     }
 
     @Test fun staleReadAndNestedDispatchCannotEditOrSend() {
