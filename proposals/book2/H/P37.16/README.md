@@ -1,0 +1,23 @@
+# Heat
+
+P37.16 is an isolated JVM draft. Keep one serialized guard across viewer lifetimes. Feed monotonic milliseconds on every status or governor change, including while closed, and call `update` at gesture end. Close before opening a fresh host.
+
+Supply `ThermalSignal` from the platform. Normal, light and moderate-or-worse match the P23.20 categories. If absent or unreadable the guard uses steps lost from the governor's tier ceiling. Zero is normal, one limits rendering and two or more select stills. Missing observation history cannot prove continuous cooling.
+
+The synchronous host must avoid reentry and respect existing tier and memory limits. Apply the stricter of these and the requested ceilings. Set `liveAllowed` false for a stills-only open. Keep the nearest same-state still and its picks ready, and allow release of partial allocations. The guard defers changes during gestures and never restores live rendering before a fresh open after 60,000 cool milliseconds.
+
+Android signal and lifecycle wiring, real governor and renderer integration, device heat and frame measurements remain open.
+
+## Reproduce
+
+From the repository root in Bash with JDK 21 and LIB pointing to the Kotlin 2.5.0 compiler, runtime and test jars.
+
+```bash
+set -eu
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+  -no-stdlib -no-reflect -jvm-target 17 -Werror -classpath "$cp" -d "$out" proposals/book2/H/P37.16/src
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.render.scene3d.ThermalGuardTest
+```
