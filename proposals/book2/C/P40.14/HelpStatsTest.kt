@@ -3,15 +3,38 @@ package studio.engine
 import studio.engine.query.HelpStats
 import studio.engine.query.HelpStats.*
 
+/** Developer-only formatter for support and internal playtests. Keep out of the runtime source set. */
+internal fun HelpStats.internalReport(optIn: Boolean, replayEpisode: Int, order: List<Visit>): String? {
+    if (!optIn || !matches(replayEpisode, order)) return null
+    return buildString {
+        appendLine("Help episode=$episode")
+        for ((visit, q) in questions()) {
+            append("  question=${visit.interaction}/${visit.occurrence} misses=${q.misses}")
+            append(" steps=${q.steps.joinToString(",").ifEmpty { "-" }}")
+            appendLine(" options=${q.optionsUsed} coach=${q.coachShown} ms=${q.elapsedMs}")
+        }
+        val total = totals()
+        append("  total misses=${total.misses}")
+        for (kind in Kind.entries) append(" $kind=${total.steps[kind] ?: 0}")
+        appendLine(" options=${total.options} coaches=${total.coaches} ms=${total.elapsedMs}")
+    }
+}
+
 fun main() {
     val stats = HelpStats(1)
     val first = Visit(10, 7)
     val next = Visit(10, 8)
+    check(!stats.open(first.copy(occurrence = -1), 0))
+    check(!stats.open(first.copy(interaction = -1), 0))
     check(stats.open(first, 50))
+    check(stats.internalReport(true, 1, emptyList()) == null)
     check(!stats.open(next, 50))
     check(!stats.accept(first.copy(interaction = 11), 0, Kind.Kind))
     check(!stats.accept(first, 1, Kind.Kind))
+    check(!stats.accept(first, 0, Kind.Place))
     check(stats.accept(first, 0, Kind.Kind))
+    check(!stats.accept(first, 1, Kind.Kind))
+    check(!stats.accept(first, 1, Kind.Written))
     check(!stats.accept(first, 0, Kind.Options))
     check(stats.accept(first, 1, Kind.Options))
     check(!stats.accept(first, 2, Kind.Options))
@@ -22,17 +45,31 @@ fun main() {
     check(!stats.open(first, 71))
     val two = listOf(Kind.Kind, Kind.Options)
     check(stats.questions() == mapOf(first to Question(2, two, true, false, 20)))
+    check(!stats.open(next, 69))
     check(stats.open(next, 100))
+    check(stats.internalReport(true, 1, listOf(first)) == null)
     check(!stats.accept(first, 0, Kind.Written))
     check(stats.accept(next, 0, Kind.Options))
     check(stats.answer(next, 100, 0, false, true))
     check(stats.totals() == Totals(2, mapOf(Kind.Kind to 1, Kind.Options to 2), 1, 1, 20))
+    val order = listOf(first, next)
+    check(stats.internalReport(false, 1, order) == null)
+    check(stats.internalReport(true, 2, order) == null)
+    check(stats.internalReport(true, 1, order.reversed()) == null)
+    check(stats.internalReport(true, 1, listOf(first)) == null)
+    check(stats.internalReport(true, 1, order) == """
+        Help episode=1
+          question=10/7 misses=2 steps=Kind,Options options=true coach=false ms=20
+          question=10/8 misses=0 steps=Options options=false coach=true ms=0
+          total misses=2 Written=0 Kind=1 Place=0 Options=2 options=1 coaches=1 ms=20
+    """.trimIndent() + "\n")
     val other = HelpStats(2)
     check(other.open(first, 0))
     val all = listOf(Kind.Written, Kind.Written, Kind.Kind, Kind.Place)
     all.forEachIndexed { index, kind -> check(other.accept(first, index, kind)) }
+    for (kind in Kind.entries - Kind.Options) check(!other.accept(first, all.size, kind))
     check(other.answer(first, 17, 1, false, false))
     check(other.questions()[first] == Question(1, all, false, false, 17))
     check(stats.questions()[first]?.steps == two)
-    println("P40.14 two episodes, three visits, seven accepted steps, stale and duplicate receipts rejected")
+    println("P40.14 two episodes, three visits, seven accepted steps, six invalid report joins rejected")
 }

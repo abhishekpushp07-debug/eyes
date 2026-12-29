@@ -10,14 +10,22 @@ kotlin -cp "$out/test.jar" studio.engine.HelpStatsTestKt
 ```
 
 Keep one instance per episode run outside world state, on the single writer.
-Use the current interaction and its unique occurrence for one open question.
-After verifying step eligibility and kind, accept the zero-based P40.10 ordinal
-once. A stale or duplicate request returns false. A decision can take Options
-alone. The writer supplies actual option use separately from step acceptance,
-plus confirmed coach visibility, miss count and director timestamps. Only
-answered visits enter the snapshots and totals.
+Use a positive episode, nonnegative interaction and occurrence, and one
+monotonic director clock across the episode. Only answered visits enter the
+snapshots and totals. The writer supplies confirmed coach visibility, misses
+and actual option use separately from revealing the step or opening its list.
 
-This in-memory draft cannot authorize taps across process death. Durable
-receipts, ladder restoration, the P08.23 attempts join, P35.14 support report,
-internal playtest output, world hash comparison and release selector reflection
-walk remain open. Nothing here writes a log, sends data or supplies a UI selector.
+The writer checks live eligibility and the authored kind before accepting each
+zero-based P40.10 ordinal. The counter rejects stale or duplicate ordinals,
+repeated generated steps and reversed order. Written steps may repeat. Place
+requires Kind. Options may stand alone for decisions and always ends the ladder.
+
+The test-only internalReport formatter models support and playtest output after
+internal opt-in. A completed replay must match the episode and all visits in
+order. The host must pin the same title, publication, revision, checkpoint and
+run before joining either output. Matching local numbers cannot establish that
+identity. Keep the formatter in the developer test source set. The runtime
+counter has no report text, logging, transport, world or UI dependency.
+
+Durable receipts, restoration, P08.23 attempts, trusted P35.14 export,
+playtest wiring, real world hashes and release selector reflection remain open.

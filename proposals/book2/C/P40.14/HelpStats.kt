@@ -2,6 +2,8 @@ package studio.engine.query
 
 /** One episode, on the engine writer only. No world dependency or player selector. */
 internal class HelpStats(val episode: Int) {
+    init { require(episode > 0) }
+
     enum class Kind { Written, Kind, Place, Options }
     data class Visit(val interaction: Int, val occurrence: Long)
     data class Question(
@@ -14,19 +16,28 @@ internal class HelpStats(val episode: Int) {
     private val completed = linkedMapOf<Visit, Question>()
     private var active: Visit? = null
     private var start = 0L
+    private var lastAnswer = 0L
     private val steps = mutableListOf<Kind>()
 
     fun open(visit: Visit, directorMs: Long): Boolean {
-        if (active != null || visit in completed || directorMs < 0) return false
+        if (active != null || visit in completed || directorMs < lastAnswer) return false
+        if (visit.interaction < 0 || visit.occurrence < 0) return false
         active = visit
         start = directorMs
         steps.clear()
         return true
     }
 
-    /** Only after eligibility and kind checks by the writer. A retry cannot consume another ordinal. */
+    /** The writer checks current eligibility and the authored step. Only written hints may repeat. */
     fun accept(visit: Visit, ordinal: Int, kind: Kind): Boolean {
-        if (visit != active || ordinal != steps.size || steps.lastOrNull() == Kind.Options) return false
+        if (visit != active || ordinal != steps.size) return false
+        val previous = steps.lastOrNull()
+        val allowed = when (kind) {
+            Kind.Written, Kind.Kind -> previous == null || previous == Kind.Written
+            Kind.Place -> previous == Kind.Kind
+            Kind.Options -> previous != Kind.Options
+        }
+        if (!allowed) return false
         steps.add(kind)
         return true
     }
@@ -34,11 +45,16 @@ internal class HelpStats(val episode: Int) {
     fun answer(visit: Visit, directorMs: Long, misses: Int, optionsUsed: Boolean, coachShown: Boolean): Boolean {
         if (visit != active || directorMs < start || misses < 0) return false
         completed[visit] = Question(misses, steps.toList(), optionsUsed, coachShown, directorMs - start)
+        lastAnswer = directorMs
         active = null
         return true
     }
 
     fun questions(): Map<Visit, Question> = completed.mapValues { (_, q) -> q.copy(steps = q.steps.toList()) }
+
+    /** A developer replay must match every answered visit in order before joining the completed episode. */
+    fun matches(expectedEpisode: Int, order: List<Visit>): Boolean =
+        expectedEpisode == episode && active == null && order == completed.keys.toList()
 
     fun totals(): Totals {
         val rows = completed.values
