@@ -8,6 +8,7 @@ import studio.app.cloud.Publication
 import studio.app.cloud.SaveScope
 import studio.app.cloud.ReceiptJournal
 import studio.app.cloud.Commit
+import studio.app.cloud.Tombstone
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -69,6 +70,7 @@ class SyncCoordinatorTest {
     private val outbound = gate(phone, cloud)
     private var afterCommit: suspend () -> Unit = {}
     private var afterDelete: suspend () -> Unit = {}
+    private var deletionProof = true
     private val observed = object : CloudOffers by cloud {
         override suspend fun offer(title: TitleId): CloudResult<CloudOffer> {
             reads++
@@ -76,6 +78,8 @@ class SyncCoordinatorTest {
             if (result !is Success) return result
             val offer = result.value
             return Success(object : CloudOffer by offer {
+                override val deletionId = offer.deletionId.takeIf { deletionProof }
+
                 override suspend fun delete(admit: () -> Boolean): CloudResult<Unit> {
                     val receipt = offer.delete(admit)
                     if (receipt is Success) afterDelete()
@@ -512,6 +516,108 @@ class SyncCoordinatorTest {
         window = SyncCoordinator.Window(title, book)
         publish(episode, binding)
         return coordinator(phone, cloud)
+    }
+
+    @Test fun offlineCommitBeforePeerDeleteCannotRecreateTheSaveOnReopening() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = reopen()
+        host.on(Moment.Background)
+        now = 60_000
+        link.set(Link.None)
+        publish(2)
+        host.on(Moment.EpisodeEnd)
+        val peer = FakeCloud.Phone(signed).connect(store)
+        assertTrue(peer.delete(title) is Success)
+        link.set(Link.Metered)
+        reopen(episode = 2).on(Moment.Background)
+        reopen(episode = 2).on(Moment.EpisodeEnd)
+        assertEquals(1, cloud.uploadAttempts)
+        assertEquals(1, outbound.count(CloudSave))
+        assertNull((peer.peek(title) as Success).value)
+        assertArrayEquals(local(2).bytes(), active.local!!.bytes())
+        assertTrue(!active.local!!.confirmed)
+        reopen(episode = 3).on(Moment.Start)
+        assertEquals(1, cloud.uploadAttempts)
+        reopen(episode = 3).on(Moment.Background)
+        assertArrayEquals(local(3).bytes(), (peer.download(title) as Success).value)
+        assertEquals(2, outbound.count(CloudSave))
+    }
+
+    @Test fun aLaterPeerDeletionInvalidatesThePreviousObservationEvenInMemory() = runBlocking {
+        sync.on(Moment.Background)
+        val peer = FakeCloud.Phone(signed).connect(store)
+        now = 60_000
+        active = select(local(2))
+        assertTrue(peer.delete(title) is Success)
+        sync.on(Moment.Background)
+        active = select(local(3))
+        assertTrue(peer.delete(title) is Success)
+        sync.on(Moment.EpisodeEnd)
+        coordinator(phone, cloud).on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+        active = select(local(4))
+        coordinator(phone, cloud).on(Moment.Background)
+        assertEquals(2, cloud.uploadAttempts)
+    }
+
+    @Test fun noMissingOrRetiredProofCanEstablishADeletionFloor() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = reopen()
+        host.on(Moment.Background)
+        now = 60_000
+        val before = file.readBytes()
+        deletionProof = false
+        assertNull(host.deletion())
+        assertTrue(cloud.delete(title) is Success)
+        publish(2)
+        host.on(Moment.Background)
+        deletionProof = true
+        cloud.enqueue { publish(3); null }
+        host.on(Moment.SignedIn)
+        assertTrue(cloud.editConsent(title)!!(false))
+        host.on(Moment.Start)
+        assertArrayEquals(before, file.readBytes())
+        assertTrue(cloud.editConsent(title)!!(true))
+        reopen(episode = 4).on(Moment.EpisodeEnd)
+        assertEquals(1, cloud.uploadAttempts)
+        assertNull((cloud.peek(title) as Success).value)
+        reopen(episode = 5).on(Moment.Background)
+        assertEquals(2, cloud.uploadAttempts)
+    }
+
+    @Test fun versionOneReceiptNeedsFreshDeletionEvidenceAndOversizeRecordsNeverReplaceIt() {
+        val bytes = java.io.ByteArrayOutputStream()
+        java.io.DataOutputStream(bytes).apply {
+            writeInt(1)
+            writeUTF(title.value)
+            writeLong(-1)
+            writeLong(-1)
+            writeBoolean(false)
+            writeInt(1)
+            for (alias in listOf(scope.profile, scope.client)) {
+                writeLong(alias.mostSignificantBits)
+                writeLong(alias.leastSignificantBits)
+            }
+            writeLong(4)
+            writeLong(java.util.zip.CRC32().apply { update(bytes.toByteArray()) }.value)
+        }
+        file.writeBytes(bytes.toByteArray())
+        val first = journal()
+        val writer = SyncCoordinator.Window(title, first)
+        assertTrue(first.restore(writer, 0))
+        assertTrue(!first.permits(Commit(scope, 4)))
+        val deletion = Tombstone(UUID.randomUUID(), "1")
+        assertTrue(!first.save(writer, Commit(scope, 5), deletion = deletion.copy(edition = "a".repeat(65_500))))
+        assertArrayEquals(bytes.toByteArray(), file.readBytes())
+        val next = journal()
+        val replacement = SyncCoordinator.Window(title, next)
+        assertTrue(next.restore(replacement, 0))
+        assertTrue(!next.observed(replacement, Commit(scope, 5), deletion))
+        assertTrue(!next.permits(Commit(scope, 5)))
+        assertTrue(next.observed(replacement, Commit(scope, 6), deletion))
+        assertTrue(!next.observed(replacement, Commit(scope, 6), deletion.copy(edition = "2")))
+        assertTrue(!next.permits(Commit(scope, 6)))
+        assertTrue(next.permits(Commit(scope, 7)))
     }
 
     @Test fun lostReceiptAndPeerDeletionSurviveReconstruction() = runBlocking {

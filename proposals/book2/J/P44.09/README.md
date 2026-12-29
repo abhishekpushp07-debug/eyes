@@ -103,9 +103,31 @@ slot additionally requires earlier evidence for this profile and client.
 An unknown absence, invalid binding, missing or damaged file, or failed
 write blocks sending. The checksum detects accidental corruption only.
 
+## A deletion observed on another phone
+
+An old upload receipt cannot order a peer deletion against local changes
+made offline. Require a current P44.04 offer with a stable deletion ID.
+With a prior receipt for the same profile and client, record the exact ID
+and selected edition at the higher of the committed local revision and the
+existing floor. Stop there. This first observation never sends, even at an
+episode end or in the background. A later natural moment may send a strictly
+newer commit only against the same deletion and edition. Each new deletion
+or edition requires a fresh observation. Compare IDs for equality only.
+Block observation if the receipt or ID is missing, the selection has expired
+or the progress setting is off. Deletion preserves the local save and its
+confirmation state.
+
+Journal version 2 retains the optional deletion and edition at each floor.
+Version 1 receipts keep their previous floors and cadence, with no deletion
+inferred. Refuse any write larger than 65,536 bytes before file replacement.
+An interrupted upload can lose the deletion observation and must establish
+it again. A known pre-submission refusal or quota rejection restores the
+prior floor and its observation together.
+
 The no-journal constructor supports single-process fixtures only. A fresh
-Window then refuses a deleted slot. A surviving Window requires a higher
-positive Local.revision for the same player, clientKey and edition. The
+Window then refuses a deleted slot. A surviving Window also requires
+observation before a higher positive Local.revision can send for the same
+player, clientKey and edition. The
 key defaults to the exact client. Only a trusted replacement may use the
 same logical key. Never use the no-journal constructor for recovery.
 
@@ -121,8 +143,10 @@ uploads off. Changing the setting, including off then on, retires an old offer.
 The coordinator acquires the offer from the exact selected client. It checks
 the signed-in player, title, immutable publication, selection, network,
 session and host through guarded submission. A busy writer drops overlaps.
-For an active slot, admission first syncs the maximum of the existing floor
-and the writer's current committed revision for that profile and client.
+Require the deletion ID reserved by the exact occupied offer. For an active
+slot, admission first syncs that ID and edition with the maximum of the
+existing floor and the writer's current committed revision for that profile
+and client. Only removal through this offer can publish that ID.
 A journal error prevents removal. A refusal before admission changes no
 floor. A lost reply after admission leaves the floor intact. The local save
 stays unchanged. The floor is neither an upload confirmation nor a new grant.

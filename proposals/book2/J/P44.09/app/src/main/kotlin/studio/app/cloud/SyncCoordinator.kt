@@ -42,8 +42,10 @@ internal class SyncCoordinator(
         internal var busy = false
         internal var lastAttempt: Long? = null
         internal var failedAt: Long? = null
-        internal val receipts = mutableMapOf<PlayerRef, Selection>()
+        internal val receipts = mutableMapOf<PlayerRef, Receipt>()
     }
+
+    internal class Receipt(val selection: Selection, val deletion: Tombstone? = null)
 
     class Evidence(val replay: CloudVerify.Replay, val edition: String?, val order: Order?)
 
@@ -86,8 +88,20 @@ internal class SyncCoordinator(
 
     private fun confirm(selection: Selection, local: Local) {
         local.confirmed = true
-        if (window.journal == null) window.receipts[local.player] = selection
+        if (window.journal == null) window.receipts[local.player] = Receipt(selection)
         quiet = selection
+    }
+
+    private fun observed(selection: Selection, deletion: Tombstone): Boolean {
+        val receipt = window.receipts[selection.player] ?: return false
+        val saved = receipt.selection
+        if (saved.clientKey !== selection.clientKey || saved.edition != selection.edition) return false
+        val floor = saved.local?.revision ?: return false
+        val revision = selection.local?.revision ?: return false
+        if (floor <= 0 || revision <= 0) return false
+        if (receipt.deletion == deletion) return revision > floor
+        window.receipts[selection.player] = Receipt(if (revision > floor) selection else saved, deletion)
+        return false
     }
 
     private suspend fun inspect(original: Selection, offer: CloudOffer, eligible: () -> Boolean): Order? {
@@ -136,6 +150,7 @@ internal class SyncCoordinator(
         currentCoroutineContext().ensureActive()
         fun live(): Boolean = current(original, slot) && offer.isCurrent()
         if (offer.title != title || offer.meta == null || !live()) return null
+        val deletion = Tombstone(offer.deletionId ?: return null, original.edition)
         var used = false
         return confirm@{
             if (used) return@confirm false
@@ -151,7 +166,8 @@ internal class SyncCoordinator(
                     if (!pending) return@delete false
                     pending = false
                     // Persist before removal. Cancellation or a lost reply cannot roll this floor back.
-                    admitted = context.isActive && live() && (slot !is ActiveSlot || journal.save(window, slot.commit))
+                    admitted = context.isActive && live() &&
+                        (slot !is ActiveSlot || journal.save(window, slot.commit, deletion = deletion))
                     admitted
                 }
                 context.ensureActive()
@@ -194,13 +210,14 @@ internal class SyncCoordinator(
             if (!eligible()) return null
             val remote = offer.meta
             if (remote == null && local != null) {
-                if (local.confirmed || offer.absence == Absence.Unknown) return null
-                if (commit == null && offer.absence == Absence.Deleted) {
-                    val saved = window.receipts[local.player] ?: return null
-                    if (saved.clientKey !== original.clientKey || saved.edition != original.edition) return null
-                    val floor = saved.local?.revision ?: return null
-                    if (floor <= 0 || (local.revision ?: 0) <= floor) return null
+                if (offer.absence == Absence.Unknown) return null
+                if (offer.absence == Absence.Deleted) {
+                    val deletion = Tombstone(offer.deletionId ?: return null, original.edition)
+                    val known = if (commit == null) observed(original, deletion)
+                        else journal!!.observed(window, commit, deletion)
+                    if (!known) return null
                 }
+                if (local.confirmed) return null
             }
             quiet = null
             if (local == null) return if (remote == null) null else Review(original, offer, SaveDecision.Nothing)
@@ -221,7 +238,7 @@ internal class SyncCoordinator(
                 SaveDecision.TakeCloud, is SaveDecision.Ask -> return Review(original, offer, decision)
                 SaveDecision.Upload -> {
                     if (!writing || !eligible() || tooSoon(window.lastAttempt)) return null
-                    if (commit != null && !journal!!.permits(commit, offer.absence == Absence.Deleted)) return null
+                    if (commit != null && !journal!!.permits(commit)) return null
                     window.lastAttempt = elapsedMs()
                     if (journal?.save(window, commit, pending = true) == false) return null
                     val context = currentCoroutineContext()
@@ -251,7 +268,7 @@ internal class SyncCoordinator(
                         pending = false
                         // A lost response may already have committed. Never retry immediately.
                         window.lastAttempt = elapsedMs()
-                        if (submitted && !rejected && journal == null) window.receipts[local.player] = original
+                        if (submitted && !rejected && journal == null) window.receipts[local.player] = Receipt(original)
                         if ((!submitted || rejected) && commit != null) journal!!.rejected(commit)
                         journal?.save(window)
                     }

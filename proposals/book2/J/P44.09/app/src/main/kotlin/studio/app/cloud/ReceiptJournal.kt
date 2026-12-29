@@ -17,6 +17,7 @@ import studio.services.core.cloud.CloudOffers
 /** Stable private aliases, never platform IDs. The active slot supplies a monotone commit number. */
 internal data class SaveScope(val profile: UUID, val client: UUID)
 internal class Commit(val scope: SaveScope, val revision: Long)
+internal data class Tombstone(val id: UUID, val edition: String)
 
 /** Replace on every change, even a return to the same save or an empty slot. */
 internal sealed interface Publication
@@ -29,7 +30,8 @@ internal class ReceiptJournal(
     private val title: TitleId,
     private val currentSlot: () -> Publication?,
 ) {
-    private val floors = mutableMapOf<SaveScope, Long>()
+    private class Floor(val revision: Long, val deletion: Tombstone?)
+    private val floors = mutableMapOf<SaveScope, Floor>()
     private var healthy = true
     private var loaded: SyncCoordinator.Window? = null
 
@@ -45,17 +47,22 @@ internal class ReceiptJournal(
 
     fun current(slot: Publication): Boolean = currentSlot() === slot
 
-    private var prior: Long? = null
+    private var prior: Floor? = null
 
     fun rejected(commit: Commit) {
         val previous = prior
         if (previous == null) floors.remove(commit.scope) else floors[commit.scope] = previous
     }
 
-    fun permits(commit: Commit, deleted: Boolean): Boolean {
-        val floor = floors[commit.scope] ?: return !deleted
-        return commit.revision > floor
+    /** The first sighting protects every local commit through this observation, including offline play. */
+    fun observed(window: SyncCoordinator.Window, commit: Commit, deletion: Tombstone): Boolean {
+        val floor = floors[commit.scope] ?: return false
+        if (floor.deletion == deletion) return true
+        save(window, commit, deletion = deletion)
+        return false
     }
+
+    fun permits(commit: Commit): Boolean = commit.revision > (floors[commit.scope]?.revision ?: 0L)
 
     fun restore(window: SyncCoordinator.Window, now: Long): Boolean {
         if (window.title != title || !healthy || now < 0) return false
@@ -68,7 +75,8 @@ internal class ReceiptJournal(
             val bytes = file.readBytes()
             if (bytes.size < 8) return false
             val input = DataInputStream(bytes.inputStream())
-            if (input.readInt() != 1 || input.readUTF() != title.value) return false
+            val version = input.readInt()
+            if (version !in 1..2 || input.readUTF() != title.value) return false
             val attempt = input.readLong()
             val failure = input.readLong()
             val pending = input.readBoolean()
@@ -77,7 +85,10 @@ internal class ReceiptJournal(
             repeat(count) {
                 val scope = SaveScope(UUID(input.readLong(), input.readLong()), UUID(input.readLong(), input.readLong()))
                 val revision = input.readLong()
-                if (revision <= 0 || floors.put(scope, revision) != null) return false
+                val deletion = if (version == 2 && input.readBoolean()) {
+                    Tombstone(UUID(input.readLong(), input.readLong()), input.readUTF())
+                } else null
+                if (revision <= 0 || floors.put(scope, Floor(revision, deletion)) != null) return false
             }
             val sum = CRC32().apply { update(bytes, 0, bytes.size - 8) }.value
             if (input.readLong() != sum || input.available() != 0) return false
@@ -91,27 +102,42 @@ internal class ReceiptJournal(
     }
 
     /** Publish before transport. A lost receipt must leave the original revision protected. */
-    fun save(window: SyncCoordinator.Window, commit: Commit? = null, pending: Boolean = false): Boolean {
+    fun save(
+        window: SyncCoordinator.Window,
+        commit: Commit? = null,
+        pending: Boolean = false,
+        deletion: Tombstone? = null,
+    ): Boolean {
         if (!healthy || window.title != title) return false
         healthy = false
         if (pending && commit != null) prior = floors[commit.scope]
-        if (commit != null) floors[commit.scope] = maxOf(floors[commit.scope] ?: 0L, commit.revision)
+        if (commit != null) {
+            val highest = maxOf(floors[commit.scope]?.revision ?: 0L, commit.revision)
+            floors[commit.scope] = Floor(highest, deletion)
+        }
         if (floors.size > 1024) return false
         try {
             val bytes = ByteArrayOutputStream()
             val output = DataOutputStream(bytes)
-            output.writeInt(1)
+            output.writeInt(2)
             output.writeUTF(title.value)
             output.writeLong(window.lastAttempt ?: -1)
             output.writeLong(window.failedAt ?: -1)
             output.writeBoolean(pending)
             output.writeInt(floors.size)
-            for ((scope, revision) in floors) {
+            for ((scope, floor) in floors) {
                 for (alias in listOf(scope.profile, scope.client)) {
                     output.writeLong(alias.mostSignificantBits)
                     output.writeLong(alias.leastSignificantBits)
                 }
-                output.writeLong(revision)
+                output.writeLong(floor.revision)
+                output.writeBoolean(floor.deletion != null)
+                floor.deletion?.let {
+                    output.writeLong(it.id.mostSignificantBits)
+                    output.writeLong(it.id.leastSignificantBits)
+                    output.writeUTF(it.edition)
+                }
+                if (bytes.size() > 65536 - Long.SIZE_BYTES) return false
             }
             output.writeLong(CRC32().apply { update(bytes.toByteArray()) }.value)
             val temp = File.createTempFile("sync-", ".tmp", file.absoluteFile.parentFile)
