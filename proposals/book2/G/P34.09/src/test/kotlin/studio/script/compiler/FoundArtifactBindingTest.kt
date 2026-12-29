@@ -3,6 +3,8 @@ package studio.script.compiler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import studio.kernel.StoryInstant
+import studio.script.compiler.bind.ClockLanesBinding as Clock
 import studio.script.compiler.bind.FoundArtifactBinding as Found
 
 class FoundArtifactBindingTest {
@@ -100,5 +102,47 @@ class FoundArtifactBindingTest {
         )
         assertEquals(mapOf("entry" to common), walk(0).items)
         assertEquals(Found.Query(29, 2, false), walk(10000).query)
+    }
+
+    private val early = StoryInstant(10)
+    private val late = StoryInstant(25)
+    private fun timed(
+        interval: Clock.Time,
+        second: Clock.Mark,
+        targets: List<String> = emptyList(),
+    ) = Found.bindReachable(
+        "date(29,2)", 3, listOf(targets), 0, 3,
+        atQuestion = { it != 0 },
+        successors = { listOf(1, 2) },
+        lookup = { _, day, month -> lookup(common)(day, month) },
+        intervals = listOf(interval),
+        marks = { path, row ->
+            when (row) {
+                "audio" -> listOf(Clock.Mark(null, early))
+                "file" -> listOf(if (path == 1) Clock.Mark(1, late) else second)
+                else -> emptyList()
+            }
+        },
+    )
+
+    @Test fun intervalAndPointOptionsAreNotDeductions() {
+        val dot = Clock.Mark(1, late)
+        for (time in listOf(Clock.Time(early, late), Clock.Time(late))) {
+            assertEquals(Found.Query(29, 2, false), timed(time, dot).query)
+        }
+        assertEquals("BIND_FOUND_TARGET", timed(Clock.Time(late), dot, listOf("missing")).error)
+    }
+
+    @Test fun identicalHitsOnAnotherBranchCannotLendAnEndpoint() {
+        val rejected = timed(Clock.Time(early, late), Clock.Mark(1, early, late))
+        assertNull(rejected.query)
+        assertEquals("BIND_TIME_NOT_ON_AXIS", rejected.error)
+        assertEquals(mapOf("0" to common, "1" to common), rejected.items)
+    }
+
+    @Test fun reverseIntervalCannotBindEvenWithBothDots() {
+        val report = timed(Clock.Time(late, early), Clock.Mark(1, late))
+        assertNull(report.query)
+        assertEquals("BIND_CLOCK_RANGE", report.error)
     }
 }

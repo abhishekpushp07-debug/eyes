@@ -1,6 +1,7 @@
 package studio.script.compiler.bind
 
 import java.time.YearMonth
+import studio.script.compiler.bind.ClockLanesBinding as Clock
 
 /** The report stays in the compiler. Only the query and answer mode travel to the player. */
 internal object FoundArtifactBinding {
@@ -19,8 +20,10 @@ internal object FoundArtifactBinding {
         atQuestion: (S) -> Boolean,
         successors: (S) -> List<S>,
         lookup: (S, Int, Int) -> Iterable<T>,
+        intervals: Collection<Clock.Time> = emptyList(),
+        marks: (S, T) -> Iterable<Clock.Mark> = { _, _ -> emptyList() },
     ): Report<T> {
-        val paths = linkedMapOf<String, (Int, Int) -> Iterable<T>>()
+        val paths = linkedMapOf<String, S>()
         val stack = ArrayDeque<Iterator<S>>()
         val edges = mutableListOf<Int>()
         var remaining = maxVisits
@@ -29,9 +32,8 @@ internal object FoundArtifactBinding {
             // Never certify a prefix after a loop or a wide graph exhausts the budget.
             if (remaining-- <= 0) return Report(null, emptyMap(), "BIND_FOUND_INCOMPLETE")
             if (atQuestion(current)) {
-                val snapshot = current
                 val key = if (edges.isEmpty()) "entry" else edges.joinToString("/")
-                paths[key] = { day, month -> lookup(snapshot, day, month) }
+                paths[key] = current
             } else {
                 stack.addLast(successors(current).iterator())
                 edges.add(-1)
@@ -44,7 +46,24 @@ internal object FoundArtifactBinding {
             edges[edges.lastIndex]++
             current = stack.last().next()
         }
-        return bind(artifact, atLeast, options, paths)
+        val report = bind(artifact, atLeast, options, paths.mapValues { (_, state) ->
+            { day, month -> lookup(state, day, month) }
+        })
+        val query = report.query ?: return report
+        if (intervals.isEmpty()) return report
+        if (intervals.any { it.from > it.to }) return report.copy(query = null, error = "BIND_CLOCK_RANGE")
+        val endpoints = intervals.flatMap { listOf(it.from, it.to) }.toSet()
+        for ((key, rows) in report.items) {
+            // A range bar is readable but neither end is a selectable dot.
+            val missing = endpoints.toMutableSet()
+            val state = paths.getValue(key)
+            for (row in rows) {
+                for (mark in marks(state, row)) if (mark.from == mark.to) missing.remove(mark.from)
+                if (missing.isEmpty()) break
+            }
+            if (missing.isNotEmpty()) return report.copy(query = null, error = "BIND_TIME_NOT_ON_AXIS")
+        }
+        return report.copy(query = query.copy(deduction = false))
     }
 
     /** Supply the revealed date lookup at the question boundary on each reachable path. */
