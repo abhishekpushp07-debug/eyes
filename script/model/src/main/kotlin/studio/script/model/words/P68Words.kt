@@ -14,6 +14,8 @@ public object P68Words {
     public const val CARRY: String = "place.tape.carry"
     public const val PUT_DOWN: String = "place.tape.put"
     public const val NOTHING: String = "place.touch.nothing"
+    public const val TOUCH_START: String = "place.touch.start"
+    public const val STAND_START: String = "place.stand.start"
     public const val MEASURE: String = "place.tape.out"
     public const val PUT_AWAY: String = "place.tape.away"
     public const val OPEN: String = "place.thing.open"
@@ -52,6 +54,8 @@ public object P68Words {
             CARRY to Line("Yahan rakho", "यहाँ रखो", "Lay it here"),
             PUT_DOWN to Line("Utha lo", "उठा लो", "Take it off"),
             NOTHING to Line("Khaali", "खाली", "Nothing"),
+            TOUCH_START to Line("Tasveer mein chhuo", "तस्वीर में छुओ", "Touch it in the picture"),
+            STAND_START to Line("Chuno kahan khade hona hai", "चुनो कहाँ खड़े होना है", "Choose where to stand"),
             MEASURE to Line("Naapo", "नापो", "Measure"),
             PUT_AWAY to Line("Naapna band karo", "नापना बंद करो", "Stop measuring"),
             OPEN to Line("Kholo", "खोलो", "Open"),

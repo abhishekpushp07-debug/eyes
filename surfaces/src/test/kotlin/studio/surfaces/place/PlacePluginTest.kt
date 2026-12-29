@@ -52,7 +52,11 @@ internal class PlacePluginTest {
 
         override fun choose(optionIndex: Int) = error("Nothing is chosen from a list")
 
-        override fun dismiss() = error("Nothing is put away")
+        var left = false
+
+        override fun dismiss() {
+            left = true
+        }
     }
 
     private object Card : SurfacePlugin {
@@ -123,6 +127,15 @@ internal class PlacePluginTest {
             }
             misses.single()
             assertTrue(host.given.isEmpty())
+        }
+    }
+
+    @Test
+    fun heGoesOutByAButtonAndGivesNothing() {
+        ToolSession { measured(it, place) }.use { phone ->
+            val host = Host()
+            phone.ask(host) { pick(words.text(LexKeys.CHAT_BACK)) }
+            assertTrue(host.left && host.given.isEmpty())
         }
     }
 

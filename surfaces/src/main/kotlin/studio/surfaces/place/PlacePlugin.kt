@@ -54,7 +54,12 @@ public class PlacePlugin(
         val deeds =
             remember(frame, request, host, miss) {
                 val delivery = PlaceDelivery(session, frame, host, miss)
-                PlaceDeeds(session.slips(frame, place), request.interaction.prompt, onAnswer = delivery::submit)
+                PlaceDeeds(
+                    session.slips(frame, place),
+                    request.interaction.prompt,
+                    onBack = host::dismiss,
+                    onAnswer = delivery::submit,
+                )
             }
         PlaceSheet(open, shown, deeds)
     }

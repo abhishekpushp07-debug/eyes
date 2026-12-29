@@ -60,6 +60,7 @@ internal class PlaceBarTest {
                 pick(confirm)
                 pick("Plan")
                 assertFalse(reads(second.label), "over the plan he stands nowhere")
+                assertTrue(reads("Choose where to stand"))
                 assertTrue(waits())
             }
         assertEquals(listOf(Places.answer(place, Ask.STAND, listOf(second.id))), given)
@@ -67,11 +68,12 @@ internal class PlaceBarTest {
 
     @Test
     fun theButtonWaitsUntilThereIsSomethingToGive() {
+        val start = "Touch it in the picture"
         asked(Ask.TOUCH) {
-            assertTrue(waits())
+            assertTrue(waits() && reads(start))
             pick("Plan")
             custom(name("crate"))
-            assertFalse(waits())
+            assertFalse(waits() || reads(start))
         }
         asked(Ask.TAPE) {
             pick("Plan")

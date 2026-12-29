@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import studio.engine.place.Places.Ask
 import studio.engine.place.Slip
 import studio.kernel.AssetId
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.script.model.words.P68Words
@@ -30,6 +31,8 @@ internal class PlaceDeeds(
     val slip: (spot: String) -> Slip?,
     val prompt: String? = null,
     val onFile: ((AssetId) -> Unit)? = null,
+    /** The way out of the room, where no page around it has one. */
+    val onBack: (() -> Unit)? = null,
     val onAnswer: ((Target) -> Unit)? = null,
 )
 
@@ -58,7 +61,11 @@ internal fun PlaceBar(
         Chosen(open)
         val answer = open.answer
         if (deeds.onAnswer != null) {
-            PrimaryButton(words.text(LexKeys.DECISION_CONFIRM), { answer?.let(deeds.onAnswer) }, side(), answer != null)
+            Row(side(), Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
+                deeds.onBack?.let { QuietButton(words.text(LexKeys.CHAT_BACK), it) }
+                val confirm = words.text(LexKeys.DECISION_CONFIRM)
+                PrimaryButton(confirm, { answer?.let(deeds.onAnswer) }, Modifier.weight(WHOLE), answer != null)
+            }
         }
     }
 }
@@ -72,7 +79,7 @@ private fun Chosen(open: OpenPlace) {
     val words = Studio.lexicon
     if (open.state.tape == null) {
         Row(side(), Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
-            Steady(open.name(), NAME_LINES, Modifier.weight(WHOLE))
+            Steady(open.name() ?: open.start(words), NAME_LINES, Modifier.weight(WHOLE))
             if (open.place.things.tape
                     .isNotEmpty()
             ) {
@@ -87,13 +94,19 @@ private fun Chosen(open: OpenPlace) {
 }
 
 /** The thing he touched. Who is asked for a stand reads where he stands. */
-private fun OpenPlace.name(): String {
+private fun OpenPlace.name(): String? {
     val things = place.things.spots
-    val name =
-        if (ask == Ask.STAND) {
-            place.stands.find { answer != null && it.id == state.at.stand }?.label
-        } else {
-            things.find { it.id == state.thing }?.label
-        }
-    return name.orEmpty()
+    return if (ask == Ask.STAND) {
+        place.stands.find { answer != null && it.id == state.at.stand }?.label
+    } else {
+        things.find { it.id == state.thing }?.label
+    }
 }
+
+/** Before he has done anything the line says what there is to do. Nothing is asked of somebody who looks around. */
+private fun OpenPlace.start(words: Lexicon): String =
+    when (ask) {
+        Ask.TOUCH -> words.text(P68Words.TOUCH_START)
+        Ask.STAND -> words.text(P68Words.STAND_START)
+        Ask.TAPE, null -> ""
+    }
