@@ -16,8 +16,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.director.Pace
+import studio.engine.phone.examination
+import studio.engine.query.localToolOptions
+import studio.engine.query.lockView
+import studio.engine.query.recordedToolMisses
 import studio.engine.session.Intent
 import studio.engine.vm.Input
+import studio.kernel.ContactId
+import studio.kernel.PhoneId
 import studio.kernel.SeasonId
 import studio.script.model.Words
 import studio.script.model.ir.ChoiceResult
@@ -28,9 +34,12 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.story.Exam
+import studio.script.model.story.ExamTable
 import studio.script.model.story.LockDef
 import studio.script.model.story.LockPad
 import studio.script.model.story.LockTable
+import studio.script.model.story.PhoneTurns
 import studio.script.model.story.StoryLine
 import studio.script.model.words.P58Words
 import studio.surfaces.ToolSession
@@ -42,6 +51,7 @@ import studio.ui.testkit.ViewFrames
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 
 /** The mounted lock with a real session behind it. */
 @RunWith(RobolectricTestRunner::class)
@@ -50,9 +60,14 @@ import kotlin.test.assertFalse
 internal class UnlockPluginTest {
     private val frames = ViewFrames()
     private val words = Words.of("en")
+    private val spare = PhoneId("spare")
+    private val inHand = PhoneTurns(spare, ContactId("me"))
     private val pad = LockPad(LockPad.Kind.DIGITS, 4, emptyList())
 
-    private fun pack(base: EpisodePack): EpisodePack {
+    private fun pack(
+        base: EpisodePack,
+        seized: Boolean,
+    ): EpisodePack {
         fun question(vararg codes: Pair<String, ChoiceResult>) =
             InteractionDef(
                 Presentation.TOOL,
@@ -69,7 +84,7 @@ internal class UnlockPluginTest {
         val locks =
             LockTable(
                 listOf(
-                    LockDef("one", pad, 4, LockDef.Door.Album("a"), line(1)),
+                    LockDef("one", pad, 4, if (seized) LockDef.Door.Phone(spare) else LockDef.Door.Album("a"), line(1)),
                     LockDef("two", pad, 4, LockDef.Door.Album("b"), line(2)),
                 ),
             )
@@ -78,39 +93,47 @@ internal class UnlockPluginTest {
             base.header,
             listOf(enter, Op.Ask(0), Op.Ask(1), Op.Lock("End", true)),
             listOf(first, second),
-        ).withTables(emptyMap(), mapOf(LockTable.TABLE.name to LockTable.TABLE.encode(locks)))
+        ).withTables(
+            if (seized) mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(inHand)) else emptyMap(),
+            mapOf(
+                LockTable.TABLE.name to LockTable.TABLE.encode(locks),
+                ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(Exam(spare, 16)))),
+            ),
+        )
     }
 
-    private fun play(run: Glass.() -> Unit) =
-        ToolSession(::pack).use { tool ->
-            val sent = mutableListOf<Target>()
-            val host =
-                object : SurfaceHost<Target> {
-                    override fun submit(target: Target) {
-                        sent += target
-                    }
-
-                    override fun choose(optionIndex: Int) = Unit
-
-                    override fun dismiss() = Unit
+    private fun play(
+        seized: Boolean = false,
+        run: Glass.() -> Unit,
+    ) = ToolSession { pack(it, seized) }.use { tool ->
+        val sent = mutableListOf<Target>()
+        val host =
+            object : SurfaceHost<Target> {
+                override fun submit(target: Target) {
+                    sent += target
                 }
-            frames.mount { view ->
-                view.setContent {
-                    StudioTheme(reduceMotion = true) {
-                        CompositionLocalProvider(LocalStudioLexicon provides words) {
-                            val frame by tool.session.state.collectAsState()
-                            Box(Modifier.fillMaxSize()) {
-                                frame.interaction?.let {
-                                    unlockSurface(tool.session).Surface(SurfaceRequest("unlock", it), host)
-                                }
+
+                override fun choose(optionIndex: Int) = Unit
+
+                override fun dismiss() = Unit
+            }
+        frames.mount { view ->
+            view.setContent {
+                StudioTheme(reduceMotion = true) {
+                    CompositionLocalProvider(LocalStudioLexicon provides words) {
+                        val frame by tool.session.state.collectAsState()
+                        Box(Modifier.fillMaxSize()) {
+                            frame.interaction?.let {
+                                unlockSurface(tool.session).Surface(SurfaceRequest("unlock", it), host)
                             }
                         }
                     }
                 }
-                frames.advance(64)
-                Glass(view, tool, sent).run()
             }
+            frames.advance(64)
+            Glass(view, tool, sent).run()
         }
+    }
 
     private inner class Glass(
         private val view: ComposeView,
@@ -189,6 +212,24 @@ internal class UnlockPluginTest {
             type("1407")
             tryIt()
             assertEquals(listOf<Target>(Target.Text("1111"), Target.Text("1407")), sent)
+        }
+
+    @Test
+    fun `every wrong code on a seized phone takes its minutes, and after three the reasons are offered`() =
+        play(seized = true) {
+            fun reasons() = tool.session.localToolOptions(tool.state, tool.state.recordedToolMisses()[0] ?: 0, 0L)
+            for ((before, code) in listOf("0000", "0001", "0002").withIndex()) {
+                assertEquals(emptyList(), reasons().map { it.label }, "after $before")
+                type(code)
+                tryIt()
+                tool.time.advanceUntilIdle()
+                frames.advance(64)
+                val visit = assertNotNull(tool.session.examination(tool.state, tool.title))
+                assertEquals(before + 1, tool.session.lockView(tool.state)?.misses)
+                assertEquals(16 - 4 * (before + 1), visit.left, "Four minutes for a try")
+            }
+            assertEquals(setOf("1407", "1111"), reasons().map { it.label }.toSet())
+            assertEquals(emptyList(), sent, "None of them was a code that the story knows")
         }
 
     @Test
