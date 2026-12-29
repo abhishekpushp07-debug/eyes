@@ -16,9 +16,19 @@ import studio.surfaces.touch.HoldTwin
 fun main() {
     fun sample(age: Long, free: Boolean = false) = Sample(age, if (free) 8000 else 8000 - age, 8000, free)
     fun sheet() = FuseChoice(listOf("A", "B"), "Pass", FuseChoice.Position.SceneRowsTop, sample(0))
-    fun bind(question: FuseChoice = sheet(), reader: Boolean = false) = FusePresses(
-        question, HoldTwin(1000, { it * 3 }) { "Confirm $it" }, reader
-    ).apply { update(sample(0), true) }
+    fun bind(question: FuseChoice = sheet(), reader: Boolean = false, age: Long = 0) = FusePresses(
+        question, HoldTwin(1000, { it * 3 }) { "Confirm $it" }, reader, age
+    ).apply { update(sample(age), true) }
+
+    val resumed = FuseChoice(listOf("A", "B"), "Pass", FuseChoice.Position.SheetTop, sample(3000))
+    val bound = bind(resumed, age = 3000)
+    for (age in listOf(2000L, 2001L, 2999L)) {
+        check(bound.update(sample(age), true, bound.faces.first(), reader = true) == null)
+        check(bound.disarmInMs == null && bound.faces.size == 2)
+    }
+    check(bound.update(sample(3001), true, bound.faces.first(), 2999) == null && bound.disarmInMs == null)
+    check(bound.update(sample(3002), true, bound.faces.first()) == null && bound.disarmInMs == 3000L)
+    check(bound.update(sample(3003), true, bound.faces.first()) == Choose(0))
 
     val reading = bind(reader = true)
     for (age in listOf(600L, 1199L)) {
@@ -85,6 +95,20 @@ fun main() {
             fun active(reader: Boolean) = ComfortSnapshot(screenReader = reader)
                 .effective(TwoPress, restored.get(TwoPress))
             check(active(true) && active(false) == (saved == Follow.On))
+            for (reader in listOf(false, true)) {
+                val enabled = restored.get(TwoPress) == Follow.On
+                val bar = FinalPresses("A", "Send", true, HoldTwin(800, { 2000 }) { "Confirm $it" })
+                bar.update(0, enabled, reader)
+                check(bar.update(1, enabled, reader, bar.face) == null)
+                val retired = checkNotNull(bar.face)
+                check(bar.update(500, enabled, !reader, retired, 2) == null)
+                check(bar.face !== retired && bar.face?.label == "Send" && bar.disarmInMs == null)
+                check(bar.update(501, enabled, !reader, bar.face, 499) == null && bar.disarmInMs == null)
+                if (active(!reader)) {
+                    check(bar.update(502, enabled, !reader, bar.face) == null && bar.disarmInMs == 2000L)
+                }
+                check(bar.update(902, enabled, !reader, bar.face, 502) == "A")
+            }
             check(trial.update(sample(600), active(true), trial.faces.last()) == null)
             check(trial.update(sample(700), active(true), trial.faces.last()) == Choose(1))
             for (reader in listOf(false, true)) {
@@ -121,5 +145,6 @@ fun main() {
     check(toggle.update(sample(701), false, toggle.faces.first()) == null && toggle.disarmInMs == null)
     check(toggle.update(sample(702), false, toggle.faces.first()) == Choose(0))
     println("1200 ms reader gate, live switch, handoff, 7 synthetic answers x 3 saved modes x 2 reader states passed")
+    println("Restored question at 3000 ms, delayed gestures and six reader ownership changes passed")
     println("HoldTwinTest OK • lockout, labels, expiry, replay, replacement, deadline, pass, 3 saved modes, plain tap")
 }

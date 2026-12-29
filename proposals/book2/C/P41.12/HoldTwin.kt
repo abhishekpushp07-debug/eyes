@@ -69,7 +69,8 @@ internal class HoldTwin<T : Any>(
 internal class FinalPresses<T : Any>(
     answer: T, private val label: String, private val commit: Boolean, private val twin: HoldTwin<T>
 ) {
-    private val targets = listOf(answer)
+    private var targets = listOf(answer)
+    private var exploring = false
     private var latest = -1L
     private var shownAt = 0L
     val face get() = twin.faces.singleOrNull()
@@ -80,6 +81,11 @@ internal class FinalPresses<T : Any>(
     ): T? {
         if (now < 0 || now < latest) return null
         latest = now
+        if (reader != exploring) {
+            exploring = reader
+            // A new input owner needs a new face even if two presses were already enabled.
+            targets = listOf(targets.single())
+        }
         val paired = commit && (twoPress || reader)
         val before = face
         twin.refresh(targets, now, paired) { label }
@@ -95,10 +101,13 @@ internal class FinalPresses<T : Any>(
 }
 
 /** Own the sheet from presentation. Its director still decides expiry and the explicit untimed exit. */
-internal class FusePresses(private val sheet: FuseChoice, private val twin: HoldTwin<Row>, reader: Boolean) {
+internal class FusePresses(
+    private val sheet: FuseChoice, private val twin: HoldTwin<Row>, reader: Boolean, presentedAt: Long
+) {
+    init { require(presentedAt >= 0) }
     val faces get() = twin.faces
     val disarmInMs get() = twin.disarmInMs
-    private var lastAge = 0L
+    private var lastAge = presentedAt
     private var exploring = reader
     private var host = sheet.bind(reader)
     private var owned = sheet.rows

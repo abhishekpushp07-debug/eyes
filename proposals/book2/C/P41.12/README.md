@@ -1,8 +1,11 @@
 # P41.12 · Two presses on a fuse or final answer
 
-Create FusePresses with the current reader flag for each newly presented P33.13
-sheet. It owns the host binding. Serialize all samples through update, including
-reader changes. It uses the host's 600 or 1200 ms lockout and rejects callbacks
+Create FusePresses with the current reader flag and the foreground age in ms
+of the P33.13 sheet at binding. On restore, presentedAt includes time before
+the handoff. Send the current sample through update before showing any faces.
+The owner ignores older samples, including a delayed first event. Serialize
+subsequent samples and reader changes through update.
+It uses the host's 600 or 1200 ms lockout and rejects callbacks
 from superseded owners. Supply the saved TwoPress choice and reader state
 separately. Exploration forces two presses even with saved Off. Pass a positive
 base interval, SystemComfort::recommendedTimeoutMs and localized confirmation text. No settings writes. Render each face's label for
@@ -16,8 +19,10 @@ Call update for presentation, time and setting changes, then for each completed
 gesture captured on that face. Submit only its non-null result. Cancel on early
 release, close on edit or dismissal. Retry accepts one click. The commit path
 accepts a completed 400 ms hold or two distinct clicks under the effective setting.
-The test checks seven synthetic answer tags across three restored choices and both
-reader states, plus stale-owner expiry and early reader presses on the fuse.
+A reader transition retires the old face and pending gesture, including when the
+saved setting already requires two presses. The test checks seven synthetic answer
+tags across three restored choices and both reader states, six live reader switches,
+stale-owner expiry and a fuse resumed 3000 ms after presentation.
 
 From here on a JDK with Kotlin 2.x and the existing coroutines JVM jar run
 
