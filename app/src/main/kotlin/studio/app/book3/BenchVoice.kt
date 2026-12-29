@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.bench.Bench
 import studio.media.audio.ClipPhase
+import studio.media.bench.BenchPair
 import studio.media.bench.BenchPlayer
 import studio.media.bench.BenchSide
 import studio.media.bench.BenchSound
@@ -12,6 +13,7 @@ import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundLayer
 import studio.surfaces.bench.BenchAudio
 import studio.surfaces.bench.BenchRun
+import studio.surfaces.bench.RoomTurns
 
 /** The player of the bench as the page speaks to it. */
 internal class BenchVoice(
@@ -51,6 +53,30 @@ internal class BenchVoice(
             ClipPhase.ERROR -> BenchRun.BROKEN
             else -> BenchRun.RESTS
         }
+}
+
+/** The two rooms as the page speaks to them. */
+internal class BenchTurns(
+    private val pair: BenchPair,
+    here: Pair<SoundBench, Long>,
+    other: Pair<SoundBench, Long>,
+) : RoomTurns {
+    override val heard: Flow<Int?> = pair.heard
+
+    init {
+        pair.open(here.first.sound(), here.second, other.first.sound(), other.second)
+    }
+
+    override fun play() = pair.play()
+
+    override fun stop() = pair.stop()
+
+    override fun move(
+        hereMs: Long,
+        otherMs: Long,
+    ) = pair.move(hereMs, otherMs)
+
+    override fun close() = pair.close()
 }
 
 /** Where each channel of the file is heard. A channel that no layer uses is null. */

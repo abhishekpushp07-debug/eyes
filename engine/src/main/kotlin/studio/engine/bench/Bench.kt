@@ -3,6 +3,7 @@ package studio.engine.bench
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
+import studio.kernel.StoryInstant
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Target
 import studio.script.model.story.LayerKind
@@ -62,6 +63,18 @@ public object Bench {
         session: TitleSession,
         frame: SessionState,
     ): SoundTable? = session.revealedSound(frame)
+
+    /** The message that brought a recording: this is how a player tells two of them apart. */
+    public data class Sent(
+        val name: String,
+        val at: StoryInstant?,
+    )
+
+    /** Null for a recording that no message has brought yet. */
+    public fun sent(
+        frame: SessionState,
+        note: AssetId,
+    ): Sent? = frame.view.sent(note)
 
     /** Whether the player has read the words of a voice note in this playback, so that the bench opens with words as well. */
     public fun readsNotes(

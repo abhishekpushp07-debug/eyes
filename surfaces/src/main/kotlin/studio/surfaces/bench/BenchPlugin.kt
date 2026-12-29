@@ -56,17 +56,22 @@ public class BenchPlugin(
         val desk = note?.let(memory::desk)
         if (desk == null || form == null || form !in Drawn) return fallback.Surface(request, host)
         val said = LocalAnswerMiss.current
-        askedBench(desk, phone, form, table) { target ->
+        val answer: (Target) -> Unit = { target ->
             val miss = { missed: SessionState ->
                 desk.missed(target)
+                memory.rooms(desk).missed(target)
                 said(missed)
             }
             session.routeAnswer(frame, Input.Submit(question.index, target), miss) { host.submit(it.target) }
         }
+        if (form != Bench.Form.ROOMS) return askedBench(desk, phone, form, table, answer)
+        val others = remember(table, desk) { memory.beside(desk).toPersistentList() }
+        if (others.isEmpty()) return fallback.Surface(request, host)
+        roomsPage(memory.rooms(desk), others, phone, { Bench.sent(frame, it) }, answer)
     }
 
     private companion object {
-        val Drawn = setOf(Bench.Form.MOMENT, Bench.Form.CLOCK)
+        val Drawn = setOf(Bench.Form.MOMENT, Bench.Form.CLOCK, Bench.Form.ROOMS)
     }
 }
 

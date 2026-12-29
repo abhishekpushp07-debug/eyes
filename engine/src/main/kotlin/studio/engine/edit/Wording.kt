@@ -64,6 +64,17 @@ internal class Wordings(
         moment: Int,
     ): Wording? = messages[seq]?.states?.lastOrNull { it.since <= moment }?.wording
 
+    /**
+     * The lines that gave message [seq] words, its own first. To keep what a message says now is to keep the last of them:
+     * that pin holds these words, whatever happens to the message later.
+     */
+    fun sources(seq: Int): List<Int> =
+        messages[seq]
+            ?.states
+            .orEmpty()
+            .filter { it.wording.text != null }
+            .map { it.since }
+
     /** The minutes at which message [seq] was changed, oldest first. A change without a minute is left out. */
     fun minutes(seq: Int): List<StoryInstant> = messages[seq]?.states.orEmpty().mapNotNull { it.wording.changedAt }
 
