@@ -20,6 +20,8 @@ public data class SpanTarget(
     val lane: String? = null,
 ) : Target {
     init {
-        require(from <= to)
+        require(to - from >= NO_MINUTES)
     }
 }
+
+private const val NO_MINUTES = 0L

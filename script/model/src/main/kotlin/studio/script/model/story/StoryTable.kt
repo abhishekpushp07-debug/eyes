@@ -25,7 +25,10 @@ public class StoryTable<T : Any>(
     internal fun decode(raw: JsonObject): T? =
         try {
             Json.decodeFromJsonElement(format, raw)
-        } catch (_: IllegalArgumentException) {
+        } catch (_: RuntimeException) {
+            // A type may compute dates or check itself while it is read. None of that may reach a frame.
+            null
+        } catch (_: StackOverflowError) {
             null
         }
 }
@@ -40,7 +43,7 @@ internal class DecodedTables {
         table: StoryTable<T>,
         tables: Map<String, JsonObject>,
     ): T? {
-        val raw = tables[table.name] ?: return null
+        val raw = tables[table.name]?.takeIf { it.isNotEmpty() } ?: return null
         return values.getOrPut(table) { Decoded(table.decode(raw)) }.value as T?
     }
 
