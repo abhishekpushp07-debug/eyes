@@ -118,7 +118,7 @@ public class FilmPlugin(
         DisposableEffect(state) { onDispose(state::pause) }
         val stills = remember(wall) { wall.stills() }.associateWith { key(it) { image(it.value) } }
         CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
-            WallPage(asked.prompt, state, rememberWallLook(), answers = WallAnswers(give))
+            WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
         }
     }
 }
