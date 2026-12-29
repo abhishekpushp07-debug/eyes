@@ -6,6 +6,7 @@ import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.Rng
 import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
@@ -37,7 +38,6 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -158,7 +158,9 @@ internal class GivenNumberTest {
 
     @Test
     fun asManyRowsAsPossibleAreServedAndNoChoiceTwice() {
-        val random = Random(SEED)
+        var random = Rng(SEED)
+
+        fun number(bound: Int): Int = random.nextInt(bound).let { (value, next) -> value.also { random = next } }
 
         fun most(
             rows: List<List<Int>>,
@@ -169,7 +171,7 @@ internal class GivenNumberTest {
             return maxOf(most(rest, used), row.filter { it !in used }.maxOfOrNull { most(rest, used + it).inc() } ?: 0)
         }
         repeat(20_000) {
-            val rows = List(random.nextInt(0, 6)) { (0..5).filter { random.nextInt(3) == 0 }.shuffled(random) }
+            val rows = List(number(6)) { (0..5).filter { number(3) == 0 }.sortedBy { number(6) } }
             val found = pairUp(rows)
             assertEquals(most(rows), found.size, "$rows")
             assertEquals(found.size, found.values.toSet().size, "$rows $found")
@@ -178,6 +180,6 @@ internal class GivenNumberTest {
     }
 
     private companion object {
-        const val SEED = 7
+        const val SEED = 7L
     }
 }

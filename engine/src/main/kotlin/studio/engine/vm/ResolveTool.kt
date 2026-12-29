@@ -36,7 +36,7 @@ internal fun Execution.submit(input: Input.Submit): String? {
     return null
 }
 
-/** The number is the answer. Looking it up again by its content could find another one that fits as well. */
+/** The number itself is kept. Looking it up again by its content could find another one that fits as well. */
 private fun Execution.submitNumber(
     index: Int,
     def: InteractionDef,
