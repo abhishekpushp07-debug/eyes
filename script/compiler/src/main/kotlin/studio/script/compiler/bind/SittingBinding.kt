@@ -15,6 +15,8 @@ import studio.kernel.StoryInstant
 import studio.script.compiler.ast.Item
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.Cast
+import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
@@ -49,6 +51,23 @@ internal fun Sitting.performed(questions: List<InteractionDef>): List<Interactio
         }
     }
 }
+
+/** The ordinary target reader, asked for one item that belongs to no option. */
+internal fun SittingScope.proof(
+    raw: String,
+    question: Item.Choice,
+): Target? {
+    val tool = BindingBlock(JsonObject(mapOf("tool" to JsonPrimitive("exhibit"))), question.ref)
+    val option = mapOf(FIRST to OptionBinding(false, null, listOf(raw)))
+    val request = InteractionBinding(question, null, null, option, null, tool)
+    return TargetBinding(anchors, file)
+        .resolve(request)
+        .getOrNull()
+        ?.get(FIRST)
+        ?.singleOrNull()
+}
+
+private const val FIRST = 1
 
 private class SittingBinding(
     private val scope: SittingScope,
@@ -129,7 +148,7 @@ private class SittingBinding(
         question: Item.Choice?,
     ): Sitting.Answer {
         val raw = row.words("item", "An answer")
-        val item = question?.let { target(raw, it, row) }
+        val item = question?.let { scope.proof(raw, it) }
         if (item == null &&
             raw.isNotEmpty()
         ) {
@@ -162,7 +181,9 @@ private class SittingBinding(
         val table = block.data["voices"] as? JsonObject ?: return emptyMap()
         for ((item, voice) in table) {
             val name = (voice as? JsonPrimitive)?.content.orEmpty()
-            if (!isPaper(item)) block.refuse("voices: $item is no pin and no file of this title")
+            if (!isPaper(item) && !isNumber(item)) {
+                block.refuse("voices: $item is no pin, no file and no unknown number of this title")
+            }
             if (scope.cast.contacts.none { it.id.value == name } && !isPaper(name)) {
                 block.refuse("voices: $item speaks as $name, which is no contact and no paper. ${people()}")
             }
@@ -170,28 +191,17 @@ private class SittingBinding(
         return table.mapValues { (_, voice) -> (voice as? JsonPrimitive)?.content.orEmpty() }
     }
 
+    /** `caller = "P07"`: the number is his whose voice P07 has, from the moment the player holds P07. */
+    private fun isNumber(id: String): Boolean =
+        scope.cast.contacts.any { it.id.value == id && it.kind == ContactKind.UNKNOWN_NUMBER } ||
+            scope.cast.threads.any { it.id.value == id && it.kind == ThreadKind.UNKNOWN_NUMBER }
+
     private fun isPaper(id: String): Boolean = PinId(id) in scope.anchors.tree.pins.pins || AssetId(id) in files
 
     private fun asked(choice: Item.Choice): Int? =
         pack.ops.indices.firstNotNullOfOrNull { pc ->
             (pack.ops[pc] as? Op.Ask)?.interaction?.takeIf { scope.episode.sources.refs[pc] == choice.ref }
         }
-
-    /** The ordinary target reader, asked for one item that belongs to no option. */
-    private fun target(
-        raw: String,
-        choice: Item.Choice,
-        row: BindingBlock,
-    ): Target? {
-        val tool = BindingBlock(JsonObject(mapOf("tool" to JsonPrimitive("exhibit"))), row.ref)
-        val option = mapOf(ONE to OptionBinding(false, null, listOf(raw)))
-        val request = InteractionBinding(choice, null, null, option, null, tool)
-        return TargetBinding(scope.anchors, scope.file)
-            .resolve(request)
-            .getOrNull()
-            ?.get(ONE)
-            ?.singleOrNull()
-    }
 
     private fun BindingBlock.option(
         question: Item.Choice?,

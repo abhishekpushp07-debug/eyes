@@ -1,0 +1,27 @@
+# Until Six. The clock on the wall runs against the man who asks.
+
+[[choice]]
+at = "She looks at you"
+route = "scene"
+deadline = 8
+[[choice.option]]
+at = "Let her answer"
+onTimeout = true
+
+[[choice]]
+at = "What do you show the inspector?"
+present = "tool"
+tool = "exhibit"
+resolve = "optional"
+route = "scene"
+until = 'event("05:47 · Dunne:")'
+missLimit = 3
+[[choice.claim]]
+id = "friday"
+from = 'text("Friday night, a quarter past ten.")'
+[[choice.claim]]
+id = "slip"
+from = 'text("released to bearer. 3 March, 22.15.")'
+[[choice.option]]
+at = "The custody sheet"
+targets = ["against(friday, pin(P06))", "against(slip, pin(P06))"]
