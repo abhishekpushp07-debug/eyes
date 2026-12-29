@@ -6,6 +6,7 @@ import java.time.ZoneOffset.UTC
 import kotlin.test.*
 import studio.app.live.ArrivalCoordinator.*
 import studio.app.live.OwnPaceCleanup.Dispatch
+import studio.app.live.OwnPaceCleanup.Owner
 import studio.engine.director.GateControl
 import studio.engine.director.GateControl.Result
 import studio.engine.session.EpisodeHandover
@@ -47,7 +48,8 @@ class OpeningRecoveryTest {
     private var dropAlarm = false
     private var cleanup: OwnPaceCleanup? = null
     private var activeEffects: CleanupEffects? = null
-    private val cleanupOwner = OwnPaceCleanup.Owner { activeEffects?.retained(authorized) }
+    private var retirement: () -> Owner.Retirement? = { null }
+    private val cleanupOwner = Owner({ retirement() }) { activeEffects?.retained(authorized) }
     private var alarm: Installation? = Installation(key, null)
     private var releases = 0
     private var sends = 0
@@ -667,6 +669,122 @@ class OpeningRecoveryTest {
         replaceBeforeCompletion(Delayed.Alarm).verifyLiveGrant()
         assertEquals(first, durable.current?.gate)
         assertEquals(0, sends + releases)
+    }
+
+    private fun rearmBeforeCompletion(withdrawal: Boolean) {
+        val live = Triple(preference, durable, notice)
+        val effects = shiftedWait()
+        val copies = listOf(live, Triple(preference, durable, notice))
+        effects.posted = true
+        if (!withdrawal) assertFalse(consumer().reconcile())
+        val prior = effects.retained(authorized)
+        val old = effects.target
+        var acknowledgment: (() -> Unit)? = null
+        effects.acknowledge = { acknowledgment = it }
+        val delayed = interrupt(effects, throws = !withdrawal)
+        val installed = alarm
+        val selected = Triple(preference, durable, notice)
+        effects.earlyRearm(now)
+        val next = effects.target
+        assertEquals(old.copy(revision = old.revision + 1), next)
+        val rearmed = effects.retained(authorized)
+        for ((prefs, saved, receipt) in copies) {
+            assertEquals(prefs == preference, LiveSettings.Visit.recover(
+                selection, prefs, cadence, false, NotificationPermission.Granted, null,
+            ) != null)
+            assertFalse(gate.replace(saved, saved))
+            assertFalse(arrivals.replace(receipt, receipt))
+            visit = fresh()
+            delayed()
+            if (!withdrawal) assertNotNull(acknowledgment).invoke()
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+            assertEquals(selected, Triple(preference, durable, notice))
+            assertSame(installed, alarm)
+            assertEquals(rearmed, effects.retained(authorized))
+            assertEquals(if (withdrawal) 0 else 1, effects.withdrawals)
+            assertEquals(if (withdrawal) 0 else 1, effects.cancellationAttempts)
+            assertEquals(0, releases + sends)
+        }
+
+        val proof = effects.retire()
+        lateinit var other: Owner.Removal
+        assertFalse(Owner { prior }.remove(old, prior) {
+            other = it
+            Dispatch.Unconfirmed
+        })
+        for (invalid in listOf(proof.copy(removal = other), proof.copy(next = old),
+            proof.copy(next = next.copy(id = next.id + 1)), proof.copy(next = next.copy(due = next.due + 1)))) {
+            retirement = { invalid }
+            assertNull(consumer().state())
+        }
+        retirement = {
+            effects.posted = false
+            proof
+        }
+        assertNull(consumer().state())
+        assertFalse(effects.posted)
+        effects.posted = true
+        retirement = { null }
+        assertNull(consumer().state())
+        retirement = { proof }
+        assertNotNull(consumer().state())
+        retirement = { null }
+        delayed()
+        if (!withdrawal) assertNotNull(acknowledgment).invoke()
+        assertSame(installed, alarm)
+        assertEquals(rearmed, effects.retained(authorized))
+
+        effects.acknowledge = { it() }
+        effects.pause = false
+        assertTrue(consumer().reconcile())
+        val cleared = alarm
+        assertEquals(0, releases)
+        loseRelease = true
+        assertEquals("lost release reply", assertFailsWith<IllegalStateException> { playOwn(consumer()) }.message)
+        for ((_, saved, receipt) in copies) {
+            assertFalse(gate.replace(saved, saved))
+            assertFalse(arrivals.replace(receipt, receipt))
+            visit = fresh()
+            delayed()
+            acknowledgment?.invoke()
+            assertSame(cleared, alarm)
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        assertEquals(if (withdrawal) 1 else 2, effects.cancellationAttempts)
+        effects.verify(pending = false)
+        assertNull(durable.current)
+        assertEquals(1, releases)
+        assertEquals(0, sends)
+    }
+
+    @Test fun rearmedGrantNeedsItsWithdrawalRetirement() = rearmBeforeCompletion(withdrawal = true)
+    @Test fun rearmedAlarmNeedsItsCancellationRetirement() = rearmBeforeCompletion(withdrawal = false)
+
+    @Test fun retirementRejectsEvenAFormerlyValidAcknowledgmentAfterRollback() {
+        val old = OwnPaceCleanup.Registration(key, 31, key.initialEnd, 1)
+        val next = old.copy(revision = 2)
+        fun reading(registration: OwnPaceCleanup.Registration, present: Boolean): OwnPaceCleanup.Reading {
+            val slot = OwnPaceCleanup.Slot(registration, present)
+            return OwnPaceCleanup.Reading(key, slot.copy(present = false), slot, slot, slot)
+        }
+        var actual = reading(old, true)
+        lateinit var removal: Owner.Removal
+        val owner = Owner({ Owner.Retirement(removal, next) }) { actual }
+        assertFalse(owner.remove(old, actual) {
+            removal = it
+            Dispatch.Unconfirmed
+        })
+        assertTrue(removal.mutate { actual = reading(old, false) })
+        val removed = actual
+        actual = reading(next, true)
+        assertFalse(removal.cleared { fail("old callback cleared the rearm") })
+        assertTrue(owner.resume(old, next, actual))
+        assertFalse(owner.resume(old, next, actual))
+        actual = removed
+        assertFalse(removal.cleared { fail("rolled-back acknowledgment") })
+        assertFalse(owner.applyIfCurrent(actual) { fail("rolled-back removal") })
     }
 
     @Test fun matchingOccurrenceAloneCannotAuthorizeEitherCompletion() {

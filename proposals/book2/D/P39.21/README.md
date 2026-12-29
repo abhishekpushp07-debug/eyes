@@ -201,8 +201,9 @@ Dispatch.Completed certifies a finished synchronous operation. After such
 an alarm removal a confirmed residual post can be dismissed separately.
 A false or uncertain response must never count as a definite rejection.
 
-Only a new independently authorized occurrence can supersede that reservation.
-Its key cannot roll back, even when title, episode and deadline match.
+A new independently authorized occurrence can supersede that reservation.
+Its key cannot roll back, even when title, episode and deadline match. The
+same occurrence needs the independent retirement receipt described below.
 The settings and gate writers remain separate. Check the retained gate before
 play and spend it before revealing. Never issue play from a cleanup callback.
 
@@ -238,3 +239,29 @@ The fresh explicit own-pace edit cleans up once. Only explicit play releases
 the new occurrence once. A separate live control spends the fresh grant once.
 The tests share an in-memory budget, alarm and notifier across both waits.
 No durable, multi-process, Android or device verification. Earlier holds remain.
+
+## Early rearm with an outstanding removal
+
+Keep the same Owner and OwnPaceCleanup across both restored visits. An early
+alarm can advance the registration revision without changing the key, ID or
+deadline. Leave the old removal reserved until the independent dispatcher
+has permanently retired that exact command. Supply its Retirement through
+the Owner's separate reader. A save, matching reports or the revision alone
+cannot issue it. The dispatcher must never revive the old command. Read the
+receipt synchronously under the writer claim.
+
+Accept only the immediate successor. Require the same budget presence, a
+matching registered and installed alarm and the post observation for that
+successor. Recheck the retained state after the receipt read. A mismatch,
+gap or unavailable receipt holds. Once accepted, discard the old command,
+retain the successor and continue the same cleanup step. A withdrawn grant
+stays absent. A delayed removal or acknowledgment can no longer run.
+
+Run check-hour.sh. Interrupt withdrawal or alarm cancellation, roll back the
+clock and fire the shifted alarm early. Restore both saves before the receipt
+and after a lost explicit play reply. Try a different command for the same
+registration and change the post during the receipt read. Only the matching
+receipt permits cleanup. Verify one release and no delivery. A separate
+owner check replays an old absence after a previously valid removal.
+The dispatcher and retained slots here are in memory. Process recovery,
+Android effects, device, SHOT and all prior holds remain open.

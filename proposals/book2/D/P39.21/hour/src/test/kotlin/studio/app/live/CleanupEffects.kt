@@ -86,9 +86,12 @@ internal class CleanupEffects(
         budgetSlot = Slot(Registration(key, current.id, current.due, current.revision), true)
         due
     }
-    val shifted: ArrivalAlarm
-    val target: Registration
-    private val grant: RetainedBudget.Grant
+    var shifted: ArrivalAlarm
+        private set
+    var target: Registration
+        private set
+    private var grant: RetainedBudget.Grant
+    private var issued: Owner.Removal? = null
 
     init {
         assertTrue(alarms.schedule(charge.id, message, key.setAt, charge.due))
@@ -121,6 +124,7 @@ internal class CleanupEffects(
         var status = Dispatch.Rejected
         link.cancel(expected.key.occurrence, registered, mirror) {
             assertEquals(shifted, it)
+            issued = command
             status = dispatch {
                 command.mutate {
                     withdrawals++
@@ -155,6 +159,7 @@ internal class CleanupEffects(
         assertEquals(Slot(expected, false), budgetSlot)
         assertEquals(Slot(expected, alarmPresent), slot(registered))
         assertEquals(registered, device)
+        issued = command
         return dispatch {
             command.mutate {
                 if (alarmPresent) {
@@ -168,6 +173,37 @@ internal class CleanupEffects(
             }
             acknowledge { command.cleared(cleared) }
         }
+    }
+
+    fun earlyRearm(now: Long) {
+        val old = shifted
+        val prior = current
+        val held = grant
+        assertTrue(now < old.due)
+        alarms.deliver(old, now) { _, _, _ -> fail("early alarm reached budget") }
+        shifted = assertNotNull(registered)
+        assertEquals(old.copy(revision = old.revision + 1), shifted)
+        assertEquals(shifted, device)
+        val renewed = budget.rearmArrival(prior, now, clockChanged = false)
+        if (budgetSlot.present) {
+            current = assertNotNull(renewed)
+            assertEquals(prior.copy(revision = shifted.revision), current)
+            grant = assertNotNull(budget.authorize(current))
+        } else {
+            assertNull(renewed)
+            assertNull(budget.authorize(prior.copy(revision = shifted.revision)))
+        }
+        assertNull(budget.fire(prior, held, old.due, UTC, candidate))
+        target = Registration(key, shifted.id, shifted.due, shifted.revision)
+        budgetSlot = Slot(target, budgetSlot.present)
+    }
+
+    // The dispatcher keeps the issued object separately from the platform and both display saves.
+    fun retire(): Owner.Retirement {
+        val command = assertNotNull(issued)
+        assertEquals(command.target.copy(revision = command.target.revision + 1), target)
+        issued = null
+        return Owner.Retirement(command, target)
     }
 
     fun verify(pending: Boolean) {

@@ -5,7 +5,7 @@ import studio.ui.hub.live.LiveSettings.OwnEdit
 
 /** One serial writer retains this intent outside both saves, bound to the last trusted registration. */
 internal class OwnPaceCleanup(
-    private val target: Registration,
+    private var target: Registration,
     private val edit: OwnEdit,
     private val observe: () -> Reading?,
     private val owner: Owner,
@@ -26,9 +26,16 @@ internal class OwnPaceCleanup(
     )
 
     /** Shared by foreground and receiver. Read the retained slots directly, never through the report cache. */
-    class Owner(private val retained: () -> Reading?) {
+    class Owner(
+        private val retirement: () -> Retirement? = { null },
+        private val retained: () -> Reading?,
+    ) {
         private var claimed = false
         private var pending: Command? = null
+        private var rearmed: Registration? = null
+
+        /** The dispatch writer permanently retired this exact command before releasing the next revision. */
+        data class Retirement(val removal: Removal, val next: Registration)
 
         /** The command itself is the one-use permit. Neither a title nor a report can recreate it. */
         sealed interface Removal {
@@ -38,7 +45,7 @@ internal class OwnPaceCleanup(
         }
 
         private inner class Command(override val target: Registration, private val expected: Reading) : Removal {
-            private val budget = expected.budget?.present == true
+            val budget = expected.budget?.present == true
             private var attempted = false
             private var acknowledged = false
             private var dismissal = expected.posted?.present == true
@@ -103,9 +110,26 @@ internal class OwnPaceCleanup(
         fun applyIfCurrent(expected: Reading, effect: () -> Boolean): Boolean = claim { actual ->
             val key = expected.authorized ?: return@claim false
             if (actual != expected) return@claim false
+            val current = rearmed
+            if (current?.key == key && actual.budget?.registration != current) return@claim false
             val prior = pending
             if (prior != null && prior.target.key == key && !prior.confirmedBy(expected)) return@claim false
             effect()
+        }
+
+        /** Keep an early rearm on the same occurrence, ID and deadline. Never infer retirement from a new alarm. */
+        fun resume(previous: Registration, next: Registration, expected: Reading): Boolean = claim { actual ->
+            val command = pending ?: return@claim false
+            val alarm = Slot(next, true)
+            if (command.target != previous || actual != expected || actual.authorized != previous.key ||
+                previous.revision == Long.MAX_VALUE || next != previous.copy(revision = previous.revision + 1) ||
+                actual.budget != Slot(next, command.budget) || actual.platform != alarm || actual.installed != alarm ||
+                actual.posted?.registration != next) return@claim false
+            val receipt = retirement() ?: return@claim false
+            if (receipt.removal !== command || receipt.next != next || retained() != actual) return@claim false
+            pending = null
+            rearmed = next
+            true
         }
 
         /** Reserve before dispatch. A throw can leave every retained slot looking unchanged. */
@@ -129,6 +153,12 @@ internal class OwnPaceCleanup(
     private fun confirmed(): Reading? {
         val actual = observe() ?: return null
         if (actual.authorized != target.key || target.id <= 0 || target.revision < 0) return null
+        val budget = actual.budget ?: return null
+        val next = budget.registration
+        if (next != target) {
+            if (busy || !owner.resume(target, next, actual)) return null
+            target = next
+        }
         if (!owner.applyIfCurrent(actual) { true }) return null
         // An exact absence can veto a stale retry even while another owner has yet to confirm removal.
         val absent = Slot(target, false)
@@ -137,7 +167,6 @@ internal class OwnPaceCleanup(
             if (actual.platform == absent || actual.installed == absent) alarmRemoved = true
             if (actual.posted == absent) dismissed = true
         }
-        val budget = actual.budget ?: return null
         val alarm = actual.platform ?: return null
         val posted = actual.posted ?: return null
         if (budget.registration != target || alarm.registration != target ||
