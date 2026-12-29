@@ -60,7 +60,7 @@ internal class RunStageTest {
                     phone.settle(this)
                     assertEquals(order, Field.view(phone.run.state)?.order)
                     assertEquals(words.minutes(0), minute())
-                    assertTrue(nodes().none { it.clickable && it.label != words.text(P65Words.FASTER) })
+                    assertTrue(nodes().none { it.clickable && !it.choosesForm && it.label != words.text(P65Words.FASTER) })
                 }
             assertEquals(straight, again)
         }

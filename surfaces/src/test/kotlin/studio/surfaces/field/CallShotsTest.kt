@@ -50,6 +50,6 @@ internal class CallShotsTest {
                     41_000,
                 )
             watch.give()
-            watchScene(watch, "Watch the gate.", GateSample.stills, calls) {}
+            watchScene(watch, "Watch the gate.", GateSample.stills, calls)
         }
 }

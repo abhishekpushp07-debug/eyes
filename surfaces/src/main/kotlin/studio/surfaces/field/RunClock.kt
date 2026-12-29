@@ -33,6 +33,12 @@ internal class RunClock(
         fast = true
     }
 
+    /** Without a clock: to this [minute], or to the end when none is left. */
+    fun next(minute: Int?) {
+        part = NONE
+        if (minute == null) over = true else this.minute = minute
+    }
+
     /**
      * Up to the [last] minute. In each of them [say] is what there is to say: the next one waits for it, however
      * fast he goes. Whoever comes back to the page goes on where he left it.

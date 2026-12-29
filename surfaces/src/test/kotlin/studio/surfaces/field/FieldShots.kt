@@ -59,11 +59,12 @@ internal fun SpokenScreen.assertInReach(label: String) {
 /** 360 dp and tall, dark and light, at font 1.0 and 1.5. */
 internal fun fieldShots(
     name: String,
+    scales: List<Float> = listOf(PLAIN, ShotConfig.ACCESSIBLE_FONT),
     content: @Composable () -> Unit,
 ) {
     for (size in listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall)) {
         for (dark in listOf(true, false)) {
-            for (scale in listOf(PLAIN, ShotConfig.ACCESSIBLE_FONT)) {
+            for (scale in scales) {
                 Shot.capture(name, size.copy(dark = dark, fontScale = scale)) {
                     StudioTheme(dark = dark, reduceMotion = true) { fieldDesk(content = content) }
                 }
