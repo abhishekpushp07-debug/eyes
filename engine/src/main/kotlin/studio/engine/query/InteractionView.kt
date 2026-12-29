@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonObject
+import studio.engine.phone.looks
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -209,7 +210,7 @@ public fun SessionState.proofOptions(
 public fun SessionState.proofOptionDelayMs(index: Int): Long? = proofDelay(index)
 
 /** Published counts only. Local misses are merged by the active playback. */
-public fun SessionState.recordedToolMisses(): PersistentMap<Int, Int> = visibleToolMisses()
+public fun SessionState.recordedToolMisses(): PersistentMap<Int, Int> = visibleToolMisses().withTries(this, looks)
 
 /** Resolve only a currently visible message during a live request for evidence. */
 public fun TitleSession.argumentMessage(

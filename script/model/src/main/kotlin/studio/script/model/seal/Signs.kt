@@ -15,7 +15,7 @@ internal object Signs {
         buildString {
             for (char in raw) {
                 when (val sign = char.uppercaseChar()) {
-                    ' ', '-', '\u2010', '\u2011', '\u2013', '\u00a0' -> Unit
+                    ' ', '-', '\u00a0', in '\u2010'..'\u2015' -> Unit
                     'O' -> append('0')
                     'I', 'L' -> append('1')
                     else -> append(sign)

@@ -128,6 +128,16 @@ internal class NightBookTest {
         }
     }
 
+    /** What lies between the last line of a night and the first of the next can be meant too. */
+    @Test
+    fun theSpaceOverAPageTurnIsASpaceLikeTheOthers() {
+        show(night + next, LogAnswers(gap = { taken += it })) {
+            spaces().single { it.spoken == "Between 06:00 and 22:00" }.click()
+            use()
+            assertEquals(listOf<Target>(Target.Time(StoryClock(6 * 60), StoryClock(22 * 60))), taken)
+        }
+    }
+
     @Test
     fun aLineIsAnAnswerAsInThePrintedForm() {
         show(night, LogAnswers(row = { taken += it })) {

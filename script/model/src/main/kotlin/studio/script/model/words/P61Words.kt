@@ -14,6 +14,9 @@ public object P61Words {
     public const val LEAK_LAY: String = "knows.leak.lay"
     public const val LEAK_LIFT: String = "knows.leak.lift"
 
+    /** What the coach shows once with a finger, in words for whoever has turned movement off. */
+    public const val LEAK_COACH: String = "knows.leak.coach"
+
     /** One line of a chat, spoken: with whom, when, what. */
     public const val LEAK_LINE: String = "knows.leak.line"
 
@@ -33,6 +36,12 @@ public object P61Words {
                 Line("Dono mein ek bhi shabd same nahi", "दोनों में एक भी शब्द एक सा नहीं", "Not one word in both"),
             LEAK_LAY to Line("Patti yahan rakho", "पट्टी यहाँ रखें", "Lay the strip here"),
             LEAK_LIFT to Line("Patti utha lo", "पट्टी उठा लें", "Take the strip off"),
+            LEAK_COACH to
+                Line(
+                    "Patti apne message par rakho.",
+                    "पट्टी अपने मैसेज पर रखें।",
+                    "Lay the strip on a message of yours.",
+                ),
             LEAK_LINE to Line("{name}, {time}: {words}", "{name}, {time}: {words}", "{name}, {time}: {words}"),
             PAPER_BETWEEN to
                 Line("{start} aur {end} ke beech", "{start} और {end} के बीच", "Between {start} and {end}"),

@@ -14,6 +14,9 @@ public object P53Words {
     public const val SEND_HERE: String = "watch.send.here"
     public const val SEND_ANOTHER: String = "watch.send.another"
 
+    /** The last line of the way that needs no phone. The other ways name their app there. */
+    public const val IN_PERSON: String = "watch.in.person"
+
     internal val words =
         PhaseWords(
             "watch.",
@@ -44,5 +47,6 @@ public object P53Words {
                     "किसी और तरह भेजें, {count} और",
                     "Send another way, {count} more",
                 ),
+            IN_PERSON to Line("Aamne-saamne", "आमने-सामने", "In person"),
         )
 }

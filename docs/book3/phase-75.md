@@ -40,16 +40,16 @@ Depends on: P65.05, P72.01
 
 Files:
 - `titles/_fixtures/p75/title.toml`
-- `titles/_fixtures/p75/script/e01.txt`
-- `titles/_fixtures/p75/script/e02.txt`
-- `titles/_fixtures/p75/bind/season.toml`
+- `titles/_fixtures/p75/seasons/s1/e1.story`
+- `titles/_fixtures/p75/seasons/s1/e2.story`
+- `sim/src/test/kotlin/studio/sim/SeasonFixtureTest.kt`
 
 Two invented episodes with an epilogue. Two questions, one in each episode, lead to three endings; one ending needs an answer from Episode 1.
 One placeholder of each kind: picture, voice, clip, place. One clip whose plain form is a still.
 
 Done when:
-- [SIM] compiles; every option of both episodes can be chosen
-- [JVM] the three endings are read from the table under the ids the folder promises
+- [SIM] SeasonFixtureTest: every option of both episodes can be chosen
+- [JVM] SeasonFixtureTest: the three endings are read from the table under the ids the folder promises
 
 ## P75.02 [U] tools: Three owners, one form
 
@@ -63,7 +63,7 @@ This phase reads and does not walk again (decision 35). Three reports lie in `bu
 `studioc missing --json`), `media.json` (S13, weights and plain forms), `endings.json` (S15, which ending has a road). One form for all three:
 
 ```json
-{"title": "p75", "hash": "<content hash of the compiled title>", "seen": 214,
+{"title": "p75", "hash": "<SHA-256 of build/titles/p75/index.json>", "seen": 214,
  "faults": [{"kind": "clip", "id": "cart", "episode": 2, "what": "no_plain_form"}],
  "numbers": {"episode_bytes_1": 5242880}}
 ```
@@ -71,9 +71,9 @@ This phase reads and does not walk again (decision 35). Three reports lie in `bu
 `seen` says how much was looked at, so that a report that saw nothing cannot look like a clean one. No field holds a sentence of the story.
 
 Done when:
-- [JVM] test_season_reports: a file that is absent, one of another hash and one with `seen` 0 are waiting, each with its reason; a fault is failed; only
+- [TOOL] test_season_reports: a file that is absent, one of another hash and one with `seen` 0 are waiting, each with its reason; a fault is failed; only
   a report of this build that saw something and found nothing is passed
-- [JVM] a text with a space in `id` or `what` is refused with the name of the report
+- [TOOL] test_season_reports: a text with a space, a field that nobody knows and a file that is no JSON fail with the name of the report
 
 ## P75.03 [U] :sim: Ten thousand seasons
 
@@ -85,8 +85,8 @@ Files:
 - `build-logic/convention/src/main/kotlin/StudioCoveragePlugin.kt`
 - `build-logic/convention/src/test/kotlin/StudioCoveragePluginTest.kt`
 
-`:sim:seasonCampaign -Pstudio.title=<folder> -Pstudio.seasons=10000` plays whole seasons and writes `build/reports/season/campaign.json`: seasons, stuck,
-failures with their seeds, and how often each ending of the `EndingTable` came. S15 says which ending has a road; this says that robots walk it. A
+`:sim:seasonCampaign -Pstudio.title=<folder> -Pstudio.seasons=10000` plays whole seasons and writes `build/reports/season/campaign.json` in the form of P75.02: the numbers
+`seasons` and `stuck`, `ending:<id>` for every ending of the `EndingTable` with how often it came, and each failure as a fault with its seed as id. S15 says which ending has a road; this says that robots walk it. A
 finished season with no ending or with two is a failure. Beside `finalCampaign`, outside `gateFast` and outside coverage, as that one is.
 
 Done when:
@@ -106,8 +106,8 @@ What `missing.json` names is a debt. `season_debt.py --out <folder>` writes `deb
 gone moves to the end with the day it was paid. The counts for each kind go to `debt.json`, the only part that may enter the repository.
 
 Done when:
-- [JVM] test_season_debt: a second run on a later day keeps the first day; a paid debt gets its day once; a debt that comes back keeps its history
-- [JVM] `debt.json` holds counts and no id; without a report of this build nothing is paid
+- [TOOL] test_season_debt: a second run on a later day keeps the first day; a paid debt gets its day once; a debt that comes back keeps its history
+- [TOOL] test_season_debt: `debt.json` holds counts and no id; without a report of this build nothing is paid
 
 ## P75.05 [U] docs: What each new screen may take
 
@@ -123,9 +123,9 @@ on a phone with 4 GB: owner, memory (PSS), decoders open at the same time, frame
 lists has no line of its own: it falls under the chat of `docs/budgets.md`, which is named and not copied.
 
 Done when:
-- [JVM] test_screens: every tool kind and every app that a `PxxWiring.kt` brings has a line or stands in the list of plain screens; one that has neither
+- [TOOL] test_screens: every tool kind and every app that a `PxxWiring.kt` brings has a line or stands in the list of plain screens; one that has neither
   is named with its crew
-- [JVM] a limit above "3D viewer open" of budgets.md, or one that budgets.md no longer has, is an error
+- [TOOL] test_screens: a limit above "3D viewer open" of budgets.md, or one that budgets.md no longer has, is an error
 - [DOC] each number has its reason beside it in one sentence
 
 ## P75.06 [U] :app: Decoders are counted
@@ -155,8 +155,8 @@ One file with every number of the gate: seasons to run, bytes for each episode a
 `screens.toml` already owns is not copied: the file names its place, and the reader follows it. The weights themselves are read from S13's `media.json`.
 
 Done when:
-- [JVM] test_season_limits: the reader finds each number at its place; a line that budgets.md no longer has is an error, not a zero
-- [JVM] an episode that is one byte over its limit fails with its number; one without a weight is waiting
+- [TOOL] test_season_limits: the reader finds each number at its place; a line that budgets.md no longer has is an error, not a zero
+- [TOOL] test_season_limits: an episode that is one byte over its limit fails with its number; one without a weight is waiting
 - [DOC] each number that is new here has its reason beside it in one sentence
 
 ## P75.08 [S] tools/device: One screen, ten minutes
@@ -171,7 +171,7 @@ Holds one screen open for ten minutes on a phone with 4 GB and reads the phone's
 own screen long before the season is whole.
 
 Done when:
-- [JVM] test_screen_health: recorded reports of three Android versions are read; a missing field is "not measured"; charging voids the battery line
+- [TOOL] test_screen_health: recorded reports of three Android versions are read; a missing field is "not measured"; charging voids the battery line
 - [DEV] each line of `screens.toml` once on the weakest phone
 
 ## P75.09 [U] :app: The season without 3D and video
@@ -216,7 +216,7 @@ episode it writes one line: build, tier, episode, seconds, ending. A crash or a 
 with nothing.
 
 Done when:
-- [JVM] test_season_run: recorded device output gives the right lines; a crash in the middle is failed; a cable pulled out is waiting, not passed
+- [TOOL] test_season_run: recorded device output gives the right lines; a crash in the middle is failed; a cable pulled out is waiting, not passed
 - [DEV] the fixture on one phone, both modes
 
 ## P75.12 [S] tools/device: Heat, battery, memory, start-up
@@ -232,7 +232,7 @@ Takes `screen_health.py` at the start and the end of every episode. Battery only
 against the limit of its tier, and the episode in which it stood is named.
 
 Done when:
-- [JVM] test_season_health: reports recorded on three Android versions are read; a missing field is "not measured"; charging voids the battery line
+- [TOOL] test_season_health: reports recorded on three Android versions are read; a missing field is "not measured"; charging voids the battery line
 - [DEV] one long episode on the weakest phone
 
 ## P75.13 [S] tools: An ending reached by hand
@@ -241,14 +241,15 @@ Depends on: P75.03
 
 Files:
 - `docs/book3/endings.csv`
+- `docs/book3/endings.md`
 - `tools/book3/endings.py`
 - `tools/book3/test_endings.py`
 
-A person reaches each ending once and files what felt wrong. The sheet in the repository holds ending id, build, day, tier and a number for the
-note. The note itself stays with the owner: it may contain story, and it is a person's own words.
+A person reaches each ending once and files what felt wrong. The sheet in the repository holds ending id, build, day, kind of phone and a number for the
+note. Which endings there are says `campaign.json` (P75.03). The note itself stays with the owner: it may contain story, and it is a person's own words.
 
 Done when:
-- [JVM] test_endings: every ending of the table has a line or is waiting; an unknown id fails; a line with free text fails
+- [TOOL] test_endings: every ending of the table has a line or is waiting; an unknown id fails; a line with free text fails
 - [DOC] how to fill it in, on one page, for somebody who is no programmer
 
 ## P75.14 [S] :panel: Twenty of thirty
@@ -293,8 +294,8 @@ Reads `season.toml` and the reports, and says for each claim: passed, failed, wa
 build is stale and counts as waiting. Exit code 0 only when every claim passed, 1 when one failed, 2 when one waits.
 
 Done when:
-- [JVM] test_season_gate: each of the five faults of the exit gate is named; one missing report gives 2; a failed and a waiting claim together give 1
-- [JVM] deleting any single report never turns the result better
+- [TOOL] test_season_gate: each of the five faults of the exit gate is named; one missing report gives 2; a failed and a waiting claim together give 1
+- [TOOL] test_season_gate: deleting any single report never makes the gate pass
 
 ## P75.17 [S] tools: The report a person reads
 
@@ -308,7 +309,7 @@ One page: the three words, the endings with their runs, the heaviest episode, th
 because that is what somebody can act on.
 
 Done when:
-- [JVM] test_season_report: the page of the fixture; no line above 140 characters; nothing in it that is not an id, a count, a date or our own words
+- [TOOL] test_season_report: the page of the fixture; no line above 140 characters; nothing in it that is not an id, a count, a date or our own words
 
 ## P75.18 [S] :build-logic: One command
 
@@ -347,10 +348,10 @@ Files:
 - `tools/book3/test_handoff.py`
 
 Reads the index and all fifteen ledgers and writes, for each phase: how many pockets are done, waiting for a phone, for people, for the story,
-or not begun; what each waiting one needs; which pockets were built differently from their order, taken from the ledger's notes.
+or not begun; what each waiting one needs; which pockets were built differently from their order: a note in the ledger that says `Differs: ...`.
 
 Done when:
-- [JVM] test_handoff: 625 pockets add up; a pocket without a row is "not begun"; a `done` whose check did not run is named as a fault
+- [TOOL] test_handoff: 625 pockets add up; a pocket without a row is "not begun"; a `done` whose row is silent about one of its checks is a fault
 - [DOC] the page is made by the tool alone, so it can be made again tomorrow
 
 ## P75.21 [S] docs: The handoff to Book 4
@@ -403,6 +404,6 @@ Files:
 - `docs/book3/reports/phase-75.md`
 
 Done when:
-- [JVM] every machine check of this file, run once more in one tree
+- [BUILD] every machine check of this file, run once more in one tree
 - [DOC] each of the five faults, put in on purpose, with the line the gate printed for it
 - [STORY] `seasonGate` on the real season says passed

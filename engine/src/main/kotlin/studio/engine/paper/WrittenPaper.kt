@@ -21,13 +21,18 @@ public class WrittenPaper internal constructor(
 ) {
     public enum class Kind { RECORD, STATEMENT, CHRONOLOGY }
 
-    /** [says] are the writer's tags of a composed line, for the ledger of who knows what. */
+    /**
+     * [says] are the writer's tags of a composed line, for the ledger of who knows what. [mark] stands beside what somebody
+     * did, not said: the numbers of the papers he laid down, or nothing between the quotes for an answer without a paper.
+     */
+    @Suppress("LongParameterList")
     public class Line internal constructor(
         public val text: String,
         public val by: ContactId? = null,
         public val at: StoryInstant? = null,
         public val struck: Boolean = false,
         public val says: PersistentList<String> = persistentListOf(),
+        public val mark: String? = null,
     )
 
     public class Signature internal constructor(

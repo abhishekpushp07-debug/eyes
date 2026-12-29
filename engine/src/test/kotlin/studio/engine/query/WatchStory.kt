@@ -99,7 +99,6 @@ internal class WatchStory(
     private val carried: Set<FlagId> = emptySet(),
     direction: Map<String, JsonObject> = emptyMap(),
     pins: List<PinDef> = emptyList(),
-    tables: Map<String, JsonObject> = emptyMap(),
     cast: Cast = watchCast,
 ) {
     private val mini = sample()
@@ -112,7 +111,6 @@ internal class WatchStory(
             emptyList(),
             pins,
             direction = direction,
-            tables = tables,
         )
     val steps = mutableListOf<Step>()
     private val inputs = mutableListOf<Input>()
