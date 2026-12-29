@@ -87,7 +87,7 @@ internal class BenchFilesTest {
         runBlocking {
             val phone = RuntimeEnvironment.getApplication()
             val room = listOf(SoundLayer(LayerKind.ROOM, 2, 2, AssetId("r")))
-            val bench = SoundBench(AssetId("a"), AssetId("a-layers"), 9_000, room)
+            val bench = SoundBench(AssetId("a"), AssetId("a-layers"), 9_000, room, emptyList())
             val voice = BenchVoice(benchPlayer(phone, { null }) { _, _ -> null }, bench, 0L)
             val turns = BenchTurns(benchPair(phone, { null }) { _, _ -> null }, bench to 0L, bench to 0L)
             assertEquals(listOf(false, false), listOf(voice.mute.first(), turns.mute.first()))
