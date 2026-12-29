@@ -183,7 +183,7 @@ the same frames, a strip of stills and the empty view. `intake.py` measures what
 half second, both sizes of equal length, called `<name>.mp4` and `<name>.large.mp4` for `assets/clip/e<N>/` (decision 29), no name of a place, a person or a device in the file. It repairs nothing silently.
 
 Done when:
-- [JVM] test_video_intake: both run on this computer; a film with a variable rate, one with sizes of different length and one with a place in its header are each refused by name
+- [TOOL] test_video_intake: both run on this computer; a film with a variable rate, one with sizes of different length and one with a place in its header are each refused by name
 
 ## P54.08 [S] :kernel or :script:compiler: Reading a film's header
 
@@ -360,15 +360,11 @@ Depends on: P54.03, P54.04, P54.15's stage
 
 Files:
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/wall/WallLane.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/wall/WallRail.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/wall/CameraPicture.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/wall/WallFilm.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WallPageTest.kt`
-- `surfaces/src/test/kotlin/studio/surfaces/WallShotsTest.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WallFilmTest.kt`
-- `surfaces/src/test/kotlin/studio/surfaces/WallSample.kt`
+
+Beside them in the same folders: WallLane, WallRail, CameraPicture, WallFilm, WallShotsTest, WallSample.
 
 Builder A.
 
@@ -389,11 +385,10 @@ Depends on: P54.05, P54.17
 Files:
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WayOutTest.kt`
-- `surfaces/src/test/kotlin/studio/surfaces/WallHands.kt`
+
+Beside them in the same folders: Walk, LaneLine, WallHands.
 
 Builder A.
 

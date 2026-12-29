@@ -177,7 +177,7 @@ Files:
 It reads files beside the assets and never a pack, so it needs no compiler. From the sidecars: hours by hand, generated seconds, tries for each one kept, money and currency, bytes. Whole paise, no floating sums. Unknown stays unknown and is counted.
 
 Done when:
-- [JVM] test_price: 200 made sidecars against a sum by hand; one unknown is named and the total says "at least"
+- [TOOL] test_price: 200 made sidecars against a sum by hand; one unknown is named and the total says "at least"
 
 ## P56.11 [S] The price page and the season's budget
 
@@ -252,16 +252,18 @@ Files:
 Reads a recording of a screen and gives the times: how long typing shows, how long a bubble takes to come and with which curve, how a list runs out, the gap between buzz and picture. Two recordings give one table of differences.
 
 Done when:
-- [JVM] test_measure: on made recordings with known times it is right to one frame
+- [TOOL] test_measure: on made recordings with known times it is right to one frame
 
 ## P56.17 [U] :sim: The standard
 
 Depends on: P56.06
 
 Files:
-- `sim/src/main/kotlin/studio/sim/Standard.kt`, `EpisodeWalk.kt`, `Way.kt`, `SessionClock.kt`
-- `script/model/src/main/kotlin/studio/script/model/story/EpisodeStandard.kt`, `docs/bindings/standard.md`
+- `sim/src/main/kotlin/studio/sim/Standard.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/EpisodeStandard.kt`
 - `sim/src/test/kotlin/studio/sim/StandardTest.kt`
+
+It stands on the walk of P56.06 (`EpisodeWalk`, `Way`, `SessionClock`); the writer's page is `docs/bindings/standard.md`.
 
 The numbers of an episode against the bands.
 

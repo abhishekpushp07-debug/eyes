@@ -1,9 +1,6 @@
 package studio.media.video.exo
 
 import android.graphics.SurfaceTexture
-import android.media.MediaCodecInfo.CodecCapabilities
-import android.media.MediaCodecInfo.CodecProfileLevel
-import android.media.MediaFormat
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Surface
@@ -14,9 +11,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.MediaCodecInfoBuilder
-import org.robolectric.shadows.ShadowMediaCodec
-import org.robolectric.shadows.ShadowMediaCodecList
 import org.robolectric.shadows.ShadowSystemClock
 import studio.kernel.AssetId
 import studio.media.video.api.ClipRef
@@ -25,7 +19,6 @@ import studio.media.video.host.rules.Deck
 import studio.media.video.host.rules.DeckEvents
 import studio.media.video.host.rules.Decks
 import studio.media.video.host.rules.FilmFile
-import studio.media.video.host.rules.FilmVoice
 import studio.media.video.host.rules.StudioVideo
 import studio.media.video.host.rules.VideoHost
 import studio.media.video.host.rules.WindowPicture
@@ -38,8 +31,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-
-private const val AVC = "video/avc"
 
 /**
  * The real player on real files. Only the decoder is a stand-in: it hands out what it is given, with the times that are
@@ -57,15 +48,6 @@ internal class ExoDeckTest {
     private val opened = mutableListOf<Deck>()
     private var broken = false
     private val surface = Surface(SurfaceTexture(0))
-
-    private object Quiet : FilmVoice {
-        override fun take(
-            pause: () -> Unit,
-            volume: (Float) -> Unit,
-        ) = true
-
-        override fun give() = Unit
-    }
 
     /** Writes down which pictures come. */
     private inner class Watched(
@@ -97,32 +79,7 @@ internal class ExoDeckTest {
         StudioVideo(1, VideoHost(Watched(decks), Quiet, SystemClock::elapsedRealtime) { log += it })
 
     @BeforeTest
-    fun aDecoderThatHandsOutWhatItIsGiven() {
-        val format = MediaFormat().apply { setString(MediaFormat.KEY_MIME, AVC) }
-        val level =
-            CodecProfileLevel().apply {
-                profile = CodecProfileLevel.AVCProfileHigh
-                level = CodecProfileLevel.AVCLevel52
-            }
-        val can =
-            MediaCodecInfoBuilder.CodecCapabilitiesBuilder
-                .newBuilder()
-                .setMediaFormat(format)
-                .setIsEncoder(false)
-                .setProfileLevels(arrayOf(level))
-                .setColorFormats(intArrayOf(CodecCapabilities.COLOR_FormatYUV420Flexible))
-                .build()
-        val name = "studio.test.avc"
-        ShadowMediaCodecList.addCodec(
-            MediaCodecInfoBuilder
-                .newBuilder()
-                .setName(name)
-                .setIsEncoder(false)
-                .setCapabilities(can)
-                .build(),
-        )
-        ShadowMediaCodec.addDecoder(name, ShadowMediaCodec.CodecConfig(100_000, 100_000) { from, to -> to.put(from) })
-    }
+    fun aDecoderThatHandsOutWhatItIsGiven(): Unit = installPlainDecoder()
 
     @AfterTest
     fun close() {
