@@ -30,6 +30,7 @@ clues = ['message(nell, 10.00, "She moved in")']
 
 The lock is shut from the beginning of the episode until that question has its right answer.
 
+- A lock before a phone needs an `[[exam]]` for that phone. Without one the phone would stand open.
 - A player needs two clues that he has read before the question, whatever road he took. Marks on the glass are one of them.
 - The right answer makes all the marks and no others.
 - When a wrong option has a code too, its `[[choice]]` says `resolve = "retry"`. Without it a flag on the right option ends the question
