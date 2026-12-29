@@ -200,7 +200,7 @@ internal class Worlds(
 
     private fun World.weigh(at: Moment): World {
         val world = if (at == judged.by && counts(at.op)) copy(had = knows) else this
-        if (at == judged.asked && world.had != null) {
+        if (at == judged.asked && world.had != null && (world.met || !judged.met)) {
             together = together || world.met
             val ways = if (world.had) good else bad
             ways.add(world.flags intersect names)
