@@ -38,7 +38,8 @@ internal class RoomShotsTest {
     @Test
     fun theBenchSpeaksAndItIsHisTurn() =
         shoot("room-bench") {
-            val seats = hearingRoom.seats.map { it.copy(speaks = it.side == Side.BENCH, floor = it.side == Side.OURS) }
+            val five = hearingRoom.seats + RoomSeat("caller", "+44 001", Side.WITNESS)
+            val seats = five.map { it.copy(speaks = it.side == Side.BENCH, floor = it.side == Side.OURS) }
             above(RoomPlan(seats.toPersistentList()))
         }
 
@@ -98,7 +99,8 @@ private fun above(
         val sheet = remember { RecordSheet(TITLE, persistentListOf(lines.first())) }
         recordPage(
             sheet,
-            remember { RecordPen(lines.first().number) },
+            // A blinking cursor would be there in one picture and gone in the next.
+            remember { RecordPen(lines.first().number).apply { stopped = true } },
             null,
             {},
             Modifier.fillMaxSize().padding(start = EDGE.dp, end = EDGE.dp),
