@@ -12,15 +12,19 @@ the next read fails. If the nested read itself fails, the pending 225 ms
 sample still advances the caption to 25%.
 
 A cut during the 275 ms read freezes the previous 25% through the fade. Draws skip the
-transport until drain. An interrupted drain resets the fraction and releases the player's
-grant once. A borrowed call grant stays with the call. If the cut throws, sampling can
-continue until a retry succeeds.
+transport until drain. An interrupted drain resets the fraction and frees the player's
+grant. A borrowed call grant stays with the call.
 
 The isolated LineClips port models the missing range and drain operations. Open silently, seek before
 output, fade over the final 30 ms or shorter remaining span, and preserve the open asset after drain.
 A false play result means no samples were queued. Arm the per-play callback before any uncertain
 operation. Even after a throw, keep that callback until all output including the fade is silent.
-A failed cut can be retried. A missing drain deliberately leaves the grant held.
+Only throw `LineClips.CutRejected` for a definite refusal before output changes. Sampling
+and retries can then continue. To reproduce a lost pause reply, have the fake accept a
+30 ms cut during the 275 ms read and throw afterward. The caption stays at 25%, a retry
+sends no second cut, and a new call cannot take the path until the original drain.
+For a recorder adapter, require confirmation of silence on that handle before reporting
+the drain. A missing drain deliberately leaves the grant held.
 Shown means a definite rejection, Played a drained natural finish, and Cut a drained interruption.
 
 Run from a checkout with P38.06 present. Set CALL_AUDIO to the P28.12 CallAudio.kt proposal,

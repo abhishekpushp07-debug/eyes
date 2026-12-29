@@ -22,6 +22,9 @@ internal interface LineClips {
     // Seek before output, stop at the exclusive end and fade inside the span. Return false only before queueing.
     // Arm drained before any output. Report true for natural completion, false for interruption, only after silence.
     fun play(fromMs: Int, untilMs: Int, fadeMs: Int, drained: (finished: Boolean) -> Unit): Boolean
+
+    // Throw CutRejected only when the stop was definitely refused before changing output.
+    class CutRejected : Exception()
     fun cut(fadeMs: Int)
 }
 
@@ -123,9 +126,10 @@ public class SpokenLinePlayer internal constructor(
         if (!line.started) return
         try {
             clips.cut(FADE_MS)
-        } catch (_: Exception) {
-            // Permit a retry. Hold the grant until this request drains.
+        } catch (_: LineClips.CutRejected) {
             line.cutting = false
+        } catch (_: Exception) {
+            // A lost reply can follow an accepted stop. Freeze until the original drain confirms silence.
         }
     }
 

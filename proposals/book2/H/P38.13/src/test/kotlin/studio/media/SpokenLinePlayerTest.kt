@@ -4,6 +4,7 @@ import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -37,6 +38,7 @@ internal class FakeLineClips : LineClips {
     var reject = false
     var failAfterQueue = false
     var failCut = false
+    var loseCutReply = false
     var listener: ((Boolean) -> Unit)? = null
 
     override fun open(asset: AssetId): Int? {
@@ -59,8 +61,9 @@ internal class FakeLineClips : LineClips {
 
     override fun cut(fadeMs: Int) {
         cuts++
-        if (failCut) error("cut")
+        if (failCut) throw LineClips.CutRejected()
         cutMs = fadeMs
+        if (loseCutReply) error("lost stop reply")
     }
 
     fun drain(finished: Boolean) {
@@ -251,6 +254,47 @@ class SpokenLinePlayerTest {
         assertEquals(2, clips.cuts)
         clips.drain(false)
         assertEquals(listOf(SpokenResult.Cut), results)
+        assertSame(call, path.current.value)
+    }
+
+    @Test fun lostStopReplyDuringReadFreezesTheCaptionUntilConfirmedSilence() {
+        val note = VoiceOwner(VoiceOwner.Kind.NOTE)
+        start(2, owner = note)
+        val stale = checkNotNull(clips.listener)
+        clips.positionMs = 225
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        clips.loseCutReply = true
+        clips.onPosition = { player.cut(note) }
+        clips.positionMs = 275
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        assertEquals(30, clips.cutMs)
+        clips.onPosition = { throw AssertionError("read after uncertain stop") }
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        assertTrue(results.isEmpty())
+        val call = VoiceOwner(VoiceOwner.Kind.CALL)
+        assertFalse(path.acquire(call))
+        assertSame(note, path.current.value)
+        clips.drain(false)
+        assertEquals(listOf(SpokenResult.Cut), results)
+        assertTrue(path.acquire(call))
+        stale(true)
+        assertSame(call, path.current.value)
+        assertEquals(0f, player.fraction.floatValue, 0f)
+    }
+
+    @Test fun lostStopReplyCannotRetryEvenIfTheBorrowedLineFinishesNaturally() {
+        val call = VoiceOwner(VoiceOwner.Kind.CALL)
+        assertTrue(path.acquire(call))
+        start(2, owner = call)
+        clips.loseCutReply = true
+        player.cut(call)
+        clips.loseCutReply = false
+        repeat(2) { player.cut(call) }
+        assertEquals(1, clips.cuts)
+        assertTrue(results.isEmpty())
+        clips.drain(true)
+        assertEquals(listOf(SpokenResult.Played), results)
+        assertEquals(1f, player.fraction.floatValue, 0f)
         assertSame(call, path.current.value)
     }
 
