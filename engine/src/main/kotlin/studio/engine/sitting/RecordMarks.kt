@@ -5,6 +5,7 @@ import kotlinx.serialization.json.intOrNull
 import studio.engine.paper.WrittenPaper
 import studio.engine.session.SessionState
 import studio.engine.vm.choiceDirection
+import studio.engine.vm.declared
 import studio.engine.world.Answered
 import studio.engine.world.AttemptState
 import studio.kernel.ContactId
@@ -58,19 +59,10 @@ internal class RecordMarks(
     }
 
     private fun acts(move: PlayedMove): List<Act> {
-        val options = pack.interactions[move.ask].options
+        val question = pack.interactions[move.ask]
         return frame.answers(move.ask).map { answer ->
-            val option = options[answer.option]
-            // The number of a thing counts through all options. Without one the option had a single thing.
-            val number = (answer.given as? Target.Pick)?.index
-            val shown =
-                if (number ==
-                    null
-                ) {
-                    option.targets.firstOrNull()
-                } else {
-                    options.flatMap { it.targets }.getOrNull(number)
-                }
+            val option = question.options[answer.option]
+            val shown = (answer.given as? Target.Pick)?.let(question::declared) ?: option.targets.firstOrNull()
             Act(move, answer, option, shown.takeUnless { it is Target.Pick })
         }
     }
