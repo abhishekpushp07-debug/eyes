@@ -1,6 +1,7 @@
 package studio.surfaces.bench
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -129,7 +130,10 @@ internal class LargeLettersTest {
         play: SpokenScreen.() -> Unit,
     ) = spokenScreen({
         CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
-            Box(Modifier.size(360.dp, 640.dp).clipToBounds()) { benchWords(language) { page() } }
+            // The first box gets the size of the screen of the tests, whatever it asks for.
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.size(360.dp, 640.dp).clipToBounds()) { benchWords(language) { page() } }
+            }
         }
     }, play)
 
