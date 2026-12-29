@@ -48,3 +48,39 @@ internal class MissedArrival(
         else -> null
     }
 }
+
+/** Retain one link per issued alarm outside both saves. Only a new trusted schedule can create one. */
+internal class ArrivalLink<W : Any>(
+    private val occurrence: Long,
+    private val issued: ArrivalAlarm,
+) {
+    // The app supplies a fresh wake from the independently validated journal, never from the broadcast.
+    class Pending<W>(val occurrence: Long, val title: String, val due: Long, val wake: W, val spent: Boolean)
+
+    private var latest = issued
+    private var attempted = false
+
+    /** Both retained projections must identify the same revision. A quiet shift may move only the alarm. */
+    fun resolve(
+        alarm: ArrivalAlarm,
+        authorized: Long?,
+        pending: Pending<W>?,
+        registered: ArrivalAlarm?,
+        budget: ArrivalAlarm?,
+    ): W? {
+        if (attempted || occurrence <= 0 || authorized != occurrence || pending == null ||
+            pending.occurrence != occurrence || pending.spent || pending.title != issued.title ||
+            pending.due != issued.due || alarm != registered || alarm != budget ||
+            issued.id <= 0 || issued.revision != 0L || alarm.id != issued.id || alarm.title != issued.title ||
+            alarm.revision < latest.revision || (alarm.revision == latest.revision && alarm != latest)) return null
+        latest = alarm
+        return pending.wake
+    }
+
+    /** Invoke synchronously inside the charged budget callback. Uncertain spends never retry. */
+    fun release(wake: W, current: () -> W?, spend: (W) -> Boolean, post: () -> Unit) {
+        if (attempted || current() !== wake) return
+        attempted = true
+        if (spend(wake)) post()
+    }
+}
