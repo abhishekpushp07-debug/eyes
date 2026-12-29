@@ -93,7 +93,7 @@ public class NightPlugin(
 
 /**
  * The screen is dark in every title and at every hour. All faces are there at once, so nobody stands behind the edge of
- * the screen. One tap is the whole answer.
+ * the screen. One tap is all it takes.
  */
 @Composable
 internal fun Nightly(

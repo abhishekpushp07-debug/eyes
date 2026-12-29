@@ -64,7 +64,7 @@ internal class Hush(
     var way: Float by mutableFloatStateOf(START)
         private set
 
-    /** Returns when the room may answer. */
+    /** Returns when it is the turn of the room. */
     suspend fun fall(
         paper: TablePaper,
         still: Boolean,
