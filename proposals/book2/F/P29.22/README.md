@@ -34,6 +34,15 @@ without recording that input. An accepted timeout with no subsequent legal move 
 A fault or budget stop also fails the campaign. Keep the first failure for its full journals.
 The wait report identifies the first stop, episode, run and seed.
 
+After a refused transition, `VmDeadlines.resume` accepts the saved Step, its committed journal,
+the faulted trace, and the original episode seed and move budget. Use the same pack and policy
+configuration. The host must identify a refused write and claim the saved timer revision.
+Other faults can also produce Stop.FAULTED. Resume checks the running World,
+journal and visited ops before it calls the host. It keeps the prefix in policy history, retries
+with the same draw and subtracts accepted moves from the budget. Record the returned combined trace
+once for a recovered run. Keep the refusal for diagnosis. An already observed failure still fails
+its campaign.
+
 For performed events, call actions.withExpiry(input, remainingMs, expiry) once for the earliest timer.
 Use the saved remaining budget after restore. Pass the same episode-local input classifier to
 withExpiry, WaitPolicy and coverage. An unknown expiry input, a second expiry or a negative budget
@@ -100,7 +109,18 @@ the VM stages the expiry. The saved timer has zero left. The world, clock and jo
 question and the ending gets no coverage. Restore the timer with a zero-percent wait policy.
 The sole input is Timeout. The check repeats for marked zero, marked one and an unmarked skip.
 A rejected manual zero at one millisecond instead preserves that millisecond and fences an old tick.
-These checks use one blocking question per run and an in-module fixture for engine internals.
+The store fixture uses engine internals in one module and permits one blocking question at a time.
+
+A separate route opens two consecutive Asks for seven and eleven seconds. The 200-run seed 31
+campaign reaches both deadlines and compares each stored run with direct VM execution. A timed
+skip at the second question earns no option key. The earlier jumping route still misses question 1.
+
+For the refusal case, accept a manual zero or timeout to zero on the first question. Reject the
+second expiry after staging the VM result. Its saved remainder stays zero. Superseded timers from
+both questions cannot change the committed prefix. Restore with zero wait probability and compare
+the journal, World and coverage with an uninterrupted run for marked zero, marked one and legacy
+skip. The ending comparison excludes only the empty synthetic Replay placeholder. Mismatched
+saves and depleted budgets cannot advance the VM.
 
 Production pack loading and lowering, world startup, real queries, session clock persistence, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.

@@ -132,6 +132,35 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         return RunTrace(run.journal, run.world.world, execution, run.stop)
     }
 
+    /** Retry a refused transition from the matching saved Step, using the original episode seed and budget. */
+    fun resume(
+        initial: Step,
+        committed: List<Input>,
+        failed: RunTrace<World, Input>,
+        policy: Policy<Input>,
+        rng: Rng,
+        timer: (Step) -> Pair<Int, Long>?,
+        vocab: Vocab? = null,
+        budget: Int = Bot.DEFAULT_BUDGET,
+        advance: (EpisodePack, World, Input) -> Outcome<Step>,
+    ): RunTrace<World, Input> {
+        val prefix = failed.journal
+        require(failed.stop == Stop.FAULTED && initial.world.status == Status.RUNNING)
+        require(initial.world == failed.world && committed == prefix && initial.visited.all(failed.ops::get))
+        require(prefix.size <= budget)
+        // Bot consumes one draw per move. Reuse the refused move's draw and prior policy history.
+        var cursor = rng
+        repeat(prefix.size) { cursor = cursor.nextLong().second }
+        val continued = Policy<Input> { moves, history, draw -> policy.choose(moves, prefix + history, draw) }
+        val tail = play(initial, continued, cursor, timer, vocab, budget - prefix.size, advance)
+        fun <K> sum(first: Map<K, Int>, second: Map<K, Int>) = first.toMutableMap().apply {
+            second.forEach { (key, count) -> merge(key, count, Int::plus) }
+        }
+        tail.ops.or(failed.ops)
+        val execution = ExecutionCounts(tail.ops, sum(failed.picks, tail.picks), sum(failed.counts, tail.counts))
+        return RunTrace(prefix + tail.journal, tail.world, execution, tail.stop)
+    }
+
     /** The director supplies the earliest running timer. Never resurrect a closed prompt at zero. */
     fun valid(
         step: Step,
