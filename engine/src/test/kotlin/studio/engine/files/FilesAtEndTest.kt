@@ -73,13 +73,23 @@ internal class FilesAtEndTest {
                     .visible.files
                     .map { it.id.value },
             )
-            assertEquals(timeline.at(step.world.seq).visible, title.filesAt(room.frame().view))
+            for (revealed in ASK..step.world.seq) {
+                assertEquals(
+                    timeline.at(revealed).visible,
+                    title.filesAt(room.frame(revealed).view),
+                )
+            }
             val input = Input.Choose(ask, ASK)
             room.play(input)
             step = assertNotNull(Vm.apply(room.pack, step.world, input).getOrNull())
             timeline = timeline.record(step)
         }
-        assertEquals(timeline.at(step.world.seq).visible, title.filesAt(room.frame().view))
+        for (revealed in ASK..step.world.seq) {
+            assertEquals(
+                timeline.at(revealed).visible,
+                title.filesAt(room.frame(revealed).view),
+            )
+        }
         assertEquals(listOf(listOf("always", "said"), listOf("always", "said", "later", "granted")), his)
     }
 
