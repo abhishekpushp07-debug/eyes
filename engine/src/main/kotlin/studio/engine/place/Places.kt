@@ -148,7 +148,7 @@ private fun PlaceRef.spot(name: String) = Target.Hotspot(id, name)
 private fun PlaceRef.ends(reading: Places.Reading): Target =
     Target.Sequence(listOf(spot(reading.from), spot(reading.to)))
 
-private fun Target.names(place: PlaceRef): List<String>? {
+internal fun Target.names(place: PlaceRef): List<String>? {
     val items = if (this is Target.Sequence) items else listOf(this)
     return items.map { (it as? Target.Hotspot)?.takeIf { spot -> spot.asset == place.id }?.region ?: return null }
 }
