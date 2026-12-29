@@ -8,6 +8,7 @@ import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.SecondYes
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.bindSeason
@@ -64,7 +65,8 @@ public object Emitter {
         val cast = initialGroupCast(source, seasons, problems)
         val episodes =
             seasons.flatMap {
-                val result = Placeholders.resolve(source, it, assets, options.release)
+                val shown = Placeholders.resolve(source, it, assets, options.release)
+                val result = shown.flatMap { packs -> SecondYes.over(source.titleDir, packs) }
                 problems.addAll(result.problemsOrEmpty())
                 result.getOrNull().orEmpty()
             }

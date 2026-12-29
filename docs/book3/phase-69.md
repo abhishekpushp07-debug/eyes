@@ -152,12 +152,20 @@ Files: `tools/book3/episodes-in.sh`, `docs/book3/one-evening.md`
 One command for a range of episodes: take in (55), needs settled, bound, media gate, same story, seasons, twin, one page at the end. It stops at the first thing a person must decide and says who.
 - [BUILD] the fixture goes through in one run; with one break it stops there and says so
 
-## P69.16 [S] The page for the writer
+## P69.16 [S] :script:compiler: The page for the writer
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaPage.kt`, its test
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaPage.kt`, `MediaReport.kt`, `MediaReportTest`, one call in `Emitter`
 
-One local page: beats, pictures, weights, the plainest form beside the rich one, proposals with their yes or no. Private to the title's folder.
-- [JVM] every row of P69.01 and P69.06 is on it; a scan finds no file outside the folder
+One local page for a phone: what must be mended on top, then per episode its shares, its films, walls, places and models with the plain form beside the rich one, and the proposals with line and first words.
+It quotes, so it stays under `build/` and never travels. The command `studioc media <title>` (S01's `:script:cli`) writes `MediaReport.page` to the reports folder, prints `faults`, fails when there are any, and with `--ask` appends
+`MediaReport.questions` to `book/second-look.toml`. The compiler reads that file for every pack (P69.07).
+
+Contract:
+```kotlin
+public class MediaReport { public val faults: List<String>; public val page: String; public val questions: String
+    public companion object { public fun of(source: TitleSource, release: Boolean = false): Outcome<MediaReport> } }
+```
+- [JVM] every row and every open proposal is on the page and quoted text cannot break it; a question is written down once; a no leaves the page; mini goes through the whole compiler
 
 ## P69.17 [STORY] The needs of Episodes 10 to 12, closed
 ## P69.18 [STORY] Their clips and camera walls, through Phase 48 and 54

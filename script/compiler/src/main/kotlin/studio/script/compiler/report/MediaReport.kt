@@ -1,0 +1,66 @@
+package studio.script.compiler.report
+
+import studio.kernel.Outcome
+import studio.kernel.SourceRef
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.SecondYes
+import studio.script.compiler.bind.ask
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.emit.PreparedTitle
+import studio.script.compiler.read.TitleSource
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.PackCodec
+
+/** What the page needs to know of one episode. [lines] are the places of its beats in the script. */
+internal data class MediaEpisode(
+    val pack: EpisodePack,
+    val lines: List<SourceRef>,
+    val open: List<Proposal>,
+)
+
+/**
+ * The moving pictures and the rooms of a title. [faults] hold a release back. [page] is for the writer alone, because it
+ * quotes. [questions] are the rows for `book/second-look.toml` that nobody has asked yet.
+ */
+public class MediaReport internal constructor(
+    public val faults: List<String>,
+    public val page: String,
+    public val questions: String,
+) {
+    public companion object {
+        public fun of(
+            source: TitleSource,
+            release: Boolean = false,
+        ): Outcome<MediaReport> {
+            val title = Emitter.prepare(source, CompileOptions(release = release))
+            if (title.compilation.packs.isEmpty()) return Outcome.Err(title.compilation.problems)
+            return SecondYes.read(source.titleDir).map { yes -> report(title, yes) }
+        }
+
+        private fun report(
+            title: PreparedTitle,
+            yes: SecondYes,
+        ): MediaReport {
+            val lines = title.seasons.flatMap { it.episodes }.associate { it.pack.header.episode to it.sources.refs }
+            val episodes =
+                title.compilation.packs.mapNotNull { PackCodec.V1.decode(it).getOrNull() }.map { pack ->
+                    val open = pack.secondLook().filter { yes.isOpen(pack, it.item) }
+                    MediaEpisode(pack, lines[pack.header.episode].orEmpty(), open)
+                }
+            return of(episodes, MediaWeights(title.assets.files), yes)
+        }
+
+        internal fun of(
+            episodes: List<MediaEpisode>,
+            weights: MediaWeights,
+            yes: SecondYes,
+        ): MediaReport {
+            val faults = MediaGate(weights).faults(episodes.map { it.pack })
+            val unasked =
+                episodes.flatMap { (pack, _, open) ->
+                    open.filterNot { yes.wasAsked(pack, it.item) }.map { pack.ask(it.item).toToml() }
+                }
+            return MediaReport(faults, MediaPage(weights).html(episodes, faults), unasked.joinToString("\n"))
+        }
+    }
+}

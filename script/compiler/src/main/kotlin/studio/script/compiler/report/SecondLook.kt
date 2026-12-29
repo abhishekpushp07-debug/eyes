@@ -112,7 +112,7 @@ private fun Op.rows(): Int =
         .lines()
         .count(rowOfALog::matches)
 
-private fun Op.Say.words(): String =
+internal fun Op.Say.words(): String =
     when (val body = body) {
         is Body.Text -> body.text
         is Body.Media -> body.caption

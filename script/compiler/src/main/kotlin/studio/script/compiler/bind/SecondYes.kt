@@ -85,6 +85,12 @@ internal class SecondYes(
                 it.said in setOf(Said.YES, Said.NO)
         }
 
+    /** False when this story was never asked about [item], so that nothing is written into the file twice. */
+    fun wasAsked(
+        pack: EpisodePack,
+        item: String,
+    ): Boolean = last(pack).any { it.item == item && it.story == pack.storyMark() }
+
     /** A beat bound again keeps its earlier answers, because a save in the middle of the episode holds one of them. */
     fun apply(pack: EpisodePack): Outcome<EpisodePack> {
         val own = last(pack).filter { it.question != null }
@@ -129,6 +135,17 @@ internal class SecondYes(
     }
 
     companion object {
+        /** All episodes of [title] with what the writer said yes to. */
+        fun over(
+            title: Path,
+            packs: List<EpisodePack>,
+        ): Outcome<List<EpisodePack>> =
+            read(title).flatMap { yes ->
+                val done = packs.map(yes::apply)
+                val problems = done.flatMap { it.problemsOrEmpty() }
+                if (problems.isEmpty()) Outcome.Ok(done.mapNotNull { it.getOrNull() }) else Outcome.Err(problems)
+            }
+
         fun read(title: Path): Outcome<SecondYes> {
             val path = title.resolve(FILE)
             if (Files.notExists(path)) return Outcome.Ok(SecondYes(emptyList()))
@@ -181,7 +198,7 @@ private fun InteractionDef.keeping(earlier: List<List<Target>>): InteractionDef 
     )
 
 private fun EpisodePack.asking(questions: List<InteractionDef>): EpisodePack =
-    EpisodePack(header.copy(contentHash = ""), ops, questions, pages, pins, places, assets, direction, infoPages)
+    EpisodePack(header, ops, questions, pages, pins, places, assets, direction, infoPages).withHashes()
 
 private fun JsonObject.word(): SecondWord? {
     val text = keys.associateWith { (this[it] as? JsonPrimitive)?.content.orEmpty() }

@@ -78,7 +78,7 @@ internal class MediaGate(
         pack: EpisodePack,
         rows: List<MediaRow>,
     ): List<String> {
-        val films = pack.films().films.mapTo(mutableSetOf()) { it.id.value }
+        val films = pack.filmIds()
         val rest = pack.shown() + rows.flatMap { it.files } - films
         val shorter = "Shorten or drop one of the heaviest."
         return over("its films in the small size", films, MediaLimit.SMALL_FILMS, shorter) +
@@ -119,7 +119,9 @@ private fun EpisodePack.torn(): List<String> {
 
 private fun EpisodePack.films(): FilmTable = FilmTable.read(tables[FilmTable.NAME]).getOrNull() ?: FilmTable()
 
-private fun EpisodePack.shown(): Set<String> = header.assetRefs.mapTo(mutableSetOf()) { it.id }
+internal fun EpisodePack.filmIds(): Set<String> = films().films.mapTo(mutableSetOf()) { it.id.value }
+
+internal fun EpisodePack.shown(): Set<String> = header.assetRefs.mapTo(mutableSetOf()) { it.id }
 
 /** The poster stands in the chat before anybody asks. It must not be the very moment that is asked for. */
 private fun EpisodePack.posters(): List<String> =
