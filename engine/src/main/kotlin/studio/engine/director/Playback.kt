@@ -70,7 +70,7 @@ internal class Playback(
     var previous: Item? = null
 
     // Keep the authored duration separate from the running pause, gap or typing timer.
-    private var paidHoldMs = ZERO_MS
+    var paidHoldMs = ZERO_MS
     private var timer: Job? = null
     private var started = ZERO_MS
     var waitMs = ZERO_MS
@@ -125,10 +125,6 @@ internal class Playback(
         reply: ProofReply?,
     ) {
         val (ctx, item) = event
-        if (item.silent) {
-            queue.add { passSilently(item) }
-            return
-        }
         if (ctx != OpContext.InScene || item is Item.SceneHeader) queue.add { readScene() }
         if (ctx != OpContext.InScene) queue.add { if (current.scene != null) current = current.copy(scene = null) }
         // A saved preview has already paid the hold, gap and typing time. It still counts against the hold budget.

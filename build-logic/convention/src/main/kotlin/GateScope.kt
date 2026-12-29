@@ -25,18 +25,41 @@ private val rules = listOf(".editorconfig", "config/detekt/", "/StudioRules.kt")
 private val readers =
     mapOf(
         "titles/" to setOf(":script:compiler", ":script:cli", ":sim"),
+        "titles/_fixtures/branches.tsv" to setOf(":engine"),
+        "titles/_fixtures/exprs.txt" to setOf(":kernel"),
+        "titles/_fixtures/golden/" to setOf(":kernel", ":script:model", ":engine", ":surfaces", ":app"),
+        "titles/_fixtures/mini/assets/models/" to setOf(":render:scene3d", ":apps:evidence", ":app"),
+        "titles/_fixtures/split-cases.jsonl" to setOf(":kernel"),
+        "titles/_fixtures/valid-thread-id" to setOf(":kernel"),
+        "titles/_template/" to setOf(":app"),
         "tools/reference/" to setOf(":script:compiler"),
         "docs/bindings.md" to setOf(":script:compiler"),
+        "docs/book1/pacing-tune.md" to setOf(":engine"),
+        "docs/book1/screens/" to setOf(":ui:testkit"),
+        "docs/chat-motion.md" to setOf(":apps:chat"),
         "docs/dsl-diagnostics.md" to setOf(":script:compiler", ":script:cli"),
         "docs/engine-api.md" to setOf(":engine"),
         "docs/decisions/ADR-0006" to setOf(":engine"),
     )
 
-/** [modules] maps each module to the modules it depends on, tests included. [join] is true for a named base commit. */
+private val dependsOn = Regex("""dependsOn\(([^)]*)\)""")
+private val foreignTask = Regex(""""(:[\w:-]+):[\w-]+"|":compileTitles"""")
+
+/** The modules whose products a module reads through a task, not through a dependency: `dependsOn(":a:b:task")`. */
+internal fun productsRead(buildFile: String): Set<String> =
+    dependsOn.findAll(buildFile).flatMap { foreignTask.findAll(it.groupValues[1]) }
+        .map { it.groupValues[1].ifEmpty { ":script:compiler" } }
+        .toSet()
+
+/**
+ * [modules] maps each module to the modules it depends on, tests included. [products] maps it to those whose products
+ * its tests read, compiled titles for instance. [join] is true for a named base commit.
+ */
 internal fun gateScope(
     files: Collection<String>,
     modules: Map<String, Set<String>>,
     join: Boolean,
+    products: Map<String, Set<String>> = emptyMap(),
 ): GateScope {
     val calm = if (join) quietInAJoin else quiet
     val touched = mutableSetOf<String>()
@@ -45,10 +68,9 @@ internal fun gateScope(
         if (owner == null && !calm.matches(file)) return GateScope(modules.keys, wide = file)
         owner?.let { touched += it }
     }
-    do {
-        val before = touched.size
-        modules.forEach { (path, uses) -> if (uses.any(touched::contains)) touched += path }
-    } while (touched.size != before)
+    touched += usersOf(touched, modules)
+    // Only the tests of these read something new, so their users are left out.
+    touched += products.filterValues { makers -> makers.any(touched::contains) }.keys
     if (join) {
         readers.forEach { (path, tests) -> if (files.any { it.startsWith(path) }) touched += tests }
     }
@@ -60,11 +82,21 @@ internal fun gateScope(
     )
 }
 
+private fun usersOf(changed: Set<String>, modules: Map<String, Set<String>>): Set<String> {
+    val users = changed.toMutableSet()
+    do {
+        val before = users.size
+        modules.forEach { (path, uses) -> if (uses.any(users::contains)) users += path }
+    } while (users.size != before)
+    return users
+}
+
 /** Stages that a join does not repeat: campaigns, budgets and reports over the whole tree, and what did not change. */
 internal fun GateScope.leftToTheWholeGate(): Set<String> =
     buildSet {
         addAll(listOf("composeReportCheck", CLOCK_TEST, "koverVerify"))
-        if (!titles) addAll(listOf("compileTitles", "simTitles"))
+        // The robot plays the titles again when their text changed, or anything it is made of.
+        if (!titles && ":sim" !in modules) addAll(listOf("compileTitles", "simTitles"))
         if (!buildLogic) add("checkBuildLogic")
     }
 

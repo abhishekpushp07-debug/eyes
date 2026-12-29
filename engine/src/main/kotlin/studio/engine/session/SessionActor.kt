@@ -1,5 +1,8 @@
 package studio.engine.session
 
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,14 +23,13 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
+import studio.engine.world.EpisodeKey
+import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
-import kotlin.coroutines.ContinuationInterceptor
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.coroutines.coroutineContext
 
 /** One reader serializes all VM changes, including automatic sends from the director. */
 @Suppress("LongParameterList")
@@ -44,6 +46,8 @@ internal class SessionActor(
     gate: Gate?,
     val episodes: (Int) -> EpisodePack?,
     val storage: SessionStorage?,
+    /** Whether an earlier episode showed him the row, and its part. Only the archive knows. */
+    private val had: suspend (EpisodeKey, SeasonState, Input.SavePin) -> Boolean,
 ) {
     @get:JvmSynthetic
     internal var world: World = World.start(title, pack, carry, seed)
@@ -187,7 +191,7 @@ internal class SessionActor(
         outcome: OpContext? = null,
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
-        if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
+        if (input is Input.SavePin) refusal(input)?.let { return output.reject(it) }
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
@@ -200,6 +204,17 @@ internal class SessionActor(
             loop.sync()
         }
         publish(accepted = true)
+    }
+
+    private suspend fun refusal(input: Input.SavePin): String? {
+        val frame = output.current
+        val room = frame.hasPinRoom(input.episode ?: frame.episode.episode)
+        return when {
+            !room -> "Player pin limit reached"
+            input.episode == null -> null
+            had(frame.episode, saving?.season ?: SeasonState(), input) -> null
+            else -> "The player never had this line"
+        }
     }
 
     suspend fun publish(

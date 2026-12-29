@@ -9,9 +9,10 @@ import studio.ui.phone.plugin.VideoSlot
 /** Phase 54: camera walls, and the one player that every phase shares. */
 internal object P54Wiring : PhaseWiring {
     /**
-     * PlayPhone calls this once for a playback and hands the player on as `at.tools.media?.video`. Null until P54.13
-     * has a real one. Remember it here and close it in onDispose, as rememberRenderer in ViewerMedia does. The phone
-     * before this one is closed a moment later, so take no decoder before the first clip opens.
+     * PlayPhone calls this each time the phone opens, also when it comes back from the settings, and hands the player
+     * on as `at.tools.media?.video`. Null until P54.13 has a real one. Remember it here and close it in onDispose, as
+     * rememberRenderer in ViewerMedia does. The phone before this one is closed a moment later, so take no decoder
+     * before the first clip opens.
      */
     @Composable
     @Suppress("UnusedParameter")

@@ -1,6 +1,5 @@
 package studio.engine.vm
 
-import studio.kernel.Fold
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ControlTarget
 import studio.script.model.ir.Details
@@ -12,6 +11,8 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
+import java.text.Normalizer
+import java.util.Locale
 import kotlin.math.abs
 
 /** The forms that hold other things. A selection of another form arrives in its arm as null. */
@@ -36,12 +37,20 @@ private fun Target.timedMatch(submitted: Target): Boolean =
         else -> this == submitted
     }
 
-/** The words are folded, and no word more is allowed. */
+/** No word more is allowed. */
 private fun Phrase.accepts(selected: Phrase?): Boolean =
-    selected != null && of.matches(selected.of) && words.folded() == selected.words.folded()
+    selected != null && of.matches(selected.of) && words.asItStands() == selected.words.asItStands()
 
-/** A mark such as three dots has no word in it and stands for itself. */
-private fun String.folded(): List<String> = Fold.tokens(this).ifEmpty { listOf(trim()) }
+/**
+ * What the player marks stands on his screen, so only capitals and spaces are levelled. A vowel sign or a currency sign
+ * makes another word of it. The fold that drops such signs is for typed search.
+ */
+internal fun String.asItStands(): String =
+    Normalizer
+        .normalize(this, Normalizer.Form.NFC)
+        .lowercase(Locale.ROOT)
+        .trim()
+        .replace(spaces, " ")
 
 private fun Details.accepts(selected: Details?): Boolean = selected != null && of.matches(selected.of)
 
@@ -74,12 +83,8 @@ private fun near(
 private fun RegionAt.accepts(selected: RegionAt?): Boolean =
     selected != null && clip == selected.clip && region == selected.region && selected.frame in frame..through
 
-/** Like a time of day: at least half of what was marked lies inside. */
-private fun SpanTarget.accepts(selected: SpanTarget?): Boolean {
-    if (selected == null || lane != selected.lane) return false
-    val inside = minOf(to, selected.to) - maxOf(from, selected.from)
-    val outside = selected.to - selected.from - inside
-    return inside >= maxOf(outside, NOTHING)
-}
+/** A silence is named by both its ends. One that is only near is what a clock that nobody has turned shows. */
+private fun SpanTarget.accepts(selected: SpanTarget?): Boolean =
+    selected != null && from == selected.from && to == selected.to && (lane == null || lane == selected.lane)
 
-private const val NOTHING = 0L
+private val spaces = Regex("\\s+")

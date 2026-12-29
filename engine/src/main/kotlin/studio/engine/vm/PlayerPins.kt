@@ -6,12 +6,19 @@ import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.engine.world.drop
 import studio.engine.world.save
+import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
+import studio.script.model.ir.Body
+import studio.script.model.ir.Details
+import studio.script.model.ir.Moment
 import studio.script.model.ir.Op
+import studio.script.model.ir.Phrase
+import studio.script.model.ir.RegionAt
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 
 /** The delimiter is outside the story id alphabet, so a bookmark cannot impersonate a story pin. */
@@ -46,9 +53,9 @@ internal fun addressed(raw: String): Target? =
     }
 
 internal fun Execution.save(input: Input.SavePin): String? {
-    val items = world.threads[input.thread]?.items ?: return "Unknown thread"
-    if (items.none { it.seq == input.seq }) return "Item does not exist"
-    val pin = PlayerPin(input.thread, input.seq, world.episode.episode, input.part)
+    val fault = if (input.episode == null) missing(input) else foreign(input.thread, input.episode)
+    if (fault != null) return fault
+    val pin = PlayerPin(input.thread, input.seq, input.episode ?: world.episode.episode, input.part)
     val saved = world.inventory.save(pin)
     if (saved === world.inventory) {
         return if (pin in saved.playerPins) "Item is already saved" else "Player pin limit reached"
@@ -57,8 +64,56 @@ internal fun Execution.save(input: Input.SavePin): String? {
     return null
 }
 
+private fun Execution.missing(input: Input.SavePin): String? {
+    val items = world.threads[input.thread]?.items ?: return "Unknown thread"
+    val row = items.firstOrNull { it.seq == input.seq } ?: return "Item does not exist"
+    return "The part is not in the item".takeIf { input.part?.let { row.yields(input.thread, it) } == false }
+}
+
+/** The machine knows no row of an earlier episode. That the player had it is for the session to prove, before it plays the input. */
+private fun Execution.foreign(
+    thread: ThreadId,
+    episode: Int,
+): String? =
+    when {
+        episode !in FIRST_EPISODE until world.episode.episode -> "Not an earlier episode"
+        world.cast.threads.none { it.id == thread } -> "Unknown thread"
+        else -> null
+    }
+
+/** Whether [part] can have come out of this row. What feeds and papers hold is known only to the screen that shows them. */
+internal fun Item.yields(
+    thread: ThreadId,
+    part: Target,
+): Boolean =
+    when (part) {
+        is Target.Message -> thread == part.thread && this is Item.Bubble && part.fragment in searchableText()
+        is Phrase -> yields(thread, part.of) && (part.of as? Target.Message)?.says(part.words) != false
+        is Details -> yields(thread, part.of)
+        else -> part.clip()?.let(::yields) != false
+    }
+
+private fun Target.clip(): AssetId? =
+    when (this) {
+        is Moment -> clip
+        is Stretch -> clip
+        is RegionAt -> clip
+        else -> null
+    }
+
+private fun Target.Message.says(words: String): Boolean = words.asItStands() in fragment.asItStands()
+
+/** A row that names its pictures and films gives a frame of those alone. */
+private fun Item.yields(clip: AssetId): Boolean {
+    val media = (this as? Item.Bubble)?.body as? Body.Media ?: return true
+    return media.assets.isEmpty() || clip in media.assets
+}
+
 internal fun Execution.drop(input: Input.DropPin): String? {
-    val dropped = world.inventory.drop(PlayerPin(input.thread, input.seq, world.episode.episode, input.part))
+    val dropped =
+        world.inventory.drop(
+            PlayerPin(input.thread, input.seq, input.episode ?: world.episode.episode, input.part),
+        )
     if (dropped === world.inventory) return "Item is not saved"
     world = world.copy(inventory = dropped)
     return null
@@ -99,6 +154,7 @@ private fun Execution.storyPin(saved: PlayerPin): PinId? {
 private const val SAVED = "saved"
 private const val SKIPPED = 1
 private const val PART = 4
+private const val FIRST_EPISODE = 1
 
 private val messageSource = Regex("""message\(\s*([^,]+),\s*([^,]+),\s*"(.+)"\s*\)""")
 

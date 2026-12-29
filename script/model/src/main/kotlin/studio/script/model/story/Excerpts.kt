@@ -18,6 +18,7 @@ import studio.script.model.FrozenMapSerializer
  */
 @Serializable
 public data class Excerpt(
+    @Shows(Shows.PAPER)
     val file: AssetId,
     val pages: Int,
     @Serializable(with = FrozenMapSerializer::class)

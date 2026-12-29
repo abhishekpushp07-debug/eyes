@@ -34,13 +34,13 @@ private const val NO_META = 0
 
 /** One screen in virtual time. The test asks for what is read out and lets the clock run. */
 internal class SocialHost(
-    private val view: ComposeView,
+    val view: ComposeView,
     private val clock: BroadcastFrameClock,
 ) {
     private var time = START
 
-    fun nodes(): List<SemanticsNode> =
-        checkNotNull(view.composeRoot()).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+    fun nodes(merged: Boolean = true): List<SemanticsNode> =
+        checkNotNull(view.composeRoot()).semanticsOwner.getAllSemanticsNodes(mergingEnabled = merged)
 
     /** One finger in the middle of the screen. */
     fun touch(action: Int) {
@@ -52,12 +52,8 @@ internal class SocialHost(
     /** Down and up again, as a keyboard sends it. */
     fun key(code: Int) {
         val root = checkNotNull(view.composeRoot())
-        for (action in listOf(
-            KeyEvent.ACTION_DOWN,
-            KeyEvent.ACTION_UP,
-        )) {
-            root.sendKeyEvent(KeyPress(KeyEvent(action, code)))
-        }
+        val presses = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)
+        presses.forEach { root.sendKeyEvent(KeyPress(KeyEvent(it, code))) }
     }
 
     fun advance(durationMs: Long) {

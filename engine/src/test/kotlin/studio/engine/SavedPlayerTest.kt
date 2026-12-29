@@ -53,10 +53,11 @@ internal class SavedPlayerTest {
             watched = persistentSetOf("reel"),
             reelAt = MANY,
             callsThrough = TWO,
-            looks = persistentListOf(Look("s1", ONE, PhoneId("second"), Target.Text("0000"))),
+            looks = persistentListOf(Look("s1", ONE, PhoneId("second"), Target.Text("0000"), since = MANY)),
             laid = persistentListOf(LINE),
             writing = Writing(TWO, persistentListOf("saw", "~nine")),
             ordering = Ordering(ONE, LINE, given = false),
+            creditsSeen = true,
         )
 
     @Test
@@ -96,7 +97,8 @@ internal class SavedPlayerTest {
                 "\"reelAt\":$MANY" to "\"reelAt\":-1",
                 "\"reelAt\":$MANY" to "\"reelAt\":9223372036854775808",
                 "\"callsThrough\":2" to "\"callsThrough\":-1",
-                "\"season\":\"s1\",\"target\"" to "\"season\":\"\",\"target\"",
+                "\"season\":\"s1\",\"since\"" to "\"season\":\"\",\"since\"",
+                "\"since\":$MANY" to "\"since\":-1",
                 "\"episode\":1,\"phone\":\"second\"" to "\"episode\":0,\"phone\":\"second\"",
                 "\"phone\":\"second\"" to "\"phone\":\"Second Phone\"",
                 "\"type\":\"text\"" to "\"type\":\"unheard\"",

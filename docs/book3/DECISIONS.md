@@ -106,3 +106,34 @@ Seventh round, 29 December, 07:05 UTC.
     saves. Saves of format 1 and 2 must open the whole time.
 45. **The time limits of `PackBudgetTest` and `SearchBudgetTest` count the time of their own thread**, as S02 proposes. The limits stay where they are. Once at every gate the
     old wall clock is measured too, alone, with `quiet.sh`. S11 makes the change.
+
+Eighth round, 29 December, 07:20 UTC.
+
+46. **P67.14, option A**: a silence is named by both its ends, and a declared lane of null means any lane. The bracket of P67.10 comes to rest on the ends by itself, so nobody
+    needs a steady hand for it. The list of last resort finds the messages of a timeline question too.
+47. **P74.01, option A**: when the story hands over a clue that still lies there to be picked up, it closes the offer and gives it. A player who overlooked it is not left with a
+    proof that stays shut. No title of today does this, so no pack, hash or save may change: prove that with the four titles.
+48. **S12 makes both changes itself** in S02's files, as two commits of its own on top of S02's next hash; S02 reads them. S02 has enough to carry.
+49. **The CTO lends readers.** Independent readers check, from 07:20 on, the `built` pockets of S07 (Phase 59), S09, S10, S11 and S01. These crews go on building and send no
+    second agent to the same pockets. The result stands in `AUDIT-2.md`: a pocket it confirms may be marked `done` with "confirmed by AUDIT-2", if what it stands on is `done`.
+
+Ninth round, 29 December, 07:46 UTC.
+
+50. **The clock may go back over midnight at a change of phone** (S02's question; changes "inside the same day" in P52.11 and in the contract). One night told on two phones is the
+    reason to have two phones. All other limits stay: only at a change of phone, once for each change, at most 600 minutes, and only when the writer's note says it is the same
+    night again. The date goes back with the hour, on the lock screen, over the day lines of a chat and in every "today" and "yesterday". What the first phone showed after that
+    minute is not shown on the second before its time has come, and no countdown is measured on the clock of the story. One test tells a night 00:20 on hers, 23:55 on his, 00:30 on hers.
+51. **On the camera wall the time stands beside the name on every lane**, in the size of the name, and leaves the small pictures. It never appears only where one clock differs:
+    that would give the answer away (S04).
+
+Tenth round, 29 December, 08:05 UTC. `AUDIT-2.md` is new: what the CTO's readers found in the built pockets of S01 and S02, others follow.
+
+52. **What was accepted once is never judged again.** The journal of an evening is history: when it is played back, nothing in it is tested against words, limits or options that an
+    update has changed. An update may change what stands on the screen, it may never begin an episode again, empty a finished chat or move an answer to another option. Where the
+    thing itself is gone, the answer keeps its option and the row stands as a whole. This settles S02/1 and S02/2. Until both are mended save format 3 is a draft again (44).
+53. **What a save keeps is named, not counted**: a file, a conversation, a phone or a paper by its name or the hash of its name, never by its place in a list (S02/4). S02 changes
+    `ReplayCodes`, S15 brings its `LAID` row along. One test for all of them: put one more in front, below a running and below a finished episode.
+54. **Decision 42 holds for a whole message too** (S14's find: पिता and पति both become पत). S02 takes both lines in one commit: `PhoneTargets.kt` packs the message as it stands, as a
+    guest in S01's file, and `Targets.kt` compares with `asItStands()`. No comparison for older packs is kept: packs are built together with the app. The packs of the titles change
+    their bytes this once; the commit names which lines, and a running save of each title is opened before and after, because `StructureHash` does not look at those words.
+    Typed answers (`Target.Text`) go on being compared by the fold for search: he types them, he does not mark them.

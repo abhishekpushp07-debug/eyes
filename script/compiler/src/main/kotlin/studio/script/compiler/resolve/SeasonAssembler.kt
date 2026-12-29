@@ -1,6 +1,7 @@
 package studio.script.compiler.resolve
 
 import studio.kernel.AppId
+import studio.kernel.ContactId
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -62,6 +63,7 @@ public data class SeasonTree(
     val apps: Set<AppId> = emptySet(),
     val pacing: PacingProfile = PacingProfile(),
     val vocab: Vocab = Vocab(),
+    val contacts: Set<ContactId> = emptySet(),
 ) {
     public val pins: PinRegistry get() = registries.pins
     public val flags: FlagRegistry get() = registries.flags
@@ -83,7 +85,8 @@ public object SeasonAssembler {
                 .map { entry ->
                     val file = "seasons/${season.id}/${entry.file}"
                     val result = parse(source, file, scripts)
-                    SeasonEpisode(entry, result.getOrNull(), result.problemsOrEmpty())
+                    val ast = result.getOrNull()
+                    SeasonEpisode(entry, ast?.let { source.phones?.settle(it) } ?: ast, result.problemsOrEmpty())
                 }.sortedBy { it.number }
         val resolved = resolve(source, season, files, strict)
         // A loose draft has its own codes for the writer's notes, so only a title reports them here.
@@ -92,6 +95,15 @@ public object SeasonAssembler {
         if (render != null && scripts != null) render(SourceIndex(scripts).render(tree.problems))
         return tree
     }
+
+    /** The scripts of a season as written. Files with faults are left out here and reported where the season is read. */
+    internal fun scripts(
+        source: TitleSource,
+        season: SeasonDef,
+    ): List<EpisodeAst> =
+        season.episodes
+            .mapNotNull { parse(source, "seasons/${season.id}/${it.file}", null).getOrNull() }
+            .sortedBy { it.number }
 
     private fun parse(
         source: TitleSource,
@@ -128,7 +140,7 @@ public object SeasonAssembler {
         pattern: Outcome<Regex>? = PinRegistry.pattern(source.titleDir.resolve("rules.toml")),
     ): SeasonTree {
         val asts = files.mapNotNull { it.ast }
-        val resolved = ResolveEpisodes.resolve(asts, source.manifest, source.cast, strict)
+        val resolved = ResolveEpisodes.resolve(asts, source.manifest, source.cast, strict, source.phones)
         val pins =
             pattern?.getOrNull()?.let { PinRegistry.build(asts, resolved.contexts, it) }
                 ?: PinRegistry.build(asts, resolved.contexts)
@@ -155,6 +167,9 @@ public object SeasonAssembler {
                 }.toSet(),
             source.manifest.pacing,
             source.manifest.vocab,
+            source.cast.contacts
+                .map { it.id }
+                .toSet(),
         )
     }
 

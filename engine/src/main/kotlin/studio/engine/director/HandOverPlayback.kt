@@ -1,0 +1,113 @@
+package studio.engine.director
+
+import studio.engine.phone.cameAway
+import studio.engine.vm.Emit
+import studio.engine.vm.Step
+import studio.engine.world.Ctx
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.script.model.ir.Body
+import studio.script.model.ir.SysEvent
+import studio.script.model.story.StoryEvents
+
+/** Rows that nobody waits for: a story fact, a change of phone and what came while the phone lay away. */
+internal fun Playback.enqueuePassing(
+    step: Step,
+    item: Item,
+): Boolean {
+    when {
+        step.world.hands.any { it.since == item.seq } -> enqueueHandOver(step, item)
+        step.world.cameAway(item.seq) -> queue.add { if (item.seq > current.revealed) current = arrived(step) }
+        item.silent -> queue.add { passSilently(item) }
+        else -> return false
+    }
+    return true
+}
+
+/** A full stop in time. The last row on the old phone is read to its end, then the other one lies there locked. */
+private fun Playback.enqueueHandOver(
+    step: Step,
+    change: Item,
+) {
+    // A phone that nobody took up yet cannot be laid down.
+    queue.add { midLock = current.locked && previous != null }
+    queue.add {
+        if (previous == null) return@add
+        current = current.copy(mode = DirectorMode.HOLDING)
+        fixedWait(profile.endHoldMs)
+    }
+    queue.add {
+        val row = previous ?: return@add
+        paidHoldMs = profile.endHoldMs
+        readScene()
+        fixed = false
+        val text = ((row as? Item.Bubble)?.body as? Body.Text)?.text
+        val reading = (text?.let(pacing::readingFor) ?: readingAfter(row)) - profile.endHoldMs
+        waitMs = waitMs.coerceAtLeast(pacing.scale(reading.coerceAtLeast(ZERO_MS), current.pace))
+    }
+    queue.add { layDown(step, change) }
+}
+
+/** The new phone and everything on it appear in one frame. Only an unlock goes on from here. */
+private fun Playback.layDown(
+    step: Step,
+    change: Item,
+) {
+    target = null
+    midLock = true
+    progress.hold = ZERO_MS
+    paidHoldMs = ZERO_MS
+    previous = change
+    current = current.copy(revealed = maxOf(current.revealed, change.seq))
+    current =
+        arrived(step).copy(
+            locked = true,
+            focus = null,
+            mode = DirectorMode.IDLE,
+            lockText = null,
+            scene = null,
+            nudge = null,
+            threadBeats = null,
+        )
+}
+
+/** Closed while the new phone lay there locked. It still does, with all that came. */
+internal fun Playback.restoreHandOver(step: Step) {
+    if (!current.locked || current.lockText != null || current.ending != null) return
+    val change = step.world.lastChange(current.revealed) ?: return
+    if ((change.seq.inc()..current.revealed).all(step.world::cameAway)) queue.add { layDown(step, change) }
+}
+
+/** The next row is timed against the change, not against the last hour on the old phone. */
+internal fun World.lastChange(revealed: Int): Item? =
+    hands
+        .lastOrNull { it.since <= revealed }
+        ?.let { Item.Pill(it.since, it.at, SysEvent(StoryEvents.HANDOVER, emptyMap())) }
+
+/** The next rows up to the first one that was not there before. No cue, no typing, no notice for any of them. */
+private fun Playback.arrived(step: Step): DirectorState {
+    var last = current.revealed
+    for (event in step.emits) {
+        if (event !is Emit.ItemAdded || event.item.seq <= last) continue
+        if (!step.world.cameAway(event.item.seq)) break
+        settle(event.context, event.item)
+        last = event.item.seq
+    }
+    return current.copy(
+        revealed = last,
+        typing = dots.active,
+        presence = presence.states,
+        receipts = receipts.states,
+    )
+}
+
+/** It happened a while ago: nobody is online any more because of it, and what was sent has long been delivered. */
+internal fun Playback.settle(
+    context: Ctx,
+    item: Item,
+) {
+    dots.reveal(context, item)
+    presence.reveal(context, item, Pace.INSTANT)
+    receipts.reveal(context, item, Pace.INSTANT)
+    receipts.elapse(ZERO_MS)
+}
