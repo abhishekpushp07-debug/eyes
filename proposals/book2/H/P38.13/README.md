@@ -1,0 +1,36 @@
+# P38.13 · One player for every spoken line
+
+Share one player and its dedicated clip bus across directors. Pass the resolved branch of SpokenMarks
+and a zero-based index. Run calls, callbacks and position reads on one player thread. A connected call
+may lend its own grant and must keep it until the line drains. Issue a fresh grant for each other start.
+Use cut(owner) to match the grant and cut() for the current director. Reject stale occurrence IDs
+before cutting, especially across lines that share a call grant. Cancel before releasing a surface
+and wait for the result. Sample fraction.floatValue during draw.
+
+The isolated LineClips port models the missing range and drain operations. Open silently, seek before
+output, fade over the final 30 ms or shorter remaining span, and preserve the open asset after drain.
+A false play result means no samples were queued. Arm the per-play callback before any uncertain
+operation. Even after a throw, keep that callback until all output including the fade is silent.
+A failed cut can be retried. A missing drain deliberately leaves the grant held.
+Shown means a definite rejection, Played a drained natural finish, and Cut a drained interruption.
+
+Run from a checkout with P38.06 present. Set CALL_AUDIO to the P28.12 CallAudio.kt proposal,
+LIB to the existing Kotlin 2.5.0 compiler and runtime jars with JUnit and Hamcrest, and use JDK 21.
+
+```bash
+set -eu
+p=proposals/book2/H
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+cp="$cp:$LIB/kotlinx-coroutines-core-jvm-1.11.0.jar:$LIB/kotlinx-serialization-core-jvm-1.10.0.jar"
+java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 \
+  -classpath "$cp" -d "$out" kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef}.kt \
+  script/model/src/main/kotlin/studio/script/model/IdSerializers.kt "$CALL_AUDIO" \
+  "$p/P38.06/src/main/kotlin/studio/script/model/ir/SpokenMarks.kt" "$p/P38.13/src"
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.media.SpokenLinePlayerTest
+```
+
+Synthetic JVM cases check requested fades and explicitly delivered drains. The pinned ClipPlayer
+cannot yet select silent bounded spans or acknowledge drainage. Its constructor wiring, platform state
+type, P19.08, P27.19, P28.12 integration, actual surfaces and measured audio remain open.

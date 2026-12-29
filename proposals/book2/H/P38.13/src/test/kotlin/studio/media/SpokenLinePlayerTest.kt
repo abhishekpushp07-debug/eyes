@@ -1,0 +1,197 @@
+package studio.media
+
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.kernel.AssetId
+import studio.media.audio.LineClips
+import studio.media.audio.SpokenLinePlayer
+import studio.media.audio.SpokenResult
+import studio.media.call.VoiceOwner
+import studio.media.call.VoicePath
+import studio.script.model.ir.SpokenMarks
+
+internal class FakeLineClips : LineClips {
+    var failPosition = false
+    var onOpen: () -> Unit = {}
+    override var positionMs = 0L
+        get() = if (failPosition) error("position") else field
+    var durationMs: Int? = 1000
+    var opens = 0
+    var plays = 0
+    var cutMs: Int? = null
+    var endMs = 0
+    var endFadeMs = 0
+    var cuts = 0
+    var reject = false
+    var failAfterQueue = false
+    var failCut = false
+    var listener: ((Boolean) -> Unit)? = null
+
+    override fun open(asset: AssetId): Int? {
+        opens++
+        onOpen()
+        return durationMs
+    }
+
+    override fun play(fromMs: Int, untilMs: Int, fadeMs: Int, drained: (Boolean) -> Unit): Boolean {
+        check(listener == null)
+        if (reject) return false
+        plays++
+        positionMs = fromMs.toLong()
+        endMs = untilMs
+        endFadeMs = fadeMs
+        listener = drained
+        if (failAfterQueue) error("queued")
+        return true
+    }
+
+    override fun cut(fadeMs: Int) {
+        cuts++
+        if (failCut) error("cut")
+        cutMs = fadeMs
+    }
+
+    fun drain(finished: Boolean) {
+        val report = checkNotNull(listener)
+        listener = null
+        if (finished) positionMs = endMs.toLong()
+        report(finished)
+    }
+}
+
+class SpokenLinePlayerTest {
+    private val clips = FakeLineClips()
+    private val path = VoicePath()
+    private val player = SpokenLinePlayer(clips, path)
+    private val take = SpokenMarks(AssetId("take"), List(10) { it * 100 })
+    private val results = mutableListOf<SpokenResult>()
+
+    private fun start(index: Int, marks: SpokenMarks = take, owner: VoiceOwner = VoiceOwner(VoiceOwner.Kind.NOTE)) {
+        val run = suspend { player.speak(marks, index, owner) }
+        run.startCoroutine(Continuation(EmptyCoroutineContext) { results += it.getOrThrow() })
+    }
+
+    @Test fun thirdLineUsesActualPositionAndEndsAtNextMark() {
+        start(2)
+        assertEquals(200L, clips.positionMs)
+        assertEquals(300, clips.endMs)
+        assertEquals(30, clips.endFadeMs)
+        for ((position, expected) in listOf(190L to 0f, 200L to 0f, 250L to 0.5f, 301L to 1f)) {
+            clips.positionMs = position
+            assertEquals(expected, player.fraction.floatValue, 0f)
+        }
+        assertTrue(results.isEmpty())
+        clips.drain(true)
+        assertEquals(listOf(SpokenResult.Played), results)
+        assertEquals(1f, player.fraction.floatValue, 0f)
+        assertNull(path.current.value)
+    }
+
+    @Test fun tenSpansOpenOnceAndUseTheFileEndForTheLastLine() {
+        clips.durationMs = 920
+        repeat(10) { index ->
+            start(index)
+            assertEquals(index * 100L, clips.positionMs)
+            if (index == 9) {
+                assertEquals(920, clips.endMs)
+                assertEquals(20, clips.endFadeMs)
+            }
+            clips.drain(true)
+        }
+        assertEquals(List(10) { SpokenResult.Played }, results)
+        assertEquals(1, clips.opens)
+        start(0, take.copy(asset = AssetId("other")))
+        assertEquals(2, clips.opens)
+        clips.drain(true)
+    }
+
+    @Test fun otherOwnerRejectsImmediatelyAndConnectedCallRetainsItsGrant() {
+        val call = VoiceOwner(VoiceOwner.Kind.CALL)
+        assertTrue(path.acquire(call))
+        start(0)
+        assertEquals(listOf(SpokenResult.Shown), results)
+        assertEquals(0, clips.opens)
+        start(0, owner = call)
+        clips.drain(true)
+        assertSame(call, path.current.value)
+        assertEquals(SpokenResult.Played, results.last())
+    }
+
+    @Test fun cutFadesOnceAndKeepsThePathUntilDrainEvenWithStaleEvents() {
+        val note = VoiceOwner(VoiceOwner.Kind.NOTE)
+        start(1, owner = note)
+        val stale = checkNotNull(clips.listener)
+        player.cut()
+        player.cut()
+        assertEquals(30, clips.cutMs)
+        assertEquals(1, clips.cuts)
+        assertTrue(results.isEmpty())
+        assertSame(note, path.current.value)
+        start(2)
+        assertEquals(listOf(SpokenResult.Shown), results)
+        clips.drain(false)
+        assertEquals(SpokenResult.Cut, results.last())
+        assertNull(path.current.value)
+        start(2)
+        player.cut(note)
+        stale(true)
+        assertEquals(1, clips.cuts)
+        assertEquals(2, results.size)
+        clips.drain(true)
+        assertEquals(SpokenResult.Played, results.last())
+    }
+
+    @Test fun badInputAndDefiniteRejectionLeaveThePathFree() {
+        start(-1)
+        start(10)
+        start(0, take.copy(startsMs = listOf(80, 70)))
+        start(0, take.copy(startsMs = listOf(0, 1001)))
+        clips.reject = true
+        start(2)
+        clips.durationMs = null
+        start(0, take.copy(asset = AssetId("missing")))
+        assertEquals(List(6) { SpokenResult.Shown }, results)
+        assertEquals(0, clips.plays)
+        assertNull(path.current.value)
+    }
+
+    @Test fun grantRevokedWhileOpeningPreventsPlayback() {
+        val call = VoiceOwner(VoiceOwner.Kind.CALL)
+        assertTrue(path.acquire(call))
+        clips.onOpen = { path.release(call) }
+        start(0, owner = call)
+        assertEquals(listOf(SpokenResult.Shown), results)
+        assertEquals(0, clips.plays)
+    }
+
+    @Test fun failedPositionReadKeepsLastSample() {
+        start(0)
+        clips.positionMs = 25
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        clips.failPosition = true
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        clips.drain(true)
+    }
+
+    @Test fun uncertainStartAndFailedCutNeverStandInForSilence() {
+        clips.failAfterQueue = true
+        clips.failCut = true
+        val owner = VoiceOwner(VoiceOwner.Kind.NOTE)
+        start(1, owner = owner)
+        assertSame(owner, path.current.value)
+        assertEquals(1, clips.cuts)
+        clips.failCut = false
+        player.cut(owner)
+        assertEquals(2, clips.cuts)
+        assertTrue(results.isEmpty())
+        clips.drain(false)
+        assertEquals(listOf(SpokenResult.Cut), results)
+        assertNull(path.current.value)
+    }
+}

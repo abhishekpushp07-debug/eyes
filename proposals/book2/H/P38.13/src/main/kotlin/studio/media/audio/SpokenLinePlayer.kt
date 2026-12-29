@@ -1,0 +1,129 @@
+package studio.media.audio
+
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+import studio.kernel.AssetId
+import studio.media.call.VoiceOwner
+import studio.media.call.VoicePath
+import studio.script.model.ir.SpokenMarks
+
+public enum class SpokenResult { Shown, Played, Cut }
+
+/** Sample on draw in the player thread. */
+public interface FloatState {
+    public val floatValue: Float
+}
+
+/** Proposed clip bus operations. Opening selects a file silently and returns its duration in ms. */
+internal interface LineClips {
+    val positionMs: Long
+    fun open(asset: AssetId): Int?
+
+    // Seek before output, stop at the exclusive end and fade inside the span. Return false only before queueing.
+    // Arm drained before any output. Report true for natural completion, false for interruption, only after silence.
+    fun play(fromMs: Int, untilMs: Int, fadeMs: Int, drained: (finished: Boolean) -> Unit): Boolean
+    fun cut(fadeMs: Int)
+}
+
+/** One instance shared by all directors. Serialize operations and callbacks on the player thread. */
+public class SpokenLinePlayer internal constructor(
+    private val clips: LineClips,
+    private val path: VoicePath,
+) {
+    private class Line(val owner: VoiceOwner, val from: Int) {
+        var until = from
+        var started = false
+        var cutting = false
+        var drained = false
+    }
+
+    private var active: Line? = null
+    private var opened: AssetId? = null
+    private var duration = 0
+    private var last = 0f
+
+    public val fraction: FloatState = object : FloatState {
+        override val floatValue: Float
+            get() {
+                val line = active ?: return last
+                if (!line.started || line.drained) return last
+                val position = try {
+                    clips.positionMs.coerceIn(line.from.toLong(), line.until.toLong())
+                } catch (_: Exception) {
+                    return last
+                }
+                if (line === active && !line.drained) last = (position - line.from).toFloat() / (line.until - line.from)
+                return last
+            }
+    }
+
+    public suspend fun speak(marks: SpokenMarks, index: Int, owner: VoiceOwner): SpokenResult {
+        val from = marks.startsMs.getOrNull(index) ?: return SpokenResult.Shown
+        if (active != null || from < 0) return SpokenResult.Shown
+        val next = marks.startsMs.getOrNull(index + 1)
+        val line = Line(owner, from)
+        active = line
+        // A connected call owns the grant across its lines. Leave its release to the call director.
+        val borrowed = path.current.value === owner
+        val acquired = !borrowed && path.acquire(owner)
+        try {
+            if (!borrowed && !acquired || line.cutting) return SpokenResult.Shown
+            if (opened != marks.asset) {
+                opened = null
+                duration = try {
+                    clips.open(marks.asset)?.takeIf { it > 0 } ?: return SpokenResult.Shown
+                } catch (_: Exception) {
+                    return SpokenResult.Shown
+                }
+                opened = marks.asset
+            }
+            line.until = next ?: duration
+            if (line.cutting || path.current.value !== owner || line.until <= from || line.until > duration) {
+                return SpokenResult.Shown
+            }
+            last = 0f
+            line.started = true
+            return suspendCoroutine { continuation ->
+                fun finish(result: SpokenResult) {
+                    if (line.drained) return
+                    line.drained = true
+                    last = if (result == SpokenResult.Played) 1f else 0f
+                    continuation.resume(result)
+                }
+                try {
+                    val accepted = clips.play(from, line.until, minOf(FADE_MS, line.until - from)) { finished ->
+                        finish(if (finished) SpokenResult.Played else SpokenResult.Cut)
+                    }
+                    if (!accepted) finish(SpokenResult.Shown)
+                } catch (_: Exception) {
+                    // The bus may have queued samples. Only its original callback can confirm silence.
+                    if (!line.drained) cut(owner)
+                }
+            }
+        } finally {
+            active = null
+            if (acquired) path.release(owner)
+        }
+    }
+
+    public fun cut() {
+        active?.let { cut(it.owner) }
+    }
+
+    public fun cut(owner: VoiceOwner) {
+        val line = active ?: return
+        if (line.owner !== owner || line.drained || line.cutting) return
+        line.cutting = true
+        if (!line.started) return
+        try {
+            clips.cut(FADE_MS)
+        } catch (_: Exception) {
+            // Permit a retry. Hold the grant until this request drains.
+            line.cutting = false
+        }
+    }
+
+    private companion object {
+        const val FADE_MS = 30
+    }
+}
