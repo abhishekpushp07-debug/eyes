@@ -35,7 +35,7 @@ internal class HoldRecapTest {
                 .first()
                 .id,
         )
-    private val message = Op.Sys(SysEvent("message"))
+    private val message = Op.Sys(SysEvent("ledger.open"))
     private val ops = listOf(Op.Enter(chat), message, message, Op.Lock("End", true))
     private val direction = mapOf("stage.2" to buildJsonObject { put("hold", HOLD_SECONDS) })
     private val episode = EpisodePack(fixture.second.header, ops, direction = direction).withHashes()

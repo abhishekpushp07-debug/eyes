@@ -21,4 +21,5 @@ script/model/src/main/kotlin/studio/script/model/story/SoundClock.kt S08 publish
 script/model/src/main/kotlin/studio/script/model/story/SoundTable.kt S08 publishes this for the other crews before Phase 62 uses it; S08 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/story/TimelineTable.kt S12 publishes this for the other crews before Phase 67 uses it; S12 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/SameStory.kt S13 publishes this for the other crews before Phase 69 uses it; S13 takes the line out with that use.
-ui/phone/src/main/kotlin/studio/ui/phone/plugin/VideoSlot.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
+tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in for this class, which only tests name.
+engine/src/main/kotlin/studio/engine/ending/Afterwards.kt S15's last page takes it with the endings of Phase 73.

@@ -17,11 +17,20 @@ internal class ThrowawayStore(
     val phrase = "throwaway-" + System.nanoTime()
 
     init {
+        add("seal", kind)
+    }
+
+    /** One more key beside those that are there. */
+    fun add(
+        name: String,
+        kind: List<String> = CURVE,
+    ) {
         val tool = Path.of(System.getProperty("java.home"), "bin", "keytool").toString()
-        val fixed = listOf(tool, "-genkeypair", "-alias", "seal", "-dname", "CN=throwaway", "-storetype", "PKCS12")
+        val fixed = listOf(tool, "-genkeypair", "-alias", name, "-dname", "CN=throwaway", "-storetype", "PKCS12")
         val process = ProcessBuilder(fixed + kind + listOf("-keystore", "$file", "-storepass:env", SigningKeys.PASS))
         process.environment()[SigningKeys.PASS] = phrase
-        val run = process.redirectErrorStream(true).redirectOutput(folder.resolve("keytool.log").toFile()).start()
+        val log = file.resolveSibling("keytool.log").toFile()
+        val run = process.redirectErrorStream(true).redirectOutput(log).start()
         assertTrue(run.waitFor(PATIENCE, TimeUnit.SECONDS))
         assertEquals(SUCCESS, run.exitValue())
     }

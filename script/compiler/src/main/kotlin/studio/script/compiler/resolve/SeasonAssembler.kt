@@ -9,12 +9,17 @@ import studio.kernel.SourceRef
 import studio.script.compiler.Compiler
 import studio.script.compiler.ast.AstBuilder
 import studio.script.compiler.ast.EpisodeAst
+import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Overrides
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.parse.SourceIndex
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.readLines
+import studio.script.compiler.sem.StoryNote
+import studio.script.compiler.sem.StoryNotes
+import studio.script.compiler.sem.noteProblem
+import studio.script.model.Cast
 import studio.script.model.EpisodeRef
 import studio.script.model.PacingProfile
 import studio.script.model.SeasonDef
@@ -32,12 +37,14 @@ public data class SeasonEpisode(
     public val number: Int get() = ast?.number ?: entry.number
     public val media: Map<SourceRef, MediaMessage> get() = bindings.media
     public val notes: NoteBindings get() = bindings.notes
+    public val story: StoryNotes get() = bindings.story
 }
 
 public data class EpisodeBindings(
     val media: Map<SourceRef, MediaMessage> = emptyMap(),
     val notes: NoteBindings = NoteBindings(emptyList(), emptyList()),
     val overrides: Overrides = Overrides(),
+    val story: StoryNotes = StoryNotes(),
 )
 
 public data class SeasonRegistries(
@@ -78,7 +85,10 @@ public object SeasonAssembler {
                     val result = parse(source, file, scripts)
                     SeasonEpisode(entry, result.getOrNull(), result.problemsOrEmpty())
                 }.sortedBy { it.number }
-        val tree = resolve(source, season, files, strict)
+        val resolved = resolve(source, season, files, strict)
+        // A loose draft has its own codes for the writer's notes, so only a title reports them here.
+        val notes = resolved.episodes.flatMap { it.story.problems } + unlikeCopies(resolved.episodes)
+        val tree = resolved.copy(problems = resolved.problems + notes)
         if (render != null && scripts != null) render(SourceIndex(scripts).render(tree.problems))
         return tree
     }
@@ -123,7 +133,7 @@ public object SeasonAssembler {
             pattern?.getOrNull()?.let { PinRegistry.build(asts, resolved.contexts, it) }
                 ?: PinRegistry.build(asts, resolved.contexts)
         val flags = FlagRegistry.build(asts, source.manifest.meters)
-        val entries = files.map { bind(it, resolved, flags) }
+        val entries = files.map { bind(it, source.cast, resolved, flags) }
         val problems =
             buildList {
                 addAll(numbering(season, entries))
@@ -148,6 +158,25 @@ public object SeasonAssembler {
         )
     }
 
+    /** SAME promises one message on two phones: its time and words are the same wherever its id stands. */
+    private fun unlikeCopies(episodes: List<SeasonEpisode>): List<Problem> {
+        val first = mutableMapOf<String, Pair<String, String>>()
+        return episodes.flatMap { episode ->
+            val messages =
+                episode.ast
+                    ?.items
+                    .orEmpty()
+                    .filterIsInstance<Item.Message>()
+                    .associateBy { it.ref }
+            episode.story.notes<StoryNote.Same>().mapNotNull { same ->
+                val copy = messages[same.item] ?: return@mapNotNull null
+                val said = copy.time to copy.text
+                if (first.getOrPut(same.note.id) { said } == said) return@mapNotNull null
+                noteProblem("This message differs from the other one marked '# SAME: ${same.note.id}'.", copy.ref)
+            }
+        }
+    }
+
     private fun numbering(
         season: SeasonDef,
         files: List<SeasonEpisode>,
@@ -165,6 +194,7 @@ public object SeasonAssembler {
 
     private fun bind(
         file: SeasonEpisode,
+        cast: Cast,
         resolved: ResolvedEpisodes,
         flags: FlagRegistry,
     ): SeasonEpisode {
@@ -176,7 +206,8 @@ public object SeasonAssembler {
         val blocks = BranchBlocks.build(paired.value.episode, flags)
         return file.copy(
             ast = paired.value.episode,
-            bindings = EpisodeBindings(paired.value.media, notes.value),
+            bindings =
+                EpisodeBindings(paired.value.media, notes.value, story = StoryNotes.read(ast, notes.value.notes, cast)),
             branches = blocks.blocks,
             problems = file.problems + media.warnings + notes.warnings + paired.warnings + blocks.problems,
         )

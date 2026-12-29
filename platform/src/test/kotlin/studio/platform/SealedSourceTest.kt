@@ -8,8 +8,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import studio.engine.world.EpisodeKey
+import studio.kernel.Hash
 import studio.kernel.Outcome
 import studio.platform.seal.TitleSeal
+import studio.script.model.seal.BrokenSeal
 import studio.testkit.TestDispatchers
 import java.io.File
 import java.util.concurrent.Callable
@@ -40,9 +42,12 @@ public class SealedSourceTest {
         return listOf(title, digests, episodes, source.episodeDates(title.catalog, episodes.size))
     }
 
-    private fun picture(source: AssetPackSource): ByteArray? {
-        val task =
-            FutureTask(Callable { source.openAsset(id, PracticeFolder.CLIP).getOrNull()?.use { it.readBytes() } })
+    private fun picture(source: AssetPackSource): ByteArray? =
+        away { source.openAsset(id, PracticeFolder.CLIP).getOrNull()?.use { it.readBytes() } }
+
+    /** Files are never opened on the thread that draws. */
+    private fun <T> away(work: () -> T): T {
+        val task = FutureTask(Callable(work))
         Thread(task).start()
         return task.get()
     }
@@ -128,9 +133,38 @@ public class SealedSourceTest {
         AssetManager::class.java.getMethod("addAssetPath", String::class.java).invoke(app.assets, apk.path)
     }
 
+    @Test
+    public fun aSealedFilmBeginsInItsMiddleAndABrokenPieceIsNeverItsEnd(): Unit =
+        runTest {
+            val sealed = folder.sealed(folder.plain(NEWER))
+            val path = sealed.keys.first { it.endsWith(Hash.sha256(PracticeFolder.FILM).hex) }
+            val middle = PracticeFolder.FILM.size / HALVES
+            val broken = sealed.getValue(path).copyOf().also { it[middle] = it[middle].inc() }
+            for ((files, whole) in listOf(sealed to true, sealed + (path to broken) to false)) {
+                folder.install(files)
+                val source = source(folder.seal())
+                val late = middle + PIECE
+                val end =
+                    away {
+                        film(source).use {
+                            it.skip(late.toLong())
+                            it.readBytes()
+                        }
+                    }
+                assertContentEquals(PracticeFolder.FILM.copyOfRange(late, PracticeFolder.FILM.size), end)
+                val all = away { film(source).use { runCatching { it.readBytes() } } }
+                assertEquals(whole, all.isSuccess)
+                assertEquals(whole, all.exceptionOrNull() !is BrokenSeal)
+            }
+        }
+
+    private fun film(source: AssetPackSource) = assertNotNull(source.openAsset(id, PracticeFolder.FILM_ID).getOrNull())
+
     private companion object {
         val FIRST_SEASON = studio.kernel.SeasonId("s1")
         const val OLDER = 2
         const val NEWER = 3
+        const val HALVES = 2
+        const val PIECE = 64 * 1024
     }
 }
