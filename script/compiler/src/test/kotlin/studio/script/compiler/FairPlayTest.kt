@@ -1,9 +1,19 @@
 package studio.script.compiler
 
+import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.check.FairPlay
+import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.story.FilmDef
+import studio.script.model.story.FilmSize
+import studio.script.model.story.FilmStills
+import studio.script.model.story.FilmStrip
+import studio.script.model.story.FilmTable
+import studio.script.model.story.FilmWords
+import studio.script.model.story.HeardLine
 import java.nio.file.Files
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
@@ -78,6 +88,33 @@ internal class FairPlayTest {
         assertTrue("pin P01 comes only with the right answer to line 10." in skipped.message, skipped.message)
     }
 
+    /** The first film may be skipped. So it is as if nobody had said it, until the story says it too. */
+    @Test
+    fun whatOnlyTheOpeningFilmSaysIsNotKnown() {
+        val said = listOf("? What did she lose?", "- [ok] Her grey bag => Guest: \"Right.\"", "- [x] A key => No.")
+        val message = opening(said).single().message
+        assertTrue("'Her grey bag' comes only in the opening film, which a player may skip." in message, message)
+        assertEquals(emptyList(), opening(listOf("10:05 Guest: I lost her grey bag.") + said))
+        assertEquals(emptyList(), opening(said.map { it.replace("grey", "green") }))
+        assertEquals(emptyList(), opening(said.map { it.replace("[x]", "[ok]") }))
+        val typed = BIND.replace(MESSAGE, """text("grey bag")""")
+        assertEquals(1, opening(FIND, typed).size)
+        val shown = opening(FIND, BIND.replace(MESSAGE, "moment(first-night,20)")).single().message
+        assertTrue("the film first-night comes only in the opening film" in shown, shown)
+        assertEquals(emptyList(), opening(FIND, BIND.replace(MESSAGE, "moment(second-night,20)")))
+    }
+
+    private fun opening(
+        lines: List<String>,
+        bind: String = BIND,
+    ): List<Problem> {
+        val strip = FilmStrip(AssetId("first-strip"), 5, 5)
+        val words = FilmWords(heard = listOf(HeardLine(10, 20, "Where is her grey bag?")))
+        val stills = FilmStills(AssetId("first-poster"), strip)
+        val film = FilmDef(AssetId("first-night"), FilmSize(100, 25, 360, 640), stills, words)
+        return find(lines, bind, FilmTable(listOf(film), film.id))
+    }
+
     @Test
     fun everyTitleInTheTreeIsFairOrItsFindingsAreListed() {
         val found =
@@ -101,18 +138,24 @@ internal class FairPlayTest {
     private fun find(
         lines: List<String>,
         bind: String = BIND,
+        films: FilmTable? = null,
     ): List<Problem> {
         val folder = Files.createTempDirectory("fair")
         try {
-            val season = folder.resolve("seasons/s1").createDirectories()
+            val scripts = folder.resolve("seasons/s1").createDirectories()
             folder.resolve("title.toml").writeText(TITLE)
             folder.resolve("cast.toml").writeText(CAST)
-            season.resolve("e1.story").writeText((START.lines() + lines + END).joinToString("\n", postfix = "\n"))
-            if (lines.containsAll(FIND)) season.resolve("e1.bind.toml").writeText(bind)
+            scripts.resolve("e1.story").writeText((START.lines() + lines + END).joinToString("\n", postfix = "\n"))
+            if (lines.containsAll(FIND)) scripts.resolve("e1.bind.toml").writeText(bind)
             val source = assertNotNull(ManifestReader.read(folder).getOrNull())
-            val problems = checkSeason(source, source.manifest.seasons.single()).problems
-            assertEquals(emptyList(), problems.filter { it.severity == Severity.ERROR })
-            return problems.filter { it.code == CODE }
+            val season = source.manifest.seasons.single()
+            val checked = checkSeason(source, season)
+            assertEquals(emptyList(), checked.problems.filter { it.severity == Severity.ERROR })
+            if (films == null) return checked.problems.filter { it.code == CODE }
+            // No file holds films yet, so the table is put beside the script here.
+            val table = mapOf(FilmTable.TABLE.name to FilmTable.TABLE.encode(films))
+            val episodes = checked.episodes.map { it.copy(pack = it.pack.withTables(table, emptyMap())) }
+            return FairPlay.check(SeasonInput(source, checked.tree, episodes))
         } finally {
             folder.deleteRecursively()
         }
