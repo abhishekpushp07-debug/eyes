@@ -90,6 +90,7 @@ class ProvenanceTest {
 
     @Test fun stagedImageChecksMeasuredHashAndCredit() {
         val root = temp.root.toPath()
+        imageBytes(1)
         val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
         fun verify(value: AssetsLedger.Image) = AssetsLedger.writeFromIntake(root.resolve("out"), root, listOf(value), true)
         check(verify(image).getValue(path).issue == Issue.ASSET_PROVENANCE_MISSING)
@@ -154,6 +155,7 @@ class ProvenanceTest {
 
     @Test fun lockMustMatchIndependentPinAndStayOutsidePack() {
         val root = temp.root.toPath()
+        imageBytes(1)
         val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
         fun verify(pin: String?) =
             AssetsLedger.writeFromIntake(root.resolve("out"), root, listOf(image), true, pin)[path]
@@ -166,5 +168,26 @@ class ProvenanceTest {
         check(Provenance.forbiddenKey(sequenceOf("lock_sha256")))
         stage(intake + "\nlock_sha256 = \"bad\"")
         check(verify("bad")?.fatal == true)
+    }
+
+    private fun imageBytes(value: Byte) {
+        val image = temp.root.toPath().resolve(path)
+        Files.createDirectories(image.parent)
+        Files.write(image, byteArrayOf(value))
+    }
+
+    @Test fun editAfterManifestCannotReuseTheEarlierDigest() {
+        val root = temp.root.toPath()
+        val manifest = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
+        stage(intake)
+        imageBytes(2)
+        for (release in listOf(false, true)) {
+            val findings = AssetsLedger.writeFromIntake(root.resolve("out"), root, listOf(manifest), release)
+            check(findings[path] == Provenance.Finding(Issue.ASSET_CHECKSUM_MISMATCH, true))
+            check(Files.readString(root.resolve("out/assets-ledger.csv")).trimEnd().endsWith("\"" + hash(2) + "\""))
+        }
+        stage(intake.replace(hash(1), hash(2)))
+        val stale = AssetsLedger.writeFromIntake(root.resolve("out"), root, listOf(manifest), true)
+        check(stale[path] == Provenance.Finding(Issue.ASSET_CHECKSUM_MISMATCH, true))
     }
 }

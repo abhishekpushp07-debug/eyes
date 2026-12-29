@@ -23,8 +23,18 @@ internal object AssetsLedger {
         images: List<Image>,
         release: Boolean,
         expectedLock: String? = null,
-    ) =
-        write(buildDir, images, release, expectedLock) { path -> Provenance.read(stage, path) }
+    ): Map<String, Provenance.Finding> {
+        val changed = mutableMapOf<String, Provenance.Finding>()
+        val measured = images.map { image ->
+            val (size, digest) = Provenance.measure(stage, image.path)
+            if (size != image.size || !digest.equals(image.sha256, ignoreCase = true)) {
+                changed[image.path] = Provenance.Finding(Provenance.Issue.ASSET_CHECKSUM_MISMATCH, true)
+            }
+            image.copy(size = size, sha256 = digest)
+        }
+        val findings = write(buildDir, measured, release, expectedLock) { path -> Provenance.read(stage, path) }
+        return findings + changed
+    }
 
     fun write(
         buildDir: Path,

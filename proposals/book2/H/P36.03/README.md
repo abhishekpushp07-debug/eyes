@@ -13,8 +13,8 @@ Provenance.read accepts the flat quoted strings written by that tool. It rejects
 duplicate keys, unsupported syntax and reserved image IDs even without a sidecar. Provenance.check validates calendar dates
 when writing the ledger. Missing files return
 null. Other read or format errors give an invalid record. Use a private, stable
-stage with ordinary files and bounded credits. The caller must hash the actual
-image and prevent edits during packaging. Manifest registration and the decoded
+stage with ordinary files and bounded credits. The intake check streams the staged
+image again and compares length and digest to the manifest. Keep staging stable until packaging ends. Manifest registration and the decoded
 pack scan remain open.
 
 ## Reproduce from the checkout with existing Kotlin and JUnit jars
@@ -43,3 +43,10 @@ pin throughout. Missing or different lock fields on present records are fatal.
 The default accepts only legacy unpinned records. The pin stays build-only.
 Legacy mode also applies to legacy release checks. Always pass a non-null,
 independently pinned expectedLock for P36.23 batches, including release checks.
+
+Run editAfterManifestCannotReuseTheEarlierDigest with the command above. Change one
+fixture byte after recording the manifest. Both build modes report a fatal checksum
+mismatch and the CSV contains the new digest. Updating the sidecar alone still leaves
+a stale manifest. Missing or unreadable staged image files stop the build during I/O
+before writing a CSV. Invalid image paths fail before opening the file. A missing
+sidecar on a readable image follows the development or release rule above.

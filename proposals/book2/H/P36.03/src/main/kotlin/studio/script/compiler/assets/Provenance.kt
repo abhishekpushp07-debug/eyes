@@ -70,6 +70,15 @@ internal object Provenance {
 
     private val asset = Regex("""assets/(img/e[1-9][0-9]*/[a-z0-9]+(?:[-_][a-z0-9]+)*+)\.webp""")
 
+    fun measure(stage: Path, image: String): Pair<Long, String> {
+        require(asset.matches(image)) { "Invalid image path: $image" }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val bytes = Files.newInputStream(stage.resolve(image)).use { stream ->
+            java.security.DigestInputStream(stream, digest).transferTo(java.io.OutputStream.nullOutputStream())
+        }
+        return bytes to java.util.HexFormat.of().formatHex(digest.digest())
+    }
+
     // Only flat, double-quoted strings produced by the offline intake command.
     private fun decode(value: String): String? {
         val text = StringBuilder()
