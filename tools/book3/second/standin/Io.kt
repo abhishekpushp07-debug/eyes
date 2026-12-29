@@ -5,12 +5,22 @@ package java.io
 open class IOException(message: String? = null, cause: Throwable? = null) : Exception(message, cause)
 
 abstract class InputStream : AutoCloseable {
-    open fun read(bytes: ByteArray): Int = standIn()
+    abstract fun read(): Int
 
-    override fun close() = standIn()
+    open fun read(into: ByteArray): Int = standIn()
+
+    open fun read(into: ByteArray, offset: Int, length: Int): Int = standIn()
+
+    open fun available(): Int = standIn()
+
+    open fun skip(count: Long): Long = standIn()
+
+    override fun close(): Unit = standIn()
 }
 
-open class ByteArrayInputStream(bytes: ByteArray, offset: Int, length: Int) : InputStream()
+open class ByteArrayInputStream(bytes: ByteArray, offset: Int, length: Int) : InputStream() {
+    override fun read(): Int = standIn()
+}
 
 abstract class OutputStream : AutoCloseable {
     open fun write(byte: Int): Unit = standIn()

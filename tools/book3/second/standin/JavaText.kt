@@ -3,7 +3,7 @@
 package java.text
 
 object Normalizer {
-    enum class Form { NFKD }
+    enum class Form { NFC, NFKD }
 
     fun normalize(text: String, form: Form): String = standIn()
 }
