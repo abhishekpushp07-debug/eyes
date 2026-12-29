@@ -1,11 +1,7 @@
-package studio.engine.field
+package studio.script.model.story
 
-import studio.engine.field.FieldRun.Event
-import studio.engine.field.FieldRun.Step
-import studio.script.model.story.Degree
-import studio.script.model.story.FieldBrief
-import studio.script.model.story.FieldTruth
-import studio.script.model.story.Order
+import studio.script.model.story.FieldRun.Event
+import studio.script.model.story.FieldRun.Step
 
 /** The best picture decides. A picture of another clip, or one that names no frame, is no order. */
 internal fun FieldBrief.Watch.play(

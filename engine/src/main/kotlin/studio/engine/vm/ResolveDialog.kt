@@ -2,6 +2,7 @@ package studio.engine.vm
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import studio.engine.field.fieldSilence
 import studio.script.model.ir.Presentation
 
 /** The director owns the clock. Replay only needs this input and the declared deadline. */
@@ -10,7 +11,7 @@ internal fun Execution.timeout(index: Int): String? {
     val fields = pack.choiceDirection(index)
     val deadline = (fields?.get("deadline") as? JsonPrimitive)?.intOrNull
     if (deadline == null || deadline <= ZERO) return "Interaction has no deadline"
-    val option = (fields["onTimeout"] as? JsonPrimitive)?.intOrNull
+    val option = (fields["onTimeout"] as? JsonPrimitive)?.intOrNull ?: pack.fieldSilence(index)
     if (option == null) {
         val blocking = world.pending.interaction == index
         close(index, CloseReason.TIMED_OUT)

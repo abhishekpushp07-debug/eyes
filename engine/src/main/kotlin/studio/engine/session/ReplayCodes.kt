@@ -1,6 +1,8 @@
 package studio.engine.session
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.field.orderWords
+import studio.engine.field.wordsOrder
 import studio.engine.save.CurrentEpisode
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
@@ -76,6 +78,7 @@ internal class ReplayCodes(
             if (attempt.answers.size == prior.answers.size) continue
             when (val answer = attempt.answer) {
                 is ClauseTarget -> composed(index, answer)
+                is Target.Sequence -> order(index, answer.orderWords())
                 is Target.Pick -> addAll(listOf(ANSWER, index, answer.index))
                 is SetOf -> laid(index, answer)
                 else -> write(Input.Choose(index, attempt.answers.last().option))
@@ -91,6 +94,14 @@ internal class ReplayCodes(
     ) {
         addAll(listOf(COMPOSED, interaction, paper.picked.size))
         for (clause in paper.picked) word(clause)
+    }
+
+    private fun MutableList<Int>.order(
+        interaction: Int,
+        words: List<String>,
+    ) {
+        addAll(listOf(ORDERED, interaction, words.size))
+        for (word in words) word(word)
     }
 
     private fun MutableList<Int>.word(text: String) {
@@ -215,6 +226,8 @@ internal class ReplayCodes(
 
             COMPOSED -> Input.Submit(next(), ClauseTarget(List(size(limit)) { word(limit) }))
 
+            ORDERED -> Input.Submit(next(), List(size(limit)) { word(limit) }.wordsOrder())
+
             ANSWER -> Input.Submit(next(), Target.Pick(next()))
 
             LAID -> Input.Submit(next(), SetOf(List(size(limit)) { paper() }.toSet()))
@@ -263,6 +276,7 @@ internal class ReplayCodes(
         const val DROP_PART = -15
         const val BOOKMARK_PART = -16
         const val LAID = -17
+        const val ORDERED = -18
 
         // Only among the papers of a case.
         const val FILE = -1
