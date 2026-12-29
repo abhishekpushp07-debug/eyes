@@ -84,7 +84,7 @@ internal class FeedThings(
     fun pins(things: List<FeedThing>): Set<PinId> =
         shown.filter { (_, thing) -> things.any { it.line == thing.line } }.map { (pin) -> pin.pin.id }.toSet()
 
-    /** The things of which each one alone is this answer. */
+    /** The things of which each one alone is enough for [answer]. */
     fun things(
         answer: Target,
         question: Fact.Passed,
