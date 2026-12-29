@@ -16,6 +16,7 @@ internal data class Args(
                 "compile",
                 "stats",
                 "missing",
+                "ledger",
                 "art-brief",
                 "voice-brief",
                 "writing-brief",

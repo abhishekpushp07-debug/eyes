@@ -96,6 +96,10 @@ internal class Commands(
                 missing(source)
             }
 
+            "ledger" -> {
+                writeLedger(source, reports(source), output)
+            }
+
             else -> {
                 brief(source, args.command)
             }
