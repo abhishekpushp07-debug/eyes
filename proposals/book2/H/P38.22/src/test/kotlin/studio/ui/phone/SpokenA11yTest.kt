@@ -887,6 +887,47 @@ class SpokenVoiceTest {
     private fun surface(show: (Display) -> Unit = {}) = SpokenOutput(show, reader::read, voice::speak)
     private val host = SpokenA11yHost(true, true, surface())
 
+    @Test fun playThrowsAfterQueueingAndTheCaptionWaitsForTheActualOutcomeAndDrain() {
+        val player = SpokenVoice(
+            play = { id, receive ->
+                voices[id] = receive
+                receive(Event.STARTED)
+                error("lost play reply")
+            },
+            cut = { id, fade ->
+                log.add("cut $id $fade")
+                error("lost cut reply")
+            },
+            probe = { id -> evidence.getValue(id) },
+        )
+        host.present(line, SpokenOutput({}, reader::read, player::speak))
+        host.reconcile() // No status available yet.
+        voices.getValue(1)(Event.DRAINED)
+        assertEquals(listOf("cut 1 30"), log)
+        evidence[1] = setOf(Event.CANCELLED)
+        repeat(2) { host.reconcile() }
+        assertEquals(listOf("cut 1 30", "read caption"), log)
+    }
+
+    @Test fun readerPostThrowsAfterQueueingAndTheDescriptionStillOwnsThePath() {
+        val region = PoliteReader(
+            post = { token, receive ->
+                log.add("read ${token.text}")
+                readers.add(receive)
+                error("lost post reply")
+            },
+            cancel = { log.add("cancel ${it.text}") },
+        )
+        val described = line.copy(sounds = listOf("[tone]"))
+        host.present(described, SpokenOutput({}, region::read, voice::speak))
+        host.present(described)
+        val sound = readers.single()
+        sound(Event.CANCELLED)
+        assertEquals(listOf("read [tone]", "cancel [tone]"), log)
+        repeat(2) { sound(Event.DRAINED) }
+        assertEquals(listOf("play 1"), log.drop(2))
+    }
+
     @Test fun mutingBetweenNaturalCompletionAndDrainDoesNotReadTheHeardCaption() {
         host.present(line)
         val voice = voices.getValue(1)

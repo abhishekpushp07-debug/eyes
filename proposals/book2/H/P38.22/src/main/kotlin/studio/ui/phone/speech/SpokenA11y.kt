@@ -357,6 +357,13 @@ internal class SpokenVoice(
     fun speak(occurrence: Long, report: (Signal) -> Unit) = listen(occurrence, report, play, probe, cut)
 }
 
+// The backend may have queued speech or a cut before losing its reply.
+private inline fun <R : Any> speechReply(call: () -> R): R? = try {
+    call()
+} catch (_: Exception) {
+    null
+}
+
 // Even identical descriptions on the same line are separate requests.
 private fun <T> listen(
     token: T,
@@ -384,15 +391,19 @@ private fun <T> listen(
         }
     }
 
-    val accepted = start(token) { event ->
-        if (seen.add(event)) status()?.let(report)
+    val accepted = speechReply {
+        start(token) { event ->
+            if (seen.add(event)) status()?.let(report)
+        }
     }
-    if (!accepted) return null
+    if (accepted == false) return null
+    // Request a cut on uncertainty. Only the listener or probe can supply the actual terminal event.
+    if (accepted == null) report(Signal.FAILED)
     return SpokenOutput.Request(status = {
-        seen.addAll(probe(token))
+        speechReply { probe(token) }?.let(seen::addAll)
         status()
     }) { fade, _ ->
         // Returning from stop proves neither a terminal result nor drain.
-        stop(token, fade)
+        speechReply { stop(token, fade) }
     }
 }
