@@ -10,6 +10,53 @@ class CallAudioTest {
     private val audio = CallAudio(path) { frames.add(it) }
     private val incoming = CallOccurrence(true, "custom")
 
+    @Test fun onlyTheSelectedHostCanConfirmThePausedCallsLiveReservation() {
+        val rival = CallAudio(path) { fail("another host played") }
+        assertTrue(audio.select(incoming))
+        assertTrue(audio.select(incoming))
+        assertFalse(rival.select(incoming))
+        assertFalse(audio.holdsVoice(incoming))
+        assertTrue(audio.resumeConnected(incoming, "bed", "line"))
+        val grant = requireNotNull(path.current.value)
+        assertTrue(audio.pause(incoming))
+        assertTrue(audio.holdsVoice(incoming))
+        assertTrue(audio.holdsVoice(incoming, grant))
+        assertFalse(rival.holdsVoice(incoming, grant))
+        assertFalse(audio.holdsVoice(CallOccurrence(true, "custom"), grant))
+        assertFalse(audio.holdsVoice(incoming, VoiceOwner(VoiceOwner.Kind.CALL)))
+        path.release(grant)
+        assertFalse(audio.holdsVoice(incoming))
+        val other = VoiceOwner(VoiceOwner.Kind.CALL)
+        assertTrue(path.acquire(other))
+        assertFalse(audio.holdsVoice(incoming, other))
+        assertFalse(audio.holdsVoice(incoming, grant))
+        assertTrue(audio.select(null))
+        assertFalse(rival.select(incoming))
+        assertSame(other, path.current.value)
+        assertEquals(CallMix(), frames.last())
+    }
+
+    @Test fun aNestedHostCannotTakeTheReplacementWhileTheOldMixStops() {
+        val other = CallAudio(path) { fail("another host played") }
+        val replacement = CallOccurrence(true)
+        lateinit var host: CallAudio
+        var stopped = 0
+        host = CallAudio(path) {
+            if (it == CallMix()) {
+                stopped++
+                assertFalse(host.holdsVoice(incoming))
+                assertFalse(other.select(replacement))
+            }
+        }
+        assertTrue(host.select(incoming))
+        assertTrue(host.resumeConnected(incoming, null, "line"))
+        assertTrue(host.select(replacement))
+        assertEquals(1, stopped)
+        assertTrue(host.resumeConnected(replacement, null, "line"))
+        assertTrue(host.holdsVoice(replacement))
+        assertFalse(host.holdsVoice(incoming))
+    }
+
     @Test fun focusRestartsTheCycleAndRetainsOneVoiceGrantAcrossLoss() {
         audio.select(incoming)
         val ring = CallMix(cueLoop = "custom", ringHaptic = true)

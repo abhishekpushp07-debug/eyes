@@ -32,7 +32,7 @@ class CallOccurrence(internal val incoming: Boolean, internal val ringtone: Stri
     internal val grant = VoiceOwner(VoiceOwner.Kind.CALL)
     internal var answered = false
     internal var connected = false
-    internal var retired = false
+    internal var claimed = false
 }
 
 /** Replacing a mix cancels previous loops and vibration. Blips play once per transition. */
@@ -69,12 +69,17 @@ class CallAudio(
 
     // A null authority fails closed. A withdrawn occurrence cannot be reselected by a stale host.
     fun select(next: CallOccurrence?): Boolean = change {
-        if (next?.retired == true) return@change false
         if (next === selected) return@change true
+        if (next?.claimed == true) return@change false
+        next?.claimed = true // Bind to one host before stopping the old output can call back.
         selected?.let { stop(it, false) }
         selected = next
         true
     }
+
+    /** A paused call keeps its exact voice grant. A host in transition cannot certify ownership. */
+    fun holdsVoice(call: CallOccurrence, grant: VoiceOwner = call.grant): Boolean =
+        !changing && selected === call && call.connected && grant === call.grant && path.current.value === grant
 
     /** Only the selected occurrence may change visibility on a focus callback. */
     fun pause(call: CallOccurrence): Boolean = selected === call && show(false)
@@ -100,7 +105,7 @@ class CallAudio(
     }
 
     internal fun ring(call: CallOccurrence): Boolean = change {
-        if (!visible || selected !== call || call.answered || call.retired) return@change false
+        if (!visible || selected !== call || call.answered) return@change false
         if (mix.cueLoop == null) {
             val tone = if (call.incoming) call.ringtone?.takeIf { it.isNotBlank() } ?: "ring" else "ringback"
             apply(CallMix(cueLoop = tone, ringHaptic = call.incoming))
@@ -109,7 +114,7 @@ class CallAudio(
     }
 
     internal fun connect(call: CallOccurrence, bed: String?, line: String?): Boolean = change {
-        if (!visible || selected !== call || call.retired) return@change false
+        if (!visible || selected !== call) return@change false
         val first = !call.connected
         call.answered = true
         if (first && !path.acquire(call.grant)) {
@@ -125,14 +130,13 @@ class CallAudio(
     }
 
     fun end(call: CallOccurrence): Boolean = change {
-        if (selected !== call || call.retired) return@change false
+        if (selected !== call) return@change false
         stop(call, visible)
         true
     }
 
     private fun stop(call: CallOccurrence, audible: Boolean) {
         selected = null
-        call.retired = true
         apply(CallMix(blip = if (audible) "end" else null))
         if (call.connected) path.release(call.grant)
     }
