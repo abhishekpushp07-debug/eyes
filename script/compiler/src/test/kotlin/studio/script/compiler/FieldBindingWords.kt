@@ -47,6 +47,9 @@ internal val FIELD_BINDING =
     [[field.watch.sight]]
     frame = 250
     line = "The van turns, and its number plate shines."
+    [[field.watch.sight]]
+    frame = 30
+    line = "Rain, and nobody in the lane."
     [[field.watch.window]] # wheel
     from = 100
     to = 199

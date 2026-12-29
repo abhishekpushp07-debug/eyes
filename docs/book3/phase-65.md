@@ -319,6 +319,8 @@ a `sight` or `patience` below 1, a right way that the corner does not offer, and
 empty order. (A question without a deadline never runs out, so it needs none.)
 It also refuses a watch window that stands open for less than four seconds of its clip, and a sign that is only a sound, a colour or a movement and
 is not in the line for the form in words: each window needs a sight whose frame ends as the window says, no line is empty, and no call is only a voice.
+What he chooses from, a way, a door, a unit, has words too. And a list of options (`optionPolicy = "always"`, `optionDelayMs`)
+would name every end before he decides: refused.
 Every refusal is a `BIND_FIELD_INVALID` at its own line, for codes are part of the kernel's interface and each phase has one; the message says what
 to write instead. It counts all orders of a raid up to 20,000 and says when it had to stop.
 

@@ -59,6 +59,8 @@ An end is **clean**, **costly** or **lost**. Every end that some order reaches n
 order for each end you forgot. When the time of the question runs out, the option with `onTimeout = true` is taken, else that of `order()`. A walk
 has no empty order, so a walk with a `deadline` needs `onTimeout = true`.
 
+The options are the ends, so a list of them would tell him everything. `optionDelayMs` and `optionPolicy = "always"` are refused at a field question.
+
 ## The keys
 
 | Block | Key | What it means |
