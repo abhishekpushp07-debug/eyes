@@ -22,10 +22,14 @@ Use a single serialized owner. Wrap every complete `drawThumbnail` call in
 Invalidation must be synchronous. It discards retained pixels and marks stale work.
 The full charge remains pinned through every outstanding draw, including cancellation
 until terminal return. Further draws are refused during and after retirement.
-If invalidation throws, the charge remains and the owner must retry. Admit
-every increase first. If an external pool changes outside admission, call
-`budget.check()` before retirement or draw completion. A strip refund cannot
-recover an unsampled peak.
+If invalidation throws, the charge remains and the owner must retry. After
+invalidation and the last draw, the strip samples all registered pools before
+returning its allowance. This preserves the peak and any pending fallback
+without trimming or consuming the foreground action. If sampling fails,
+repair reporting and retry `retire`. The strip stays closed and charged until
+that retry succeeds. A simultaneous draw failure carries the sampling error
+as a suppressed exception. Admit every increase first and call `budget.check()`
+after external changes. Growth that disappears between samples remains invisible.
 
 ## Reproduce
 
@@ -39,13 +43,20 @@ bash K/P47.05/strips.sh lib build-strips "$views"
 bash K/P47.05/strips.sh lib build-shared "$views" K
 ```
 
-Both runs compile the H source next to its synthetic caller and run 21 memory
+Both runs compile the H source next to its synthetic caller and run 24 memory
 tests plus the suspended H strip test. The fourth argument adds the P48.03
-fake timeline, P48.04 decoder and seven decoder regressions, plus two shared
+fake timeline, P48.04 decoder and its regressions, plus four shared
 tests with temporary Surface and AssetId doubles. These exercise pressure on
 all four modeled tiers and the last byte on Lite. A cancelled asynchronous job
 holds its charge through cleanup while a retiring strip holds 32 bytes until
 its pending draw returns. Decoder release leaves 512 visible bytes until close.
+
+For the smallest regression, reserve 2 bytes on Lite and set the wrapped
+picture pool to 62,914,559 visible bytes before idle retirement. Previously
+the recorded peak immediately after retirement was 2. The peak now reaches
+62,914,561 and the next foreground check requests stills and backdrop removal
+once. Exactly 62,914,560 triggers neither. The shared harness also grows
+the picture pool after retirement and before the second of two draws ends.
 
 The harness uses internal test boundaries only. Production platform has no H or
 video dependency. Real cache wiring and the holds in README.md remain open.

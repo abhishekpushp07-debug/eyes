@@ -1,7 +1,9 @@
 import android.view.Surface
+import java.util.concurrent.CancellationException
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.startCoroutine
 import kotlin.coroutines.suspendCoroutine
 import org.junit.Assert.*
@@ -77,6 +79,75 @@ class SharedPicturesTest {
             strip.retire {}
             assertEquals(128L, budget.check().remainingBytes)
         }
+    }
+
+    @Test fun lastDrawSamplesTheSharedOwnerAfterRetirementEvenOnCancellation() {
+        for (cancelled in listOf(false, true)) {
+            for (excess in listOf(0L, 1L)) {
+                val budget = MemoryBudget(DeviceTier.Lite)
+                val pictures = Pictures(128L)
+                val strips = ThumbnailPool(budget, pictures)
+                val host = Host()
+                val owner = DecoderLease(host, budget, 4096L, 512L, strips)
+                val strip = requireNotNull(strips.reserve(32L, owner))
+                val pin = requireNotNull(budget.tryReserve(owner, 64L))
+                val clip = play(owner)
+                val draws = mutableListOf<Continuation<Boolean>>()
+                val results = mutableListOf<Result<Boolean>>()
+                val task: suspend () -> Boolean = { strip.draw { suspendCoroutine { draws += it } } }
+                repeat(2) { task.startCoroutine(Continuation(EmptyCoroutineContext) { results += it }) }
+                strip.retire {}
+                draws.first().resume(true)
+                assertEquals(32L, strips.reservedBytes)
+                pictures.resident = budget.hardBytes - 4096 - 512 - 64 - 32 + excess
+                if (cancelled) draws.last().resumeWithException(CancellationException()) else draws.last().resume(true)
+                assertEquals(2, results.size)
+                if (cancelled) assertTrue(results.last().exceptionOrNull() is CancellationException)
+                else assertTrue(results.last().getOrThrow())
+                assertEquals(0L, strips.reservedBytes)
+                assertEquals(budget.hardBytes + excess, budget.peakBytes)
+                assertEquals(0, host.releases)
+                assertEquals(0, host.cleared)
+                pictures.resident = 128L
+                val action = budget.check()
+                assertEquals(128L + 4096 + 512 + 64, action.remainingBytes)
+                assertEquals(excess > 0, action.requestStills)
+                assertEquals(excess > 0, action.dropBackdrops)
+                assertFalse(budget.check().requestStills)
+                pin.release()
+                clip.close()
+            }
+        }
+    }
+
+    @Test fun cancelledDrawKeepsItsFailureAndChargeWhenAnotherPoolCannotReportUntilRetry() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val strips = ThumbnailPool(budget, Pictures(128L))
+        budget.register(strips)
+        val pages = object : Pool {
+            override val name = PoolKind.DRAWN_PAGES.id
+            var size = 0L
+            override fun bytes() = size
+            override fun trim(toBytes: Long) = Unit
+        }
+        budget.register(pages)
+        val strip = requireNotNull(strips.reserve(32L))
+        val cancelled = CancellationException()
+        var result: Result<Boolean>? = null
+        val task: suspend () -> Boolean = {
+            strip.draw {
+                strip.retire {}
+                pages.size = -1L
+                throw cancelled
+            }
+        }
+        task.startCoroutine(Continuation(EmptyCoroutineContext) { result = it })
+        assertSame(cancelled, result?.exceptionOrNull())
+        assertTrue(cancelled.suppressed.single() is IllegalArgumentException)
+        assertEquals(32L, strips.reservedBytes)
+        pages.size = 0L
+        strip.retire { error("Already invalidated") }
+        assertEquals(128L, budget.check().remainingBytes)
     }
 
     @Test fun cancelledWorkAndRetiringStripPinTheLastByteUntilTheirOwnTerminalCallbacks() {

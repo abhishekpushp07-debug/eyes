@@ -32,7 +32,7 @@ public class MemoryBudget(tier: DeviceTier) {
     public var peakBytes: Long = 0
         private set
 
-    private class Account(val pool: Pool) {
+    private inner class Account(val pool: Pool) {
         var reserved = 0L
 
         private fun resident() = pool.bytes().also { require(it >= 0L) { "Negative pool size" } }
@@ -44,13 +44,20 @@ public class MemoryBudget(tier: DeviceTier) {
 
         fun trim(target: Long) {
             val available = (target - reserved).coerceAtLeast(0L)
-            if (resident() > available) pool.trim(available)
+            if (resident() <= available) return
+            trimming = true
+            try {
+                pool.trim(available)
+            } finally {
+                trimming = false
+            }
         }
     }
 
     private val pools = mutableMapOf<PoolKind, Account>()
     private var pendingFallback = false
     private var busy = false
+    private var trimming = false
 
     public fun register(pool: Pool): Unit = exclusive {
         val kind = pool.kind()
@@ -136,6 +143,16 @@ public class MemoryBudget(tier: DeviceTier) {
             account(pool).reserved -= bytes - remaining
             bytes = remaining
         }
+    }
+
+    /**
+     * Call before reducing a registered pool's charge. Records the peak without trimming
+     * or consuming the foreground action. During [Pool.trim] the budget has already sampled
+     * the pre-trim total and callbacks may only shrink pools. Other reentry is rejected.
+     */
+    public fun sampleBeforeRefund() {
+        if (trimming) return
+        exclusive { sample() }
     }
 
     public fun onPressure(level: PressureLevel): Unit = exclusive {

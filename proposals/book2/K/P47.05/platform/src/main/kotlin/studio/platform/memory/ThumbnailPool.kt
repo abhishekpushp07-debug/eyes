@@ -53,34 +53,48 @@ public class ThumbnailPool(private val budget: MemoryBudget, private val picture
         public fun retire(invalidate: () -> Unit)
     }
 
+    private enum class State { OPEN, INVALIDATING, RETIRED, REFUNDED }
+
     private inner class Reservation(override val payloadBytes: Long) : Strip {
-        private var invalidating = false
+        private var state = State.OPEN
         private var active = 0
-        private var retired = false
 
         /** Wrap the whole draw, including its fallback and borrowed-pixel callback. */
         override suspend fun draw(block: suspend () -> Boolean): Boolean {
-            if (retired || invalidating) return false
+            if (state != State.OPEN) return false
             active++
+            val result = runCatching { block() }
+            active--
             try {
-                return block()
-            } finally {
-                active--
-                if (retired && active == 0) reservedBytes -= payloadBytes
+                refundIfIdle()
+            } catch (failure: Throwable) {
+                // Preserve cancellation or a failed draw if accounting also failed.
+                val cause = result.exceptionOrNull() ?: throw failure
+                cause.addSuppressed(failure)
             }
+            return result.getOrThrow()
         }
 
         /** First invalidate the collection. Even a cancelled capture stays charged until draw returns. */
         override fun retire(invalidate: () -> Unit) {
-            if (retired || invalidating) return
-            invalidating = true
-            try {
-                invalidate()
-                retired = true
-                if (active == 0) reservedBytes -= payloadBytes
-            } finally {
-                invalidating = false
+            if (state == State.OPEN) {
+                state = State.INVALIDATING
+                try {
+                    invalidate()
+                    state = State.RETIRED
+                } catch (failure: Throwable) {
+                    state = State.OPEN
+                    throw failure
+                }
             }
+            refundIfIdle()
+        }
+
+        private fun refundIfIdle() {
+            if (state != State.RETIRED || active != 0) return
+            budget.sampleBeforeRefund()
+            reservedBytes -= payloadBytes
+            state = State.REFUNDED
         }
     }
 }

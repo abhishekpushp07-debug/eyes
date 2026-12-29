@@ -377,6 +377,91 @@ class MemoryBudgetTest {
         pin.release()
     }
 
+    @Test fun retiringAnIdleStripRecordsTheLastByteBeforeRefundWithoutConsumingFallback() {
+        for (tier in DeviceTier.entries) {
+            for (excess in listOf(1L, 0L)) {
+                val budget = MemoryBudget(tier)
+                val pictures = Fake("decoded-pictures", 0L)
+                val strips = ThumbnailPool(budget, pictures)
+                budget.register(strips)
+                val strip = requireNotNull(strips.reserve(2L))
+                pictures.size = budget.hardBytes - 2L + excess
+                pictures.visible = pictures.size
+                strip.retire {}
+                assertEquals(budget.hardBytes + excess, budget.peakBytes)
+                assertEquals(0L, strips.reservedBytes)
+                assertTrue(targets.isEmpty())
+                val action = budget.check()
+                assertEquals(pictures.visible, action.remainingBytes)
+                assertEquals(0L, action.overHardByBytes)
+                assertEquals(excess > 0, action.requestStills)
+                assertEquals(excess > 0, action.dropBackdrops)
+                assertFalse(budget.check().requestStills)
+                targets.clear()
+            }
+        }
+    }
+
+    @Test fun samplingInsideTrimUsesThePreTrimTotalAndResetsEvenWhenTheCallbackFails() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pool = object : Pool {
+            override val name = "decoded-pictures"
+            var size = 0L
+            var inTrim = false
+            var failed = false
+
+            override fun bytes(): Long {
+                assertFalse(inTrim)
+                return size
+            }
+
+            override fun trim(toBytes: Long) {
+                inTrim = true
+                try {
+                    budget.sampleBeforeRefund()
+                    assertThrows(IllegalStateException::class.java) { budget.check() }
+                    if (!failed) {
+                        failed = true
+                        throw UnsupportedOperationException()
+                    }
+                    size = toBytes
+                } finally {
+                    inTrim = false
+                }
+            }
+        }
+        budget.register(pool)
+        pool.size = 1L
+        assertThrows(UnsupportedOperationException::class.java) { budget.onPressure(PressureLevel.CRITICAL) }
+        pool.size = budget.hardBytes + 1L
+        budget.sampleBeforeRefund()
+        assertEquals(pool.size, budget.peakBytes)
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertEquals(0L, pool.size)
+        assertTrue(budget.check().requestStills)
+        assertFalse(budget.check().requestStills)
+        assertTrue(budget.tryGrow(pool, 1L) {
+            assertThrows(IllegalStateException::class.java) { budget.sampleBeforeRefund() }
+        })
+    }
+
+    @Test fun anInvalidSampleKeepsTheStripChargedUntilRetryWithoutRepeatingInvalidation() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pictures = Fake("decoded-pictures", 0L)
+        val strips = ThumbnailPool(budget, pictures)
+        budget.register(strips)
+        val strip = requireNotNull(strips.reserve(17L))
+        pictures.size = -1L
+        assertThrows(IllegalArgumentException::class.java) { strip.retire {} }
+        assertEquals(17L, strips.reservedBytes)
+        pictures.size = Long.MAX_VALUE
+        repeat(2) { strip.retire { error("Already invalidated") } }
+        assertEquals(0L, strips.reservedBytes)
+        assertEquals(Long.MAX_VALUE, budget.peakBytes)
+        pictures.size = 0L
+        assertTrue(budget.check().requestStills)
+    }
+
     @Test fun stripRefusesOwnersThatOmitOrDuplicateItsChargeWithoutLeakingBytes() {
         for (copies in listOf(0, 2)) {
             val budget = MemoryBudget(DeviceTier.Lite)

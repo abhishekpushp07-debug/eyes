@@ -1,8 +1,8 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The 21 memory tests cover pressure and asynchronous
-reservations. The strip harness adds one JVM test and its optional shared run adds two more
-plus the seven P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
+Isolated Kotlin/JVM draft for `:platform`. The 24 memory tests cover pressure, asynchronous
+reservations and strip refunds. The strip harness adds one JVM test and its optional shared run adds four more
+plus the P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
 
 | Tier | Soft MiB | Hard MiB |
 | --- | ---: | ---: |
@@ -18,10 +18,16 @@ critical 0%, subject to pins. Each owner aggregates caches of one kind and prote
 
 Use one serialized owner. For synchronous growth, call `tryGrow` before allocation and charge
 the pool inside its callback. The existing `ThumbnailPool` uses this route to count strip
-allowances until the last draw returns. If a decoder owns the combined picture pool, use
+allowances until the last draw returns. It samples the registered pools before refunding the
+allowance. The foreground check still owns trimming and the fallback decision.
+If a decoder owns the combined picture pool, use
 `strips.reserve(payloadBytes, owner)` and `budget.tryReserve(owner, bytes)` for **distinct**
 allocations. The registered decoder includes the strip pool, never the asynchronous charge.
 Each increase needs fresh admission. A refusal can still evict offscreen items.
+Before decreasing a reported charge, call `budget.sampleBeforeRefund()` while it is
+still visible to the budget. During a budget-driven `Pool.trim` the hook uses the
+existing pre-trim sample. Trim callbacks may only shrink pools. Other reentry
+remains invalid. A failed sample leaves cleanup to the owner for retry.
 Run `check()` after a change or pressure event. Over soft, trim shares and reclaim spare bytes in
 the same order. A sampled hard crossing requests backdrop removal and stills at the next safe
 point, even if pressure already trimmed the caches. Keep `peakBytes` for the crash recorder.
