@@ -17,13 +17,15 @@ from season_reports import FAILED, PASSED, WAITING, Claim
 
 # What each phone has to say after a whole season on it: the number, and the limit of season.toml it is held against.
 PHONE = {"cold_start_ms": "cold_start_ms", "open_title_ms": "open_title_ms", "thermal_status": "thermal_status"}
+# These two are held against their limits where they are measured, in tools/device. Here they must be there.
+TAKEN = {"memory_mb": 0, "battery": 0}
 
 PHONES = {
     "phone-floor": "a whole season on a weak phone",
     "phone-middle": "a whole season on a phone in between",
     "phone-reference": "a whole season on a strong phone",
 }
-NAMES = ("missing", "media", "endings", "campaign", *PHONES, "phone-plain", "panel")
+NAMES = ("missing", "media", "endings", "campaign", *PHONES, "phone-plain", "strangers", "panel")
 
 
 class Result(NamedTuple):
@@ -36,7 +38,7 @@ class Result(NamedTuple):
 
 
 def worst(*words):
-    return next((word for word in (FAILED, WAITING) if word in words), PASSED)
+    return next((word for word in (FAILED, WAITING) if word in words), PASSED if words else WAITING)
 
 
 def hold(claim, name, most=None, least=None):
@@ -56,15 +58,26 @@ def hold(claim, name, most=None, least=None):
     return Claim(word, tuple(reasons), claim.report)
 
 
+def whole(claim, name, number, things):
+    """Clean is not enough: a phone that has played one episode of twelve has nothing to complain about either."""
+    if claim.report is None or claim.report["seen"] >= number:
+        return claim
+    reason = f"{name}: has seen {claim.report['seen']} of {number:g} {things}"
+    return Claim(worst(claim.word, WAITING), (*claim.reasons, reason), claim.report)
+
+
 def walked(claim, found):
     """Enough seasons, nobody stuck, and robots came to every ending."""
     claim = hold(claim, "campaign", most={"stuck": found["stuck"]}, least={"seasons": found["seasons"]})
     if claim.report is None:
         return claim
-    known = endings.ids(claim.report)
-    if not known:
+    runs = {ending: claim.report["numbers"][endings.RUNS + ending] for ending in endings.ids(claim.report)}
+    if not runs:
         return Claim(worst(claim.word, WAITING), (*claim.reasons, "campaign: names no ending"), claim.report)
-    lost = tuple(f"campaign: no robot reached {ending}" for ending in known if claim.report["numbers"][endings.RUNS + ending] < 1)
+    lost = tuple(f"campaign: no robot reached {ending}" for ending, times in runs.items() if times < 1)
+    came, seasons = sum(runs.values()), claim.report["numbers"].get("seasons")
+    if seasons not in (None, came) and not claim.report["faults"]:
+        lost += (f"campaign: {came:g} of {seasons:g} seasons came to an ending that has a name here",)
     return Claim(FAILED if lost else claim.word, claim.reasons + lost, claim.report)
 
 
@@ -75,6 +88,8 @@ def reached(claim, found):
         return claim
     numbers = claim.report["numbers"]
     ended, wanted = numbers["ended"], found["panel_ended"]
+    if ended + numbers["playing"] > numbers["players"]:
+        return Claim(FAILED, ("panel: counts more people than it has",), claim.report)
     if ended >= wanted:
         return claim
     hope = ended + numbers["playing"] + max(0, found["panel_people"] - numbers["players"])
@@ -86,15 +101,18 @@ def results(files, sheet, title, build, episodes, found):
     """Every claim of the gate. [files] is what the reports hold, by name, and None where there is none."""
     read = {name: reports.judge(name, files.get(name), title, build) for name in NAMES}
     known = endings.ids(read["campaign"].report) if read["campaign"].report else []
-    phone = {key: found[limit] for key, limit in PHONE.items()}
+    limits, hand = {key: found[limit] for key, limit in PHONE.items()}, "a person with a phone"
+    season = {name: whole(read[name], name, episodes, "episodes") for name in (*PHONES, "phone-plain")}
+    strangers = whole(read["strangers"], "strangers", found["strangers"], "people")
     return [
         Result("missing", "nothing stands for something that is still to come", "S04, and whoever makes the pictures", read["missing"]),
         Result("media", "light enough, and a plain form for everything", "S13", season_limits.weigh(read["media"], found, episodes)),
-        Result("endings", "every ending has a road", "S15", read["endings"]),
+        Result("endings", "every ending has a road", "S15", whole(read["endings"], "endings", len(known), "endings")),
         Result("campaign", "robots walk every road and are never stuck", "this computer: :sim:seasonCampaign", walked(read["campaign"], found)),
-        Result("by-hand", "a person has reached every ending", "a person with a phone, see docs/book3/endings.md", endings.judge(sheet, known, title, build)),
-        *(Result(name, text, "a person with a phone", hold(read[name], name, most=phone)) for name, text in PHONES.items()),
-        Result("phone-plain", "a whole season without 3D and video", "a person with a phone", read["phone-plain"]),
+        Result("by-hand", "a person has reached every ending", f"{hand}, see docs/book3/endings.md", endings.judge(sheet, known, title, build)),
+        *(Result(name, text, hand, hold(season[name], name, limits, TAKEN)) for name, text in PHONES.items()),
+        Result("phone-plain", "a whole season without 3D and video", hand, season["phone-plain"]),
+        Result("strangers", "strangers play it to the end, each on another phone", "the owner", strangers),
         Result("panel", "twenty of thirty strangers reach an ending", "the panel", reached(read["panel"], found)),
     ]
 
@@ -104,9 +122,8 @@ def load(compiled):
     found, faults = season_limits.load()
     if faults:
         return [], faults
-    files = {name: reports.FOLDER / f"{name}.json" for name in NAMES}
-    texts = {name: file.read_text() if file.is_file() else None for name, file in files.items()}
-    return results(texts, endings.SHEET.read_text(encoding="utf-8"), *reports.build_of(compiled), reports.episodes_of(compiled), found), []
+    files = {name: reports.text_of(name) for name in NAMES}
+    return results(files, endings.sheet_text(), *reports.build_of(compiled), reports.episodes_of(compiled), found), []
 
 
 def code(found):

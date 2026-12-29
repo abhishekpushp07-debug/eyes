@@ -30,6 +30,10 @@ from = "docs/budgets.md | Open a title to its lock screen | 1"
 value = 2
 why = "Android calls 2 moderate: the phone is warm and may slow down a little. At 3 the system throttles, and the player feels it in the hand."
 
+[strangers]
+value = 3
+why = "P75.24. `seen` of strangers.json says how many have finished it. One who gives up is a fault, with the episode in which it was."
+
 [panel_people]
 value = 30
 why = "The panel of Phase 57."

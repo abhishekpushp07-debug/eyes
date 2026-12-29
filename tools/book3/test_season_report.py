@@ -7,7 +7,7 @@ from test_season_gate import BUILD, EPISODES, FOUND, NUMBERS, SHEET, fault, file
 
 PAGE = """# p75, build 3f9a01c2d4e5, 2027-01-14
 
-FAILED: 8 passed, 1 failed, 1 waiting.
+FAILED: 9 passed, 1 failed, 1 waiting.
 
 ## Waits, and for whom
 
@@ -30,6 +30,7 @@ FAILED: 8 passed, 1 failed, 1 waiting.
 - a whole season on a phone in between
 - a whole season on a strong phone
 - a whole season without 3D and video
+- strangers play it to the end, each on another phone
 - twenty of thirty strangers reach an ending
 
 ## In numbers
