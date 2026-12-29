@@ -139,8 +139,9 @@ private fun hourAxis(
     val wave = rememberArrival(clock, WAVE_MS)
     if (clock == null) return
     val words = Studio.lexicon
+    val ended = clock.at(lengthMs).format()
     val began = words.text(P62Words.BEGAN, "time" to clock.begins.format())
-    val ended = words.text(P62Words.ENDED, "time" to clock.at(lengthMs).format())
+    val span = words.text(P62Words.SPAN, "from" to clock.begins.format(), "to" to ended)
     val measurer = rememberTextMeasurer()
     val style = Studio.type.label.copy(color = Studio.colors.onSurfaceHigh)
     val light = Studio.colors.accent
@@ -149,11 +150,11 @@ private fun hourAxis(
             .fillMaxWidth()
             .height(Studio.dimens.space32)
             .clearAndSetSemantics {
-                contentDescription = "$began. $ended"
+                contentDescription = span
                 liveRegion = LiveRegionMode.Polite
             }.drawWithCache {
                 val first = measurer.measure(began, style)
-                val last = measurer.measure(clock.at(lengthMs).format(), style)
+                val last = measurer.measure(ended, style)
                 val from = Tape.map(size.width, lengthMs).px(clock.laidAtMs)
                 val soft = SOFT.dp.toPx()
                 val high = AXIS.dp.toPx()

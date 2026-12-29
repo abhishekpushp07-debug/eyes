@@ -18,14 +18,18 @@ import kotlin.test.Test
 internal class BenchShotsTest {
     private val frames = benchFrames + hourFrames
 
+    /** Every picture once, small and dark. The others only where they can go wrong: light, tall, large letters. */
     @Test
-    fun smallAndTallDarkAndLight() {
-        for (name in frames.keys) {
-            for (dark in listOf(true, false)) {
-                capture(name, ShotConfig.PhoneSmall.copy(dark = dark))
-                capture(name, ShotConfig.PhoneTall.copy(dark = dark))
-            }
-            capture(name, ShotConfig.PhoneSmall.copy(dark = true, fontScale = ShotConfig.ACCESSIBLE_FONT))
+    fun smallAndTallDarkAndLightAndLargeLetters() {
+        val small = ShotConfig.PhoneSmall.copy(dark = true)
+        for (name in frames.keys) capture(name, small)
+        for (name in listOf("strip", "strip-voice-gone", "words-smudge", "words-clear", "hours-laid")) {
+            capture(name, small.copy(dark = false))
+            capture(name, ShotConfig.PhoneTall.copy(dark = true))
+            capture(name, ShotConfig.PhoneTall.copy(dark = false))
+        }
+        for (name in listOf("words-smudge", "words-clear", "words-two-sides", "hours-laid")) {
+            capture(name, small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
         }
     }
 

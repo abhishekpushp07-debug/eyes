@@ -44,6 +44,7 @@ internal val hourFrames: Map<String, @Composable () -> Unit> =
     )
 
 @Composable
+@Suppress("MagicNumber")
 private fun hoursFrame(
     set: SoundClock?,
     placeMs: Long = BenchFixture.TONE,

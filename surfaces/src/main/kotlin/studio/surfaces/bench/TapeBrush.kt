@@ -24,26 +24,15 @@ import studio.script.model.story.SoundBench
 import studio.ui.kit.Studio
 import kotlin.math.ceil
 
-/** The picture of one layer and the light in which it is drawn, the same light as its fader. */
-@Immutable
-internal class LayerInk(
-    val kind: LayerKind,
-    val picture: ImageBitmap,
-    color: Color,
-) {
-    val tint: ColorFilter = ColorFilter.tint(color)
-}
-
-/** What strip and map are drawn from. The voice comes last: it stands in front. */
+/** What strip and map are drawn from. */
 @Immutable
 internal class StripScene(
     bench: SoundBench,
-    inks: Collection<LayerInk>,
+    val inks: List<LayerInk>,
     val ground: Color,
     val tick: Color,
 ) {
     val lengthMs: Long = bench.lengthMs
-    val inks: List<LayerInk> = inks.sortedByDescending { it.kind }
     val stretches: List<Stretch> = bench.stretches()
 }
 
@@ -65,6 +54,7 @@ internal class TapeBrush(
     private val top: Float,
     private val bottom: Float = ORIGIN,
 ) {
+    private val map = bottom > ORIGIN
     private val end = tape.px(scene.lengthMs)
     private val soft = tape.px(FREE_MS)
     private val clear = scene.ground.copy(alpha = ORIGIN)
@@ -77,12 +67,25 @@ internal class TapeBrush(
     ) {
         translate(shift, top) {
             drawRect(scene.ground, Offset.Zero, Size(end, size.height - top - bottom))
-            for (index in scene.inks.indices) {
-                val ink = scene.inks[index]
-                if (ink.kind == LayerKind.VOICE) fog(shift, hands.fog())
-                picture(shift, ink, hands.ink(ink.kind))
-            }
+            val front = hands.front()
+            val under = if (front == LayerKind.ROOM) LayerKind.BEHIND else LayerKind.ROOM
+            layer(shift, under, hands)
+            fog(shift, hands.fogBeyond(under, front))
+            layer(shift, front, hands)
+            fog(shift, hands.fog(front))
+            layer(shift, LayerKind.VOICE, hands)
             ticks(shift)
+        }
+    }
+
+    private fun DrawScope.layer(
+        shift: Float,
+        kind: LayerKind,
+        hands: Hands,
+    ) {
+        for (index in scene.inks.indices) {
+            val ink = scene.inks[index]
+            if (ink.kind == kind) picture(shift, ink, hands.ink(kind))
         }
     }
 
@@ -91,24 +94,36 @@ internal class TapeBrush(
         ink: LayerInk,
         light: Float,
     ) {
-        val rowHeight = ink.picture.height / (tape.lastRow + NEXT)
-        if (light <= ORIGIN || rowHeight == FIRST) return
-        val columns = ink.picture.width
-        val high = (size.height - top - bottom).toInt()
+        if (light <= ORIGIN) return
         for (row in tape.rowAt(-shift)..tape.rowAt(size.width - shift)) {
-            drawImage(
-                ink.picture,
-                srcOffset = IntOffset(FIRST, row * rowHeight),
-                srcSize = IntSize(columns, rowHeight),
-                dstOffset = IntOffset(tape.left(row), FIRST),
-                dstSize = IntSize(tape.width(row) * columns / Tape.ROW_COLUMNS, high),
-                alpha = light,
-                colorFilter = ink.tint,
-            )
+            val sharp = if (map) null else ink.sharp(row)
+            piece(sharp ?: ink.whole ?: return, sharp == null, row, ink.tint, light)
         }
     }
 
-    /** While the voice stands in front, its stretches lie like fog over the rest. In a pause the view is free. */
+    /** One row of the recording. It is all of [picture], or its place in the [folded] whole. */
+    private fun DrawScope.piece(
+        picture: ImageBitmap,
+        folded: Boolean,
+        row: Int,
+        tint: ColorFilter,
+        light: Float,
+    ) {
+        val high = if (folded) picture.height / (tape.lastRow + NEXT) else picture.height
+        if (high == FIRST) return
+        val columns = picture.width * Tape.ROW_HIGH / high
+        drawImage(
+            picture,
+            srcOffset = IntOffset(FIRST, if (folded) row * high else FIRST),
+            srcSize = IntSize(picture.width, high),
+            dstOffset = IntOffset(tape.left(row), FIRST),
+            dstSize = IntSize(tape.width(row) * columns / Tape.ROW_COLUMNS, (size.height - top - bottom).toInt()),
+            alpha = light,
+            colorFilter = tint,
+        )
+    }
+
+    /** Where somebody speaks, the voice lies like fog over the rest. In a pause the view is free. */
     private fun DrawScope.fog(
         shift: Float,
         thick: Float,
@@ -127,7 +142,7 @@ internal class TapeBrush(
 
     /** A mark for every second shows that the strip moves, also where nothing sounds. The map has no room for them. */
     private fun DrawScope.ticks(shift: Float) {
-        if (bottom > ORIGIN) return
+        if (map) return
         val low = size.height - top
         var second = ceil(tape.ms(-shift) / SECOND_MS.toFloat()).toInt()
         val last = (tape.ms(size.width - shift) / SECOND_MS).toInt()

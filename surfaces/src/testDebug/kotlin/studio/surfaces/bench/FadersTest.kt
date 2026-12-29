@@ -1,5 +1,7 @@
 package studio.surfaces.bench
 
+import studio.engine.bench.Clarity
+import studio.engine.bench.clarity
 import studio.script.model.story.LayerKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,10 +57,36 @@ internal class FadersTest {
         assertEquals(Hands.FULL, hands.stepped(LayerKind.VOICE, 400f).voice)
     }
 
+    /** The picture, the words and the ear say the same: what the rule calls covered lies in fog, and nothing else does. */
     @Test
-    fun theFogIsGoneWithTheVoiceAndLiftsBeforeIt() {
-        assertEquals(0f, Hands(voice = 0f).fog())
-        assertTrue(Hands().fog() > 0.8f)
-        assertTrue(Hands(voice = 50f).fog() < 0.25f && Hands(voice = 50f).ink(LayerKind.VOICE) == 0.5f)
+    fun theFogHidesWhatTheRuleOfHearingHides() {
+        val tens = (0..100 step 10).toList()
+        for (voice in tens) for (room in tens) for (behind in tens) agrees(voice, room, behind, thick = 0.25f)
+        for (voice in 0..100) for (level in 0..100) agrees(voice, level, 100 - level, thick = 0.212f)
+    }
+
+    private fun agrees(
+        voice: Int,
+        room: Int,
+        behind: Int,
+        thick: Float,
+    ) {
+        val hands = Hands(voice.toFloat(), room.toFloat(), behind.toFloat())
+        for (kind in listOf(LayerKind.ROOM, LayerKind.BEHIND)) {
+            val mark = BenchFixture.bench.marks.first { BenchFixture.bench.layer(it)?.kind == kind }
+            val heard = BenchFixture.bench.clarity(mark, hands.mix(), 9_000L)
+            if (heard == Clarity.SILENT) continue
+            assertEquals(heard == Clarity.SMUDGE, hands.fog(kind) > thick, "$kind with $voice, $room, $behind")
+        }
+    }
+
+    @Test
+    fun twoFogsOverEachOtherAreAsThickAsTheOneThatIsMeant() {
+        val hands = Hands(voice = 50f, room = 100f, behind = 20f)
+        val over = hands.fog(LayerKind.ROOM)
+        val beyond = hands.fogBeyond(LayerKind.BEHIND, LayerKind.ROOM)
+        assertEquals(1 - hands.fog(LayerKind.BEHIND), (1 - over) * (1 - beyond), 0.0001f)
+        assertEquals(0f, Hands().fogBeyond(LayerKind.BEHIND, LayerKind.ROOM))
+        assertEquals(0f, Hands(voice = 0f, room = 0f).fog(LayerKind.ROOM), "nobody speaks and nothing is there")
     }
 }
