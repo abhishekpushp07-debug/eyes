@@ -52,6 +52,8 @@ public data class Examination(
         val phone: PhoneId,
         val at: StoryInstant,
         val kind: Kind,
+        /** What a paper points to: the chat, the file, or the lock at which a wrong code was tried. Never what was typed. */
+        val target: Target,
         /** As the player saw it: the chat, the file, the words under a picture. Null for a wrong code and a bare picture. */
         val name: String?,
         /** The minute under which the gallery keeps a picture. */

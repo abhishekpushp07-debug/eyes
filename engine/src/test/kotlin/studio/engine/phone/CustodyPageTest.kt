@@ -83,6 +83,8 @@ internal class CustodyPageTest {
                 lines.map { Triple(it.at.clock.minuteOfDay, it.kind, it.name) },
             )
             assertEquals(listOf(null, null, null, sample.at(77), null), lines.map { it.taken })
+            val lock = Target.Text(sample.lock().id)
+            assertEquals(listOf(sample.chat, lock, sample.paper, sample.picture, sample.sheet), lines.map { it.target })
             assertTrue("0000" !in lines.toString(), "Nobody reads what was typed")
         }
     }
@@ -170,6 +172,7 @@ internal class CustodyPageTest {
             rig.goOn(session)
             val then = rig.past(session)
             assertEquals(listOf(Kind.CHAT, Kind.WRONG_CODE, Kind.PAPER), then.map { it.kind })
+            assertEquals(listOf(sample.chat, Target.Text(lock.id), sample.paper), then.map { it.target })
             rig.close(session)
             first = sample.episode(lock = lock, front = 1).withHashes()
             val later = rig.open()
