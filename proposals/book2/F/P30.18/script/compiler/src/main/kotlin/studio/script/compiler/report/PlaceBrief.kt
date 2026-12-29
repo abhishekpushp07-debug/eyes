@@ -18,6 +18,8 @@ internal object PlaceBrief {
         val locations: List<String>,
         val firstBeat: String?,
         val regions: List<Pair<String, String>>,
+        val boundQuestions: Int,
+        val artOwedQuestions: Int,
     )
 
     fun visit(
@@ -40,7 +42,7 @@ internal object PlaceBrief {
         return Visit(
             run.binding.place, override, items.map { "${episode.number}:${it.ref.line}" }.distinct(),
             items.mapNotNull(location), items.filterIsInstance<Item.Event>().firstNotNullOfOrNull(firstBeat),
-            regions.distinct(),
+            regions.distinct(), questions.size, questions.values.count { it.artOwed },
         )
     }
 
@@ -77,6 +79,14 @@ internal object PlaceBrief {
         writeBriefCsv(
             directory.resolve("place-release.csv"), listOf("placeholder_places", "placeholder_overrides"),
             listOf(listOf(missing, missingOverrides)),
+        )
+        writeBriefCsv(
+            directory.resolve("place-coverage.csv"),
+            listOf("place", "bound", "bound, art owed"),
+            places.map { place ->
+                val seen = byPlace[place.id].orEmpty()
+                listOf(place.id, seen.sumOf { it.boundQuestions }, seen.sumOf { it.artOwedQuestions })
+            },
         )
         return Counts(missing, missingOverrides)
     }

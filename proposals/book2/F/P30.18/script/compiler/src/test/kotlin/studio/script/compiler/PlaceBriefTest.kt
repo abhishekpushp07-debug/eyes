@@ -20,6 +20,7 @@ import studio.script.compiler.parse.OptionKind
 import studio.script.compiler.parse.OptionResult
 import studio.script.compiler.report.PlaceBrief
 import studio.script.model.PlaceDef
+import studio.script.model.ir.Target
 
 class PlaceBriefTest {
     @get:Rule val temp = TemporaryFolder()
@@ -67,6 +68,31 @@ class PlaceBriefTest {
         val audio = Files.readString(dir.resolve("place-sound.csv"))
         assertTrue(audio.contains("\"hum\",\"1:7,1:8,1:9,2:7,2:8,2:9,3:7,3:8,3:9\""))
         assertTrue(audio.contains("\"One.\nOne.\nOne.\""))
+    }
+
+    @Test fun coverageCountsQuestionsInsteadOfRegionsAcrossOverrides() {
+        val source = items.take(2) + Item.Choice("?", listOf(option, option.copy(label = "Second")), ref)
+        val span = SceneBinding.bind(source, mapOf(room.id to room), listOf(scene), emptyMap()) { null }
+            .getOrNull()!!.single()
+        fun bound(number: Int, override: AssetId?): PlaceBrief.Visit {
+            val image = override ?: art
+            val regions = listOf("edge", "center")
+            val result = SceneTargetBinding.bind(
+                span, source, 2, room, override, regions.map { Target.Hotspot(image, it) },
+                mapOf(image to regions), setOf(art), ref,
+            ).getOrNull()!!
+            return PlaceBrief.visit(
+                EpisodeAst(number, "", StoryDate(2020, 1, 1), "", source), span, override,
+                mapOf(2 to result), { null }, { null },
+            )
+        }
+        val visits = listOf(bound(1, null), bound(2, detail), bound(3, detail))
+        val unused = PlaceDef(PlaceId("other"), "Other")
+        PlaceBrief.write(dir, listOf(room, unused), visits, setOf(art))
+        assertEquals(
+            listOf("\"room\",\"3\",\"2\"", "\"other\",\"0\",\"0\""),
+            Files.readAllLines(dir.resolve("place-coverage.csv")).drop(1),
+        )
     }
 
     @Test fun rejectUnboundRowsBeforeWriting() {
