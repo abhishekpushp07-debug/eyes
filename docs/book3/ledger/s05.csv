@@ -25,5 +25,5 @@ P60.07,built,782770269,2026-12-29,EarlierEditionTest 7,confirmed by W3 except fo
 P60.16,done,8aaaf32f0,2026-12-29,BrokenTest 5; PanelScreensTest,built by the lead; confirmed by W3 who found no way for a word to get in
 P60.17,built,f1003c491,2026-12-29,PhaseOfTest,built by W2; the join brought three new tools and the test asked for them
 P60.18,built,431cde9a5,2026-12-29,RemarkTest 5,built by W2; waits for a second agent
-P60.09,built,db80ef590,2026-12-29,StandInsTest; RoundStandInsTest,built by W3 who broke it; waits for a second agent
-P60.10,built,78c44b6c6,2026-12-29,RoundLanguagesTest,built by W3 who broke it; waits for a second agent; a language is out for every fault and not only for a missing line
+P60.09,done,db80ef590,2026-12-29,StandInsTest 6; RoundStandInsTest 1,built by W3; confirmed by the lead with three breaks: two stayed green (a voice and a picture of the same name) and have their tests
+P60.10,done,78c44b6c6,2026-12-29,RoundLanguagesTest 7,built by W3; confirmed by the lead with two breaks: both stayed green (an empty line and a yes to no words) and have their tests; a language is out for every fault
