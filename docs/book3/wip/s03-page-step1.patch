@@ -1,4 +1,4 @@
-base 77807f60 (w/page), applies on book3/s03 too. P53.24 points 1, 2, 7. Ran green at 20:53: EveryPlace, P53Halt, P53Devices, P53Channel, PluginWiring (24 tests), before AppLine.kt was split off and the dialog got its bold line; NOT run since, nor :ui:phone, P53Audit, P61Audit, lint. New goldens (outside-*, permission-card-*) are not recorded. Apply: tail -n +2 FILE | git apply --3way
+base 77807f60 (w/page), applies on book3/s03 too. P53.24 points 1, 2, 7. Ran at 21:00: 225 tests of :ui:phone, 3 red: two pictures without goldens (outside-*, permission-card-*), and a limit in NoticeCard.kt that is mended since, not run again. :app at 20:53: EveryPlace, P53Halt, P53Devices, P53Channel, PluginWiring, 24 green. Red as it must be with the break: whoOnlyWentBackKeepsHisList. NOT run: NoticeTest, P53Audit, P61Audit, lint. Apply: tail -n +2 FILE | git apply --3way
 diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
 index 567425636..6dbcc3a15 100644
 --- a/app/src/main/kotlin/studio/app/PluginWiring.kt
@@ -401,6 +401,44 @@ index 0f7edda0f..3ae1e4fcc 100644
      @Test
      fun backAnswersNothingAndTheBarLeadsBack() =
          asked {
+diff --git a/docs/book3/phase-53-walk.md b/docs/book3/phase-53-walk.md
+index 69635c40d..19e5e7024 100644
+--- a/docs/book3/phase-53-walk.md
++++ b/docs/book3/phase-53-walk.md
+@@ -1,6 +1,6 @@
+ # Phase 53: the player's walk (P53.24)
+ 
+-**Not finished: points 1 to 9 and 11 are not mended, the second walk has not been made.** Point 12 is open too.
++**Not finished: points 3 to 6, 8, 9 and 11 are not mended, the second walk has not been made.** Point 12 is open too.
+ 
+ Walked on 2026-12-29 by somebody who built nothing of this phase. The whole phone of the app in a test window, story
+ at normal pace, by presses, except for one hand at Halt (point 1). The work order and the script were opened after the
+@@ -50,11 +50,13 @@ What I believed stands where I noted it while playing. Where nothing stands, I h
+ 1. **Stops me. 19:01, Halt.** "New message from Halt" opens nothing. Neither do the banner, Home, Texts or Talk. The
+    story waits for good, on every road. `external` is a pending app, so it has no page and nobody sends the focus. No
+    test saw it, because `EveningPhone.follow()` focuses from outside. To go on I had to do the same. P53.20, shell.
+-   Mended:
++   Mended: every app that a title only knows by name has a page (`ui/phone/.../outside`), and its notice, the pill and Home
++   lead there; `EveryPlaceTest` holds every place of every title against the phone. P53.24, step 1.
+ 2. **Misleads me. 19:01 and 23:05, the trip card.** The banner `Trip card "Summer"…` is cut after line two. "Ona,
+    Tove, Rask · still valid" (why Allow is dangerous) and "Found in your texts: spare key, third pot, jetty" (how he
+    knew) are never on the screen. Only the screen reader says them. P53.20.
+-   Mended:
++   Mended: the dialog shows what the app showed right before it asked, so who is on the card stands above Allow; the
++   banner has a line more for an app from outside, and the page keeps both cards. P53.24, step 1.
+ 3. **Misleads me. 19:01, both answers.** Both feel like nothing. The rows under Talk and Halt ("Your account is open
+    in 2 places", "It is gone from the list…", "four taps deep") are never shown. Later the missing track 6 comes out
+    of the blue. P53.14, P53.19, P53.20.
+@@ -70,7 +72,8 @@ What I believed stands where I noted it while playing. Where nothing stands, I h
+    Mended:
+ 7. **Small. 19:01, "Talk / Talk" and "Halt / Halt".** Two notices that say nothing. The page of devices also opened
+    when I only pressed Back. P53.19, P53.20.
+-   Mended:
++   Mended: a notice quotes the first words of the app or what it asks for, and never the name twice; the page of devices opens
++   by itself only for somebody who followed its notice, for anybody else the bar leads there. P53.24, step 1.
+ 8. **Small. 00:04, the way into his view.** The row looks like a day pill. I went past it on six roads. P53.21.
+    Mended:
+ 9. **Small. 00:08, the screen reader in his view.** A dimmed narrator row says only "not read". Its words are gone.
 diff --git a/engine/src/main/kotlin/studio/engine/director/Notice.kt b/engine/src/main/kotlin/studio/engine/director/Notice.kt
 index 3956fe240..96b824dc8 100644
 --- a/engine/src/main/kotlin/studio/engine/director/Notice.kt
@@ -667,16 +705,25 @@ index 07fc3fb96..4d3572217 100644
  private fun Notice.coveredByArrival(state: DirectorState): Boolean =
      seq == null &&
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/NoticeCard.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/NoticeCard.kt
-index 630042d5e..7145ef5dd 100644
+index 630042d5e..fc7822a00 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/NoticeCard.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/notify/NoticeCard.kt
-@@ -65,7 +65,8 @@ internal data class NoticePalette(
+@@ -47,6 +47,7 @@ private const val GAP = 12
+ private const val MIN_HEIGHT = 64
+ private const val FILL = 1f
+ private const val SINGLE = 1
++private const val NONE = 0
+ 
+ internal enum class NoticeLayout { PREVIEW, ENDING, ENDING_WITH_AVATAR }
+ 
+@@ -65,7 +66,9 @@ internal data class NoticePalette(
              BasicText(row.preview, style = detail)
          } else {
              noticePreview(row.sender, title, maxLines = SINGLE)
 -            noticePreview(row.preview, detail)
-+            // Only an app from outside breaks its lines itself. The last one holds what the notice is about.
-+            noticePreview(row.preview, detail, if ('\n' in row.preview) Previews.MAX_LINES + SINGLE else Previews.MAX_LINES)
++            // The first line of an app from outside is its heading. What it is about has as much room as a message.
++            val heading = if (row.context is NoticeTarget.External) SINGLE else NONE
++            noticePreview(row.preview, detail, heading + Previews.MAX_LINES)
          }
      }
  }
@@ -852,7 +899,7 @@ index df567d46d..9789a180a 100644
      }
  
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt
-index 834be6ccf..7aebd9b14 100644
+index 834be6ccf..73fe19ff0 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt
 @@ -28,13 +28,21 @@ internal fun PhoneInstallation.inComposer(
