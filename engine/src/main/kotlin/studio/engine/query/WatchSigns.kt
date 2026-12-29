@@ -36,7 +36,7 @@ internal fun Watching.receipt(
     return if (early) Receipt.READ else frame.director.receipts[seq]
 }
 
-/** Walk only what is still unread, from the newest back. */
+/** Walk only what the badge counts, from the newest back. Rows from before the game have no number above zero. */
 internal fun Watching.openedElsewhere(thread: ThreadId): Int {
     val world = frame.view.raw
     val home = world.cast.threads.firstOrNull { it.id == thread }
@@ -44,7 +44,7 @@ internal fun Watching.openedElsewhere(thread: ThreadId): Int {
     val devices = linked(thread, world.player)
     if (devices.isEmpty()) return NOBODY
     val rows = frame.view.items(OpContext.InThread(thread))
-    val through = frame.readThrough[thread] ?: Int.MIN_VALUE
+    val through = maxOf(frame.readThrough[thread] ?: NOBODY, NOBODY)
     return rows
         .asReversed()
         .asSequence()

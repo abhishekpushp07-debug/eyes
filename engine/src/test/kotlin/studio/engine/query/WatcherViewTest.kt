@@ -75,21 +75,13 @@ internal class WatcherViewTest {
             )
         assertEquals(listOf(1, 3, 4, 5, 6), gone.read(), "he scrolled back and found it deleted, as the player does")
         val story = lines(*rules)
-        assertEquals(listOf(1, 3, 4, 5, 6), story.read(story.of(story.frame().deleting(2))))
+        assertEquals(listOf(1, 3, 4, 5, 6), story.read(story.of(story.frame().deleting(ONA_CHAT, 2))))
         val watched = lines(rule(from = 2))
         assertEquals(
             listOf(2, 3, 4, 5, 6),
-            watched.read(watched.of(watched.frame().deleting(2))),
+            watched.read(watched.of(watched.frame().deleting(ONA_CHAT, 2))),
             "he had read it by then",
         )
-    }
-
-    private fun SessionState.deleting(seq: Int): SessionState {
-        val world = view.raw
-        val chat = world.threads.getValue(ONA_CHAT)
-        val rows = chat.items.map { if (it is Item.Bubble && it.seq == seq) Item.Deleted(it) else it }
-        val next = world.copy(threads = world.threads.putting(ONA_CHAT, chat.copy(items = rows.toPersistentList())))
-        return copy(view = RevealedWorld(next, view.revealed, view.pack))
     }
 
     @Test
