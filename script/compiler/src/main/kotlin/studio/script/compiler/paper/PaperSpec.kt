@@ -6,28 +6,11 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
 import studio.kernel.Outcome
-import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.invalid
 import studio.script.model.story.PaperSheet
-
-/** The names of this phase in [ProblemCode]. Until that list carries them a problem says so in its message only. */
-internal enum class PaperIssue {
-    BIND_PAPER_UNKNOWN,
-    BIND_PAPER_INVALID,
-    STORY_PAPER_FALSE_FIT,
-    STORY_PAPER_NO_GROUND,
-    ;
-
-    val code: ProblemCode get() = ProblemCode.entries.firstOrNull { it.name == name } ?: ProblemCode.BIND_INVALID
-
-    fun at(
-        ref: SourceRef,
-        message: String,
-    ): Problem = invalid(ref, message, code)
-}
 
 /** One `[[paper]]` block, read and sound in itself. */
 internal data class PaperRecord(
@@ -67,7 +50,7 @@ internal object PaperSpec {
         val file =
             AssetId.of(name).getOrNull()?.takeIf { it in files }
                 ?: return failed(
-                    PaperIssue.BIND_PAPER_UNKNOWN,
+                    ProblemCode.BIND_PAPER_UNKNOWN,
                     block,
                     "No file \"$name\" in this episode to lay a paper on",
                 )
@@ -80,17 +63,17 @@ internal object PaperSpec {
                         .orEmpty()
                         .lineSequence()
                         .first()
-                return failed(PaperIssue.BIND_PAPER_INVALID, block, "Paper $file: $reason")
+                return failed(ProblemCode.BIND_PAPER_INVALID, block, "Paper $file: $reason")
             }
         val fault = sheet.fault() ?: return Outcome.Ok(PaperRecord(file, sheet, block.ref))
-        return failed(PaperIssue.BIND_PAPER_INVALID, block, "Paper $file: check its ${WORDS.getValue(fault)}")
+        return failed(ProblemCode.BIND_PAPER_INVALID, block, "Paper $file: check its ${WORDS.getValue(fault)}")
     }
 
     private fun failed(
-        issue: PaperIssue,
+        code: ProblemCode,
         block: BindingBlock,
         message: String,
-    ): Outcome.Err = Outcome.Err(listOf(issue.at(block.ref, message)))
+    ): Outcome.Err = Outcome.Err(listOf(invalid(block.ref, message, code)))
 
     private fun full(element: JsonElement): JsonElement =
         when (element) {

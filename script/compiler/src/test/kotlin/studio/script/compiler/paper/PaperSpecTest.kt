@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
 import studio.kernel.Outcome
+import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.read.TomlSource
@@ -58,16 +59,16 @@ internal class PaperSpecTest {
     @Test
     fun aPaperLiesOnAFileOfItsEpisode() {
         val unknown = "\n[[paper]]\nfile = \"first\"\n[[paper]]\nfile = \"fourth\"\n[[paper]]\nenvelope = true"
-        assertProblems(unknown, PaperIssue.BIND_PAPER_UNKNOWN, 4 to "\"fourth\"", 6 to "\"\"")
+        assertProblems(unknown, ProblemCode.BIND_PAPER_UNKNOWN, 4 to "\"fourth\"", 6 to "\"\"")
     }
 
     @Test
     fun aBrokenPartIsNamedWithItsFileAndLine() {
         for ((part, word) in BROKEN) {
-            assertProblems("\n\n[[paper]]\nfile = \"first\"\n$part", PaperIssue.BIND_PAPER_INVALID, 3 to word)
+            assertProblems("\n\n[[paper]]\nfile = \"first\"\n$part", ProblemCode.BIND_PAPER_INVALID, 3 to word)
         }
         val twice = "[[paper]]\nfile = \"first\"\n[[paper]]\nfile = \"first\""
-        assertProblems(twice, PaperIssue.BIND_PAPER_INVALID, 3 to "twice")
+        assertProblems(twice, ProblemCode.BIND_PAPER_INVALID, 3 to "twice")
     }
 
     @Test
@@ -79,10 +80,23 @@ internal class PaperSpecTest {
         val fair = upper + torn("second", "top", half)
         assertSound(fair + torn("third", "top", tear(2.0)))
         assertSound(upper + torn("second", "bottom", half), "Two upper halves never meet")
-        assertProblems(fair + torn("third", "top", half), PaperIssue.STORY_PAPER_FALSE_FIT, 9 to "third")
+        assertProblems(fair + torn("third", "top", half), ProblemCode.STORY_PAPER_FALSE_FIT, 9 to "third")
         for (stranger in listOf(near, aside)) {
-            assertProblems(upper + torn("second", "top", stranger), PaperIssue.STORY_PAPER_FALSE_FIT, 5 to "second")
+            assertProblems(upper + torn("second", "top", stranger), ProblemCode.STORY_PAPER_FALSE_FIT, 5 to "second")
         }
+    }
+
+    @Test
+    fun traitsThatDifferAreNotDescribedAlike() {
+        fun sheet(
+            file: String,
+            look: String,
+            value: String,
+        ) = "[[paper]]\nfile = \"$file\"\n[[paper.feature]]\nid = \"tail\"\nname = \"A\"\nlook = \"$look\"\n" +
+            "value = \"$value\"\nplaces = [$PLACE]\n"
+        val closed = sheet("first", "It closes", "loop")
+        assertProblems(closed + sheet("second", "it  closes", "open"), ProblemCode.BIND_PAPER_INVALID, 9 to "tail")
+        assertSound(closed + sheet("second", "It closes", "loop") + sheet("third", "It stays open", "open"))
     }
 
     @Test
@@ -90,7 +104,7 @@ internal class PaperSpecTest {
         val letter = "[[paper]]\nfile = \"first\"\n[paper.folds]\nacross = [0.5]\n"
         val small = "[[paper]]\nfile = \"second\"\nsize = [162, 114]\nenvelope = true\n"
         val large = "[[paper]]\nfile = \"third\"\nsize = [229, 162]\nenvelope = true\n"
-        assertProblems(letter + small, PaperIssue.BIND_PAPER_INVALID, 1 to "210 by 149 mm")
+        assertProblems(letter + small, ProblemCode.BIND_PAPER_INVALID, 1 to "210 by 149 mm")
         assertSound(letter)
         assertSound(letter + small + large)
     }
@@ -102,12 +116,12 @@ internal class PaperSpecTest {
 
     private fun assertProblems(
         toml: String,
-        issue: PaperIssue,
+        code: ProblemCode,
         vararg expected: Pair<Int, String>,
     ) {
         val problems = read(toml).problemsOrEmpty()
         assertEquals(expected.map { it.first }, problems.map { it.ref?.line }, "$toml\n$problems")
-        assertEquals(setOf(issue.code), problems.map { it.code }.toSet())
+        assertEquals(setOf(code), problems.map { it.code }.toSet())
         for ((problem, line) in problems.zip(expected)) {
             assertTrue(line.second in problem.message, "${line.second}: ${problem.message}")
         }

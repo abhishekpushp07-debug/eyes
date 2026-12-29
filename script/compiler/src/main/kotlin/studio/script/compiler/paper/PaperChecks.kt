@@ -1,16 +1,33 @@
 package studio.script.compiler.paper
 
+import studio.kernel.Fold
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.script.compiler.bind.invalid
 import studio.script.model.story.TornEdge
 
 /** What a sheet cannot know about itself: whether the other sheets of its episode leave the question fair. */
 internal object PaperChecks {
-    fun problems(records: List<PaperRecord>): List<Problem> = twice(records) + tears(records) + envelopes(records)
+    fun problems(records: List<PaperRecord>): List<Problem> =
+        twice(records) + looks(records) + tears(records) + envelopes(records)
 
     private fun twice(records: List<PaperRecord>): List<Problem> =
         records.groupBy(PaperRecord::file).values.flatMap { same ->
-            same.drop(ONE).map { PaperIssue.BIND_PAPER_INVALID.at(it.ref, "Paper ${it.file} is written twice") }
+            same.drop(ONE).map { invalid(it.ref, "Paper ${it.file} is written twice", ProblemCode.BIND_PAPER_INVALID) }
         }
+
+    /** Whoever hears the page has only the words. Two traits that differ must not sound the same. */
+    private fun looks(records: List<PaperRecord>): List<Problem> =
+        records
+            .flatMap { record -> record.sheet.features.map { it to record } }
+            .groupBy { (trait, _) -> trait.id to Fold.normalize(trait.look) }
+            .values
+            .filter { alike -> alike.distinctBy { (trait, _) -> trait.value }.size > ONE }
+            .map { alike ->
+                val (trait, record) = alike.last()
+                val told = "Paper ${record.file}: ${trait.id} is called \"${trait.look}\" elsewhere with another value"
+                invalid(record.ref, told, ProblemCode.BIND_PAPER_INVALID)
+            }
 
     /** A torn piece has one other half. Between it and every other piece light must stay, wherever the player shoves it. */
     private fun tears(records: List<PaperRecord>): List<Problem> =
@@ -20,7 +37,7 @@ internal object PaperChecks {
             val strangers = records.drop(index.inc()).filter { it.sheet.torn?.nearlyFits(edge) == true }
             (doubles + strangers).map {
                 val told = "Paper ${it.file} is not the one other half of ${piece.file} but closes on it, or nearly"
-                PaperIssue.STORY_PAPER_FALSE_FIT.at(it.ref, told)
+                invalid(it.ref, told, ProblemCode.STORY_PAPER_FALSE_FIT)
             }
         }
 
@@ -34,7 +51,7 @@ internal object PaperChecks {
             val packet = letter.sheet.folds?.folded(letter.sheet.size) ?: return@mapNotNull null
             if (insides.any { it.holds(packet) }) return@mapNotNull null
             val told = "Paper ${letter.file} goes into no envelope: folded it is ${packet.width} by ${packet.height} mm"
-            PaperIssue.BIND_PAPER_INVALID.at(letter.ref, told)
+            invalid(letter.ref, told, ProblemCode.BIND_PAPER_INVALID)
         }
     }
 
