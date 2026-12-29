@@ -34,6 +34,15 @@ internal class HistoryCorrection(
 
     class Reading(val history: View, val pages: List<NotebookPage>)
 
+    /** Identity is one installation occurrence. Reinstalling identical bytes also requires a fresh object. */
+    class Packs(val current: Pack?, others: List<Pack> = emptyList()) {
+        val others: List<Pack> = buildList { addAll(others) }
+    }
+
+    class Publication(private val reading: Reading, private val valid: () -> Boolean) {
+        fun read(): Reading? = reading.takeIf { valid() }
+    }
+
     private val endings = buildList { addAll(endings) }
     private val sources = buildMap { putAll(sources) }
     private val expected = row.result.attempts.associateBy { it.index }
@@ -41,11 +50,21 @@ internal class HistoryCorrection(
     var lastFit = initialFit
         private set
 
-    fun refresh(current: Pack?, others: List<Pack> = emptyList()): Reading? {
+    /** Check the same save and inventory at replay, publication and each subsequent display or pin action. */
+    fun observe(observed: Packs, installed: () -> Packs?): Publication? {
+        val valid = { selected() === original && installed() === observed }
+        val reading = rebuild(observed.current, observed.others, valid) ?: return null
+        return Publication(reading, valid)
+    }
+
+    fun refresh(current: Pack?, others: List<Pack> = emptyList()): Reading? =
+        rebuild(current, others) { selected() === original }
+
+    private fun rebuild(current: Pack?, others: List<Pack>, valid: () -> Boolean): Reading? {
         if (busy) return null
         busy = true
         try {
-            if (selected() !== original) return null
+            if (!valid()) return null
             val records = original.checkpoint.results
             val index = row.key.episode - 1
             if (records.getOrNull(index) !== row || expected.size != row.result.attempts.size) return null
@@ -63,8 +82,8 @@ internal class HistoryCorrection(
             }
             // Stage the fit locally. An adapter callback may retire this selection during replay or pin lookup.
             val repair = HistoryRepair(row, lastFit, endings, sources)
-            val history = repair.update(current?.checked(prior), others.map { it.checked(prior) })
-            if (selected() !== original) return null
+            val history = repair.update(current?.checked(prior, valid), others.map { it.checked(prior, valid) })
+            if (!valid()) return null
             lastFit = repair.lastFit
             return Reading(history, pages)
         } finally {
@@ -72,11 +91,12 @@ internal class HistoryCorrection(
         }
     }
 
-    private fun Pack.checked(prior: Carry) = object : Installed {
+    private fun Pack.checked(prior: Carry, valid: () -> Boolean) = object : Installed {
         override val edition = this@checked.edition
-        override fun find(source: Source) = this@checked.find(source)
+        override fun find(source: Source) = if (valid()) this@checked.find(source) else null
 
         override fun replay(record: Replay): Trace {
+            if (!valid()) return Trace(0, false, emptyList())
             val cursor = open(record.seed, prior) ?: return Trace(0, false, emptyList())
             var priorSettled = emptySet<Int>()
             fun consistent(): Boolean {
@@ -94,7 +114,7 @@ internal class HistoryCorrection(
             if (!consistent()) return Trace(0, false, emptyList())
             var clean = 0
             for (code in record.codes) {
-                if (cursor.ended || !cursor.consume(code)) return Trace(clean, false, emptyList())
+                if (!valid() || cursor.ended || !cursor.consume(code)) return Trace(clean, false, emptyList())
                 if (!consistent()) return Trace(clean, false, emptyList())
                 clean++
             }

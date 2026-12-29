@@ -6,6 +6,7 @@ import org.junit.Test
 import studio.engine.query.NotebookPage
 import studio.engine.query.PageLocation
 import studio.engine.session.HistoryCorrection
+import studio.engine.session.HistoryCorrection.Packs
 import studio.engine.session.HistoryRepair.*
 import studio.engine.session.PageBoundary.Snapshot
 import studio.engine.session.SeasonFlow.*
@@ -197,5 +198,100 @@ internal class HistoryCorrectionTest {
         assertNull(correction.refresh(pack))
         assertEquals(old, correction.lastFit)
         assertNull(correction.refresh(null))
+    }
+
+    @Test fun evictionClosesTheThreadButKeepsTheEarnedPinAndSignedResult() {
+        val corrected = Mini(edit)
+        val broken = Mini(change, listOf(41, 57, 62))
+        var installed = Packs(corrected)
+        fun observe() = checkNotNull(correction.observe(installed) { installed })
+        val clean = observe()
+        assertEquals(corrected.line, clean.read()?.history?.open(pin))
+        val fallback = Mini(edit)
+        installed = Packs(broken, listOf(fallback))
+        val prior = observe()
+        val view = checkNotNull(prior.read()).history
+        assertEquals(listOf(fallback.line), (view.threads.single() as Conversation).lines)
+        assertEquals(replay.codes, fallback.seen)
+        assertNull(clean.read())
+
+        installed = Packs(broken)
+        assertNull(prior.read())
+        val stubbed = checkNotNull(observe().read())
+        assertEquals(listOf(stub), stubbed.history.threads)
+        assertEquals(1, stubbed.history.cleanCodes)
+        assertEquals(setOf(pin), stubbed.history.held)
+        assertEquals(broken.line, stubbed.history.open(pin))
+        assertSame(page, stubbed.pages.single())
+        assertEquals(replay.codes, fallback.seen)
+
+        installed = Packs(null)
+        val absent = checkNotNull(observe().read()).history
+        assertEquals(listOf(stub), absent.threads)
+        assertEquals(setOf(pin), absent.held)
+        assertNull(absent.open(pin))
+        assertEquals(edit, correction.lastFit)
+        assertSame(checkpoint, original.checkpoint)
+        assertSame(row, checkpoint.results.last())
+        assertSame(result, row.result)
+        assertSame(carry, row.result.carry)
+        assertSame(facts, row.facts)
+        assertEquals(PinState(4), row.result.carry.inventory.pins[pin])
+        assertEquals(listOf(41, 53, 62), row.result.replay.codes)
+    }
+
+    @Test fun evictionAtDivergenceCannotStartTheRemovedFallback() {
+        val previous = Mini(old)
+        val next = Packs(Mini(change, emptyList()))
+        var installed: Packs? = null
+        val current = object : HistoryCorrection.Pack by Mini(change) {
+            override fun open(seed: Long, prior: Carry): HistoryCorrection.Cursor {
+                val cursor = Mini(change, listOf(41, 57, 62)).open(seed, prior)
+                return object : HistoryCorrection.Cursor by cursor {
+                    override fun consume(code: Int): Boolean {
+                        if (cursor.consume(code)) return true
+                        installed = next
+                        return false
+                    }
+                }
+            }
+        }
+        val before = Packs(current, listOf(previous))
+        installed = before
+        assertNull(correction.observe(before) { installed })
+        assertTrue(previous.seen.isEmpty())
+        assertEquals(old, correction.lastFit)
+        assertEquals(listOf(stub), correction.observe(next) { installed }?.read()?.history?.threads)
+    }
+
+    @Test fun evictionAtPinLookupCannotCommitTheEditedFit() {
+        var finds = 0
+        var installed: Packs? = null
+        val current = Mini(edit) {
+            finds++
+            if (finds == 2) installed = null
+        }
+        val before = Packs(current)
+        installed = before
+        assertNull(correction.observe(before) { installed })
+        assertEquals(2, finds)
+        assertEquals(old, correction.lastFit)
+        assertNull(correction.observe(before) { installed })
+        assertEquals(2, finds)
+    }
+
+    @Test fun anIdenticalReinstallationOrReselectionRequiresANewObservation() {
+        val pack = Mini(edit)
+        val initial = Packs(pack)
+        var installed = initial
+        val oldView = checkNotNull(correction.observe(initial) { installed })
+        installed = Packs(pack)
+        assertNull(oldView.read())
+        assertNull(correction.observe(initial) { installed })
+        assertEquals(replay.codes, pack.seen)
+        val view = checkNotNull(correction.observe(installed) { installed })
+        assertNotNull(view.read())
+        selected = snapshot(listOf(page))
+        assertNull(view.read())
     }
 }
