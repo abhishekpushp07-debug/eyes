@@ -145,7 +145,7 @@ def packed(folder):
 def install(adb, apk, fresh):
     """A clean installation for a new run. An old one goes on only with the very same app."""
     if fresh:
-        if PACKAGE in adb("shell", "pm", "list", "packages", PACKAGE).split("package:"):
+        if f"package:{PACKAGE}" in adb("shell", "pm", "list", "packages", PACKAGE).split():
             adb("uninstall", PACKAGE)
         adb("install", str(apk))
     path = adb("shell", "pm", "path", PACKAGE).removeprefix("package:")
@@ -154,8 +154,13 @@ def install(adb, apk, fresh):
 
 
 def load(file, run):
-    """The lines of this app. Those of an older one are of no use to anybody."""
-    lines = [json.loads(line) for line in file.read_text().splitlines()] if file.is_file() else []
+    """The lines of this app. Those of an older one are of no use to anybody, and a file with a hole or a line too many proves nothing."""
+    try:
+        lines = [dict(json.loads(line)) for line in file.read_text().splitlines()] if file.is_file() else []
+    except (ValueError, TypeError):
+        lines = [{}]
+    if [line.get("episode") for line in lines] != list(range(1, len(lines) + 1)):
+        raise RuntimeError(f"{file.name} is damaged. Begin again with --new.")
     return lines if all(made_of(run).items() <= line.items() for line in lines) else []
 
 
