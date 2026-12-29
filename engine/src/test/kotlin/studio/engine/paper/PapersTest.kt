@@ -57,7 +57,12 @@ internal class PapersTest {
                 "hidden-lower" to PaperSheet(torn = TornEdge(TornEdge.Side.TOP, teeth)),
                 "hidden-envelope" to PaperSheet(envelope = true),
             ),
-            pages = mapOf("plain" to listOf("Paid to ███ today", "Signed"), "clean" to listOf("Signed")),
+            pages =
+                mapOf(
+                    "plain" to listOf("Paid to ███ today", "Signed"),
+                    "clean" to listOf("Signed"),
+                    "old" to listOf("Signed"),
+                ),
         )
 
     @Test
@@ -66,6 +71,7 @@ internal class PapersTest {
             assertEquals("tail", sheet(frame, "first")?.traits?.single()?.id)
             for (name in listOf("hidden", "unknown", "view")) assertNull(sheet(frame, name), name)
             assertNull(sheet(frame.copy(), "first"), "An old frame knows nothing")
+            assertNull(sheet(frame, "old"), "A page of another episode has its words there")
             val plain = assertNotNull(sheet(frame, "plain"), "A page without a record can be lifted like any other")
             assertEquals(listOf(PaperBar("bar-1", 1, 8, 3)), plain.bars)
             assertEquals(PaperSheet().size, plain.size)
