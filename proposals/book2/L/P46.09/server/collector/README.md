@@ -54,7 +54,7 @@ Expect 503, then 204 on retry after the write settles. A crash still being read
 when its ID is removed through the direct store must also return 503. A different
 store with the same ID remains independent. This does not order aggregate publication.
 
-An upload whose ID is still unread remembers successful
+An upload whose ID is still unread remembers attempted
 deletions overlapping its read. If its ID matches, it returns 503 before storage. The
 reader can hold up to 935 distinct exclusions, one full chunk. Overflow drops the set
 and refuses that upload. Validation errors still return 400. Each reader drops these
@@ -85,3 +85,8 @@ and need 30,000 writes. Ten daily deletion calls with ten distinct references ad
 and up to 3,000 object deletes per 30 days. Compare 1,010 requests/day and these storage and
 operation counts plus retries, health checks, aggregation reads and ID lookup costs against
 the owner's verified free-tier limits before launch. No provider quota or cost is assumed.
+
+For the uncertain-delete case, remove the row, pause, start a slow matching POST
+on a second bound adapter, then reject the removal promise. Both requests must
+return 503. The matching row stays absent, an unrelated report still lands and
+a repeat deletion succeeds. No exclusion is retained for future requests.

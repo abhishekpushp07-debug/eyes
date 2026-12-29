@@ -122,7 +122,10 @@ async function remove(objects: Objects, ops: Active, ids: string[]): Promise<Res
   ops.removals.add(targets)
   try {
     await objects.remove(ids)
-    // A slow request may still be reading its ID. Limit its exclusions to one full chunk.
+    return reply(204)
+  } finally {
+    ops.removals.delete(targets)
+    // Storage may have deleted the rows before failing. Fence unread uploads in either case.
     for (const upload of ops.uploads) {
       if (!upload.blocked) continue
       for (const key of targets) {
@@ -133,9 +136,6 @@ async function remove(objects: Objects, ops: Active, ids: string[]): Promise<Res
         }
       }
     }
-    return reply(204)
-  } finally {
-    ops.removals.delete(targets)
   }
 }
 

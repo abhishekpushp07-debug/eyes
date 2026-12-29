@@ -228,3 +228,31 @@ test("adapters sharing a storage scope order puts, unread posts and deletion in 
   await send(adapter(), "delete", { ids: [batch.id] }, 204)
   assert.equal(memory.rows.size, 0)
 })
+
+test("an uncertain delete also fences an upload first read through another adapter during removal", async () => {
+  const memory = new Memory()
+  const removing = Promise.withResolvers<void>()
+  const finish = Promise.withResolvers<void>()
+  const adapter: Objects = {
+    storageScope: memory,
+    put: memory.put.bind(memory),
+    async remove(ids) {
+      await memory.remove(ids)
+      removing.resolve()
+      await finish.promise
+      throw new Error("lost completion")
+    }
+  }
+  await send(memory, "usage", batch, 204)
+  const deleting = send(adapter, "delete", { ids: [batch.id] }, 503)
+  await removing.promise
+  const delayed = slowPost(memory, "usage", batch)
+  const independent = slowPost(memory, "crash", crash)
+  finish.resolve()
+  await deleting
+  assert.equal(await delayed(), 503)
+  assert.equal(memory.rows.size, 0)
+  assert.equal(await independent(), 204)
+  await send(memory, "delete", { ids: [batch.id] }, 204)
+  assert.equal(memory.rows.size, 1)
+})
