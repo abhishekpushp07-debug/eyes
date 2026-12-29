@@ -100,19 +100,19 @@ internal class WalkStage(
         return Walk(glass, words, hands, atStop) { player.session }
     }
 
-    /** Into the title from wherever the app stands. */
+    /** Into the title from wherever the app stands. A story that has begun lies on top of the library, so its card comes first. */
     fun enter() {
         catalog()
-        if (player.host.state.value !is RootState.InTitle) {
-            if (player.host.detail.value == null) {
-                glass.press(glass.await("the title in the library") { button(installed.manifest.name) })
+        while (player.host.state.value !is RootState.InTitle) {
+            val before = player.host.detail.value
+            val name = installed.manifest.name
+            glass.press(glass.await("the way into the title") { button("Play") ?: button("Continue") ?: button(name) })
+            player.advanceUntil("the next page") {
+                player.host.state.value is RootState.InTitle ||
+                    player.host.detail.value != before
             }
-            glass.press(glass.await("the way into the title") { button("Play") ?: button("Continue") })
         }
-        player.advanceUntil("the phone") {
-            player.host.state.value is RootState.InTitle &&
-                player.host.title.value != null
-        }
+        player.advanceUntil("the phone") { player.host.title.value != null }
     }
 
     private fun catalog() {
