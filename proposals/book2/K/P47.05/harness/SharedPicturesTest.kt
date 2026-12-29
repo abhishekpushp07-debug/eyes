@@ -48,6 +48,48 @@ class SharedPicturesTest {
                 it.play()
             }
 
+    @Test fun failedPictureTrimMustReachTheActiveDecoderBeforeAdmission() {
+        for (tier in DeviceTier.entries) {
+            val budget = MemoryBudget(tier)
+            val pictures = object : Pool {
+                override val name = PoolKind.DECODED_PICTURES.id
+                var failing = true
+                override fun bytes() = 128L
+                override fun trim(toBytes: Long) {
+                    if (failing) {
+                        assertEquals(0L, toBytes)
+                        error("Trim unavailable")
+                    }
+                }
+            }
+            val strips = ThumbnailPool(budget, pictures)
+            val host = Host()
+            val owner = DecoderLease(host, budget, 4096L, 512L, strips)
+            val strip = requireNotNull(strips.reserve(32L, owner))
+            val clip = play(owner)
+            assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.CRITICAL) }
+            assertThrows(IllegalStateException::class.java) { strips.reserve(1L, owner) }
+            assertEquals(32L, strips.reservedBytes)
+            assertEquals(0, host.releases)
+            pictures.failing = false
+            val available = budget.hardBytes - 128 - 512 - 32
+            val pin = requireNotNull(budget.tryReserve(owner, available))
+            assertEquals(1, host.releases)
+            assertEquals(0, host.cleared)
+            assertNull(budget.tryReserve(owner, 1L))
+            assertEquals(budget.hardBytes, budget.check().remainingBytes)
+            assertEquals(budget.hardBytes, budget.peakBytes)
+            pin.release()
+            clip.play()
+            assertEquals(2, host.decodes)
+            assertEquals(128L + 512 + 4096 + 32, budget.check().remainingBytes)
+            strip.retire {}
+            clip.close()
+            assertEquals(128L, budget.check().remainingBytes)
+            assertEquals(1, host.cleared)
+        }
+    }
+
     @Test fun pressureDeductsBothReservationsAndTheClipFromOneShare() {
         for (tier in DeviceTier.entries) {
             val budget = MemoryBudget(tier)

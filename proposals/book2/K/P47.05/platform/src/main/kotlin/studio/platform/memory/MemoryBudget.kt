@@ -56,6 +56,7 @@ public class MemoryBudget(tier: DeviceTier) {
 
     private val pools = mutableMapOf<PoolKind, Account>()
     private var pendingFallback = false
+    private var pendingQuarters: Int? = null
     private var busy = false
     private var trimming = false
 
@@ -81,6 +82,7 @@ public class MemoryBudget(tier: DeviceTier) {
         val account = account(pool)
         require(additionalBytes >= 0L) { "Negative growth" }
         if (additionalBytes > hardBytes) return@exclusive false
+        pendingQuarters?.let(::trimShares)
         val limit = hardBytes - additionalBytes
         if (reclaim(limit) > limit) return@exclusive false
         val before = account.bytes()
@@ -156,12 +158,11 @@ public class MemoryBudget(tier: DeviceTier) {
     }
 
     public fun onPressure(level: PressureLevel): Unit = exclusive {
-        // Preserve a hard crossing even if pressure trims it away before the next check.
-        sample()
         trimShares(level.quarters)
     }
 
     public fun check(): BudgetAction = exclusive {
+        pendingQuarters?.let(::trimShares)
         var total = sample()
         if (total > softBytes) {
             trimShares(4)
@@ -188,11 +189,16 @@ public class MemoryBudget(tier: DeviceTier) {
     }
 
     private fun trimShares(quarters: Int) {
+        // A failed pass still owes the strongest requested trim, even below the soft limit.
+        val retained = minOf(quarters, pendingQuarters ?: quarters)
+        pendingQuarters = retained
+        sample()
         for (kind in PoolKind.entries) {
             val pool = pools[kind] ?: continue
-            val target = shareBytes(kind) / 4 * quarters
+            val target = shareBytes(kind) / 4 * retained
             pool.trim(target)
         }
+        pendingQuarters = null
     }
 
     private fun sample(incoming: Long = 0L): Long {

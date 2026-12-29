@@ -1,7 +1,7 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The 24 memory tests cover pressure, asynchronous
-reservations and strip refunds. The strip harness adds one JVM test and its optional shared run adds four more
+Isolated Kotlin/JVM draft for `:platform`. The 26 memory tests cover pressure, asynchronous
+reservations and strip refunds. The strip harness adds one JVM test and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
 
 | Tier | Soft MiB | Hard MiB |
@@ -31,6 +31,12 @@ remains invalid. A failed sample leaves cleanup to the owner for retry.
 Run `check()` after a change or pressure event. Over soft, trim shares and reclaim spare bytes in
 the same order. A sampled hard crossing requests backdrop removal and stills at the next safe
 point, even if pressure already trimmed the caches. Keep `peakBytes` for the crash recorder.
+
+If sampling or trimming a share fails, the exception reaches the owner. The next check,
+pressure signal or admission retries the strongest unfinished share target in eviction
+order, using the current pins. A repeat failure prevents growth. Cleanup and refunds
+remain available with valid reporting. A completed pass clears the request even when
+pins keep some pools above target. Admission then resamples against the requested size.
 
 ## Asynchronous allocations
 

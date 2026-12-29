@@ -43,13 +43,18 @@ bash K/P47.05/strips.sh lib build-strips "$views"
 bash K/P47.05/strips.sh lib build-shared "$views" K
 ```
 
-Both runs compile the H source next to its synthetic caller and run 24 memory
+Both runs compile the H source next to its synthetic caller and run 26 memory
 tests plus the suspended H strip test. The fourth argument adds the P48.03
-fake timeline, P48.04 decoder and its regressions, plus four shared
+fake timeline, P48.04 decoder and its regressions, plus five shared
 tests with temporary Surface and AssetId doubles. These exercise pressure on
 all four modeled tiers and the last byte on Lite. A cancelled asynchronous job
 holds its charge through cleanup while a retiring strip holds 32 bytes until
 its pending draw returns. Decoder release leaves 512 visible bytes until close.
+
+If the picture trim throws during critical pressure, a second failing attempt
+blocks a new strip. Once repaired, the next reservation first retries the trim
+through the registered decoder. The 4,096 decoder bytes are released once.
+The 512 visible bytes, the 32-byte strip and 128 other pinned bytes remain charged.
 
 For the smallest regression, reserve 2 bytes on Lite and set the wrapped
 picture pool to 62,914,559 visible bytes before idle retirement. Previously

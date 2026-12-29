@@ -95,6 +95,65 @@ class MemoryBudgetTest {
         assertFalse(budget.check().requestStills)
     }
 
+    @Test fun failedPressureSurvivesWeakerSignalsAndRechecksChargesBeforeGrowth() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pages = object : Pool {
+            override val name = "drawn-pages"
+            var size = budget.shareBytes(PoolKind.DRAWN_PAGES)
+            var failing = true
+            override fun bytes() = size
+            override fun trim(toBytes: Long) {
+                targets += name to toBytes
+                if (failing) error("Busy pages")
+                size = toBytes
+            }
+        }
+        val pictures = Fake("decoded-pictures", 0L)
+        budget.register(pages)
+        budget.register(pictures)
+        val pin = requireNotNull(budget.tryReserve(pages, 8L))
+        val half = pages.size / 2
+        assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.LOW) }
+        assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.MODERATE) }
+        assertThrows(IllegalStateException::class.java) { pin.tryGrow(1L) }
+        assertEquals(8L, pin.bytes)
+        assertTrue(pin.retain(3L))
+        pages.failing = false
+        assertTrue(budget.tryGrow(pictures, 1L) {
+            assertEquals(half - 3L, pages.size)
+            pictures.size++
+        })
+        assertEquals(listOf(half - 8, half - 8, half - 8, half - 3), targets.map { it.second })
+        pin.release()
+        pages.size = half + 1
+        assertEquals(half + 2, budget.check().remainingBytes)
+    }
+
+    @Test fun checkRetriesPartialTrimEvenBelowSoftAndPreservesTheOriginalPeak() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val index = Fake("search-index", budget.hardBytes)
+        val pictures = Fake("decoded-pictures", 1L)
+        val cues = object : Pool {
+            override val name = "loaded-cues"
+            var size = 2L
+            override fun bytes() = size
+            override fun trim(toBytes: Long) {
+                if (size-- == 2L) error("Partial trim")
+                size = toBytes
+            }
+        }
+        listOf(pictures, cues, index).forEach(budget::register)
+        assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.CRITICAL) }
+        assertEquals(0L, index.size)
+        assertEquals(1L, cues.size)
+        assertEquals(1L, pictures.size)
+        val action = budget.check()
+        assertEquals(0L, action.remainingBytes)
+        assertTrue(action.requestStills && action.dropBackdrops)
+        assertEquals(budget.hardBytes + 3L, budget.peakBytes)
+        assertFalse(budget.check().requestStills)
+    }
+
     @Test fun pinnedOverflowBorrowsOtherSharesAcrossAllTiers() {
         for (tier in DeviceTier.entries) {
             val budget = MemoryBudget(tier)
