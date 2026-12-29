@@ -22,6 +22,8 @@
 :surfaces studio/surfaces/bench/RoomFrames.kt
 :surfaces studio/surfaces/bench/RoomsPageTest.kt
 :surfaces studio/surfaces/bench/MarkTest.kt
+:surfaces studio/surfaces/bench/MarkKeysTest.kt
+:surfaces studio/surfaces/bench/BenchScreenTest.kt
 :surfaces studio/surfaces/bench/BenchA11yTest.kt
 :surfaces studio/surfaces/unlock/PadShotsTest.kt
 :ui:phone studio/ui/phone/PictureSheetShotsTest.kt
