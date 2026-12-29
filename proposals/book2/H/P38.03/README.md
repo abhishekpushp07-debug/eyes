@@ -1,16 +1,18 @@
 # Audio manifest release check
 
-Run AudioLedger.write with a private build directory, measured audio manifest entries
-and a lookup of parsed intake fields per entry. The host binds the intended use,
-positive byte count and lowercase SHA-256 to the same immutable file it will pack.
-Use plain decimal seconds, LUFS and peak, and a separate input checksum. Pass null
-for missing metadata. Reject duplicate keys before constructing maps. The consent
-value is an opaque external reference. A person verifies the underlying permission.
+Call AudioLedger.writeStaged with a private build folder, the frozen P38.02 staging
+root, measured manifest assets and operator declarations keyed by asset id. For v1
+the reader expects v1/sidecar.json from intake.py, ASCII json.dumps defaults up to
+64 KiB. Supply the use, size and lowercase SHA-256 measured independently on the
+same immutable v1/v1.ogg that will be packed. Keep one writer and freeze the root
+through packaging. Supply a recorded voice consent reference or synthetic voice
+tool, model and explicit imitation statement tied to the output digest. Never put
+these in the intake file. A person verifies the underlying permission.
 
 Abort on any exception or null packAssets. Only the resulting ID to digest pairs
 can enter the asset map. Keep the CSV, sidecars and findings local. Apply forbiddenKey
-to decoded audio metadata keys. The synthetic tests cover the projection. Actual
-intake schema, manifest wiring, pack emission and full spoiler scan remain open.
+to decoded audio metadata keys. The synthetic tests cover the projection. Production
+manifest wiring, pack emission and full spoiler scan remain open.
 
 Run at checkout root with existing Kotlin 2.5 and JUnit 4 jars in LIB.
 

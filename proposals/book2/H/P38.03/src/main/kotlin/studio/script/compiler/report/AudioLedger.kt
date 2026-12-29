@@ -9,6 +9,13 @@ import studio.script.compiler.assets.AudioProvenance.Issue
 internal object AudioLedger {
     data class Result(val issues: Map<String, Issue>, val packAssets: Map<String, String>?)
 
+    fun writeStaged(
+        buildDir: Path,
+        stage: Path,
+        assets: List<Asset>,
+        declarations: Map<String, AudioProvenance.Declaration>,
+    ) = write(buildDir, assets) { AudioProvenance.staged(stage, it, declarations[it.id]) }
+
     /** Build output only. A null projection stops packaging the entire manifest. */
     fun write(buildDir: Path, assets: List<Asset>, sidecar: (Asset) -> Map<String, String>?): Result {
         require(assets.distinctBy { it.id }.size == assets.size) { "Duplicate audio id" }

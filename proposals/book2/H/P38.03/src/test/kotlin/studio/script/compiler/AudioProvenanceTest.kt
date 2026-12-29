@@ -77,4 +77,44 @@ class AudioProvenanceTest {
         assertEquals("\"b1\",\"bed\",\"1\",\"1.5\",\"recorded\",\"'=a,\"\"b\"\"\"", lines[1])
         assertFalse(lines.joinToString().contains("ref-1"))
     }
+
+    private val sidecar get() = Files.createDirectories(temp.root.toPath().resolve("v1")).resolve("sidecar.json")
+    private val intake = """{"input_sha256": "${hash(0)}", "licence": "a, \"b\"", "lufs": "-19.0", """ +
+        """"output_sha256": "${hash(1)}", "peak": "-3", "performer": "\u0915\ud83d\ude00", """ +
+        """"seconds": "1.500000000", "source": "recorded"}""" + "\n"
+
+    private fun release(proof: AudioProvenance.Declaration? = null, asset: Asset = voice) =
+        AudioLedger.writeStaged(build, temp.root.toPath(), listOf(asset),
+            if (proof == null) emptyMap() else mapOf(asset.id to proof))
+
+    @Test fun stagedRecordingNeedsConsentBoundToThisTake() {
+        val consent = AudioProvenance.Declaration(hash(1), consent = "ref-1")
+        assertEquals(Issue.AUDIO_SIDECAR_MISSING, release().issues["v1"])
+        Files.writeString(sidecar, intake)
+        assertEquals(Issue.AUDIO_CONSENT_MISSING, release().issues["v1"])
+        assertNull(release(consent.copy(outputSha256 = hash(2))).packAssets)
+        assertEquals(Issue.ASSET_CHECKSUM_MISMATCH, release(consent, voice.copy(sha256 = hash(2))).issues["v1"])
+        assertEquals(mapOf("v1" to hash(1)), release(consent).packAssets)
+        assertTrue(Files.readString(build.resolve("audio-ledger.csv")).contains("क😀"))
+    }
+
+    @Test fun stagedSyntheticVoiceNeedsExplicitOperatorDisclosure() {
+        Files.writeString(sidecar, intake.replace("recorded", "synthetic"))
+        val proof = AudioProvenance.Declaration(hash(1), tool = "tool", model = "unit", imitates = "nobody")
+        assertEquals(Issue.AUDIO_IMITATION_REFUSED, release().issues["v1"])
+        assertEquals(Issue.AUDIO_IMITATION_REFUSED, release(proof.copy(imitates = "other")).issues["v1"])
+        assertNull(release(proof.copy(model = null)).packAssets)
+        assertNull(release(proof.copy(consent = "ref-1")).packAssets)
+        assertNotNull(release(proof).packAssets)
+    }
+
+    @Test fun malformedOrSelfApprovedStagingCannotPass() {
+        val proof = AudioProvenance.Declaration(hash(1), consent = "ref-1")
+        for (bad in listOf(intake + "{}", intake.dropLast(2), intake.replace("0915", "09xx"),
+            intake.replace("\\ude00", ""), intake.replaceFirst("{", """{"consent": "self", """),
+            intake.replaceFirst("{", """{"\u0073ource": "generated", """), intake + " ".repeat(65536))) {
+            Files.writeString(sidecar, bad)
+            assertEquals(Issue.AUDIO_SIDECAR_INVALID, release(proof).issues["v1"])
+        }
+    }
 }
