@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.apps.social.story.StoryCard
 import studio.apps.social.story.StoryLife
 import studio.engine.social.Social
+import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -21,6 +22,7 @@ internal class Faces(
     private val cast: Cast,
     private val lexicon: Lexicon,
     private val art: (AssetId) -> AssetRef?,
+    private val event: (Item) -> String? = { null },
     private val seen: (PlayerPin) -> Boolean,
 ) {
     fun feed(
@@ -28,8 +30,26 @@ internal class Faces(
         feed: Social.Feed,
     ): FeedFace {
         val today = feed.minute?.date
-        val posts = feed.entries.filterIsInstance<Social.PostView>().map { post(it, today) }
-        return FeedFace(title, posts.toPersistentList(), feed.stories.map(::card).toPersistentList())
+        val entries =
+            feed.entries.mapNotNull { entry ->
+                when (entry) {
+                    is Social.PostView -> post(entry, today)
+                    is Social.Note -> note(entry, today)
+                }
+            }
+        return FeedFace(title, entries.toPersistentList(), feed.stories.map(::card).toPersistentList())
+    }
+
+    /** [event] has the words of a system line, as the chats have them. One that is silent there is silent here. */
+    private fun note(
+        note: Social.Note,
+        today: StoryDate?,
+    ): NoteFace? {
+        val item = note.item
+        val words = if (item is Item.Narration) item.beats.joinToString(SPACE) else event(item)
+        if (words.isNullOrBlank()) return null
+        val id = with(note.place) { "$episode/${thread.value}/$seq" }
+        return NoteFace(id, Stamp(day(note.at, today), clock(note.at)), words)
     }
 
     fun post(
@@ -135,6 +155,7 @@ internal class Faces(
     private companion object {
         val square = listOf(SAME, SAME)
         const val SAME = 1f
+        const val SPACE = " "
         const val PAIR = 2
         const val MINUTE = 60
         const val MIDNIGHT = 0

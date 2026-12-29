@@ -17,11 +17,12 @@ Colours come only from the title's tokens. Every state also has a word, so no st
 
 ## What changed against the work order
 
-- *"12 likes · 3 comments · edited 23.52"* became two lines. The change stands on the rail at its own minute: `23.52 ○ Edited`. In the middle of a line of
+- *"12 likes · 3 comments · edited 23:52"* became two lines. The change stands on the rail at its own minute: `23:52 ○ Edited`. In the middle of a line of
   small print the most important minute of the post was the easiest one to miss; on the rail it stands in the same column as all the others.
-- A change on another day names the day, `00.14 ○ Taken down · Friday`. A minute alone would mislead the one reader who counts minutes.
-- A new post waits until the word "2 newer posts" in the header is touched, also when the reader is at the top already. One rule: nothing under his thumb moves,
-  and the word covers nothing.
+- A change on another day names the day, `00:14 ○ Taken down · Friday`. A minute alone would mislead the one reader who counts minutes.
+- At rest at the very top a new post comes in by itself: the story is told there in that second. Whoever reads further down, or has his finger on the list, is told
+  "2 newer posts" in the header instead. Nothing under his thumb moves, and the word covers nothing.
+- What nobody posted ("Ann made her page private.") has a minute, a hollow knot and the quiet hand of the small print, and no card.
 - The feed has an end and says so, "Nothing earlier." A reader of evidence has to know that he has seen everything.
 - A person is an upright portrait at the *far* edge of the line, like the photo on a form. The row starts with the minute and the name.
 
@@ -29,8 +30,8 @@ Colours come only from the title's tokens. Every state also has a word, so no st
 
 | Part | How it is built |
 |---|---|
-| Rail | line `outline` 1 dp; margin as wide as "00.00" in `mono`, measured once for the screen; full knot 4 dp, hollow knot for a change |
-| Large type | when "00.00" needs more than 58 dp the line moves to the screen's edge and the minute stands above the name; a change keeps one line |
+| Rail | line `outline` 1 dp; margin as wide as "00:00" in `mono`, measured once for the screen; full knot 4 dp, hollow knot for a change |
+| Large type | when "00:00" needs more than 58 dp the line moves to the screen's edge and the minute stands above the name; a change keeps one line |
 | Upright card | 0.74 : 1, as wide as 6.3 times the size of its small print, so it grows with the type; corner 12 dp outside, 8 dp inside |
 | Burning line | starts in the middle above, goes once around, shortens clockwise; 4 dp new and in the last hour, 2 dp seen, closed in `pin` when kept, only the 1 dp frame when ended |
 | Portrait | 32 by 40 dp, corner 4 dp, first letter when the person has no picture |
@@ -38,7 +39,7 @@ Colours come only from the title's tokens. Every state also has a word, so no st
 | Picture | 4 dp corners, in the feed cut to between 4 : 3 and 2 : 1; the whole picture is one touch away; no word and no sign is ever drawn on it |
 
 **One language with the chat (P63.28, P63.31).** *Hollow* means "not as it was at first": the hollow knot here, the hollow clock before the minute of a message that was
-set beforehand there. Both say "Edited" and "Taken down" with the same words. The chat has no rail, so there the minute stands in the small print: "edited 23.52".
+set beforehand there. Both say "Edited" and "Taken down" with the same words. The chat has no rail, so there the minute stands in the small print: "edited 23:52".
 
 ## 1. The feed
 
@@ -48,18 +49,18 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
  ╭──╌╌╮ ╭────╮ ╭╌╌╌╌╮
  │ ▒▒ │ │ ▒▒ │ │ Up │       a card, its line, and a hole
  │ ▒▒ │ │ ▒▒ │ │until
- ╰────╯ ╰────╯ │08.10
+ ╰────╯ ╰────╯ │08:10
  Ann    Ben    ╰╌╌╌╌╯
  40 min 21 h   Mira
 
  Thursday, 14 March
- 23.47 ●  Ann Verghese              [▒]     the portrait stands at the far edge
+ 23:47 ●  Ann Verghese              [▒]     the portrait stands at the far edge
        │  Home all evening. Tea, a book, nobody.
        │  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
        │  12 likes · 3 comments
- 23.52 ○  Edited
+ 23:52 ○  Edited
        │
- 22.05 ●  Ben                       [▒]
+ 22:05 ●  Ben                       [▒]
 ```
 
 - **Known apps.** Round face, name and time in small grey above the picture; the picture fills the screen; a row of outlined signs below; numbers beside the signs;
@@ -72,7 +73,7 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
 - **Known apps.** A row of round faces with a bright, often graded or segmented ring that means "new". Whoever watched everything sees grey rings.
   When a story ends it disappears and nobody is told.
 - **Ours.** Upright cards that show the story itself, not the face. The line around it does not mean "new", it means *time left*, and it says so below: "3 hours left".
-  When it ends the picture stays until the line has run out, 400 ms, and then an empty frame stands in the same place for a day: "Up until 08.10".
+  When it ends the picture stays until the line has run out, 400 ms, and then an empty frame stands in the same place for a day: "Up until 08:10".
   It does not answer a touch. A hole is not a button.
   In the last hour the line is thick again, also when the story was seen, and the words below get the weight of a name.
 - **Not to be mistaken.** No circle, no graded colour, no segments, and an empty frame which no other app has a reason to show.
@@ -80,7 +81,7 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
 ## 3. Inside a story
 
 ```
- 23.47 ●  Ann                                   ✕
+ 23:47 ●  Ann                                   ✕
  ╭───────────────────╌╌╌╌╌╮
  │                        │   the same line as on the card, around the whole picture
  │        picture         │
@@ -120,14 +121,14 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
 ## 5. A post and its small print
 
 ```
- 23.47 ●  Ann Verghese              [▒]
+ 23:47 ●  Ann Verghese              [▒]
        │  Home the whole evening. Tea, a book, nobody.
- 23.52 ○  Edited          Before 23.52 ›
+ 23:52 ○  Edited          Before 23:52 ›
        │  Comments
- 23.49 ●  Ben
+ 23:49 ●  Ben
        │  And the light in the stairs?
- 23.51 ●  Mira
- 00.14 ○  Taken down · Friday
+ 23:51 ●  Mira
+ 00:14 ○  Taken down · Friday
 ```
 
 - **Known apps.** Comments hang under the picture with round faces, "2 h", a small sign to like each one, and answers folded away. What was deleted is simply missing.
@@ -142,7 +143,7 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
  │         clip         │   up to three fifths of the height, on the plain ground
  └──────────────────────┘
  ‹ One frame back   Hold still   One frame on ›
- 21.30 ●  Mira                      [▒]
+ 21:30 ●  Mira                      [▒]
        │  Somebody tell him that the gate was locked at nine.
        │  31 likes · 8 comments
  Keep this frame
@@ -160,8 +161,8 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
  └──────────────────────┘
  Live · 214 watching
  "I never said that he was here."          the line that was just said, large
- 23.31 ●  Ben   louder                                   5 × 👏
- 23.31 ●  Kabir   who is behind you
+ 23:31 ●  Ben   louder                                   5 × 👏
+ 23:31 ●  Kabir   who is behind you
 ```
 
 - **Known apps.** A red box, a number beside an eye, comments that rise over the picture and fade, signs that float up at the edge.
