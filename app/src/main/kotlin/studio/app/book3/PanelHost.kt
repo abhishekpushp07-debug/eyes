@@ -9,6 +9,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.engine.session.PackSource
@@ -60,6 +61,12 @@ internal class PanelHost(
     private val afterwards = CoroutineScope(SupervisorJob() + writer)
 
     val steps = PanelSteps()
+    private val inside = MutableStateFlow<Set<TitleId>>(emptySet())
+    private val opened = MutableStateFlow<PanelPage?>(null)
+
+    /** The titles in which he is an invited player, and his page of one of them when he looks at it. */
+    val invitedTo: StateFlow<Set<TitleId>> = inside.asStateFlow()
+    val page: StateFlow<PanelPage?> = opened.asStateFlow()
 
     /** Null for everybody who was not invited, and as long as no title is open. */
     val desk: StateFlow<PanelDesk?> = current.asStateFlow()
@@ -79,6 +86,7 @@ internal class PanelHost(
             val door = PanelStep.Door(id, packs.lost(id), DoorState { code, yes -> knock(id, code, yes) })
             steps.take { door }
         }
+        if (packs.door(id) != null) inside.update { it + id }
         steps.take {
             val replies = replies(id).takeIf { it.isNotEmpty() }
             replies?.let { PanelStep.Answers(id, ReplyState(it) { one -> atDesk(id) { desk -> desk.read(one) } }) }
@@ -90,6 +98,7 @@ internal class PanelHost(
     fun ask(id: TitleId): Job? = if (invited) afterwards.launch { steps.take { questions(id) } } else null
 
     private suspend fun questions(id: TitleId): PanelStep? {
+        if (opened.value != null) return null
         val (at, open) = deskOf(id)?.let(::toAsk) ?: return null
         val state =
             AfterState(
@@ -155,6 +164,27 @@ internal class PanelHost(
         afterwards.launch { deskOf(id)?.let(work) }
     }
 
+    fun openPage(id: TitleId) {
+        afterwards.launch { opened.value = deskOf(id)?.let { PanelPage(id, it, afterwards) { leave(id) } } }
+    }
+
+    fun closePage() {
+        opened.value = null
+    }
+
+    /** Hands over his page exactly as he can read it, without the words that he has not ticked. */
+    suspend fun save(
+        id: TitleId,
+        write: (String) -> Boolean,
+    ): Boolean =
+        withContext(writer) {
+            deskOf(id)
+                ?.page
+                ?.value
+                ?.text()
+                ?.let(write) == true
+        }
+
     /** What the writer answers in this build to somebody who was lost at that place. */
     suspend fun replies(id: TitleId): List<PanelReply> {
         val build =
@@ -171,7 +201,7 @@ internal class PanelHost(
         withContext(writer) {
             val gone = deskOf(id)?.forget() != false
             close()
-            packs.dismiss(id) && gone
+            (gone && packs.dismiss(id)).also { if (it) inside.update { all -> all - id } }
         }
 
     private fun close() {
@@ -184,7 +214,8 @@ internal class PanelHost(
     private suspend fun deskOf(id: TitleId): PanelDesk? {
         val mark = packs.door(id)?.let { BuildMark.of(it.mark) } ?: return null
         val place = ShownLine { key -> open?.takeIf { it.first == key }?.second }
-        return current.value?.takeIf { title == id } ?: PanelDesk(File(folder, id.value), mark, place, now)
+        val used = current.value?.takeIf { title == id } ?: opened.value?.takeIf { it.title == id }?.desk
+        return used ?: PanelDesk(File(folder, id.value), mark, place, now)
     }
 
     companion object {

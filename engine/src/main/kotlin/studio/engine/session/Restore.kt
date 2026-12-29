@@ -25,7 +25,6 @@ import studio.engine.vm.Step
 import studio.engine.vm.StoryRows
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
-import studio.engine.world.EpisodeResult
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Outcome
@@ -71,7 +70,7 @@ internal fun rebuild(
     val boot =
         when {
             current != null -> restoreCurrent(title, pack, file, start)
-            done != null -> Restored(pack, file, carry, origin, start.finished(done), pack.finishedPoint())
+            done != null -> file.finished(title, pack, start, origin)
             else -> Restored(pack, file, carry, origin, Vm.run(pack, start), null)
         }
     return boot.checked()
@@ -102,12 +101,26 @@ internal fun DirectorSnapshot.valid(step: Step): Boolean {
     return revealed == step.world.seq
 }
 
-private fun World.finished(result: EpisodeResult): Step =
-    Step(copy(status = Status.ENDED, result = result, stats = result.stats), persistentListOf(), Block.Ended)
+/** The episode plays once more for its rows, hands and operations. If it no longer can, its recorded result stands. */
+private fun SaveFile.finished(
+    title: TitlePack,
+    pack: EpisodePack,
+    start: World,
+    seed: Long,
+): Restored {
+    val result = season.results.last()
+    val story = StoryRows.Builder()
+    val played = season.replay(title, pack, start.episode.copy(episode = season.results.size), story)
+    val valid = played?.takeIf { Invariants.check(pack, it).isEmpty() }
+    val world = (valid ?: start).copy(status = Status.ENDED, result = result, stats = result.stats)
+    val step = Step(world, persistentListOf(), Block.Ended)
+    val rows = if (valid == null) null else story.build()
+    return Restored(pack, this, result.carry, seed, step, pack.finishedPoint(world.seq), story = rows)
+}
 
-private fun EpisodePack.finishedPoint(): DirectorSnapshot {
+private fun EpisodePack.finishedPoint(revealed: Int): DirectorSnapshot {
     val text = (ops.lastOrNull { it is Op.Lock && it.endsEpisode } as? Op.Lock)?.text
-    return DirectorSnapshot(lockText = text, ending = text?.let(::EpisodeEnding), ended = true)
+    return DirectorSnapshot(revealed, lockText = text, ending = text?.let(::EpisodeEnding), ended = true)
 }
 
 /** Preview and lock text are deliberately absent on disk. Resolve them from the installed script. */

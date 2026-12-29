@@ -40,12 +40,14 @@ class SoundBenchTest {
     fun aDamagedBenchIsNotOffered() {
         assertTrue(bench.valid())
         assertTrue(bench(marks = emptyList()).valid())
+        val unused = listOf(voice.copy(right = 0), behind.copy(left = 3, right = 4))
+        assertTrue(bench(layers = unused).valid(), "Channels of the file may stay unused")
         val broken =
             listOf(
                 bench(layers = emptyList(), marks = emptyList()),
                 bench(layers = listOf(voice, room, room.copy(left = 3, right = 3))),
                 bench(layers = listOf(voice, room, behind.copy(left = 2, right = 2))),
-                bench(layers = listOf(voice, behind)),
+                bench(layers = listOf(voice, behind.copy(right = SoundBench.CHANNELS))),
                 bench(marks = listOf(whistle, whistle)),
                 bench(marks = listOf(whistle.copy(text = " "))),
                 bench(marks = listOf(whistle.copy(toMs = 4_000))),

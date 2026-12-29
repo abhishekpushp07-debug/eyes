@@ -2,7 +2,6 @@ package studio.panel
 
 import org.junit.Test
 import studio.engine.session.Intent
-import studio.script.model.ir.Op
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -14,6 +13,12 @@ private const val LONGER = "21+40 12+500"
 private const val FIRST_ANSWER = """"interaction":1,"option":0"""
 private const val OTHER_ANSWER = """"interaction":1,"option":1"""
 private const val HOURS_AWAY = 14L
+private const val SECOND_QUESTION = 1
+private const val EARLIER = 48
+private const val LAST_SAID = 56
+
+/** Between the two lies only the screen that locks, which is no line in a chat. */
+private const val LINE_BEFORE = 54
 private const val TO_THE_PROOF = FIRST_CHAT + HINT_AND_RIGHT_TIME + PICTURES_AND_SEARCH
 
 /** Two messages he saved himself. Neither is the proof that was asked for, and each costs one of three tries. */
@@ -87,7 +92,10 @@ class PanelWatchTest {
     @Test
     fun aWrongListedAnswerSaysWhichOneItWas() {
         val kept = Kept()
-        MiniPhone(kept) { it.asksAgain(1) }.use { it.playAll(FIRST_CHAT.replace(FIRST_ANSWER, OTHER_ANSWER) + FIRST_CHAT.lines()[2]) }
+        val again = """{"type":"choose",$FIRST_ANSWER}"""
+        MiniPhone(kept) { it.asksAgain(SECOND_QUESTION) }.use {
+            it.playAll(FIRST_CHAT.replace(FIRST_ANSWER, OTHER_ANSWER) + again)
+        }
         assertEquals(listOf("miss 14 option 1", "solved 14"), kept.briefs(" 14"))
     }
 
@@ -98,7 +106,8 @@ class PanelWatchTest {
         MiniPhone(kept).run {
             playAll(FIRST_CHAT)
             act(Intent.Play(inputs(HINT_AND_RIGHT_TIME).last()))
-            act(Intent.Focus(state.director.notices.last().context))
+            val notice = state.director.notices.last()
+            act(Intent.Focus(notice.context))
             assertNull(state.interaction)
             leaveFor(HOURS_AWAY)
         }
@@ -111,10 +120,21 @@ class PanelWatchTest {
         MiniPhone(Kept()).use { phone ->
             phone.playAll(TO_THE_PROOF + PROOF_AND_PAGE)
             val pack = MiniTitle.script(phone.state.episode)
-            val (said, last) = pack.ops.withIndex().filter { it.value is Op.Say }.takeLast(2)
-            val twice = pack.with(ops = pack.ops.mapIndexed { at, op -> if (at == said.index) last.value else op })
-            assertEquals(last.index, ShownLine { pack }.of(phone.state)?.line)
-            assertEquals(last.index - 2, ShownLine { twice }.of(phone.state)?.line)
+            val twice =
+                pack.with(
+                    ops =
+                        pack.ops.mapIndexed { at, op ->
+                            if (at ==
+                                EARLIER
+                            ) {
+                                pack.ops[LAST_SAID]
+                            } else {
+                                op
+                            }
+                        },
+                )
+            assertEquals(LAST_SAID, ShownLine { pack }.of(phone.state)?.line)
+            assertEquals(LINE_BEFORE, ShownLine { twice }.of(phone.state)?.line)
         }
     }
 
