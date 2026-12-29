@@ -15,16 +15,24 @@ internal class PlaceBeds(
 
     private var applied = initial
     private var target = initial
+    private var ambientSetting = initial.ambientGain
     private var paused = false
 
     /** Supply the underlying mix even when a place overrides it. Null restores that mix. */
     fun update(base: Mix, placeBed: String?, away: Boolean) {
         val quieter = away && placeBed != null
+        val ambient = base.ambientGain.normalizedGain()
         target = Mix(
             placeBed ?: base.bed,
-            base.ambientGain.normalizedGain() * if (quieter) AWAY_GAIN else 1f,
+            ambient * if (quieter) AWAY_GAIN else 1f,
             base.tensionGain.normalizedGain().coerceAtMost(if (quieter) BELOW_PEAK else 1f),
         )
+        // applyVolumes retargets the ramp. Correct it before the mixer's first resume tick.
+        if (ambient != ambientSetting) {
+            engine.setBusGain(Bus.AMBIENT, target.ambientGain)
+            ambientSetting = ambient
+            applied = applied.copy(ambientGain = target.ambientGain)
+        }
         if (!paused) apply()
     }
 
