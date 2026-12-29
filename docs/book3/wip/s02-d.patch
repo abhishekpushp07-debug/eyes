@@ -1,4 +1,4 @@
-base 37523ae062c3f49e255fa179d4cd0a7648efc16c
+base 6739261d87581835151c5280c9ac74da0cb9f20b (a WIP commit of worker d, not proved; git apply --3way)
 diff --git a/engine/src/main/kotlin/studio/engine/director/Revealed.kt b/engine/src/main/kotlin/studio/engine/director/Revealed.kt
 index dddbed608..3dfbd4755 100644
 --- a/engine/src/main/kotlin/studio/engine/director/Revealed.kt

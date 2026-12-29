@@ -1,4 +1,4 @@
-base 0a4264f0a775b2bf8d21d5d750540323a5e9b17e
+base 0a4264f0a775b2bf8d21d5d750540323a5e9b17e (WIP ea2b8e17e of worker C, P52.16, not proved)
 diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
 index caac21568..b36190b41 100644
 --- a/docs/bindings/phones.md
