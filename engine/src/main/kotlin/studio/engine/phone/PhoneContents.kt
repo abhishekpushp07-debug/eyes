@@ -44,7 +44,7 @@ internal class PhoneContents(
             if (phones != null) phones.device(phone)?.threads.orEmpty() else frame.conversations()
         }
 
-    val pictures: List<ChatPicture> by lazy { frame.chatPictures(threads) }
+    val pictures: List<ChatPicture> by lazy { frame.view.chatPictures(threads) }
 
     /** Photos of this phone with the row that brought each, without those whose days are over. */
     fun photos(): List<Shelved> =

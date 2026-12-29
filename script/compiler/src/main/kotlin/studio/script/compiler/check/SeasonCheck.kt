@@ -104,6 +104,7 @@ internal class SeasonRules(
                 // 70
                 // 71
                 // 72
+                SeasonCheck { caseProblems(it.source, it.tree, it.episodes) },
                 // 73
                 // 74
             )

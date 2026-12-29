@@ -99,6 +99,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
             val name = entry.name.removePrefix(prefix)
             if (TITLES in entry.name && !entry.name.startsWith(prefix + TITLES)) reject("misplaced title assets")
             if (name.startsWith(TITLES)) validateLocation(name, missing)
+            if (prefix.isEmpty()) requireOpenInPlace(entry)
             val bytes = archive.getInputStream(entry).use { it.readReleaseEntry(name) }
             if (!name.endsWith(".pack") && bytes.hasPackEnvelope()) reject("disguised title pack")
             libraries?.checkApkLibrary(name, bytes)
@@ -153,6 +154,14 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
             reject("title vocabulary outside a pack")
         }
     }
+}
+
+// A film or a recording is played from its place in the APK. A compressed one would first be copied out whole. The bundle
+// packs everything; there the rule reaches the phone through its own configuration.
+private val titleAsset = Regex("""assets/titles/[^/]+/assets/[0-9a-f]{64}""")
+
+private fun requireOpenInPlace(entry: ZipEntry) {
+    if (titleAsset.matches(entry.name) && entry.method != ZipEntry.STORED) reject("compressed asset ${entry.name}")
 }
 
 private const val EMPTY_DIRECTORY_SIZE = 0L

@@ -13,6 +13,7 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.ArtBrief
+import studio.script.compiler.report.MissingPage
 import studio.script.compiler.report.ReviewSheet
 import studio.script.compiler.report.Stats
 import studio.script.compiler.report.VoiceBrief
@@ -89,6 +90,10 @@ internal class Commands(
                 stats(source)
             }
 
+            "missing" -> {
+                missing(source)
+            }
+
             else -> {
                 brief(source, args.command)
             }
@@ -136,6 +141,16 @@ internal class Commands(
         }
         output.appendLine(text)
         return SUCCESS
+    }
+
+    private fun missing(source: TitleSource): List<Problem> {
+        val found = Emitter.needs(source)
+        val needs = found.getOrNull() ?: return found.problemsOrEmpty()
+        val page = Files.createDirectories(reports(source)).resolve("missing.html")
+        Files.writeString(page, MissingPage.of(needs))
+        needs.filter { it.lacks.isNotEmpty() }.forEach { output.appendLine("$it") }
+        output.appendLine("${needs.count { it.lacks.isEmpty() }} of ${needs.size} are ready · $page")
+        return emptyList()
     }
 
     private fun stats(source: TitleSource): List<Problem> {

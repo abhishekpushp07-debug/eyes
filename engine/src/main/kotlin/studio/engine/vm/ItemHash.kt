@@ -2,11 +2,15 @@ package studio.engine.vm
 
 import studio.engine.world.Item
 import studio.script.model.ir.Body
+import studio.script.model.ir.SayMeta
 
 private fun tag(
     kind: String,
     lockKeeps: Boolean,
 ): String = if (lockKeeps) "$kind.keep" else kind
+
+private fun SayMeta.tag(): String =
+    tag(if (dated) "dated" else "bubble", lockKeeps) + setAt?.let { ".set.${it.epochMinute}" }.orEmpty()
 
 private fun Item.Narration.tag(): String = forwardedCount?.let { "narration.forward.$it" } ?: "narration"
 
@@ -17,7 +21,7 @@ internal fun WorldEncoding.item(item: Item) {
     when (item) {
         is Item.Bubble -> {
             fields(
-                tag(if (item.meta.dated) "dated" else "bubble", item.meta.lockKeeps),
+                item.meta.tag(),
                 item.from.value,
                 item.meta.forwarded.toString(),
                 item.meta.delayedStoryMinutes?.toString(),
