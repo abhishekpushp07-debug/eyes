@@ -61,7 +61,7 @@ internal data class Talk(
     val words: List<Spoken> = emptyList(),
     val turn: Turn? = null,
     val time: TalkTime = TalkTime(),
-    val fuse: RingFuse? = null,
+    val answerIn: CallTime = CallTime(),
     val note: String? = null,
     val video: Boolean = false,
     /** Her line stays until he taps: he has switched the clocks off. */
@@ -89,7 +89,7 @@ internal fun SessionState.talk(title: TitlePack): Talk? {
                 spoken(title, now.with),
                 turn(title, now.with),
                 time,
-                ringFuse(),
+                callTime(),
                 video = callScript?.video != null,
                 untimed = director.timePolicy == TimePolicy.Untimed && now.speaking != null,
             )

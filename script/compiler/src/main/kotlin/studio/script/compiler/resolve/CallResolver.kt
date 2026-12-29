@@ -12,12 +12,12 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.model.Cast
-import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ThreadNames
 import studio.script.model.Vocab
+import studio.script.model.story.Device
 
 /** The person at the other end of a line. The player cannot ring himself. */
 internal fun Cast.caller(name: String): ContactId? = resolve(name)?.takeIf { it.kind != ContactKind.ME }?.id
@@ -57,7 +57,14 @@ internal object CallResolver {
         val nobody =
             table.threads.values
                 .filter { it.kind == ThreadKind.CALL && (it.members - setOfNotNull(player?.id)).size != ONE }
-                .map { unknown(table.first.getValue(it.id).ref, player?.takeIf { me -> me.id in it.members }) }
+                .map {
+                    CallProblems.unknown(
+                        table.first.getValue(it.id).ref,
+                        player?.takeIf { me ->
+                            me.id in it.members
+                        },
+                    )
+                }
         val grammar = EventGrammar(manifest)
         return nobody +
             tree.episodes.flatMap { episode ->
@@ -66,34 +73,14 @@ internal object CallResolver {
                         episode.bindings.overrides.choices[it]
                             ?.effectMode
                     }
-                val owner = { ref: SourceRef ->
-                    source.phones
-                        ?.turnAt(episode.story, ref.line)
-                        ?.device
-                        ?.owner
-                }
-                val road = CallWalk(tree.resolved, cast, grammar, answers, owner)
+                val phone = { ref: SourceRef -> source.phones?.turnAt(episode.story, ref.line)?.device }
+                val road = CallWalk(tree.resolved, cast, grammar, answers, phone)
                 episode.ast
                     ?.items
                     .orEmpty()
                     .forEach(road::read)
                 road.finish()
             }
-    }
-
-    /** With two phones and one contact for ME and a [lead], both voices of their call would be the same person. */
-    internal fun unknown(
-        ref: SourceRef,
-        lead: Contact? = null,
-    ): Problem {
-        val issue =
-            if (lead == null) {
-                "Nobody in the cast can be at the other end. Use the name or an alias of one contact."
-            } else {
-                "${lead.name} is ME in cast.toml, and ME is whoever holds the phone. A lead who is called on another " +
-                    "phone needs a contact beside ME."
-            }
-        return Problem(ProblemCode.SEMANTIC_CONTACT_UNKNOWN, Severity.ERROR, issue, ref)
     }
 
     private const val ONE = 1
@@ -105,7 +92,7 @@ private class CallWalk(
     private val cast: Cast,
     private val grammar: EventGrammar,
     private val answers: CallAnswers,
-    private val owner: (SourceRef) -> ContactId?,
+    private val phoneAt: (SourceRef) -> Device?,
 ) {
     private class Open(
         val line: ThreadDef,
@@ -115,6 +102,7 @@ private class CallWalk(
     private val player = cast.contacts.find { it.kind == ContactKind.ME }?.id
     private val problems = mutableListOf<Problem>()
     private val strayEnds = mutableListOf<SourceRef>()
+    private var phone: Device? = null
     private var writtenHere = false
     private var inside = false
     private var open: Open? = null
@@ -130,6 +118,7 @@ private class CallWalk(
     private var ringing: ContactId? = null
 
     fun read(item: Item) {
+        hold(item.ref)
         when (item) {
             is Item.BranchOpen -> {
                 branch(true)
@@ -158,6 +147,20 @@ private class CallWalk(
                 return
             }
         }
+    }
+
+    /** Nobody holds two phones to his ear. What rings is only missed. */
+    private fun hold(ref: SourceRef) {
+        val next = phoneAt(ref)
+        if (next?.id == phone?.id) return
+        phone = next
+        val call = open ?: half.takeUnless { inside }
+        if (call != null) problems.add(CallProblems.handedOver(ref, call.line.title))
+        if (!inside) half = null
+        open = null
+        beforeBranch = null
+        ringing = null
+        gone = null
     }
 
     private fun branch(opens: Boolean) {
@@ -204,10 +207,10 @@ private class CallWalk(
         ref: SourceRef,
         incoming: Boolean,
     ) {
-        if (open != null) return refuse(ref, BUSY)
+        if (open != null) return refuse(ref, CallProblems.BUSY)
         if (!inside) forgetHalf()
         // On her own phone nobody rings herself. On the other one she is at the other end.
-        if (if (who == null) incoming else who == owner(ref)) problems.add(CallResolver.unknown(ref))
+        if (if (who == null) incoming else who == phone?.owner) problems.add(CallProblems.unknown(ref))
         writtenHere = writtenHere || incoming
         ringing = who
     }
@@ -231,7 +234,7 @@ private class CallWalk(
         if (!inside && line != null && line == before) goesOnWithout()
         if (!inside) forgetHalf()
         if (line == null || line == before) return
-        if (before != null) refuse(ref, BUSY)
+        if (before != null) refuse(ref, CallProblems.BUSY)
         open = Open(line, ref)
         writtenHere = true
     }
@@ -244,7 +247,7 @@ private class CallWalk(
 
     /** The roads have met again, and one of them has no line any more. */
     private fun goesOnWithout() {
-        gone?.let { refuse(it, GONE) }
+        gone?.let { refuse(it, CallProblems.GONE) }
         gone = null
     }
 
@@ -273,11 +276,11 @@ private class CallWalk(
 
     fun finish(): List<Problem> {
         listOfNotNull(open, half).forEach(::neverEnds)
-        if (writtenHere) strayEnds.forEach { refuse(it, OFF_SCREEN, Severity.WARNING) }
+        if (writtenHere) strayEnds.forEach { refuse(it, CallProblems.OFF_SCREEN, Severity.WARNING) }
         return problems.sortedBy { it.ref?.line }
     }
 
-    private fun neverEnds(call: Open) = refuse(call.ref, NEVER_ENDS)
+    private fun neverEnds(call: Open) = refuse(call.ref, CallProblems.NEVER_ENDS)
 
     private fun refuse(
         ref: SourceRef,
@@ -285,14 +288,5 @@ private class CallWalk(
         severity: Severity = Severity.ERROR,
     ) {
         problems.add(Problem(ProblemCode.STORY_RULE_FAILED, severity, message, ref))
-    }
-
-    private companion object {
-        const val BUSY = "One call at a time. End the first call before the next one."
-        const val NEVER_ENDS = "This call never ends. Close it with '* Voice call ended · …' on every road."
-        const val GONE =
-            "This answer hangs up, and below the talk goes on for everybody. End the call in every answer, " +
-                "or put what follows under '% IF'."
-        const val OFF_SCREEN = "No call is open here. Was it off the screen?"
     }
 }

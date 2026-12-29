@@ -27,6 +27,25 @@ internal class CallOnPhonesTest {
         }
     }
 
+    /** Coming back later does not mend it: the next phone would have lain under the first one's call. */
+    @Test
+    fun aCallIsOverBeforeThePhoneChangesHands() {
+        val asked = listOf("# PHONE: Ash, from 09:00", "@ CALL · Kit", "09:01 Kit: Where?")
+        val end = "* Voice call ended · Kit · 0 min 40 sec"
+        val away = listOf("# PHONE: Nana, from 09:02", "@ Kit", "09:03 Kit: Rain.")
+        val back = listOf("# PHONE: Ash, from 09:04", "@ CALL · Kit", "09:05 Kit: Still there?", end)
+        val change = asked.size + SECOND.dec()
+        for (story in listOf(asked + away, asked + away + back)) {
+            val found = errors(story).single()
+            assertContains(found.message, "The call with Kit is still open when the phone changes hands")
+            assertEquals(ProblemCode.BIND_CALL_INVALID to change, found.code to found.ref?.line)
+        }
+        assertEquals(emptyList(), errors(asked + end + away + back))
+        val answer = listOf("? Say something.", "- [ok] Bye. => $end", "- [ok] Wait. => Kit: \"For what?\"")
+        assertEquals(change + answer.size, errors(asked + answer + away).single().ref?.line)
+        assertEquals(emptyList(), errors(asked + "# PHONE: Ash, from 09:02" + "09:03 Kit: Hello?" + end))
+    }
+
     /** ME is whoever holds the phone. A lead who is ME herself would talk to herself on every other phone. */
     @Test
     fun theLeadAtTheOtherEndNeedsAContactBesideThePlayer() {

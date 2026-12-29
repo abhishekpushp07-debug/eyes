@@ -25,6 +25,8 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.clock.FuseLine
+import studio.ui.phone.clock.LetItPass
 import studio.ui.phone.shell.PageBackHandler
 
 private const val DEAF_MS = 400L
@@ -55,10 +57,11 @@ internal fun incomingCall(
                 CallHeading(ring.caller.contact.name, kind, leave),
                 look.film,
                 picture = { if (look.film == null) callerPicture(ring.caller, look.images, breath) },
-                signs = { ring.fuse?.let { ringDots(it) } },
+                signs = { FuseLine(ring.time.runs, Modifier.padding(horizontal = Studio.dimens.space24)) },
             ) {
                 ringRail(hand, face, breath)
                 messageButton(message, hand, face)
+                LetItPass(ring.time.waits, hand::letPass, Modifier.padding(horizontal = Studio.dimens.space24))
             }
         }
     }

@@ -14,12 +14,12 @@ public object P64Words {
     public const val CLOCK_THREEFOLD: String = "call.clock.threefold"
     public const val CLOCK_SECONDS: String = "call.clock.seconds"
     public const val CLOCK_MINUTES: String = "call.clock.minutes"
+    public const val CLOCK_PASS: String = "call.clock.pass"
     public const val VOICE: String = "call.kind.voice"
     public const val VIDEO: String = "call.kind.video"
     public const val ANSWER: String = "call.ring.answer"
     public const val DECLINE: String = "call.ring.decline"
     public const val MESSAGE: String = "call.ring.message"
-    public const val RINGS_FOR_A_WHILE: String = "call.a11y.while"
     public const val NOT_NOW: String = "call.a11y.refused"
     public const val MAKE_SMALL: String = "call.a11y.small"
     public const val SHOW_IT: String = "call.show.it"
@@ -68,12 +68,12 @@ public object P64Words {
             CLOCK_THREEFOLD to Line("Teen guna", "तीन गुना", "Three times as long"),
             CLOCK_SECONDS to Line("{count} second", "{count} सेकंड", "{count} seconds"),
             CLOCK_MINUTES to Line("{count} minute", "{count} मिनट", "{count} minutes"),
+            CLOCK_PASS to Line("Jaane do", "जाने दो", "Let it pass"),
             VOICE to Line("Voice call", "वॉइस कॉल", "Voice call"),
             VIDEO to Line("Video call", "वीडियो कॉल", "Video call"),
             ANSWER to Line("Uthao", "उठाओ", "Answer"),
             DECLINE to Line("Kaat do", "काट दो", "Decline"),
             MESSAGE to Line("Message bhejo", "मैसेज भेजो", "Message"),
-            RINGS_FOR_A_WHILE to Line("Thodi der bajega", "थोड़ी देर बजेगा", "It rings for a while"),
             NOT_NOW to Line("Abhi nahi", "अभी नहीं", "Not now"),
             SHOW_IT to Line("Dikhao", "दिखाओ", "Show it"),
             SHOW_WHAT to Line("Camera ke saamne uthao", "कैमरे के सामने उठाओ", "Lift it up to the camera"),
