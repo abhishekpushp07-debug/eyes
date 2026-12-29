@@ -24,6 +24,7 @@ import studio.script.model.story.Statement
 internal object Desk {
     private const val ASK = 0
     private val cast = sample().first.cast
+    val player = cast.contacts.first { it.kind == ContactKind.ME }.id
     private val officer = cast.contacts.first { it.kind != ContactKind.ME }.id
     private val room = OpContext.InThread(cast.threads.first().id)
 
@@ -43,7 +44,7 @@ internal object Desk {
             pen = true,
         )
 
-    private fun says(words: String) = Op.Say(officer, Body.Text(words))
+    fun says(words: String) = Op.Say(officer, Body.Text(words))
 
     private fun page(
         vararg picked: String,
@@ -65,9 +66,12 @@ internal object Desk {
             ),
         )
 
-    fun episode(statement: Statement = form): EngineFixture {
+    fun episode(
+        statement: Statement = form,
+        options: List<OptionDef> = answers,
+    ): EngineFixture {
         val (title, pack) = sample()
-        val ask = InteractionDef(Presentation.TOOL, "statement", Resolution.RETRY, "Write it down.", null, answers)
+        val ask = InteractionDef(Presentation.TOOL, "statement", Resolution.RETRY, "Write it down.", null, options)
         val ops = listOf(Op.Enter(room), says("Sit down."), Op.Ask(ASK), says("You may go."), Op.Lock("End", true))
         val tables = mapOf(Clauses.TABLE.name to Clauses.TABLE.encode(mapOf("first" to statement)))
         return title to EpisodePack(pack.header, ops, listOf(ask), tables = tables)

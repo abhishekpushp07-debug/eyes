@@ -25,7 +25,7 @@ internal fun Execution.submit(input: Input.Submit): String? {
     if (input.saved && !holdsMessage(input)) return "Message is not saved"
     if (target is Target.Pick) return submitNumber(index, def, target)
     val selected = availableSelection(target, input.seq)
-    val option = selected?.let { def.matchingOption(it) }
+    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried) }
     if (option != null) return pick(Input.Choose(index, option), def.given(option, selected))
     val pending = world.pending
     val previous = pending.attempt(index)
