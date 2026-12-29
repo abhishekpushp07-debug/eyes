@@ -42,8 +42,28 @@ public data class DirectorSnapshot(
     /** What a running clock had left, so that nobody gains or loses time by putting the phone away. */
     @IntroducedAt("1.4")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val clocks: ClockSnapshot? = null,
-)
+    val clocks: Clocks? = null,
+) {
+    /**
+     * What the player had left when the phone was put away. Milliseconds of [TimePolicy.Extended], the finest of the three:
+     * nothing is rounded, and the policy is a setting that may be another one when the save is opened.
+     */
+    @Suppress("LongParameterList")
+    @Serializable
+    public data class Clocks(
+        /** The question he has seen, by its interaction. One at 0 has run out and says so as soon as it is back. */
+        val question: Int? = null,
+        val questionMs: Long = 0,
+        /** Shorter than the written time when a stretch ended sooner. */
+        val questionTotalMs: Long = 0,
+        /** The stretch in real time, by the story minutes of its beginning and its end. */
+        val stretch: Long? = null,
+        val stretchEnd: Long = 0,
+        val stretchMs: Long = 0,
+        /** 0: it goes at the player's pace and runs out for nobody. */
+        val stretchTotalMs: Long = 0,
+    )
+}
 
 private object SavedNotices : KSerializer<PersistentList<Notice>> {
     private val delegate = SavedList(Notice.serializer())
