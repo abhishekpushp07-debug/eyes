@@ -27,6 +27,8 @@ names = [
     { id = "hatch-a", label = "Hatch, first corner" },
     { id = "hatch-b", label = "Hatch, second corner" },
     { id = "hatch-c", label = "Hatch, third corner" },
+    { id = "ground", label = "Ground floor" },
+    { id = "loft", label = "Loft" },
     { id = "entry", label = "Door" },
     { id = "yard", label = "Window to the yard" },
     { id = "gable", label = "Window in the loft" },
@@ -34,6 +36,7 @@ names = [
     { id = "table", label = "Table" },
     { id = "chair", label = "Chair" },
     { id = "stack", label = "Boxes" },
+    { id = "notices", label = "Notice board" },
 ]
 
 [[choice]]

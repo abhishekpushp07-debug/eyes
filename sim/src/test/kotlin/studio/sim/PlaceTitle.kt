@@ -1,6 +1,8 @@
 package studio.sim
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.place.Places
@@ -45,17 +47,12 @@ internal object PlaceTitle {
             Regex("""\{ id = "([^"]+)", label = "([^"]+)"""").findAll(written).associate { found ->
                 found.groupValues.let { (_, id, label) -> id to label }
             } + (asset.value to "The store room")
-        val spoken =
-            Regex(""""id"\s*:\s*"([^"]+)"""").replace(drawn) { id ->
-                id.value + labels[id.groupValues.last()]?.let { ""","label":"$it"""" }.orEmpty()
-            }
-        // A region has a name too, and no label.
         val reader =
             Json {
                 ignoreUnknownKeys = true
                 explicitNulls = false
             }
-        reader.decodeFromString(PlaceRef.serializer(), spoken)
+        reader.decodeFromJsonElement(PlaceRef.serializer(), reader.parseToJsonElement(drawn).labelled(labels))
     }
 
     val bound: EpisodePack by lazy {
@@ -84,6 +81,29 @@ internal object PlaceTitle {
             )
         }.withTables(storyTables(listOf(PlaceEntry(pin, place)), emptyList()))
     }
+
+    /** The drawing knows names, the bind file says what they are called. */
+    private fun JsonElement.labelled(labels: Map<String, String>): JsonElement =
+        when (this) {
+            is JsonArray -> {
+                JsonArray(map { it.labelled(labels) })
+            }
+
+            is JsonObject -> {
+                val label = labels[(this["id"] as? JsonPrimitive)?.content]
+                JsonObject(
+                    mapValues {
+                        it.value.labelled(
+                            labels,
+                        )
+                    } + listOfNotNull(label?.let { "label" to JsonPrimitive(it) }),
+                )
+            }
+
+            else -> {
+                this
+            }
+        }
 
     private fun String.blocks(kind: String): List<String> = "\n$this".split("\n[[$kind]]\n").let { it - it.first() }
 
