@@ -38,3 +38,21 @@ and omitting a second connect cue. Another 50 active ms displays 1:00. A missing
 mapping must hold without sound. Replacement during output must silence the old
 line and leave the new receipt intact. These fake outputs test line identity and
 timing requests. Audible offset, process persistence, Android focus and SHOT remain open.
+
+## From one revealed line to the next
+
+On the serial writer, call `advance(visit) { ... }` while the original director
+selection is still current. Inside the callback publish the next committed line
+to the independent lookup. Keep the same opening, media occurrence and bed.
+The callback runs only after an acknowledged silent pause. A distinct line ID
+is required, even when the words, speaker, clip and timestamp repeat. The new
+receipt retains elapsed and active time. Use the returned writer with the new
+frame, then gain focus. On null, hold and reconcile the selection and receipt
+independently. Never replay an uncertain reveal or manufacture a new grant.
+
+Run `bash verify.sh`. In ConnectedReturnTest gain L2 at 59,800 ms, then reveal
+L3 at the same tick with identical words, speaker and clip. The fake output must
+show one connect, silence, then the clip again without a blip. Deliver old focus,
+tick and loss callbacks. L3 must remain active on the original reservation, with
+1:00 on screen after 200 more active ms. A separate speaker change waits 90
+seconds before returning, without adding that gap to the call.

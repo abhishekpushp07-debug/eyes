@@ -5,6 +5,7 @@ import studio.apps.calls.screen.Caption
 import studio.apps.calls.screen.ConnectedCall
 import studio.apps.calls.screen.connected
 import studio.apps.calls.screen.matches
+import studio.engine.session.CallFact.Position
 import studio.engine.session.CallSelector
 import studio.engine.session.CallState.Connected
 import studio.media.call.CallAudio
@@ -29,12 +30,34 @@ internal class ConnectedReturn(
     private val line = original.line
     private val host = RealInterruptions(selector, ::play) { _, _ -> } // A connected segment has no ringing actions.
 
+    private fun ConnectedSelection.Line.valid() = id.isNotBlank() && caption.occurrence == key.open.id &&
+        caption.words.isNotBlank() && voice?.isBlank() != true
+
     fun recover(saved: Save, clock: () -> Long): Visit? {
         val state = saved.state as? Connected ?: return null
         if (key.offer != null || saved.lineId != line?.id || state.speaking != line?.caption?.speaker) return null
-        if (line != null && (line.caption.occurrence != key.open.id || line.caption.words.isBlank() ||
-                line.voice?.isBlank() == true)) return null
+        if (line != null && !line.valid()) return null
         return host.recover(key, saved, journal, clock)
+    }
+
+    /** Run the director's reveal only after the last active tick and confirmed silence. */
+    fun advance(visit: Visit, reveal: () -> Unit): ConnectedReturn? {
+        val paused = visit.pauseConnected(host, key) ?: return null
+        val state = paused.frame.state as? Connected ?: return null
+        if (paused.revision >= Long.MAX_VALUE - 2 || current() != original || journal.selected() != paused ||
+            selector.call != state || !selector.matches(key.open)) return null
+        reveal()
+        val next = current() ?: return null
+        val row = next.line ?: return null
+        if (next != original.copy(line = row) || row.id == line?.id || !row.valid()) return null
+        val position = state.copy(speaking = row.caption.speaker)
+        val frame = paused.frame.copy(state = position, lineId = row.id)
+        val moved = paused.copy(frame = frame, revision = paused.revision + 1)
+        if (selector.call != state || !selector.matches(key.open) || !journal.replace(paused, moved)) return null
+        if (current() != next || journal.selected() != moved || selector.call != state ||
+            !selector.matches(key.open)) return null
+        selector.accept(Position(key.open.id, position.elapsedMs, position.speaking))
+        return ConnectedReturn(selector, journal, audio, next, current)
     }
 
     private fun selected(frame: Save): Boolean {

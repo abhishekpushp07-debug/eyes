@@ -87,6 +87,91 @@ internal class ConnectedReturnTest : Journal {
         assertEquals(CallMix(), mixes.last())
     }
 
+    @Test fun identicalLineAtTheSameTickRetiresTheOldListenerBeforeReplayingTheClip() {
+        val first = writer()
+        val old = first.visit()
+        assertTrue(old.gain())
+        val voice = assertNotNull(path.current.value)
+        val start = mixes.single()
+        val next = assertNotNull(first.advance(old) {
+            assertNull(first.screen(old))
+            assertEquals(listOf(start, CallMix()), mixes)
+            assertEquals(Receipt(key, initial, 2), record)
+            assertSame(voice, path.current.value)
+            assertFalse(path.acquire(VoiceOwner(VoiceOwner.Kind.RECORDING)))
+            live = original.copy(line = line.copy(id = "L3"))
+        })
+        assertEquals(Receipt(key, initial.copy(lineId = "L3"), 3), record)
+        assertNull(writer().recover(initial.copy()) { now })
+        val fresh = next.visit()
+        assertTrue(fresh.gain())
+        val active = record
+        now += 200
+        assertNull(first.advance(old) { fail() })
+        assertFalse(old.gain())
+        old.sample()
+        old.loss()
+        assertNull(first.screen(old))
+        assertEquals(active, record)
+        assertEquals(listOf(start, CallMix(), start.copy(blip = null)), mixes)
+        assertSame(voice, path.current.value)
+        fresh.sample()
+        assertEquals(ConnectedCall("c", "1:00", "s", listOf(caption)), next.screen(fresh))
+        assertEquals(Save(open, Connected("c", 60000, "s"), "L3", 500), record.frame)
+    }
+
+    @Test fun finalIntervalIsCountedOnceAcrossANewSpeakerAndFocusGap() {
+        val first = writer()
+        val old = first.visit()
+        assertTrue(old.gain())
+        now += 175
+        val row = Line("L3", caption.copy(speaker = "t"), "voice-3")
+        val next = assertNotNull(first.advance(old) { live = original.copy(line = row) })
+        val frame = Save(open, Connected("c", 59975, "t"), "L3", 475)
+        assertEquals(frame, record.frame)
+        now += 90000
+        val fresh = next.visit()
+        assertTrue(fresh.gain())
+        assertEquals("voice-3", mixes.last().line)
+        assertEquals(listOf(row.caption), next.screen(fresh)?.rows)
+        now += 25
+        fresh.loss()
+        assertEquals(frame.copy(state = Connected("c", 60000, "t"), activeMs = 500), record.frame)
+    }
+
+    @Test fun missingRepeatedOrUnrelatedRevealLeavesTheOldLineSilent() {
+        for (replacement in listOf(null, original, original.copy(line = null),
+            original.copy(line = line.copy(id = "")), original.copy(line = line.copy(id = "L3", voice = "")),
+            original.copy(key = key.copy(occurrence = 8), line = line.copy(id = "L3")),
+            original.copy(call = CallOccurrence(false), line = line.copy(id = "L3")))) {
+            live = original
+            val first = writer()
+            val old = first.visit()
+            assertTrue(old.gain())
+            assertNull(first.advance(old) { live = replacement })
+            assertEquals(initial, record.frame)
+            assertEquals(Status.Paused, record.status)
+            assertEquals(CallMix(), mixes.last())
+            assertFalse(old.gain())
+        }
+    }
+
+    @Test fun competingReceiptDuringRevealSurvivesAllCallbacksFromTheOldLine() {
+        val first = writer()
+        val old = first.visit()
+        assertTrue(old.gain())
+        val replacement = Receipt(key.copy(occurrence = 8), initial)
+        assertNull(first.advance(old) {
+            live = original.copy(line = line.copy(id = "L3"))
+            record = replacement
+        })
+        assertNull(first.advance(old) { fail() })
+        old.sample()
+        old.loss()
+        assertEquals(replacement, record)
+        assertEquals(CallMix(), mixes.last())
+    }
+
     @Test fun absentOrChangedBindingOnGainHoldsTheSavedLineInSilence() {
         for (replacement in listOf(null, original.copy(line = null), original.copy(key = key.copy(occurrence = 8)),
             original.copy(line = line.copy(id = "L1")), original.copy(line = line.copy(voice = "other")),
