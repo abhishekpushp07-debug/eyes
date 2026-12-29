@@ -27,4 +27,7 @@ internal fun Grounds.firstEmpty(papers: Set<Target>): Int? =
 internal fun Grounds.foreign(papers: Set<Target>): Target? =
     papers.firstOrNull { paper -> legs.none { it.isHeldBy(paper) } }
 
+/** What a case stands on is the riddle itself. It must never reach a public type. */
+internal fun Target.isDeclaration(): Boolean = this is Grounds || (this is Target.Against && target is Grounds)
+
 private fun SetOf.isHeldBy(paper: Target): Boolean = items.any { it.matches(paper) }

@@ -1,0 +1,145 @@
+package studio.engine.query
+
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.foreign
+import studio.engine.vm.matches
+import studio.engine.vm.matchesSource
+import studio.engine.vm.matchingOption
+import studio.engine.vm.papers
+import studio.engine.vm.selection
+import studio.engine.world.Item
+import studio.kernel.AssetId
+import studio.kernel.Fold
+import studio.kernel.ThreadId
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Grounds
+import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import studio.script.model.ir.withParts
+
+/** The open case with what it stands on. It never leaves the engine, and it holds for one frame only. */
+internal class OpenCase private constructor(
+    private val owner: TitleSession,
+    private val frame: SessionState,
+    private val pack: EpisodePack,
+    val index: Int,
+) {
+    private val question = pack.interactions[index]
+    private val world = frame.view.raw
+    private val attempt = world.pending.attempt(index)
+    private val files by lazy { owner.argumentFiles(frame) }
+
+    /** How often the listener was not satisfied, with a brush-off or with an answer of the writer's. */
+    val refusals: Int get() = attempt.misses + attempt.tried.size
+
+    /** What he says and lays, or null when he may not: a paper he never saw, one that lies twice, a table too full. */
+    fun answer(
+        sentence: ClaimId?,
+        papers: List<Target>,
+    ): Target? {
+        val claims = frame.sentences(index).map { it.id }
+        if (if (sentence == null) claims.isNotEmpty() else sentence !in claims) return null
+        if (papers.isEmpty() || papers.size > Cases.MOST || papers.toSet().size < papers.size) return null
+        if (!papers.all(::shows)) return null
+        val set = SetOf(papers.map(::asKnown).toSet())
+        return if (sentence == null) set else Target.Against(sentence, set)
+    }
+
+    /** The same rule for an answer that is already put together. */
+    fun permits(answer: Target): Boolean {
+        val said = answer as? Target.Against
+        val papers = (said?.target ?: answer).papers() ?: return false
+        return answer(said?.claim, papers.toList()) != null
+    }
+
+    /** One of the writer's options takes it and has not answered yet. */
+    fun isHeld(answer: Target): Boolean =
+        question.matchingOption(world.selection(answer) ?: answer).let { it != null && it !in attempt.tried }
+
+    /** One thing is said at a time, and in the words of the papers as he laid them. */
+    fun weakPoint(
+        sentence: ClaimId?,
+        papers: List<Target>,
+    ): Cases.Weak {
+        val heard = papers.map { heard(asKnown(it)) }
+        val stranger = question.stranger(sentence, heard) ?: return Cases.Weak.Missing
+        return Cases.Weak.Foreign(papers[heard.indexOf(stranger)])
+    }
+
+    /** Papers in his hands that meet [grounds], or null when he cannot. */
+    fun papersFor(grounds: Grounds): Target? =
+        grounds.withParts(::held)
+            ?: frame.papers().map { SetOf(setOf(it.target)) }.firstOrNull { grounds.matches(heard(it)) }
+
+    private fun heard(paper: Target): Target = world.selection(paper) ?: paper
+
+    private fun held(wanted: Target): Target? {
+        if (wanted !is Target.Message) return wanted.takeIf(::shows)
+        val key = Fold.normalize(wanted.fragment)
+        val words = readable(wanted.thread).firstOrNull { key in Fold.normalize(it.second) }?.second
+        return words?.let { Target.Message(wanted.thread, it) }
+    }
+
+    /** Every paper must have been in front of him. The screen may be wrong or old, so it is asked again here. */
+    private fun shows(paper: Target): Boolean =
+        when (paper) {
+            is Target.Pin -> paper.id in frame.visiblePins().held
+            is Target.Message -> readable(paper.thread).any { it.second == paper.fragment }
+            is Target.File -> files.any { it.file.id == paper.id }
+            is Target.Line -> holdsPassage(paper.file, paper)
+            is LogRowTarget -> holdsPassage(paper.file, paper)
+            is InfoTarget -> world.infoAt(pack, paper.thread, frame.view.revealed)?.target(paper.row) == paper
+            else -> false
+        }
+
+    private fun holdsPassage(
+        file: AssetId,
+        passage: Target,
+    ): Boolean = files.any { page -> page.file.id == file && page.passages.any { it.first == passage } }
+
+    /** The rows of a conversation in the words that stand on the screen. */
+    private fun readable(thread: ThreadId): Sequence<Pair<Item.Bubble, String>> =
+        frame.view
+            .items(OpContext.InThread(thread))
+            .asSequence()
+            .filterIsInstance<Item.Bubble>()
+            .mapNotNull { row -> owner.visibleArgumentMessage(frame, thread, row.seq)?.let { row to it.fragment } }
+            .filter { it.second.isNotBlank() }
+
+    /**
+     * He may lay the message itself where the case knows it as an exhibit. A proof understands him in the same way,
+     * and a listener who asks what the very message has to do with it would be a fool.
+     */
+    private fun asKnown(paper: Target): Target {
+        if (paper !is Target.Message || namesItself(paper)) return paper
+        val rows = readable(paper.thread).filter { it.second == paper.fragment }.map { it.first }.toList()
+        val held = frame.visiblePins().held
+        val exhibit =
+            world.inventory.pins.entries.firstOrNull { (id, state) ->
+                id in held && rows.any { it.matchesSource(paper.thread, state.source) }
+            }
+        return exhibit?.let { Target.Pin(it.key) } ?: paper
+    }
+
+    private fun namesItself(paper: Target.Message): Boolean =
+        question.options.any { option -> option.targets.any { it.names(paper) } }
+
+    private fun Target.names(paper: Target.Message): Boolean = matches(paper) || parts().any { it.names(paper) }
+
+    companion object {
+        fun of(
+            owner: TitleSession,
+            frame: SessionState,
+        ): OpenCase? {
+            if (owner.state.value !== frame) return null
+            val question = frame.openCase() ?: return null
+            return frame.view.pack?.let { OpenCase(owner, frame, it, question.index) }
+        }
+    }
+}
