@@ -56,7 +56,7 @@ internal class FilmPlayback(
     override val live: StateFlow<Boolean> = moving.asStateFlow()
     private val on = piece.asStateFlow()
 
-    /** Whoever asks for the piece before the frame gets the same answer. */
+    /** Whoever asks for the piece before the frame hears the same. */
     override val current: StateFlow<AssetId>
         get() {
             reel?.follow()
