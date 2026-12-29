@@ -128,13 +128,13 @@ def pressed(record: dict, known: dict) -> dict:
 
     if record.get("lines"):
         writer = known[record["hand"]]
-        strokes, _ = hand.write(writer, record["lines"], record["left"], record["top"], record["pitch"], seed)
+        strokes, _ = hand.write(writer, record["lines"], record["left"], record["top"], record["pitch"], seed, size)
         cover = hand.ink(writer, strokes, size, seed)
         page, own = hand.inked(page, cover, writer.ink, seed), press(writer, strokes)
     dents, boxes = [], {}
     for dent in record["dent"]:
         writer = replace(known[dent["hand"]], **dent.get("change", {}))
-        strokes, _ = hand.write(writer, [dent["text"]], dent["left"], dent["top"], 0, dent["seed"])
+        strokes, _ = hand.write(writer, [dent["text"]], dent["left"], dent["top"], 0, dent["seed"], size)
         points = np.array([point[:2] for stroke in strokes for point in stroke])
         low, high = points.min(axis=0) - 14, points.max(axis=0) + 14
         boxes[dent["id"]] = tuple(np.clip([*low, *high], 0, [*size, *size]).round().astype(int).tolist())

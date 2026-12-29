@@ -2,7 +2,9 @@
 
 import io
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import tomllib
 import unittest
 
@@ -72,7 +74,29 @@ class HandTest(unittest.TestCase):
 
     def test_a_letter_nobody_drew_is_named(self):
         with self.assertRaisesRegex(ValueError, "'7'"):
-            hand.write(HANDS["second"], ["at 7"], 0, 0, 100, 1)
+            hand.write(HANDS["second"], ["at 7"], 0, 0, 100, 1, (hand.WIDTH, 900))
+
+    def test_a_line_that_runs_off_the_sheet_is_refused_with_its_name_and_the_millimetres(self):
+        text = (Path(__file__).parent / "p59.toml").read_text("utf-8")
+        line = "Try the big tray by the gate"
+        self.assertEqual(1, text.count(line))
+        with tempfile.TemporaryDirectory() as folder:
+            for more, named in ((" and the tray by the old gate", r"line 5 .Try the big tray .* [0-9.]+ mm .*right"), ("", None)):
+                recipe = Path(folder) / "recipe.toml"
+                recipe.write_text(text.replace(line, line + more), "utf-8")
+                run = [sys.executable, hand.__file__, str(recipe), folder]
+                done = subprocess.run(run, capture_output=True, text=True, check=False)
+                with self.subTest(more):
+                    self.assertEqual(0 if named is None else 1, done.returncode, done.stderr)
+                    if named:
+                        self.assertRegex(done.stderr, named)
+
+    def test_every_edge_of_the_sheet_counts(self):
+        size = (hand.WIDTH, 900)
+        for place, edge in (((-60, 200), "left"), ((1150, 200), "right"), ((100, 10), "top"), ((100, 895), "bottom")):
+            with self.subTest(edge), self.assertRaisesRegex(ValueError, f"line 1 'try it' .* mm .*{edge}"):
+                hand.write(HANDS["first"], ["try it"], *place, 100, 1, size)
+        self.assertTrue(hand.write(HANDS["first"], ["", "try it"], 100, 200, 100, 1, size)[0])
 
 
 if __name__ == "__main__":

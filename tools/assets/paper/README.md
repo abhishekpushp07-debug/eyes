@@ -19,7 +19,8 @@ python3 -m unittest discover -s tools/assets/paper
 
 A new hand is a new `[hand.<name>]`. `like = "<name>"` takes another hand and changes only what stands beside it: that is a person who
 writes as somebody else would, and the traits that were not changed stay equal by themselves. A letter that an alphabet lacks is named
-in the error; draw it in `letters.py`.
+in the error; draw it in `letters.py`. A line that runs off the sheet is refused too, with its number, its words and the millimetres that are
+too much: break it, or give the hand a smaller `size`.
 
 The places are whole letters and not only the trait, because the player cuts the letter out and must recognise it. `value` holds the
 numbers themselves. The compiler compares it and nobody ever reads it.
