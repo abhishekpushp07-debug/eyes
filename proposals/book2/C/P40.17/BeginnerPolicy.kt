@@ -35,8 +35,18 @@ internal class BeginnerPolicy(seed: Rng) {
     }
 
     /** True means accepted by the writer, including a confirmed answer for Choose. */
-    fun answer(q: Question, send: (Move) -> Boolean, options: () -> List<Option>): List<Step> {
-        fun apply(move: Move) = check(send(move)) { "Rejected $move at ${q.site}" }
+    fun answer(
+        q: Question,
+        send: (Move) -> Boolean,
+        isCurrent: () -> Boolean,
+        options: () -> List<Option>
+    ): List<Step> {
+        fun current() = check(isCurrent()) { "Replaced occurrence at ${q.site}" }
+        fun apply(move: Move) {
+            check(send(move)) { "Rejected $move at ${q.site}" }
+            if (move !is Move.Choose) current()
+        }
+        current()
         val steps = q.ladder.toList()
         if (q.form != null) {
             require(q.missLimit >= 0 && q.waitMs > 0)
@@ -50,6 +60,7 @@ internal class BeginnerPolicy(seed: Rng) {
             steps.forEachIndexed { ordinal, step -> apply(Move.Hint(ordinal, step)) }
         }
         val offered = options()
+        current()
         check(offered.distinctBy { it.id }.size == offered.size) { "Ambiguous option at ${q.site}" }
         val eligible = if (q.form == null) offered else offered.filter { it.acceptable }
         apply(Move.Choose(choose(q.site, eligible).id))

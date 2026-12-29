@@ -16,7 +16,7 @@ private val scored = Question(
 
 private fun failures() {
     fun attempt(q: Question = scored, offers: List<Option> = choices, reject: Move? = null) {
-        val result = runCatching { BeginnerPolicy(Rng(7)).answer(q, { it != reject }) { offers } }
+        val result = runCatching { BeginnerPolicy(Rng(7)).answer(q, { it != reject }, { true }) { offers } }
         check(result.exceptionOrNull() is IllegalStateException)
     }
     attempt(scored.copy(candidates = scored.candidates.filter { it.id != 4 }))
@@ -33,8 +33,32 @@ private fun failures() {
     attempt(reject = Move.Choose(8), offers = choices.take(2))
 }
 
+private fun replacements() {
+    val prefix = List(scored.missLimit) { Move.Miss(4) } + Move.Wait(scored.waitMs) +
+        scored.ladder.mapIndexed { i, step -> Move.Hint(i, step) }
+    for (cut in 0..prefix.size + 1) {
+        var active = if (cut == 0) scored.copy() else scored
+        val sent = mutableListOf<Move>()
+        var reads = 0
+        val result = runCatching {
+            BeginnerPolicy(Rng(7)).answer(scored, { move ->
+                sent.add(move)
+                if (sent.size == cut) active = scored.copy()
+                true
+            }, { active === scored }) {
+                reads++
+                active = scored.copy()
+                choices
+            }
+        }
+        check(result.exceptionOrNull() is IllegalStateException)
+        check(sent == prefix.take(cut) && reads == if (cut > prefix.size) 1 else 0)
+    }
+}
+
 fun main() {
     failures()
+    replacements()
     val counts = BeginnerCounts()
     val decisions = mutableSetOf<Int>()
     val answers = mutableSetOf<Int>()
@@ -50,7 +74,7 @@ fun main() {
                 decisions += move.id
                 carry = (carry + move.id) % 3
                 true
-            }) { choices }
+            }, { true }) { choices }
             check(steps.isEmpty())
             counts.record(decision.site, steps)
             for (id in listOf(1, 2, 3, 4 + carry)) {
@@ -61,7 +85,7 @@ fun main() {
                     ladder = if (levelZero) listOf(Step.Options) else ladder
                 )
                 val accepted = mutableListOf<Move>()
-                val receipts = policy.answer(q, { accepted.add(it) }) {
+                val receipts = policy.answer(q, { accepted.add(it) }, { true }) {
                     check(accepted.last() == Move.Hint(q.ladder.lastIndex, Step.Options))
                     choices
                 }
@@ -83,7 +107,7 @@ fun main() {
     }
     val top = counts.topTwenty()
     check(top.size == 20 && top.first() == Site(1, 1) to 6_000 && top[18].second < 6_000)
-    println("P40.17 synthetic only · 6000 seasons · 36000 decisions · 144000 scored answers · 12 negatives")
+    println("P40.17 synthetic only · 6000 seasons · 36000 decisions · 144000 scored answers · 12 negatives · 11 resets")
     println("| Episode | Interaction | Last step |")
     println("| --- | --- | --- |")
     for ((site, total) in top) println("| ${site.episode} | ${site.interaction} | $total |")

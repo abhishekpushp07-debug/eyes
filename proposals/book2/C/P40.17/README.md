@@ -15,7 +15,9 @@ Create one policy per episode using the campaign RNG fork. Supply a stable
 candidate order, the effective miss limit, director wait and P40.10 steps
 available after that wait. Use zero misses where there is no limit or no
 binding. Keep Level 0 options available. A null form denotes a decision.
-Read live options after the final accepted step. Reject a stale occurrence,
+Supply `isCurrent` using the original occurrence's identity, even across
+resets to the same question. Serialize callbacks with replacement and verify the occurrence
+in the writer. Read live options after the final accepted step. Reject a stale occurrence,
 unconfirmed move or failed answer. A failed check fails the run. Count each
 successful visit once in observer order, retaining ordinals for repeated
 written hints. The test prints a deterministic synthetic top twenty.
