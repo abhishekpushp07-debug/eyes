@@ -1,0 +1,139 @@
+package studio.platform
+
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.platform.packs.*
+import java.nio.file.Files
+import java.security.MessageDigest
+
+class DeliveredPacksTest {
+    @get:Rule val disk = TemporaryFolder()
+    private val store get() = disk.root.toPath().resolve("store")
+    private val retained get() = disk.root.toPath().resolve("private")
+    private val edition = Edition("a", 2, Origin.Delivered)
+    private val data = sortedMapOf("packs/e2.pack" to "AB", "packs/e3.pack" to "CD", "media/a.ogg" to "EF")
+    private fun hash(s: String) = MessageDigest.getInstance("SHA-256").digest(s.encodeToByteArray()).toHexString()
+    private fun source(id: Edition = edition) = DeliveredPacks(
+        store, retained, id, "s1", "u2",
+        data.mapValues { (_, text) -> FileStamp(text.length.toLong(), hash(text)) },
+    )
+
+    private fun stage(n: Long = 1): String {
+        val root = store.resolve(n.toString())
+        val manifest = buildString {
+            for ((name, text) in data) {
+                val path = root.resolve(name)
+                Files.createDirectories(path.parent)
+                Files.writeString(path, text)
+                appendLine("$name\t${text.length}\t${hash(text)}")
+            }
+        }
+        Files.writeString(root.resolve("manifest.tsv"), manifest)
+        return hash(manifest)
+    }
+
+    @Test fun verificationPrecedesListingAndTheCopiesSurviveRemoval() {
+        val expected = stage()
+        assertNull(source().installed(1))
+        assertFalse(source().install(1) { _, _ -> false })
+        assertNull(source().history(2))
+        assertTrue(source().install(1) { root, hash -> root == store.resolve("1") && hash == expected })
+        assertEquals(edition, source().installed(1))
+        assertTrue(store.toFile().deleteRecursively())
+        assertNull(source().installed(1))
+        assertEquals("AB", source().history(2)?.decodeToString())
+        assertEquals("CD", source().history(3)?.decodeToString())
+        assertNull(source().history(4))
+    }
+
+    @Test fun sameVersionAndSameBytesStillNeedANewReceipt() {
+        stage()
+        assertTrue(source().install(1) { _, _ -> true })
+        stage(2)
+        assertNull(source().installed(2))
+        assertFalse(source().install(2) { _, _ -> false })
+        assertEquals("AB", source().history(2)?.decodeToString())
+        assertTrue(source().install(2) { _, _ -> true })
+        assertNull(source().installed(1))
+        assertEquals(edition, source().installed(2))
+        data["media/a.ogg"] = "XX"
+        stage(3)
+        assertNull(source().installed(2))
+        assertNull(source().installed(3))
+    }
+
+    @Test fun editionIdentityIsPartOfTheMarker() {
+        stage()
+        assertTrue(source().install(1) { _, _ -> true })
+        for (other in listOf(edition.copy(version = 3), edition.copy(title = "b"))) {
+            assertNull(source(other).installed(1))
+            assertNull(source(other).history(2))
+        }
+    }
+
+    @Test fun partialCopyAndMissingMediaCannotPublish() {
+        stage()
+        Files.writeString(store.resolve("1/packs/e3.pack"), "XX")
+        assertFalse(source().install(1) { _, _ -> true })
+        assertNull(source().history(2))
+        assertNull(source().installed(1))
+        stage(2)
+        assertTrue(source().install(2) { _, _ -> true })
+        Files.delete(store.resolve("2/media/a.ogg"))
+        assertNull(source().installed(2))
+        assertEquals("AB", source().history(2)?.decodeToString())
+    }
+
+    @Test fun corruptedCopyDoesNotReadOrList() {
+        stage()
+        assertTrue(source().install(1) { _, _ -> true })
+        val folder = retained.toFile().listFiles()!!.single()
+        folder.resolve("e2.pack").writeText("XX")
+        assertNull(source().installed(1))
+        assertNull(source().history(2))
+    }
+
+    @Test fun wholeEditionWinsAcrossThreeLocations() {
+        val local = edition.copy(origin = Origin.Local)
+        val base = edition.copy(origin = Origin.Base)
+        for (best in listOf(edition, local, base)) {
+            val newer = best.copy(version = 3)
+            val other = newer.copy(title = "b", version = 9)
+            assertEquals(newer, selectEdition("a", listOf(other, local, edition, base, newer)))
+        }
+        assertEquals(local, selectEdition("a", listOf(base, edition, local)))
+        assertEquals(edition, selectEdition("a", listOf(base, edition)))
+        assertNull(selectEdition("b", listOf(edition)))
+    }
+
+    @Test fun failedRecheckRevokesPlayButKeepsTheVerifiedCopy() {
+        stage()
+        assertTrue(source().install(1) { _, _ -> true })
+        Files.writeString(store.resolve("1/media/a.ogg"), "XX")
+        assertFalse(source().install(1) { _, _ -> false })
+        assertNull(source().installed(1))
+        assertEquals("AB", source().history(2)?.decodeToString())
+        stage(2)
+        assertTrue(source().install(2) { _, _ -> true })
+        assertFalse(source().install(1) { _, _ -> true })
+        assertEquals(edition, source().installed(2))
+    }
+
+    @Test fun compressedEpisodePackBudgetIsIndependentOfUnitBudget() {
+        data["packs/e2.pack"] = "x".repeat(60_000)
+        stage()
+        assertTrue(source().install(1) { _, _ -> true })
+        assertEquals(60_000, source().history(2)?.size)
+        data["packs/e2.pack"] = "x".repeat(60_001)
+        assertThrows(IllegalArgumentException::class.java) { source() }
+        val hash = hash("x")
+        assertThrows(IllegalArgumentException::class.java) {
+            DeliveredPacks(
+                store, retained, edition, "s1", "u2",
+                mapOf("packs/e2.pack" to FileStamp(1, hash), "media/a.ogg" to FileStamp(59_999_999, hash)),
+            )
+        }
+    }
+}
