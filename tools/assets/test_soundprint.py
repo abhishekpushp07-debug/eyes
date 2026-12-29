@@ -187,11 +187,10 @@ class SoundprintTest(unittest.TestCase):
             self.assertAlmostEqual(last - 1, lit[-1], delta=1)
 
     def test_the_hum_is_cut_to_the_eye_where_it_breaks(self):
-        found = self.export(self.layers["stair"])[3][0]
-        column = int(found * 50)
-        room, voice = (self.mask(f"made-{layer}")[soundprint.WAVE:-soundprint.FOOT] for layer in ("room", "voice"))
-        self.assertFalse(room[:, column - 2:column + 3].any())
-        self.assertTrue(room[:, column - 6:column - 2].any(0).all() and room[:, column + 3:column + 7].any(0).all())
+        facts, _, _, (found,) = self.export(self.layers["stair"])
+        column, rows = int(found * 50), slice(soundprint.WAVE, -soundprint.FOOT)
+        room, voice = (self.mask(f"made-{layer}")[rows, :facts["lengthMs"] // 20] for layer in ("room", "voice"))
+        self.assertEqual(list(range(column - 2, column + 3)), np.flatnonzero(~room.any(0)).tolist())
         self.assertTrue(voice[:, column - 2:column + 3].any())
 
     def test_the_wave_is_as_high_as_the_sound_is_loud(self):
