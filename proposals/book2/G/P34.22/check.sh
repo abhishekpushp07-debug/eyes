@@ -12,6 +12,7 @@ sources=(
     "$work/P34.01/src/main/kotlin"
     "$work/P34.03/src/main/kotlin"
     "$work/P34.05/src/main/kotlin"
+    "$work/P34.08/src/main/kotlin"
     "$base/P26.08/src/main/kotlin/studio/surfaces/cross/GatherBoard.kt"
     "$base/P26.23/src/main/kotlin/studio/surfaces/ReadingSemantics.kt"
     "$base/P32.03/surfaces/src/main/kotlin/studio/surfaces/tool/PictureRows.kt"

@@ -2,7 +2,7 @@
 
 Run `bash check.sh LIB BASE` with JDK 21, Kotlin 2.5.0 compiler libraries, JUnit 4.13.2 and
 Hamcrest Core 1.3. JVM 17, warnings as errors. BASE contains P26.08, P26.23, P32.03, P32.04,
-P32.06 and P32.08. The sibling drafts supply P32.11, P32.22, P34.01, P34.03 and P34.05. If all folders
+P32.06 and P32.08. The sibling drafts supply P32.11, P32.22, P34.01, P34.03, P34.05 and P34.08. If all folders
 are together, omit BASE.
 
 Use one ForensicsA11y per attempt with the live preview identity, localized labels and ordinary
@@ -20,7 +20,11 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the
   original ticket to the writer. Only its terminal receipt may settle that ticket. Keep Find with
   the mounted board's Finder and refresh after a result, refusal or visibility change.
+- On entry to day search pass the current DaySearch groups, localized day-only label and year
+  formatter. Mark each section label as a heading before its rows. Reuse the visible row controls
+  and their live answer and pin checks. Refresh on date, visibility or locale changes. Entering
+  search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
-Synthetic JVM semantics only. P34.08, actual mini, Android, TalkBack, both themes,
+Synthetic JVM semantics only. Live P34.08 wiring, actual mini, Android, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,
 owner GO and the approved P26.01 baseline.

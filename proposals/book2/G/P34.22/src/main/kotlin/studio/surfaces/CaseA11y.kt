@@ -11,6 +11,7 @@ import studio.surfaces.compare.HeardAgainstRead
 import studio.surfaces.compare.HeardAgainstRead.Panel
 import studio.surfaces.cross.CaseBoard
 import studio.surfaces.cross.GatherBoard.Removal
+import studio.surfaces.search.DaySearch
 
 /** Bind the same question and answer controls used by the visible instrument. */
 internal class CaseA11y(private val reader: ForensicsA11y) {
@@ -124,5 +125,17 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
             Action(words.order(it.label, entries.take(slots.size).map(Exhibit::name)), it.perform)
         }
         return Board(question.asker, question.demand, entries, commit)
+    }
+
+    class DaySection<T : Any>(val heading: String, val rows: List<DaySearch.Row<T>>)
+
+    /** Enter the displayed search. Bind each heading before its existing answerable, pinnable rows. */
+    fun <T : Any> daySearch(
+        groups: List<DaySearch.Group<T>>,
+        dayOnly: String,
+        year: (Int) -> String,
+    ): List<DaySection<T>> {
+        reader.cancel()
+        return groups.map { DaySection(it.year?.let(year) ?: dayOnly, it.rows) }
     }
 }

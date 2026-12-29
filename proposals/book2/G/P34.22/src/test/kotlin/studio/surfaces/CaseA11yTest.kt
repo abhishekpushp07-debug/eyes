@@ -13,6 +13,10 @@ import studio.surfaces.compare.HeardAgainstRead.Line
 import studio.surfaces.cross.CaseBoard
 import studio.surfaces.cross.ExhibitTray
 import studio.surfaces.cross.GatherBoard.Removal
+import studio.surfaces.search.DaySearch
+import studio.surfaces.search.DaySearch.Hit as DayHit
+import studio.surfaces.search.DaySearch.Row
+import studio.surfaces.search.DaySearch.Source
 import studio.surfaces.tool.PictureRows.Span
 
 class CaseA11yTest {
@@ -223,5 +227,43 @@ class CaseA11yTest {
         assertTrue(submitted.isEmpty())
         assertTrue(requireNotNull(board().commit).perform())
         assertEquals(listOf(listOf("A")), submitted)
+    }
+
+    @Test fun eachVisibleYearHeadsItsOriginalRowsAndDayOnlyComesLast() {
+        val first = Row(Source.INFO, "Source", "Same", 1)
+        val next = Row(Source.PAPER_LINE, "Source", "Same", 2)
+        val peer = Row(Source.MESSAGE, "Source", "Same", 3)
+        val last = Row(Source.PIN, "Source", "Same", 4)
+        val bare = Row(Source.INFO, "Source", "Same", 5)
+        val search = DaySearch(listOf(
+            DayHit(7, 2, 2023, last), DayHit(7, 2, 2021, next), DayHit(7, null, null, bare),
+            DayHit(7, 2, 2021, peer), DayHit(7, 2, 2019, first),
+        ))
+        val groups = search.groups(7, 2)
+        val sections = case(false).daySearch(groups, "Without year") { "Year $it" }
+        assertEquals(listOf("Year 2019", "Year 2021", "Year 2023", "Without year"), sections.map { it.heading })
+        assertEquals(listOf(1, 2, 1, 1), sections.map { it.rows.size })
+        groups.forEachIndexed { index, group ->
+            group.rows.forEachIndexed { row, shown -> assertSame(shown, sections[index].rows[row]) }
+        }
+        assertTrue(speech.isEmpty())
+    }
+
+    @Test fun aYearlessDateUsesOnlyTheLocalizedHeadingAndAbsentDatesHaveNone() {
+        val row = Row(Source.MESSAGE, "Source", "Text", 1)
+        val search = DaySearch(listOf(DayHit(7, 2, null, row)))
+        fun read(month: Int) = host.daySearch(search.groups(7, month), "Day only") { error("Invented year") }
+        assertEquals("Day only", read(2).single().heading)
+        assertTrue(read(3).isEmpty())
+    }
+
+    @Test fun enteringEvenAnEmptySearchRetiresConfirmationAndPreservesTheBoard() {
+        exhibit("A", "Place next")
+        assertTrue(requireNotNull(board().commit).perform())
+        val old = requireNotNull(board().commit)
+        assertTrue(host.daySearch<Int>(emptyList(), "Day only") { it.toString() }.isEmpty())
+        assertFalse(old.perform())
+        assertEquals("Send A", board().commit?.label)
+        assertTrue(submitted.isEmpty())
     }
 }
