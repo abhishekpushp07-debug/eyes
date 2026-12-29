@@ -4,6 +4,7 @@ import studio.kernel.SourceRef
 import studio.script.compiler.emit.AssetFile
 import studio.script.model.ir.EpisodePack
 import studio.script.model.story.EpisodeStandard
+import studio.script.model.story.FilmTable
 import java.util.Locale
 
 /** One episode in numbers: how it runs, and what it shows and plays. */
@@ -42,7 +43,15 @@ internal fun EpisodePack.numbers(
 ): EpisodeNumbers {
     val shown = header.assetRefs
     val used = files.filter { file -> shown.any { it.kind == file.kind && file.matches(it.id) } }
-    val (sounds, pictures) = listOf(SOUNDS, PICTURES).map { kinds -> shown.count { it.kind in kinds } }
+    // Its poster and its sheet of stills are parts of a film. He sees one film, not three pictures.
+    val stills =
+        FilmTable.TABLE
+            .of(this)
+            ?.films
+            .orEmpty()
+            .flatMap { listOf(it.stills.poster, it.stills.strip.sheet) }
+    val seen = shown.filter { ref -> stills.none { it.value == ref.id } }
+    val (sounds, pictures) = listOf(SOUNDS, PICTURES).map { kinds -> seen.count { it.kind in kinds } }
     return EpisodeNumbers(ways, sounds, pictures, used.sumOf { it.size })
 }
 
