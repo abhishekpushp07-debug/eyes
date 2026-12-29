@@ -1,0 +1,98 @@
+package studio.engine.edit
+
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import studio.engine.search.shownText
+import studio.engine.vm.contact
+import studio.engine.world.Item
+import studio.kernel.StoryInstant
+import studio.script.model.Cast
+import studio.script.model.ir.SysEvent
+import studio.script.model.story.Edit
+
+/** A revealed line of a thread. [op] is what a row of a table calls it, or null for a line no row can name. */
+internal data class Line(
+    val op: Int?,
+    val item: Item,
+)
+
+/** What a message says. No [text] means that it was taken down. [before] is what it said earlier, oldest first. */
+internal data class Wording(
+    val text: String?,
+    val changedAt: StoryInstant?,
+    val before: PersistentList<String>,
+)
+
+/**
+ * The words of every message among the revealed [lines] of one thread, now and at every line before.
+ * A line that is not revealed is not in [lines], so its words cannot get here.
+ */
+internal class Wordings(
+    lines: List<Line>,
+    edits: List<Edit>,
+    private val cast: Cast,
+) {
+    private val messages = linkedMapOf<Int, Message>()
+    private val merged = mutableSetOf<Int>()
+
+    /** Sequences of the system lines that became part of a message. Every other one stays a line of its own. */
+    val spent: Set<Int> get() = merged
+
+    init {
+        val bound = edits.associate { it.item to it.of }
+        val placed = mutableMapOf<Int, Message>()
+        for ((op, item) in lines) {
+            if (item is Item.Bubble) {
+                val message = Message(item)
+                messages[item.seq] = message
+                if (op != null) placed[op] = message
+            }
+            if (item is Item.Pill) {
+                val of = bound[op]
+                val message = if (of == null) lastBy(item.event) else placed[of]
+                if (message?.change(item) == true) merged.add(item.seq)
+            }
+        }
+    }
+
+    fun now(seq: Int): Wording? = messages[seq]?.now
+
+    /** What message [seq] said when the line [moment] had just been revealed. A kept message holds these words. */
+    fun asOf(
+        seq: Int,
+        moment: Int,
+    ): Wording? = messages[seq]?.states?.lastOrNull { it.since <= moment }?.wording
+
+    /** The minutes at which message [seq] was changed, oldest first. A change without a minute is left out. */
+    fun minutes(seq: Int): List<StoryInstant> = messages[seq]?.states.orEmpty().mapNotNull { it.wording.changedAt }
+
+    /** Only new words find their message by its writer. A bare deletion names nobody and stays a line. */
+    private fun lastBy(event: SysEvent): Message? {
+        val writer = if (event.kind == Edit.EDITED) cast.contact(event) else null
+        return messages.values.lastOrNull { it.from == writer && it.now.text != null }
+    }
+
+    private class State(
+        val since: Int,
+        val wording: Wording,
+    )
+
+    private class Message(
+        item: Item.Bubble,
+    ) {
+        val from = item.from
+        val states = mutableListOf(State(item.seq, Wording(item.body.shownText(), null, persistentListOf())))
+        val now get() = states.last().wording
+
+        /** False when [line] changes nothing. What was taken down stays down, whatever comes after it. */
+        fun change(line: Item.Pill): Boolean {
+            val words = line.event.fields[Edit.WORDS]?.takeIf { line.event.kind == Edit.EDITED && it.isNotBlank() }
+            if (words == null && line.event.kind != Edit.DELETED) return false
+            val last = now
+            if (last.text != null) {
+                states.add(State(line.seq, Wording(words, line.at, last.before.adding(last.text))))
+            }
+            return true
+        }
+    }
+}
