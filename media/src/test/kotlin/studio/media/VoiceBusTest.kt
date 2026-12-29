@@ -180,7 +180,59 @@ internal class VoiceBusTest {
         }
     }
 
-    private fun lease(alone: Boolean = false) = bus.lease({ silenced++ }, { level = it }, alone) { freed++ }
+    @Test
+    fun neitherAFilmNorANoteSilencesACall() {
+        bus.attach(slot) { gain = it }
+        val call = checkNotNull(lease(call = true))
+        assertNull(lease())
+        assertNull(lease(alone = true))
+        assertFalse(bus.prepare(slot))
+        // Another page with notes comes and goes.
+        bus.attach(Voice()) { gain = it }
+        bus.release()
+        assertEquals(NO_STARTS, silenced)
+        assertTrue(bus.inUse)
+        bus.volume(HALF)
+        assertEquals(HALF, level)
+        checkNotNull(lease(call = true))
+        assertEquals(ONE, silenced)
+        call.close()
+        assertTrue(bus.inUse)
+    }
+
+    @Test
+    fun whenTheCallIsOverNothingBurstsOut() {
+        bus.attach(slot) { gain = it }
+        val call = checkNotNull(lease(call = true))
+        var film = ZERO
+        val ask = { bus.lease({}, { film = it }, alone = false, call = false) {} }
+        assertNull(ask())
+        call.close()
+        bus.regain()
+        bus.volume(FULL)
+        bus.tick()
+        assertEquals(ZERO, film)
+        assertEquals(NO_STARTS, slot.starts)
+        assertFalse(bus.inUse)
+        // He presses play again.
+        checkNotNull(ask())
+        assertEquals(FULL, film)
+    }
+
+    @Test
+    fun aPageOfNotesThatClosesLeavesTheFilmItsVoiceAndItsQuiet() {
+        bus.attach(slot) { gain = it }
+        checkNotNull(lease())
+        policy.speaking(true)
+        bus.release()
+        assertEquals(NO_STARTS, silenced)
+        assertTrue(policy.plan(Bus.AMBIENT).gain < FULL)
+    }
+
+    private fun lease(
+        alone: Boolean = false,
+        call: Boolean = false,
+    ) = bus.lease({ silenced++ }, { level = it }, alone, call) { freed++ }
 
     private fun interrupt() {
         bus.attach(slot) { gain = it }

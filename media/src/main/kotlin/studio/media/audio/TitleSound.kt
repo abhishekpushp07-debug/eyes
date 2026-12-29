@@ -99,20 +99,22 @@ public class TitleSound(
      * The one speech slot for what is no voice note, such as a film. Taking it silences a note or an older lease. A note
      * that starts, a newer lease, a call and the background take it back: [silence] comes once and the lease is over.
      * Null while nothing may speak. Closing gives the slot back, closing twice is harmless. Music goes low beside it,
-     * or silent when it is to be heard [alone], for a player who listens for small things.
+     * or silent when it is to be heard [alone], for a player who listens for small things. A [call] in the story is
+     * silenced by no note and no film: they get null, and nothing bursts out when it is over.
      */
     public fun lease(
         silence: () -> Unit,
         volume: (Float) -> Unit,
         alone: Boolean = false,
+        call: Boolean = false,
     ): AutoCloseable? {
         if (!foreground || !voiceOn || released || !mixer.prepareClip()) return null
-        return voice.lease(silence, volume, alone) { speaking(false) }?.also { speaking(true) }
+        return voice.lease(silence, volume, alone, call) { speaking(false) }?.also { speaking(true) }
     }
 
     internal fun detach(owner: AudioSlot) {
         if (!voice.owns(owner)) return
-        voice.disconnect()
+        voice.release()
         if (!released) applyPolicy()
     }
 
