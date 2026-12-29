@@ -109,7 +109,7 @@ internal class ObjectA11yII(
             close()
             return null
         }
-        return bind(Shown(state, entriesByState[state].orEmpty(), kept), null, null, viewer)
+        return bind(Shown(state, entriesByState[state].orEmpty(), kept), null, null, viewer, frame.shown.still)
     }
 
     /** Ignore old callbacks before checking for a closed viewer, so they cannot retire its replacement. */
@@ -168,7 +168,13 @@ internal class ObjectA11yII(
         return show(upper, lower, linked)
     }
 
-    private fun bind(first: Shown, second: Shown?, linked: Boolean?, viewer: StateSwitch?): Screen? {
+    private fun bind(
+        first: Shown,
+        second: Shown?,
+        linked: Boolean?,
+        viewer: StateSwitch?,
+        still: String? = null,
+    ): Screen? {
         token = null
         if (bound !== viewer) pendingLight = null
         bound = viewer
@@ -184,7 +190,14 @@ internal class ObjectA11yII(
 
         val current = Any()
         token = current
-        fun isCurrent() = current === token && (viewer == null || boundFrame(viewer) != null)
+        fun isCurrent(): Boolean {
+            if (current !== token) return false
+            if (viewer == null) return true
+            val shown = boundFrame(viewer)?.shown ?: return false
+            if (shown.pose.state == first.state && shown.still == still) return true
+            token = null // Retire stale actions, preserving focus and queued light for the next display.
+            return false
+        }
         fun runIfCurrent(block: () -> Unit): Boolean {
             if (!isCurrent()) return false
             block()
@@ -220,7 +233,6 @@ internal class ObjectA11yII(
         action: (String, Request) -> Action,
         isCurrent: () -> Boolean,
     ): Screen? {
-        val current = token
         val lights = directions.map { (label, request) -> action(label, request) }
         val link = pair?.let { Choice(action(it.link, Request.Link(linked != true)), linked == true) }
         groups.forEachIndexed { index, group ->
@@ -228,7 +240,7 @@ internal class ObjectA11yII(
             if (label != null && previous[index] != label) {
                 previous[index] = label
                 announce(label)
-                if (token !== current) return null
+                if (!isCurrent()) return null
             }
         }
         val order = groups.flatMap { group -> group.parts.map { group to it } }

@@ -45,6 +45,17 @@ On switch replacement, route requests to the new switch and keep each light call
 Late frames and light updates from the old switch cannot clear the new queue. If the bound switch closes first,
 the next action, light callback or frame retires its controls and drops the pending light.
 
+Between a display change and the next `showState`, every action checks the switch's shown state and still ID.
+A change to either retires the old controls while keeping focus and any queued light. A wipe in progress
+keeps its shown layer active. If fallback happens inside a state announcement, discard the superseded
+screen and call `showState` again with entries authorized for the still. The same state is announced once.
+The host must still rebind on every display or authorization change, including a return to a previous view.
+
+To exercise the gap, focus Face, start the wipe, lower the light and switch to stills halfway through.
+Before rebinding, try the live read, pick, light, state and navigation controls. They must stay silent.
+Rebind and finish the wipe. Focus stays on Face and the new state uses its own raking still and words.
+Two more tests change the display during speech and reuse a still ID in a different state.
+
 Real P24.22, cross-module wiring, simultaneous relighting of both moving layers, persisted names, mini-title answers, platform semantics and screen-reader checks remain open. Preserve CAST-01, level zero, 2D fallback, P25.25, owner GO, approved P26.01 and P35.25 GO.
 
 ## Reproduce

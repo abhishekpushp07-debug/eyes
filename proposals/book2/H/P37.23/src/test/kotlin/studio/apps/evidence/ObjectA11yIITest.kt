@@ -219,6 +219,69 @@ class ObjectA11yIITest {
         return ui
     }
 
+    @Test fun lossAndSettlementRetireOldControlsBeforeRebindingWithoutDroppingFocusOrLight() {
+        val viewer = heldViewer()
+        val ui = heldControls(viewer)
+        val live = ui.showState(viewer, entries)!!
+        val face = List(3) { live.nextPart()!! }.last()
+        assertEquals("Face", face.action.label)
+        assertTrue(live.objects.single().states.last().action.activate())
+        assertEquals(.5f, ui.prepareFrame(viewer, 110)!!.fraction)
+        assertTrue(live.lights.last().activate())
+        assertTrue(face.readEntry!!.invoke())
+        speech.clear()
+        viewer.useStills()
+        assertFalse(face.readEntry.invoke())
+        assertFalse(face.action.activate())
+        assertFalse(live.lights.first().activate())
+        assertFalse(live.objects.single().states.first().action.activate())
+        assertNull(live.previousPart())
+        val still = ui.showState(viewer, entries)!!
+        assertTrue(speech.isEmpty())
+        val focused = still.focusedPart()!!
+        assertEquals("Face", focused.action.label)
+        assertTrue(focused.readEntry!!.invoke())
+        val settled = ui.prepareFrame(viewer, 220)!!.shown
+        assertEquals("rake", settled.still)
+        assertFalse(focused.readEntry.invoke())
+        assertFalse(focused.action.activate())
+        val after = ui.showState(viewer, entries)!!.focusedPart()!!
+        assertTrue(after.readEntry!!.invoke())
+        assertTrue(after.action.activate())
+        assertEquals(listOf("0 4", "After", "0 7"), speech)
+        assertEquals(listOf(Request.Select("a", "s2"), Request.Pick("a", "p3")), requests)
+        assertEquals(1, dirty)
+    }
+
+    @Test fun fallbackDuringStateAnnouncementCannotPublishLiveWords() {
+        val viewer = viewer()
+        val ui = ObjectA11yII(tag, send = requests::add) {
+            speech.add(it)
+            viewer.useStills()
+        }
+        assertNull(ui.showState(viewer, entries))
+        val still = ui.showState(viewer)!!
+        val face = still.objects.single().parts.last()
+        assertNull(face.readEntry)
+        assertTrue(face.action.activate())
+        assertEquals(listOf("Before"), speech)
+        assertEquals(listOf(Request.Pick("a", "p3")), requests)
+    }
+
+    @Test fun sameStillIdInAnotherStateCannotReuseThePreviousEntry() {
+        val viewer = heldViewer()
+        viewer.useStills()
+        val ui = controls(viewer)
+        val first = ui.showState(viewer, entries)!!.objects.single()
+        assertEquals("home", viewer.frame()!!.shown.still)
+        assertTrue(first.states.last().action.activate())
+        assertEquals("home", ui.prepareFrame(viewer, 220)!!.shown.still)
+        assertFalse(first.parts.last().readEntry!!.invoke())
+        val second = ui.showState(viewer, entries)!!.objects.single()
+        assertTrue(second.parts.last().readEntry!!.invoke())
+        assertEquals(listOf("Before", "After", "0 7"), speech)
+    }
+
     @Test fun steppedLightFindsTheMatchingStillAndKeepsSpeechAndPicksOnTheShownState() {
         val viewer = heldViewer()
         val ui = heldControls(viewer)
