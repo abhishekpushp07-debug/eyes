@@ -15,6 +15,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
+import studio.engine.world.PlayerPin
 import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -182,5 +183,5 @@ private fun SessionState.holdsRow(
     val world = view.raw
     val episode = world.episode.episode
     if (input.episode != null && input.episode != episode) return false
-    return world.inventory.playerPins.any { it.episode == episode && it.thread == thread && it.seq == seq }
+    return PlayerPin(thread, seq, episode) in world.inventory.playerPins
 }

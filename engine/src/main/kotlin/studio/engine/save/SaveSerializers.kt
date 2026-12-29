@@ -11,15 +11,19 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.SetSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.jsonPrimitive
 import studio.kernel.CardId
 import studio.kernel.ContactId
 import studio.kernel.FlagId
 import studio.kernel.MeterId
 import studio.kernel.Outcome
+import studio.kernel.PhoneId
 import studio.kernel.PinId
 import studio.kernel.PlaceId
 import studio.kernel.SeasonId
@@ -111,6 +115,12 @@ internal object SavedThreadId : KSerializer<ThreadId> by SavedId(
     ThreadId::value,
 )
 
+internal object SavedPhoneId : KSerializer<PhoneId> by SavedId(
+    "PhoneId",
+    PhoneId.Companion::of,
+    PhoneId::value,
+)
+
 internal object SavedContactId : KSerializer<ContactId> by SavedId(
     "ContactId",
     ContactId.Companion::of,
@@ -148,3 +158,15 @@ internal object SavedCardId : KSerializer<CardId> by SavedId(
     CardId.Companion::of,
     CardId::value,
 )
+
+/** Read the original integer token so oversized JSON indices cannot wrap to a valid page or blank. */
+internal object SavedDraftIndex : KSerializer<Int> by Int.serializer() {
+    override fun deserialize(decoder: Decoder): Int {
+        if (decoder !is JsonDecoder) return decoder.decodeInt()
+        val token = decoder.decodeJsonElement().jsonPrimitive
+        require(!token.isString)
+        val index = token.content.toInt()
+        require(token.content == index.toString() || token.content == "-0")
+        return index
+    }
+}
