@@ -9,6 +9,7 @@ public object P65Words {
     public const val LEFT: String = "field.watch.left"
     public const val LEFT_ONE: String = "field.watch.left.one"
     public const val FULL: String = "field.watch.full"
+    public const val OVER: String = "field.watch.over"
     public const val TWICE: String = "field.watch.twice"
     public const val EMPTY: String = "field.watch.empty"
     public const val KEPT: String = "field.watch.kept"
@@ -58,6 +59,12 @@ public object P65Words {
                     "The roll is full. No more pictures.",
                 ),
             TWICE to Line("Yeh photo tumhare paas hai", "यह फ़ोटो तुम्हारे पास है", "You have this one already"),
+            OVER to
+                Line(
+                    "Bas itna hi. Ab kuch naya nahi.",
+                    "बस इतना ही। अब कुछ नया नहीं।",
+                    "That was all. Nothing new comes now.",
+                ),
             EMPTY to Line("Khaali jagah", "ख़ाली जगह", "Empty place"),
             KEPT to Line("{time} ki photo", "{time} की फ़ोटो", "Picture from {time}"),
             CLOSE to Line("Photo band karo", "फ़ोटो बंद करो", "Close the picture"),

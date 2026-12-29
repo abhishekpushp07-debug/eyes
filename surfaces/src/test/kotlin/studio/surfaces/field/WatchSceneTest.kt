@@ -47,6 +47,7 @@ internal class WatchSceneTest {
             assertSays(P65Words.TWICE)
             assertEquals(1, watch.roll.left)
             advance(DOOR - VAN)
+            assertSays(P65Words.LEFT_ONE)
             press()
             assertSays(P65Words.FULL)
             advance(AGAIN - DOOR)
@@ -54,6 +55,23 @@ internal class WatchSceneTest {
             assertEquals(Roll.Reply.FULL, felt.last())
             assertEquals(sights.take(watch.roll.shots).map { it.frame }, watch.roll.kept)
         }
+
+    @Test
+    fun theEndOfTheWatchIsSaidAndTheLastPictureCanStillBeKept() =
+        play(GateSample.scene(elapsedMs = AGAIN)) { watch ->
+            assertSays(P65Words.LEFT, "count" to watch.roll.shots.toString())
+            advance(AGAIN - DOOR)
+            assertSays(P65Words.OVER)
+            press()
+            assertEquals(listOf(sights.last().frame), watch.roll.kept)
+        }
+
+    @Test
+    fun theFilmSaysHowLongASecondIs() {
+        val slow = Watch.open(GateSample.watch.copy(fps = SECOND / 2), null)
+        assertEquals(listOf("00:00", "00:40", "01:20", "02:00"), sights.map(slow.line::clock))
+        assertEquals("00:20", Watch.open(GateSample.watch, null).line.clock(sights[1]))
+    }
 
     @Test
     fun layingDownAsksOnceAndAnswersOnce() =
@@ -93,7 +111,7 @@ internal class WatchSceneTest {
     @Test
     fun withoutAStillTheLineOfTheMomentStandsThere() {
         val bare = GateSample.watch.sights.map { FieldBrief.Sight(it.frame, it.line) }
-        val watch = Watch(GateSample.watch.clip, WatchLine(bare), Roll(1))
+        val watch = Watch(GateSample.watch.clip, WatchLine(bare, null, SECOND), Roll(1))
         play(watch) { assertTrue(nodes().any { it.label == bare.first().line }) }
         assertEquals("00:20", watch.line.clock(bare[1]))
     }
@@ -101,7 +119,7 @@ internal class WatchSceneTest {
     @Test
     fun everySightStaysLongEnoughForAnyHand() {
         val close = List(3) { FieldBrief.Sight(it * 30, "Moment $it") }
-        val line = WatchLine(close)
+        val line = WatchLine(close, null, SECOND)
         assertEquals(listOf(0, 0, 30, 30, 60), listOf(0L, 3_999L, 4_000L, 7_999L, 8_000L).map { line.at(it)?.frame })
         assertEquals("00:08", line.clock(close.last()))
     }
@@ -119,8 +137,11 @@ internal class WatchSceneTest {
 
     private fun SpokenScreen.clicks(): List<SemanticsNode> = nodes().filter { it.clickable }
 
-    private fun SpokenScreen.assertSays(key: String) {
-        assertTrue(nodes().any { it.label == word(key) }, "${nodes().map { it.label }}")
+    private fun SpokenScreen.assertSays(
+        key: String,
+        vararg values: Pair<String, String>,
+    ) {
+        assertTrue(nodes().any { it.label == word(key, *values) }, "${nodes().map { it.label }}")
     }
 
     private fun word(
@@ -134,5 +155,8 @@ internal class WatchSceneTest {
         const val DOOR = 40_000L
         const val AGAIN = 60_000L
         const val ALMOST = 200L
+
+        /** Frames in a second. */
+        const val SECOND = 30
     }
 }
