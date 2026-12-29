@@ -500,7 +500,7 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_CASE_INVALID` — check the claims and grounds of the case.
 - `BIND_ENDING_INVALID` — give every ending an ID and a condition over flags of this season.
 - `BIND_CREDITS_INVALID` — check the sections and names of the credits.
-- `BIND_CHANNEL_INVALID` — check the channel, its films and the posts under them.
+- `BIND_CHANNEL_INVALID` — name one way for each option, with the same words on every way and a chat the player has seen.
 
 ## Minimum coverage
 
