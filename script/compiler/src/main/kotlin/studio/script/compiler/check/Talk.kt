@@ -110,6 +110,10 @@ internal class Talk(
     /** Every answer that settles the question at this line, without words: who is there when it is given, and who reads along. */
     fun settled(question: SourceRef): List<Speech> = answers[question].orEmpty()
 
+    /** The same for one answer: empty when it settles nothing. */
+    fun settled(answer: Moment): List<Speech> =
+        answers.values.flatten().filter { it.at?.op == answer.op && it.at.option == answer.option }
+
     /** Where a line begins. Null when it is never played, such as a line of an old conversation. */
     fun moment(line: SourceRef): Moment? = lines[line]
 
