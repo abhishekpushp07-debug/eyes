@@ -108,6 +108,10 @@ class PhotoBindingTest {
         val text = "[[photo]] roof would lie there before e1.story line 11 brings it, write at = that message"
         assertEquals(1 to text, refused(row("roof")))
         table(row("roof") + "\nat = 'message(found-nell, \"And this is\")'")
+        val early = row("roof") + "\nat = 'message(mine-nell, \"Look at the wall\")'"
+        assertEquals(1 to text, refused(early))
+        val old = "[[photo]] barn would lie there before e1.story line 12 brings it, write at = that message"
+        assertEquals(1 to old, refused(row("barn")))
         table(row("lane"))
         table(row("wall"))
         val alone = "[[photo]] wall would lie there before e1.story line 5 brings it, write at = that message"
@@ -192,6 +196,7 @@ private const val SCRIPT = """
 @ Kit and Nell
 12:08 Kit: This one is mine. [photo]
 12:09 Nell: And this is my roof. [photo]
+02 May 2031 Nell: An old one. [photo]
 ! 12:10 · Chats · Nell is calling
 """
 
@@ -209,6 +214,9 @@ assets = ["lane"]
 [[art]]
 at = 'message(found-nell, "And this is")'
 assets = ["roof"]
+[[art]]
+at = 'message(found-nell, "An old one")'
+assets = ["barn"]
 """
 
 private const val FULL = """

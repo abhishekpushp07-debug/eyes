@@ -47,7 +47,7 @@ internal object ExamCheck : SeasonCheck {
             .map { invalid(it.block.ref, "onTimeout needs one option and a deadline") }
 }
 
-/** Whether the time of an examination can run out while the story waits for this answer. */
+/** Whether the time of an examination can run out while the story waits here. */
 private fun PhoneStory.ends(question: PhoneStory.Question): Boolean =
     exam(question.pc)?.minutes != null && question.def.resolve != Resolution.OPTIONAL
 
