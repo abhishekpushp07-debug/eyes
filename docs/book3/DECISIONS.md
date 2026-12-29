@@ -246,3 +246,11 @@ that offered the answer, so a mended row of `watch` or `ledger` may go out witho
 
 84. **A pack says the number of what it needs.** `requiredMinor` looks at the lines too: a pack that holds a message set for later says minor 2, or an older reader sends it at once and nobody hears of it (S09
     adds it with its hook, 77). An edit makes no noise (4): S09 changes `Attention.alertsFor`, S02 has agreed. The 10 ms of `HistoryTest` are measured as 45 says, not by the wall clock (S15).
+
+Nineteenth round, 29 December, 10:15 UTC.
+
+85. **What a finger can press must not silence what lies under it** (found by S03, d357abb42): a row that lies wholly under something pressable is not read by TalkBack, and the semantics tree does not show
+    it. `View.readAloud()` in `:ui:testkit` says what the phone's own reader finds. As soon as it is in `joined`, every crew with a screen puts one line with it into its screen test and mends what falls
+    out. It belongs to the gate of each phase.
+86. **The story's clock never runs back in silence** (S07, P59.24): a line after `% IF … % END` without a minute of its own takes the time from before the branch, so 22:41 follows 22:55 on one road. The
+    compiler warns at that line and names the road; it does not change the minute, or titles that are finished would change their bytes. The writer puts the minute in. S01.
