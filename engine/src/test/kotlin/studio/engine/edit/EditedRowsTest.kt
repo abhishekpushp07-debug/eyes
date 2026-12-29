@@ -79,7 +79,7 @@ internal class EditedRowsTest {
         val moments = (2..5).map(night::at)
         val changes = moments.zipWithNext { old, next -> !sameTimeline(old.timeline(open), next.timeline(open)) }
         assertEquals(listOf(true, false, true), changes)
-        val minutes = moments.map { it.view.editedAt(open) }
+        val minutes = moments.map<_, Map<Int, StoryInstant?>> { it.view.editedAt(open) }
         assertEquals(listOf(emptyMap(), mapOf(2 to dusk + 2), mapOf(2 to dusk + 2), mapOf(2 to dusk + 4)), minutes)
         // Nobody left the thread between the message and its new words.
         assertEquals(listOf(true, true, false), moments.take(3).map { it.timeline(open).items.unbrokenFrom(1) })

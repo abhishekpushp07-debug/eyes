@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **123 hand-written top-level types** against a limit of 120. The full JVM inventory has 450 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **120 hand-written top-level types** against a limit of 120. The full JVM inventory has 450 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -94,8 +94,8 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.paper.WrittenPaper` | A paper that came out of play: rebuilt from the pack and the journal every time, never saved. |
 | `studio.engine.paper.WrittenPaper$Kind` | Belongs to WrittenPaper. |
 | `studio.engine.paper.WrittenPaper$Line` | [says] are the writer's tags of a composed line, for the ledger of who knows what. |
+| `studio.engine.paper.WrittenPaper$Shelf` | Every paper the player's road has written, as far as he has seen it. |
 | `studio.engine.paper.WrittenPaper$Signature` | Belongs to WrittenPaper. |
-| `studio.engine.paper.WrittenPapers` | Every paper the player's road has written, as far as he has seen it. |
 | `studio.engine.phone.Examination` | Somebody else's phone on the player's table. |
 | `studio.engine.phone.Examination$Seen` | One first look at a thing on somebody else's phone, and what that phone's clock said when it was opened. |
 | `studio.engine.phone.ExaminationKt` | Holds the public functions of Examination.kt. |
@@ -126,6 +126,8 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.CaseFile$MomentKind` | Belongs to CaseFile. |
 | `studio.engine.query.CaseFile$Person` | Somebody he has met or heard of, under the name his phone shows for them now. |
 | `studio.engine.query.CaseFile$Question` | Something the story still owes him, or a question he left lying. |
+| `studio.engine.query.CaseFile$RoadMap` | After the end: where his road turned, and that there were others. |
+| `studio.engine.query.CaseFile$RoadMap$Turn` | What he [chose] on that [day] of the story. |
 | `studio.engine.query.Cases` | A case: one sentence to one person, and the papers that hold it. |
 | `studio.engine.query.Cases$Board` | Exhibits come first, by their numbers. |
 | `studio.engine.query.Cases$Paper` | Belongs to Cases. |
@@ -171,8 +173,6 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.Pins` | Lists the pin offers and ownership that are visible at the reveal boundary. |
 | `studio.engine.query.ReplyLineKt` | Reads the selected spoken words of an open, untried reply without exposing its outcome. |
 | `studio.engine.query.RevealedMessagesKt` | Projects incoming message sequences by conversation from the current revealed prefix. |
-| `studio.engine.query.RoadMap` | After the end: where his road turned, and that there were others. |
-| `studio.engine.query.RoadMap$Turn` | What he [chose] on that [day] of the story. |
 | `studio.engine.query.Selectors` | Provides distinct screen flows, including groupInfo for displayed evidence and membership history. |
 | `studio.engine.query.Selectors$ArgumentFile` | Describes a file available for the current argument. |
 | `studio.engine.query.Selectors$Conversation` | Exposes the revealed rows and the currently released narration beats as one frame. |
@@ -212,7 +212,6 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.save.SaveFile` | Records one title’s progress, version and resume data. |
 | `studio.engine.save.SaveFile$$serializer` | Encodes and restores a SaveFile value. |
 | `studio.engine.save.SaveFile$Companion` | Supplies the serializer for SaveFile. |
-| `studio.engine.save.SaveSlot` | The playthrough that a session owns. |
 | `studio.engine.session.CallSelectorKt` | Holds the public functions of CallSelector.kt. |
 | `studio.engine.session.CallState` | One call at a time, read from what the player has already seen. |
 | `studio.engine.session.CallState$Connected` | The time and the speaker as of the last spoken line. |
@@ -255,6 +254,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Watch` | One post, story or reel was opened. |
 | `studio.engine.session.Intent$Write` | A page he is composing, after every touch. |
 | `studio.engine.session.Loader` | Reopens a title from its slot or starts a new game. |
+| `studio.engine.session.Loader$Slot` | The playthrough that a session owns. |
 | `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
 | `studio.engine.session.PackSource$DefaultImpls` | Holds the default bodies of the interface. |
 | `studio.engine.session.PackSourceKt` | Reads catalog metadata, binds a session to verified episode digests and drops prefetched data on memory pressure. |
