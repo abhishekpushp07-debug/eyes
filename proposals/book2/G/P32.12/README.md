@@ -21,3 +21,27 @@ The isolated tests use synthetic advances on a 360 × 640 grid at scales 1.0 and
 Compose input, clipping, overflow panning, semantics, state restoration, the specified episode JVM
 check and half-filled docked LongPageShots are open. Verify P22.13, P22.14 and P32.01 before adoption.
 P25.25, owner GO and approved P26.01 book2-start still gate integration.
+
+## Read a signed page
+
+Only the optional host links P35.10. Run the wider check with
+`bash check.sh LIB PAGE_LAYOUT BASE P35_10 [SIGNED]`. BASE is the same reference root.
+P35_10 is `proposals/book2/A/P35.10` at ff2676a8ebaa511d9202148e4576924255b4e3c0.
+SIGNED defaults to its signed folder. The runner checks the three A source hashes and
+uses the A test fixture, Kotlin coroutines 1.11.0 and the original line index. It narrows
+the engine declarations to the query fields, aliases persistent lists to read-only lists,
+stubs the session and omits the Compose marker. No engine state is written.
+
+On the UI thread use one CommittedLongPage per focused SignedNotebook. Supply a current
+predicate tied to the exact publication, selection authority and absence of pending removal.
+Pass the exact page returned by an authorized chip or current result to select. Retain
+the returned Sheet for that visit. Use its size and read sheet[index] at draw or speech time.
+Skip missing cells and use the box run to distinguish handwriting from print. Apply the
+existing viewport scroll and overflow pan. The signed page has no editable bank.
+
+Call clear before leaving the page or replacing results. Withdraw the book and clear all UI
+references before focus loss, removal or publication change, even with no scheduled draw.
+Use the same authority check with SignedNotebook.find. No lookup, queue or replay during
+removal. After the exact terminal receipt, rebuild from verified originals and require a new
+press. Reader retirement never ends the writer's lifetime. Actual session authority,
+Compose, TalkBack and the P35.10 cross-team review remain open.
