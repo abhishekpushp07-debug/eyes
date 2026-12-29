@@ -11,7 +11,7 @@ import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 
-/** The words are bound once, and each answer names its way itself, so a sheet can never show a way that is no answer. */
+/** The words are bound once, and each answer names its way itself, so a sheet can never show a way that leads nowhere. */
 internal fun SessionState.channel(): Watch.Channel? {
     val prompt = interaction?.takeIf { it.tool == "channel" } ?: return null
     val pack = view.pack ?: return null

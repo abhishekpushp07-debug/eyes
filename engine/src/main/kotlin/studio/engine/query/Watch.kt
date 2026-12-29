@@ -100,7 +100,7 @@ public object Watch {
     /** Null while nothing is asked. */
     public fun channel(frame: SessionState): Channel? = frame.channel()
 
-    /** Every way on the sheet is an answer. Anything else changes nothing and counts as nothing. */
+    /** Every way on the sheet can be taken. Anything else changes nothing and counts as nothing. */
     public fun send(
         owner: TitleSession,
         frame: SessionState,
