@@ -671,7 +671,7 @@ class OpeningRecoveryTest {
         assertEquals(0, sends + releases)
     }
 
-    private fun rearmBeforeCompletion(withdrawal: Boolean) {
+    private fun rearmBeforeCompletion(withdrawal: Boolean, twice: Boolean = false) {
         val live = Triple(preference, durable, notice)
         val effects = shiftedWait()
         val copies = listOf(live, Triple(preference, durable, notice))
@@ -685,8 +685,13 @@ class OpeningRecoveryTest {
         val installed = alarm
         val selected = Triple(preference, durable, notice)
         effects.earlyRearm(now)
+        val firstRearm = effects.retained(authorized)
+        if (twice) {
+            now -= 60_000
+            effects.earlyRearm(now)
+        }
         val next = effects.target
-        assertEquals(old.copy(revision = old.revision + 1), next)
+        assertEquals(old.copy(revision = old.revision + if (twice) 2 else 1), next)
         val rearmed = effects.retained(authorized)
         for ((prefs, saved, receipt) in copies) {
             assertEquals(prefs == preference, LiveSettings.Visit.recover(
@@ -708,6 +713,25 @@ class OpeningRecoveryTest {
         }
 
         val proof = effects.retire()
+        if (twice) {
+            assertEquals(listOf(firstRearm), proof.intervening)
+            val original = assertNotNull(firstRearm.budget)
+            val badStep = listOf(
+                prior, rearmed, firstRearm.copy(authorized = key.copy(occurrence = key.occurrence + 1)),
+                firstRearm.copy(budget = original.copy(present = !withdrawal)),
+                firstRearm.copy(platform = null), firstRearm.copy(installed = rearmed.installed),
+                firstRearm.copy(posted = prior.posted),
+            )
+            for (steps in badStep.map { listOf(it) } + listOf(emptyList(), listOf(firstRearm, firstRearm))) {
+                retirement = { proof.copy(intervening = steps) }
+                visit = fresh()
+                assertFalse(consumer().reconcile())
+                assertEquals(Result.Held, playOwn(consumer()))
+                assertEquals(rearmed, effects.retained(authorized))
+                assertSame(installed, alarm)
+                assertEquals(0, releases + sends)
+            }
+        }
         lateinit var other: Owner.Removal
         assertFalse(Owner { prior }.remove(old, prior) {
             other = it
@@ -757,10 +781,47 @@ class OpeningRecoveryTest {
         assertNull(durable.current)
         assertEquals(1, releases)
         assertEquals(0, sends)
+        if (!twice) return
+
+        val stale = consumer()
+        selectNextWait()
+        val freshEffects = shiftedWait(effects.supersede(key))
+        freshEffects.posted = true
+        val freshAlarm = alarm
+        assertSame(effects.owner, freshEffects.owner)
+        assertNotEquals(next.key, freshEffects.target.key)
+        assertEquals(next.due, freshEffects.target.due)
+        for ((prefs, saved, receipt) in copies) {
+            assertNull(LiveSettings.Visit.recover(selection, prefs, cadence, false, NotificationPermission.Granted, null))
+            assertFalse(gate.replace(saved, saved))
+            assertFalse(arrivals.replace(receipt, receipt))
+            visit = fresh()
+            delayed()
+            acknowledgment?.invoke()
+            assertFalse(effects.lateAlarm())
+            assertFalse(stale.reconcile())
+            assertEquals(Result.Held, playOwn(stale))
+            assertEquals(first, durable.current?.gate)
+            assertFalse(notice.closed)
+            assertSame(freshAlarm, alarm)
+            freshEffects.verifyLive()
+        }
+        loseRelease = false
+        freshEffects.pause = false
+        assertTrue(consumer().reconcile())
+        assertEquals(1, releases)
+        assertEquals(Result.Released, playOwn(consumer()))
+        visit = fresh()
+        assertEquals(Result.Held, playOwn(consumer()))
+        freshEffects.verify(pending = false)
+        assertEquals(2, releases)
+        assertEquals(0, sends)
     }
 
     @Test fun rearmedGrantNeedsItsWithdrawalRetirement() = rearmBeforeCompletion(withdrawal = true)
     @Test fun rearmedAlarmNeedsItsCancellationRetirement() = rearmBeforeCompletion(withdrawal = false)
+    @Test fun twoEarlyRearmsNeedEveryGrantRevision() = rearmBeforeCompletion(withdrawal = true, twice = true)
+    @Test fun twoEarlyRearmsKeepWithdrawalFinal() = rearmBeforeCompletion(withdrawal = false, twice = true)
 
     @Test fun retirementRejectsEvenAFormerlyValidAcknowledgmentAfterRollback() {
         val old = OwnPaceCleanup.Registration(key, 31, key.initialEnd, 1)

@@ -92,6 +92,7 @@ internal class CleanupEffects(
         private set
     private var grant: RetainedBudget.Grant
     private var issued: Owner.Removal? = null
+    private val rearms = mutableListOf<Reading>()
 
     init {
         assertTrue(alarms.schedule(charge.id, message, key.setAt, charge.due))
@@ -191,19 +192,24 @@ internal class CleanupEffects(
             grant = assertNotNull(budget.authorize(current))
         } else {
             assertNull(renewed)
-            assertNull(budget.authorize(prior.copy(revision = shifted.revision)))
+            current = prior.copy(revision = shifted.revision)
+            assertNull(budget.authorize(current))
         }
         assertNull(budget.fire(prior, held, old.due, UTC, candidate))
         target = Registration(key, shifted.id, shifted.due, shifted.revision)
         budgetSlot = Slot(target, budgetSlot.present)
+        rearms += retained(key)
     }
 
     // The dispatcher keeps the issued object separately from the platform and both display saves.
     fun retire(): Owner.Retirement {
         val command = assertNotNull(issued)
-        assertEquals(command.target.copy(revision = command.target.revision + 1), target)
+        assertEquals(command.target.copy(revision = command.target.revision + rearms.size), target)
+        assertEquals(rearms.last(), retained(key))
+        val receipt = Owner.Retirement(command, target, rearms.dropLast(1))
+        rearms.clear()
         issued = null
-        return Owner.Retirement(command, target)
+        return receipt
     }
 
     fun verify(pending: Boolean) {

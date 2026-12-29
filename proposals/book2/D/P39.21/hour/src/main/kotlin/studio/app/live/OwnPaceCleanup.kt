@@ -34,8 +34,12 @@ internal class OwnPaceCleanup(
         private var pending: Command? = null
         private var rearmed: Registration? = null
 
-        /** The dispatch writer permanently retired this exact command before releasing the next revision. */
-        data class Retirement(val removal: Removal, val next: Registration)
+        /** The dispatcher retired this command. Its ordered snapshots exclude the directly observed final alarm. */
+        data class Retirement(
+            val removal: Removal,
+            val next: Registration,
+            val intervening: List<Reading> = emptyList(),
+        )
 
         /** The command itself is the one-use permit. Neither a title nor a report can recreate it. */
         sealed interface Removal {
@@ -49,6 +53,13 @@ internal class OwnPaceCleanup(
             private var attempted = false
             private var acknowledged = false
             private var dismissal = expected.posted?.present == true
+
+            fun matchesRearm(registration: Registration, reading: Reading): Boolean {
+                val alarm = Slot(registration, true)
+                return reading.authorized == target.key && reading.budget == Slot(registration, budget) &&
+                    reading.platform == alarm && reading.installed == alarm &&
+                    reading.posted?.registration == registration
+            }
 
             fun confirmedBy(actual: Reading): Boolean {
                 val absent = Slot(target, false)
@@ -120,13 +131,17 @@ internal class OwnPaceCleanup(
         /** Keep an early rearm on the same occurrence, ID and deadline. Never infer retirement from a new alarm. */
         fun resume(previous: Registration, next: Registration, expected: Reading): Boolean = claim { actual ->
             val command = pending ?: return@claim false
-            val alarm = Slot(next, true)
-            if (command.target != previous || actual != expected || actual.authorized != previous.key ||
-                previous.revision == Long.MAX_VALUE || next != previous.copy(revision = previous.revision + 1) ||
-                actual.budget != Slot(next, command.budget) || actual.platform != alarm || actual.installed != alarm ||
-                actual.posted?.registration != next) return@claim false
+            if (command.target != previous || actual != expected || previous.revision < 0 ||
+                next.revision <= previous.revision || next != previous.copy(revision = next.revision) ||
+                !command.matchesRearm(next, actual)) return@claim false
             val receipt = retirement() ?: return@claim false
-            if (receipt.removal !== command || receipt.next != next || retained() != actual) return@claim false
+            if (receipt.removal !== command || receipt.next != next ||
+                receipt.intervening.size.toLong() != next.revision - previous.revision - 1) return@claim false
+            for ((index, reading) in receipt.intervening.withIndex()) {
+                val step = previous.copy(revision = previous.revision + index + 1)
+                if (!command.matchesRearm(step, reading)) return@claim false
+            }
+            if (retained() != actual) return@claim false
             pending = null
             rearmed = next
             true

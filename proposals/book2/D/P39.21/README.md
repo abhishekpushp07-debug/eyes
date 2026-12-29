@@ -250,12 +250,17 @@ the Owner's separate reader. A save, matching reports or the revision alone
 cannot issue it. The dispatcher must never revive the old command. Read the
 receipt synchronously under the writer claim.
 
-Accept only the immediate successor. Require the same budget presence, a
-matching registered and installed alarm and the post observation for that
-successor. Recheck the retained state after the receipt read. A mismatch,
-gap or unavailable receipt holds. Once accepted, discard the old command,
-retain the successor and continue the same cleanup step. A withdrawn grant
-stays absent. A delayed removal or acknowledgment can no longer run.
+Every step must be an immediate successor. When the alarm rearms twice
+before retirement, the dispatcher must preserve the first rearm's direct
+reading outside both saves. Pass the ordered intervening readings in the
+retirement receipt, with the final registration in next. Require the exact
+command and one reading for every intermediate revision. Each must name
+the same authorized occurrence, ID and deadline, preserve budget presence,
+show the matching registered and installed alarm and identify its post
+slot. Read the final revision directly before and after the receipt. Any
+gap, duplicate, mismatch or unknown holds without consuming the command.
+Only then retire the command and continue the same cleanup step. A withdrawn
+grant stays absent. A delayed removal or acknowledgment cannot run again.
 
 Run check-hour.sh. Interrupt withdrawal or alarm cancellation, roll back the
 clock and fire the shifted alarm early. Restore both saves before the receipt
@@ -263,5 +268,13 @@ and after a lost explicit play reply. Try a different command for the same
 registration and change the post during the receipt read. Only the matching
 receipt permits cleanup. Verify one release and no delivery. A separate
 owner check replays an old absence after a previously valid removal.
+
+Repeat with two early wakes before the first retirement. Withhold the
+middle reading, repeat it or substitute a stale or incomplete reading.
+Recovery stays held. Supply the complete receipt and verify one cleanup
+and one explicit release. Then authorize another occurrence at the same
+hour. Replay both old saves and the delayed callback. The fresh gate,
+grant, installation and post survive until a new edit and explicit play.
+
 The dispatcher and retained slots here are in memory. Process recovery,
 Android effects, device, SHOT and all prior holds remain open.
