@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
 import kotlinx.collections.immutable.persistentListOf
+import studio.engine.bench.BENCH
+import studio.engine.bench.visibleSound
 import studio.engine.director.DirectorState
 import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
@@ -159,6 +161,7 @@ internal fun TitleSession.permitsAnswer(
     if (prompt.present == Presentation.TOOL && prompt.handsInPieces) {
         return visibleCrossSubmission(frame, input)
     }
+    if (prompt.tool == BENCH && !visibleSound(frame, input.target)) return false
     return targets.any { it::class == input.target::class } && validMessage(frame, input)
 }
 
