@@ -40,7 +40,7 @@ class DeliveryCoordinatorTest {
         override var request: Request? = null
         override var active: Attempt? = null
         override var retired: Attempt? = null
-        override var consumed = 0L
+        override lateinit var receipts: DispatchReceipts
         override fun generation(id: UnitId) = generations[id]
         override fun state(unit: UnitId) = cells.getValue(unit)
         override fun reject(id: UnitId, generation: Long) {
@@ -75,7 +75,12 @@ class DeliveryCoordinatorTest {
         port.retired = null
         stopping = false
     }
+    @org.junit.Before fun install() {
+        DispatchReceipts(temp.root.toPath()).provision()
+    }
+
     private fun open(): DeliveryCoordinator {
+        port.receipts = DispatchReceipts(temp.root.toPath())
         port.client = Any()
         port.retired = port.active
         port.request = null
@@ -261,5 +266,67 @@ class DeliveryCoordinatorTest {
         check(port.active?.once == false)
         app.reconcile(select(first, Trigger.CurrentRequested))
         check(stopping && starts == listOf(first))
+    }
+
+    @Test fun coldReopenCannotReplaySpentApprovalOrResetTheCounter() = runBlocking {
+        val id = file(1)
+        val app = open()
+        link.set(Link.Metered)
+        val once = select(id, Trigger.CurrentRequested, mobile = true)
+        app.reconcile(once)
+        val old = checkNotNull(port.active)
+        val next = open()
+        check(port.retired === old && port.active?.client === once.client)
+        val draining = select(id, Trigger.CurrentRequested, mobile = true)
+        next.reconcile(draining)
+        drain()
+        epoch = 0
+        val fresh = open()
+        repeat(2) { fresh.reconcile(select(id, Trigger.CurrentRequested, mobile = true)) }
+        check(starts == listOf(id) && !fresh.stop(old))
+        fresh.reconcile(select(id, Trigger.CurrentRequested))
+        check(port.active == null)
+        fresh.reconcile(select(id, Trigger.CurrentRequested, mobile = true))
+        check(starts == listOf(id, id))
+    }
+
+    @Test fun interruptedWriteAndBrokenReceiptCannotAuthorizeFetch() = runBlocking {
+        val id = file(1)
+        val path = temp.root.toPath().resolve("consumed")
+        val original = Files.readAllBytes(path)
+        val damaged = original.clone()
+        damaged[0] = 1
+        for (bytes in listOf(byteArrayOf(), original.copyOf(8), original.copyOf(17), damaged)) {
+            Files.write(path, bytes)
+            open().reconcile(select(id, Trigger.CurrentRequested))
+            check(starts.isEmpty())
+        }
+        Files.delete(path)
+        open().reconcile(select(id, Trigger.CurrentRequested))
+        check(starts.isEmpty())
+        Files.write(path, original)
+        Files.write(path.resolveSibling("receipt-stale.tmp"), damaged)
+        open().reconcile(select(id, Trigger.CurrentRequested))
+        check(starts == listOf(id))
+    }
+
+    @Test fun diskFailureDuringDrainRetiresThePressAndNeedsNewConsent() = runBlocking {
+        val id = file(1)
+        val old = open()
+        old.reconcile(select(id, Trigger.CurrentRequested))
+        val path = temp.root.toPath().resolve("consumed")
+        val previous = Files.readAllBytes(path)
+        Files.delete(path)
+        link.set(Link.Metered)
+        val app = open()
+        val press = select(id, Trigger.CurrentRequested, mobile = true)
+        app.reconcile(press)
+        check(stopping)
+        drain()
+        Files.write(path, previous)
+        app.reconcile(press)
+        check(port.active == null && starts == listOf(id))
+        app.reconcile(select(id, Trigger.CurrentRequested, mobile = true))
+        check(starts == listOf(id, id))
     }
 }

@@ -1,6 +1,14 @@
 package studio.app.delivery
 
+import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardOpenOption.WRITE
 import studio.platform.net.Connectivity
 import studio.platform.net.Link
 import studio.platform.packs.DeliveredPacks
@@ -36,13 +44,58 @@ internal class Request(
 internal class File(val id: UnitId, val bytes: Long, val storage: DeliveredPacks)
 internal class Attempt(val client: Any, val id: UnitId, val current: Boolean, val retry: Boolean, val once: Boolean)
 
+/** One trusted private directory per global writer. Provision the initial receipt only on a new install. */
+internal class DispatchReceipts(private val directory: Path) {
+    private val path = directory.resolve("consumed")
+    private var seen = 0L
+
+    fun provision() {
+        Files.createFile(path)
+        publish(0)
+    }
+
+    /** Retire even a refused press in this writer. Recovery requires a fresh request. */
+    fun consume(epoch: Long): Boolean {
+        if (epoch <= seen) return false
+        seen = epoch
+        return try {
+            if (!Files.isRegularFile(path, NOFOLLOW_LINKS)) return false
+            val bytes = Files.newInputStream(path, NOFOLLOW_LINKS).use { it.readNBytes(17) }
+            if (bytes.size != 16) return false
+            val data = ByteBuffer.wrap(bytes)
+            val prior = data.long
+            if (prior < 0 || data.long != prior.inv() || epoch <= prior) return false
+            publish(epoch)
+            true
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    private fun publish(epoch: Long) {
+        val temp = Files.createTempFile(directory, "receipt-", ".tmp")
+        try {
+            val bytes = ByteBuffer.allocate(16).putLong(epoch).putLong(epoch.inv()).flip()
+            FileChannel.open(temp, WRITE).use { channel ->
+                while (bytes.hasRemaining()) channel.write(bytes)
+                channel.force(true)
+            }
+            Files.move(temp, path, ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(temp)
+        }
+    }
+}
+
 /** App-side facts from a single globally serialized, synchronous-acceptance test port. */
 internal interface DeliveryWriter : PackDelivery {
     val client: Any
     val request: Request?
     val active: Attempt?
     val retired: Attempt?
-    var consumed: Long
+    val receipts: DispatchReceipts
     fun generation(id: UnitId): Long?
     fun reject(id: UnitId, generation: Long)
     fun promote(attempt: Attempt)
@@ -83,10 +136,10 @@ internal class DeliveryCoordinator(
     }
 
     suspend fun reconcile(r: Request): EpisodeAccess? {
-        if (!current(r)) return null
+        if (!current(r) || r.epoch <= 0) return null
         val active = port.active
         if (port.retired != null || active != null && active.client !== client) {
-            port.consumed = maxOf(r.epoch, port.consumed)
+            port.receipts.consume(r.epoch)
             if (active == null) return null
             stop(active)
             return null
@@ -135,13 +188,12 @@ internal class DeliveryCoordinator(
             (desired !is Fetch || desired.file != active.id.key())
         if (!current(r) || active !== port.active) return null
         if (active != null || r.once != null && (network != Network.Metered || decision !is Fetch)) {
-            port.consumed = maxOf(r.epoch, port.consumed)
+            port.receipts.consume(r.epoch)
         }
         when {
             active != null && (!eligible || obsolete || decision is CancelPartial) -> stop(active)
             active != null && decision is Promote -> port.promote(active)
-            eligible && active == null && decision is Fetch && r.epoch > port.consumed -> {
-                port.consumed = r.epoch
+            eligible && active == null && decision is Fetch && port.receipts.consume(r.epoch) -> {
                 val next = target.single { it.id.key() == decision.file }
                 val state = states.getValue(next.id)
                 if (state is DeliveryState.NotInstalled || state is DeliveryState.Failed) {
