@@ -123,12 +123,21 @@ private fun staleSelectionsAndReversedSamples() {
     val visit = run()
     val token = visit.checkpoint()
     val first = checkNotNull(visit.restore(token, 50))
+    check(visit.current(first) && !visit.current(first, token))
     check(visit.restore(token, 50) == null)
+    val previous = visit.checkpoint()
+    check(visit.current(first, previous) && previous === visit.checkpoint())
     val second = visit.attach(50)
+    check(!visit.current(first) && !visit.current(second, previous))
+    val now = visit.checkpoint()
+    check(visit.current(second, now) && !visit.current(first, now) && now.span == previous.span)
     check(!first.tick(51) && !second.tick(49) && first.pause(50) == null)
     check(second.open(50, 6, 1_000) && second.choose(1_049, 6))
+    check(!visit.current(second, now))
     check(!second.open(1_049, 6) && second.tick(2_000))
     check(visit.journal() == listOf(Decision(6, 999, false)))
+    val frozen = checkNotNull(second.pause(2_000))
+    check(!visit.current(second) && !visit.current(second, frozen))
 }
 
 private fun retainedPromptAndOption() {

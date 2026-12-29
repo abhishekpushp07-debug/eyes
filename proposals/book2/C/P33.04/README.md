@@ -14,6 +14,10 @@ An active replacement resumes at the last sampled instant and loses any unsample
 The lifecycle coordinator alone may obtain checkpoints. Each selection invalidates the
 previous host and checkpoint, including when the time values are identical.
 
+On the serialized UI path use current(host) before acting. For a queued update
+use current(host, checkpoint) to also reject a superseded sample from that host.
+Neither call advances time or issues a checkpoint. A pause invalidates both checks.
+
 Offsets are unscaled positive milliseconds after the entry items. The schedule fixes tie order.
 A deadline follows all reveals at the same instant and precedes input or a rate edit.
 A batched wake records each due instant. In untimed mode, the displayed remainder is

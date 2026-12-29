@@ -89,6 +89,10 @@ class RealtimeRun(
     class Checkpoint internal constructor(val span: SpanState, val activeMs: Long, val rate: Rate)
     @Synchronized fun checkpoint() = saved ?: Checkpoint(span(), activeMs, rate).also { saved = it }
 
+    /** A read-only UI check. A queued sample must still be the selected host's latest one. */
+    @Synchronized fun current(host: Host, sample: Checkpoint? = null): Boolean =
+        host === selected && (sample == null || sample === saved)
+
     @Synchronized fun restore(from: Checkpoint, nowMs: Long): Host? {
         if (retired || from !== saved || nowMs < 0) return null
         saved = null
