@@ -1,0 +1,10 @@
+scope = "image-only"
+depth = "disabled"
+
+[encoder]
+version = "1.6.0"
+sha256 = "a5fa1645fbe7ea3864e90407c2cdf9a186b1384ad1c0db2a6f62714ca66e3f93"
+
+[pillow]
+version = "13.0.0"
+sha256 = "935429e1094a383e3a160787ba338fcbc9830da42a141750760e7f39830f3ef9"
