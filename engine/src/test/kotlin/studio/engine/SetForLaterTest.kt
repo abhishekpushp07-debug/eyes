@@ -13,6 +13,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.SayMeta
+import studio.script.model.pack.StructureHash
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -63,6 +64,28 @@ internal class SetForLaterTest {
         assertEquals(set, bubble.meta.setAt)
         assertNotEquals(hash(SayMeta()), hash(SayMeta(setAt = set)))
         assertNotEquals(hash(SayMeta(setAt = StoryInstant(SENT))), hash(SayMeta(setAt = set)))
+    }
+
+    @Test
+    fun aSavedEpisodeStartsAgainWhenALineBeginsToSendItself() {
+        val before = StructureHash.of(pack(typed, typed, end))
+        assertEquals(before, StructureHash.of(pack(say("Other words"), typed, end)))
+        assertNotEquals(before, StructureHash.of(pack(waiting, typed, end)))
+    }
+
+    @Test
+    fun anybodyMaySetALineForLater() {
+        val peer =
+            fixture.first.cast.contacts
+                .first { it.id != start.player }
+                .id
+        val step =
+            CheckedVm.run(
+                pack(Op.Say(peer, Body.Text("Waiting"), null, SayMeta(setAt = set)), typed, end),
+                start,
+            )
+        assertEquals(listOf("Waiting"), step.words())
+        assertEquals(Block.NeedsSend, step.block)
     }
 
     private fun say(

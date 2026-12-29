@@ -74,6 +74,30 @@ internal class PaperFindTest {
     }
 
     @Test
+    fun aVowelSignOrAnAccentAtTheEndBelongsToTheMark() {
+        fun marked(
+            text: String,
+            words: String,
+        ): String {
+            val span =
+                assertNotNull(Finds.paper(listOf(text)).find(words))
+                    .places
+                    .single()
+                    .spans
+                    .single()
+            return text.substring(span.start, span.end)
+        }
+        assertEquals("घड़ी", marked("यह घड़ी है", "घड़ी"))
+        assertEquals("cafe\u0301", marked("the cafe\u0301 opens", "cafe"))
+    }
+
+    @Test
+    fun aPlaceTheReaderSeesWinsOverAStatedZero() {
+        val part = Finds.paper(listOf("The boat is in"), excerpt = Excerpt(AssetId("book"), 340, mapOf("boat" to 0)))
+        assertFalse(assertNotNull(part.find("boat")).nowhere)
+    }
+
+    @Test
     fun twoThousandLinesAnswerWithinAFrame() {
         val long =
             Finds.paper(

@@ -29,6 +29,12 @@ class StreamsModelTest {
     }
 
     @Test
+    fun theFirstLineMayOpenAndOneLineMayBringTwoCues() {
+        val both = listOf(StreamCue(0, StreamCueKind.Open), StreamCue(0, StreamCueKind.Caption))
+        assertTrue(stream.copy(cues = both).problems(ops).isEmpty())
+    }
+
+    @Test
     fun aCueThatCannotStandIsRefused() {
         fun only(cues: List<StreamCue>) =
             stream

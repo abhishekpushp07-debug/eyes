@@ -35,6 +35,10 @@ class SocialTableTest {
     }
 
     @Test
+    fun aStoryMayBeUpForOneMinute() =
+        assertTrue(table.copy(stories = listOf(Story("sleeve", 1, minutes = 1))).problems(ops).isEmpty())
+
+    @Test
     fun aDamagedTableIsAProblemAndNotACrash() {
         assertNull(SocialTable.TABLE.decode(JsonObject(mapOf("posts" to JsonPrimitive(1)))))
     }

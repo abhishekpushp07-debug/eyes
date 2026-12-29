@@ -31,7 +31,8 @@ public object Finds {
         val count: Int?,
         val pages: Int?,
     ) {
-        val nowhere: Boolean get() = count == NONE
+        /** A shown place always wins over a stated zero, which the compiler refuses. */
+        val nowhere: Boolean get() = count == NONE && places.isEmpty()
 
         /** The first place at or after a line, for a reader who stands somewhere; past the last one it begins again. */
         public fun from(line: Int): Int = places.indexOfFirst { it.line >= line }.coerceAtLeast(NONE)

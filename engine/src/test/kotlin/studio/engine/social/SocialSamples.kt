@@ -45,6 +45,6 @@ internal fun source(
     minute: StoryInstant?,
     vararg tables: Pair<Int, SocialTable>,
     kept: Set<PlayerPin> = emptySet(),
-): FeedSource = FeedSource(lines, tables.toMap(), minute) { it.place in kept }
+): FeedSource = FeedSource(lines, tables.toMap(), minute) { line -> line.place.seq.takeIf { line.place in kept } }
 
 internal val Social.Thing.words: String? get() = (line.body as? Body.Text)?.text
