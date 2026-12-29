@@ -27,3 +27,22 @@ departure from the board. Moving focus never performs Remove or Send.
 
 The actual mini title, production target mapping, Android semantics, TalkBack and PhoneSmall goldens
 remain unverified. These are isolated JVM checks.
+
+## Word picker with the P26.07 confirmation host
+
+Run `bash check.sh LIB BASE CORE` for the extended JVM suite. Use the same compiler libraries as above,
+BASE at 5318a2bce38e7d2a08aaed51390d89613e977155 and kotlinx-serialization-core-jvm 1.10.0 as CORE.
+It compiles P26.07 state and confirmation with P26.05 Phrase in one isolated test module. The actual
+module boundary and Android callbacks still need integration.
+
+Keep one WordReading slot per picker on the UI thread. Bind the live WordConfirmation.Selection
+after opening and after every edit. Both the answer bar and the semantic button use Page.answer.
+Read Page.selection when displaying or announcing, including after a delayed speech request.
+Hide stale pages on null or empty rows. Start and End update the same anchor as touch gestures.
+A page owns only its attachment. Dismiss the departing page even when its replacement is already
+bound. On withdrawal or selection loss also dismiss the picker at its owner.
+
+Only the P26.07 writer dispatches the phrase. A successful action means handoff. Keep that writer
+through teardown and settle its exact child with the terminal result followed by matching acknowledgement.
+No acknowledgement means no reopening. Rejection requires a fresh opening, selection and press.
+These checks use synthetic sources. Real authority, durable settlement, TalkBack and shots remain open.
