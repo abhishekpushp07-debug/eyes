@@ -111,14 +111,17 @@ class CaseTableStateTest {
         assertEquals(listOf(tag, note), table.papers())
         assertTrue(table.lay(sheet))
         assertEquals(note, table.table.value.strange)
+        assertNull(table.table.value.refused, "now he may speak again")
         table.take(note)
         assertEquals(Laid(papers = table.table.value.papers), table.table.value)
 
         table.refuse(Cases.Weak.Missing)
-        table.take(sheet)
         assertTrue(table.table.value.lacks)
         assertTrue(table.lay(note))
         assertFalse(table.table.value.lacks)
+        table.refuse(Cases.Weak.Foreign(note))
+        table.refuse(Cases.Weak.Missing)
+        assertNull(table.table.value.strange)
     }
 
     @Test

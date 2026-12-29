@@ -23,10 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -69,11 +65,11 @@ internal data class PaperSight(
 @Composable
 internal fun PaperStack(
     closing: () -> Float,
-    modifier: Modifier = Modifier,
+    apart: (Int) -> Float,
     papers: @Composable () -> Unit,
 ) {
     val shape = Studio.shapes.card
-    Layout(papers, modifier) { children, space ->
+    Layout(papers) { children, space ->
         val sheet = space.maxWidth - STRIP.dp.roundToPx()
         val cards = children.map { it.measure(Constraints.fixedWidth(sheet)) }
         val lap = LAP.dp.roundToPx()
@@ -84,6 +80,7 @@ internal fun PaperStack(
                 val way = top + card.height - left
                 card.placeWithLayer(NONE, top) {
                     translationY = -way * closing()
+                    translationX = STRIP.dp.toPx() * apart(index)
                     rotationZ = if (index % PAIR == NONE) LEFT else RIGHT
                     shadowElevation = SHADOW.dp.toPx()
                     this.shape = shape
@@ -94,17 +91,21 @@ internal fun PaperStack(
     }
 }
 
-/** A tap opens it where it lies, and a second control takes it away. Many papers lie [close] together. */
+/**
+ * A tap opens it where it lies, and a second control takes it away. Many papers lie [close] together. The [modifier] is
+ * the place of the whole paper.
+ */
 @Composable
 internal fun LaidPaper(
     paper: PaperSight,
     close: Boolean,
+    modifier: Modifier,
     pictures: TitlePictures,
     take: () -> Unit,
 ) {
     var opened by remember { mutableStateOf(false) }
     val lex = Studio.lexicon
-    Row(Modifier.paperFace(), verticalAlignment = Alignment.Top) {
+    Row(modifier.paperFace(), verticalAlignment = Alignment.Top) {
         val label = lex.text(if (opened) P72Words.FOLD else P72Words.OPEN)
         val folded = if (close) PaperLook.CLOSE else PaperLook.CARD
         val look = if (opened) PaperLook.OPEN else folded
@@ -157,54 +158,6 @@ private fun PaperWords(
     }
 }
 
-/** The last card is empty and says what to do: tap and choose, or go and get it. */
-@Composable
-internal fun EmptyPlace(
-    first: Boolean,
-    hands: CaseHands,
-    modifier: Modifier = Modifier,
-) {
-    val lex = Studio.lexicon
-    val soft = Studio.colors.onSurfaceMedium
-    val lay: @Composable (Modifier) -> Unit = { space ->
-        Pressable(hands.pick, space.heightIn(min = PAPER.dp)) {
-            Text(lex.text(P72Words.LAY), Modifier.fillMaxWidth().padding(Studio.dimens.space16), color = soft)
-        }
-    }
-    val place = modifier.padding(end = STRIP.dp).fillMaxWidth().dashes()
-    if (!first) {
-        Row(place, verticalAlignment = Alignment.CenterVertically) {
-            lay(Modifier.weight(FILL))
-            Pressable(hands.fetch, description = lex.text(P72Words.FETCH)) { Icon(Icons.Search, null, tint = soft) }
-        }
-        return
-    }
-    Column(place) {
-        lay(Modifier.fillMaxWidth())
-        Pressable(hands.fetch, Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.fillMaxWidth().padding(Studio.dimens.space16),
-                Arrangement.spacedBy(Studio.dimens.space12),
-                Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Search, null, tint = soft)
-                Text(lex.text(P72Words.FETCH), color = soft)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Modifier.dashes(): Modifier {
-    val color = Studio.colors.outline
-    return drawWithCache {
-        val dash = DASH.dp.toPx()
-        val line = Stroke(STROKE.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)))
-        val corner = CornerRadius(CORNER.dp.toPx())
-        onDrawBehind { drawRoundRect(color, cornerRadius = corner, style = line) }
-    }
-}
-
 /** The papers he holds. Whatever else he saw, he goes and gets it himself. */
 @Composable
 internal fun PaperChoice(
@@ -248,14 +201,12 @@ private const val LAP = 8
 private const val PEEK = 14
 private const val EDGE = 4
 private const val SHADOW = 3
-private const val STRIP = 40
-private const val PAPER = 64
+internal const val SLIDE_MS = 180
+internal const val STRIP = 40
+internal const val PAPER = 64
 private const val CLOSE_PAPER = 56
 private const val NAME_LINES = 2
 private const val SOFT = 0.7f
 private const val RIM = 0.18f
 private const val WIDE = 240
 private const val TALL = 160
-private const val DASH = 6
-private const val STROKE = 1.5f
-private const val CORNER = 16

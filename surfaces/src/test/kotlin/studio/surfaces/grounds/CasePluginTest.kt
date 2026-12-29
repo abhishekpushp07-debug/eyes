@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,14 +76,18 @@ internal class CasePluginTest {
     fun aRefusalClearsNothingAndTheTableCanBeSaidAgain() =
         table {
             lay(STRANGE)
+            lay(RIGHT)
             screen.pick(sentence)
             felt.clear()
             pass(THINKS)
             assertNotNull(phone.state.interaction)
             assertTrue(felt.isEmpty())
+            val now = screen.nodes()
+            val spoken = now.single { SemanticsProperties.LiveRegion in it.config }.description
+            assertTrue(spoken.endsWith("$LINE. ${name(STRANGE)}"), spoken)
+            assertTrue(now.any { name(RIGHT) in it.label } && now.none { it.label == sentence })
             val take = lexicon.text(P72Words.TAKE, "paper" to name(STRANGE))
-            screen.nodes().first { it.description == take }.activate()
-            lay(RIGHT)
+            now.first { it.description == take }.activate()
             screen.pick(sentence)
             pass(THINKS + THINKS)
             assertNull(phone.state.interaction)
@@ -156,6 +162,7 @@ internal class CasePluginTest {
         const val STRANGE = 2
         const val PAPERS = 3
         const val NOTHING = 0
+        const val LINE = "And what is this?"
         const val CLIP = 1
         const val TAPS = 2
         const val FRAME = 16L
@@ -172,7 +179,13 @@ internal class CasePluginTest {
                     OptionDef("Way $index", result = result, targets = listOf(Grounds(listOf(ground))))
                 }
             val case = InteractionDef(Presentation.TOOL, Cases.KIND, Resolution.RETRY, "It was so.", null, options)
-            val direction = mapOf("choice.${ops.indexOfFirst { it is Op.Ask }}" to JsonObject(emptyMap()))
+            val direction =
+                mapOf(
+                    "choice.${ops.indexOfFirst { it is Op.Ask }}" to
+                        JsonObject(
+                            mapOf("missLine" to JsonPrimitive(LINE)),
+                        ),
+                )
             return EpisodePack(source.header, ops, listOf(case), pins = pins, direction = direction).withHashes()
         }
     }

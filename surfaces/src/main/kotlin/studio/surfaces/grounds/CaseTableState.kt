@@ -19,9 +19,10 @@ internal sealed interface Stage {
     /** The sentence is said. Nothing moves until this very sentence is answered, so each one is its own object. */
     class Said : Stage
 
-    /** The listener takes up one thing. Everything stays where it lies. */
+    /** The listener takes up one thing, in the [line] of the writer when there is one. Everything stays where it lies. */
     data class Refused(
         val weak: Cases.Weak,
+        val line: String? = null,
     ) : Stage
 
     /** It holds. [send] gives the story its answer once the papers have closed. */
@@ -30,17 +31,22 @@ internal sealed interface Stage {
     ) : Stage
 }
 
-/** The papers lie in the order in which he laid them, the newest last and on top. */
+/**
+ * The papers lie in the order in which he laid them, the newest last and on top. The one that the listener found
+ * [strange] lies apart until he takes it away or says something else.
+ */
 internal data class Laid(
     val sentence: ClaimId? = null,
     val papers: PersistentList<Target> = persistentListOf(),
     val stage: Stage = Stage.Open,
+    val strange: Target? = null,
 ) {
     val waits: Boolean get() = stage is Stage.Open || stage is Stage.Refused
 
-    val strange: Target? get() = ((stage as? Stage.Refused)?.weak as? Cases.Weak.Foreign)?.paper
+    /** What the listener said last. Whatever he changes on the table, it is his turn to speak again. */
+    val refused: Stage.Refused? get() = stage as? Stage.Refused
 
-    val lacks: Boolean get() = stage == Stage.Refused(Cases.Weak.Missing)
+    val lacks: Boolean get() = refused?.weak == Cases.Weak.Missing
 }
 
 /**
@@ -73,21 +79,18 @@ internal class CaseTableState(
 
     fun lay(paper: Target): Boolean {
         if (!canLay() || paper in table.value.papers) return false
-        shown.update {
-            val stage = if (it.strange == null) Stage.Open else it.stage
-            it.copy(papers = it.papers.adding(paper), stage = stage)
-        }
+        shown.update { it.copy(papers = it.papers.adding(paper), stage = Stage.Open) }
         return true
     }
 
     fun take(paper: Target) =
         change {
-            val stage = if (it.strange == paper) Stage.Open else it.stage
-            it.copy(papers = it.papers.removing(paper), stage = stage)
+            val strange = it.strange?.takeIf { apart -> apart != paper }
+            it.copy(papers = it.papers.removing(paper), stage = Stage.Open, strange = strange)
         }
 
     fun choose(sentence: ClaimId) {
-        change { if (it.sentence == sentence) it else it.copy(sentence = sentence, stage = Stage.Open) }
+        change { if (it.sentence == sentence) it else it.copy(sentence = sentence, stage = Stage.Open, strange = null) }
     }
 
     private fun change(edit: (Laid) -> Laid) = shown.update { if (it.waits) edit(it) else it }
@@ -104,12 +107,15 @@ internal class CaseTableState(
     }
 
     /** The second of two quick taps finds the sentence already said. */
-    fun say() = change { if (it.papers.isEmpty()) it else it.copy(stage = Stage.Said()) }
+    fun say() = change { if (it.papers.isEmpty()) it else it.copy(stage = Stage.Said(), strange = null) }
 
     fun answer(
         said: Stage.Said,
         with: Stage,
-    ) = shown.update { if (it.stage === said) it.copy(stage = with) else it }
+    ) = shown.update {
+        val weak = (with as? Stage.Refused)?.weak as? Cases.Weak.Foreign
+        if (it.stage === said) it.copy(stage = with, strange = weak?.paper) else it
+    }
 
     /** A table that he comes back to waits for him, whatever became of the last sentence. */
     fun reopen() = shown.update { if (it.waits) it else it.copy(stage = Stage.Open) }

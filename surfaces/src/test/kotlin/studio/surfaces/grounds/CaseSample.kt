@@ -31,10 +31,14 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.TitlePictures
+import studio.ui.testkit.Shot
+import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.matrix
 
 /** The case of the small title of this phase, with papers that a phone really holds. */
 internal object CaseSample {
     private const val ONE = 1
+    private const val NORMAL = 1f
     const val THREE = 3
     private val listener = Contact(ContactId("olm"), "Olm")
     private val photo = AssetRef("corridor", "image", false)
@@ -73,7 +77,8 @@ internal object CaseSample {
         val shown = this.papers.take(papers).toPersistentList()
         val words = "Wick opened it with the second key."
         val asked = if (sentences.isEmpty()) words else "So who could open it after six?"
-        val laid = Laid(chosen, shown.map { it.target }.toPersistentList(), stage)
+        val strange = ((stage as? Stage.Refused)?.weak as? Cases.Weak.Foreign)?.paper
+        val laid = Laid(chosen, shown.map { it.target }.toPersistentList(), stage, strange)
         return CaseSight(listener, Cases.Board(listener.name, asked, sentences, persistentListOf()), laid, shown)
     }
 
@@ -84,6 +89,18 @@ internal object CaseSample {
     ) {
         val lexicon = remember(language) { Words.of(language) }
         CompositionLocalProvider(LocalStudioLexicon provides lexicon, content = content)
+    }
+
+    /** On a small phone, in both lights, once with ordinary and once with large Hindi letters. */
+    fun look(
+        name: String,
+        content: @Composable () -> Unit,
+    ) {
+        for ((language, scale) in listOf("en" to NORMAL, "hi" to ShotConfig.ACCESSIBLE_FONT)) {
+            Shot.matrix("$name-$language", scales = listOf(scale), devices = listOf(ShotConfig.PhoneSmall)) {
+                Words(language, content)
+            }
+        }
     }
 
     private fun title(): TitlePack {

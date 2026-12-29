@@ -205,7 +205,7 @@ public class CasePlugin(
             session.state.value,
             Cases.Table(laid.sentence, laid.papers),
             held = { send -> table.answer(said, Stage.Held(send)) },
-        ) { weak -> table.answer(said, Stage.Refused(weak)) }
+        ) { weak -> table.answer(said, Stage.Refused(weak, session.state.value.toolMissLine)) }
 
     private fun backToConversation() {
         val frame = session.state.value

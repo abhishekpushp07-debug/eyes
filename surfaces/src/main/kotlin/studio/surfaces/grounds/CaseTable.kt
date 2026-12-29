@@ -1,5 +1,6 @@
 package studio.surfaces.grounds
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,14 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -34,53 +35,19 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import kotlinx.collections.immutable.PersistentList
-import kotlinx.collections.immutable.persistentListOf
-import studio.engine.query.Cases
-import studio.engine.query.OptionView
-import studio.script.model.Contact
 import studio.script.model.LexKeys
 import studio.script.model.ir.ClaimId
-import studio.script.model.ir.Target
 import studio.script.model.words.P72Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.TitlePictures
-
-/** One frame of the table. [offers] is for a player who cannot lay papers, and it is empty until he needs it. */
-@Immutable
-internal data class CaseSight(
-    val listener: Contact,
-    val board: Cases.Board,
-    val laid: Laid,
-    val papers: PersistentList<PaperSight>,
-    val offers: PersistentList<OptionView> = persistentListOf(),
-) {
-    /** What he is about to say. Null while he has not chosen among several. */
-    val words: String?
-        get() {
-            if (board.sentences.isEmpty()) return board.asked
-            return board.sentences.firstOrNull { it.id == laid.sentence }?.words
-        }
-
-    val ready: Boolean get() = laid.waits && papers.isNotEmpty() && words != null
-}
-
-/** What a hand can do at the table. The state decides whether it may. */
-@Stable
-internal class CaseHands(
-    val choose: (ClaimId) -> Unit = {},
-    val take: (Target) -> Unit = {},
-    val pick: () -> Unit = {},
-    val fetch: () -> Unit = {},
-    val say: () -> Unit = {},
-)
 
 /**
  * The listener looks at him from the top. His own words lie below, near his thumb, and every paper that he lays lifts
@@ -97,9 +64,8 @@ internal fun CaseTable(
     var asks by remember { mutableStateOf(false) }
     val words = sight.words?.takeUnless { asks }
     val scroll = key(words == null) { rememberScrollState(if (words == null) FIRST else Int.MAX_VALUE) }
-    FollowTheHand(sight.papers.size, scroll)
+    FollowTheHand(sight.papers.size, sight.laid.lacks, scroll)
     val edge = Studio.dimens.space16
-    val fades = Modifier.graphicsLayer { alpha = CLOSED - closing() }
     Column(Modifier.fillMaxSize().lamp()) {
         Column(
             Modifier.weight(FILL).verticalScroll(scroll).padding(horizontal = edge),
@@ -116,22 +82,43 @@ internal fun CaseTable(
                     Sentence(words, sight.board.sentences.size > SINGLE && sight.laid.waits) { asks = true }
                     Papers(sight, hands, pictures, closing)
                     if (sight.papers.size < sight.board.most) {
-                        EmptyPlace(sight.papers.isEmpty(), hands, fades.padding(top = edge))
+                        EmptyPlace(
+                            sight.papers.isEmpty(),
+                            sight.laid.lacks,
+                            hands,
+                            Modifier.padding(top = edge).fades(closing),
+                        )
                     }
                     if (sight.offers.isNotEmpty()) {
-                        QuietButton(Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS), offers, fades)
+                        QuietButton(Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS), offers, Modifier.fades(closing))
                     }
                 }
             }
         }
-        PrimaryButton(
-            Studio.lexicon.text(P72Words.SAY, "name" to sight.listener.name),
-            hands.say,
-            Modifier.padding(edge).fillMaxWidth().then(fades),
-            enabled = sight.ready && words != null,
-        )
+        Foot(sight, words != null, hands, pictures, closing)
     }
 }
+
+/** Here he speaks, and here the listener speaks back. */
+@Composable
+private fun Foot(
+    sight: CaseSight,
+    chosen: Boolean,
+    hands: CaseHands,
+    pictures: TitlePictures,
+    closing: () -> Float,
+) {
+    val foot = Modifier.padding(Studio.dimens.space16).fillMaxWidth()
+    val refused = sight.laid.refused
+    if (refused != null) {
+        Refusal(refused, sight, pictures, foot)
+        return
+    }
+    val say = Studio.lexicon.text(P72Words.SAY, "name" to sight.listener.name)
+    PrimaryButton(say, hands.say, foot.fades(closing), enabled = sight.ready && chosen)
+}
+
+private fun Modifier.fades(closing: () -> Float): Modifier = graphicsLayer { alpha = CLOSED - closing() }
 
 @Composable
 private fun Papers(
@@ -140,10 +127,18 @@ private fun Papers(
     pictures: TitlePictures,
     closing: () -> Float,
 ) {
-    PaperStack(closing) {
+    val slide = Studio.moves(SLIDE_MS)
+    val apart =
+        sight.papers.map {
+            key(it.target) {
+                animateFloatAsState(if (it.target == sight.laid.strange) CLOSED else OPEN, slide, label = "apart")
+            }
+        }
+    PaperStack(closing, { apart[it].value }) {
         sight.papers.forEach { paper ->
             key(paper.target) {
-                LaidPaper(paper, sight.papers.size > LOOSE, pictures) { hands.take(paper.target) }
+                val place = Modifier.showWhen(paper.target == sight.laid.strange)
+                LaidPaper(paper, sight.papers.size > LOOSE, place, pictures) { hands.take(paper.target) }
             }
         }
     }
@@ -162,16 +157,25 @@ private fun Modifier.lamp(): Modifier {
     }
 }
 
-/** A new paper lies at the end of the stack. Show it, but never pull the table away when one is taken. */
+/** The paper that the listener means may lie above the edge of a small screen. */
+@Composable
+private fun Modifier.showWhen(meant: Boolean): Modifier {
+    val place = remember { BringIntoViewRequester() }
+    LaunchedEffect(meant) { if (meant) place.bringIntoView() }
+    return bringIntoViewRequester(place)
+}
+
+/** What is new or missing is at the end of the stack. Show it, but never pull the table away when a paper is taken. */
 @Composable
 private fun FollowTheHand(
     count: Int,
+    lacks: Boolean,
     scroll: ScrollState,
 ) {
     val before = remember { intArrayOf(count) }
     val still = Studio.reduceMotion
-    LaunchedEffect(count) {
-        val more = count > before.single()
+    LaunchedEffect(count, lacks) {
+        val more = lacks || count > before.single()
         before[FIRST] = count
         if (!more) return@LaunchedEffect
         if (still) scroll.scrollTo(scroll.maxValue) else scroll.animateScrollTo(scroll.maxValue)
@@ -207,10 +211,17 @@ private fun Sentences(
     sight: CaseSight,
     choose: (ClaimId) -> Unit,
 ) {
+    val then = Studio.lexicon.text(P72Words.THEN)
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
         sight.board.sentences.forEach { sentence ->
             val chosen = sentence.id == sight.laid.sentence
-            val tap = Modifier.selectable(chosen, sight.laid.waits, Role.RadioButton) { choose(sentence.id) }
+            val tap =
+                Modifier.selectable(chosen, sight.laid.waits, Role.RadioButton) { choose(sentence.id) }.semantics {
+                    onClick(then) {
+                        choose(sentence.id)
+                        true
+                    }
+                }
             Quote(sentence.words, chosen, Modifier, tap)
         }
     }

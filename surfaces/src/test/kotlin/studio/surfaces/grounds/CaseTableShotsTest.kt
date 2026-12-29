@@ -36,13 +36,7 @@ internal class CaseTableShotsTest {
     private fun look(
         name: String,
         sight: () -> CaseSight,
-    ) {
-        for ((language, scale) in listOf("en" to NORMAL, "hi" to ShotConfig.ACCESSIBLE_FONT)) {
-            Shot.matrix("$name-$language", scales = listOf(scale), devices = listOf(ShotConfig.PhoneSmall)) {
-                CaseSample.Words(language) { CaseTable(sight(), CaseHands(), CaseSample.pictures) }
-            }
-        }
-    }
+    ) = CaseSample.look(name) { CaseTable(sight(), CaseHands(), CaseSample.pictures) }
 
     private companion object {
         const val NORMAL = 1f
