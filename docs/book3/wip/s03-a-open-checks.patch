@@ -1,0 +1,59 @@
+base 30ec2c9d2
+NOT RUN. Worker A's open checks at the pause. Nothing here is a change to the product: a probe (below, `git apply`) and the
+breaks that were ready. Each break is one sed on one file, run the named tests, put the file back. All need a real Android build.
+
+P53.15 (c7306c4ab). First: ChannelComposer*, Sign* in :apps:chat, ChannelSheet* in :surfaces, P53ChannelTest in :app.
+The same run is the Android run by somebody else that the rows of P53.15 and P53.17 wait for.
+Q = ui/phone/.../shell/ChannelQuestion.kt, C = apps/chat/.../composer
+  Q  s/return prompt.context == OpContext.InThread(here) .*/return false/                                  P53ChannelTest
+  Q  s/ \&\& Target.Thread(here) in asked.ways//                                                           P53ChannelTest, I expect it to live
+  Q  s/ || (it.tool == CHANNEL \&\& it.context !is OpContext.InThread)/ || it.tool == CHANNEL/             P53ChannelTest
+  C/ChannelState.kt     s/if (here !in channel.ways) return null//                                         ChannelComposerTest
+  C/ChannelComposer.kt  s/visible() \&\& current.view === drawn.view/current.view === drawn.view/          ChannelComposerTest
+
+P61.23 (79e6f4e3b). Read whole; builder's pictures looked at. Fault seen there: at font 2.0 the label breaks a name in the middle
+and the scrawl runs off the paper (CustodyLabel.kt). The builder found it too and has the mending in work.
+First: P61AuditTest and the probe in :app, CustodyLabel* in :apps:evidence, Leak* in :surfaces.
+S = surfaces/.../leak/LeakSheet.kt, L = apps/evidence/.../custody/CustodyLabel.kt, A = P61AuditTest.kt
+  S  s/return text(P61Words.LEAK_LAID.*/return message + same.take(0)/                                     whoHadThatSentenceFromMe
+  S  220s/contentDescription = spoken/contentDescription = spoken.take(0)/                                 theStripAndTheFaces, Leak*; I expect it to live in the first
+  L  s/return (listOf(first) + hands)/return (listOf(first) + hands.take(0))/                              whenNobodyHadTheBagOnItsLabel
+  L  s/^private const val PALE = 0.7f/private const val PALE = 0.4f/                                       theLabelUnderTheThing
+  Q  s/^        LEAK -> .*$//                                                                              theStripAndTheFaces
+  A  s/listOf(hour, hour.inc())/listOf(hour.inc(), hour + 2)/                                              whereTheLieWasHeard, must be red or the test says nothing
+The probe asks: can the questions of p61 be answered on a phone without the tool (law 3)? It always fails, on purpose, and prints what is said.
+
+diff --git a/app/src/test/kotlin/studio/app/book3/P61ProbeTest.kt b/app/src/test/kotlin/studio/app/book3/P61ProbeTest.kt
+new file mode 100644
+index 000000000..29bfcd3a9
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/P61ProbeTest.kt
+@@ -0,0 +1,28 @@
++package studio.app.book3
++
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class P61ProbeTest {
++    @Test
++    fun withoutTheTool() {
++        val out = StringBuilder()
++        for ((tool, number, evening) in listOf(
++            Triple("leak", 3, Evening("p61", reports = "phase-61")),
++            Triple("clock", 0, Evening("p61", episode = 2, reports = "phase-61")),
++        )) {
++            EveningPhone("en", evening).use { phone ->
++                phone.missing = tool
++                phone.until(number)
++                phone.show(null, dark = false)
++                out.append("OUT $tool: ${phone.said()} at ${phone.state.interaction?.index}\n")
++                phone.save("probe-$tool")
++            }
++        }
++        error(out.toString())
++    }
++}
