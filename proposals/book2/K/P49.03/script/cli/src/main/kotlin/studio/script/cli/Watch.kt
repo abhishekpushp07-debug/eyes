@@ -22,7 +22,7 @@ internal class WatchDraft(
             if (file != compilerFile || line !in 1..lines.size) return null
             val source = lines[line - 1]
             val caret = column ?: (source.indexOfFirst { !it.isWhitespace() }.takeIf { it >= 0 } ?: 0) + 1
-            if (caret !in 1..source.length + 1) return null
+            if (!source.acceptsCaret(caret)) return null
             return Diagnostic(writerFile, line, caret, source, problem, advice)
         }
     }
@@ -32,12 +32,24 @@ internal class WatchDraft(
         val sourceLine: String, val problem: String, val advice: String,
     ) {
         init {
-            require(line > 0 && column in 1..sourceLine.length + 1)
+            require(line > 0 && sourceLine.acceptsCaret(column))
             require(advice.isNotBlank())
         }
 
         fun render(): String {
-            val indent = sourceLine.take(column - 1).map { if (it == '\t') it else ' ' }.joinToString("")
+            // Editor columns count UTF-16 units. Nonspacing marks add no terminal padding.
+            val indent = buildString {
+                var index = 0
+                while (index < column - 1) {
+                    val point = sourceLine.codePointAt(index)
+                    val units = Character.charCount(point)
+                    index += units
+                    when (Character.getType(point)) {
+                        Character.NON_SPACING_MARK.toInt(), Character.ENCLOSING_MARK.toInt() -> continue
+                        else -> if (point == '\t'.code) append('\t') else repeat(units) { append(' ') }
+                    }
+                }
+            }
             return "$file:$line:$column: $problem\n$sourceLine\n$indent^\n$advice"
         }
     }
@@ -157,3 +169,7 @@ internal class WatchDraft(
         }
     }
 }
+
+private fun String.acceptsCaret(column: Int): Boolean =
+    column in 1..length + 1 &&
+        !(column in 2..length && this[column - 2].isHighSurrogate() && this[column - 1].isLowSurrogate())

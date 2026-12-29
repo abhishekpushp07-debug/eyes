@@ -54,6 +54,23 @@ class WatchTest {
         assertEquals(2L, watch.lastGood!!.number)
     }
 
+    @Test fun childTargetKeepsItsEditorColumnWithoutPaddingCombiningMarks() {
+        val row = "\t'pin(e\u0301\uDB40\uDD00)', 'file(x)'"
+        val captured = CapturedSource("a", "dir/a", "[[choice.option]]\r\ntargets = [\r\n$row\r\n]")
+        fun at(column: Int?) = captured.diagnostic("a", 3, column, "Unknown target", "Check the facts.")
+        assertEquals(2, at(null)?.column)
+        val problem = checkNotNull(at(row.indexOf("file") + 1))
+        assertEquals("dir/a:3:16: Unknown target\n$row\n\t           ^\nCheck the facts.", problem.render())
+    }
+
+    @Test fun caretCannotSplitASurrogatePair() {
+        val captured = CapturedSource("b", "dir/b", "x\uD83D\uDE00y")
+        fun at(column: Int) = captured.diagnostic("b", 1, column, "Bad target", "Check it.")
+        assertEquals(2, at(2)?.column)
+        assertNull(at(3))
+        assertEquals(4, at(4)?.column)
+    }
+
     @Test fun mismatchedLocationsNeverBorrowAnotherExcerpt() {
         val captured = CapturedSource("x", "dir/x", "abc\n")
         fun at(file: String, line: Int, column: Int?) =

@@ -9,7 +9,10 @@ If a save or withdrawal arrives while printing diagnostics, the remaining lines 
 For each compile, pair each compiler input with the same captured text and writer path using
 `WatchDraft.CapturedSource`. Resolve the originating input before calling `diagnostic`, since
 different directories may share a basename. A missing column points to the first nonblank
-character or column one. Explicit columns use one-based Kotlin string indices. A null result
+character or column one. Explicit columns use one-based UTF-16 indices and cannot split a
+surrogate pair. The header keeps the editor column. The caret preserves tabs and skips
+nonspacing and enclosing marks. Other characters retain one space per UTF-16 unit, so wide
+glyphs and joined emoji may still depend on terminal rendering. A null result
 means the reference is inconsistent. Report the failure without borrowing a different excerpt
 or treating the compile as successful. The caller supplies the advice.
 
