@@ -54,19 +54,23 @@ internal data class RoomPlan(
         }
 }
 
-/** Middle of a head, across and down, as parts of the strip. [room] is what its names may take of the width. */
+/**
+ * Middle of a head, across and down, and its height, as parts of the strip. [room] is what its names may take of the width,
+ * and [lamp] is where the light above that seat comes to rest.
+ */
 internal enum class Spot(
     val x: Float,
     val y: Float,
     val size: Float,
     val room: Float,
+    val lamp: Float,
 ) {
-    BENCH(MIDDLE_X, BENCH_Y, SMALL, WIDE),
-    THEIRS(LEFT_X, SIDE_Y, FULL, WIDE),
-    WITNESS(RIGHT_X, SIDE_Y, FULL, WIDE),
-    OURS(MIDDLE_X, OURS_Y, FULL, WIDE),
-    NEAR_CHAIR(CHAIR_X, CHAIR_Y, LARGE, HALF),
-    FAR_CHAIR(FULL - CHAIR_X, CHAIR_Y, LARGE, HALF),
+    BENCH(MIDDLE_X, BENCH_Y, BENCH_HEAD, WIDE, BENCH_LAMP),
+    THEIRS(LEFT_X, SIDE_Y, SIDE_HEAD, WIDE, SIDE_LAMP),
+    WITNESS(RIGHT_X, SIDE_Y, SIDE_HEAD, WIDE, SIDE_LAMP),
+    OURS(MIDDLE_X, OURS_Y, OURS_HEAD, WIDE, OURS_LAMP),
+    NEAR_CHAIR(CHAIR_X, CHAIR_Y, CHAIR_HEAD, HALF, SIDE_LAMP),
+    FAR_CHAIR(WHOLE - CHAIR_X, CHAIR_Y, CHAIR_HEAD, HALF, SIDE_LAMP),
 }
 
 /** One person's place in the strip. */
@@ -84,12 +88,17 @@ private const val HALF = 0.5f
 private const val MIDDLE_X = 0.5f
 private const val LEFT_X = 0.17f
 private const val RIGHT_X = 0.83f
-private const val CHAIR_X = 0.2f
+private const val CHAIR_X = 0.24f
 private const val WIDE = 0.32f
-private const val BENCH_Y = 0.15f
-private const val SIDE_Y = 0.44f
-private const val OURS_Y = 0.65f
-private const val CHAIR_Y = 0.42f
-private const val SMALL = 0.7f
-private const val FULL = 1f
-private const val LARGE = 1.2f
+private const val WHOLE = 1f
+private const val BENCH_Y = 0.16f
+private const val BENCH_HEAD = 0.14f
+private const val BENCH_LAMP = 0.33f
+private const val SIDE_Y = 0.42f
+private const val SIDE_HEAD = 0.19f
+private const val SIDE_LAMP = 0.68f
+private const val OURS_Y = 0.72f
+private const val OURS_HEAD = 0.25f
+private const val OURS_LAMP = 0.86f
+private const val CHAIR_Y = 0.36f
+private const val CHAIR_HEAD = 0.21f

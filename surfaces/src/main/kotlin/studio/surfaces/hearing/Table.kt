@@ -70,9 +70,16 @@ internal class Table {
     var open: String? by mutableStateOf(null)
         private set
 
+    /** The paper that lies before the bench. */
+    private var given by mutableStateOf<String?>(null)
+
     /** The last used on top, then as he received them. */
     val papers: PersistentList<TablePaper>
-        get() = held.sortedBy { paper -> used.indexOf(paper.id).takeIf { it >= NONE } ?: used.size }.toPersistentList()
+        get() =
+            held
+                .filter { it.id != given }
+                .sortedBy { paper -> used.indexOf(paper.id).takeIf { it >= NONE } ?: used.size }
+                .toPersistentList()
 
     val reading: TablePaper? get() = held.firstOrNull { it.id == open }
 
@@ -93,8 +100,14 @@ internal class Table {
         if (marks[id] == line) marks.remove(id) else marks[id] = line
     }
 
+    fun give() {
+        given = open
+        open = null
+    }
+
     /** Back among the others, with its mark. */
     fun putBack() {
+        given = null
         open = null
     }
 }

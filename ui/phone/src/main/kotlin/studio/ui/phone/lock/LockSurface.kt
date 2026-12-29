@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
@@ -45,6 +46,7 @@ import studio.ui.kit.layout.toEdges
 import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.lockCard
+import studio.ui.phone.phone.LocalClockPlace
 import studio.ui.phone.shell.LocalShadePull
 import kotlin.math.abs
 
@@ -154,7 +156,9 @@ private fun LockHeading.show(
             style = date,
         )
     } else {
-        BasicText(clockText, action, style = clock)
+        val place = LocalClockPlace.current
+        val placed = if (place == null) action else action.onGloballyPositioned(place::clock)
+        BasicText(clockText, placed, style = clock)
     }
     screen.date?.let { BasicText(it, style = date) }
 }

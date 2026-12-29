@@ -12,9 +12,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.expand
-import androidx.compose.ui.semantics.semantics
 import studio.apps.social.SocialWords
 import studio.script.model.words.P63Words
 
@@ -35,14 +32,24 @@ internal fun SocialWords.state(story: StoryFace): String {
 
 /** The arrows of a keyboard or of a switch turn the page. At either end they are free to move the focus. */
 @Composable
-internal fun Modifier.turnedByKeys(turner: Turner): Modifier {
+internal fun Modifier.turnedByKeys(turner: Turner): Modifier = turnedBy(turner, Key.DirectionLeft, Key.DirectionRight)
+
+@Composable
+internal fun Modifier.turnedUpAndDown(turner: Turner): Modifier = turnedBy(turner, Key.DirectionUp, Key.DirectionDown)
+
+@Composable
+private fun Modifier.turnedBy(
+    turner: Turner,
+    back: Key,
+    on: Key,
+): Modifier {
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     return onKeyEvent { event ->
         val by =
             when (event.key) {
-                Key.DirectionLeft -> BACK
-                Key.DirectionRight -> ON
+                back -> BACK
+                on -> ON
                 else -> return@onKeyEvent false
             }
         val turns = event.type == KeyEventType.KeyDown && turner.can(by)
@@ -50,16 +57,3 @@ internal fun Modifier.turnedByKeys(turner: Turner): Modifier {
         turns
     }.focusRequester(focus).focusable()
 }
-
-/** Says whether a list is open, and opens or closes it by name. */
-internal fun Modifier.unfolds(
-    open: Boolean,
-    turn: () -> Unit,
-): Modifier =
-    semantics {
-        val act = {
-            turn()
-            true
-        }
-        if (open) collapse(action = act) else expand(action = act)
-    }

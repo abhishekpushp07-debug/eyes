@@ -71,6 +71,7 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/bind/EndingsReaderTest.kt`
 
 `book/endings.toml`: `after`, `epilogue = true`, `[[ending]]` with `id`, `name`, `when = ["KEY-DOOR", "chose e4 · <question> · <option>"]` where the rows are alternatives and a comma inside a row means "and".
+The table and the credits stand whole in the packs from `after` on and in none before (decision 40), so the first evening does not know that there are several ends.
 The last row may be `otherwise`: it is what no other row takes, and the compiler writes it out in full, so the pack has no special case. Faults with their line: an unknown flag, one nobody sets, a question or option that is nowhere, a
 meter (with the sentence why not), two endings of one name.
 
@@ -100,7 +101,7 @@ Files:
 - `engine/src/test/kotlin/studio/engine/ending/EndingsTest.kt`
 
 `Endings.of(table, season)` reads the results of all episodes up to `after`: the flags of the last carry and the option of every settled question. Before the last episode is finished there is no ending, and no public type says that there will be
-several. If a table is unsound in spite of the proof the season ends plainly, with its last lock, and the fault goes to the log and not to the player.
+several. If a table is unsound in spite of the proof the season ends plainly, with its last lock and without a name. The engine keeps no log; the compiler refuses such a table (P73.02) and the robot plays every road to its end (P73.23).
 
 Done when:
 - [JVM] EndingsTest: every ending of the fixture; a season cut one answer before its end has none; a corrected table corrects the name of an old save; an unsound table ends quietly
@@ -114,7 +115,7 @@ Files:
 - `engine/src/test/kotlin/studio/engine/ending/AfterwardsTest.kt`
 
 One value says where he is: `STORY`, `CREDITS` (the season is over, the credits have not run), `WAITING` (the epilogue's first message lies on the dark phone), `EPILOGUE`, `OVER` (everything is told, the map is open). It is derived from the results and from one remembered
-fact, whether the credits were seen. A title without a table goes from `STORY` to what it does today. A season that gets more episodes in an update after he has finished is not `OVER` any more only when the table's `after` moved.
+fact, whether the credits were seen. A title without a table goes from `STORY` to what it does today. A season that gets more episodes in an update after he has finished is not `OVER` any more only when the table's `after` moved, or when the update gives it the epilogue that it did not have: then somebody writes once more, and that is meant.
 
 Done when:
 - [JVM] AfterwardsTest: every step forward and none back; killed at each step and opened again; a title without a table is as before; an update that adds an ending changes nothing for a player who is `OVER`
@@ -125,12 +126,13 @@ Depends on: P73.03. Builder: lead.
 
 Files:
 - `titles/_fixtures/p73/**`
+- `script/compiler/src/test/kotlin/studio/script/compiler/check/FourEndsTest.kt`
 
 Four short episodes and an epilogue. Two flags and one settled choice make four ends, one of them `otherwise`. The last scenes: a paper that lies open, a clip, a place, a conversation that stops in the middle. In the epilogue one contact writes on three roads and never on the
 fourth. Three turns. Credits with voices, music, pictures and one very long name. Dull words. `p72` stays as it is.
 
 Done when:
-- [JVM] it compiles, the proof holds, and three spoiled copies fail with the message the writer needs
+- [JVM] FourEndsTest: it compiles, the proof holds, and three spoiled copies fail with the message the writer needs
 
 ## P73.07 [U] :script:compiler: Every ending has a last scene
 
@@ -305,19 +307,21 @@ Done when:
 Depends on: P73.05. Builder: lead.
 
 Files:
-- `engine/src/main/kotlin/studio/engine/ending/Replay.kt`
-- `engine/src/test/kotlin/studio/engine/ending/ReplayTest.kt`
+- `engine/src/main/kotlin/studio/engine/ending/Cut.kt`
+- `engine/src/test/kotlin/studio/engine/ending/CutTest.kt`
+- `engine/src/test/kotlin/studio/engine/ending/SecondRoadTest.kt`
 
-`Replay.cut(first, title, pack, turn)`: the results before the turn's episode stay, the journal of that episode is kept up to the input that answered, the director stands where the question had just been shown. It is an ordinary save. It returns nothing when the pack no longer fits the old road; then the turn starts at the
-beginning of its episode, and he is told so in one sentence.
+`first.cut(title, pack, turn, now)`: the results before the turn's episode stay, the journal of that episode is kept up to the input that answered, the director stands where the question had just been shown. It is an ordinary save. When the pack no longer fits the old road the cut is not `exact`: it starts at the
+beginning of the episode, and he is told so in one sentence. It returns nothing for a turn he never reached.
 
 Contract:
 ```kotlin
-fun cut(first: SaveFile, title: TitlePack, pack: EpisodePack, turn: Turn): Outcome<SaveFile>
+internal data class Cut(val file: SaveFile, val exact: Boolean)
+internal fun SaveFile.cut(title: TitlePack, pack: EpisodePack, turn: Turn, nowMs: Long): Cut?
 ```
 
 Done when:
-- [JVM] ReplayTest: from every turn of 200 finished seasons the cut opens with the question on the screen and every earlier row in its place; giving the same answers reaches the same results, field by field; a changed pack falls back to the episode's beginning
+- [JVM] CutTest, SecondRoadTest: from every turn of 200 finished seasons (three titles; what plays on to the end of the season does so from 36 of them) the cut opens with the question on the screen and every earlier row in its place; giving the same answers reaches the same results, field by field; a changed pack falls back to the episode's beginning
 
 ## P73.20 [U] :engine :app: In another drawer
 
@@ -356,12 +360,13 @@ Files:
 - `apps/casefile/src/main/kotlin/studio/apps/casefile/road/AgainPage.kt`
 - `ui/hub/src/main/kotlin/studio/ui/hub/ReplayCard.kt`
 - `app/src/main/kotlin/studio/app/book3/P73Wiring.kt`
+- `apps/casefile/src/test/kotlin/studio/apps/casefile/road/AgainTest.kt`
 
 One sentence before it starts: "Your first road stays as it is." In the library the title then has two entries, his road and "again, from day four", each opening where it was left. When the second road ends he sees its end, no credits a second time (they are one tap away), its own epilogue, and the map now has two lines. No other place in the
 phone reminds him that he is playing again.
 
 Done when:
-- [JVM] begin, leave, open the first road, come back; begin a second replay over an unfinished one; [SHOT] the sentence, the two entries, the map with two lines
+- [JVM] AgainTest: begin, leave, open the first road, come back; begin a second replay over an unfinished one; [SHOT] the sentence, the two entries, the map with two lines
 
 ## P73.23 [U] :sim: Every end, every turn
 

@@ -149,6 +149,7 @@ private fun TitleSession.visibleInput(
     when {
         prompt.tool == Cases.KIND -> OpenCase.of(this, frame)?.permits(input.target) == true
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
+        prompt.tool == "channel" -> input.target in frame.channel()?.ways.orEmpty()
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
         prompt.tool == "film" -> visibleFilmTarget(frame, input.target)
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
