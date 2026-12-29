@@ -14,7 +14,10 @@ means the reference is inconsistent. Report the failure without borrowing a diff
 or treating the compile as successful. The caller supplies the advice.
 
 The authority must advance its epoch for every withdrawal and return, independently of pack
-contents and local events. Missing or conflicting evidence retires the observed epoch. A later
+contents and local events. Forward each transition in order to `grantChanged`, including
+a null observation during idle time before the first prepare. Use the observed value from the
+event. Reading only the latest value can miss a withdrawal followed by an identical return.
+The event alone never authorizes a prepare. Missing or conflicting evidence retires the observed epoch. A later
 save needs a newer grant. A simulated undispatched prepare stays pending across edits until a
 current newer grant explicitly voids that exact occurrence. Identities last for this process only.
 No file observation, disk publication, real compiler connection, service, restart or dispatch.

@@ -67,6 +67,25 @@ class WatchTest {
         assertEquals(1, at("x", 2, null)?.column)
     }
 
+    @Test fun lossAndReturnBeforeFirstPrepareRetireTheUnpublishedSelection() {
+        run(1L to "ready")
+        val first = watch.lastGood
+        watch.grantChanged(null)
+        watch.grantChanged(grant)
+        assertNull(watch.prepare())
+        run(200L to "ready")
+        assertSame(first, watch.lastGood)
+        assertEquals(1, starts.size)
+        grant = Grant(72)
+        watch.grantChanged(grant)
+        assertNull(watch.prepare())
+        run(400L to "ready")
+        watch.grantChanged(grant)
+        val next = checkNotNull(watch.prepare())
+        assertEquals(2L, next.generation)
+        assertEquals(72L, next.epoch)
+    }
+
     @Test fun idleBlocksOnceWithoutOutputOrCompile() {
         run()
         assertEquals(listOf<Long?>(null), waits)

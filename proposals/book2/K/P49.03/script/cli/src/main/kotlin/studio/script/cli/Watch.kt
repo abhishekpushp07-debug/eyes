@@ -1,6 +1,6 @@
 package studio.script.cli
 
-/** One serialized owner. Only saved() may interrupt a callback. No disk, dispatch or publication. */
+/** One serialized owner. Only saved() and grantChanged() may interrupt callbacks. No disk, dispatch or publication. */
 internal class WatchDraft(
     private val authority: () -> Grant?,
     private val debounceMs: Long = 150,
@@ -63,8 +63,14 @@ internal class WatchDraft(
     private var running = false
 
     // Only a strictly later independent epoch can recover from a lost or contradictory grant.
-    private fun live(): Grant? {
-        val observed = authority()
+    private fun live(): Grant? = observe(authority())
+
+    // Record every delivered transition, including a loss while idle before the first prepare.
+    fun grantChanged(observed: Grant?) {
+        observe(observed)
+    }
+
+    private fun observe(observed: Grant?): Grant? {
         val prior = highest
         if (observed != null && (prior == null || observed.epoch > prior.epoch)) {
             highest = observed
