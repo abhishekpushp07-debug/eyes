@@ -138,9 +138,11 @@ internal class StackPin<I : Any>(
         private fun offered(shown: Choice) = active && (shown === whole || files.any { it === shown })
 
         /** Reserve before dispatch. A later receipt belongs to the writer, even after dismissal. */
-        fun begin(shown: Choice): Writer.Attachment? {
+        fun begin(shown: Choice, available: () -> Boolean = { true }): Writer.Attachment? {
             if (!offered(shown)) return null
-            return writer.begin(revision ?: return null, shown) { eligible(shown) && offered(shown) }
+            return writer.begin(revision ?: return null, shown) {
+                eligible(shown) && offered(shown) && available() && offered(shown)
+            }
         }
 
         /** For synchronous writers only. False must mean a definite refusal. */

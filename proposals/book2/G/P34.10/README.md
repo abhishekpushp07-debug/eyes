@@ -1,7 +1,8 @@
 # P34.10 · Stack pins
 
 Run `bash check.sh LIB` with JDK 21, Kotlin 2.5.0 compiler jars, JUnit 4.13.2 and Hamcrest Core 1.3.
-Uses sibling P31.17. Targets JVM 17 with warnings as errors.
+Uses sibling P26.08 and P31.17. Pass the P31.17 directory as argument two if stored separately.
+Targets JVM 17 with warnings as errors.
 
 Use one visible PaperPin board per content revision and size. Render each source miniature once
 and fan them in binding order. Return Art with that fan and the same miniatures keyed by file.
@@ -21,16 +22,22 @@ Only an expanded picker accepting files offers its individual papers. Keep whole
 targets distinct even for identical ids. Offer exhibits as separate file targets in source order,
 deduplicating shared files across stacks in the host.
 
-On a confirmed press call picker.begin(shown). Dispatch only a non-null child's choice and keep
+For an isolated picker, on a confirmed press call picker.begin(shown). Dispatch only a non-null child's choice and keep
 that exact child outside the UI. Call writer.record(child, committed) on the terminal receipt,
 then writer.acknowledge(child) after applying it. An early acknowledgement has no effect. Use choose
 only when the callback returns a definitive immediate result. If it throws, reconcile the writer's
 pendingAttachment with the authoritative state. Never infer refusal or retry on an unknown result.
 
-Keep Find and chip state with the board owner. Reserve the board's fresh child removal ticket
-with writer.reserve(ticket) before the edit. Refuse Find before lookup while revision is null.
-Apply the ticket's recorded result to the board, retaining the chip on refusal and dropping it on
-success, then acknowledge. Neither outcome replays input. Capture only fresh actions after rebuilding.
+For the board use one StackBoard per attempt. Install the revealed Choice keys on its GatherBoard.
+Create a new View on each remount and use its reader for gather. Keep one displayed slot per pin id.
+A fresh Find press returns the request for View.Picker. Confirm with picker.begin(shown) and dispatch
+only a non-null child. A Remove press reserves its own child on the same writer. Keep that child
+outside the view. For both operations, deliver the terminal result only to board.receive(child,
+committed). This path owns record and acknowledge. Calling them directly would bypass the board.
+
+Find stops before lookup while a child is pending. An early parent acknowledgement cannot unlock
+the writer. A refusal preserves the chips, a successful removal drops one and a successful attachment
+adds one. Neither outcome replays input. Rebuild the reading and require a fresh Find press.
 This UI guard trusts a single writer, fresh tickets and truthful terminal results. It cannot
 recover lost receipts or persist edits.
 
@@ -42,6 +49,7 @@ A writer-provided fresh id and the selected paper's exact anchor create a line p
 The existing writer owns uniqueness, persistence and settlement. An early acknowledgement never
 releases it. No stack contents change.
 
-Synthetic JVM states only. Keep P31.17, P20.07, Android rendering, picker and tray wiring,
-actual file and writer navigation, StackPinShots, P25.25, owner GO and the approved immutable
+Synthetic JVM states only. The host compiles the board and stack proposals together. Keep P31.17,
+P20.07, Android rendering, production picker and tray wiring, real file and writer navigation,
+StackPinShots, P25.25, owner GO and the approved immutable
 P26.01 baseline open.
