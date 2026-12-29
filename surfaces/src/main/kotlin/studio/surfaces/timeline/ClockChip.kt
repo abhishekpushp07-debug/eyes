@@ -185,7 +185,8 @@ private fun RowScope.chip(
         derivedStateOf { view.turns.turning?.dial == dial.id && view.turns.finger != null }
     }
     val drag = rememberDraggableState { hand.slide(dial, it / density) }
-    val says = view.night.speech.clock(dial)
+    val asks = dial.id in view.asks
+    val says = view.night.speech.run { if (asks) forgotten(dial) else clock(dial) }
     val right = view.turns.isRight(dial.id)
     val told = Studio.lexicon.text(P67Words.CLOCK_TOLD)
     val turns = Studio.lexicon.text(if (right) P67Words.CLOCK_BACK else P67Words.CLOCK_TURN)
@@ -210,18 +211,22 @@ private fun RowScope.chip(
             Alignment.CenterVertically,
         ) {
             face(view, dial)
-            name(says, held)
+            name(says, asks, held)
         }
         if (held) minutes(view, dial)
     }
 }
 
-/** The words stay in their place while the minutes run, only without ink. */
+/** The words stay in their place while the minutes run, only without ink. A clock that asks stands out. */
 @Composable
 private fun name(
     says: String,
+    asks: Boolean,
     held: Boolean,
-) = Text(says, Modifier.drawWithContent { if (!held) drawContent() }, Studio.type.label, Studio.colors.onSurfaceMedium)
+) {
+    val ink = if (asks) Studio.colors.accent else Studio.colors.onSurfaceMedium
+    Text(says, Modifier.drawWithContent { if (!held) drawContent() }, Studio.type.label, ink)
+}
 
 /** The clock of the paper with one hand. It leaves the same pale tick on the rim as its marks leave on the thread. */
 @Composable

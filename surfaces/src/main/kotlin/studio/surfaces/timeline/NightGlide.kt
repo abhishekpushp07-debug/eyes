@@ -38,6 +38,18 @@ internal class NightGlide(
         }
     }
 
+    /** One step for a hand that cannot spread two fingers: toward what it holds, else toward the middle. */
+    fun step(nearer: Boolean) {
+        val axis = view.axis ?: return
+        val free = axis.reach.height - axis.reach.foot
+        val held =
+            view.marks.silence?.at ?: view.marks.holding.asked
+                .lastOrNull()
+                ?.from
+        val at = held?.let(axis::y)?.takeIf { it in TOP..free } ?: (free / HALF)
+        to(axis.step(at, nearer))
+    }
+
     /** Runs on at [speed] dp a second until it is spent or the night ends. */
     fun fling(speed: Double) {
         if (still) return
@@ -60,6 +72,8 @@ internal class NightGlide(
     companion object {
         const val GLIDES = 260
         private const val NOTHING = 0f
+        private const val TOP = 0.0
+        private const val HALF = 2
         private const val ALL = 1f
     }
 }

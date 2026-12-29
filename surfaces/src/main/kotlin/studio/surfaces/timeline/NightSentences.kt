@@ -40,16 +40,16 @@ internal class NightSentences(
     override fun right(dial: NightDial): String = words.text(P67Words.CLOCK_RIGHT, "clock" to clock(dial))
 
     /** After a miss that a turned clock would have saved. Only the name: which way it is wrong stands in the sentence. */
-    fun forgotten(dial: NightDial): String = words.text(P67Words.CLOCK_FORGOTTEN, "clock" to dial.name)
+    override fun forgotten(dial: NightDial): String = words.text(P67Words.CLOCK_FORGOTTEN, "clock" to dial.name)
 
-    fun silence(
+    override fun silence(
         from: StoryClock,
         to: StoryClock,
         minutes: Int,
     ): String = words.text(P67Words.SILENCE, "from" to from.format(), "to" to to.format(), "length" to length(minutes))
 
     /** Two papers and one minute, said as evenly as the thread is drawn. */
-    fun split(
+    override fun split(
         time: StoryClock,
         one: String,
         other: String,

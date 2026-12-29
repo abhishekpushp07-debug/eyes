@@ -1,5 +1,6 @@
 package studio.surfaces.timeline
 
+import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.script.model.story.LaneFact
 
@@ -16,6 +17,23 @@ internal interface NightSpeech {
 
     /** The same once it stands at its true time. A reader does not see where its hand is. */
     fun right(dial: NightDial): String
+
+    /** Asked after a miss that this clock would have saved. */
+    fun forgotten(dial: NightDial): String
+
+    /** Nobody vouches for these minutes. */
+    fun silence(
+        from: StoryClock,
+        to: StoryClock,
+        minutes: Int,
+    ): String
+
+    /** Two papers and one minute, said as evenly as the thread is drawn. */
+    fun split(
+        time: StoryClock,
+        one: String,
+        other: String,
+    ): String
 
     /** The time as the paper prints it and, only where a turned clock moved it, the true one. */
     fun time(fact: LaneFact): List<String>

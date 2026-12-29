@@ -1,0 +1,75 @@
+package studio.surfaces.timeline
+
+/** The night in words, thread by thread, for a reader who does not see it or cannot spread two fingers. */
+internal sealed interface NightRow {
+    /** Who the rows below are about. */
+    class Name(
+        val lane: NightLane,
+    ) : NightRow
+
+    class Fact(
+        val thing: Thing,
+    ) : NightRow
+
+    /** Nobody vouches for these minutes. */
+    class Bare(
+        val lane: NightLane,
+        val quiet: Quiet,
+    ) : NightRow
+
+    class Double(
+        val pair: TwoPlaces,
+    ) : NightRow
+}
+
+/** By time in each thread. What two things say together stands under the later one of them. */
+internal fun NightPlan.rows(): List<NightRow> = lanes.flatMap { listOf(NightRow.Name(it.lane)) + it.rows() }
+
+private fun PlannedLane.rows(): List<NightRow> {
+    val facts = things.map { it.from to NightRow.Fact(it) }
+    val pairs = doubles.map { maxOf(it.first.from, it.second.from) to NightRow.Double(it) }
+    val bare = silences.map { it.gap.at.minutes to NightRow.Bare(lane, it) }
+    return (facts + pairs + bare).sortedBy { it.first }.map { it.second }
+}
+
+/** What the row says. */
+internal fun Night.says(row: NightRow): String =
+    when (row) {
+        is NightRow.Name -> row.lane.name
+        is NightRow.Fact -> slip(row.thing).said
+        is NightRow.Bare -> row.quiet.gap.let { speech.silence(it.at.clock, it.until.clock, it.minutes) }
+        is NightRow.Double -> row.pair.says(speech)
+    }
+
+private fun TwoPlaces.says(speech: NightSpeech): String {
+    val later = if (first.from > second.from) first else second
+    return speech.split(later.fact.at.clock, first.note.short, second.note.short)
+}
+
+/** The place is what differs. Two things without one are told apart by their words. */
+private val NightNote.short: String get() = place ?: words
+
+/** A touch on the row marks the same thing as a touch on the thread, and the same touch again lets it go. */
+internal fun NightMarks.touch(row: NightRow) {
+    when (row) {
+        is NightRow.Name -> Unit
+        is NightRow.Fact -> touch(Touched.Knotted(listOf(row.thing)))
+        is NightRow.Bare -> if (holds(row)) touch(Touched.Empty) else open(row.mark())
+        is NightRow.Double -> touch(if (holds(row)) Touched.Empty else Touched.Both(row.pair.first, row.pair.second))
+    }
+}
+
+internal fun NightMarks.holds(row: NightRow): Boolean =
+    when (row) {
+        is NightRow.Name -> false
+        is NightRow.Fact -> row.thing in holding.things
+        is NightRow.Bare -> row.mark().sameAs(silence)
+        is NightRow.Double -> holding.things == listOf(row.pair.first, row.pair.second)
+    }
+
+private fun NightRow.Bare.mark(): SilenceMark {
+    val (from, to) = quiet.gap.at.minutes to quiet.gap.until.minutes
+    return SilenceMark(lane.id, quiet, from + (to - from) / HALF)
+}
+
+private const val HALF = 2

@@ -80,10 +80,7 @@ private const val SILENT = 19
 private const val STAYS = 20
 private val english = NightSentences(Words.of("en"))
 private val waiting =
-    listOf(
-        "OPEN HOLD KNOT EMPTY AS_LIST AS_LINE SHOW_THIS CLOSER FURTHER",
-        "LAY_OUT AS_KEPT PAPER_TITLE PAPER_SILENCE PAPER_SPLIT PAPER_PRINTED",
-    ).flatMap { it.split(' ') }.toSet()
+    "LAY_OUT AS_KEPT PAPER_TITLE PAPER_SILENCE PAPER_SPLIT PAPER_PRINTED".split(' ').toSet()
 
 /** What a slip says of a time that its paper prints on 14 March. */
 private fun said(

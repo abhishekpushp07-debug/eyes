@@ -106,6 +106,20 @@ private object SampleSpeech : NightSpeech {
 
     override fun right(dial: NightDial) = talk.right(dial)
 
+    override fun forgotten(dial: NightDial) = talk.forgotten(dial)
+
+    override fun silence(
+        from: StoryClock,
+        to: StoryClock,
+        minutes: Int,
+    ) = talk.silence(from, to, minutes)
+
+    override fun split(
+        time: StoryClock,
+        one: String,
+        other: String,
+    ) = talk.split(time, one, other)
+
     override fun time(fact: LaneFact) = talk.time(fact)
 }
 
