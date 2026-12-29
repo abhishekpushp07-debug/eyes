@@ -49,7 +49,10 @@ keytool -genkeypair -alias seal -dname CN=seal -keyalg EC -groupname secp256r1 -
 
 It asks for a pass phrase twice and shows nothing while you type. Take five or six words that do not belong together.
 
-Then ask for its public line. The first command waits for the pass phrase and also shows nothing:
+`studioc` is the studio's own tool. Whoever builds the app makes it ready on your computer with
+`./gradlew :script:cli:installDist`, and may sit beside you. Only you type the pass phrase.
+
+Then ask for the public line of the key. The first command waits for the pass phrase and also shows nothing:
 
 ```sh
 read -rs STUDIO_SEAL_PASS; export STUDIO_SEAL_PASS
