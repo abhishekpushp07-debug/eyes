@@ -28,6 +28,7 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `TypingRow.REPLACE_MS` | 160 ms | Morph typing into a real bubble or withdraw it | Replace in place |
 | `Ticks.FADE_MS` | 150 ms | Reveal a new delivery or read mark | Draw the new state |
 | `BubbleExtras.DELETE_MS` | 150 ms | Crossfade a deleted body to its placeholder | Replace in place |
+| `Rewording.REWORD_MS` | 180 ms | Turn old words into new ones and let the bubble grow down | New words at once |
 | `DateChip.HOLD_MS` | 800 ms | Leave the floating date visible after a scroll | Keep reading time |
 | `DateChip.FADE_MS` | 150 ms | Clear the date without shifting rows | Hide at end of hold |
 | `JumpMotion.animateScrollToItem` | viewport dependent | Centre a quoted row within three screens | Jump directly |
