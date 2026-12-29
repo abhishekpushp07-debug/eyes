@@ -8,6 +8,8 @@
 :surfaces studio/surfaces/HearingWords.kt
 :surfaces studio/surfaces/RecordPageShotsTest.kt
 :surfaces studio/surfaces/RecordPageTest.kt
+:surfaces studio/surfaces/RoomShotsTest.kt
+:surfaces studio/surfaces/TableShotsTest.kt
 :surfaces studio/surfaces/bench/BenchFixture.kt
 :surfaces studio/surfaces/bench/BenchFrames.kt
 :surfaces studio/surfaces/bench/BenchShotsTest.kt
@@ -45,7 +47,16 @@
 :apps:photos studio/apps/photos/PhotoRowsTest.kt
 :apps:photos studio/apps/photos/VisitTest.kt
 :ui:phone studio/ui/phone/examine/ExamStripShotsTest.kt
-:surfaces studio/surfaces/RoomShotsTest.kt
-:surfaces studio/surfaces/TableShotsTest.kt
 :surfaces studio/surfaces/bench/TurnTest.kt
 :surfaces studio/surfaces/bench/LargeLettersTest.kt
+:surfaces studio/surfaces/field/FieldShots.kt
+:surfaces studio/surfaces/field/StreetSample.kt
+:surfaces studio/surfaces/field/FollowSceneTest.kt
+:surfaces studio/surfaces/field/FollowShotsTest.kt
+:surfaces studio/surfaces/field/HouseSample.kt
+:surfaces studio/surfaces/field/RaidSceneTest.kt
+:surfaces studio/surfaces/field/RaidShotsTest.kt
+:surfaces studio/surfaces/field/GateSample.kt
+:surfaces studio/surfaces/field/WatchSceneTest.kt
+:surfaces studio/surfaces/field/WatchShotsTest.kt
+:surfaces studio/surfaces/field/FieldPlayTest.kt

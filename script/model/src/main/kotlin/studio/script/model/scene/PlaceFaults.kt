@@ -14,7 +14,22 @@ internal class PlaceFaults(
 
     fun all(): List<String> =
         place.floors.flatMap(FloorPlan::faults) + place.floors.map(FloorPlan::id).repeatedNames() +
-            names.repeatedNames() + points() + stands() + unseen()
+            names.repeatedNames() + mute() + points() + stands() + pictures() + unseen()
+
+    private fun mute(): List<String> =
+        (
+            mapOf(place.id.value to place.label) + spots.associate { it.id to it.label } +
+                tape.associate { it.id to it.label } + place.stands.associate { it.id to it.label }
+        ).withoutLabel()
+
+    /** An answer names a picture or the place. With one name for two of them nobody knows which was meant. */
+    private fun pictures(): List<String> =
+        (
+            place.stands
+                .mapNotNull { it.pictures }
+                .flatMap { listOfNotNull(it.still, it.round) }
+                .map { it.asset.value } + place.id.value
+        ).repeatedNames()
 
     private fun points(): List<String> {
         val floors = place.floors.associateBy(FloorPlan::id)

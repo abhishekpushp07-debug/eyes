@@ -1,0 +1,49 @@
+package studio.surfaces.paper
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.kernel.AssetId
+import studio.script.model.ir.Target
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class BarSurfaceTest {
+    @Test
+    fun aWordSaysByHowManyLettersItIsWrong() =
+        PaperPlay.of(PaperSample.covered) {
+            assertFalse(says("Use this bar"))
+            press("Covered, letters: 6")
+            assertFalse(says("Use this bar"))
+            pick("Weatherby")
+            assertTrue(says("Weatherby is too long by 3"))
+            pick("Lee")
+            assertTrue(says("Lee is too short by 3"))
+            // Nothing keeps the player from being wrong.
+            assertTrue(says("Use this bar"))
+            pick("Norton")
+            assertFalse(says("too long") || says("too short"))
+            assertTrue(sent.isEmpty())
+        }
+
+    @Test
+    fun twoCopiesLetTheBarItselfBeTheAnswerAndCountTheirInk() =
+        PaperPlay.of(PaperSample.copies) {
+            assertTrue(says("Black bars: 1") && says("Black bars: 2"))
+            press("Covered, letters: 6")
+            pick("Use this bar")
+            assertEquals(listOf(Target.Hotspot(AssetId("second"), "bar-1")), sent)
+        }
+
+    @Test
+    fun whatInkCoversIsNowhereToBeRead() =
+        PaperPlay.of(PaperSample.sealed) {
+            val spoken = spoken()
+            assertTrue(spoken.any { "Covered, letters: 6" in it })
+            assertTrue("$spoken", spoken.none { "Norton" in it || '█' in it || '\u00a0' in it })
+        }
+}

@@ -2,13 +2,17 @@ package studio.platform
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import studio.engine.director.Pace
+import studio.engine.director.TimePolicy
 import studio.kernel.TitleId
 
 public enum class Quality { AUTO, LOW, HIGH }
@@ -36,6 +40,8 @@ public data class Settings(
     val soundWords: Boolean? = null,
     /** The player knows how a voice note is pulled open. */
     val knowsPull: Boolean = false,
+    val timePolicy: TimePolicy? = null,
+    val countdownsMet: Set<TitleId> = emptySet(),
 ) {
     init {
         require(interfaceVolume in MUTED..FULL && voiceVolume in MUTED..FULL && ambienceVolume in MUTED..FULL)
@@ -59,6 +65,10 @@ public data class Settings(
             put("knowsPull", knowsPull)
             soundWords?.let { put("soundWords", it) }
             lastTitle?.let { put("lastTitle", it.value) }
+            timePolicy?.let { put("timePolicy", it.name) }
+            if (countdownsMet.isNotEmpty()) {
+                putJsonArray("countdownsMet") { countdownsMet.map { it.value }.sorted().forEach(::add) }
+            }
         }
 }
 
@@ -79,6 +89,11 @@ internal fun JsonObject.settings(): Settings =
         textSizeStep = value("textSizeStep").int,
         quality = Quality.valueOf(value("quality").content),
         lastTitle = get("lastTitle")?.let { TitleId(it.jsonPrimitive.content) },
+        timePolicy = get("timePolicy")?.let { TimePolicy.valueOf(it.jsonPrimitive.content) },
+        countdownsMet =
+            get(
+                "countdownsMet",
+            )?.jsonArray?.mapTo(mutableSetOf()) { TitleId(it.jsonPrimitive.content) }.orEmpty(),
     )
 
 private fun JsonObject.value(name: String): JsonPrimitive = requireNotNull(get(name)).jsonPrimitive

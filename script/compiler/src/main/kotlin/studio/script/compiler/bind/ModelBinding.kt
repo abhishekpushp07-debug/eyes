@@ -6,6 +6,7 @@ import studio.kernel.PinId
 import studio.kernel.SourceRef
 import studio.script.compiler.assets.GlbInspector
 import studio.script.compiler.assets.Inspection
+import studio.script.compiler.assets.MediaLimit
 import studio.script.compiler.emit.AssetHeaders
 import studio.script.compiler.read.TitleWalker
 import java.io.IOException
@@ -20,7 +21,7 @@ private const val UNIQUE = 1
 private const val REQUIRED_STILLS = 2
 private const val MAX_TRIANGLES = 20_000L
 private const val MAX_MATERIALS = 3
-private const val MAX_BYTES = 700_000
+private val MAX_BYTES = MediaLimit.OBJECT.bytes.toInt()
 private const val MAX_SIDE = 1024
 
 public data class CameraBinding(

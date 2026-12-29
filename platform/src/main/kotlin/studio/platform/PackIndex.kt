@@ -114,6 +114,15 @@ internal class PackIntegrityFailure : IOException()
 internal val EpisodeKey.packPath: String
     get() = "${season.value}/e${episode.toString().padStart(DIGITS, '0')}.pack"
 
+/**
+ * `earlier/1/s1/e02/<structure hash>.pack` is the episode as the build before this one had it, `earlier/2` as the one
+ * before that. Somebody who is in the middle of it when the build changes finishes it there.
+ */
+internal fun EpisodeKey.earlierPaths(structure: String): List<String> =
+    (ONE_BUILD..TWO_BUILDS).map { "earlier/$it/${packPath.removeSuffix(".pack")}/$structure.pack" }
+
+private const val ONE_BUILD = 1
+private const val TWO_BUILDS = 2
 private const val CATALOG_DAYS = "catalog.days"
 private const val FIRST_YEAR = 1
 private const val LAST_YEAR = 9999

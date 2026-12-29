@@ -18,6 +18,7 @@ internal data class NamedAsset(
     val kind: String,
     val ref: SourceRef,
     val table: String,
+    val alt: String? = null,
 )
 
 /** Every file the tables of a binding file name. */

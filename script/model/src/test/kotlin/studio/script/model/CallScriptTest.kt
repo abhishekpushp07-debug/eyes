@@ -22,6 +22,7 @@ import studio.script.model.story.CallScript
 import studio.script.model.story.VideoCall
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 internal class CallScriptTest {
@@ -53,7 +54,7 @@ internal class CallScriptTest {
 
     @Test
     fun picturesHangOnTheSameCallAndNeverMoveIt() {
-        val waiting = VideoCall.Piece(ANCHOR, AssetId("jay-waits"), loop = true)
+        val waiting = VideoCall.Piece(ANCHOR, AssetId("jay-waits"), loop = true, PASS_MS)
         val fields =
             buildJsonObject {
                 put("kept", true)
@@ -66,6 +67,7 @@ internal class CallScriptTest {
                                 put("at", waiting.at)
                                 put("clip", waiting.clip.value)
                                 put("loop", true)
+                                put("ms", PASS_MS)
                             },
                         )
                         add(buildJsonObject { put("clip", "without-a-place") })
@@ -78,6 +80,15 @@ internal class CallScriptTest {
         assertEquals(VideoCall(AssetId("jay-call"), listOf(waiting)), call.video)
         assertEquals(CallScript.of(cast, plain).single(), call.copy(kept = false, video = null))
         assertEquals(plain.withHashes().header.structureHash, filmed.withHashes().header.structureHash)
+    }
+
+    @Test
+    fun aMessageFromSomebodyElseDoesNotCutTheCallInTwo() {
+        val aside = Op.Enter(OpContext.InThread(ThreadId("home")))
+        val (before, after) = pack().ops.withIndex().partition { it.index <= ANCHOR }
+        val ops = before.map { it.value } + aside + Op.Enter(OpContext.InThread(line)) + after.map { it.value }
+        val call = CallScript.of(cast, EpisodePack(pack().header, ops)).single()
+        assertEquals(FIRST_WORD to HANGS_UP + SWITCHES, call.opensAt to call.endsAt)
     }
 
     @Test
@@ -103,7 +114,7 @@ internal class CallScriptTest {
             ),
         )
         assertEquals(RealtimeSpan(ANCHOR, QUARTER_PAST_NINE, CAP_MS), RealtimeSpan.at(staged("21:15", CAP), ANCHOR))
-        assertEquals(RealtimeSpan.PLAYERS_PACE, RealtimeSpan.at(staged("21.15", null), ANCHOR)?.capMs)
+        assertNull(assertNotNull(RealtimeSpan.at(staged("21.15", null), ANCHOR)).capMs)
         assertNull(RealtimeSpan.at(staged("25:00", CAP), ANCHOR))
         assertNull(RealtimeSpan.at(pack(), ANCHOR))
     }
@@ -114,8 +125,10 @@ internal class CallScriptTest {
         const val FIRST_WORD = 1
         const val ANCHOR = 2
         const val HANGS_UP = 4
+        const val SWITCHES = 2
         const val SIX_FORTY = 400
         const val QUARTER_PAST_NINE = 1_275
+        const val PASS_MS = 2_000L
         const val CAP = 120.0
         const val CAP_MS = 120_000L
     }
