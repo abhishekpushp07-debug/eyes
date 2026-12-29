@@ -17,7 +17,7 @@ internal fun sameTimeline(
     old: Timeline,
     next: Timeline,
 ): Boolean =
-    old.items.size == next.items.size && old.items.lastOrNull() === next.items.lastOrNull() &&
+    old.items.size == next.items.size && old.items.lines.lastOrNull() === next.items.lines.lastOrNull() &&
         old.typing == next.typing && old.composing == next.composing &&
         old.ready == next.ready && old.draft == next.draft
 

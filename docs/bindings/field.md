@@ -117,3 +117,15 @@ has no empty order, so a walk with a `deadline` needs `onTimeout = true`.
 
 `open` is seen when somebody goes through a door where nobody stands. `gone` is the unit that comes too late and finds it open. A unit speaks for
 itself in `left`, `reached`, `gone`, `held` and `hurt`; of several at one door it is the first in your list. All other steps need a `sign`.
+
+## The names on a plan
+
+The screen finds its places on a plan by these names. A place without a mark is missing in the drawing, never in the list below it: the scene
+can be played without any plan.
+
+| On the plan | Its name |
+|---|---|
+| a corner of a walk | a mark `shop` |
+| where a way out of it ends | a mark `shop.left`. Keep it well away from the corner, for a finger needs 48 dp. |
+| a door of a raid | the opening `gate` in a wall |
+| where a unit waits | a mark `one`. Without marks the units stand in a row at the lower edge. |

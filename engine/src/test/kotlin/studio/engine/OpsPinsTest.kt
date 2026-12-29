@@ -77,6 +77,24 @@ internal class OpsPinsTest {
         assertEquals(ProblemCode.ENGINE_INPUT_INVALID, again.problemsOrEmpty().single().code)
     }
 
+    /** He walks past it, and later the story puts it into his hand: then nothing lies there any more. */
+    @Test
+    fun whatHeLeftLyingIsHandedOverLater() {
+        val grants = listOf(Op.Grant(pin, GrantMode.MANUAL), Op.Grant(pin, GrantMode.AUTO))
+        val ops = listOf(base.ops.first()) + grants + Op.Ask(base.interactions.indices.first) + Op.Lock("End", true)
+        val places = listOf("floor", "hand").withIndex().associate { (at, name) -> "pin.${at.inc()}" to from(name) }
+        val pack = EpisodePack(base.header, ops, base.interactions, pins = base.pins, direction = places)
+        val step = CheckedVm.run(pack, World.start(fixture.first, pack))
+        val world = step.world
+        assertEquals("hand", world.inventory.pins[pin]?.source)
+        assertTrue(world.pending.offers.isEmpty())
+        assertEquals(listOf(pin), step.emits.filterIsInstance<Emit.PinGranted>().map { it.pin })
+        val late = CheckedVm.apply(pack, world, Input.PinIt(pin))
+        assertEquals(ProblemCode.ENGINE_INPUT_INVALID, late.problemsOrEmpty().single().code)
+    }
+
+    private fun from(name: String) = buildJsonObject { put("source", name) }
+
     @Test
     fun closesAtTheSpecifiedPointOrEpisodeEnd() {
         val manual = pack(GrantMode.MANUAL)

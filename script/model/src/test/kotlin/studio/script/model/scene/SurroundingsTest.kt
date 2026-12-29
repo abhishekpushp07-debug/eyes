@@ -60,6 +60,14 @@ internal class SurroundingsTest {
     }
 
     @Test
+    fun whatHangsRightAboveHasNoSideAndComesLast() {
+        val above = around(stand(0).copy(eye = middle.copy(at = PlanPoint(200, 110))))
+        assertEquals("south", above.last().id)
+        assertEquals(null, above.last().side)
+        assertEquals(Level.UP, above.last().level)
+    }
+
+    @Test
     fun whatNoPictureOfThisStandShowsIsNotTold() {
         assertEquals(emptyList(), around(stand(0)).filter { it.id == "hidden" })
         assertEquals(listOf("north", "far-north"), around(stand(0, StandPictures(still))).map(Around::id))

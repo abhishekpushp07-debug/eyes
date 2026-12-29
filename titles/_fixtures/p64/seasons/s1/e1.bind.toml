@@ -1,0 +1,34 @@
+# The hand and the ring of the small title. Without this file it is the same story on an ordinary sheet.
+
+[[stage]]
+at = 'event("01:04 · Calling")'
+hand = "call"
+
+[[choice]]
+at = "Wim is calling"
+ring = 6
+
+[[choice.option]]
+at = "Pick up"
+call = "answer"
+
+[[choice.option]]
+at = "Not now"
+call = "decline"
+
+[[choice.option]]
+at = "I have it"
+say = true
+call = "message"
+
+[[choice.option]]
+at = "Let it ring"
+call = "ringout"
+
+[[call]]
+at = 'event("00:54 · Incoming voice call")'
+kept = true
+
+[[pin]]
+id = "P01"
+source = 'message(call-orla, 00:54, "Then it has to be Wim")'

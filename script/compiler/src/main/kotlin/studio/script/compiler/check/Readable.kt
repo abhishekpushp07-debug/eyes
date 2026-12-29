@@ -38,10 +38,14 @@ internal class Watched(
     val rules: Set<String> = signs.values.flatten().toSet() + rule
 }
 
-/** The words have to be there [by] this moment. Only the worlds count in which [asked] is played after it. */
+/**
+ * The words have to be there [by] this moment. Only the worlds count in which [asked] is played after it, and with [met]
+ * only those in which the words have stood somewhere at all.
+ */
 internal class Judged(
     val by: Moment,
     val asked: Moment = by,
+    val met: Boolean = false,
 )
 
 /** One way on which the words of a line come to somebody. */
@@ -93,5 +97,18 @@ internal class Readable(
     ): Reach {
         val moment = talk.moment(by) ?: return Reach.Yes
         return Worlds(talk, talk.said(line), person, Judged(moment)).verdict().reach
+    }
+
+    /**
+     * Whether [person] was there when the question at [ask] was answered for good, or read along, before [by] is played.
+     * A road on which nobody has answered it by then does not count. Without such a road it is [Reach.Yes].
+     */
+    fun signed(
+        ask: SourceRef,
+        person: ContactId,
+        by: SourceRef,
+    ): Reach {
+        val moment = talk.moment(by) ?: return Reach.Yes
+        return Worlds(talk, talk.settled(ask), person, Judged(moment, met = true)).verdict().reach
     }
 }

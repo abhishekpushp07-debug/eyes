@@ -1,0 +1,96 @@
+# What is chosen in a chat is sent as it stands: he has to put his own name under it.
+[[choice]]
+at = "For how long can nobody speak"
+[[choice.option]]
+at = "Twelve minutes"
+say = true
+[[choice.option]]
+at = "Seven minutes"
+say = true
+[[choice.option]]
+at = "No time"
+say = true
+[[choice.option]]
+at = "Nineteen minutes"
+say = true
+
+[[choice]]
+at = "Which two papers"
+[[choice.option]]
+at = "The receipt"
+say = true
+[[choice.option]]
+at = "What Nafisa saw"
+say = true
+[[choice.option]]
+at = "The loan ledger"
+say = true
+
+[[choice]]
+at = "What goes on the page?"
+[[choice.option]]
+at = "Tarun took it out"
+say = true
+[[choice.option]]
+at = "It was misfiled"
+say = true
+
+# He types for a long time before he says why.
+[[stage]]
+at = 'message(tarun, 21:39, "Dada")'
+pause = 1.4
+typing = 3.4
+
+[[pin]]
+id = "P01"
+source = "file(receipt)"
+
+[[doc]]
+id = "receipt"
+template = "typed"
+pages = ["""MILL ROAD COPY HOUSE
+Phone 40114
+14 Mar 2028   20:36
+1 old map, A1, scanned flat
+1 file sent to phone
+Paid in cash. No name given."""]
+
+[[log]]
+id = "loans"
+columns = ["Book", "Reader", "Signed"]
+rows = [
+  { time="18:55", text="Returned", cells=["Birds of the Delta", "K. Mehra", "Mrs Rao"] },
+  { time="19:20", text="Issued", cells=["Practical Knots", "S. Pinto", "Mrs Rao"] },
+  { time="19:48", text="Returned", cells=["Timetable 1961", "K. Mehra", "Mrs Rao"] },
+  { time="20:24", text="Issued", cells=["The Kitchen Garden", "Nafisa", "Tarun"] },
+]
+
+[[log]]
+id = "gate"
+columns = ["Who", "Note"]
+rows = [
+  { time="19:12", text="In", cells=["Paper van", "4 boxes"] },
+  { time="19:26", text="Out", cells=["Paper van", "empty"] },
+  { time="20:07", text="Out", cells=["Mrs Rao", "home"] },
+  { time="20:31", text="Out", cells=["Tarun", "umbrella"] },
+  { time="20:45", text="Shut", cells=["Binod", "dinner"] },
+  { time="21:05", text="In", cells=["Mrs Rao", "keys"] },
+]
+
+# An operator's list. It becomes a `[[calls]]` record of the desk phone when P67.06 is there.
+[[log]]
+id = "desk-phone"
+columns = ["Number", "Length", "Tower"]
+rows = [
+  { time="10:05", text="Out", cells=["40207", "2:10", "Canal Road"] },
+  { time="11:32", text="In", cells=["40551", "0:48", "Canal Road"] },
+  { time="12:15", text="Out", cells=["40114", "1:20", "Canal Road"] },
+  { time="13:02", text="Missed", cells=["40551", "0:00", "Canal Road"] },
+  { time="14:40", text="Out", cells=["40207", "5:31", "Canal Road"] },
+  { time="16:18", text="In", cells=["40114", "0:35", "Canal Road"] },
+  { time="17:55", text="Out", cells=["40330", "3:02", "Canal Road"] },
+  { time="18:41", text="In", cells=["40551", "1:15", "Canal Road"] },
+  { time="19:36", text="Out", cells=["40114", "0:22", "Canal Road"] },
+  { time="20:33", text="Out", cells=["40114", "0:41", "Mill Road"] },
+  { time="20:58", text="Out", cells=["40207", "1:04", "Canal Road"] },
+]
