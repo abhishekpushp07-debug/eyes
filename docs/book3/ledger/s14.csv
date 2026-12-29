@@ -2,14 +2,18 @@ id,status,commit,date,checks,notes
 P70.01,built,81afcea1d,2026-12-29,"JVM SittingsTest 2, ClausesTest 2, ChainVerdictTest 4 green",wants a second agent; a damaged table is StoryTableTest's (S02)
 P70.02,done,bb346d94b,2026-12-29,"JVM VoicesTest 6 green; built by A, checked by the lead with 2 breaks, both caught",the name behind an unknown number is known from the pin that names it
 P70.03,done,7666c5ed1,2026-12-29,"JVM RecordLinesTest 7 green; built by A, checked by the lead with 2 breaks, both caught",Heard (P30.08) replaces RoomSpeech when it joins
-P70.08,built,b60131066,2026-12-29,"JVM SittingBindingTest 6 green; built by B, checked by the lead with 2 breaks, both caught",done when S01's TableSpec row calls it from the compiler
-P71.01,built,7eeecf7ee,2026-12-29,JVM CompositionTest 9 green,wants a second agent
-P71.02,built,56aaeb1a2,2026-12-29,JVM StatementReaderTest 5 green,wants a second agent
+P70.04,done,7bf8ddbd5,2026-12-29,"JVM RecordMarksTest green; built by A, checked by the lead with 1 break, caught",its placeholder for the list of answers is being replaced by the machine's
 P70.05,done,b8a4ba16a,2026-12-29,"JVM SittingReaderTest 8 green; built by A, checked by the lead with 3 breaks, all caught","an answer after the sitting cannot turn its outcome"
+P70.06,built,8f9f73a23,2026-12-29,"JVM TenderTest green; built by A, checked by the lead with 3 breaks, 2 caught",the third (an old frame) wants a test; A writes it
 P70.07,done,455cdf954,2026-12-29,"JVM CustodyClockTest 5 green; built by A, checked by the lead with 1 break, caught",story minutes only; no real time runs in it
+P70.08,built,02af71a55,2026-12-29,"JVM SittingBindingTest and BindingsReferenceTest green on S01's registry; built by B, 2 breaks of the first form caught",the new form wants its check
 P70.09,built,1173834be,2026-12-29,JVM ChainTargetsTest 6 green in the run of its builder,wants a second agent
-P70.10,built,89639490b,2026-12-29,built by B,wants a second agent; moves to S01's SeasonCheck
+P70.10,built,02af71a55,2026-12-29,"JVM SittingCheckTest green; built by B, checked by the lead with 5 breaks, 2 caught","3 rules of MoveRules want a test; B writes them"
 P70.11,built,08983aba8,2026-12-29,titles/_fixtures/p70 parses,compiles as a title when the sittings row is in
 P70.13,pending-build,494027731,2026-12-29,"9 tests and 28 pictures green in look.sh; the real Android build is being run now",one drawing lane is not the real build
+P70.14,pending-build,f629455c5,2026-12-29,"tests and 32 pictures green in look.sh, looked at by the lead","figures get a second pass; the real Android build is being run"
+P71.01,built,7eeecf7ee,2026-12-29,JVM CompositionTest 9 green,wants a second agent
+P71.02,built,56aaeb1a2,2026-12-29,JVM StatementReaderTest 5 green,wants a second agent
 P71.03,built,d2b53468e,2026-12-29,"JVM ComposedReplyTest 4 green on top of S02's save format 3; engine 744, sim 106, compiler 389 in one run, only PackBudgetTest red under load",S02 allowed us to carry it; one of S02's crew reads it
-P71.04,built,HEAD,2026-12-29,"JVM SignedStatementsTest 6 green",History needs no change: S02's pastEpisodes gives each finished episode at its end
+P71.04,built,951e61e4b,2026-12-29,"JVM SignedStatementsTest 6 green",History needs no change: S02's pastEpisodes gives each finished episode at its end
+P71.05,built,7f679ab87,2026-12-29,"JVM ComposedJournalTest 2 and StatementReaderTest 5 green","half of it waits for S02: Intent.Write, docs/book3/hand/s14-writing.patch"

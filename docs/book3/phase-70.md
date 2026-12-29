@@ -42,7 +42,7 @@ Tool kinds: `exhibit`, `chain`, `objection`, `plea`. Ring: whoever builds never 
 
 ## P70.01 [U] :script:model :engine: The shared types
 
-Files: `script/model/.../story/Clauses.kt`, `story/Sittings.kt`, `engine/.../paper/WrittenPaper.kt`, `engine/.../sitting/{SittingView,ChainVerdict}.kt`, tests
+Files: `script/model/src/main/kotlin/studio/script/model/story/Clauses.kt`, `script/model/src/main/kotlin/studio/script/model/story/Sittings.kt`, `engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt`, `engine/src/main/kotlin/studio/engine/sitting/SittingView.kt`, `engine/src/main/kotlin/studio/engine/sitting/ChainVerdict.kt`, `script/model/src/test/kotlin/studio/script/model/story/SittingsTest.kt`, `script/model/src/test/kotlin/studio/script/model/story/ClausesTest.kt`, `engine/src/test/kotlin/studio/engine/sitting/ChainVerdictTest.kt`
 
 One table record per sitting: name, kind, first instruction and the one after the last, seats, moves, degrees, floors, custody, voices.
 
@@ -361,13 +361,13 @@ Done when:
 
 Depends on: P70.15 to P70.20, S11 wiring and lexicon files
 
-Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, the lexicon file of `p70.*`, `surfaces/.../coach` row
+Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, `script/model/src/main/kotlin/studio/script/model/words/P70Words.kt`, `script/model/src/test/kotlin/studio/script/model/words/P70WordsTest.kt`
 
 Four tool kinds, their words in Hinglish, Hindi and English, icons, one coach gesture for the table (pull a paper up) shown once and never again.
 
 Done when:
 - [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass
-- [JVM] every key has its three languages and no word is longer than its button at 360 dp, font 1.5
+- [JVM] P70WordsTest: every key has its three languages and no word is longer than its button at 360 dp, font 1.5
 
 ## P70.22 [U] :engine :apps:files: The record in the files
 
