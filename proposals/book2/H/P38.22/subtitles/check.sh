@@ -27,7 +27,7 @@ java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$lib/*" org.jetbrai
     -Werror -jvm-target 17 -no-stdlib -no-reflect -classpath "$cp" -d "$work/out" \
     "$work"/*.kt "$p/P37.02/checks/AssetId.kt" "$audio" "$speech/SpeechCaptions.kt" "$speech/LevelMeter.kt" \
     "$p/P38.13/src" "$p/P38.14/src" "$p/P38.14/checks/SubtitlePlaybackTest.kt" \
-    "$p/P38.22/src" "$p/P38.22/player/src" "$p/P38.22/subtitles/src"
-java -cp "$work/out:$cp" org.junit.runner.JUnitCore studio.media.SpokenLinePlayerTest \
+    "$p/P38.16/src" "$p/P38.22/src" "$p/P38.22/player/src" "$p/P38.22/subtitles/src"
+java -cp "$work/out:$cp" org.junit.runner.JUnitCore studio.media.{SilentPlay,SpokenLinePlayer}Test \
     studio.ui.phone.{SubtitleLines,SubtitlePlayback,SpokenA11y,SpokenA11yHost,SpokenOutput,SpokenSurface}Test \
     studio.ui.phone.{PoliteReader,SpokenVoice,VoiceTransport,VoiceSink,SpokenLineOutput,SpokenSubtitles}Test

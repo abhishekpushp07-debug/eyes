@@ -159,6 +159,11 @@ internal class SpokenA11yHost(
     private class Active(val token: SpokenA11y.Playback, val output: Output)
     private val defaultOutput = output
     private var surface = output
+    private var current: Long? = null
+
+    // Visual timing can outlive the reader token, even with the reader disabled.
+    fun isCurrent(occurrence: Long): Boolean = current == occurrence
+
     private val policy = SpokenA11y(readerOn, soundOn)
     private val displays = ArrayDeque<SpokenA11y.Display>()
     private var wanted: SpokenA11y.Playback? = null
@@ -171,6 +176,7 @@ internal class SpokenA11yHost(
     // Share the host across surfaces. A replacement can arrive while the old surface is still fading.
     fun present(line: SpokenA11y.Line, output: Output = defaultOutput) {
         if (!policy.queue(line)) return
+        current = line.occurrence
         displays.clear()
         wanted = null
         surface = output
@@ -178,6 +184,7 @@ internal class SpokenA11yHost(
     }
 
     fun skip(occurrence: Long) {
+        if (current == occurrence) current = null
         displays.removeAll { it.occurrence == occurrence }
         apply(policy.skip(occurrence))
     }

@@ -14,7 +14,7 @@ internal fun SpokenLinePlayer.voiceFor(
     index: Int,
     owner: VoiceOwner,
     ui: CoroutineContext,
-    playing: (Boolean) -> Unit = {},
+    playback: (SpokenResult?) -> Unit = {},
 ): (Long, (Signal) -> Unit) -> SpokenOutput.Request? {
     val captured = marks.copy(startsMs = marks.startsMs.toList())
     return voice@{ id, report ->
@@ -29,11 +29,13 @@ internal fun SpokenLinePlayer.voiceFor(
             cut(owner)
         }
         request.start(ui, report) {
-            playing(true)
-            val result = try {
-                speak(captured, index, owner)
+            // Shown means the player never started. A cut or natural end retires this clock.
+            playback(null)
+            var result = SpokenResult.Cut
+            try {
+                result = speak(captured, index, owner)
             } finally {
-                playing(false)
+                playback(result)
             }
             when (result) {
                 SpokenResult.Shown -> Signal.NOT_STARTED

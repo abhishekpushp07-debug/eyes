@@ -1,7 +1,10 @@
 package studio.ui.phone.speech
 
 import kotlin.coroutines.CoroutineContext
+import studio.media.audio.FloatState
+import studio.media.audio.SilentPlay
 import studio.media.audio.SpokenLinePlayer
+import studio.media.audio.SpokenResult
 import studio.media.call.VoiceOwner
 import studio.script.model.ir.SpokenMarks
 
@@ -29,9 +32,26 @@ internal class SpokenSubtitles(
         sounds: List<String> = emptyList(),
     ): Boolean {
         val captured = marks.copy(startsMs = marks.startsMs.toList())
-        var playing = false
+        // Only the host dispatches voice. Muted and refused rows use the supplied pause-aware profile.
+        val duration = spoken.durationMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val profile = checkNotNull(SilentPlay(0, false).line(duration) { false })
+        val silent = object : FloatState {
+            override val floatValue: Float
+                get() {
+                    val elapsed = spoken.elapsedMs()
+                    // Preserve the ratio when a Long row outgrows the media profile's Int range.
+                    val time = if (spoken.durationMs <= Int.MAX_VALUE) elapsed
+                        else (elapsed.toDouble() / spoken.durationMs * duration).toLong()
+                    return profile.fraction(time)
+                }
+        }
+        var playback: SpokenResult? = SpokenResult.Shown
         val bound = tables.bind(captured, index, durationMs, spoken, key, language) {
-            if (playing) player.fraction else null
+            if (!host.isCurrent(occurrence)) null else when (playback) {
+                null -> player.fraction
+                SpokenResult.Shown -> if (spoken.durationMs == 0L) null else silent
+                SpokenResult.Cut, SpokenResult.Played -> null
+            }
         }
         val subtitle = bound ?: SubtitleLines.Line(spoken)
         val line = SpokenA11y.Line(occurrence, speakerPrefix + subtitle.caption.text, bound != null, sounds)
@@ -43,7 +63,7 @@ internal class SpokenSubtitles(
                 }
             },
             readPolitely = reader::read,
-            speak = player.voiceFor(occurrence, captured, index, owner, ui) { playing = it },
+            speak = player.voiceFor(occurrence, captured, index, owner, ui) { playback = it },
         )
         host.present(line, output)
         return bound != null

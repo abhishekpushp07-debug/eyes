@@ -10,6 +10,7 @@ import studio.media.audio.SpokenLinePlayer
 import studio.media.call.VoiceOwner
 import studio.media.call.VoicePath
 import studio.script.model.ir.SpokenMarks
+import studio.ui.phone.speech.CaptionLayout
 import studio.ui.phone.speech.PoliteReader
 import studio.ui.phone.speech.SpeakingState
 import studio.ui.phone.speech.SpeechEvent
@@ -41,8 +42,11 @@ class SpokenSubtitlesTest {
         sounds::add, captions::add,
     )
 
+    private var profileMs = 400L
+    private var elapsed = 123L
+
     private fun present(id: Long, index: Int, descriptions: List<String> = emptyList()) = surface.present(
-        id, marks, index, 1000, owner, SpeakingState(ContactId("test"), "src $index", false, 400) { 123 },
+        id, marks, index, 1000, owner, SpeakingState(ContactId("test"), "src $index", false, profileMs) { elapsed },
         index.toString(), "fr", "A • ", descriptions,
     )
 
@@ -73,7 +77,7 @@ class SpokenSubtitlesTest {
         assertTrue(captions.isEmpty())
         event(SpeechEvent.DRAINED)
         assertEquals(listOf("[tone]", "A • aa bb"), reads)
-        assertEquals(400L, captions.single().caption.elapsedMs())
+        assertEquals(123L, captions.single().caption.elapsedMs())
         assertEquals(0, clips.opens)
     }
 
@@ -130,6 +134,89 @@ class SpokenSubtitlesTest {
         host.output(true, true)
         assertFalse(present(2, 3))
         assertEquals(listOf("A • src 0", "A • src 3"), reads)
+        assertEquals(0, clips.opens)
+    }
+
+    @Test fun mutedTranslationUsesProfilePaceAndOriginalDoesNotRestartTheReveal() {
+        host.output(readerOn = true, soundOn = false)
+        profileMs = 800
+        elapsed = 0
+        present(1, 0)
+        val line = captions.single()
+        val layout = CaptionLayout(emptyList(), line.caption, { "A" }, "label")
+        assertEquals(0, layout.drawLast(false) { _, _, _ -> })
+        elapsed = 400
+        assertEquals("src 0", line.display(true).text)
+        assertEquals(2, layout.drawLast(false) { _, _, _ -> })
+        assertEquals(5, layout.drawLast(true) { _, _, _ -> })
+        elapsed = 600
+        repeat(2) { present(1, 0) }
+        assertEquals(300L, line.display(false).elapsedMs())
+        elapsed = Long.MAX_VALUE
+        assertEquals(400L, line.caption.elapsedMs())
+        assertEquals(listOf("A • aa bb"), reads)
+        assertEquals(1, captions.size)
+        assertEquals(0, clips.opens)
+    }
+
+    @Test fun refusedVoiceUsesProfileEvenWithoutAReaderAndRetiresOnReplacement() {
+        host.output(readerOn = false, soundOn = true)
+        val other = VoiceOwner(VoiceOwner.Kind.NOTE)
+        check(path.acquire(other))
+        profileMs = 800
+        elapsed = 200
+        present(1, 0)
+        val old = captions.single()
+        assertEquals(100L, old.caption.elapsedMs())
+        assertSame(other, path.current.value)
+        assertEquals(0, clips.opens)
+        path.release(other)
+        present(2, 1)
+        clips.positionMs = 650
+        assertEquals(250L, captions.last().caption.elapsedMs())
+        assertEquals(400L, old.caption.elapsedMs())
+        assertTrue(reads.isEmpty())
+        clips.drain(true)
+        assertEquals(400L, captions.last().caption.elapsedMs())
+    }
+
+    @Test fun rejectedClipReadsOnceAndSkipRetiresItsSilentClock() {
+        clips.reject = true
+        profileMs = 1600
+        elapsed = 800
+        present(1, 0)
+        assertEquals(200L, captions.single().caption.elapsedMs())
+        assertEquals(listOf("A • aa bb"), reads)
+        event(SpeechEvent.FINISHED)
+        event(SpeechEvent.DRAINED)
+        host.skip(1)
+        present(1, 0)
+        assertEquals(400L, captions.single().caption.elapsedMs())
+        assertEquals(1, clips.opens)
+        assertEquals(0, clips.plays)
+        assertEquals(1, reads.size)
+    }
+
+    @Test fun mutedStaticCaptionIsCompleteAtZeroElapsedTime() {
+        host.output(readerOn = true, soundOn = false)
+        profileMs = 0
+        elapsed = 0
+        present(1, 0)
+        val layout = CaptionLayout(emptyList(), captions.single().caption, { "A" }, "label")
+        assertEquals(5, layout.drawLast(false) { _, _, _ -> })
+        assertEquals(listOf("A • aa bb"), reads)
+        assertEquals(0, clips.opens)
+    }
+
+    @Test fun longProfileKeepsItsFractionBeyondTheMediaDurationRange() {
+        host.output(readerOn = false, soundOn = false)
+        profileMs = Long.MAX_VALUE
+        elapsed = Long.MAX_VALUE / 2
+        present(1, 0)
+        val caption = captions.single().caption
+        assertEquals(200L, caption.elapsedMs())
+        elapsed = Long.MAX_VALUE
+        assertEquals(400L, caption.elapsedMs())
         assertEquals(0, clips.opens)
     }
 }

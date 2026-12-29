@@ -2,7 +2,7 @@
 
 ## Translated speech
 
-For voiced rows use the optional `subtitles/src/main` together with `player/src/main` and P38.14.
+For voiced rows use the optional `subtitles/src/main` together with `player/src/main`, P38.14 and P38.16.
 Create one `SpokenSubtitles` per surface on the shared host and UI dispatcher. Supply the same
 player, language tables and polite reader, plus silent callbacks for sound descriptions and the
 caption. On each authorized occurrence call `present` with the resolved marks, line index,
@@ -16,6 +16,20 @@ of the button or reveal position. A stale caption stops sampling the player when
 request ends. A missing translation preserves the original state. A false result flags a bad
 asset declaration or span for review. The host already has the source caption without a voice
 request in that case.
+
+Supply the speech-profile duration and pause-aware elapsed time in the row's `SpeakingState`.
+Start that clock at caption display, after any previous output and sound descriptions have drained.
+Sample sound policy in the host. Only the host starts a voice. A muted start, a busy voice path or
+a refused clip uses the P38.16 profile fraction within the P38.14 marked span. A started recording
+uses the player position until drain, then shows the full line. Replacing or skipping the occurrence
+retires its clock. A zero-duration profile shows the whole line immediately. Profiles longer
+than the media duration range preserve their elapsed fraction. When the reader is active and the voice
+is unavailable, it reads the complete caption once, even during a partial reveal.
+
+To reproduce, run `SpokenSubtitlesTest.mutedTranslationUsesProfilePaceAndOriginalDoesNotRestartTheReveal`
+in the joint suite. With an 800 ms profile and a 400 ms mark, a silent two-word translation used to
+show both words immediately. At 400 ms of profile time the layout now shows only the first word.
+Original and reduced motion still allow the entire line to be seen.
 
 From the checkout root set `D` to the checkout of `book2/work-d` at
 `0bda00b4d7e63c5ae561252f86f982dadd887ef0`. Set `LIB` to the jars listed below including
