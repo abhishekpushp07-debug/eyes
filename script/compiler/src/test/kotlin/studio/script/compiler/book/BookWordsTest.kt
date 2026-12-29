@@ -2,9 +2,7 @@ package studio.script.compiler.book
 
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
-import studio.kernel.ThreadId
 import studio.script.compiler.book.BookPapersTest.Companion.fact
-import studio.script.model.ir.OpContext
 import studio.script.model.story.LaneId
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -142,6 +140,39 @@ internal class BookWordsTest {
         assertEquals(TWO, later.facts.size)
     }
 
+    /** Whoever hides behind a number would stand there with a face as soon as a place is on their own line. */
+    @Test
+    fun aFactOnAnUnknownNumberGivesNobodyAway() {
+        val kit = "message(unknown, 21:30, \"Do not\")"
+        // The phone hides the one who is a number everywhere, and everybody who writes from a number.
+        val hidden = mapOf(kit to "kit", "message(sms-kit, 21:40, \"Open\")" to "kit", FROM_NUMBER to "nell")
+        for ((source, owner) in hidden) {
+            val (missing, at) = number.refused(fact(source))
+            assertEquals("source = '$source'", at)
+            assertContains(missing, "Say who it tells of")
+            val (named, there) = number.refused(fact(source, "who = \"$owner\""))
+            assertEquals("who = \"$owner\"", there)
+            assertContains(named, "whose number")
+        }
+        val lane = "[[lane]]\nid = \"number\"\nname = \"+44 001\"\n"
+        val told = listOf(fact(kit, "who = \"nell\""), lane + fact(kit, "who = \"number\""), DESK, HERSELF)
+        val lanes =
+            told.map {
+                number
+                    .book(it)
+                    .facts
+                    .single()
+                    .fact.lane.value
+            }
+        assertEquals(listOf("nell", "number", "nell", "nell"), lanes)
+    }
+
+    private val number by lazy {
+        val number = "@ +44 001\n21:30 Kit: Do not open.\n21:31 Nell: It is me."
+        val script = "$HEAD\n$number\n@ SMS · Kit\n21:40 Kit: Open now.\n@ Nell\n21:20 Nell: Good night.\n$TAIL"
+        SmallTitle(temp.newFolder().toPath(), listOf(script))
+    }
+
     private fun title(year: String): SmallTitle {
         val scripts = listOf(BookPapersTest.FIRST, BookPapersTest.SECOND)
         val files = BookPapersTest.FILES.replace("GATE", "\"always\"").replace("28 Feb 2028", "28 Feb $year")
@@ -149,7 +180,10 @@ internal class BookWordsTest {
     }
 
     private companion object {
-        val NELL = OpContext.InThread(ThreadId("nell"))
+        const val HEAD =
+            "= EP 1 | A quiet evening | 28 Feb 2028 | A library closes while nobody counts the returns at all.\n" +
+                "* 20:00 · You are at West Library · the lamps go out"
+        const val TAIL = "! 23:20 · Catalogue · Nothing is due."
         const val ONE = 1
         const val TWO = 2
         const val THREE = 3
@@ -162,6 +196,8 @@ learned = 'message(nell, 21:20, "Good night")'
         val PRINTED = CLOCK.replace("fast = 7", "fast = 7\nlog = \"register\"")
         val CLUE = fact("pin(P01)", "who = \"kit\"\nat = \"28 Feb 2028 · 21:07\"")
         val LINE = fact("line(note, 1)", "who = \"kit\"\nat = \"21:15\"")
+        const val FROM_NUMBER = "message(unknown, 21:31, \"It is me\")"
+        val HERSELF = fact("message(nell, 21:20, \"Good night\")", "who = \"nell\"")
         val DESK = fact("message(nell, 21:20, \"Good night\")")
         const val HALL = "[[road]]\nfrom = \"Hall\"\nto = \"West Library\"\nminutes = 1\n"
     }

@@ -152,10 +152,22 @@ internal class TimelineReader(
         row: BookRow,
         found: Found?,
     ): LaneId? {
-        if (WHO in row || (found != null && found.by == null)) return names.lane(row, WHO)
+        if (WHO in row || (found != null && found.by == null)) return named(row, found)
         val by = found?.by ?: return null
+        if (names.hides(found.target, by)) return row.say("source", "Nobody knows whose number this is. $TELLS_OF")
         return names.lanes.find { it.contact == by }?.id
             ?: row.say("source", "The cast has nobody who writes this. Say who = \"...\"")
+    }
+
+    /** The line of the one behind a number would say whose number it is, long before the story does. */
+    private fun named(
+        row: BookRow,
+        found: Found?,
+    ): LaneId? {
+        val lane = names.lane(row, WHO) ?: return null
+        val by = found?.by
+        val shown = by == null || lane.value != by.value || !names.hides(found.target, by)
+        return if (shown) lane else row.say(WHO, "This tells the player whose number it is. $TELLS_OF")
     }
 
     /** What the thing itself prints is never written twice: the two could differ. */
@@ -253,6 +265,8 @@ internal class TimelineReader(
     private fun day(found: Found) = sources.date(found.home.origin)
 
     private companion object {
+        const val TELLS_OF =
+            "Say who it tells of, with who = \"...\". If that is the one who writes, give the number a [[lane]] of its own"
         const val NONE = 0
         const val LEAST = 1
         const val WAY_OUT = "Correct its date, or let a second paper, clue or message tell of that night too"

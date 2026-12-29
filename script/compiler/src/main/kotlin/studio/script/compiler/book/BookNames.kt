@@ -1,5 +1,6 @@
 package studio.script.compiler.book
 
+import studio.kernel.ContactId
 import studio.kernel.PlaceId
 import studio.kernel.Slug
 import studio.script.compiler.ast.Item
@@ -7,6 +8,9 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.Narration
+import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Target
 import studio.script.model.story.LaneId
 import studio.script.model.story.TimelineTable.Lane
 import studio.script.model.story.Way
@@ -30,6 +34,16 @@ internal class BookNames(
 
     /** A phone is not the hand that held it. Only a thing can be the owner of a call record. */
     fun thing(id: LaneId): Boolean = lanes.any { it.id == id && it.contact == null }
+
+    /** Whether the player reads the messages of [sender] there without a name, as the phone decides it. */
+    fun hides(
+        source: Target,
+        sender: ContactId,
+    ): Boolean {
+        val thread = (source as? Target.Message)?.thread
+        return cast.threads.any { it.id == thread && it.kind == ThreadKind.UNKNOWN_NUMBER } ||
+            cast.contacts.any { it.id == sender && it.kind == ContactKind.UNKNOWN_NUMBER }
+    }
 
     fun lane(
         row: BookRow,
