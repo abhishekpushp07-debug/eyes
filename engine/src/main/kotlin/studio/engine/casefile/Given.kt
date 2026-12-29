@@ -75,9 +75,13 @@ internal class Answers(
             CaseFile.Question("${pack.header.episode}.$index", asked(index, row), null) to row.dec()
         }
 
+    /** The option that he took himself. What the clock said for him he has not said. */
+    private fun settled(index: Int): Int? =
+        world.pending.attempt(index).run { settled.takeUnless { answers.lastOrNull()?.late == true } }
+
     private fun given(index: Int): Given? {
         val def = pack.interactions[index]
-        val number = world.pending.attempt(index).settled ?: return null
+        val number = settled(index) ?: return null
         val proves = def.present == Presentation.PROOF || def.tool in PROVING
         val counts = if (proves) def.options[number].result == ChoiceResult.RIGHT else def.decides()
         val seal = seals[index]
@@ -127,7 +131,9 @@ internal class Answers(
         before: Int?,
     ): String {
         val def = pack.interactions[index]
-        if (def.present != Presentation.REPLY) return if (def.tool == null) def.prompt else def.prompt.withoutKeyword()
+        if (def.present != Presentation.REPLY) {
+            return if (def.tool == null) def.prompt else world.withoutKeyword(def.prompt)
+        }
         val last =
             view.items(world.pending.attempt(index).context).lastOrNull {
                 it is Item.Bubble && it.from != world.player && (before == null || it.seq < before)

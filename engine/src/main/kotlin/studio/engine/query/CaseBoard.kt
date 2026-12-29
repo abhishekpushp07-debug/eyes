@@ -14,6 +14,7 @@ import studio.engine.vm.Input
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.table
 import studio.engine.world.Item
+import studio.engine.world.World
 import studio.script.model.ThreadKind
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
@@ -81,7 +82,7 @@ public object Cases {
         val question = frame.openCase() ?: return null
         val sentences = frame.view.pack?.sentences(question.index) ?: persistentListOf()
         val papers = frame.papers(exhibits).toPersistentList()
-        return Board(frame.listener(question), question.prompt.withoutKeyword(), sentences, papers)
+        return Board(frame.listener(question), frame.view.raw.withoutKeyword(question.prompt), sentences, papers)
     }
 
     /** What lay on the table when the listener last refused it, also after the app was closed. */
@@ -191,10 +192,8 @@ private fun SessionState.listener(question: InteractionView): String {
 }
 
 /** The word before the question says to the script which tool it opens. It is no part of the question. */
-internal fun String.withoutKeyword(): String {
-    val keyword = substringBefore(KEYWORD_END, "")
-    return if (keyword.isNotBlank() && keyword == keyword.uppercase()) substringAfter(KEYWORD_END) else this
-}
+internal fun World.withoutKeyword(prompt: String): String =
+    if (prompt.substringBefore(KEYWORD_END) in keywords) prompt.substringAfter(KEYWORD_END) else prompt
 
 private const val KEYWORD_END = " · "
 

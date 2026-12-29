@@ -13,6 +13,7 @@ import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.story.Threads
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -97,6 +98,20 @@ internal class PreviouslyTest {
         val more = season.evenings[FourDays.THIRD.dec()].row("One more, and I will not say")
         val proved = "3 PROVED : Who had key 3? / The one from the workshop"
         assertEquals(listOf(copy, number, proved), season.fileAfter(FourDays.THIRD, row = more).told())
+    }
+
+    /** Nothing is owed here, so what he proved is the second thing he hears, and the newest comes first. */
+    @Test
+    fun whatHeProvedLastComesBeforeWhatHeProvedFirst() {
+        val packs = FourDays.packs.map { it.with(it.interactions, it.direction - Threads.TABLE.name) }
+        val season = FourDays(days = packs).play(through = FourDays.THIRD)
+        val evening = season.evenings.last()
+        val row = evening.row("One more, and I will not say")
+        val inputs = evening.steps.indexOfFirst { it.world.seq >= row }
+        val book = season.book(evening.frame(inputs, row), History(days.title) { packs[it.episode.dec()] })
+        val told = book.caseFile().previously(MONTH, most = TWO)
+        val wanted = listOf(FourDays.SECOND to About.DECIDED, FourDays.THIRD to About.PROVED)
+        assertEquals(wanted, told.map { it.day to it.about })
     }
 
     @Test
