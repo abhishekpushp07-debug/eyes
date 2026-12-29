@@ -14,8 +14,9 @@ sed -e '/^import studio.script.model.CanonicalJson$/d' -e '/^    public fun enco
     -e 's/\.trimUnreachableNotices()//g' "$codec" > "$work/SaveCodec.kt"
 cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/kotlinx-coroutines-core-jvm-1.11.0.jar"
 cp="$cp:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
-jvm=(java -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 "-Djava.io.tmpdir=$work")
+jvm=(java -XX:-UsePerfData -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 "-Djava.io.tmpdir=$work")
 "${jvm[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
     -jvm-target 17 -Werror -classpath "$cp" -d "$work/classes" services/core/src/{main,test}/kotlin \
+    ../P44.{02,04}/services/core/src/main/kotlin \
     "$work/SaveCodec.kt" fixture/Payload.kt "$kernel"/{Ids,Outcome,Problem,SourceRef,Versions}.kt
 "${jvm[@]}" -cp "$work/classes:$cp" org.junit.runner.JUnitCore studio.services.core.CloudVerifyTest

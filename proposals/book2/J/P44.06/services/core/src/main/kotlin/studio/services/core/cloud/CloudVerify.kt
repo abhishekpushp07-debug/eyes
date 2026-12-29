@@ -2,6 +2,7 @@ package studio.services.core.cloud
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import studio.engine.save.SaveCodec
@@ -22,6 +23,25 @@ public object CloudVerify {
         public data class Refused(val reason: Reason, val quarantined: Boolean) : Report
         public data object Pending : Report
         public data object Matched : Report
+    }
+
+    /** Keep one offer and one local revision on the serialized owner. Callbacks are read-only except quarantine. */
+    public suspend fun inspectOffer(
+        title: TitleId,
+        offer: CloudOffer,
+        selected: () -> Boolean,
+        quarantine: suspend (ByteArray) -> Unit,
+        replay: suspend (SaveFile) -> Replay,
+    ): Report {
+        fun current(): Boolean = selected() && offer.isCurrent()
+        currentCoroutineContext().ensureActive()
+        if (offer.title != title || offer.meta == null || !current()) return Report.Pending
+        val result = offer.download()
+        currentCoroutineContext().ensureActive()
+        if (result !is CloudResult.Success || !current()) return Report.Pending
+        val report = inspect(title, result.value, quarantine, replay)
+        currentCoroutineContext().ensureActive()
+        return if (current()) report else Report.Pending
     }
 
     /** Replay must be read-only and compare the claimed season. A restart never counts as a match. */

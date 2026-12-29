@@ -40,10 +40,31 @@ It omits serialization and notice pruning. The synthetic fixture supplies an
 intentionally small payload reader and test helpers. Keep this standalone test
 and fixture out of the product graph until the real engine fixtures are available.
 
-Four methods cover twenty distinct refusals, suspended cancellation at both
+Four standalone methods cover twenty distinct refusals, suspended cancellation at both
 callbacks, a failed quarantine write and unavailable or successful synthetic
 replay. Each refusal checks the original bytes in a temporary quarantine file
 and a separate local file before and after. The local file is never given to
 the verifier. This isolates the verifier and cannot establish writer safety
 during actual installation. Real SaveFile decoding, migration, trusted pack
 replay, app update UI, storage policy and all production evidence remain open.
+
+## Reviewing an offer
+
+Use `inspectOffer` with the adjacent P44.02 and P44.04 drafts. Run it on the
+serialized owner and keep the exact observed offer. Supply a synchronous local
+predicate tied to the original title visit, local save revision and session
+state. Once retired, that selection must stay retired even after reopening the
+same title. Check all three conditions before the call, after download and
+after verification. A fresh install can review an offer without upload consent.
+
+An absent slot, failed download or expired observation yields Pending. A stale
+result cannot replace the current presentation. An already started quarantine
+can finish for the original bytes. Keep that writer and the read-only replay
+bound to the original inputs on their worker dispatcher. On departure cancel
+the job as well. Never retry on a newer offer or use a successful result for
+an installation. Keep any later action under the original writer with fresh
+evidence. The provider's conditional operations remain open.
+
+Four additional tests exercise eligibility, changed local progress during
+download, five changes during suspended replay and a replacement during
+quarantine. They use synthetic inputs with the in-memory phone and store.
