@@ -14,6 +14,9 @@ internal fun interface AtStop {
         plan: WalkPlan,
         answer: Int,
     )
+
+    /** The episode is over, and the player is back in the library. */
+    fun end(plan: WalkPlan) = Unit
 }
 
 /**

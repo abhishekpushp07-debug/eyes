@@ -17,7 +17,7 @@ import kotlin.test.assertFailsWith
 @RunWith(RobolectricTestRunner::class)
 @Config(
     sdk = [Config.NEWEST_SDK],
-    application = WalkApp::class,
+    application = NamedWalkApp::class,
     qualifiers = "w412dp-h915dp-mdpi",
     shadows = [SliceAudio::class],
 )
@@ -30,6 +30,10 @@ internal class WalkTest {
     /** At every answer another one of them: a new process, a turned phone, half a window, large writing, the night, an hour asleep. */
     @Test fun `an evening that is interrupted at every answer ends where the quiet one ends`() =
         WalkStage(frames).use { stage -> stage.play(stage.season(), atStop = listOf(Interrupted(stage.player))) }
+
+    /** Each answer is on the disc before the next is given, and the second evening finds what the first has left. */
+    @Test fun `after every answer the disc gives the same evening back`() =
+        WalkStage(frames).use { stage -> stage.play(stage.season(), atStop = listOf(WalkSave(stage.player))) }
 
     @Test fun `every stop of the practice title is a screen that a player can use`() =
         WalkStage(frames).use { stage ->

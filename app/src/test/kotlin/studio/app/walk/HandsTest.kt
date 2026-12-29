@@ -5,6 +5,7 @@ import studio.kernel.TitleId
 import studio.script.model.ir.Presentation
 import studio.script.model.pack.PackReader
 import studio.testkit.Fixtures
+import java.io.File
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -43,14 +44,14 @@ internal class HandsTest {
                 .toFile()
                 .listFiles()
                 .orEmpty()
-        return folders
-            .map { it.resolve("title.pack") }
-            .filter { it.isFile }
-            .flatMap { file ->
-                val id = checkNotNull(TitleId.of(file.parentFile.name).getOrNull())
-                checkNotNull(PackReader.readTitle(file.readBytes(), id).getOrNull())
-                    .manifest.vocab.tools.values
-            }.toSet()
+        return folders.filter { it.resolve("title.pack").isFile }.flatMap(::tools).toSet()
+    }
+
+    private fun tools(folder: File): Collection<String> {
+        val id = checkNotNull(TitleId.of(folder.name).getOrNull())
+        val pack = PackReader.readTitle(folder.resolve("title.pack").readBytes(), id)
+        return checkNotNull(pack.getOrNull())
+            .manifest.vocab.tools.values
     }
 
     private class Idle(

@@ -17,36 +17,36 @@ import studio.sim.walk.Road
 import studio.sim.walk.WalkPlan
 import studio.testkit.Fixtures
 
-/** The app with one title installed: `-Dstudio.walk=<title>`, or the practice title. Its disc outlives the process. */
-internal class WalkApp : InterruptionApp() {
+/** The app with one title installed, and a disc that outlives its process. A crew names its own title in one line. */
+internal abstract class WalkApp(
+    val title: TitleId,
+) : InterruptionApp() {
     override fun source() = TestPacks(listOf(title))
-
-    companion object {
-        val title: TitleId get() = System.getProperty("studio.walk")?.let(::TitleId) ?: MINI_ID
-    }
 }
+
+/** The title of `-Dstudio.walk`, or the practice title. */
+internal class NamedWalkApp : WalkApp(System.getProperty("studio.walk")?.let(::TitleId) ?: MINI_ID)
 
 /** Opens the app on that title and gives a [Walk] everything it needs. */
 internal class WalkStage(
     private val frames: ActivityFrames,
 ) : AutoCloseable {
     val player: SlicePlayer = SlicePlayer(frames)
-    private val name = TestPacks(listOf(WalkApp.title)).installed(WalkApp.title).manifest.name
+    private val id = (RuntimeEnvironment.getApplication() as WalkApp).title
+    private val installed = TestPacks(listOf(id)).installed(id)
     private val glass = RobolectricGlass(frames, player, ::leap, WalkCamera()::take)
 
     /** The whole season on [road], each episode from what the one before has left. */
     fun season(road: Road = Road.Best): List<WalkPlan> {
-        val packs = TestPacks(listOf(WalkApp.title))
-        val title = packs.installed(WalkApp.title)
         val episodes =
-            title.manifest.seasons
+            installed.manifest.seasons
                 .first()
                 .episodes
                 .map { episode(it.number) }
         return episodes
             .drop(
                 ONE,
-            ).runningFold(WalkPlan.of(title, episodes.first(), road)) { plan, next -> plan.next(next) }
+            ).runningFold(WalkPlan.of(installed, episodes.first(), road)) { plan, next -> plan.next(next) }
     }
 
     /** One evening after the other, as a player has them: the ending, the library, and back into the title. */
@@ -58,6 +58,7 @@ internal class WalkStage(
         for (plan in plans) {
             walk(hands, atStop).play(plan)
             leave()
+            atStop.forEach { it.end(plan) }
         }
     }
 
@@ -68,7 +69,11 @@ internal class WalkStage(
     ): Walk {
         player.advanceUntil("catalog") { player.host.startup.value != null }
         if (player.host.state.value !is RootState.InTitle) {
-            if (player.host.detail.value == null) glass.press(glass.await("the title in the library") { button(name) })
+            if (player.host.detail.value ==
+                null
+            ) {
+                glass.press(glass.await("the title in the library") { button(installed.manifest.name) })
+            }
             glass.press(glass.await("the way into the title") { button("Play") ?: button("Continue") })
         }
         player.advanceUntil("the phone") {
@@ -91,7 +96,7 @@ internal class WalkStage(
     }
 
     private fun episode(number: Int): EpisodePack {
-        val path = "build/titles/${WalkApp.title.value}/s1/e${number.toString().padStart(DIGITS, '0')}.pack"
+        val path = "build/titles/${id.value}/s1/e${number.toString().padStart(DIGITS, '0')}.pack"
         return checkNotNull(PackCodec.V1.decode(Fixtures.bytes(path)).getOrNull())
     }
 
