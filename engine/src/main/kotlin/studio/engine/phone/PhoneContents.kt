@@ -36,6 +36,9 @@ internal class PhoneContents(
             .filterNot(frame::opened)
             .map { it.before }
 
+    /** Nobody has opened this phone yet, so it gives out nothing at all. */
+    val locked: Boolean = Door.Phone(phone) in shut
+
     val table: PhotoTable? = pack?.let(PhotoTable.TABLE::of)
 
     /** A title without a table of phones is one phone, and every conversation lies there. */
