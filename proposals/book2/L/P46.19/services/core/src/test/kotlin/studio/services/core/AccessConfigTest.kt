@@ -1,5 +1,6 @@
 package studio.services.core
 
+import java.nio.file.Files
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.interfaces.RSAPublicKey
@@ -15,9 +16,7 @@ import studio.services.core.access.AccessConfig.NotReleased
 import studio.services.core.config.*
 import studio.services.core.delivery.DeliveryState
 import studio.services.core.delivery.UnitId
-import studio.services.core.pay.Entitlements
-import studio.services.core.pay.ProductId
-import studio.services.core.pay.TitleId
+import studio.services.core.pay.*
 
 class AccessConfigTest {
     private val unit = UnitId("demo", "sample", "v1", 2)
@@ -40,7 +39,7 @@ class AccessConfigTest {
         delivery: AccessDelivery = installed,
         current: UnitId? = null,
         finished: Set<Pair<String, Int>> = history,
-    ) = access(next, unit, Progress(finished, current), delivery, free)
+    ) = access(next, unit, Progress(finished, current?.let(::InProgress)), delivery, free)
 
     @Test fun laterDateWinsAndTheClockCannotSupplyAMissingBuild() {
         val local = policy(10)
@@ -80,7 +79,7 @@ class AccessConfigTest {
         check(local.row(installed.copy(appTooOld = true), current = unit) == NeedsAppUpdate)
     }
 
-    @Test fun restoredRestrictionsFollowTheEpisodeAcrossResumeAndNewStart() = runBlocking {
+    private suspend fun restoredCache(): ConfigCache {
         val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         val pin = keys.public as RSAPublicKey
         fun signed(episode: String): String {
@@ -103,16 +102,22 @@ class AccessConfigTest {
         check(client.current.value == saved.current.value.copy(sampling = 0.1f))
         check(client.current.value.remaining(setOf(Feature.Video), "Other").isEmpty())
         check(ConfigCache(tighter, signed("unknown")).current.value == tighter.defaults)
+        check(restored.envelope == doc && restored.lastAttempt == 0L)
+        return restored
+    }
 
+    @Test fun restoredRestrictionsFollowTheEpisodeAcrossResumeAndNewStart() = runBlocking {
+        val restored = restoredCache()
+        val doc = restored.envelope
         val first = unit.copy(file = "first", chapter = 1)
         val catalogue = mapOf(
             first to AccessConfig.Release(EpisodeKey("first"), null),
             unit to AccessConfig.Release(key, 11L),
         )
         val owned = Entitlements(mapOf(TitleId(unit.title) to mapOf(1 to emptySet(), 2 to emptySet())), emptyMap())
-        fun consumer(version: Int) = AccessConfig(version, client.current, catalogue) { now }
+        fun consumer(version: Int) = AccessConfig(version, restored.current, catalogue) { now }
         val old = consumer(3)
-        val playing = old.Progress(emptySet(), first)
+        val playing = old.Progress(emptySet(), InProgress(first))
         val complete = old.Progress(history, null)
         val delivered = installed.copy(unit = first)
         now = 11
@@ -128,11 +133,73 @@ class AccessConfigTest {
         check(restored.envelope == doc && restored.lastAttempt == 0L)
     }
 
+    @Test fun revokedPassOnlyLetsTheOriginalInstalledPlayFinishUnderTheCachedFloor() = runBlocking {
+        val pass = ProductId("sample")
+        val proof = EntitlementSource.Purchase("fixture", "checked")
+        val rows = mapOf(TitleId(unit.title) to mapOf(2 to setOf(pass), 3 to setOf(pass)))
+        val file = Files.createTempFile("access-", ".bin")
+        try {
+            val store = EntitlementStore(file, rows) { id, value -> id == pass && value == proof }
+            check(store.record(pass, proof))
+            val before = store.read()
+            now = 11
+            val entry = policy(11)
+            check(entry.access(next, unit, entry.Progress(history, null), installed, before) == EpisodeAccess.Ready)
+            val play = InProgress(unit)
+            val plan = RevokePolicy.decide(before, StoreResult.Value(emptySet()), play, Removal.Revoked)
+            check(plan.removals == mapOf(pass to Removal.Revoked))
+            check(store.reconcile(emptyMap(), plan.removals))
+            val after = store.read()
+            check(after.owned().isEmpty())
+
+            val restored = restoredCache()
+            val third = unit.copy(file = "third", chapter = 3)
+            val catalogue = mapOf(
+                unit to AccessConfig.Release(key, 11L),
+                third to AccessConfig.Release(EpisodeKey("third"), null),
+            )
+            fun consumer(version: Int) = AccessConfig(version, restored.current, catalogue) { now }
+            val old = consumer(3)
+            val active = old.Progress(history, play, plan)
+            fun row(
+                progress: AccessConfig.Progress = active,
+                facts: AccessDelivery = installed,
+                title: TitleSnapshot = next,
+            ) = old.access(title, unit, progress, facts, after)
+
+            check(row() == NotReleased(12))
+            now = 12
+            check(row() == EpisodeAccess.Ready)
+            check(row(facts = installed.copy(appTooOld = true)) == NeedsAppUpdate)
+            check(row(facts = installed.copy(released = false)) == NotReleased(12))
+            val live = next.copy(pace = Pace.Live, gate = Gate(13, WaitReason.NextDay))
+            check(row(title = live) == EpisodeAccess.Waiting(13, WaitReason.NextDay))
+            val locked = NeedsPass(pass)
+            check(row(facts = installed.copy(state = DeliveryState.NotInstalled(8))) == locked)
+            check(row(old.Progress(history, play)) == locked)
+            check(row(old.Progress(history, InProgress(unit), plan)) == locked)
+            check(row(old.Progress(history, InProgress(unit.copy(version = "v0")), plan)) == locked)
+
+            val done = history + (unit.title to unit.chapter)
+            check(row(old.Progress(done, play, plan)) == locked)
+            fun newStart(policy: AccessConfig) =
+                policy.access(next, third, policy.Progress(done, play, plan), installed.copy(unit = third), after)
+            check(newStart(old) == NeedsAppUpdate)
+            check(newStart(consumer(4)) == locked)
+            play.retire()
+            check(row() == NeedsAppUpdate)
+            check(store.read().owned().isEmpty() && restored.lastAttempt == 0L)
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+
     @Test fun aDifferentProfileCannotSupplyProgressOrCompletion() {
         val old = policy()
         val local = policy()
         cache.value = cache.value.copy(minVersion = 4)
-        for (foreign in listOf(old.Progress(history, unit), old.Progress(history + (unit.title to 2), null))) {
+        val playing = old.Progress(history, InProgress(unit))
+        for (foreign in listOf(playing, old.Progress(history + (unit.title to 2), null))) {
             check(local.access(next, unit, foreign, installed, free) ==
                 EpisodeAccess.Unavailable(AccessBlock.SelectionMismatch))
         }

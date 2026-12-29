@@ -7,6 +7,8 @@ import studio.services.core.config.Config
 import studio.services.core.config.EpisodeKey
 import studio.services.core.delivery.UnitId
 import studio.services.core.pay.Entitlements
+import studio.services.core.pay.InProgress
+import studio.services.core.pay.RevokePolicy
 
 /** Read only the verified cache. Replace this binding on profile, season or save changes. */
 class AccessConfig(
@@ -19,7 +21,11 @@ class AccessConfig(
     private val releases = catalogue.toMap()
 
     /** The writer captures these together for this binding. Retired snapshots cannot cross visits. */
-    inner class Progress(completed: Set<Pair<String, Int>>, val inProgress: UnitId?) {
+    inner class Progress(
+        completed: Set<Pair<String, Int>>,
+        internal val inProgress: InProgress?,
+        internal val revocation: RevokePolicy? = null,
+    ) {
         internal val binding = this@AccessConfig
         internal val completed = completed.toSet()
     }
@@ -43,14 +49,17 @@ class AccessConfig(
         val now = nowEpochMs()
         val release = releases[selected]
         val date = release?.let { config.delayed(it.key, it.titleDateEpochMs) ?: config.release[it.key] }
-        val current = progress.inProgress
+        val play = progress.inProgress?.takeIf { it.identity != null }
+        val current = play?.unit
         val started = (current != null && current.title == selected.title && current.chapter == selected.chapter) ||
             (selected.title to selected.chapter) in progress.completed
         val facts = delivery.copy(
             appTooOld = delivery.appTooOld || (!started && appVersion < config.minVersion),
             released = delivery.released && release != null && (date == null || now >= date),
         )
-        val answer = AccessPolicy { now }.access(title, selected, progress.completed, facts, ownership)
+        val policy = AccessPolicy { now }
+        val answer = progress.revocation?.access(policy, title, selected, progress.completed, facts, ownership, play)
+            ?: policy.access(title, selected, progress.completed, facts, ownership)
         return if (answer == studio.services.core.access.NotReleased) NotReleased(date) else answer
     }
 }
