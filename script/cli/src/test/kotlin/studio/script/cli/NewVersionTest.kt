@@ -56,7 +56,10 @@ class NewVersionTest {
     /** The title with something bound to its question. */
     private fun bound() {
         assertEquals(emptyList(), move(chapter).faults)
-        place.resolve("seasons/s1/e1.bind.toml").appendText("\n[[choice]]\nat = \"Which door\"\ndeadline = 10\n")
+        place.resolve("seasons/s1/e1.bind.toml").appendText(
+            "\n[[choice]]\nat = \"Which door\"\ndeadline = 10\n" +
+                "[[choice.option]]\nat = \"The grey one\"\nonTimeout = true\n",
+        )
         assertEquals(emptyList(), move(chapter).faults)
     }
 

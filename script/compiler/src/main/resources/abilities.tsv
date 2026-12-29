@@ -1,6 +1,6 @@
 # What the platform can do. The phase that builds a thing changes its number to "ready". A kind that is not here is new.
 PROMPT	action	ready	a button on the thing itself
-PROMPT	bench	62	the sound bench
+PROMPT	bench	ready	the sound bench
 PROMPT	card	ready	a question on a card
 PROMPT	channel	53	choose the way a word is told
 PROMPT	clock	ready	set the clock
@@ -28,6 +28,7 @@ EVENT	app.notice	ready	a notice from an app
 EVENT	banners	ready	notices over the open screen
 EVENT	call.dialing	ready	the line that a call is ringing
 EVENT	call.ended	ready	the line that a call is over
+EVENT	call.incoming	ready	the line that a call comes in
 EVENT	call.missed	ready	a missed call
 EVENT	card	ready	a numbered card
 EVENT	draft.deleted	ready	a draft that was deleted

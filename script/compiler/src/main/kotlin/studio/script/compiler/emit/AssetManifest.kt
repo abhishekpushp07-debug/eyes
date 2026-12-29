@@ -209,7 +209,7 @@ private fun named(
                     .getOrNull()
                     ?.let(benches::behind)
                     .orEmpty()
-            files.map { NamedAsset(it.value, "bench", note.ref) }
+            files.map { (id, kind) -> NamedAsset(id.value, kind, note.ref) }
         }
     return episodes + books + behind
 }

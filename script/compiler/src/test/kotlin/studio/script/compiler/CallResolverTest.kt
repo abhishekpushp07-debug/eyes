@@ -205,7 +205,7 @@ internal class CallResolverTest {
     fun whoDidNotPickUpIsNotOnTheLine() {
         val answered = arrayOf("% IF HAAN | he answers", "@ CALL · Ravi", "15:21 Ravi: Aata hoon.", ENDED, "% END")
         val missed = arrayOf("% IF -HAAN | he does not", "* Missed voice call · Ravi · 15.21", "% END")
-        val after = arrayOf("* Calling · Ravi · ringing", ENDED, "15:30 Ravi: Suno.")
+        val after = arrayOf("15:29 ME: Ruk.", "* Calling · Ravi · ringing", ENDED, "15:30 Ravi: Suno.")
         val compiled = fixture.compile(script("* Incoming voice call · Ravi", *QUESTION, *answered, *missed, *after))
         assertEquals(emptyList(), compiled.problems)
         assertEquals(ONE_LINE, compiled.calls.size)

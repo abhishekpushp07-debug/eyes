@@ -8,6 +8,7 @@ import studio.script.compiler.report.address
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.script.model.story.StoryTable
+import studio.script.model.story.Words
 
 private val answers = ListSerializer(ListSerializer(Target.serializer()))
 private val name = Regex("""(?<episode>[a-z0-9-]+\.e\d+)\.(q(?<question>\d+)|b\d+)""")
@@ -30,10 +31,15 @@ internal data class LookRows(
  */
 @Serializable
 internal data class SecondWord(
+    @property:Words(false)
     val item: String,
+    @property:Words(false)
     val answer: String = "",
+    @property:Words(false)
     val why: String = "",
+    @property:Words(false)
     val story: String,
+    @property:Words(false)
     val earlier: String,
 ) {
     init {

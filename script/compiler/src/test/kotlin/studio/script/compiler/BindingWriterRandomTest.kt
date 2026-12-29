@@ -40,7 +40,8 @@ class BindingWriterRandomTest {
         random: Random,
         number: Int,
     ): Boolean? {
-        val text = if (random.rarely()) plain.first else worn(plain.first, random)
+        // A note between the lines of a long text would be more text, so such a file stays as it is.
+        val text = if (random.rarely() || LONG_TEXT in plain.first) plain.first else worn(plain.first, random)
         assertTrue(dataOf(text) == plain.second, "edit $number begins with a file that says something else")
         val case = case(plain.second, random)
         val outcome = BindingWriter.put(text, case.edit)
@@ -268,6 +269,7 @@ class BindingWriterRandomTest {
 
     private companion object {
         const val SEED = 20261229
+        const val LONG_TEXT = "\"\"\""
         const val EDITS = 2000
         const val ONE = 1
         const val WORN = 4

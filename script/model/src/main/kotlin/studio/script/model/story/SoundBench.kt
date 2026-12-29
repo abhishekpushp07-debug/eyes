@@ -52,7 +52,9 @@ public data class SoundMark(
 /** An hour the player can already know. It exists for him only once [source] has been shown. */
 @Serializable
 public data class SoundHour(
+    @property:Words(false)
     val id: String,
+    @property:Words
     val text: String,
     val clock: StoryClock,
     val source: Target,

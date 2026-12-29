@@ -34,6 +34,7 @@ import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.story.Order
+import studio.script.model.story.SoundBench
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import kotlin.test.Test
@@ -49,9 +50,27 @@ internal val headsScope by lazy {
     val source = storySource("_fixtures/heads")
     val tree = bindSeason(source, source.manifest.seasons.single(), false)
     val episode = tree.episodes.single()
-    val file = assertNotNull(episode.bindings.overrides.file, "${tree.problems}")
-    TargetScope(Anchors(tree, episode, source.fileDeclarations().getOrNull()), file, tree.apps)
+    assertNotNull(episode.bindings.overrides.file, "${tree.problems}")
+    val typed = Files.readString(source.titleDir.resolve("seasons/s1/e1.bind.toml"))
+    TargetScope(Anchors(tree, episode, source.fileDeclarations().getOrNull()), bindingFile(typed + PHASES), tree.apps)
 }
+
+/** Rows some answers point into. Whole recordings, rooms and papers stand in the titles of their phases. */
+private const val PHASES = """
+[[bench]]
+note = "attic"
+[[bench]]
+note = "stair"
+[[place]]
+id = "storeroom"
+names = [{ id = "crate" }, { id = "hatch-a" }, { id = "hatch-b" }]
+[papers.note.machine]
+margin = 14
+sinks = "e"
+worn = "t"
+[papers.letter.machine]
+margin = 12
+"""
 
 @Suppress("MagicNumber")
 class TargetHeadsTest {
@@ -67,6 +86,14 @@ class TargetHeadsTest {
     private val said = Target.Message(ThreadId("contact"), "i found it")
     private val night = StoryInstant(StoryDate(2028, 2, 28), StoryClock(23 * 60 + 49))
     private val both = SetOf(setOf(slip, Target.Pin(PinId("P02")), Target.File(receipt)), 2)
+    private val attic = AssetId("attic")
+    private val letter = AssetId("letter")
+
+    private fun on(
+        picture: AssetId,
+        vararg places: String,
+    ): Set<Target> = places.mapTo(mutableSetOf()) { Target.Hotspot(picture, it) }
+
     private val expected =
         mapOf(
             "sequence" to Target.Sequence(listOf(slip, Target.File(receipt)), true),
@@ -96,6 +123,14 @@ class TargetHeadsTest {
             "stretch" to Stretch(clip, 310, 420, 4),
             "thing" to RegionAt(clip, 310, "door", 420),
             "span" to SpanTarget(night, night + 21L, "anna"),
+            "heard" to Moment(attic, SoundBench.frameAt(8_200), SoundBench.frameAt(500)),
+            "side" to Target.Hotspot(attic, "left"),
+            "recording" to Target.File(AssetId("stair")),
+            "same" to Target.Against(ClaimId("same"), Target.File(letter)),
+            "apart" to Target.Against(ClaimId("apart"), SetOf(on(letter, "margin", "sinks", "worn"), 3)),
+            "paper" to Target.Hotspot(AssetId("pad"), "number"),
+            "spot" to Target.Hotspot(AssetId("storeroom"), "crate"),
+            "length" to SetOf(on(AssetId("storeroom"), "hatch-a", "hatch-b")),
             "order" to Order(listOf(Order.Move("gate", "one"), Order.Move("yard", "two"))).target(),
         )
 
@@ -122,6 +157,9 @@ class TargetHeadsTest {
         assertEquals(21, span.to - span.from)
     }
 
+    /** They need recordings, rooms and papers, so `:sim` gives them in the titles of 59, 62 and 68. */
+    private val inTheirPhase = setOf("heard", "side", "recording", "same", "apart", "paper", "spot", "length")
+
     /** Each example whole, in the title where everything it names exists. `:sim` plays the same title and gives each answer. */
     @Test
     fun everyExampleIsReadToTheLastWord() {
@@ -138,7 +176,8 @@ class TargetHeadsTest {
                 ?.single()
                 ?.children("option")
                 .orEmpty()
-        assertEquals(TargetHeads.all.values.map { it.example }, rows.flatMap { it.strings("targets") })
+        val played = TargetHeads.all.filterKeys { it !in inTheirPhase }.values
+        assertEquals(played.map { it.example }, rows.flatMap { it.strings("targets") })
     }
 
     @Test

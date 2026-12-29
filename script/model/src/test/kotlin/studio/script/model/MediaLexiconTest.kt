@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-private const val MEDIA_KEYS = 31
+private const val MEDIA_KEYS = 32
 
 internal class MediaLexiconTest {
     @Test
