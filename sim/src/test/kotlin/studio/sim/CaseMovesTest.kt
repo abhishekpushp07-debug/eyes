@@ -52,24 +52,7 @@ internal class CaseMovesTest {
     fun whatWasRefusedOnceIsNotLaidAgain() {
         val pack = packs[THIRD_DAY]
         val case = pack.interactions.indexOfFirst { it.tool == Cases.KIND }
-        val asked = pack.interactions[case]
-        val patient =
-            InteractionDef(asked.present, asked.tool, Resolution.RETRY, asked.prompt, asked.anchor, asked.options)
-        val again =
-            EpisodePack(
-                pack.header,
-                pack.ops,
-                pack.interactions.map {
-                    if (it ==
-                        asked
-                    ) {
-                        patient
-                    } else {
-                        it
-                    }
-                },
-                direction = pack.direction,
-            )
+        val again = pack.asking(case, Resolution.RETRY)
         val board = board(THIRD_DAY)
         val short = CaseMoves.moves(again, board).first { it.key?.option == NO_HOUR }
         val next = assertNotNull(Vm.apply(again, board.world, short.input).getOrNull())
@@ -77,6 +60,18 @@ internal class CaseMovesTest {
         val left = CaseMoves.moves(again, next).mapNotNull { it.key?.option }
         assertEquals(setOf(HOLDS, NO_KEY, NO_ONE), left.toSet())
         assertJudgedLikeTheEngine(again, next)
+    }
+
+    /** One that he may leave lying waits beside the story. He argues that one too. */
+    @Test
+    fun aCaseThatMayWaitIsArguedToo() {
+        val pack = packs[THIRD_DAY]
+        val case = pack.interactions.indexOfFirst { it.tool == Cases.KIND }
+        val aside = pack.asking(case, Resolution.OPTIONAL)
+        val board = board(THIRD_DAY, aside) { case in it.world.pending.optional }
+        val moves = CaseMoves.moves(aside, board).filter { (it.input as Input.Submit).interaction == case }
+        assertEquals(setOf(null, HOLDS, NO_KEY, NO_HOUR, NO_ONE), moves.map { it.key?.option }.toSet())
+        assertJudgedLikeTheEngine(aside, board)
     }
 
     @Test
@@ -160,25 +155,30 @@ internal class CaseMovesTest {
         }
     }
 
-    private fun board(day: Int): Step {
+    private fun EpisodePack.asking(
+        case: Int,
+        resolve: Resolution,
+    ): EpisodePack {
+        val asked = interactions[case]
+        val other = InteractionDef(asked.present, asked.tool, resolve, asked.prompt, asked.anchor, asked.options)
+        val all = interactions.map { if (it == asked) other else it }
+        return EpisodePack(header, ops, all, pages, pins, direction = direction)
+    }
+
+    /** The first moment of a day at which [waits] is true, on the road of a player who is always right. */
+    private fun board(
+        day: Int,
+        last: EpisodePack = packs[day],
+        waits: (Step) -> Boolean = { step ->
+            (step.block as? Block.NeedsChoice)?.let { last.interactions[it.interaction].tool } == Cases.KIND
+        },
+    ): Step {
         var carry = Carry()
         var found: Step? = null
-        for (pack in packs.take(day.inc())) {
-            val run =
-                VmRun(pack) { step ->
-                    val asked = (step.block as? Block.NeedsChoice)?.interaction
-                    if (asked != null && pack.interactions[asked].tool == Cases.KIND) found = found ?: step
-                }
-            found = null
-            carry =
-                assertNotNull(
-                    run
-                        .play(
-                            World.start(seasons.title.title, pack, carry),
-                            FirstRight(),
-                            Rng(ONE.toLong()),
-                        ).world.result,
-                ).carry
+        for (pack in packs.take(day) + last) {
+            val run = VmRun(pack) { step -> if (pack === last && waits(step)) found = found ?: step }
+            val start = World.start(seasons.title.title, pack, carry)
+            carry = assertNotNull(run.play(start, FirstRight(), Rng(ONE.toLong())).world.result).carry
         }
         return assertNotNull(found)
     }
