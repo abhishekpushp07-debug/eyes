@@ -39,11 +39,7 @@ internal class CallFold(
             }
 
             CALL_INCOMING -> {
-                val asked = question(event)
-                val role = asked?.let(::role)
-                val refused = role == CallRole.Decline || role == CallRole.Message
-                open = add(item, event, if (refused) CallLog.Way.Declined else CallLog.Way.Missed)
-                letGo = asked != null && role != CallRole.Answer
+                ring(item, event)
             }
 
             CALL_DIALING -> {
@@ -60,6 +56,17 @@ internal class CallFold(
                 }
             }
         }
+    }
+
+    private fun ring(
+        item: Item,
+        event: SysEvent,
+    ) {
+        val asked = question(event)
+        val role = asked?.let(::role)
+        val refused = role == CallRole.Decline || role == CallRole.Message
+        open = add(item, event, if (refused) CallLog.Way.Declined else CallLog.Way.Missed)
+        letGo = asked != null && role != CallRole.Answer
     }
 
     private fun contact(event: SysEvent): ContactId? =
