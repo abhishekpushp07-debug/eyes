@@ -26,6 +26,7 @@ internal fun Book.caseFile(): CaseFile =
         days = days(),
         exhibits = exhibits(),
         proved = proved(),
+        open = openThings(),
         sealed = envelopes(),
     )
 

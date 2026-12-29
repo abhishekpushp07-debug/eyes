@@ -41,10 +41,11 @@ import kotlin.test.assertNotNull
 private const val START = 0
 
 /**
- * The four days of the fixture with everything that S15 binds to them: two sealed answers and five promises. They are played
+ * The four days of the fixture with everything that S15 binds to them: two sealed answers and four promises. They are played
  * by hand here, because a road has to be chosen exactly. [road] says which option he takes, by the words of the question,
- * and [shown] what he holds up, one after the other, when somebody wants to see something. With [labels] he makes his cases
- * with a sentence of the script instead of papers.
+ * and a question that he may leave is answered at the next stop when it stands there. [shown] is what he holds up, one
+ * after the other, when somebody wants to see something. With [labels] he makes his cases with a sentence of the script
+ * instead of papers.
  */
 internal class FourDays(
     private val road: Map<String, Int> = emptyMap(),
@@ -89,6 +90,10 @@ internal class FourDays(
         pack: EpisodePack,
         step: Step,
     ): Input? {
+        val loose =
+            step.world.pending.optional
+                .firstOrNull { pack.interactions[it].prompt in road }
+        if (loose != null) return Input.Choose(loose, road.getValue(pack.interactions[loose].prompt))
         val index = (step.block as? Block.NeedsChoice)?.interaction ?: return firstRightInput(pack, step)
         val def = pack.interactions[index]
         if (def.tool == CaseTable.ENVELOPE) return Input.Choose(index, START)
@@ -151,9 +156,6 @@ internal class FourDays(
         const val DRAWER = "Put a name in the drawer"
         const val ONCE = "Say it once"
         const val KEY = "Who had key 3"
-        private const val WHY = "I will tell you why it matters"
-        private const val LIST = "I will send you the list of keys tomorrow."
-        private const val COPY = "I will bring the copy, if I can find it."
         private val plain = sample("p72").first
         private val written = (FIRST..LAST).map { sample("p72", it).second }
 
@@ -176,36 +178,11 @@ internal class FourDays(
         val packs: List<EpisodePack> by lazy {
             written.mapIndexed { index, pack ->
                 val number = index.inc()
-                (if (number == THIRD) pack.withLongerSentences() else pack).promising(promises.getValue(number))
+                if (number == THIRD) pack.withLongerSentences() else pack
             }
         }
 
         fun flag(name: String) = Mark.Holds(assertNotNull(FlagExpr.parse(name).getOrNull()))
-
-        /** What each evening knows of the promises: its own with their words, and the older ones that it keeps. */
-        private val promises =
-            mapOf(
-                FIRST to
-                    listOf(
-                        Threads.Promise("why", WHY, listOf(op(FIRST, WHY))),
-                        Threads.Promise("list", LIST, listOf(op(FIRST, LIST))),
-                        Threads.Promise("copy", COPY, listOf(op(FIRST, COPY))),
-                        Threads.Promise("own", null, listOf(op(FIRST, "Not me."))),
-                        Threads.Promise("silence", "I will tell nobody that you asked.", listOf(flag("QUIET"))),
-                    ),
-                SECOND to listOf(kept("list", op(SECOND, "Here is the list"))),
-                THIRD to listOf(kept("copy", op(THIRD, "I found the copy"))),
-                LAST to
-                    listOf(kept("why", op(LAST, "You wanted to know")), kept("silence", op(LAST, "Nobody told you"))),
-            )
-
-        private fun kept(
-            id: String,
-            mark: Mark,
-        ) = Threads.Promise(id, closes = listOf(mark))
-
-        private fun EpisodePack.promising(all: List<Threads.Promise>): EpisodePack =
-            with(interactions, direction + (Threads.TABLE.name to Threads.TABLE.encode(Threads(all))))
 
         /** What he says with his last case. Here it is longer than the label, so that nobody can mix them up. */
         fun sentence(label: String): String = "$label, and I would say it again."
