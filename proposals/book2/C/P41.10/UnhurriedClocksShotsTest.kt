@@ -16,11 +16,15 @@ fun main() {
     val span = SpanClock(60, visit.entered, Rate.Untimed, { a, b -> "$a / $b" }) { error("tick") }
     check(host.letPass(0))
     val strip = checkNotNull(ui.strip(question, "01:01", "pass-label"))
-    val steps = ui.evening(span, visit.checkpoint(), false, 1, 2) { a, b -> "beat $a of $b" } as Steps
+    val steps = ui.evening(span, visit, false, 2) { a, b -> "beat $a of $b" } as Steps
     val ring = checkNotNull(ui.incoming(call, "call-label", Controls("accept", null, "reply")))
     check(strip == Strip("01:01", null, "pass-label"))
     check(steps == Steps(1, 2, "beat 1 of 2"))
     check(ring == Incoming("call-label", null, Controls("accept", null, "reply")))
+    fun names(view: Surface, next: String? = null) = ui.buttons(view, { true }, next) { error("press") }.map { it.label }
+    check(strip.description == "01:01" && names(strip) == listOf("pass-label"))
+    check(steps.description == "beat 1 of 2" && names(steps, "next") == listOf("next"))
+    check(ring.description == "call-label" && names(ring) == listOf("accept", "reply"))
     span.draw(false) { _, _, _ -> error("unexpected arc") }
     println("P41.10 synthetic | 3/3 Untimed projections, no SHOT evidence")
 }
