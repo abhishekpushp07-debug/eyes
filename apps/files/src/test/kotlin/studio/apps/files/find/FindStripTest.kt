@@ -85,7 +85,10 @@ internal class FindStripTest {
                     LocalInputModeManager provides Keys,
                 ) {
                     StudioTheme(reduceMotion = true) {
-                        findable(paper, EmptyCoroutineContext, { QuietButton("Keep", { kept += it.words }) }) {}
+                        findable(
+                            Searched(paper, EmptyCoroutineContext),
+                            { QuietButton("Keep", { kept += it.words }) },
+                        ) {}
                     }
                 }
             }
