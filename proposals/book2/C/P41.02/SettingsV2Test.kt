@@ -67,6 +67,7 @@ private fun interrupted(file: Path, migration: Boolean): Int {
 
 private fun invalidInput(file: Path): Int {
     val cases = listOf(
+        "schema=1\nclockTiming=false", "schema=2\nclockTiming=Extended\nclockTiming=Untimed",
         "", "schema=3", "schema=2\nschema=1", "schema=1\ncaptions=maybe", "schema=2\ntextScale=NaN",
         "schema=2\ntextScale=0", "schema=2\ntextScale=Infinity", "schema=2\ncaptions=On\ncaptions=Off",
         "schema=2\nsample.1/captions=Off\nsample.1/captions=On", "schema=1\nsample.1/captions=0",
@@ -166,6 +167,27 @@ private fun reading(file: Path) {
     check(Files.readAllBytes(file).contentEquals(expected + future + migrated))
 }
 
+private fun clocks(file: Path) {
+    val scoped = "sample.1/clockTiming=future\r\n".toByteArray()
+    Files.write(file, scoped + old)
+    val store = SettingsV2(file)
+    check(store.get(ClockTiming) == ClockChoice.Standard)
+    check(Files.readAllBytes(file).contentEquals(scoped + migrated))
+    rejects<IllegalArgumentException> { store.set(ClockTiming, ClockChoice.Extended, first) }
+    for (choice in ClockChoice.entries) {
+        store.set(ClockTiming, choice)
+        store.set(ClockTiming, choice)
+        val reopened = SettingsV2(file)
+        check(reopened.get(ClockTiming, first) == choice && reopened.get(ClockTiming, other) == choice)
+        val expected = "clockTiming=${choice.name}\n".toByteArray() + scoped + migrated
+        check(Files.readAllBytes(file).contentEquals(expected))
+    }
+    check(store.changes.value == 3L)
+    val stopped = SettingsV2(file) { if (it == 12) throw IOException("Interrupted") }
+    rejects<IOException> { stopped.set(ClockTiming, ClockChoice.Standard) }
+    check(stopped.changes.value == 0L && SettingsV2(file).get(ClockTiming) == ClockChoice.Untimed)
+}
+
 fun main() {
     val dir = Files.createTempDirectory("synthetic-settings-")
     try {
@@ -178,7 +200,9 @@ fun main() {
         staleEdit(file)
         reading(file)
         inheritance(file)
-        println("P41.02 synthetic | 8 scenarios, 4 reading keys | migration cuts=$migrationCuts | edit cuts=$editCuts")
+        clocks(file)
+        println("P41.02 synthetic | 9 scenarios, 4 reading keys | migration cuts=$migrationCuts | edit cuts=$editCuts")
+        println("3 app clock choices reopened across 2 titles, interrupted change retained Untimed")
         println("Rejected files=$rejected | revisions=0,1,2 | stale edits rejected=3 | 3 override positions")
     } finally {
         dir.toFile().deleteRecursively()

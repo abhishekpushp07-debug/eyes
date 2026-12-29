@@ -20,7 +20,7 @@ internal class SettingsDocument private constructor(val text: String, private va
     companion object {
         private val settings = listOf(
             Captions, ReduceMotion, BoldText, HighContrast, TwoPress, TextScale,
-            LineSpacing, PlainBubbles, AlwaysShowTime, ReadingPace
+            LineSpacing, PlainBubbles, AlwaysShowTime, ReadingPace, ClockTiming
         ).associateBy { it.key }
 
         fun open(text: String): SettingsDocument {

@@ -144,3 +144,13 @@ class SettingsV2(
         }
     }
 }
+
+enum class ClockChoice { Standard, Extended, Untimed }
+
+object ClockTiming : Setting<ClockChoice> {
+    override val key = "clockTiming"
+    override val default = ClockChoice.Standard
+    override val scope = Scope.App
+    override fun parse(raw: String) = ClockChoice.entries.firstOrNull { it.name == raw }
+    override fun encode(value: ClockChoice) = value.name
+}

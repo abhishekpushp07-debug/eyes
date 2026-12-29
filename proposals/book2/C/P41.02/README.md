@@ -31,3 +31,9 @@ readingPace to Normal. plainBubbles and alwaysShowTime default to false.
 They do not override system bold or contrast. Existing files need no rewrite
 to supply defaults. Unknown scoped rows remain opaque. The JVM test also
 checks a failed pace edit, retained title captions and exact opaque bytes.
+
+ClockTiming is app-wide, separate from reading pace and game saves.
+On a missing key both schemas use Standard. The test migrates a v1 sample,
+reopens Standard, Extended and Untimed on two title IDs and interrupts a change
+back to Standard. A title-prefixed row stays opaque. P41.10 maps each enum
+value to the director policy after a successful settings edit.
