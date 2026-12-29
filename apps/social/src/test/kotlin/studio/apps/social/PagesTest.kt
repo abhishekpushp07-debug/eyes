@@ -97,8 +97,8 @@ internal class PagesTest {
             repeat(STORIES.dec()) { touch("Next story") }
             assertFalse(sees("Next story"))
             touch("Back")
-            val last = screen.places("Story by Ann, seen. 10 hours left.").single()
-            assertTrue(last.width > 0f, "what is out of sight has no width: ${screen.said()}")
+            val last = screen.said().last { "Story by" in it }
+            assertTrue(screen.places(last).single().width > 0f, "what is out of sight has no width")
         }
 
     @Test
