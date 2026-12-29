@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -57,16 +58,27 @@ internal class BookRow(
         return this
     }
 
+    /** What stands there, without a word about what is missing. Somebody else has told that. */
+    fun glimpse(key: String): String? = data[key]?.text()
+
     fun text(
         key: String,
         example: String,
-    ): String? = data[key]?.text() ?: say(key, "Write $key = \"$example\"")
+    ): String? = glimpse(key) ?: say(key, "Write $key = \"$example\"")
 
     /** A word that may be left out, but not left empty. */
     fun textOrNull(
         key: String,
         example: String,
     ): String? = if (key in data) text(key, example) else null
+
+    /** Something that is so when the line is there, and not so without it. */
+    fun flag(key: String): Boolean {
+        if (key !in this) return false
+        val yes = (data[key] as? JsonPrimitive)?.booleanOrNull == true
+        if (!yes) say(key, "Write $key = true, or take the line away")
+        return yes
+    }
 
     fun minutes(
         key: String,

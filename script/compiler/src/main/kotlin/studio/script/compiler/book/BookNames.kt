@@ -43,6 +43,28 @@ internal class BookNames(
             )
     }
 
+    /** Somebody of the cast. A thing has no number in a phone. */
+    fun contact(
+        row: BookRow,
+        key: String,
+    ): LaneId? {
+        val who =
+            row.text(
+                key,
+                cast.contacts
+                    .first()
+                    .id.value,
+            ) ?: return null
+        val known = cast.contacts.map { it.id.value }
+        return if (who in
+            known
+        ) {
+            LaneId(who)
+        } else {
+            row.say(key, "The cast has no \"$who\". Write one of ${known.joinToString()}")
+        }
+    }
+
     fun place(
         row: BookRow,
         key: String,
@@ -72,6 +94,7 @@ internal class BookNames(
 
     private fun things(page: BookPage): List<Lane> {
         val taken = cast.contacts.mapTo(mutableSetOf()) { it.id.value }
+        val called = cast.contacts.mapTo(mutableSetOf()) { it.name.lowercase() }
         return page.top.rows("lane", setOf("id", "name")).mapNotNull { row ->
             val id = row.text("id", "red-phone")
             val name = row.text("name", "The red phone")
@@ -81,6 +104,10 @@ internal class BookNames(
                 !taken.add(
                     id,
                 ) -> row.say("id", "\"$id\" is taken already, in the cast or above. Give this one its own id")
+
+                !called.add(
+                    name.lowercase(),
+                ) -> row.say("name", "\"$name\" is taken already. Two lines of one name look like one")
 
                 else -> Lane(LaneId(id), name = name)
             }

@@ -95,14 +95,26 @@ internal class TimelineBook(
                 },
         )
 
-    /** A second name of a place counts as the place, so that a road from either is kept. */
+    /**
+     * The roads between the places of this episode. A second name of a place stays out of a pack that does not use it,
+     * and lends its roads to the name that the pack does use. Of two roads the shorter is enough to be there.
+     */
     private fun roads(used: Set<PlaceId>): List<Way> {
-        val known = used.toMutableSet()
+        val here = used.associateWith { it }.toMutableMap()
         val doors = ways.filter { it.minutes == RIGHT }
         do {
-            val more = doors.filter { (it.from in known) != (it.to in known) }.flatMap { listOf(it.from, it.to) }
-        } while (known.addAll(more))
-        return ways.filter { it.from in known && it.to in known }
+            val before = here.size
+            for (door in doors) {
+                here[door.from]?.let { here.putIfAbsent(door.to, it) }
+                here[door.to]?.let { here.putIfAbsent(door.from, it) }
+            }
+        } while (here.size > before)
+        return ways
+            .mapNotNull { way ->
+                here[way.from]?.let { from -> here[way.to]?.let { to -> Way(from, to, way.minutes) } }
+            }.filter { it.from != it.to }
+            .sortedBy { it.minutes }
+            .distinctBy { setOf(it.from, it.to) }
     }
 
     private fun Fact.knowing(told: List<BookClock>) =

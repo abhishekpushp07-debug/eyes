@@ -1,5 +1,6 @@
 package studio.script.compiler.book
 
+import kotlinx.serialization.json.JsonObject
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
@@ -19,6 +20,8 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class CallRecordBookTest {
     @get:Rule
@@ -96,6 +99,89 @@ internal class CallRecordBookTest {
             assertContains(problem.at(book).second, line)
         }
     }
+
+    /** A phone that was off for a night: ten hours are only a guess, and the row knows better. */
+    @Test
+    fun aRowMaySayThatItIsOfTheNextDay() {
+        val off = listOf(late("23:50"), late("14:00"))
+        assertContains(title.refused(record(off)).first, "or write next_day = true")
+        val facts = title.book(record(listOf(off.first(), next("14:00"), late("15:00")))).facts.map { it.fact.at }
+        assertEquals(listOf("28 23:50", "29 14:00", "29 15:00"), facts.map { "${it.date.day} ${it.clock}" })
+        val cited = "[[fact]]\nsource = \"row(red-list, 2)\"\nwho = \"nell\""
+        val book = title.book(record(listOf(off.first(), next("14:00"))) + cited)
+        assertEquals(
+            StoryDate(YEAR, MONTH, DAY + NEXT),
+            book.facts
+                .first()
+                .fact.at.date,
+        )
+        assertContains(
+            title.refused(record(off.map { it.replace("14:00", "0:10") } + next("0:05"))).first,
+            "midnight once",
+        )
+        assertContains(title.refused(record(listOf(next("23:50")))).first, "the day of the paper")
+        assertContains(
+            title.refused(record(listOf(late("23:50").replace(" }", ", next_day = 1 }")))).first,
+            "next_day = true",
+        )
+    }
+
+    /** Only the writer knows which numbers have a name in this phone. The cast would tell who hides behind the others. */
+    @Test
+    fun savedNumbersGoIntoThePaperAndNoOthersDo() {
+        fun saved(names: String) = record(listOf(late("21:05"))).replace("rows = [", "saved = { $names }\nrows = [")
+
+        fun paper(book: String): JsonObject {
+            val tree = title.book(book).papers(title.tree)
+            return assertNotNull(
+                tree.episodes
+                    .single()
+                    .bindings.overrides.documents
+                    .single { it.id == "red-calls" }
+                    .block.data,
+            )
+        }
+        assertEquals("""{"+44 001":"kit"}""", paper(saved("\"+44 001\" = \"kit\""))["saved"].toString())
+        assertEquals(paper(record(listOf(late("21:05")))), paper(saved("")))
+        assertTrue("saved" !in paper(saved("")))
+        val (unprinted, line) = title.refused(saved("\"+44 002\" = \"kit\""))
+        assertContains(unprinted, "No row prints \"+44 002\"")
+        assertContains(line, "+44 002")
+        assertContains(title.refused(saved("\"+44 001\" = \"red-phone\"")).first, "The cast has no \"red-phone\"")
+    }
+
+    @Test
+    fun aRecordBelongsToOneEpisodeAndToTheClockOfItsPaper() {
+        val scripts = listOf(BookPapersTest.FIRST, BookPapersTest.SECOND)
+        val two = SmallTitle(temp.newFolder().toPath(), scripts, files = FILES.replace("\"always\"", "\"P02\""))
+        val clock =
+            "\n[[clock]]\nid = \"net\"\nname = \"The net\"\nslow = 2\nlog = \"red-list\"\n" +
+                "learned = 'message(nell, 23:40, \"The camera\")'"
+        val book = two.book(record(listOf(late("21:05"))) + clock)
+        val holding =
+            book.papers(two.tree).episodes.filter {
+                it.bindings.overrides.documents
+                    .isNotEmpty()
+            }
+        assertEquals(listOf(NEXT.inc()), holding.map { it.number })
+        val tables = listOf(NEXT, NEXT.inc()).map { book.table(two.episode(it)) }
+        assertNull(tables.first())
+        assertEquals("net", assertNotNull(tables.last()).facts.single().clock)
+    }
+
+    @Test
+    fun aRecordNeedsRowsAndANameOfItsOwn() {
+        assertContains(title.refused(record(emptyList())).first, "Write a row for each call")
+        val calls = record(listOf(late("21:05")))
+        val again = calls.substringAfter("[[calls]]")
+        assertContains(title.refused("$calls\n[[calls]]$again").first, "is called \"red-calls\" already")
+        assertContains(title.refused(calls.replace("4:32", "1:99:30")).first, "or 1:04:32 with an hour")
+    }
+
+    private fun late(time: String) =
+        "{ time = \"$time\", way = \"in\", number = \"+44 001\", length = \"4:32\", tower = \"Tower 1\" }"
+
+    private fun next(time: String) = late(time).replace(" }", ", next_day = true }")
 
     private fun Int.even() = this and NEXT != NEXT
 

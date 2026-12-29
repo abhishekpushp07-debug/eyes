@@ -72,3 +72,9 @@ internal class SmallTitle(
 /** What was said, and the text of the line it was said about. */
 internal fun Problem.at(book: String): Pair<String, String> =
     message to book.lines()[assertNotNull(ref).line.dec()].trim()
+
+/** The one thing that is wrong with [book]: what the writer reads, and the line it stands at. */
+internal fun SmallTitle.refused(book: String): Pair<String, String> {
+    val problems = read(book).problemsOrEmpty()
+    return assertNotNull(problems.singleOrNull(), "$problems").at(book)
+}

@@ -7,6 +7,7 @@ import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
+import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -14,7 +15,6 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.FileDeclarations
-import studio.script.compiler.bind.FileEntry
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
@@ -52,11 +52,7 @@ internal class BookSources(
     private val episodes = trees.flatMap { tree -> tree.episodes.filter { it.ast != null }.map { tree to it } }
     val order: List<FileOrigin> = episodes.map { (tree, episode) -> tree.origin(episode) }
     private val dates = episodes.associate { (tree, episode) -> tree.origin(episode) to episode.ast?.date }
-    private val papers =
-        episodes
-            .flatMap { it.second.bindings.overrides.documents }
-            .filter { it.kind != "info" }
-            .associateTo(mutableMapOf()) { (it.kind to it.id) to it.block }
+    val papers = BookPapers(episodes.map { (tree, episode) -> tree.origin(episode) to episode }, directory, ::opened)
 
     /** [no] hears what is wrong and what to write instead. */
     fun find(
@@ -67,19 +63,29 @@ internal class BookSources(
         return when (raw.substringBefore('(').takeIf { raw.endsWith(')') }) {
             "message" -> message(raw, no)
             "pin" -> clue(inside.trim(), no)
-            "row" -> file("log", inside, no) { row(it, inside.number(), no) }
-            "line" -> file("doc", inside, no) { line(it, inside.number(), no) }
+            "row" -> papers.row(inside, no)
+            "line" -> papers.line(inside, no)
             else -> no("Write message(thread, 21:05, \"first words\"), pin(P01), row(file, 3) or line(file, 3)")
         }
     }
 
     fun date(origin: FileOrigin): StoryDate = checkNotNull(dates[origin])
 
-    /** The one file of the directory that shows the log [id]. */
-    fun showing(id: String): FileEntry? = directory?.files?.singleOrNull { it.link.key == "log" && it.link.value == id }
+    /** A slip in a year would make the night fifty years long. Says so when a time is far from its episode. */
+    fun far(
+        home: Home,
+        from: StoryInstant,
+        until: StoryInstant,
+    ): String? {
+        val day = date(home.origin)
+        val start = StoryInstant(day, StoryClock(NONE))
+        val wrong = listOf(from, until).find { it < start + -NEAR || it >= start + NEAR + A_DAY } ?: return null
+        return "It is on ${wrong.date}, and its episode plays on $day. A fact stays within two days of it"
+    }
 
-    fun home(entry: FileEntry): Home? =
-        when (val gate = entry.gate) {
+    /** Where the player gets a file, whether his phone can read it there or not. */
+    private fun opened(gate: FileGate): Home? =
+        when (gate) {
             FileGate.Always -> {
                 order.firstOrNull()?.let(::Home)
             }
@@ -97,33 +103,6 @@ internal class BookSources(
                 }
             }
         }
-
-    /** A paper that the book itself writes. False when there is one of that name already. */
-    fun add(
-        kind: String,
-        paper: BindingBlock,
-    ): Boolean = papers.putIfAbsent(kind to paper["id"].orEmpty(), paper) == null
-
-    /** Whether the directory has such a paper: "log" for rows with times, "doc" for lines. */
-    fun paper(
-        kind: String,
-        id: String,
-    ): AssetId? =
-        AssetId.of(id).getOrNull()?.takeIf {
-            directory
-                ?.byId
-                ?.get(it)
-                ?.link
-                ?.key == kind
-        }
-
-    fun papers(kind: String): String =
-        directory
-            ?.files
-            .orEmpty()
-            .filter {
-                it.link.key == kind
-            }.joinToString { it.id.value }
 
     private fun message(
         raw: String,
@@ -179,52 +158,6 @@ internal class BookSources(
             tree.pins.pins[pin]?.let { Home(FileOrigin(tree.season.id, it.episode), it.pin.ref) }
         }
 
-    private fun file(
-        kind: String,
-        inside: String,
-        no: (String) -> Nothing?,
-        read: (FileEntry) -> Found?,
-    ): Found? {
-        val id = inside.substringBefore(',').trim()
-        val entry = paper(kind, id)?.let { directory?.byId?.get(it) }
-        return if (entry ==
-            null
-        ) {
-            no("files.toml has no $kind \"$id\". It has ${papers(kind).ifEmpty { "none" }}")
-        } else {
-            read(entry)
-        }
-    }
-
-    private fun row(
-        entry: FileEntry,
-        number: Int?,
-        no: (String) -> Nothing?,
-    ): Found? {
-        val rows =
-            FileContent.Log.Table
-                .read(papers["log" to entry.link.value]?.data)
-                ?.rows
-                .orEmpty()
-        val row = rows.getOrNull(number.index()) ?: return no("${entry.id} has the rows 1 to ${rows.size}")
-        val times = EpisodeClock.assign(entry.details.date, rows.map { it.time }).value
-        val home = home(entry) ?: return no(NEVER)
-        val target = LogRowTarget(entry.id, number.index().inc())
-        return Found(target, home, row.label, at = times[number.index()], paper = entry.id)
-    }
-
-    private fun line(
-        entry: FileEntry,
-        number: Int?,
-        no: (String) -> Nothing?,
-    ): Found? {
-        val lines = papers["doc" to entry.link.value]?.strings("pages").orEmpty().flatMap { it.lines() }
-        val words = lines.getOrNull(number.index()) ?: return no("${entry.id} has the lines 1 to ${lines.size}")
-        val home = home(entry) ?: return no(NEVER)
-        val target = Target.Line(entry.id, number.index().inc())
-        return Found(target, home, words, day = entry.details.date, paper = entry.id)
-    }
-
     private fun anchored(
         place: Pair<SeasonTree, SeasonEpisode>,
         gate: FileGate.Point,
@@ -234,19 +167,16 @@ internal class BookSources(
         return Home(tree.origin(episode), item.ref)
     }
 
-    private fun String.number(): Int? = substringAfter(',', "").trim().toIntOrNull()
-
-    private fun Int?.index(): Int = (this ?: NONE).dec()
-
     private companion object {
         const val NONE = 0
         const val ONE = 1
+        const val A_DAY = 1_440L
+        const val NEAR = 2_880L
         val HERE = SourceRef("book", ONE)
         const val NONE_SUCH =
             "No line of the script begins so. Copy its first words, as in " +
                 "message(thread, 21:05, \"first words\")"
         const val MANY = "More than one line of the script begins so. Copy more of the line you mean"
-        const val NEVER = "The player never gets this paper. Check its visibleFrom in files.toml"
         const val BY_CLUE = "Stand the fact on a clue: source = \"pin(P01)\" and at = \"1 Feb 2025 · 21:05\""
         const val NO_MINUTE = "This line has a day and no minute. $BY_CLUE"
         const val WORDLESS = "This message shows no words of its own. $BY_CLUE"

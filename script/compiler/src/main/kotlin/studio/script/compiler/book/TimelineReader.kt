@@ -4,6 +4,7 @@ import studio.kernel.EpisodeClock
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.model.ir.Target
 import studio.script.model.story.LaneId
 import studio.script.model.story.TimelineTable.Clock
 import studio.script.model.story.TimelineTable.Fact
@@ -16,6 +17,7 @@ internal class TimelineReader(
 ) {
     private val clocks = mutableListOf<BookClock>()
     private val named = mutableSetOf<String>()
+    private val said = mutableMapOf<Triple<Target, LaneId, StoryInstant>, BookFact>()
 
     /** The clock that prints every time of a paper. */
     private val printed = mutableMapOf<String, String>()
@@ -25,6 +27,7 @@ internal class TimelineReader(
         page.top.rows("clock", CLOCK).forEach(::clock)
         val calls = CallRecordBook(names, sources) { printed[it.value] }
         val records = page.top.rows("calls", CallRecordBook.KEYS).mapNotNull(calls::read)
+        for (stated in records.flatMap { it.facts }) said[stated.key()] = stated
         val facts = page.top.rows("fact", FACT).mapNotNull(::fact)
         names.checkRoads()
         val shortest = if (SHORTEST in page.top) page.top.minutes(SHORTEST, LEAST) else null
@@ -49,7 +52,14 @@ internal class TimelineReader(
         if ((FAST in row) == (SLOW in row)) {
             return row.say(if (SLOW in row) SLOW else "id", "Write how many minutes it is wrong: fast = 7 or slow = 7")
         }
-        return if (FAST in row) row.minutes(FAST, LEAST)?.unaryMinus() else row.minutes(SLOW, LEAST)
+        val key = if (FAST in row) FAST else SLOW
+        val minutes = row.minutes(key, LEAST) ?: return null
+        if (minutes >
+            TWO_DAYS
+        ) {
+            return row.say(key, "A clock that is wrong by more than two days helps nobody. Write the minutes")
+        }
+        return if (key == FAST) -minutes else minutes
     }
 
     private fun paper(
@@ -58,16 +68,23 @@ internal class TimelineReader(
     ) {
         for (kind in listOf("log", "doc")) {
             val written = row.textOrNull(kind, "register") ?: continue
-            val file = sources.paper(kind, written)?.value
+            val file = sources.papers.paper(kind, written)?.value
             when {
-                file == null -> row.say(kind, "files.toml has no $kind \"$written\". It has ${sources.papers(kind)}")
+                file == null -> {
+                    row.say(
+                        kind,
+                        "files.toml has no $kind \"$written\". It has ${sources.papers.names(kind)}",
+                    )
+                }
 
-                clock == null -> Unit
+                clock == null -> {}
 
                 printed.putIfAbsent(
                     file,
                     clock,
-                ) != null -> row.say(kind, "\"$file\" has a clock already: ${printed[file]}")
+                ) != null -> {
+                    row.say(kind, "\"$file\" has a clock already: ${printed[file]}")
+                }
             }
         }
     }
@@ -79,10 +96,26 @@ internal class TimelineReader(
         val place = names.place(row, "place")
         val at = found?.let { begin(row, it) }
         val lasts = at?.let { lasts(row, it) }
-        val clock = dial(row, found?.paper?.let { printed[it.value] })
+        val clock = dial(row, found)
         if (lane == null || at == null || lasts == null) return null
-        return BookFact(row.ref, found, Fact(found.target, lane, at, lasts, place, clock))
+        sources.far(found.home, at, at + lasts.toLong())?.let { return row.say(if (AT in row) AT else "source", it) }
+        return once(row, BookFact(row.ref, found, Fact(found.target, lane, at, lasts, place, clock)))
     }
+
+    /** The same words of the same thing twice are one. Two different words about one minute cannot both be meant. */
+    private fun once(
+        row: BookRow,
+        fact: BookFact,
+    ): BookFact? {
+        val first = said.putIfAbsent(fact.key(), fact)
+        if (first == null || first.fact == fact.fact) return fact
+        return row.say(
+            "source",
+            "Line ${first.ref.line} says something else of this thing and this minute. Keep one of the two",
+        )
+    }
+
+    private fun BookFact.key() = Triple(fact.source, fact.lane, fact.at)
 
     /** A message speaks for its sender. A wrong source is told already, and who speaks may well stand in it. */
     private fun lane(
@@ -130,14 +163,33 @@ internal class TimelineReader(
 
     private fun dial(
         row: BookRow,
-        printed: String?,
+        found: Found?,
     ): String? {
+        val printed = found?.paper?.let { printed[it.value] }
         val clock = row.textOrNull(DIAL, "gate") ?: return printed
         return when {
-            printed != null -> row.say(DIAL, "The clock of this paper is \"$printed\" already. Take this line away")
-            clock in named -> clock
-            named.isEmpty() -> row.say(DIAL, "This book has no [[clock]]. Add one, or take this line away")
-            else -> row.say(DIAL, "No [[clock]] is called \"$clock\". Write one of ${named.joinToString()}")
+            found?.by != null -> {
+                row.say(
+                    DIAL,
+                    "A message shows the time of the player's own phone. Take this line away",
+                )
+            }
+
+            printed != null -> {
+                row.say(DIAL, "The clock of this paper is \"$printed\" already. Take this line away")
+            }
+
+            clock in named -> {
+                clock
+            }
+
+            named.isEmpty() -> {
+                row.say(DIAL, "This book has no [[clock]]. Add one, or take this line away")
+            }
+
+            else -> {
+                row.say(DIAL, "No [[clock]] is called \"$clock\". Write one of ${named.joinToString()}")
+            }
         }
     }
 
@@ -157,6 +209,7 @@ internal class TimelineReader(
     private companion object {
         const val NONE = 0
         const val LEAST = 1
+        const val TWO_DAYS = 2_880
         const val DOT = " · "
         const val WHO = "who"
         const val AT = "at"

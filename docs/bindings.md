@@ -398,8 +398,18 @@ places = { "Tower 3" = "Yard" }
 rows = [
   { time = "21:05", way = "out", number = "+44 001", length = "4:32", tower = "Tower 3" },
   { time = "21:40", way = "missed", number = "+44 001" },
+  { time = "9:15", way = "in", number = "+44 002", length = "0:41", next_day = true },
 ]
+saved = { "+44 001" = "contact" }   # optional: numbers this phone has under a name, each printed by a row
 ```
 
 A row and a message carry their own time, so writing it again is an error. A record speaks for a phone and never for
 the person who may have held it, and it vouches for whole minutes only.
+
+A row more than ten hours earlier than the one above it is of the next day. `next_day = true` says so where that guess
+fails, and a record may pass midnight once.
+
+A fact joins the first episode in which the player can hold its source and the phone can read it. That is the episode
+that binds the paper, or, for a clue, the episode that gives it. Only a clue is told again in later episodes. A paper
+that opens in a later episode than the one that binds it has no line anybody could keep, so its fact is refused. A fact
+stays within two days of its episode, and one source says one thing of one lane at one minute.
