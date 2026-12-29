@@ -4,7 +4,7 @@ P57.02,done,49f27de59,2026-12-29,SealedPackTest 7; SealedPiecesTest 8,version 2 
 P57.03,done,3b32cde7c,2026-12-29,PackSignatureTest 6,confirmed by W3 after the second look; a damaged next key now refuses the whole list
 P57.04,done,3b32cde7c,2026-12-29,InvitationTest 6,confirmed by W2 after the second look
 P57.05,built,49f27de59,2026-12-29,SealedFolderTest 7,confirmed by W2 at 3b32cde7c; reads through version 2 since 49f27de59 and waits for W1
-P57.06,built,4dc6fe345,2026-12-29,ReleasedTitleTest; SealCommandTest; 132 tests of build-logic,built by W1; the release check knows a sealed title; one break of the lead is not re-run yet and no sealed release APK has been built
+P57.06,built,c404f2874,2026-12-29,"ReleasedTitleTest 10; ReleasedEndingsTest 6; SealCommandTest; build-logic 146 tests; a sealed release APK (16,077,216 bytes) and bundle (17,498,958 bytes) of demo-two through s1/e01 passed the release check; seal-check: no line in clear","built by W1; later commits 86fa271f2 and 878a4a37e; the rehearsal did not cover: Android's lint (skipped for memory), the real package name (it had an internal review name), a signature (both files unsigned), a phone (nobody installed them), and the key and the doors were throwaway ones"
 P57.07,done,473cebc30,2026-12-29,KeyRotationTest 6,built by W1; checked by the lead; the unnoticed break (a store with two keys) now has a test that goes red with it
 P57.08,done,f2077b142,2026-12-29,TamperTest 11; ClearTextTest 4,built by W1; checked by the lead: both breaks caught; no real APK has been scanned yet
 P57.09,done,16eee260b,2026-12-29,SealedSourceTest 6,built by W1; confirmed by W3 (several guests: each his own door) and by audit 3; that the app reads its own list of keys gets its test from W1 (S05/6)
