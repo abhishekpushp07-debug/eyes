@@ -181,7 +181,7 @@ class PrivacyGateTest {
                 """"systemVersion":34,"tier":"Low","safeMode":false,"kind":"Crash","exception":"SampleException",""" +
                 """"frames":["studio.sample.Main.run"],"otherFrames":1,"title":"$title","episode":4}""")
         }
-        ForgetRequest(queue, settings, { true }) { capture("/delete", encodeDeletion(it)) == 204 }.request()
+        ForgetRequest(queue, settings, consent, { true }) { capture("/delete", encodeDeletion(it)) == 204 }.request()
         if (references.isNotEmpty()) {
             val ids = references.joinToString(",") { "\"$it\"" }
             expected += "/delete" to """{"ids":[$ids]}"""
