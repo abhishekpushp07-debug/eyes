@@ -123,6 +123,16 @@ internal class NightBookTest {
         assertEquals(listOf("Gate book", LineStory.TOLD, "Chat with Kit"), listOf(dial.name, dial.told, dial.paper))
     }
 
+    /** The operator's list has a word of ours for how a call went. He reads it as the paper says it, in his language. */
+    @Test
+    fun aCallIsSaidInTheLanguageOfHisPhone() {
+        story.keepCall()
+        lay()
+        assertEquals(listOf("Missed · 40114"), fresh())
+        lay(words = Words.of("hi"))
+        assertEquals(listOf("छूटी · 40114"), said())
+    }
+
     @Test
     fun theYearIsSaidOnlyWhereItIsAnother() {
         val old = night("a 21:00", "b 21:30")
@@ -145,6 +155,11 @@ internal class NightBookTest {
             .filter { arrival.part(it, elapsed = START) < FULL }
             .map { it.note.words }
     }
+
+    private fun said(): List<String> =
+        view.plan.lanes
+            .flatMap { it.things }
+            .map { it.note.words }
 
     private fun chosen(): List<String> = view.chosen.map { it.value }
 

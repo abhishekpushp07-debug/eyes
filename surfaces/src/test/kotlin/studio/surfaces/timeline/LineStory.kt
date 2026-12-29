@@ -1,6 +1,9 @@
 package studio.surfaces.timeline
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import studio.engine.director.Pace
 import studio.engine.query.Timelines
 import studio.engine.session.Intent
@@ -9,6 +12,7 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PlaceId
 import studio.kernel.SeasonId
@@ -17,6 +21,7 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
+import studio.script.model.AppDef
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
@@ -26,7 +31,15 @@ import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
@@ -81,6 +94,15 @@ internal class LineStory : AutoCloseable {
         }
     }
 
+    /** Keeps the call that nobody took. */
+    fun keepCall() {
+        session.intent(Intent.Focus(OpContext.InApp(FILES.id)))
+        settle()
+        val job = run.scope.launch { check(session.setRowPin(frame, CALL, true)) }
+        settle()
+        check(job.isCompleted && !job.isCancelled)
+    }
+
     fun settle() = run.advanceUntilIdle()
 
     override fun close() = run.close()
@@ -98,6 +120,10 @@ internal class LineStory : AutoCloseable {
 }
 
 private const val FIRST = 0
+private val SEASON = SeasonId("s")
+private val CALLS = AssetId("calls")
+private val CALL = LogRowTarget(CALLS, ONE)
+private val FILES = AppDef(AppId("files"), "files", "Files")
 private const val ONE = 1
 private const val FAST = 7
 private const val ROAD = 25
@@ -108,7 +134,7 @@ private val before = checkNotNull(StoryDate.parse("28 Feb 2028").getOrNull())
 private val kit = Contact(ContactId("kit"), "Kit")
 private val mina = Contact(ContactId("mina"), "Mina")
 private val me = Contact(ContactId("self"), "Me", kind = ContactKind.ME)
-private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
+private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList(), apps = listOf(FILES))
 private val yard = PlaceId("yard")
 private val gate = PlaceId("gate")
 
@@ -129,6 +155,7 @@ private val table =
                 TimelineTable.Fact(message(LineStory.SEEN), LaneId("mina"), at("21:10"), place = yard),
                 TimelineTable.Fact(message(LineStory.BOOK), LaneId("mina"), at("21:29"), place = gate, clock = "book"),
                 TimelineTable.Fact(message(LineStory.RANG), LaneId("desk"), at("21:15")),
+                TimelineTable.Fact(CALL, LaneId("desk"), at("21:26")),
             ),
         clocks = listOf(TimelineTable.Clock("book", "Gate book", -FAST, message(LineStory.TOLD))),
         ways = listOf(Way(yard, gate, ROAD)),
@@ -146,7 +173,23 @@ private val title =
         emptyMap(),
         emptyMap(),
         false,
+        files =
+            FileDirectory(
+                listOf(FileFolder("box", "Box")),
+                listOf(
+                    FileDef(
+                        CALLS,
+                        FileDetails("box", "Desk phone", today),
+                        FileContent.Log("calls", FileOrigin(SEASON, ONE)),
+                        FileVisibility.Always,
+                    ),
+                ),
+            ),
     )
+
+/** As the book of the writer lays it into a pack: how the call went stands there in a word of ours. */
+private const val OPERATOR =
+    """{"form":"calls","columns":["Number","Length"],"rows":[{"time":"21:26","text":"missed","cells":["40114","–"]}]}"""
 
 private fun linePack(): EpisodePack {
     val said =
@@ -160,9 +203,10 @@ private fun linePack(): EpisodePack {
     val asked =
         InteractionDef(Presentation.TOOL, "timeline", Resolution.COMMIT, "When did nobody see her?", null, options)
     return EpisodePack(
-        PackHeader(manifest.id, SeasonId("s"), ONE, "", today, ""),
+        PackHeader(manifest.id, SEASON, ONE, "", today, ""),
         listOf(Op.Enter(CHAT)) + said + listOf(Op.Ask(FIRST), Op.Lock("End", true)),
         listOf(asked),
         places = mapOf(yard to "Yard", gate to "East gate"),
+        direction = mapOf("log.calls" to Json.parseToJsonElement(OPERATOR).jsonObject),
     ).withTables(emptyMap(), mapOf(TimelineTable.TABLE.name to TimelineTable.TABLE.encode(table)))
 }

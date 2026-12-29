@@ -45,7 +45,7 @@ internal class NightBook(
         val next = board.face() + words
         if (next == face) return
         face = next
-        nights = board.cut(NightSentences(words))
+        nights = board.cut(words)
         val old = view
         val same = old?.let { was -> nights.firstOrNull { it.sources.any(was.night.sources::contains) } }
         view = (same ?: nights.lastOrNull())?.let { open(it, old.takeIf { same != null }) }
@@ -82,23 +82,23 @@ private fun Timelines.Board.face(): List<Any?> =
         clocks.map { clock -> clock to told(clock)?.let { it.text to it.from } },
     )
 
-private fun Timelines.Board.cut(speech: NightSpeech): List<Night> {
+private fun Timelines.Board.cut(words: Lexicon): List<Night> {
     val facts = facts()
     val places = IdentityHashMap<LaneFact, Int>(facts.size)
     facts.forEachIndexed { index, fact -> places[fact] = index }
-    return facts.nights().map { night -> night(night, night.map(places::getValue).sorted(), speech) }
+    return facts.nights().map { night -> night(night, night.map(places::getValue).sorted(), words) }
 }
 
 private fun Timelines.Board.night(
     facts: List<LaneFact>,
     places: List<Int>,
-    speech: NightSpeech,
+    words: Lexicon,
 ): Night {
     val own = places.map(entries::get)
     val taken = facts.mapTo(mutableSetOf(), LaneFact::lane)
     return Night(
         lanes.filter { it.id in taken }.map { NightLane(it.id, it.name.orEmpty()) }.toImmutableList(),
-        own.map { NightNote(it.text, it.from, it.place, it.clock) }.toImmutableList(),
+        own.map { NightNote(it.text(words), it.from, it.place, it.clock) }.toImmutableList(),
         clocks
             .filter { clock -> own.any { it.clock == clock.id } }
             .map { clock ->
@@ -106,7 +106,7 @@ private fun Timelines.Board.night(
                 NightDial(clock.id, clock.name, clock.offset, told?.text.orEmpty(), told?.from.orEmpty())
             }.toImmutableList(),
         NightOfBoard(this, places),
-        speech,
+        NightSentences(words),
     )
 }
 
