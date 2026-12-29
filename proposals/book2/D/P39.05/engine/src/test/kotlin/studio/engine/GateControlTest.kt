@@ -1,0 +1,110 @@
+package studio.engine
+
+import java.security.MessageDigest
+import kotlin.test.*
+import studio.engine.director.GateControl
+import studio.engine.director.GateControl.OpenNow
+import studio.engine.director.GateControl.Reason
+import studio.engine.director.GateControl.Result
+import studio.engine.director.GateControl.SetGate
+
+class GateControlTest {
+    private var now = 9L
+    private var selected: Long? = 1
+    private val owner = GateControl({ now }, { selected })
+    private val gate = SetGate(10, Reason.NextDay)
+    private var starts = 0
+    private val copy = assertNotNull(owner.begin(1, gate) { starts++ })
+
+    @Test fun waitingRestoresUntilTheExactBoundary() {
+        assertEquals(Result.Waiting, owner.resume(copy.copy()) { error("early") })
+        assertEquals(copy, owner.saved)
+        assertEquals(0, starts)
+        now = 10
+        assertEquals(Result.Released, owner.resume(copy.copy()) { true })
+        assertNull(owner.saved)
+        assertEquals(1, starts)
+    }
+
+    @Test fun pastGateClearsOnLoadEvenWhenThePackIsMissing() {
+        now = 11
+        assertEquals(Result.Held, owner.resume(copy) { false })
+        val cleared = assertNotNull(owner.saved)
+        assertNull(cleared.gate)
+        now = 0
+        assertEquals(Result.Held, owner.resume(copy) { true })
+        assertEquals(Result.Released, owner.resume(cleared) { true })
+        assertEquals(1, starts)
+    }
+
+    @Test fun oneTapReleasesOnceAcrossBothRolledBackCopies() {
+        val backup = copy.copy()
+        assertEquals(Result.Released, owner.resume(copy, OpenNow) { true })
+        now = 100
+        for (old in listOf(copy, backup)) {
+            assertEquals(Result.Held, owner.resume(old) { true })
+            assertNull(owner.begin(old.occurrence, old.gate) { error("duplicate") })
+        }
+        assertEquals(1, starts)
+    }
+
+    @Test fun wrongSelectionAlteredSaveAndLostOwnerHold() {
+        selected = null
+        assertEquals(Result.Held, owner.resume(copy, OpenNow) { true })
+        selected = 1
+        assertEquals(Result.Held, owner.resume(copy.copy(gate = null)) { true })
+        val empty = GateControl({ now }, { selected })
+        assertEquals(Result.Held, empty.resume(copy, OpenNow) { true })
+        assertEquals(copy, owner.saved)
+        assertEquals(0, starts)
+    }
+
+    @Test fun replacementAndWithdrawalDuringLookupCancelOldStarts() {
+        val newer = assertNotNull(owner.begin(2, gate.copy(reason = Reason.StoryHour)) { starts++ })
+        selected = 2
+        assertEquals(Result.Held, owner.resume(copy, OpenNow) { true })
+        assertEquals(Result.Held, owner.resume(newer, OpenNow) {
+            owner.withdraw(2)
+            true
+        })
+        assertNull(owner.saved)
+        assertEquals(0, starts)
+    }
+
+    @Test fun ambiguousStartAndNestedLoadCannotIssueAgain() {
+        selected = 2
+        val key = GateControl.Saved(2, null)
+        assertEquals(key, owner.begin(2, null) {
+            starts++
+            assertEquals(Result.Held, owner.resume(key) { true })
+            error("lost reply")
+        })
+        assertFailsWith<IllegalStateException> { owner.resume(key) { true } }
+        assertEquals(Result.Held, owner.resume(key.copy()) { true })
+        assertEquals(1, starts)
+    }
+
+    @Test fun immediateAndWaitedSyntheticRoadsProduceIdenticalWorldDigestAndReplay() {
+        fun road(wait: SetGate?, intent: OpenNow?): Pair<ByteArray, ByteArray> {
+            var time = 0L
+            val control = GateControl({ time }, { 1L })
+            val replay = mutableListOf<Byte>()
+            var world = 0
+            val boundary = assertNotNull(control.begin(1, wait) {
+                replay += 3.toByte()
+                world = world * 7 + replay.last()
+            })
+            if (control.resume(boundary, intent) { true } == Result.Waiting) {
+                time = 10
+                assertEquals(Result.Released, control.resume(boundary.copy()) { true })
+            }
+            assertEquals(3, world)
+            return MessageDigest.getInstance("SHA-256").digest(byteArrayOf(world.toByte())) to replay.toByteArray()
+        }
+        val immediate = road(null, null)
+        for (actual in listOf(road(gate, null), road(gate, OpenNow))) {
+            assertContentEquals(immediate.first, actual.first)
+            assertContentEquals(immediate.second, actual.second)
+        }
+    }
+}
