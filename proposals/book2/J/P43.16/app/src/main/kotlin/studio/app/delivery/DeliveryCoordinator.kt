@@ -143,6 +143,8 @@ internal interface DeliveryWriter : PackDelivery {
     val stopping: Boolean
     fun requestStop(attempt: Attempt): Boolean
     val receipts: DispatchReceipts
+    /** A stale binding cannot authorize work, even when no file was verified on this pass. */
+    val installationsCurrent: Boolean
     fun generation(id: UnitId): Long?
     /** Retain exact transport terminals across shells until the same installation rescans removed. */
     val discards: List<Discard>
@@ -187,8 +189,9 @@ internal class DeliveryCoordinator(
 
     suspend fun reconcile(r: Request): EpisodeAccess? {
         if (!current(r) || r.epoch <= 0) return null
+        val bound = port.installationsCurrent
         // Drain retired versions too. A press predating disposal cannot authorize the replacement.
-        for (event in port.discards) {
+        for (event in if (bound) port.discards else emptyList()) {
             val id = event.attempt.id
             val sameChapter = id.title == r.selected.title && id.version == r.selected.version &&
                 id.chapter == r.selected.chapter
@@ -214,14 +217,14 @@ internal class DeliveryCoordinator(
             return EpisodeAccess.Unavailable(AccessBlock.InvalidManifest)
         }
 
-        val inventory = if (r.appTooOld) emptyMap() else
+        val inventory = if (!bound || r.appTooOld) emptyMap() else
             (source + target).distinctBy { it.id }.mapNotNull { file ->
                 checked(file)?.let { file.id to it }
             }.toMap()
         val verified = inventory.keys
         fun stillVerified(): Boolean {
             val discarded = port.discards
-            return inventory.all { (unit, generation) ->
+            return bound && port.installationsCurrent && inventory.all { (unit, generation) ->
                 port.generation(unit) == generation && port.state(unit).value == DeliveryState.Installed &&
                     discarded.none { it.attempt.id == unit }
             }

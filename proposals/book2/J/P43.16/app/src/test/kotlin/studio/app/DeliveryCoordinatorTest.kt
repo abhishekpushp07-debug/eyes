@@ -68,12 +68,13 @@ class DeliveryCoordinatorTest {
             return issued.transfer === attempt && transport.settle(issued, failure, now)
         }
         override lateinit var receipts: DispatchReceipts
+        override val installationsCurrent get() = transport.matchesPending(bound)
         override fun generation(id: UnitId) =
-            if (transport.matchesPending(bound)) installations.generation(id, generations[id]) else null
+            if (installationsCurrent) installations.generation(id, generations[id]) else null
         override fun state(unit: UnitId) = cells.getValue(unit)
         override val discards get() = installations.discards
         override fun recordDiscard(event: Discard): Boolean {
-            if (!transport.matchesPending(bound)) return false
+            if (!installationsCurrent) return false
             val id = event.attempt.id
             val settled = installations.discard(event, generations[id], now) { issued ->
                 transport.discard(issued, event.generation, event.at) { original, generation ->
@@ -89,7 +90,7 @@ class DeliveryCoordinatorTest {
             return true
         }
         override fun recordVerification(id: UnitId, generation: Long, valid: Boolean): Boolean {
-            if (!transport.matchesPending(bound) || state(id).value != DeliveryState.Installed) return false
+            if (!installationsCurrent || state(id).value != DeliveryState.Installed) return false
             val settled = installations.verify(id, generation, generations[id]) { issued ->
                 transport.verify(issued, generation, valid, now)
             }
@@ -146,15 +147,17 @@ class DeliveryCoordinatorTest {
 
     private fun restore() = check(restore(port.transport.pending()))
 
-    private fun restore(input: List<ForegroundAttempts.Pending>): Boolean {
+    private fun restore(input: List<ForegroundAttempts.Pending>, afterBind: () -> Unit = {}): Boolean {
         val entries = input.toList()
-        if (!port.transport.matchesPending(entries)) return false
         val fresh = InstallationReceipts<ForegroundAttempts.Dispatch>()
-        for (snapshot in entries) {
+        val complete = port.transport.bindPending(entries) { snapshot ->
             val issued = snapshot.attempt
             if (!fresh.bind(issued.id, issued.client, issued.transfer, issued,
-                    snapshot.generation, snapshot.discardedAt)) return false
+                    snapshot.generation, snapshot.discardedAt)) return@bindPending false
+            afterBind()
+            true
         }
+        if (!complete) return false
         bound = entries
         installations = fresh
         return true
@@ -188,7 +191,7 @@ class DeliveryCoordinatorTest {
         cells[id] = MutableStateFlow<DeliveryState>(DeliveryState.NotInstalled(2))
         return id
     }
-    private fun arrive(id: UnitId, bad: Boolean = false) {
+    private fun arrive(id: UnitId, bad: Boolean = false, rebind: Boolean = true) {
         check(port.active == null || port.active?.id == id && !stopping)
         val n = id.chapter
         val bytes = byteArrayOf(1, n.toByte())
@@ -203,7 +206,7 @@ class DeliveryCoordinatorTest {
         port.active = null
         if (issued != null) check(port.transport.settle(issued, null, now, generation))
         generations[id] = generation
-        restore()
+        if (rebind) restore()
         port.state(id).value = DeliveryState.Installed
     }
     private fun select(
@@ -915,5 +918,95 @@ class DeliveryCoordinatorTest {
         afterCheck = { generations.remove(first) }
         check(app.reconcile(select(second, Trigger.Entered)) == null)
         check(original.current && port.active === original && !stopping && stops == 0 && starts == listOf(third))
+    }
+
+    @Test fun installedDuringBindingRetainsBothChargesAndSpendsAnUnrelatedPress() = runBlocking {
+        val old = file(1)
+        val current = file(1, 2)
+        val next = file(1, 3)
+        val owner = open()
+        owner.reconcile(select(old, Trigger.CurrentRequested))
+        val first = checkNotNull(port.transport.active)
+        arrive(old)
+        val app = open()
+        app.reconcile(select(current, Trigger.CurrentRequested))
+        val second = checkNotNull(port.transport.active)
+        check(second.client !== first.client)
+        val snapshot = port.transport.pending()
+        val previous = installations
+        check(!restore(snapshot) { arrive(current, rebind = false) })
+        check(previous === installations && !port.installationsCurrent)
+        check(port.transport.pending().map { it.attempt } == listOf(first, second))
+        check(!port.beginForeground(1) && !port.recordVerification(old, generations.getValue(old), true))
+        link.set(Link.Metered)
+        val stale = select(next, Trigger.CurrentRequested, mobile = true)
+        check(app.reconcile(stale) == null && starts == listOf(old, current))
+        restore()
+        app.reconcile(stale)
+        check(port.active == null && checked == 0)
+        val cold = open()
+        check(cold.reconcile(select(current, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(port.transport.pending().single().attempt === first)
+        check(cold.reconcile(select(old, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(checked == 2 && port.beginForeground(1) && starts == listOf(old, current))
+    }
+
+    @Test fun staleDisposalCannotAuthorizeAnotherFileWithNoVerifiedInventory() = runBlocking {
+        val old = file(1)
+        val newer = file(1, 2)
+        val app = open()
+        app.reconcile(select(old, Trigger.CurrentRequested))
+        arrive(old)
+        val charge = port.transport.pending().single()
+        check(port.transport.pinDiscard(charge.attempt, charge.generation, now))
+        val stale = select(newer, Trigger.CurrentRequested)
+        check(app.reconcile(stale) == null && starts == listOf(old))
+        restore()
+        app.reconcile(stale)
+        check(port.active == null && !port.beginForeground(1))
+        app.reconcile(select(newer, Trigger.CurrentRequested))
+        val foreground = checkNotNull(port.transport.active)
+        check(foreground.id == newer && foreground.number == 1)
+        check(port.discards.single().attempt === charge.attempt.transfer)
+        check(!port.recordDiscard(port.discards.single()) && port.transport.active === foreground)
+        check(!stopping && starts == listOf(old, newer))
+    }
+
+    @Test fun disposalAfterStartSuppressesPublicationAndKeepsTheForegroundReservation() = runBlocking {
+        val old = file(1)
+        val newer = file(1, 2)
+        val app = open()
+        app.reconcile(select(old, Trigger.CurrentRequested))
+        arrive(old)
+        val charge = port.transport.pending().single()
+        afterStart = { check(port.transport.pinDiscard(charge.attempt, charge.generation, now)) }
+        val request = select(newer, Trigger.CurrentRequested)
+        check(app.reconcile(request) == null)
+        val issued = checkNotNull(port.transport.active)
+        repeat(2) { check(app.reconcile(request) == null) }
+        check(port.transport.active === issued && issued.client === request.client && issued.number == 1)
+        check(!stopping && starts == listOf(old, newer))
+        restore()
+        check(app.reconcile(request) is Downloading)
+        check(port.transport.active === issued && !stopping && !port.beginForeground(1))
+    }
+
+    @Test fun staleBindingsNeverMaskRevokedMobileConsentOrReleaseAStoppedTransfer() = runBlocking {
+        val old = file(1)
+        val newer = file(1, 2)
+        val app = open()
+        app.reconcile(select(old, Trigger.CurrentRequested))
+        arrive(old)
+        val charge = port.transport.pending().single()
+        link.set(Link.Metered)
+        app.reconcile(select(newer, Trigger.CurrentRequested, always = true))
+        val issued = checkNotNull(port.transport.active)
+        check(port.transport.pinDiscard(charge.attempt, charge.generation, now))
+        val revoked = select(newer, Trigger.CurrentRequested)
+        repeat(2) { check(app.reconcile(revoked) == null) }
+        check(stopping && stops == 1 && port.transport.active === issued)
+        check(!port.beginForeground(1) && starts == listOf(old, newer))
+        drain()
+        check(port.transport.pending().single().attempt === charge.attempt && !port.beginForeground(1))
     }
 }
