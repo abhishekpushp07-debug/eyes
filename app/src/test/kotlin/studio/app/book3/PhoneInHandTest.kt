@@ -63,13 +63,14 @@ internal class PhoneInHandTest {
 
     /** What somebody does who only wants to go on: unlock, go where the story is, take the first reply. */
     private fun TitleSession.next() {
-        val now = state.value
-        val asked = now.interaction
+        val now = state.value.director
+        val notice = now.notices.lastOrNull()
+        val asked = state.value.interaction
         val move =
             when {
-                now.director.locked -> Intent.Unlock(now.director.notices.lastOrNull())
-                now.director.mode == DirectorMode.WAITING_FOCUS -> Intent.Focus(now.director.notices.last().context)
-                asked != null -> Intent.Play(Input.Choose(asked.index, 0))
+                now.locked -> Intent.Unlock(notice)
+                now.mode == DirectorMode.WAITING_FOCUS -> Intent.Focus(checkNotNull(notice).context)
+                asked != null -> Intent.Play(Input.Choose(asked.index, YES))
                 else -> Intent.Play(Input.Send)
             }
         intent(move)
@@ -79,6 +80,7 @@ internal class PhoneInHandTest {
 
     private companion object {
         const val FIRST = 1
+        const val YES = 0
         const val TURNS = 12
         const val FRAME = 32L
     }

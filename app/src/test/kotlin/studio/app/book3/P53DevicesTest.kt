@@ -25,7 +25,7 @@ private const val LEAVE = "Leave it as it is"
 private const val ASKED = 1
 private const val ONCE = 1
 
-/** The story asks about a device, and the page that shows the device takes the answer. All of it in the real phone. */
+/** The story asks about a device, and the page that shows the device takes what he says, in the real phone. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-notnight")
 internal class P53DevicesTest {

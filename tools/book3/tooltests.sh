@@ -7,9 +7,10 @@ red=0; count=0
 for file in $(git ls-files --cached --others --exclude-standard 'tools/*test_*.py' | grep -F -- "${1:-}"); do
   # Book 1's own tests of tools/ run in its workflow. The ones that Book 3 has added or changed run here.
   [ -n "${1:-}" ] || ! git diff --quiet ebf49261a -- "$file" 2>/dev/null || git ls-files --others --exclude-standard "$file" | grep -q . || continue
-  if grep -q '^import bpy' "$file" && ! python3 -c 'import bpy' 2>/dev/null; then
-    echo "NOT RUN $file · needs Blender: python3 -m pip install bpy"; count=$((count + 1)); continue
-  fi
+  # Two kinds need a module that this computer may not have: Blender's own and the one that draws paper.
+  lack=""; grep -q '^import bpy' "$file" && ! python3 -c 'import bpy' 2>/dev/null && lack="Blender: python3 -m pip install bpy"
+  [[ $file = tools/assets/paper/* ]] && ! python3 -c 'import skia' 2>/dev/null && lack="skia: python3 -m pip install skia-python, apt-get install libegl1 libgl1"
+  [ -z "$lack" ] || { echo "NOT RUN $file · needs $lack"; count=$((count + 1)); continue; }
   out=$(cd "$(dirname "$file")" && python3 "$(basename "$file")" 2>&1); code=$?; count=$((count + 1))
   echo "$([ $code = 0 ] && echo green || echo RED) $file · $(grep -m1 -oE 'Ran [0-9]+ tests?' <<<"$out" || echo 'no test ran')"
   grep -qE 'Ran [1-9]' <<<"$out" && [ $code = 0 ] || { red=1; tail -15 <<<"$out"; }

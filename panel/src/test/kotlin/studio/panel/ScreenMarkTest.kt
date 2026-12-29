@@ -149,7 +149,7 @@ internal class ScreenMarkTest {
             .mapToObj(one)
             .toList()
 
-    private fun report(line: String) = System.err.println("ScreenMark: $line")
+    private fun report(line: String) = System.err.appendLine("ScreenMark: $line")
 }
 
 /** A conversation in the phone's own colours: a head, bubbles on both sides and strokes where letters would stand. */
