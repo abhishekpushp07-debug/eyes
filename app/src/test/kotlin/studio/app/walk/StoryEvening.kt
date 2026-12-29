@@ -5,6 +5,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.app.MINI_ID
 import studio.kernel.TitleId
 import studio.testkit.Fixtures
 import kotlin.test.assertEquals

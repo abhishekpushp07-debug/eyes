@@ -29,11 +29,13 @@ internal object UnlockHand : Hand {
     private fun Glass.toPad(
         asked: Asked,
         first: Char,
-    ) = repeat(DOORS) {
-        val next = await("the way to the lock") { key(asked, first) ?: button(asked.toolName) ?: bar(asked) }
-        if (next == key(asked, first)) return
-        press(next)
-        pause(OPENING)
+    ) {
+        repeat(DOORS) {
+            val next = await("the way to the lock") { key(asked, first) ?: button(asked.toolName) ?: bar(asked) }
+            if (next == key(asked, first)) return
+            press(next)
+            pause(OPENING)
+        }
     }
 
     /** A key says when a finger has left a mark on it. */
