@@ -118,6 +118,10 @@ internal class StreamRulesTest {
                 "% END",
             )
         assertEquals(emptyList(), caption(*aside), "Whoever stayed still sees it")
+        val gone =
+            listOf("* 23:00 · You are at the quay · Rain.", *aside, live, "* 23:15 · You are at the quay · Rain.")
+        val stayed = faults(captions("event(\"Ines waves\")"), script = gone.plus("* Ines waves.").joinToString("\n"))
+        assertEquals(emptyList(), stayed, "Whoever stayed was at the quay all the time")
     }
 
     private companion object {
