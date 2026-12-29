@@ -1,5 +1,7 @@
 package studio.ui.phone.speech
 
+import studio.ui.phone.speech.SpokenA11yHost.Signal
+
 /** Apply commands in order on one UI thread. Stop must silence its target before the next command. */
 internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Boolean) {
     data class Line(
@@ -112,8 +114,9 @@ internal class SpokenA11yHost private constructor(
     private val dispatch: SpokenA11yHost.(SpokenA11y.Command) -> Unit,
     private val status: (SpokenA11y.Playback) -> Signal? = { null },
 ) {
-    // Only the first three signals confirm silence. A failure after possible output requires a cut.
-    enum class Signal { FINISHED, CANCELLED, NOT_STARTED, FAILED, AUDIO_FOCUS_LOST }
+    enum class Signal(val silent: Boolean) {
+        FINISHED(true), CANCELLED(true), NOT_STARTED(true), FAILED(false), AUDIO_FOCUS_LOST(false)
+    }
 
     interface Output {
         fun display(command: SpokenA11y.Display)
@@ -215,5 +218,63 @@ internal class SpokenA11yHost private constructor(
         } finally {
             draining = false
         }
+    }
+}
+
+/** Bind one host to one visual surface, its polite region and the shared spoken-line player. */
+internal class SpokenOutput(
+    private val show: (SpokenA11y.Display) -> Unit,
+    private val readPolitely: (SpokenA11y.ReadPolitely, (Signal) -> Unit) -> Request?,
+    private val speak: (Long, (Signal) -> Unit) -> Request?,
+) : SpokenA11yHost.Output {
+    // Bind these operations to this exact request, never to the player's latest line.
+    class Request(
+        val status: () -> Signal? = { null },
+        val stop: (fadeMs: Int, silent: () -> Unit) -> Unit,
+    )
+
+    private var active: SpokenA11y.Playback? = null
+    private var request: Request? = null
+
+    override fun display(command: SpokenA11y.Display) = show(command)
+
+    override fun start(token: SpokenA11y.Playback, report: (Signal) -> Unit) {
+        check(active == null)
+        active = token
+        fun receive(signal: Signal) {
+            if (active !== token) return
+            if (signal.silent) release()
+            report(signal)
+        }
+        val started = when (token) {
+            is SpokenA11y.ReadPolitely -> readPolitely(token, ::receive)
+            is SpokenA11y.PlayVoice -> speak(token.occurrence, ::receive)
+        }
+        if (active !== token) return // Synchronous completion.
+        if (started == null) receive(Signal.NOT_STARTED) else request = started
+    }
+
+    override fun cut(token: SpokenA11y.Playback, silent: () -> Unit) {
+        if (active !== token) return
+        val fadeMs = if (token is SpokenA11y.PlayVoice) 30 else 0
+        checkNotNull(request).stop(fadeMs) {
+            if (active === token) {
+                release()
+                silent()
+            }
+        }
+    }
+
+    override fun status(token: SpokenA11y.Playback): Signal? {
+        if (active !== token) return null
+        val result = request?.status?.invoke() ?: return null
+        if (active !== token) return null // The probe may have delivered the terminal callback.
+        if (result.silent) release()
+        return result
+    }
+
+    private fun release() {
+        active = null
+        request = null
     }
 }

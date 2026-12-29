@@ -9,6 +9,7 @@ import org.junit.Test
 import studio.ui.phone.speech.SpokenA11y
 import studio.ui.phone.speech.SpokenA11yHost
 import studio.ui.phone.speech.SpokenA11yHost.Signal
+import studio.ui.phone.speech.SpokenOutput
 import studio.ui.phone.speech.SpokenA11y.Command
 import studio.ui.phone.speech.SpokenA11y.Display
 import studio.ui.phone.speech.SpokenA11y.Line
@@ -459,5 +460,97 @@ class SpokenA11yHostTest {
         connected.reconcile()
         assertTrue(held is PlayVoice)
         assertEquals(listOf("show bell", "read bell", "show caption", "voice 1"), events)
+    }
+}
+
+class SpokenOutputTest {
+    private val line = Line(1, "caption", voiced = true)
+    private val events = mutableListOf<String>()
+    private val callbacks = mutableListOf<(Signal) -> Unit>()
+    private val stopped = mutableListOf<() -> Unit>()
+    private var probe: () -> Signal? = { null }
+
+    private fun playing(report: (Signal) -> Unit): SpokenOutput.Request {
+        callbacks.add(report)
+        return SpokenOutput.Request(status = { probe() }) { fade, silent ->
+            events.add("stop $fade")
+            stopped.add(silent)
+        }
+    }
+
+    private val host = SpokenA11yHost(true, true, SpokenOutput(
+        show = { events.add("show ${it.text}") },
+        readPolitely = { read, report ->
+            events.add("polite ${read.text}")
+            playing(report)
+        },
+        speak = { id, report ->
+            events.add("voice $id")
+            playing(report)
+        },
+    ))
+
+    @Test
+    fun politeDescriptionEndsBeforeVoiceAndMuteWaitsForTheFade() {
+        host.present(line.copy(sounds = listOf("bell")))
+        assertEquals(listOf("show bell", "polite bell"), events)
+        callbacks.single()(Signal.FINISHED)
+        host.present(line)
+        host.output(readerOn = true, soundOn = false)
+        host.reconcile()
+        assertEquals(listOf("show bell", "polite bell", "show caption", "voice 1", "stop 30"), events)
+        stopped.single()()
+        callbacks[1](Signal.FAILED)
+        stopped.single()()
+        assertEquals(listOf("polite caption"), events.drop(5))
+    }
+
+    @Test
+    fun skipCancelsReaderWithoutFadeAndLateAckCannotReleaseTheReplacement() {
+        host.present(line.copy(voiced = false))
+        host.skip(1)
+        host.present(line.copy(occurrence = 2))
+        assertEquals(listOf("show caption", "polite caption", "stop 0"), events)
+        callbacks.first()(Signal.CANCELLED)
+        stopped.first()()
+        host.skip(2)
+        assertEquals(listOf("show caption", "voice 2", "stop 30"), events.drop(3))
+    }
+
+    @Test
+    fun lostCutCallbackCanRecoverAndAProbeCannotOverwriteSynchronousCompletion() {
+        host.present(line)
+        callbacks.single()(Signal.AUDIO_FOCUS_LOST)
+        probe = { Signal.CANCELLED }
+        host.reconcile()
+        host.present(line.copy(occurrence = 2))
+        probe = {
+            stopped.last()()
+            Signal.FAILED
+        }
+        host.reconcile()
+        host.skip(2)
+        assertEquals(
+            listOf("show caption", "voice 1", "stop 30", "polite caption", "stop 0",
+                "show caption", "voice 2", "stop 30"),
+            events,
+        )
+    }
+
+    @Test
+    fun heldPathReadsOnceAndInlineCompletionDoesNotRetainTheOldReader() {
+        val inline = SpokenA11yHost(true, true, SpokenOutput(
+            show = {},
+            readPolitely = { read, report ->
+                events.add(read.text)
+                report(Signal.FINISHED)
+                SpokenOutput.Request { _, _ -> error("already finished") }
+            },
+            speak = { _, _ -> null },
+        ))
+        inline.present(line)
+        inline.present(line)
+        inline.present(line.copy(occurrence = 2, caption = "next"))
+        assertEquals(listOf("caption", "next"), events)
     }
 }
