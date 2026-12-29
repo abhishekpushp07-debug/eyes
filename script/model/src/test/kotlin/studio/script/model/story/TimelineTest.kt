@@ -1,0 +1,188 @@
+package studio.script.model.story
+
+import org.junit.Test
+import studio.kernel.PlaceId
+import studio.kernel.Rng
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Target
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+/** A fact is written `source 21:00-21:10 @place ~offset /lane`; a time over 24:00 is the next day. */
+class TimelineTest {
+    @Test
+    fun aSilenceRunsFromTheLastVouchedMinuteToTheNext() {
+        val night = facts("gate 21:29", "call 21:00-21:10")
+        val silence = night.gaps(ANY).single()
+        assertEquals("call>gate 21:10-21:29 19", listOf(silence).text())
+        assertEquals(listOf(silence), night.gaps(silence.minutes))
+        assertEquals("", night.gaps(silence.minutes.inc()).text())
+    }
+
+    @Test
+    fun aLongFactCoversTheShortOnesInsideIt() {
+        val night = facts("watch 20:00-21:00", "a 20:05", "b 20:20-20:30", "c 21:15")
+        assertEquals("watch>c 21:00-21:15 15", night.gaps(ANY).text())
+    }
+
+    @Test
+    fun lanesDoNotVouchForEachOther() {
+        val night = facts("a 20:00", "b 20:10 /other", "c 20:20")
+        assertEquals("a>c 20:00-20:20 20", night.gaps(ANY).text())
+    }
+
+    @Test
+    fun aSilenceMayCrossMidnight() {
+        assertEquals("a>b 23:50-00:09 19", facts("a 23:50", "b 24:09").gaps(ANY).text())
+    }
+
+    @Test
+    fun oneLaneInTwoPlacesIsAClash() {
+        val night = facts("seen 21:10-21:50 @yard", "inside 21:00-21:30 @hall")
+        assertEquals("inside>seen 21:10-21:30 0", night.clashes().text())
+        assertEquals("", facts("seen 21:10 @yard", "inside 21:00-21:30 @hall /other", "x 21:00-22:00").clashes().text())
+    }
+
+    @Test
+    fun leavingAndArrivingInOneMinuteIsNoClashUntilTheRoadIsKnown() {
+        val road = listOf(way("yard hall 25"))
+        val night = facts("inside 21:00-21:30 @hall", "seen 21:30 @yard")
+        assertEquals("", night.clashes().text())
+        assertEquals("inside>seen 21:30-21:30 25", night.clashes(road).text())
+        assertEquals("", facts("inside 21:00-21:30 @hall", "seen 21:55 @yard").clashes(road).text())
+        assertEquals("inside>seen 21:30-21:54 25", facts("inside 21:30 @hall", "seen 21:54 @yard").clashes(road).text())
+    }
+
+    @Test
+    fun twoSightingsInOneMinuteClashAndTwoNamesOfOneSpotDoNot() {
+        val night = facts("a 21:00 @hall", "b 21:00 @yard")
+        assertEquals("a>b 21:00-21:00 0", night.clashes().text())
+        assertEquals("", night.clashes(listOf(way("hall yard 0"))).text())
+    }
+
+    /** The longest stay is remembered: a short sighting inside it does not hide it from what comes later. */
+    @Test
+    fun aShortSightingDoesNotHideALongStay() {
+        val night = facts("stay 21:00-22:00 @hall", "a 21:05 @hall", "b 21:20 @yard")
+        assertEquals("stay>b 21:20-21:20 0", night.clashes().text())
+    }
+
+    /** The gate's clock runs seven minutes fast. Its fact keeps what it printed and stands where it belongs. */
+    @Test
+    fun aCorrectedClockBringsOutTheClash() {
+        assertEquals("", facts("home 20:30-21:05 @hall", "gate 21:07 @yard").clashes().text())
+        val corrected = facts("home 20:30-21:05 @hall", "gate 21:07 @yard ~-7")
+        assertEquals("home>gate 21:00-21:00 0", corrected.clashes().text())
+        assertEquals(
+            "21:07",
+            corrected
+                .last()
+                .shown.clock
+                .format(),
+        )
+    }
+
+    /** Held against a minute-by-minute count that knows nothing of sorting or sweeping. */
+    @Test
+    fun theSweepAgreesWithCountingEveryMinute() {
+        var random = Rng(SEED)
+
+        fun draw(bound: Int): Int = random.nextInt(bound).also { random = it.second }.first
+        repeat(ROUNDS) {
+            val night =
+                List(draw(ROWS).inc()) { row ->
+                    fact("r$row 10:00 @p${draw(PLACES)} ~${draw(SPREAD)}").copy(lasts = draw(LONGEST))
+                }
+            val vouched = night.flatMap { it.at.epochMinute..it.until.epochMinute }.toSortedSet()
+            val silences = vouched.zipWithNext().filter { (a, b) -> b - a >= SHORTEST }
+            assertEquals(silences, night.gaps(SHORTEST).gapTimes())
+            assertEquals(
+                silences,
+                random
+                    .shuffled(night)
+                    .first
+                    .gaps(SHORTEST)
+                    .gapTimes(),
+            )
+            assertEquals(night.sharedMinutes(), night.clashes().map { it.second.source }.toSet())
+        }
+    }
+
+    @Test
+    fun theChronologyStandsInTrueOrderWithItsMarks() {
+        val night = facts("gate 21:36 ~-7", "call 21:00-21:10")
+        val gap = night.gaps(ANY).single()
+        val paper = Chronology(night, listOf(gap, gap)).rows
+        assertEquals("call 21:00-21:10, call>gate 21:10-21:29, gate 21:29-21:29", paper.joinToString { it.line() })
+        assertEquals(paper, Chronology(night.reversed(), listOf(gap)).rows)
+    }
+
+    @Test
+    fun aFactCannotEndBeforeItBegins() {
+        assertFailsWith<IllegalArgumentException> { fact("a 21:00").copy(lasts = -ANY) }
+    }
+}
+
+/** Every fact that shares a minute of its own stay with an earlier fact elsewhere. */
+private fun List<LaneFact>.sharedMinutes(): Set<Target> {
+    val order = sortedBy { it.at }
+    val shared =
+        order.filterIndexed { index, later ->
+            order.take(index).any { it.place != later.place && (later.at < it.until || later.at == it.at) }
+        }
+    return shared.map { it.source }.toSet()
+}
+
+private fun facts(vararg lines: String) = lines.map(::fact)
+
+private fun fact(line: String): LaneFact {
+    val (source, stay) = line.split(' ')
+    val marks = line.split(' ').associate { it.first() to it.drop(MARK) }
+    val times = stay.split('-').map(::instant)
+    return LaneFact(
+        source = Target.Text(source),
+        lane = LaneId(marks['/'] ?: "first"),
+        shown = times.first(),
+        lasts = (times.last() - times.first()).toInt(),
+        place = marks['@']?.let(::PlaceId),
+        offset = (marks['~'] ?: "0").toInt(),
+    )
+}
+
+private fun way(line: String): Way {
+    val (from, to, minutes) = line.split(' ')
+    return Way(PlaceId(from), PlaceId(to), minutes.toInt())
+}
+
+private fun instant(text: String): StoryInstant {
+    val (hours, minutes) = text.split(':').map { it.toLong() }
+    return MIDNIGHT + (hours * HOUR + minutes)
+}
+
+private fun List<TimelineRow>.gapTimes() = map { it.at.epochMinute to it.until.epochMinute }
+
+private fun TimelineRow.line(): String {
+    val names = sources.joinToString(">") { (it as Target.Text).folded }
+    return "$names ${at.clock.format()}-${until.clock.format()}"
+}
+
+private fun List<TimelineRow>.text() =
+    joinToString { row -> "${row.line()} ${if (row is Gap) row.minutes else (row as Clash).needs}" }
+
+private val MIDNIGHT =
+    StoryInstant(
+        checkNotNull(StoryDate.parse("22 Feb 2028").getOrNull()),
+        checkNotNull(StoryClock.parse("00:00").getOrNull()),
+    )
+private const val ANY = 1
+private const val MARK = 1
+private const val HOUR = 60L
+private const val SEED = 67L
+private const val ROUNDS = 300
+private const val ROWS = 13
+private const val PLACES = 3
+private const val SPREAD = 90
+private const val LONGEST = 9
+private const val SHORTEST = 2
