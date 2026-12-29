@@ -67,7 +67,9 @@ public class MediaReport internal constructor(
             yes: SecondYes,
         ): MediaReport {
             val packs = episodes.map { it.pack }
-            val found = MediaFound(packs, weights, MediaGate(weights).faults(packs) + packs.flatMap { stale(it, yes) })
+            val gate = MediaGate(weights)
+            val near = gate.warnings(packs).map { it.sentence }
+            val found = MediaFound(packs, weights, gate.faults(packs) + packs.flatMap { stale(it, yes) })
             val faults = found.faults.map { it.sentence }
             val unasked =
                 episodes.flatMap { (pack, _, open) ->
@@ -79,7 +81,12 @@ public class MediaReport internal constructor(
                         }
                     (again + first.map(pack::ask)).map(SecondWord::toToml)
                 }
-            return MediaReport(faults, MediaPage(weights).html(episodes, faults), unasked.joinToString("\n"), found)
+            return MediaReport(
+                faults,
+                MediaPage(weights).html(episodes, faults, near),
+                unasked.joinToString("\n"),
+                found,
+            )
         }
 
         private fun stale(

@@ -22,6 +22,9 @@ internal enum class Wrong {
     UNREADABLE,
     LEFT_OUT,
     SECOND_LOOK,
+
+    /** It still fits. The only one that holds nobody back. */
+    NEARLY_FULL,
 }
 
 /** One thing that is wrong: the [sentence] for the writer, who knows the story, and names for everybody else. */

@@ -50,26 +50,30 @@ internal class FairMediaTest {
             FilmStills(AssetId("call-poster"), FilmStrip(AssetId("call-strip"), 2, 2)),
         )
 
-    private fun ask(vararg options: OptionDef) =
-        InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Which?", null, options.toList())
+    private fun ask(
+        vararg options: OptionDef,
+        resolve: Resolution = Resolution.COMMIT,
+    ) = InteractionDef(Presentation.REPLY, null, resolve, "Which?", null, options.toList())
 
     private fun touch(asset: String) = OptionDef("This", targets = listOf(Target.Hotspot(AssetId(asset), "lid")))
 
-    /** [shown] stands before the two questions, on the left way only when [branch] is set. */
+    /** [shown] stands before the two questions, on the left way only when [branch] is set. The first may be left [open]. */
     private fun episode(
         shown: List<Op>,
         branch: Boolean,
+        open: Boolean = false,
     ): LoweredEpisode {
         val way = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(left, false))), 2 + shown.size)
         val first = listOf(Op.Ask(0), if (branch) way else Op.Say(player, Body.Text("On.")))
         val ops = first + shown + listOf(Op.Ask(1), Op.Ask(2), Op.Lock("End", true))
+        val about = ask(touch("call"), resolve = if (open) Resolution.OPTIONAL else Resolution.COMMIT)
         val ways = ask(OptionDef("Left", flags = listOf(left)), OptionDef("Right"))
         val seen = shown.indexOfFirst { (it as? Op.Say)?.body is Body.Media }.takeIf { it >= 0 }?.plus(2)
         val pack =
             EpisodePack(
                 mini.header.copy(assetRefs = listOf(AssetRef("call", "clip", false, op = seen))),
                 ops,
-                listOf(ways, ask(touch("call")), ask(touch("box"))),
+                listOf(ways, about, ask(touch("box"))),
                 pins = listOf(pin),
                 direction = mapOf("model.9" to parse(model)),
             ).withTables(emptyMap(), mapOf(FilmTable.TABLE.run { name to encode(FilmTable(listOf(film))) }))
@@ -93,6 +97,14 @@ internal class FairMediaTest {
         )
         val some = said.map { it.substringAfter("and in ").substringBefore(" of 50 seasons").toInt() }
         assertTrue(some.all { it in 1..49 } && some.distinct().size == 1)
+    }
+
+    /** Whoever may pass a question by can also answer it, and then he needs the film. */
+    @Test
+    fun aQuestionThatMayStayOpenHasToBeFairToo() {
+        fun said(branch: Boolean) = FairMedia(title, listOf(episode(both, branch, open = true))).unfair(50, 1)
+        assertEquals(emptyList(), said(branch = false))
+        assertEquals(1, said(branch = true).count { it.startsWith("s1.e1:50 asks about film call, and in ") })
     }
 
     @Test
@@ -123,15 +135,20 @@ internal class FairMediaTest {
         assertEquals(1, FairMedia(title, listOf(later(first))).unfair(20, 1).size)
     }
 
+    /** The first episode shows a film and asks nothing. Only when it is this film the second one may ask about it. */
     @Test
-    fun aFilmNobodyAskedAboutWasSeenAllTheSame() {
+    fun aFilmNobodyAskedAboutWasSeenAllTheSameAndAnotherOneIsNoHelp() {
         val whole = episode(both, branch = false)
-        val refs = listOf(AssetRef("call", "clip", false, op = 0))
-        val header = whole.pack.header.copy(assetRefs = refs)
-        val quiet =
-            EpisodePack(header, both + Op.Lock("End", true), pins = listOf(pin), direction = whole.pack.direction)
-        val first = LoweredEpisode(quiet, OpSourceMap(whole.sources.refs.take(3)))
-        assertEquals(emptyList(), FairMedia(title, listOf(first, later(whole))).unfair(20, 1))
+
+        fun after(film: String): Int {
+            val header = whole.pack.header.copy(assetRefs = listOf(AssetRef(film, "clip", false, op = 0)))
+            val quiet =
+                EpisodePack(header, both + Op.Lock("End", true), pins = listOf(pin), direction = whole.pack.direction)
+            val first = LoweredEpisode(quiet, OpSourceMap(whole.sources.refs.take(3)))
+            return FairMedia(title, listOf(first, later(whole))).unfair(20, 1).size
+        }
+        assertEquals(0, after("call"))
+        assertEquals(1, after("gate"))
     }
 
     @Test

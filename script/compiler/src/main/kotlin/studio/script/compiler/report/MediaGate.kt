@@ -1,12 +1,19 @@
 package studio.script.compiler.report
 
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.compiler.assets.MediaLimit
 import studio.script.compiler.assets.kilobytes
+import studio.script.compiler.emit.PreparedTitle
 import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.PackCodec
 import studio.script.model.story.FilmTable
 import studio.script.model.story.WallTable
 
 private const val HEAVIEST = 3
+private const val NEARLY = 80
+private const val WHOLE = 100
 
 /**
  * Says no to an episode whose moving pictures or rooms are too heavy, or that a phone without them could not finish.
@@ -15,7 +22,12 @@ private const val HEAVIEST = 3
 internal class MediaGate(
     private val weights: MediaWeights,
 ) {
-    fun faults(packs: List<EpisodePack>): List<MediaFault> {
+    fun faults(packs: List<EpisodePack>): List<MediaFault> = all(packs).filterNot { it.wrong == Wrong.NEARLY_FULL }
+
+    /** What fits, and the next picture will not. Said early, because then a smaller file is still easy to make. */
+    fun warnings(packs: List<EpisodePack>): List<MediaFault> = all(packs).filter { it.wrong == Wrong.NEARLY_FULL }
+
+    private fun all(packs: List<EpisodePack>): List<MediaFault> {
         val rows = packs.associateWith { it.mediaRows() }
         val shown = rows.values.flatten().flatMapTo(mutableSetOf()) { it.files }
         // A torn entry has no row, so its files would be called idle although they are not.
@@ -122,12 +134,26 @@ internal class MediaGate(
         weigh: (String) -> Long = weights::small,
     ): List<MediaFault> {
         val sum = ids.sumOf(weigh)
-        if (sum <= limit.bytes) return emptyList()
+        if (sum * WHOLE < limit.bytes * NEARLY) return emptyList()
         val worst = ids.sortedByDescending(weigh).take(HEAVIEST).joinToString { "$it ${kilobytes(weigh(it))}" }
         val heaviest = if (ids.singleOrNull() == null) " Heaviest: $worst." else ""
-        val sentence = "$thing weighs ${kilobytes(sum)} of ${kilobytes(limit.bytes)}. $wayOut$heaviest"
-        return listOf(thing.has(Wrong.TOO_HEAVY, sentence))
+        val weighs = "$thing weighs ${kilobytes(sum)} of ${kilobytes(limit.bytes)}"
+        if (sum <= limit.bytes) return listOf(thing.has(Wrong.NEARLY_FULL, "$weighs, so little is left.$heaviest"))
+        return listOf(thing.has(Wrong.TOO_HEAVY, "$weighs. $wayOut$heaviest"))
     }
+}
+
+/** What the gate says of a title that compiles. A draft hears only what will soon be too much, a release is held back. */
+internal fun PreparedTitle.media(release: Boolean): List<Problem> {
+    val gate = MediaGate(MediaWeights(assets.files))
+    val packs = compilation.packs.mapNotNull { PackCodec.V1.decode(it).getOrNull() }
+    val near = gate.warnings(packs).map { Problem(ProblemCode.ASSET_TOO_LARGE, Severity.WARNING, it.sentence) }
+    if (!release) return near
+    return near +
+        gate.faults(packs).map {
+            val code = if (it.wrong == Wrong.TOO_HEAVY) ProblemCode.ASSET_TOO_LARGE else ProblemCode.ASSET_INVALID
+            Problem(code, Severity.ERROR, it.sentence)
+        }
 }
 
 /** Question and option, counted from nought, that need the better form of this row. */
