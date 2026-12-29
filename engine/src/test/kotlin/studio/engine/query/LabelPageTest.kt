@@ -118,15 +118,29 @@ internal class LabelPageTest {
         assertNull(Ledgers.page(frame, paper(log("other", home.episode))))
     }
 
+    /** He still has the thing, so the paper on it cannot have been wiped over night. */
+    @Test
+    fun thePaperOfAnEarlierEpisodeStillHasItsLines() {
+        val before = home.episode - 1
+        val kept = mapOf("log.${home.season.value}.$before.desk" to register())
+        val today = assertNotNull(Ledgers.page(story().frame(), paper()))
+        assertEquals(today, Ledgers.page(story(direction = kept).frame(), paper(log("desk", before))))
+        val frame = story(direction = kept + ("log.desk" to register())).frame()
+        assertNull(Ledgers.page(frame, paper(log("desk", before - 1))), "two of one name are two papers")
+        val wrong = mapOf("log.${home.season.value}.$before.other" to register())
+        assertNull(Ledgers.page(story(direction = wrong).frame(), paper(log("other", before))), "another page")
+    }
+
     private fun Ledgers.Line.words(): List<String?> = cells.map { it.words }
 
     private fun story(
         vararg more: Op,
         cast: Cast = watchCast,
+        direction: Map<String, JsonObject> = mapOf("log.desk" to register()),
     ) = WatchStory(
         emptyList(),
         listOf(inThread(ONA_CHAT), say(ONA, "Look")) + more,
-        direction = mapOf("log.desk" to register()),
+        direction = direction,
         cast = cast,
     )
 
