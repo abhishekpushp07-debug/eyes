@@ -1,6 +1,7 @@
 package studio.apps.evidence.`object`
 
 import java.nio.ByteBuffer
+import java.util.concurrent.CancellationException
 import java.util.zip.CRC32
 import kotlin.math.abs
 import kotlin.math.cos
@@ -17,15 +18,23 @@ internal class KeptViews(
     private val catalogRevision: Int,
     stateNumbers: Map<String, Int>,
     private val fullLine: String,
+    private val thumbnailBudgetBytes: Long = 0,
 ) {
     data class Still(val id: String, val pose: ViewPose)
+
+    private data class Key(val pin: Long, val pose: ViewPose, val width: Int, val height: Int)
+    private class Capture(val pin: Long, var stale: Boolean = false)
+    private val thumbnails = LinkedHashMap<Key, IntArray>(LIMIT, 0.75f, true)
+    private var pending: Capture? = null
+    var thumbnailBytes = 0L
+        private set
 
     private val codes = stateNumbers.toMap()
     private val names = codes.entries.associate { (name, code) -> code to name }
     private val pins = mutableMapOf<Long, MutableList<ViewPose>>()
 
     init {
-        require(catalogRevision >= 0 && fullLine.isNotBlank())
+        require(catalogRevision >= 0 && fullLine.isNotBlank() && thumbnailBudgetBytes >= 0)
         require(names.size == codes.size && codes.all { (name, code) -> name.isNotBlank() && code > 0 })
     }
 
@@ -49,6 +58,7 @@ internal class KeptViews(
         val rows = pins[pin] ?: return false
         if (index !in rows.indices) return false
         rows.removeAt(index)
+        trimThumbnails(pin)
         if (rows.isEmpty()) pins.remove(pin)
         return true
     }
@@ -62,6 +72,67 @@ internal class KeptViews(
     fun restoreStill(pin: Long, index: Int, stills: Iterable<Still>, open: (Still) -> Unit): Boolean {
         val target = nearestStill(pin, index, stills) ?: return false
         open(target)
+        return true
+    }
+
+    /** Invalidate in-flight work without releasing its reservation until snapshot returns. */
+    fun trimThumbnails(pin: Long? = null) {
+        pending?.takeIf { pin == null || it.pin == pin }?.stale = true
+        val entries = thumbnails.entries.iterator()
+        while (entries.hasNext()) {
+            val entry = entries.next()
+            if (pin != null && entry.key.pin != pin) continue
+            thumbnailBytes -= entry.value.size.toLong() * Int.SIZE_BYTES
+            entries.remove()
+        }
+    }
+
+    /** Serialized host. Snapshot transfers ownership. Draw borrows pixels read-only until it returns. */
+    suspend fun drawThumbnail(
+        pin: Long,
+        index: Int,
+        width: Int,
+        height: Int,
+        stills: Iterable<Still>,
+        snapshot: (suspend (ViewPose, Int, Int) -> IntArray?)?,
+        draw: (IntArray) -> Unit,
+        drawStill: (Still) -> Unit,
+    ): Boolean {
+        val target = pins[pin]?.getOrNull(index) ?: return false
+        if (width <= 0 || height <= 0) return false
+        fun fallback() = restoreStill(pin, index, stills, drawStill)
+        if (snapshot == null) return fallback()
+        val key = Key(pin, target, width, height)
+        thumbnails[key]?.let {
+            draw(it)
+            return true
+        }
+        val count = width.toLong() * height
+        if (pending != null || count > Int.MAX_VALUE || count > thumbnailBudgetBytes / Int.SIZE_BYTES) {
+            return fallback()
+        }
+        val bytes = count * Int.SIZE_BYTES
+        while (thumbnailBytes > thumbnailBudgetBytes - bytes) {
+            val oldest = thumbnails.entries.first()
+            thumbnailBytes -= oldest.value.size.toLong() * Int.SIZE_BYTES
+            thumbnails.remove(oldest.key)
+        }
+        val capture = Capture(pin)
+        pending = capture
+        val pixels = try {
+            snapshot(target, width, height)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        } finally {
+            pending = null
+        }
+        if (capture.stale) return false
+        if (pixels == null || pixels.size != count.toInt()) return fallback()
+        thumbnails[key] = pixels
+        thumbnailBytes += bytes
+        draw(pixels)
         return true
     }
 
@@ -117,6 +188,7 @@ internal class KeptViews(
             if (!valid(pose)) return false
             rows.add(pose)
         }
+        trimThumbnails(pin)
         if (rows.isEmpty()) pins.remove(pin) else pins[pin] = rows
         return true
     }

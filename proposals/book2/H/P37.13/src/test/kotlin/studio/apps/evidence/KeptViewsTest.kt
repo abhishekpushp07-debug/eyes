@@ -2,6 +2,12 @@ package studio.apps.evidence
 
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
+import java.util.concurrent.CancellationException
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.startCoroutine
+import kotlin.coroutines.suspendCoroutine
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -230,5 +236,127 @@ internal class KeptViewsTest {
         val near = Still("near", high.copy(yaw = 180f))
         val far = Still("far", high.copy(pitch = 80f))
         assertEquals(near, views.nearestStill(pin, 0, listOf(far, near)))
+    }
+
+    private fun runImmediate(block: suspend () -> Unit) {
+        var outcome: Result<Unit>? = null
+        block.startCoroutine(object : Continuation<Unit> {
+            override val context = EmptyCoroutineContext
+            override fun resumeWith(result: Result<Unit>) { outcome = result }
+        })
+        checkNotNull(outcome).getOrThrow()
+    }
+
+    private val stills = listOf(Still("other", pose.copy(state = "b")), Still("near", pose.copy(yaw = 0f)))
+    private val events = mutableListOf<String>()
+    private val render: suspend (ViewPose, Int, Int) -> IntArray? = { target, w, h ->
+        events.add("render/${target.yaw}/${w}x$h")
+        IntArray(w * h) { target.yaw.toInt() }
+    }
+
+    private suspend fun KeptViews.show(
+        key: Long = pin,
+        index: Int = 0,
+        w: Int = 2,
+        h: Int = 2,
+        capture: (suspend (ViewPose, Int, Int) -> IntArray?)? = render,
+    ) = drawThumbnail(key, index, w, h, stills, capture, { events.add("draw/${it[0]}") }, { events.add(it.id) })
+
+    @Test fun exactPayloadBudgetEvictsLeastRecentlyDrawnBeforeSnapshot() = runImmediate {
+        val cache = KeptViews(3, states, full, 32)
+        repeat(6) { cache.keep(pin, pose.copy(yaw = it.toFloat())) }
+        val saved = cache.save(pin)
+        for (i in listOf(0, 1, 0, 2, 0, 1)) {
+            assertTrue(cache.show(index = i) { p, w, h ->
+                assertTrue(cache.thumbnailBytes <= 16)
+                render(p, w, h)
+            })
+        }
+        assertEquals(listOf("render/0.0/2x2", "render/1.0/2x2", "render/2.0/2x2", "render/1.0/2x2"),
+            events.filter { it.startsWith("render") })
+        assertEquals(32L, cache.thumbnailBytes)
+        assertEquals(168, saved.size)
+        assertArrayEquals(saved, cache.save(pin))
+    }
+
+    @Test fun undersizedOrImpossiblePayloadNeverStartsSnapshot() = runImmediate {
+        val cache = KeptViews(3, states, full, 15)
+        cache.keep(pin, pose)
+        assertTrue(cache.show())
+        assertTrue(cache.show(w = Int.MAX_VALUE, h = Int.MAX_VALUE))
+        assertFalse(cache.show(w = -1, h = -1))
+        assertFalse(cache.show(h = 0))
+        assertFalse(cache.show(index = 1))
+        assertEquals(listOf("near", "near"), events)
+        assertEquals(0L, cache.thumbnailBytes)
+    }
+
+    @Test fun stillsModeBypassesLiveCacheAndBadFramesRemainRetryable() = runImmediate {
+        val cache = KeptViews(3, states, full, 16)
+        cache.keep(pin, pose)
+        assertTrue(cache.show { _, _, _ -> null })
+        assertTrue(cache.show { _, _, _ -> IntArray(3) })
+        assertTrue(cache.show { _, _, _ -> error("lost") })
+        assertEquals(0L, cache.thumbnailBytes)
+        assertTrue(cache.show())
+        assertTrue(cache.show(capture = null))
+        assertEquals(listOf("near", "near", "near", "render/359.0/2x2", "draw/359", "near"), events)
+    }
+
+    @Test fun pinAndDimensionsSeparatePixelsAndOnlyValidReplacementFlushesPin() = runImmediate {
+        val cache = KeptViews(3, states, full, 48)
+        cache.keep(pin, pose)
+        cache.keep(other, pose)
+        cache.show()
+        cache.show(other)
+        cache.show(w = 1, h = 4)
+        assertEquals(48L, cache.thumbnailBytes)
+        assertFalse(cache.load(pin, byteArrayOf()))
+        assertEquals(48L, cache.thumbnailBytes)
+        assertTrue(cache.load(pin, cache.save(pin)))
+        assertEquals(16L, cache.thumbnailBytes)
+        cache.show(other)
+        assertEquals(3, events.count { it.startsWith("render") })
+        cache.remove(other, 0)
+        assertEquals(0L, cache.thumbnailBytes)
+    }
+
+    @Test fun suspendedCaptureCannotRedrawOrRepopulateAfterTrimRemovalOrLoad() {
+        for (action in listOf("trim", "remove", "load")) {
+            val cache = KeptViews(3, states, full, 16)
+            cache.keep(pin, pose)
+            cache.keep(other, pose)
+            lateinit var waiting: Continuation<IntArray?>
+            var outcome: Result<Boolean>? = null
+            val task: suspend () -> Boolean = { cache.show { _, _, _ -> suspendCoroutine { waiting = it } } }
+            task.startCoroutine(object : Continuation<Boolean> {
+                override val context = EmptyCoroutineContext
+                override fun resumeWith(result: Result<Boolean>) { outcome = result }
+            })
+            when (action) {
+                "trim" -> cache.trimThumbnails()
+                "remove" -> cache.remove(pin, 0)
+                "load" -> cache.load(pin, cache.save(pin))
+            }
+            events.clear()
+            runImmediate { assertTrue(cache.show(other)) }
+            waiting.resume(IntArray(4))
+            assertFalse(checkNotNull(outcome).getOrThrow())
+            assertEquals(listOf("near"), events)
+            assertEquals(0L, cache.thumbnailBytes)
+            runImmediate { assertTrue(cache.show(other)) }
+            assertEquals(16L, cache.thumbnailBytes)
+        }
+    }
+
+    @Test fun cancellationReleasesCaptureWithoutDrawing() {
+        val cache = KeptViews(3, states, full, 16)
+        cache.keep(pin, pose)
+        assertThrows(CancellationException::class.java) {
+            runImmediate { cache.show { _, _, _ -> throw CancellationException() } }
+        }
+        assertTrue(events.isEmpty())
+        runImmediate { assertTrue(cache.show()) }
+        assertEquals(16L, cache.thumbnailBytes)
     }
 }
