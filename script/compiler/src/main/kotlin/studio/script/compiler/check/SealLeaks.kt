@@ -26,10 +26,7 @@ internal class SealLeaks(
         if (def.tool == CASE) return openHand()
         if (def.present != Presentation.PROOF) return null
         val listed = def.options.flatMap { it.pins }.toSet()
-        val held =
-            seal.packs.takeWhile { it.header.episode <= question.episode }.flatMap { pack ->
-                pack.pins.map { it.id }
-            }
+        val held = seal.packs.flatMap { it.pins }.map { it.id }
         val other = (held - listed).firstOrNull(::canHold) ?: return null
         val advice = "The refusal would tell him. Give an option for it."
         return seal.fault("He may also show pin($other) here, and no option takes it. $advice")

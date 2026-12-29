@@ -49,6 +49,42 @@ internal class SealBindingTest {
         assertEquals(emptyList(), sealedProof("P01/P02/P03/P04/P05/P06/P07/P08/P09").faults())
     }
 
+    /** The first two evenings both have a question called Reply. */
+    @Test
+    fun aSealTouchesNoOtherEpisodeWithTheSameWords() {
+        val season = sealed("e2 Put a name in the drawer." to "e2 Reply").season()
+        assertEquals(emptyList(), season.pills(ONE))
+        assertEquals(listOf(StoryEvents.SEAL_CLOSED to "tuesday"), season.pills(TWO))
+    }
+
+    @Test
+    fun aSealStaysInItsSeason() {
+        val here = twoSeasons("'e4 message(olm, 08:41" to "'s1 e4 message(olm, 08:41")
+        assertEquals(emptyList(), here.faults())
+        assertEquals(TODAY, here.season().pills(FOUR).map { it.second })
+        val there =
+            twoSeasons(
+                """'e4 message(olm, 08:41, "Here is what you wrote")""" to """'s2 e1 message(olm, 08:45, "You were")""",
+            )
+        assertEquals(listOf("case.toml:4 It opens in another season."), there.faults())
+        assertEquals(emptyList(), there.season().pills(ONE))
+    }
+
+    /** What every option sets tells nobody which one it was. */
+    @Test
+    fun aFlagOfEveryOptionMayBeRead() {
+        val named = listOf("{SAID_T}", "{SAID_W}", "{SAID_O}").map { it to "$it {NAMED}" }.toTypedArray()
+        val title =
+            WrittenTitle()
+                .change(SECOND_STORY, *named)
+                .change(
+                    THIRD_STORY,
+                    "08:55 Olm" to "% IF NAMED | He wrote something\n08:55 Olm",
+                    "! 08:59" to "% END\n! 08:59",
+                )
+        assertEquals(emptyList(), title.faults())
+    }
+
     @Test
     fun withoutTheFileThePacksAreAsBefore() {
         val without = WrittenTitle().remove(SEALS).change(THIRD, REST.first to REST.second, OWN.first to OWN.second)

@@ -34,7 +34,11 @@ internal val badSeals: Map<String, Pair<String, () -> WrittenTitle>> =
                 "case.toml:3 \"Tarn\" and \"Wick\" are answered differently, and that tells him before it opens. " +
                     BOTH,
             ) {
-                WrittenTitle().change(SECOND_STORY, "Wick => The drawer closes on it." to "Wick => Olm: \"Ah.\"")
+                WrittenTitle().change(
+                    SECOND_STORY,
+                    "Tarn => The drawer closes on it." to "Tarn => Olm: \"Ah.\"",
+                    "Wick => The drawer closes on it." to "Wick => Olm: \"Oh.\"",
+                )
             },
         "read too early" to
             Pair(
@@ -114,4 +118,19 @@ internal fun sealedProof(others: String): WrittenTitle {
     return thirdCase(LAST_CASE to "$binding$LAST_CASE")
         .change(THIRD_STORY, "08:50 Olm: One more" to "? One paper for the drawer.\n${options}08:50 Olm: One more")
         .change(SEALS, WEDNESDAY to "$seal$WEDNESDAY")
+}
+
+/** The first evening comes again in a second season, so every line needs the name of its season. */
+internal fun twoSeasons(vararg changes: Pair<String, String>): WrittenTitle {
+    val more = "[[seasons]]\nid = \"s2\"\nname = \"Ground Floor\"\n"
+    val episodes = "episodes = [{id=\"again\", number=1, file=\"e1.story\", name=\"Again\"}]\n"
+    return WrittenTitle()
+        .change("title.toml", "\n[vocab]" to "$more$episodes\n[vocab]")
+        .copy(FIRST_STORY, "seasons/s2/e1.story")
+        .change(
+            SEALS,
+            "e2 Put" to "s1 e2 Put",
+            "e3 CASE" to "s1 e3 CASE",
+            "e4 message(olm, 08:43" to "s1 e4 message(olm, 08:43",
+        ).change(SEALS, *changes)
 }
