@@ -29,7 +29,22 @@ still waiting on its collector. This leaves the next script outcome queued.
 Discard a prequeued result tied to a retired press before scripting another.
 Use distinct tokens for independent purchases.
 
-Use one fake per synthetic account. A host change by itself does not revoke
-a payment. Replace the P45.12 session and query the same fake on return.
-The store port is unchanged. No production callback identity, pending expiry,
-account storage or durable recovery is established here. Unverified.
+Use one fake per synthetic account. Pass `fake.forSession(session::current)`
+to each host that may outlive the P45.12 session. Bind the exact session
+once. A flag for the active account would let old presses run after return.
+Retired callers get Rejected on every operation. The raw fake remains available
+to the script and fixed-session tests. A host change does not revoke a payment.
+Settle an existing pending attempt on its original fake, then query that fake
+through a fresh binding on return.
+
+FakeStoreTest exercises ten additional cases. Capture a Buy flow, revoke the
+product before collection, then queue a purchase. Previously the old press
+claimed it. Setting a failure during Launching also used to grant the queued
+purchase. The six reasons now leave the queue and ownership untouched.
+Retire the session before collection or during Launching to check both
+boundaries. A final case settles an earlier pending purchase after retirement.
+
+The store port is unchanged. These guards apply to this single-writer fake.
+They cannot recall an emitted result. Keep the caller's own session checks.
+Production callback identity, pending expiry, account storage, receipt timing,
+the billing adapter and durable recovery remain open. Unverified.
