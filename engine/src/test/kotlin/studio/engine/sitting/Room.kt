@@ -28,6 +28,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PinDef
 import studio.script.model.story.Sitting
+import studio.script.model.story.Sittings
 import kotlin.test.assertNotNull
 
 internal val ash = ContactId("ash")
@@ -64,6 +65,7 @@ internal fun enter(thread: ThreadId): Op.Enter = Op.Enter(OpContext.InThread(thr
 internal fun sitting(
     from: Int,
     until: Int,
+    moves: List<Sitting.Move> = emptyList(),
 ): Sitting =
     Sitting(
         name = "First sitting",
@@ -76,7 +78,7 @@ internal fun sitting(
                 Sitting.Seat(nell, "Witness", Sitting.Side.THEIRS, mark = "P-", names = listOf("Nell")),
                 Sitting.Seat(ash, "Counsel", Sitting.Side.OURS, mark = "D-", names = listOf("Ash", "ME")),
             ),
-        moves = emptyList(),
+        moves = moves,
         degrees = emptyList(),
     )
 
@@ -86,6 +88,7 @@ internal class Room(
     questions: List<InteractionDef> = emptyList(),
     notes: Map<String, JsonObject> = emptyMap(),
     pins: Map<String, String> = emptyMap(),
+    sittings: Map<String, Sitting> = emptyMap(),
 ) {
     val title =
         sample().first.copy(
@@ -112,6 +115,7 @@ internal class Room(
             questions,
             pins = pins.keys.map { PinDef(PinId(it), "Pin $it", "") },
             direction = notes + sources(ops, pins),
+            tables = mapOf("sittings" to Sittings.TABLE.encode(sittings)),
         )
     var world: World = Vm.run(pack, World.start(title, pack)).world
         private set
