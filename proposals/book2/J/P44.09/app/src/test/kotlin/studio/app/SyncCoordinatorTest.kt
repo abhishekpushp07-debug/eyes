@@ -934,4 +934,79 @@ class SyncCoordinatorTest {
         assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
         assertEquals(0, cloud.uploadAttempts)
     }
+
+    @Test fun missingHistoryAfterPeerObservationCannotAuthorizeTheNextCommit() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = reopen()
+        host.on(Moment.Background)
+        now = 60_000
+        val peer = FakeCloud.Phone(signed).connect(store)
+        assertTrue(peer.delete(title) is Success)
+        publish(2)
+        host.on(Moment.Start)
+        publish(3)
+        check(file.delete())
+        host.on(Moment.Background)
+        assertEquals(1, outbound.count(CloudSave))
+        assertNull((peer.peek(title) as Success).value)
+        assertTrue(!file.exists())
+    }
+
+    @Test fun changedReservationDuringPreparationCannotBeSubmittedOrOverwritten() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = reopen()
+        val prior = file.readBytes()
+        cloud.enqueue { null }
+        cloud.enqueue {
+            file.writeBytes(prior)
+            null
+        }
+        host.on(Moment.Background)
+        assertEquals(0, outbound.count(CloudSave))
+        assertArrayEquals(prior, file.readBytes())
+        assertNull((cloud.peek(title) as Success).value)
+    }
+
+    @Test fun quotaAfterObservedDeletionRestoresOnlyTheSameDeletionAndScope() = runBlocking {
+        assertTrue(journal().initialize())
+        reopen().on(Moment.Background)
+        val peer = FakeCloud.Phone(signed).connect(store)
+        now += 60_000
+        assertTrue(peer.delete(title) is Success)
+        reopen(episode = 2).on(Moment.Start)
+        cloud.enqueue { null }
+        cloud.enqueue { Failure.Quota }
+        reopen(episode = 3).on(Moment.Background)
+        assertEquals(2, outbound.count(CloudSave))
+        now += 59_999
+        reopen(episode = 3).on(Moment.Background)
+        now++
+        reopen(episode = 3, binding = scope.copy(client = UUID.randomUUID())).on(Moment.Background)
+        assertEquals(2, cloud.uploadAttempts)
+        reopen(episode = 3).on(Moment.Background)
+        assertEquals(3, outbound.count(CloudSave))
+        assertArrayEquals(local(3).bytes(), (peer.download(title) as Success).value)
+    }
+
+    @Test fun aPeerDeleteDuringPreparationRequiresASeparateNewerCommit() = runBlocking {
+        assertTrue(journal().initialize())
+        reopen().on(Moment.Background)
+        val peer = FakeCloud.Phone(signed).connect(store)
+        now += 60_000
+        assertTrue(peer.delete(title) is Success)
+        reopen(episode = 2).on(Moment.Start)
+        cloud.enqueue { null }
+        cloud.enqueue {
+            assertTrue(peer.delete(title) is Success)
+            null
+        }
+        reopen(episode = 3).on(Moment.Background)
+        now += 60_000
+        reopen(episode = 3).on(Moment.Background)
+        reopen(episode = 3).on(Moment.EpisodeEnd)
+        assertEquals(1, outbound.count(CloudSave))
+        assertNull((peer.peek(title) as Success).value)
+        reopen(episode = 4).on(Moment.Background)
+        assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+    }
 }

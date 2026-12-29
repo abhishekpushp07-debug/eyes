@@ -35,6 +35,20 @@ internal class ReceiptJournal(
     private var healthy = true
     private var loaded: SyncCoordinator.Window? = null
 
+    private var expected: ByteArray? = null
+
+    /** Never reconstruct or replace a missing or changed record from a live writer's cache. */
+    fun intact(): Boolean {
+        val prior = expected ?: return false
+        if (!healthy) return false
+        healthy = try {
+            file.length() == prior.size.toLong() && file.readBytes().contentEquals(prior)
+        } catch (_: IOException) {
+            false
+        }
+        return healthy
+    }
+
     fun slot(selection: Selection): Publication? {
         if (selection.title != title) return null
         val slot = currentSlot() ?: return null
@@ -66,6 +80,7 @@ internal class ReceiptJournal(
 
     fun restore(window: SyncCoordinator.Window, now: Long): Boolean {
         if (window.title != title || !healthy || now < 0) return false
+        if (expected != null && !intact()) return false
         if (loaded === window) return true
         loaded = window
         floors.clear()
@@ -92,6 +107,7 @@ internal class ReceiptJournal(
             }
             val sum = CRC32().apply { update(bytes, 0, bytes.size - 8) }.value
             if (input.readLong() != sum || input.available() != 0) return false
+            expected = bytes
             window.lastAttempt = if (pending || attempt > now) now else attempt.takeIf { it >= 0 }
             window.failedAt = failure.coerceAtMost(now).takeIf { it >= 0 }
             healthy = true
@@ -108,7 +124,7 @@ internal class ReceiptJournal(
         pending: Boolean = false,
         deletion: Tombstone? = null,
     ): Boolean {
-        if (!healthy || window.title != title) return false
+        if (window.title != title || !intact()) return false
         healthy = false
         if (pending && commit != null) prior = floors[commit.scope]
         if (commit != null) {
@@ -140,10 +156,11 @@ internal class ReceiptJournal(
                 if (bytes.size() > 65536 - Long.SIZE_BYTES) return false
             }
             output.writeLong(CRC32().apply { update(bytes.toByteArray()) }.value)
+            val record = bytes.toByteArray()
             val temp = File.createTempFile("sync-", ".tmp", file.absoluteFile.parentFile)
             try {
                 temp.outputStream().use {
-                    bytes.writeTo(it)
+                    it.write(record)
                     it.fd.sync()
                 }
                 Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE,
@@ -151,6 +168,7 @@ internal class ReceiptJournal(
             } finally {
                 temp.delete()
             }
+            expected = record
             healthy = true
             return true
         } catch (_: IOException) {
@@ -159,5 +177,9 @@ internal class ReceiptJournal(
     }
 
     /** Explicit provisioning only, never call on recovery of a missing file. */
-    fun initialize(): Boolean = file.createNewFile() && save(SyncCoordinator.Window(title))
+    fun initialize(): Boolean {
+        if (!healthy || expected != null || !file.createNewFile()) return false
+        expected = byteArrayOf()
+        return save(SyncCoordinator.Window(title))
+    }
 }

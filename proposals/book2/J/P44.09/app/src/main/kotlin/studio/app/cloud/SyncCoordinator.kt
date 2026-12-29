@@ -167,7 +167,10 @@ internal class SyncCoordinator(
                     pending = false
                     // Persist before removal. Cancellation or a lost reply cannot roll this floor back.
                     admitted = context.isActive && live() &&
-                        (slot !is ActiveSlot || journal.save(window, slot.commit, deletion = deletion))
+                        when (slot) {
+                            is EmptySlot -> journal.intact()
+                            is ActiveSlot -> journal.save(window, slot.commit, deletion = deletion)
+                        }
                     admitted
                 }
                 context.ensureActive()
@@ -249,7 +252,7 @@ internal class SyncCoordinator(
                         override fun <T : Any> submit(send: () -> T): T? {
                             if (!pending) return null
                             pending = false
-                            if (!context.isActive || !eligible()) return null
+                            if (journal?.intact() == false || !context.isActive || !eligible()) return null
                             return original.outbound.send(OutboundKind.CloudSave) {
                                 submitted = true
                                 send()

@@ -103,6 +103,14 @@ slot additionally requires earlier evidence for this profile and client.
 An unknown absence, invalid binding, missing or damaged file, or failed
 write blocks sending. The checksum detects accidental corruption only.
 
+A live journal retains the exact bytes last read or published, at most
+65,536 bytes. Check them again on writer entry, before replacing the file
+and at guarded submission after preparation. A missing or different record
+retires the journal. Stop and reconcile with the trusted writer. Never
+recreate the record from memory. The comparison assumes exclusive ownership
+and cannot detect rollback before a cold open or guard against another
+writer racing a filesystem operation. Keep this bounded I/O off the UI thread.
+
 ## A deletion observed on another phone
 
 An old upload receipt cannot order a peer deletion against local changes
