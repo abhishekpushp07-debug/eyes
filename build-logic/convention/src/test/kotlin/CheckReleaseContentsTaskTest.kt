@@ -17,6 +17,7 @@ import ReleaseArchiveFixture.sha256
 import ReleaseArchiveFixture.writeArchive
 import org.gradle.api.GradleException
 import org.gradle.testfixtures.ProjectBuilder
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -259,13 +260,50 @@ class CheckReleaseContentsTaskTest {
         }
     }
 
+    // One folder is named like its ID, the other one is not.
+    private val practice by lazy {
+        mapOf("p52" to "p52", "p53" to "north-pier").map { (folder, id) ->
+            temp.newFolder("_fixtures", folder).resolve("title.toml").apply {
+                writeText("name = \"Practice\"\nid = \"$id\" # practice\n[[seasons]]\nid = \"s1\"\n")
+            }
+        }
+    }
+
     private fun inspector(name: String): CheckReleaseContentsTask =
         project.tasks.register(name, CheckReleaseContentsTask::class.java).get().apply {
             mapping.set(temp.root.resolve("mapping").apply { writeText("") })
             seed.set(temp.root.resolve("seed").apply { writeText("harbour") })
-            template.set(temp.root.resolve("template").apply { writeText("id = \"starter\"") })
+            fixtures.from(practice)
             requestedTitles.set(titles.keys)
         }
+
+    @Test
+    fun aPracticeTitleIsRefusedByNameEvenWhenItWasAskedFor() {
+        for (id in listOf("p52", "p53", "north-pier")) {
+            val leak = archive(titles + (id to payloads(id)))
+            for (asked in listOf(titles.keys, titles.keys + id)) {
+                apkTask.requestedTitles.set(asked)
+                bundleTask.requestedTitles.set(asked)
+                assertEquals("Release contains fixture $id", rejection { inspectApk(leak) })
+                assertEquals("Release contains fixture $id", rejection { inspectBundle(leak) })
+            }
+        }
+        val stray = mapOf("assets/models/p52/box.glb" to byteArrayOf())
+        apkTask.requestedTitles.set(titles.keys)
+        assertEquals("Release contains fixture p52", rejection { inspectApk(valid, stray) })
+    }
+
+    @Test
+    fun anInnocentShortNameIsNoFixture() {
+        val text = "studio.app.book3.P52Wiring p52 sha=9ap52c".encodeToByteArray()
+        val season = archive(titles + ("island" to payloads("island", "p52/e01.pack")))
+        val names = listOf("res/p52.webp", "res/p52/a.xml", "assets/p52", "assets/xp52/a", "kotlin/p52/p52.class")
+        inspectApk(season, names.associateWith { text })
+        inspectBundle(season, names.associate { "base/$it" to text })
+    }
+
+    private fun rejection(inspect: () -> Unit): String? =
+        assertThrows(GradleException::class.java) { inspect() }.message
 
     private fun rejectBoth(
         reason: String,

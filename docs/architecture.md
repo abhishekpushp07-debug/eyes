@@ -12,8 +12,11 @@ Root package `studio`. Paths in pockets are written against this table: `main:` 
 | :engine | engine | studio.engine | pure | world, VM, director, session, saves, search, queries |
 | :sim | sim | studio.sim | pure | robot player, campaigns, coverage |
 | :testkit | testkit | studio.testkit | pure | fixtures, goldens, virtual time |
+| :desk | desk | studio.desk | pure | the writer's desk: branch map, simulator, binding editor; never in the app |
+| :panel | panel | studio.panel | pure | consent, counts over players, the writer's page |
 | :platform | platform | studio.platform | Android | files, settings, pack source, system hooks |
 | :media | media | studio.media | Android | images, audio, haptics |
+| :media:video | media/video | studio.media.video | Android | moving pictures with sound: one decoder, exact frames, stills when a decoder fails |
 | :render:fx | render/fx | studio.render.fx | Android | shader effects with fallbacks |
 | :render:scene3d | render/scene3d | studio.render.scene3d | Android | Filament host, object viewer |
 | :ui:kit | ui/kit | studio.ui.kit | Android | tokens, theme, components |
@@ -24,6 +27,10 @@ Root package `studio`. Paths in pockets are written against this table: `main:` 
 | :apps:evidence | apps/evidence | studio.apps.evidence | Android | pins board and picker |
 | :apps:files | apps/files | studio.apps.files | Android | files and documents |
 | :apps:ledger | apps/ledger | studio.apps.ledger | Android | notebook day page |
+| :apps:calls | apps/calls | studio.apps.calls | Android | incoming, outgoing and connected calls, the phone app |
+| :apps:photos | apps/photos | studio.apps.photos | Android | albums, picture details, a phone under examination |
+| :apps:social | apps/social | studio.apps.social | Android | posts, stories, reels, comments |
+| :apps:casefile | apps/casefile | studio.apps.casefile | Android | people, days, proved facts, open questions |
 | :surfaces | surfaces | studio.surfaces | Android | decision sheet, dialog, search, clock, compare, cross-exam |
 | :app | app | studio.app | Android | activity, composition root, wiring |
 | :benchmark | benchmark | studio.benchmark | Android | macrobenchmarks, baseline profile |
@@ -34,7 +41,9 @@ Root package `studio`. Paths in pockets are written against this table: `main:` 
 - `:engine` depends on `:kernel` and `:script:model`. It never depends on the compiler: the phone ships no compiler.
 - `:ui:kit` never depends on `:engine`. `:ui:phone` depends on `:ui:kit` and `:engine`.
 - App plugins and `:surfaces` depend on `:ui:phone`, `:ui:kit`, `:engine` and, when they need them, `:media` and `:render:*`. They never depend on each other; they reach each other through routes and the host.
-- Only `:app` depends on everything. `checkModuleGraph` enforces `docs/architecture/modules.toml`.
+- `:media:video` is seen by `:apps:evidence`, `:apps:calls`, `:apps:photos`, `:apps:social`, `:surfaces` and `:app`. Everything else shows a clip through a slot of `:ui:phone`.
+- `:desk` is seen only by `:script:cli`, so neither it nor the compiler reaches the phone. `:panel` is seen by `:app`, `:ui:hub`, `:ui:settings` and `:script:cli`.
+- Only `:app` depends on everything that runs on the phone. `checkModuleGraph` enforces `docs/architecture/modules.toml`.
 
 ## 4.3 Kernel types
 
