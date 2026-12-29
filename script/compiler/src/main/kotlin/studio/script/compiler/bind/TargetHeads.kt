@@ -51,6 +51,7 @@ internal object TargetHeads {
             TargetHead("stretch(clip, 310, 420, 4)", TimeHeads::stretch),
             TargetHead("thing(clip, door, 310, 420)", TimeHeads::thing),
             TargetHead("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)""", TimeHeads::span),
+            TargetHead("order(gate: one, yard: two)", FieldTargets::order),
         ).associateBy { it.example.substringBefore('(') }
 }
 

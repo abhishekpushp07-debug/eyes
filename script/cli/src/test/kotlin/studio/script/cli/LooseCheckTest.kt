@@ -38,7 +38,7 @@ internal fun writePracticeChapters(folder: Path) {
     for (n in FIRST..EPISODES) {
         val id = "e0$n"
         val file = Files.createDirectories(folder.resolve(id)).resolve("$id.txt")
-        Files.copy(practiceTitle.resolve("seasons/s1/e$n.txt"), file)
+        Files.copy(wholeTitle.resolve("seasons/s1/e$n.txt"), file)
     }
 }
 
@@ -51,7 +51,7 @@ class LooseCheckTest {
     fun sixEpisodesMatchTheRealTitleCheckExceptForCastDiagnostics() {
         val folder = temporary.newFolder().toPath()
         writePracticeChapters(folder)
-        val source = checkNotNull(ManifestReader.read(practiceTitle).getOrNull())
+        val source = checkNotNull(ManifestReader.read(wholeTitle).getOrNull())
         val castOnly =
             setOf(
                 ProblemCode.SEMANTIC_SPEAKER_UNDECLARED,
@@ -78,7 +78,7 @@ class LooseCheckTest {
             assertTrue(ref.line >= FIRST)
         }
         assertEquals((scripts + packaging).toSet(), remaining.toSet())
-        val audit = EmojiAudit.write(practiceTitle, temporary.newFolder().toPath())
+        val audit = EmojiAudit.write(wholeTitle, temporary.newFolder().toPath())
         val expected = (scripts + audit.problemsOrEmpty()).filterNot { it.code in castOnly }.map { it.code.name }
         val chapters = checkLoose(folder)
         assertEquals((FIRST..EPISODES).toList(), chapters.map { it.number })

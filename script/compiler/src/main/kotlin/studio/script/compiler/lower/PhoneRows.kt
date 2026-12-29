@@ -18,7 +18,11 @@ internal class PhoneRows(
     private val times: Map<SourceRef, StoryInstant>,
 ) {
     private val notes = episode.story.notes<StoryNote.Phone>().map { it.note.ref }
+    private val away = episode.story.notes<StoryNote.Away>().map { it.lines }
     private var hand: Turn? = null
+
+    /** It came before the player took the phone up, so its minute is not the one at which the episode begins. */
+    fun cameAway(item: Item): Boolean = away.any { item.ref.line in it }
 
     /** What has to stand before [item], when its line belongs to another turn than the line before. */
     fun before(

@@ -4,13 +4,12 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
-import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.ChainTargets
 import studio.script.compiler.bind.ProofVoices
+import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.bind.Voice
 import studio.script.compiler.bind.apart
 import studio.script.compiler.bind.pinSources
-import studio.script.compiler.bind.proof
 import studio.script.compiler.bind.written
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -26,23 +25,16 @@ internal class ChainTargetsTest {
 
     /** The question of one room and the declared voices, as the sitting around it gives them. */
     private class Table(
-        private val room: Room,
+        room: Room,
         declared: Map<String, String> = emptyMap(),
         prompt: String = "What carries it?",
     ) {
-        private val block =
-            room.scope.file
-                .blocks("choice")
-                .single { it["at"] == prompt }
-        private val question =
-            room.scope.anchors
-                .choice(block)
-                .getOrNull() as Item.Choice
-        private val voices =
-            ProofVoices(room.scope.anchors, room.scope.cast, declared, room.scope.file.pinSources(::item))
+        private val block = room.file.blocks("choice").single { it["at"] == prompt }
+        private val answers = TargetScope(room.anchors, room.file, emptySet())
         val ref = block.ref
+        private val voices = ProofVoices(room.anchors, room.cast, declared, room.file.pinSources(::item))
 
-        fun item(raw: String): Target? = room.scope.proof(raw, question)
+        fun item(raw: String): Target? = answers.target(raw, ref)
 
         fun voice(raw: String): Voice = voices.of(assertNotNull(item(raw), raw))
 
@@ -66,7 +58,7 @@ internal class ChainTargetsTest {
     }
 
     private fun table(declared: Map<String, String> = emptyMap()) =
-        Table(Room.of(temp.newFolder().toPath(), STORY, "", BINDING), declared)
+        Table(Room.of(temp.newFolder().toPath(), STORY, BINDING), declared)
 
     @Test
     fun threeProofsOfTwoVoicesMakeTwoPairs() {
@@ -80,7 +72,10 @@ internal class ChainTargetsTest {
     @Test
     fun theHearingTakesOnePaperOfHersAndTheDriver() {
         val room = Room(Fixtures.repoRoot().resolve("titles/_fixtures/p70"))
-        val voices = assertNotNull(room.read().getOrNull()).sitting.voices
+        val voices =
+            room.sittings.values
+                .single()
+                .voices
         val driver = "message(bea, \"i was at her side hatch \")"
         val mine = arrayOf("pin(P01)", "pin(P02)", "line(register, 4)")
         val sets =

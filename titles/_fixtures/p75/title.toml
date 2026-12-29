@@ -1,0 +1,46 @@
+id = "p75"
+name = "The Harbour Bell"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "The bell is gone from the pier, and the fog is due tomorrow."
+[[seasons]]
+id = "s1"
+name = "Pier Three"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="The Hook"},
+  {id="e2", number=2, file="e2.story", name="The Fog"},
+  {id="e3", number=3, file="e3.story", name="Spring"},
+]
+
+[vocab]
+me = "ME"
+tools = {}
+unknownToken = "unsure"
+appNames = ["Files"]
+replyPrompts = ["Reply"]
+saidWords = ["you", "did", "who", "where", "please"]
+actionWords = ["inspect", "read", "save", "leave"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Talk"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Papers"
+[[apps]]
+id = "weather"
+kind = "external"
+label = "Weather"
+[phone]
+owner = "Rill"

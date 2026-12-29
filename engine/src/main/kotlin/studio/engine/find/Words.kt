@@ -1,6 +1,6 @@
 package studio.engine.find
 
-import studio.kernel.Fold
+import studio.script.model.story.Spelling
 
 /** One folded word and where it is written. */
 internal class Word(
@@ -18,7 +18,7 @@ internal fun String.words(line: Int): List<Word> =
             val letters = part.value.indices.filter { part.value[it].isWritten() }
             val from = part.range.first + (letters.firstOrNull() ?: part.value.indices.first)
             val until = part.range.first + (letters.lastOrNull() ?: part.value.lastIndex).inc()
-            Fold.tokens(part.value).map { Word(it, Finds.Span(line, from, until)) }
+            Spelling.tokens(part.value).map { Word(it, Finds.Span(line, from, until)) }
         }.toList()
 
 /** A vowel sign, or an accent that stands apart, belongs to its letter. */

@@ -9,28 +9,33 @@ import kotlin.math.ceil
  * [Untimed] stops every one of them and offers "let it pass" instead.
  */
 @Serializable
-public enum class TimePolicy { Standard, Extended, Untimed }
+public enum class TimePolicy {
+    Standard,
+    Extended,
+    Untimed,
+    ;
 
-/**
- * The open question runs out. Published when it starts, pauses, resumes or changes policy: the screen animates between.
- * Both times are real milliseconds under the current policy. Under [TimePolicy.Untimed] they are the written ones, at rest.
- */
-public data class DeadlineState(
-    val interaction: Int,
-    val totalMs: Long,
-    val remainingMs: Long,
-    val closesAt: StoryInstant?,
-)
+    /**
+     * The open question runs out. Published when it starts, pauses, resumes or changes policy: the screen animates between.
+     * Both times are real milliseconds under the current policy. Under [Untimed] they are the written ones, at rest.
+     */
+    public data class Deadline(
+        val interaction: Int,
+        val totalMs: Long,
+        val remainingMs: Long,
+        val closesAt: StoryInstant?,
+    )
 
-/** The phone keeps real time until [endsAt]. Published at the same moments as [DeadlineState]. */
-@OptIn(ExperimentalVersionOverloading::class)
-public data class SpanState(
-    val totalMs: Long,
-    val remainingMs: Long,
-    val endsAt: StoryInstant,
-    @IntroducedAt("1.1")
-    val startsAt: StoryInstant? = null,
-)
+    /** The phone keeps real time until [endsAt]. Published at the same moments as [Deadline]. */
+    @OptIn(ExperimentalVersionOverloading::class)
+    public data class Span(
+        val totalMs: Long,
+        val remainingMs: Long,
+        val endsAt: StoryInstant,
+        @IntroducedAt("1.1")
+        val startsAt: StoryInstant? = null,
+    )
+}
 
 /** Exact in thirds of a millisecond, so that a change of policy in the middle never rounds a player's time away. */
 internal data class Countdown(

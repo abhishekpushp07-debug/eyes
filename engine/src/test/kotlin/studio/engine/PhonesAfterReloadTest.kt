@@ -77,9 +77,12 @@ internal class PhonesAfterReloadTest {
         SaveRig(AtomicStore(MemoryFileSpace()), source = source).use { rig ->
             val session = rig.open()
             session.intent(Intent.SetPace(Pace.INSTANT))
-            session.intent(Intent.Unlock())
-            session.intent(Intent.Focus(chat))
-            rig.time.advanceUntilIdle()
+            // The first unlock takes up his own phone, the second one the phone that is handed over.
+            repeat(SECOND) {
+                session.intent(Intent.Unlock())
+                session.intent(Intent.Focus(chat))
+                rig.time.advanceUntilIdle()
+            }
             assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
             look(rig, session)
         }

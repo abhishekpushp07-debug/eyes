@@ -77,9 +77,9 @@ class MoveInTest {
 
     @Test
     fun thePracticeChaptersMoveIntoAnEmptyTitleAndEveryByteIsKept() {
-        val from = practiceTitle.resolve("seasons/s1")
+        val from = wholeTitle.resolve("seasons/s1")
         for (number in 1..6) from.resolve("e$number.txt").copyTo(drafts.resolve("e$number.txt"))
-        toolsOf(practiceTitle)
+        toolsOf(wholeTitle)
         val moved = move()
         assertEquals(emptyList(), moved.shown())
         assertEquals(6, moved.intake?.chapters?.size)

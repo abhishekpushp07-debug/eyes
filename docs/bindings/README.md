@@ -29,6 +29,8 @@ row as `table.key`. A test fails when a key has no row.
    A type with ids of its own file starts with `@file:UseSerializers(AssetIdSerializer::class)`, as the types beside it do.
 2. **One line** in `script/compiler/.../bind/StoryTables.kt` under the number of your phase, `WriterTable(Walls)`: in the first list for blocks of
    an episode's binding file, in the second for a file of the whole title, `book/walls.toml`. And the page here.
+   A file of the whole title that says anything about a later evening needs its `part`, or the first pack tells the end:
+   `WriterTable(Walls, part = { all, episode -> all.until(episode.episode) })`, null for an episode that gets nothing. The title's pack then has none of it.
 3. **Read it back** with `Walls.of(pack)` or `Walls.of(title)`, decoded once.
 4. **Rules across rows and episodes** are a `SeasonCheck`, one line under your number in `check/SeasonCheck.kt`. It gets a `SeasonInput`: the
    script, every episode's instructions with their lines, `episode.tables.of(Walls)` and `books.of(Lanes)`; their `at("wall[2].id")` is the

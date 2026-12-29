@@ -63,7 +63,7 @@ internal fun finishSeasons(
             return@map season.copy(problems = (season.problems + read.problemsOrEmpty()).distinct())
         }
         val input = SeasonInput(source, season.tree, season.episodes, books)
-        val made = rules.make(input)
+        val made = rules.make(input, tables)
         val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
         val problems = season.problems + made.problemsOrEmpty() + rules.check(input.with(episodes))
         season.copy(episodes = episodes, problems = problems.distinct().withoutEchoes(), books = books)

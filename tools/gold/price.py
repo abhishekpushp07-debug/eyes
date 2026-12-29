@@ -51,17 +51,27 @@ def number(record, field, path):
 
 def read(folder):
     """One row for each thing: name, kind, bytes and what is known of its cost. A file nobody has a record for is a row too."""
-    rows, seen = [], set()
+    rows, seen, parts = {}, set(), []
     for path in sorted(Path(folder).rglob("*" + RECORD)):
         name = path.name.removesuffix(RECORD)
         files = [f for f in path.parent.iterdir() if f.name.startswith(name + ".") and f != path]
         seen.update(files)
-        rows.append(row(name, files, tomllib.loads(path.read_text("utf-8")), path))
+        told = tomllib.loads(path.read_text("utf-8"))
+        rows[path] = row(name, files, told, path)
+        if "part_of" in told:
+            parts.append((path, told["part_of"]))
+    for path, whole in parts:
+        # A poster is paid for with its film: its bytes count there, and it is no picture of its own.
+        owner = next((up / whole for up in path.parents if (up / whole).is_file()), None)
+        kept = owner and rows.get(owner.with_name(owner.name.partition(".")[0] + RECORD))
+        if not kept or owner.parent == path.parent:
+            raise Refused(f"{path}: there is no {whole} with a record")
+        kept["bytes"] += rows.pop(path)["bytes"]
     alone = defaultdict(list)
     for file in sorted(Path(folder).rglob("*.*")):
         if file.suffix[1:] in KINDS and file not in seen and not file.name.endswith(RECORD):
             alone[file.parent / file.name.partition(".")[0]].append(file)
-    return rows + [row(path.name, files, {}, path) for path, files in alone.items()]
+    return [*rows.values()] + [row(path.name, files, {}, path) for path, files in alone.items()]
 
 
 def row(name, files, told, path):

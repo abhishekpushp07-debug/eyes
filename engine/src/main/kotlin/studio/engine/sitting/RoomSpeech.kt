@@ -1,28 +1,91 @@
 package studio.engine.sitting
 
 import studio.kernel.ContactId
-import studio.script.model.story.Sitting
+import studio.script.model.Cast
+import studio.script.model.ContactKind
 
-/** Words spoken aloud in a room, as a clerk takes them down. */
+/** Words spoken aloud in a room, as a clerk takes them down. [called] is the name the script used, perhaps not the person's own. */
 internal class RoomSpeech(
     val who: ContactId,
+    val called: String,
     val words: String,
 )
 
-private val quoted = Regex(""""([^"]+)"?|“([^”]+)”?""")
-
 /**
- * `Name: "words"` is speech when somebody with a seat has that name. What stands outside the quotes is seen or felt,
- * and a clerk does not write it. The reading of beats of Phase 30 takes this place when it joins.
+ * Hears beats in their order. What stands right before a quotation tells whose it is:
+ * - `Name:` at the start or at a break of the sentence begins a speech of its own. In `Nell turns to Chair: "..."` nobody
+ *   the clerk can be sure of speaks;
+ * - nothing, or a break of the sentence, lets the last speaker go on, in one line when it is the same beat;
+ * - a word (`The sign says "open"`) or a colon (`A stranger: "..."`) makes it no speech, and after a colon nobody goes on:
+ *   the next words are not put into a wrong mouth.
  */
-internal fun spoken(
-    beat: String,
-    seats: List<Sitting.Seat>,
-): RoomSpeech? {
-    val name = beat.substringBefore(':', "").trim()
-    val seat = seats.firstOrNull { name in it.names } ?: return null
-    val said = beat.substringAfter(':').trimStart()
-    if (quoted.matchAt(said, said.indices.first) == null) return null
-    val words = quoted.findAll(said).joinToString(" ") { it.value.trim('"', '“', '”').trim() }
-    return RoomSpeech(seat.who, words)
+internal class RoomSpeeches(
+    cast: Cast,
+) {
+    /** Of two people with one name the first is meant, as everywhere else in the script. */
+    private val names =
+        cast.contacts
+            .filter { it.kind == ContactKind.ME }
+            .map { PLAYER to it.id }
+            .plus(cast.contacts.flatMap { contact -> (contact.aliases + contact.name).map { it to contact.id } })
+            .reversed()
+            .toMap()
+    private val quotation =
+        names.keys
+            .filter { it.isNotBlank() }
+            .sortedByDescending { it.length }
+            .joinToString(
+                "|",
+                prefix = "(?:(?<=^|[$BREAKS]\\s{0,3})(",
+                postfix = ")\\s*:\\s*)?$QUOTED",
+            ) { Regex.escape(it) }
+            .toRegex()
+    private var last: String? = null
+
+    /** Whatever comes now has nothing to do with what was said before. */
+    fun startAnew() {
+        last = null
+    }
+
+    fun hear(beat: String): List<RoomSpeech> {
+        val text = beat.trim()
+        val said = mutableListOf<RoomSpeech>()
+        for (match in quotation.findAll(text)) {
+            val (name, straight, curled) = match.destructured
+            val words = (straight + curled).trim()
+            val called = speaker(name, text.take(match.range.first).trimEnd())
+            if (called == null || words.isEmpty()) continue
+            val line = said.lastOrNull()?.takeIf { name.isEmpty() && it.called == called }
+            if (line == null) {
+                said += RoomSpeech(names.getValue(called), called, words)
+            } else {
+                said[said.lastIndex] = RoomSpeech(line.who, called, "${line.words} $words")
+            }
+        }
+        return said
+    }
+
+    /** The name of whoever says it, if it is said at all. */
+    private fun speaker(
+        name: String,
+        before: String,
+    ): String? {
+        if (name.isNotEmpty()) {
+            last = name
+        } else if (before.endsWith(':')) {
+            last = null
+        }
+        return last.takeIf { name.isNotEmpty() || before.isEmpty() || before.last() in BREAKS }
+    }
+
+    private companion object {
+        /** How the script calls the player. */
+        const val PLAYER = "You"
+
+        /** A sentence ends here or takes a breath, or a quotation has just been closed. */
+        const val BREAKS = """.!?…।॥,—–)"”"""
+
+        /** Marks of the other kind may stand inside. The last one may be missing. */
+        const val QUOTED = """(?:"([^"]+)"?|“([^”]+)”?)"""
+    }
 }

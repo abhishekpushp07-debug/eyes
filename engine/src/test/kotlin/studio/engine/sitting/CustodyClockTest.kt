@@ -38,7 +38,7 @@ internal class CustodyClockTest {
             sittings = mapOf("first" to sitting(FIRST, END).copy(custody = custody)),
         )
 
-    private fun view(revealed: Int) = assertNotNull(SittingBook(room.pack).view(room.frame(revealed)))
+    private fun view(revealed: Int) = assertNotNull(room.view(revealed))
 
     private fun left(revealed: Int) = view(revealed).custody?.left
 
@@ -81,7 +81,7 @@ internal class CustodyClockTest {
     fun theLineSpokenAtThatVeryMinuteComesAfterTheHour() {
         val other = room(custody.copy(until = at("00:20")))
         other.play(Input.Choose(ASK, ASK))
-        val lines = assertNotNull(SittingBook(other.pack).view(other.frame())).record.lines.map { it.text }
+        val lines = assertNotNull(other.view()).record.lines.map { it.text }
         assertEquals(listOf(OVER, "I am still here."), lines.dropWhile { it != OVER }.dropLast(FIRST))
     }
 

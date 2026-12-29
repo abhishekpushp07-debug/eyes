@@ -22,8 +22,7 @@ public val phoneColorRoles: Set<String> = PhoneColors.defaults(dark = true).keys
 @Serializable
 @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 public data class StatusIndicator(
-    @Shows("image")
-    val icon: AssetId,
+    @Shows("image") val icon: AssetId,
     val label: String,
     val condition: String = "always",
     @EncodeDefault(EncodeDefault.Mode.NEVER)
@@ -61,8 +60,8 @@ public data class StatusIndicator(
 @Suppress("LongParameterList")
 public data class PhoneProfile private constructor(
     val owner: String = "",
-    val wallpaper: AssetId? = null,
-    val lockWallpaper: AssetId? = null,
+    @Shows("image") val wallpaper: AssetId? = null,
+    @Shows("image") val lockWallpaper: AssetId? = null,
     val dark: Boolean = true,
     @Serializable(with = FrozenMapSerializer::class)
     val tokens: Map<String, String> = emptyMap(),
@@ -72,8 +71,8 @@ public data class PhoneProfile private constructor(
     val grid: List<AppId> = emptyList(),
     @Serializable(with = FrozenListSerializer::class)
     val dock: List<AppId> = emptyList(),
-    val soundSet: AssetId? = null,
-    val hapticSet: AssetId? = null,
+    @Shows("document") val soundSet: AssetId? = null,
+    @Shows("document") val hapticSet: AssetId? = null,
     @Serializable(with = FrozenListSerializer::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val indicators: List<StatusIndicator> = emptyList(),
