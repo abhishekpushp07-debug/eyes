@@ -225,3 +225,12 @@ Sixteenth round, 29 December, 09:45 UTC.
     `CallLog` is the one object of Phase 64 and stays: S10 does nothing more for the number. If S11 joins S10 before S08, the number goes to 121 for that one round, with a line in ADR-3051, and
     back to 120 with S08.
 80. AUDIT-3 now holds all five crews. Nine more pockets are confirmed: P62.01, 02, 03, 11 · P67.02, 06, 21 · P72.08, 23. A second reader looks at the serious points now.
+
+Seventeenth round, 29 December, 09:50 UTC. The second reader of AUDIT-3 is through: all 15 serious points stand, 9 of the mends are corrected there. **His word counts.**
+
+81. **A finished evening stays when an update renames or removes a flag** (S15/1, follows 52). `EpisodeResult.tells` compares only those old flags that some option or operation of the new pack can still
+    set; a flag the script no longer knows proves nothing. S02 changes it in the hash that closes save format 3, S15 gives the red test from p72 (one flag renamed: every row, day and exhibit
+    stays). Two tests that expect the opposite change on purpose: `less` in ChaptersTest, `ELSEWHERE` in HistoryTest. One case still leaves the evening out: a flag that has moved to
+    another option. That is wanted, since his answer would then stand for something he never said.
+82. **`Slug` is not touched** (S12/3): its ids stand in saves. Whoever makes an id from a written name compares the written names and reports the second one that gets a taken id, with both lines:
+    `BookNames` and `Narration`.
