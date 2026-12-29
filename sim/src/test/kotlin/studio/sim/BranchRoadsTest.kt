@@ -40,6 +40,21 @@ internal class BranchRoadsTest {
         assertTrue(closed > 100, "too few closed roads to prove anything: $closed")
     }
 
+    /** An open question may be answered later, so the map may call too much open here, and never too much closed. */
+    @Test
+    fun noRoadBehindAnOptionalQuestionIsCalledClosed() {
+        var late = 0
+        repeat(300) { seed ->
+            val dice = Dice(Rng(seed.toLong()))
+            val season = LocalPacks.mini.map { Draft(dice, it, optional = true).episode() }
+            val map = BranchMap.of(season)
+            val open = map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key)
+            assertEquals(emptySet(), played(season) - open, "seed $seed")
+            late += season.sumOf { it.pack.interactions.count { ask -> ask.closesAt != null } }
+        }
+        assertTrue(late > 100, "too few open questions to prove anything: $late")
+    }
+
     @Test
     fun everyRoadOfMiniIsOpen() {
         val map = BranchMap.of(LocalPacks.mini)
@@ -78,6 +93,7 @@ internal class BranchRoadsTest {
     private inner class Draft(
         private val dice: Dice,
         private val base: LoweredEpisode,
+        private val optional: Boolean = false,
     ) {
         private val names = listOf("A", "B", "C", "D")
         private val ops = mutableListOf<Op>()
@@ -86,8 +102,24 @@ internal class BranchRoadsTest {
         fun episode(): LoweredEpisode {
             repeat(4 + dice.roll(4)) { if (dice.roll(2) == 0) ask() else passage() }
             ops += Op.Lock("Done", true)
+            questions.replaceAll(::closing)
             val pack = EpisodePack(base.pack.header, ops, questions)
             return LoweredEpisode(pack, OpSourceMap(List(ops.size) { base.sources.refs.first() }))
+        }
+
+        private fun closing(question: InteractionDef): InteractionDef {
+            if (question.resolve != Resolution.OPTIONAL) return question
+            val asked = ops.indexOf(Op.Ask(questions.indexOf(question))).inc()
+            val until = asked + dice.roll(ops.size - asked)
+            return InteractionDef(
+                Presentation.CARD,
+                null,
+                question.resolve,
+                question.prompt,
+                null,
+                question.options,
+                until,
+            )
         }
 
         private fun ask() {
@@ -101,9 +133,14 @@ internal class BranchRoadsTest {
                         flags = names.filter { dice.roll(4) == 0 }.map(::FlagId),
                     )
                 }
-            val resolve = if (retry) Resolution.RETRY else Resolution.COMMIT
+            val resolve =
+                when {
+                    retry -> Resolution.RETRY
+                    optional && dice.roll(2) == 0 -> Resolution.OPTIONAL
+                    else -> Resolution.COMMIT
+                }
             ops += Op.Ask(questions.size)
-            questions += InteractionDef(Presentation.CARD, null, resolve, "?", null, options)
+            questions += InteractionDef(Presentation.CARD, null, resolve, "? ${questions.size}", null, options)
         }
 
         private fun passage() {
