@@ -30,7 +30,7 @@ internal class PanelSentences(
             is PanelFact.Because -> "thought: ${reason(fact.why)}"
             is PanelFact.Missed -> missed(fact.how, fact.option)
             is PanelFact.Solved -> passed(fact.hint)
-            PanelFact.Unsolved -> "never got past it"
+            PanelFact.Unsolved -> "tried, no right answer known"
             PanelFact.Finished -> "finished"
             is PanelFact.Said -> "${asked(fact.question)} ${spoken(fact.answer)}"
         }

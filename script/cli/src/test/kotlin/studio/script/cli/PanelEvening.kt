@@ -116,3 +116,14 @@ internal class PanelEvening(
         const val SIX = 6
     }
 }
+
+private const val MINUTE_NS = 60_000_000_000L
+private const val PAUSE_MS = 20L
+
+internal fun until(done: () -> Boolean) {
+    val end = System.nanoTime() + MINUTE_NS
+    while (!done()) {
+        check(System.nanoTime() < end) { "It took more than a minute" }
+        Thread.sleep(PAUSE_MS)
+    }
+}

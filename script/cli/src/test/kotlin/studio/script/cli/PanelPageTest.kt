@@ -73,6 +73,7 @@ class PanelPageTest {
         assertContains(all, "<li>6 came back the next day</li><li>2 said: this lost me</li>")
         assertContains(all, "<li>2 chose “Cart B”</li>")
         assertContains(all, "<li>1 got past it with hint 1</li>")
+        assertContains(all, "<li>2 tried, no right answer known</li>")
         assertContains(all, "9 opened it, 7 finished it</p><p class=soft>the next one tonight? 1 yes</p>")
         assertEquals(linked(all), linked(all).filter { "id=\"$it\"" in all }.toSet())
         assertFalse("The road of" in all)
@@ -273,14 +274,6 @@ class PanelPageTest {
             .orEmpty()
             .filter { name in it.name }
 
-    private fun until(done: () -> Boolean) {
-        val end = System.nanoTime() + MINUTE * NANOS.toLong()
-        while (!done()) {
-            check(System.nanoTime() < end) { "It took more than a minute" }
-            Thread.sleep(PAUSE_MS)
-        }
-    }
-
     private companion object {
         const val NONE = 0
         const val FIRST = 1
@@ -290,6 +283,5 @@ class PanelPageTest {
         const val THIRTY = 30
         const val MINUTE = 60
         const val NANOS = 1e9
-        const val PAUSE_MS = 20L
     }
 }

@@ -50,7 +50,7 @@ internal class PanelPage(
                 players == NONE -> "Files have arrived, and nobody in them says yes to being counted."
                 worst != null -> "Most were lost ${lines.where(worst)}: ${lost(worst)} who came that far."
                 players < GroupCounts.SMALLEST -> "$players so far. Counts begin at five. Below it a number is a name."
-                else -> "Nobody was lost at a line that five players have reached."
+                else -> "Nobody was lost at a line that can be counted. No count may give a single player away."
             }
         val panel = "${players.of("player")}, ${papers.today.spoken()}"
         val title = "<p class=soft>$panel</p><h1>Where the story lost them</h1>"
