@@ -1,9 +1,12 @@
 package studio.script.compiler.check
 
 import studio.kernel.ContactId
+import studio.kernel.FlagId
 import studio.script.model.Cast
 import studio.script.model.ContactKind
+import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 
@@ -86,26 +89,61 @@ internal class Halls(
             if (pack.ops[pc] is Op.Scene || pack.ops[pc] is Op.Say || pack.ops[began] is Op.Say) pc else began
         }
 
+    private val asked: Map<Int, InteractionDef> =
+        buildMap {
+            pack.ops.forEachIndexed { pc, op -> if (op is Op.Ask) put(pc, pack.interactions[op.interaction]) }
+        }
+
     private val named: Map<Hall, Set<ContactId>> =
         pack.ops.indices
             .groupBy { Hall(began[it], blocks[it]) }
             .mapValues { (_, ops) -> ops.flatMapTo(mutableSetOf()) { pc -> faces.named(pack.ops[pc].about) } }
+
+    /** Whoever is told to his face stands in the first scene of the branch that this way opens. */
+    private val met: Map<Hall, ContactId> =
+        buildMap {
+            for ((pc, question) in asked) {
+                for (option in question.options.indices) {
+                    val face = question.face(option) ?: continue
+                    scene(pc, question.options[option].flags)?.let { put(Hall(began[it], blocks[it]), face) }
+                }
+            }
+        }
+
+    private fun scene(
+        after: Int,
+        flags: List<FlagId>,
+    ): Int? =
+        (after..pack.ops.indices.last).firstOrNull { pc ->
+            val branch = blocks[pc]?.let { pack.ops[it] as Op.JumpUnless }
+            pack.ops[pc].told.isNotEmpty() &&
+                branch
+                    ?.expr
+                    ?.terms
+                    .orEmpty()
+                    .any { !it.negated && it.flag in flags }
+        }
 
     /** Everybody who is named in this stretch, in this branch of it or with this option. Null when that is nobody. */
     fun near(
         pc: Int,
         option: Int?,
     ): Set<ContactId>? {
-        val ask = (pack.ops[pc] as? Op.Ask)?.let { pack.interactions[it.interaction] }
-        val answer = option?.let { ask?.options?.get(it) }?.outcome.orEmpty()
-        val here = faces.named(answer.joinToString("\n") { it.about })
-        val stretch = setOf(null, blocks[pc]).flatMap { named[Hall(began[pc], it)].orEmpty() }
+        val answer = option?.let { asked[pc]?.options?.get(it) }?.outcome.orEmpty()
+        val here =
+            faces.named(answer.joinToString("\n") { it.about }) + listOfNotNull(option?.let { asked[pc]?.face(it) })
+        val halls = setOf(null, blocks[pc]).map { Hall(began[pc], it) }
+        val stretch = halls.flatMap { named[it].orEmpty() + listOfNotNull(met[it]) }
         return (here + stretch).takeIf { it.isNotEmpty() }
     }
 
     /** A call names its people in the event. */
     private val Op.about: String get() = if (this is Op.Sys) event.fields.values.joinToString("\n") else told
 }
+
+/** The person whom this option tells it face to face. */
+private fun InteractionDef.face(option: Int): ContactId? =
+    (way(option) as? ContactTarget)?.takeIf { tool == Channels.TOOL }?.id
 
 /** The words of a narration. */
 internal val Op.told: String

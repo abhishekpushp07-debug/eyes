@@ -81,6 +81,12 @@ private class ChannelReading(
         val threads = ways.filterIsInstance<Target.Thread>().map { it.id }
         val shut = threads.firstOrNull { kind(it) !in open }
         if (shut != null) return fault(refs[pc], "Nobody can write in '$shut'")
+        val unseen = threads.firstOrNull { kind(it) in found && !stands(it, pc) }
+        if (unseen !=
+            null
+        ) {
+            return fault(refs[pc], "The player has seen nothing in '$unseen' yet, so he cannot write there")
+        }
         if (null in ways) return fault(refs[pc], "Every option names its way: thread(<id>) or contact(<id>)")
         if (ways.toSet().size < ENOUGH) return fault(refs[pc], "One way is no choice. Bind a second one")
         if (threads.isEmpty()) return fault(refs[pc], "One way has to be written, or there are no words to show")
@@ -152,6 +158,25 @@ private class ChannelReading(
         return text?.let { Line(it, ref) }
     }
 
+    /** Has something come in this conversation on every road to the question? */
+    private fun stands(
+        id: ThreadId,
+        pc: Int,
+    ): Boolean {
+        val earlier = input.episodes.filter { it.pack.header.episode < pack.header.episode }
+        return earlier.any { ChannelReading(input, it).comes(id, it.pack.ops.size, null) } || comes(id, pc, blocks[pc])
+    }
+
+    private fun comes(
+        id: ThreadId,
+        before: Int,
+        block: Int?,
+    ): Boolean =
+        pack.ops.indices.any { at ->
+            at < before && contexts[at] == OpContext.InThread(id) && pack.ops[at] is Op.Say &&
+                blocks[at] in setOf(null, block)
+        }
+
     private fun kind(id: ThreadId): ThreadKind? =
         input.source.cast.threads
             .find { it.id == id }
@@ -168,6 +193,9 @@ private class ChannelReading(
     private companion object {
         const val NOTHING_YET = 1
         const val ENOUGH = 2
-        val open = setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.GROUP, ThreadKind.UNKNOWN_NUMBER)
+
+        /** Nobody writes to a group or an unsaved number that he has never seen. */
+        val found = setOf(ThreadKind.GROUP, ThreadKind.UNKNOWN_NUMBER)
+        val open = found + ThreadKind.CHAT + ThreadKind.SMS
     }
 }
