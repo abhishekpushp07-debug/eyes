@@ -104,4 +104,45 @@ class PlayAssetDeliveryTest {
         check(window.settle(first, null, 10))
         check(window.admit(Any(), file, 11, true)?.number == 2)
     }
+
+    @Test fun provenRefusalPreservesThePriorFailureAndConsumesNoBudget() {
+        val first = checkNotNull(session.admit(client, file, 0, false))
+        check(session.settle(first, DeliveryFailure.Integrity, 1))
+        var refused: ForegroundAttempts.Dispatch? = null
+        repeat(4) {
+            check(session.admit(client, file, 1001, true) {
+                refused = it
+                ForegroundAttempts.Start.Refused
+            } == null)
+            check(session.active == null && refused?.number == 2)
+            check(session.admit(client, file, 1001, false) == null)
+        }
+        val next = checkNotNull(session.admit(client, file, 1001, true))
+        check(next.number == 2 && !session.requestStop(checkNotNull(refused)))
+        check(!session.settle(checkNotNull(refused), null, 1001))
+        check(session.settle(next, null, 1001))
+        check(session.admit(client, file, 1002, false)?.number == 3)
+    }
+
+    @Test fun uncertaintyAndLostReplyKeepTheExactReservationUntilTerminal() {
+        for (lost in listOf(false, true)) {
+            val window = ForegroundAttempts { true }
+            val transfer = Any()
+            val result = runCatching {
+                window.admit(client, file, 0, false, transfer) {
+                    check(window.active === it)
+                    if (lost) throw java.io.IOException()
+                    ForegroundAttempts.Start.Unknown
+                }
+            }
+            check(if (lost) result.exceptionOrNull() is java.io.IOException else result.getOrThrow() != null)
+            val original = checkNotNull(window.active)
+            check(original.transfer === transfer && original.client === client)
+            check(window.admit(Any(), file.copy(version = "2"), 1, true) == null)
+            check(window.requestStop(original) && !window.requestStop(original))
+            check(window.settle(original, DeliveryFailure.Store, 2))
+            check(!window.stopping && !window.requestStop(original))
+            check(window.admit(client, file, 1002, false)?.number == 2)
+        }
+    }
 }
