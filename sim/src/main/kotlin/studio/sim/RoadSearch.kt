@@ -1,14 +1,10 @@
 package studio.sim
 
-import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.world.Status
 import studio.engine.world.World
-import studio.kernel.ContactId
-import studio.kernel.FlagId
-import studio.kernel.PinId
 import studio.kernel.Rng
 import studio.script.model.Vocab
 import studio.script.model.ir.EpisodePack
@@ -85,7 +81,7 @@ internal class RoadSearch(
                 }
             }, { it.left }, { it.length }, { it.order })
         private val open = PriorityQueue(nearest)
-        private val seen = mutableSetOf<Place>()
+        private val seen = mutableSetOf<RoadPlace>()
         private var order = NONE
         val refused = mutableSetOf<Input>()
         val tired: Boolean get() = seen.size >= if (known == null) BUDGET else POLISH
@@ -95,7 +91,7 @@ internal class RoadSearch(
             while (!tired) {
                 val node = open.poll() ?: return null
                 if (goal.met(node.step, node.move?.key)) return node
-                if (!seen.add(place(node))) continue
+                if (!seen.add(ahead.place(node.step.world, node.told, reads))) continue
                 for (move in VmMoves.valid(pack, node.step, SAMPLE, vocab, sources)) {
                     val next = Vm.apply(pack, node.step.world, move.input).getOrNull()
                     if (next == null) refused += move.input else add(next, move, node)
@@ -110,8 +106,8 @@ internal class RoadSearch(
             from: Node?,
         ) {
             val left = left(step, move)
-            val heard = from?.heard.orEmpty() + step.visited.filter { it in ahead.heard }
-            val node = Node(step, move, from, Costs(left, order++), heard)
+            val told = (from?.told ?: RoadTold()).after(step, move?.key, ahead)
+            val node = Node(step, move, from, Costs(left, order++), told)
             if (left != RoadAhead.NEVER && (known == null || node.length + left < known)) open.add(node)
         }
 
@@ -129,28 +125,6 @@ internal class RoadSearch(
                 else -> way + if (goal.answer == null) NONE else ONE
             }
         }
-
-        private fun place(node: Node): Place {
-            val world = node.step.world
-            val pc = world.cursor.pc
-
-            fun <T> Iterable<T>.still(last: Map<T, Int>) =
-                filterTo(mutableSetOf()) { fact ->
-                    last[fact]?.let { it >= pc } ==
-                        true
-                }
-            val questions = world.pending.optional + listOfNotNull(world.pending.interaction)
-            return Place(
-                pc,
-                world.flags.still(reads),
-                world.inventory.pins.keys
-                    .still(ahead.pins) to
-                    world.pending.offers.keys
-                        .still(ahead.pins),
-                Talk(node.heard.still(ahead.heard), if (pc <= ahead.tested) node.patience else emptyMap()),
-                questions.associateWith { world.pending.attempt(it).let { given -> given.tried to given.pins.size } },
-            )
-        }
     }
 
     private class Costs(
@@ -163,33 +137,14 @@ internal class RoadSearch(
         val move: Move<Input>?,
         val from: Node?,
         costs: Costs,
-        val heard: Set<Int>,
+        val told: RoadTold,
     ) {
         val left: Int = costs.left
         val order: Int = costs.order
         val length: Int = from?.length?.inc() ?: NONE
 
-        /** What is left of it, for each contact who has lost some since the start of the search. */
-        val patience: Map<ContactId, Int> =
-            from?.patience.orEmpty() +
-                step.emits.filterIsInstance<Emit.PatienceChanged>().associate { it.contact to it.left }
-
         fun road(): List<Move<Input>> = generateSequence(this) { it.from }.mapNotNull { it.move }.toList().asReversed()
     }
-
-    private data class Talk(
-        val heard: Set<Int>,
-        val patience: Map<ContactId, Int>,
-    )
-
-    /** Everything the rest of the way can depend on. Only the first road to a place is followed. */
-    private data class Place(
-        val pc: Int,
-        val flags: Set<FlagId>,
-        val pins: Pair<Set<PinId>, Set<PinId>>,
-        val talk: Talk,
-        val tried: Map<Int, Pair<Set<Int>, Int>>,
-    )
 
     private companion object {
         const val NONE = 0
