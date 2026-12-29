@@ -46,6 +46,8 @@ internal class BigFixtureTest {
         assertEquals(ENDINGS, items.count { it is Item.Notif })
         assertTrue(items.any { it is Item.Pin })
         assertEquals(emptyList(), tree.problems.filter { it.severity == Severity.ERROR })
+        val whole = checkSeason(source, source.manifest.seasons.single()).problems
+        assertEquals(emptyList(), whole.filter { it.severity == Severity.ERROR })
     }
 
     /** Three phones, and on each of them a conversation with Nora. The writer calls it by her name. */

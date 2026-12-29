@@ -5,6 +5,7 @@ import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.StoryClock
+import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.lower.messageBodies
 import studio.script.model.ir.ClaimId

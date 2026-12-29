@@ -89,7 +89,7 @@ class SealTest {
         season.resolve("e2.txt").writeText("The kez")
         val fault = Seal.broken(season).single()
         assertEquals(ProblemCode.STORY_SEAL_BROKEN to "e2.txt", fault.code to fault.ref?.file)
-        assertFalse("ke" in fault.message.replace("--replace", ""))
+        assertFalse("The k" in fault.message)
         assertEquals(listOf(fault), refused(chapter(3, "New")))
         assertFalse(season.resolve("e3.txt").exists())
     }

@@ -134,7 +134,7 @@ class TargetHeadsTest {
     }
 
     @Test
-    fun aNearMissStandsAtTheLineOfItsQuestion() {
+    fun aNearMissStandsAtTheLineOfItsAnswer() {
         val source = storySource("_fixtures/mini")
         val lines = Files.readAllLines(source.titleDir.resolve("seasons/s1/e1.bind.toml"))
         val rows = lines.indices.filter { lines[it].startsWith("targets = ") }
@@ -143,8 +143,8 @@ class TargetHeadsTest {
             val text = lines.toMutableList().also { it[row] = "targets = [\"tme(23:58,23:58)\"]" }.joinToString("\n")
             val bound = Binder.apply(storyTree(source), mapOf(1 to bindingFile(text)))
             val problem = bound.problems.single { "tme(" in it.message }
-            val question = lines.take(row).indexOfLast { it == "[[choice]]" }
-            assertEquals(question.inc(), problem.ref?.line)
+            val answer = lines.take(row).indexOfLast { it.startsWith("[[choice.") }
+            assertEquals(answer.inc(), problem.ref?.line)
         }
     }
 }

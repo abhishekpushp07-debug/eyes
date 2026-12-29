@@ -1,5 +1,6 @@
 package studio.script.compiler.report
 
+import studio.kernel.ContactId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.SourceRef
@@ -23,8 +24,9 @@ public class BranchPage(
     private val episodes: List<LoweredEpisode>,
     private val words: Boolean = false,
     asked: Map<FlagId, List<SourceRef>> = emptyMap(),
+    player: ContactId? = null,
 ) {
-    private val map = BranchMap.of(episodes, asked)
+    private val map = BranchMap.of(episodes, asked, player)
     private val into = map.roads.filterNot { it.taken }.associateBy { it.at }
     private val past = map.roads.filter { it.taken }.associateBy { it.at }
 

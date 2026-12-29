@@ -47,7 +47,7 @@ internal object PhoneCheck : SeasonCheck {
         phones: PhoneCast,
         episode: SeasonEpisode,
     ): List<Problem> {
-        val first = episode.ast?.items?.firstOrNull { it !is Item.Note } ?: return emptyList()
+        val first = episode.ast?.items?.firstOrNull { it.isOnAPhone() } ?: return emptyList()
         if (phones.turnAt(episode.story, first.ref.line) != null) return emptyList()
         val message = "Say above this line whose phone the chapter begins with: '# PHONE: name, from 09:00'."
         return listOf(problem(ProblemCode.STORY_PHONE_UNSURE, message, first.ref))
@@ -77,6 +77,9 @@ internal object PhoneCheck : SeasonCheck {
                     "Is the PHONE note above it right? Else declare the chat and its members in cast.toml."
             problem(ProblemCode.STORY_PHONE_UNSURE, message, item.ref)
         }
+
+    /** A scene may open the chapter before anybody takes a phone. */
+    private fun Item.isOnAPhone() = this is Item.ThreadSwitch || this is Item.Message || this is Item.Notif
 
     private fun problem(
         code: ProblemCode,

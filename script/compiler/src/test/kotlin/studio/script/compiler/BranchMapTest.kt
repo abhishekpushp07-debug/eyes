@@ -82,11 +82,11 @@ internal class BranchMapTest {
             [[endings]]
             id = "gone"
             name = "Gone"
-            whenAny = ["LEFT", "KEPT-OPEN"]
+            whenAny = [{ flags = "LEFT" }, { flags = "KEPT-OPEN" }]
             [[endings]]
             id = "stayed"
             name = "Stayed"
-            whenAny = ["-LEFT"]
+            whenAny = [{ flags = "-LEFT" }]
             """.trimIndent(),
         )
         val source = assertNotNull(ManifestReader.read(root).getOrNull())

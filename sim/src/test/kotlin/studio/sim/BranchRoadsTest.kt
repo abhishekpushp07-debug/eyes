@@ -33,23 +33,22 @@ internal class BranchRoadsTest {
         repeat(300) { seed ->
             val dice = Dice(Rng(seed.toLong()))
             val season = LocalPacks.mini.map { Draft(dice, it).episode() }
-            val map = BranchMap.of(season)
+            val map = BranchMap.of(season, player = player)
             assertEquals(played(season), map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key), "seed $seed")
             closed += map.roads.count { !it.open }
         }
         assertTrue(closed > 100, "too few closed roads to prove anything: $closed")
     }
 
-    /** An open question may be answered later, so the map may call too much open here, and never too much closed. */
+    /** An open question may be answered later, and once. */
     @Test
-    fun noRoadBehindAnOptionalQuestionIsCalledClosed() {
+    fun behindOptionalQuestionsTheOpenRoadsAreExactlyThoseTheEngineFindsToo() {
         var late = 0
         repeat(300) { seed ->
             val dice = Dice(Rng(seed.toLong()))
             val season = LocalPacks.mini.map { Draft(dice, it, optional = true).episode() }
-            val map = BranchMap.of(season)
-            val open = map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key)
-            assertEquals(emptySet(), played(season) - open, "seed $seed")
+            val map = BranchMap.of(season, player = player)
+            assertEquals(played(season), map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key), "seed $seed")
             late += season.sumOf { it.pack.interactions.count { ask -> ask.closesAt != null } }
         }
         assertTrue(late > 100, "too few open questions to prove anything: $late")
