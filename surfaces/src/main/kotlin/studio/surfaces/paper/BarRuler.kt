@@ -4,9 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -18,6 +17,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -29,8 +29,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.script.model.story.PaperBar
@@ -65,40 +65,50 @@ internal fun barLine(
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
     val shade = if (second) COPY else NONE
     val edge = with(LocalDensity.current) { Offset(SIDE.dp.toPx(), PAD.dp.toPx()) }
+    val touchable = laid.bars.isNotEmpty()
     Box(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = if (touchable) TOUCH.dp else Dp.Unspecified)
             .background(Studio.colors.paper)
             .background(ink.copy(alpha = shade)),
     ) {
         TypedLine(line, machine, style, Modifier.padding(horizontal = SIDE.dp, vertical = PAD.dp)) { layout = it }
-        val shown = layout
-        if (shown != null) {
-            for (bar in laid.bars) {
-                val here = bar.id == laid.chosen
-                val box = shown.inkBoxes(bar.range()).firstOrNull()?.translate(edge) ?: continue
-                barTouch(bar, box, here) { touch(bar) }
-                if (here) barRuler(bar, box, laid.word, style)
-            }
+        for (bar in laid.bars) {
+            val here = bar.id == laid.chosen
+            val box = { layout?.inkBoxes(bar.range())?.firstOrNull()?.translate(edge) }
+            barTouch(bar, Modifier.over(TOUCH.dp, box), here) { touch(bar) }
+            if (here) barRuler(bar, Modifier.over(NONE.dp, box), laid.word, style)
         }
     }
 }
+
+/** Lies on [box], which the line above has just laid out. It is asked for while measuring, so nothing comes a frame late. */
+private fun Modifier.over(
+    least: Dp,
+    box: () -> Rect?,
+): Modifier =
+    layout { measurable, _ ->
+        val ink = box() ?: return@layout layout(FIRST, FIRST) { }
+        val width = maxOf(ink.width, least.toPx()).roundToInt()
+        val height = maxOf(ink.height, least.toPx()).roundToInt()
+        val body = measurable.measure(Constraints.fixed(width, height))
+        val left = (ink.center.x - width * HALF).roundToInt()
+        val top = (ink.center.y - height * HALF).roundToInt()
+        layout(maxOf(left + width, FIRST), maxOf(top + height, FIRST)) { body.place(left, top) }
+    }
 
 /** A finger needs more room than a black bar has. */
 @Composable
 private fun barTouch(
     bar: PaperBar,
-    box: Rect,
+    place: Modifier,
     here: Boolean,
     touch: () -> Unit,
 ) {
     val name = Studio.lexicon.text(P59Words.COVERED, "count" to "${bar.letters}")
-    val room =
-        with(LocalDensity.current) { DpSize(maxOf(box.width.toDp(), TOUCH.dp), maxOf(box.height.toDp(), TOUCH.dp)) }
     Box(
-        Modifier
-            .offset { box.center.minus(Offset(room.width.toPx(), room.height.toPx()) * HALF).round() }
-            .size(room)
+        place
             .semantics {
                 contentDescription = name
                 selected = here
@@ -110,17 +120,16 @@ private fun barTouch(
 @Composable
 private fun barRuler(
     bar: PaperBar,
-    box: Rect,
+    place: Modifier,
     word: String?,
     style: TextStyle,
 ) {
     val measurer = rememberTextMeasurer()
     val pen = Studio.colors.pen
     val paper = Studio.colors.paper
-    val size = with(LocalDensity.current) { DpSize(box.width.toDp(), box.height.toDp()) }
     Box(
-        Modifier.offset { box.topLeft.round() }.size(size).drawBehind {
-            val cell = size.width.toPx() / bar.letters
+        place.drawBehind {
+            val cell = size.width / bar.letters
             word?.trim()?.forEachIndexed { index, letter ->
                 val color = if (index < bar.letters) paper else pen
                 letter(measurer, "$letter", style.copy(color = color), index * cell)
@@ -128,7 +137,7 @@ private fun barRuler(
             for (step in FIRST..bar.letters) {
                 val x = step * cell
                 val tall = if (step == FIRST || step == bar.letters) LONG else SHORT
-                drawLine(pen, Offset(x, this.size.height), Offset(x, this.size.height + tall.dp.toPx()), PEN.dp.toPx())
+                drawLine(pen, Offset(x, size.height), Offset(x, size.height + tall.dp.toPx()), PEN.dp.toPx())
             }
         },
     )
@@ -143,8 +152,6 @@ private fun DrawScope.letter(
     val drawn = measurer.measure(letter, style)
     drawText(drawn, topLeft = Offset(left, (size.height - drawn.size.height) * HALF))
 }
-
-private fun Offset.round(): IntOffset = IntOffset(x.roundToInt(), y.roundToInt())
 
 private const val FIRST = 0
 private const val NONE = 0f
