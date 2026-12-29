@@ -56,6 +56,19 @@ public object Phones {
             .lastOrNull { it.since <= row } ?: Hand(first.phone, first.holder, NO_ROW, null)
     }
 
+    /** Every phone the player held in [episode] so far, one after another. */
+    internal fun hands(episode: RevealedWorld): List<Hand> {
+        val first = episode.pack?.let(PhoneTurns.TABLE::of) ?: return emptyList()
+        val later = episode.raw.hands.filter { it.since <= episode.revealed }
+        return listOf(Hand(first.phone, first.holder, NO_ROW, null)) + later
+    }
+
+    /** How often that phone had been in the player's hand before. No row, so a line more in front changes nothing. */
+    internal fun visit(
+        episode: RevealedWorld,
+        hand: Hand,
+    ): Int = hands(episode).count { it.phone == hand.phone && it.since < hand.since }
+
     /** What lay on the phone in hand when it was taken up. Empty when nothing came, and for a title that is one phone. */
     public fun meanwhile(frame: SessionState): Meanwhile = frame.meanwhile(inHand(frame)?.since ?: NO_ROW)
 

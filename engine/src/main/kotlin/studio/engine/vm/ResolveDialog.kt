@@ -2,9 +2,19 @@ package studio.engine.vm
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import studio.engine.field.fieldSilence
+import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
+
+/** What the clock of the director and the check of the VM both read. */
+internal fun EpisodePack.deadlineSeconds(index: Int): Int? =
+    (choiceDirection(index)?.get("deadline") as? JsonPrimitive)?.intOrNull?.takeIf { it > ZERO }
+
+/** The minute of the story at which the chance is gone, when the binder named one. */
+internal fun EpisodePack.closesAt(index: Int): StoryInstant? =
+    (choiceDirection(index)?.get("closesAt") as? JsonPrimitive)?.longOrNull?.let(::StoryInstant)
 
 /**
  * Whoever sends this owns the clock: the director for a question with a deadline, the look log of an examination for one
@@ -12,10 +22,8 @@ import studio.script.model.ir.Presentation
  */
 internal fun Execution.timeout(index: Int): String? {
     val def = open(index) ?: return "Interaction is not open"
-    val fields = pack.choiceDirection(index)
-    val deadline = (fields?.get("deadline") as? JsonPrimitive)?.intOrNull ?: ZERO
     val named = pack.unanswered(index)
-    if (deadline <= ZERO && named == null) return "Interaction has no deadline"
+    if (pack.deadlineSeconds(index) == null && named == null) return "Interaction has no deadline"
     val option = named ?: pack.fieldSilence(index)
     if (option == null) {
         val blocking = world.pending.interaction == index

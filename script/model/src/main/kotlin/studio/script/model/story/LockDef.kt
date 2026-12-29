@@ -197,7 +197,9 @@ public data class LockTable private constructor(
             locks.repeated(LOCK, LockDef::ask) { "another lock already asks this question" }
 
     public companion object {
-        public val TABLE: StoryTable<LockTable> = wholeTable(LOCK, serializer(), LockTable::faults)
+        /** A picture table: the right code is an answer of the question, so nothing here decides what opens. */
+        public val TABLE: StoryTable<LockTable> =
+            wholeTable(LOCK, serializer(), LockTable::faults, picture = true)
     }
 }
 

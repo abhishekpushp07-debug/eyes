@@ -14,6 +14,7 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("docs/dsl-diagnostics.md"))
     inputs.file(rootProject.file("docs/bindings.md"))
     inputs.file(rootProject.file("tools/book3/make_big.py"))
+    inputs.file(rootProject.file("tools/book3/make_p58.py"))
     inputs.dir(rootProject.file("docs/bindings"))
     inputs.files(
         rootProject.fileTree("titles") {
@@ -119,6 +120,7 @@ tasks.register<JavaExec>("inspectGlb") {
 
 tasks.withType<Test>().configureEach {
     inputs.files(rootProject.fileTree("titles/_fixtures/mini/assets/models") { include("*.glb", "*.webp") })
+    inputs.files(rootProject.fileTree("titles/_fixtures/p68"), rootProject.file("tools/place/budget.json"))
 }
 
 tasks.register<JavaExec>("sliceFacts") {

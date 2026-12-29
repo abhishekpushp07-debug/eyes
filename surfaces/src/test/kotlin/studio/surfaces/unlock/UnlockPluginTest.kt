@@ -78,7 +78,7 @@ internal class UnlockPluginTest {
             base.header,
             listOf(enter, Op.Ask(0), Op.Ask(1), Op.Lock("End", true)),
             listOf(first, second),
-        ).withTables(mapOf(LockTable.TABLE.name to LockTable.TABLE.encode(locks)))
+        ).withTables(emptyMap(), mapOf(LockTable.TABLE.name to LockTable.TABLE.encode(locks)))
     }
 
     private fun play(run: Glass.() -> Unit) =

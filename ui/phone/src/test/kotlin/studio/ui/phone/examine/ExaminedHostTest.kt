@@ -102,8 +102,8 @@ internal class ExaminedHostTest {
                 val end = mapOf("choice.5" to JsonObject(mapOf("onTimeout" to JsonPrimitive(0))))
                 EpisodePack(header, ops, interactions, direction = end)
             }.withTables(
+                mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("own"), player))),
                 mapOf(
-                    PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("own"), player)),
                     ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(Exam(spare, 5, note = "Item 4")))),
                 ),
             )

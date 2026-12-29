@@ -34,17 +34,19 @@ private fun SessionState.read(
 ): Intent? {
     val unread = pages.filter { unreadCount(it.id) > NONE }
     val page = unread.find { it == here } ?: unread.firstOrNull() ?: return null
-    if (page == here) return Intent.Read(page.id, view.incomingMessages().getValue(page.id).last(), playback)
+    if (page == here) return view.incomingMessages()[page.id]?.lastOrNull()?.let { Intent.Read(page.id, it, playback) }
     return Intent.Focus(page).takeIf { director.composing == null && director.ready == null }
 }
 
-/** What a touch on "keep" plays. A line can be taken only in the episode that brought it, and only while there is room. */
-internal fun SessionState.touchKeep(pin: PlayerPin): Input? =
-    when {
-        pin.episode != episode.episode || pin.seq < FIRST_LIVE -> null
-        pin in view.raw.inventory.playerPins -> Input.DropPin(pin.thread, pin.seq, pin.part)
-        hasPinRoom() -> Input.SavePin(pin.thread, pin.seq, pin.part)
+/** What a touch on "keep" plays, also for a line of an earlier evening. Nothing when it is over or there is no room. */
+internal fun SessionState.touchKeep(pin: PlayerPin): Input? {
+    val earlier = pin.episode.takeIf { it != episode.episode }
+    return when {
+        !director.interactive() || pin.seq < FIRST_LIVE -> null
+        pin in view.raw.inventory.playerPins -> Input.DropPin(pin.thread, pin.seq, pin.part, earlier)
+        hasPinRoom(pin.episode) -> Input.SavePin(pin.thread, pin.seq, pin.part, earlier)
         else -> null
     }
+}
 
 private const val NONE = 0

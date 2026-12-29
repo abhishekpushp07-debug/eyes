@@ -2,7 +2,7 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import studio.engine.phone.PhoneContents
-import studio.engine.phone.Phones
+import studio.engine.phone.phone
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
@@ -76,9 +76,11 @@ public fun TitleSession.gallery(
     title: TitlePack,
 ): GalleryView? {
     val pack = frame.view.pack ?: return null
-    val phone = Phones.inHand(frame)?.phone ?: PhotoTable.ONLY_PHONE
     val files = fileProjection(frame)?.visible
-    return GalleryPictures(PhoneContents(title, frame, phone, files), pack).view().takeIf { state.value === frame }
+    return GalleryPictures(
+        PhoneContents(title, frame, frame.phone, files),
+        pack,
+    ).view().takeIf { state.value === frame }
 }
 
 /**

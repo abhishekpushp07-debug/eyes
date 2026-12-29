@@ -7,7 +7,8 @@ import studio.engine.SaveRig
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
 import studio.engine.perform
-import studio.engine.phone.CustodyLine.Kind
+import studio.engine.phone.Examination.Line
+import studio.engine.phone.Examination.Line.Kind
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -18,6 +19,7 @@ import studio.kernel.AssetId
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
+import studio.script.model.story.LockDef
 import studio.script.model.story.LookCost
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
@@ -87,7 +89,7 @@ internal class CustodyPageTest {
 
     @Test
     fun onlyAnExaminationThatIsOverIsOnThePage() {
-        val pages = mutableListOf<List<CustodyLine>>()
+        val pages = mutableListOf<List<Line>>()
         var log = emptyList<Look>()
         played(sample.episode()) { frame ->
             if (log.isEmpty()) log = log(frame, listOf(sample.chat))
@@ -143,6 +145,33 @@ internal class CustodyPageTest {
         }
     }
 
+    /** A look keeps the name of its thing and which visit it was, no row, so an update leaves an old page as it was. */
+    @Test
+    fun aMessageMoreInFrontChangesNoLineOfAnOldPage() {
+        val lock = sample.lock(before = LockDef.Door.Folder("zip"))
+        var first = sample.episode(lock = lock)
+        val packs = SamplePacks { _, number -> sample.title to if (number == 1) first else sample.episode(number = 2) }
+        SaveRig(AtomicStore(MemoryFileSpace()), sample.title.manifest.id, packs).use { rig ->
+            val session = rig.open()
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            rig.goOn(session)
+            for (thing in listOf(sample.chat, Target.Text("0000"), sample.paper)) {
+                session.intent(Intent.Look(session.state.value.playback, thing))
+                rig.goOn(session)
+            }
+            rig.answer(session)
+            session.intent(Intent.StartEpisode(2))
+            rig.goOn(session)
+            val then = rig.past(session)
+            assertEquals(listOf(Kind.CHAT, Kind.WRONG_CODE, Kind.PAPER), then.map { it.kind })
+            rig.close(session)
+            first = sample.episode(lock = lock, front = 1).withHashes()
+            val later = rig.open()
+            assertEquals(then, rig.past(later))
+            rig.close(later)
+        }
+    }
+
     @Test
     fun aPictureWithoutAFileIsCalledByTheWordsUnderIt() {
         val twice = listOf(5, 7).map { AssetRef(sample.picture.id.value, "image", placeholder = true, op = it) }
@@ -165,8 +194,8 @@ internal class CustodyPageTest {
     private fun SaveRig.past(
         session: TitleSession,
         frame: SessionState = session.state.value,
-    ): List<CustodyLine> {
-        var lines: List<CustodyLine>? = null
+    ): List<Line> {
+        var lines: List<Line>? = null
         time.scope.launch { lines = session.pastCustody(frame, sample.title) }
         time.advance(0)
         return checkNotNull(lines)

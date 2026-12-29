@@ -29,12 +29,10 @@ internal class PhoneContents(
     private val files: FileDirectory?,
 ) {
     private val pack = frame.view.pack
-    private val shut =
-        pack
-            ?.let(::locksOf)
-            .orEmpty()
-            .filterNot(frame::opened)
-            .map { it.before }
+    private val shut = frame.shutDoors()
+
+    /** Nobody has opened this phone yet, so it gives out nothing at all. */
+    val locked: Boolean = Door.Phone(phone) in shut
 
     val table: PhotoTable? = pack?.let(PhotoTable.TABLE::of)
 

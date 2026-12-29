@@ -42,13 +42,13 @@ public class WrittenPaper internal constructor(
         public val by: ContactId,
         public val at: StoryInstant?,
     )
-}
 
-/** Every paper the player's road has written, as far as he has seen it. */
-public interface WrittenPapers {
-    /** This episode's papers at this frame, the newest first. */
-    public fun now(frame: SessionState): PersistentList<WrittenPaper>
+    /** Every paper the player's road has written, as far as he has seen it. */
+    public interface Shelf {
+        /** This episode's papers at this frame, the newest first. */
+        public fun now(frame: SessionState): PersistentList<WrittenPaper>
 
-    /** Signed papers of finished episodes, the newest first. */
-    public suspend fun earlier(frame: SessionState): PersistentList<WrittenPaper>
+        /** Signed papers of finished episodes, the newest first. */
+        public suspend fun earlier(frame: SessionState): PersistentList<WrittenPaper>
+    }
 }

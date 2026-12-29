@@ -15,7 +15,7 @@ internal class FxRegistryTest {
     fun everyFactoryHasAnOldDevicePath() {
         val registry = FxRegistry(ShaderCache({ error("A fallback must not compile") }, {}))
         val old = Conditions(OLD, DeviceTier.HIGH, ALL, false)
-        assertEquals(setOf(Effects.GRADE, Effects.GLITCH, Effects.SHAKE, Effects.DEPTH), registry.ids)
+        assertEquals(setOf(Effects.GRADE, Effects.GLITCH, Effects.SHAKE, Effects.DEPTH, Effects.RELIEF), registry.ids)
         for (id in registry.ids) assertEquals(Form.FALLBACK, registry.form(id, old))
         val floor = old.copy(tier = DeviceTier.LOW)
         assertEquals(Form.NONE, registry.form(Effects.DEPTH, floor))

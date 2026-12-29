@@ -23,6 +23,7 @@ internal data class MeshStats(
     val vertices: Long,
     val minimum: List<Double>,
     val maximum: List<Double>,
+    val draws: Int = 0,
 )
 
 internal data class SurfaceStats(

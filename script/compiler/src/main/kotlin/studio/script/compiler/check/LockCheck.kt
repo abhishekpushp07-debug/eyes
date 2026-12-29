@@ -60,7 +60,7 @@ private class LockRow(
             "at is no question that wants a code, name one with tool = \"$UNLOCK\""
         } else {
             door(lock) ?: answers(lock, question.def.options) ?: ends(question.def) ?: clues(lock) ?: guesses(lock)
-                ?: seen(lock)
+                ?: seen(lock) ?: nameless(lock)
         }
     }
 
@@ -188,6 +188,18 @@ private class LockRow(
         return behind(lock.before).firstNotNullOfOrNull { id ->
             val before = showings.of(Target.File(id)).firstOrNull { it.isBefore(question) }
             before?.let { "$id lies behind this lock, but the player sees it ${showings.place(it)}" }
+        }
+    }
+
+    /** Nobody looks for the code of a thing that he has never heard of. The lock screen of a phone speaks for itself. */
+    private fun nameless(lock: LockDef): String? {
+        val question = showings.line(story, lock.ask)
+        val named = lock.before is Door.Phone || showings.names(story, lock.before).any { it.isBefore(question) }
+        return if (named) {
+            null
+        } else {
+            "before is in no list yet when the question comes, so nobody looks for its code: " +
+                "let one thing in it come earlier, the lock still hides it"
         }
     }
 

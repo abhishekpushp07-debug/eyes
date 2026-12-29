@@ -72,7 +72,7 @@ internal class TestGraph(
 
 /** A deferred autosave must see the same elapsed milliseconds as the coroutine waiting for it. */
 @OptIn(ExperimentalCoroutinesApi::class)
-private class SchedulerClock(
+internal class SchedulerClock(
     private val scheduler: TestCoroutineScheduler,
 ) : WallClock {
     override fun monotonicMs(): Long = scheduler.currentTime
@@ -80,7 +80,7 @@ private class SchedulerClock(
     override fun epochMs(): Long = scheduler.currentTime
 }
 
-private class MemorySpace(
+internal class MemorySpace(
     private val access: () -> Unit,
     private val full: () -> Boolean = { false },
 ) : FileSpace {

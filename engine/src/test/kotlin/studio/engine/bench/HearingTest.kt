@@ -1,8 +1,8 @@
 package studio.engine.bench
 
-import studio.engine.bench.Clarity.CLEAR
-import studio.engine.bench.Clarity.SILENT
-import studio.engine.bench.Clarity.SMUDGE
+import studio.engine.bench.Bench.Clarity.CLEAR
+import studio.engine.bench.Bench.Clarity.SILENT
+import studio.engine.bench.Bench.Clarity.SMUDGE
 import studio.kernel.AssetId
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench

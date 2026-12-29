@@ -19,13 +19,13 @@ internal fun SessionActor.refuses(input: Input): Boolean = refuses(Intent.Play(i
 
 /**
  * A wrong code that the writer has an answer for costs what every other wrong code costs, also when it was chosen as a
- * reason. A reason may stand for several codes: whoever has typed one of them has paid for it.
+ * reason. A reason may stand for several codes: whoever has typed one of them on this visit has paid for it.
  */
 internal fun SessionActor.tried(input: Input): ViewState {
     val frame = output.current
     val codes = meant(input).filterIsInstance<Target.Text>()
-    val known = frame.askedLock()?.let { lock -> frame.looks.mapNotNull { it.target.triedAt(lock) } }.orEmpty()
-    val paid = codes.isEmpty() || codes.any { it.folded in known }
+    val lock = frame.askedLock()?.takeIf { codes.isNotEmpty() } ?: return frame.viewState
+    val paid = codes.any { frame.lookAt(lock.wrongTry(it.folded)) in frame.looks }
     return if (paid) frame.viewState else looked(Intent.Look(frame.playback, codes.first()))
 }
 
@@ -54,10 +54,9 @@ private fun SessionActor.meant(input: Input): List<Target> =
 internal fun SessionActor.looked(intent: Intent.Look): ViewState {
     val frame = output.current
     val view = frame.viewState
-    if (intent.playback != frame.playback || frame.status != SessionStatus.PLAYING) return view
-    val hand = Phones.inHand(frame)?.takeIf { frame.looks.size < MAX_ENTRIES } ?: return view
-    val phone = PhoneContents(title, frame, hand.phone, files.visible(frame)?.visible)
+    val stale = intent.playback != frame.playback || frame.status != SessionStatus.PLAYING
+    if (stale || frame.looks.size >= MAX_ENTRIES) return view
+    val phone = PhoneContents(title, frame, frame.phone, files.visible(frame)?.visible)
     val thing = phone.looked(frame.looks, intent.target) ?: return view
-    val look = Look(frame.episode.season.value, frame.episode.episode, hand.phone, thing, hand.since)
-    return view.copy(player = view.player.copy(looks = frame.looks.adding(look)))
+    return view.copy(player = view.player.copy(looks = frame.looks.adding(frame.lookAt(thing))))
 }

@@ -22,7 +22,15 @@ internal class GalleryPictures(
             .associateBy { it.id }
     private val sent = contents.pictures.sortedBy { it.message.seq }.groupBy { it.art.id }
 
-    fun view(): GalleryView {
+    /** Behind the lock of the phone itself nothing is known, not even what it does not show. */
+    fun view(): GalleryView =
+        if (contents.locked) {
+            GalleryView(contents.phone, persistentListOf(), persistentListOf(), persistentListOf())
+        } else {
+            unlocked()
+        }
+
+    private fun unlocked(): GalleryView {
         val photos = contents.photos()
         val listed = photos.mapTo(mutableSetOf()) { it.photo.asset.value }
         val kept = photos.groupBy { it.press }.values.map(::kept)

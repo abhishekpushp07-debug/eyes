@@ -144,8 +144,8 @@ internal class PhotosPluginTest {
             listOf(InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Done?", null, listOf(OptionDef("Yes")))),
             direction = mapOf("choice.4" to JsonObject(mapOf("onTimeout" to JsonPrimitive(0)))),
         ).withTables(
+            mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, me))),
             mapOf(
-                PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, me)),
                 ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(Exam(spare, 2)))),
                 PhotoTable.TABLE.name to PhotoTable.TABLE.encode(PhotoTable(emptyList(), photos)),
             ),

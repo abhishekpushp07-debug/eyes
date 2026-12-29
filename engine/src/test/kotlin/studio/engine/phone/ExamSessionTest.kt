@@ -5,6 +5,7 @@ import studio.engine.SamplePacks
 import studio.engine.SaveRig
 import studio.engine.director.Pace
 import studio.engine.perform
+import studio.engine.query.localToolOptions
 import studio.engine.query.lockView
 import studio.engine.query.recordedToolMisses
 import studio.engine.save.AtomicStore
@@ -14,6 +15,9 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.ExamTable
+import studio.script.model.story.LockDef
+import studio.script.model.story.PhoneTurns
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -103,6 +107,60 @@ internal class ExamSessionTest {
             session.playFrom(session.state.value, Input.Choose(LOCK, GUESSED)) { taken, _ -> assertTrue(taken) }
             time.advanceUntilIdle()
             assertEquals(1, session.state.value.looks.size)
+        }
+    }
+
+    /** Nobody hands a phone over in such a title, and still the third wrong code must bring the reasons. */
+    @Test
+    fun threeWrongCodesBringTheReasonsOnTheOnlyPhoneToo() {
+        val folder = sample.episode(lock = sample.lock(before = LockDef.Door.Folder("zip")))
+        val plain = folder.withTables(folder.tables - PhoneTurns.TABLE.name - ExamTable.TABLE.name)
+        val title = sample.title.copy(tables = emptyMap())
+        SaveRig(AtomicStore(MemoryFileSpace()), title.manifest.id, SamplePacks { _, _ -> title to plain }).use { rig ->
+            val first = rig.atTheLock()
+            for (code in listOf("0000", "0000", "0001")) first.look(Target.Text(code))
+            rig.time.advance(0)
+            assertEquals(emptyList(), first.reasons())
+            rig.close(first)
+            val second = rig.atTheLock()
+            assertEquals(2, second.lockView(second.state.value)?.misses)
+            second.look(Target.Text("0002"))
+            rig.time.advance(0)
+            assertEquals(listOf("Down the middle", "Four times one"), second.reasons())
+        }
+    }
+
+    private fun TitleSession.reasons(): List<String> {
+        val frame = state.value
+        return localToolOptions(frame, frame.recordedToolMisses()[LOCK] ?: 0, 0).map { it.label }
+    }
+
+    /** Yesterday's wrong code is a wrong code again: it takes its minutes and counts, although the save knows it. */
+    @Test
+    fun theSameWrongCodeCountsAgainInTheNextEpisode() {
+        val packs = SamplePacks { _, number -> sample.title to sample.episode(lock = sample.lock(), number = number) }
+        SaveRig(AtomicStore(MemoryFileSpace()), sample.title.manifest.id, packs).use { rig ->
+            val session = rig.atTheLock()
+            for (number in listOf(1, 2)) {
+                assertEquals(number, session.state.value.episode.episode)
+                val before = session.state.value.looks.size
+                session.intent(Intent.Play(Input.Choose(LOCK, GUESSED)))
+                rig.goOn(session)
+                val looks =
+                    session.state.value.looks
+                        .drop(before)
+                assertEquals(
+                    listOf(number to sample.lock().wrongTry(ExamSample.GUESS)),
+                    looks.map {
+                        it.episode to
+                            it.target
+                    },
+                )
+                session.intent(Intent.Play(Input.Choose(LOCK.inc(), 0)))
+                rig.goOn(session)
+                session.intent(Intent.StartEpisode(number.inc()))
+                rig.goOn(session)
+            }
         }
     }
 
