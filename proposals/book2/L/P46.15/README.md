@@ -56,3 +56,13 @@ The collector must serialize deletion against late writes and deduplicate retrie
 P46.08 and P46.14 remain drafts. Keep guard timing, interrupted sends, authentic
 settings and storage, the production codec, P46.07, P44.21, P46.22, real build
 classification and all integration and release gates open. No network. Unverified.
+
+Use the P46.06 startup selections. The quota write can spend a slot even if
+the original row disappears. Only its committed reservation supplies report
+bytes. A final refusal or 400 can retire only that same reservation.
+To reproduce the stale reply, remove the reference inside the fake post,
+reserve another report or usage batch under the same ID and return 400.
+Previously that erased the newer deletion reference. The test now checks
+the reference again after reopening, including 204, 500 and timeout cases.
+Separate checks replace a row during the quota write and after the queue
+commit. Neither permits a post. ID reuse here is synthetic fault injection.

@@ -53,7 +53,7 @@ class CrashSender<T>(
         replace(previous.copy(start = start))
         val current = grant(day())
         if (current != null) {
-            for (id in queue.pending(Diagnostics)) {
+            for (ticket in queue.selectCrashes()) {
                 if (!available(start, current)) break
                 var active = true
                 try {
@@ -61,7 +61,6 @@ class CrashSender<T>(
                         if (!active) return@send
                         active = false
                         if (!available(start, current)) return@send
-                        val body = queue.body(Diagnostics, id) ?: return@send
                         val quota = read()
                         val today = day()
                         val used = if (today == quota.day) quota.attempts else 0
@@ -69,11 +68,11 @@ class CrashSender<T>(
                         val reservation = CrashQuota(start, today, used + 1)
                         replace(reservation)
                         // Reserve a deletion reference even if the reply never arrives.
-                        if (!queue.sent(id)) return@send
+                        val body = queue.reserveCrash(ticket) ?: return@send
                         // A deletion can begin and finish while the final window is being sampled.
                         val ready = available(start, current, reservation)
-                        if (id !in queue.remembered()) return@send
-                        if (!ready || post(body) == 400) queue.forget(setOf(id))
+                        if (!queue.currentCrash(ticket)) return@send
+                        queue.finishCrash(ticket, rejected = !ready || post(body) == 400)
                     }
                 } finally {
                     active = false

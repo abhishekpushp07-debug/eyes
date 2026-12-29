@@ -23,6 +23,8 @@ class CrashSenderTest {
         var words = 1
         var online = true
         var atGate: () -> Unit = {}
+        var atPost: () -> Unit = {}
+        var atQuota: () -> Unit = {}
         var afterReplace: () -> Unit = {}
         var atWindow: () -> Unit = {}
         var allow = true
@@ -54,6 +56,7 @@ class CrashSenderTest {
             { quota }, {
                 if (failReservation && it.attempts > quota.attempts) error("quota write")
                 disk.quota = it
+                if (it.attempts > 0) atQuota()
             }, { purpose ->
                 check(purpose == Diagnostics)
                 UsageGate { send ->
@@ -68,6 +71,7 @@ class CrashSenderTest {
                 val n = body.single().toInt()
                 check(id(n) in queue.remembered())
                 posts += n
+                atPost()
                 if (interrupt) error("process stopped")
                 reply
             }
@@ -233,6 +237,50 @@ class CrashSenderTest {
                 check(queue.remembered().isEmpty() && disk.data.isEmpty())
             }
         }
+    }
+
+    @Test fun quotaWriteCannotSubstituteAnotherBody() {
+        for (purpose in listOf(Diagnostics, Usage)) with(Trial()) {
+            grant()
+            check(open(1).incident(1, id(1), 1))
+            atQuota = {
+                check(queue.discard(Diagnostics, id(1)))
+                check(queue.append(purpose, id(1), byteArrayOf(2)))
+            }
+            open(2)
+            check(posts.isEmpty() && queue.remembered().isEmpty())
+            check(queue.body(purpose, id(1))!!.single() == 2.toByte())
+        }
+    }
+
+    @Test fun replyCannotRetireANewerReference() {
+        for (purpose in listOf(Diagnostics, Usage)) for (status in listOf(400, 204, 500, null)) with(Trial()) {
+            grant()
+            check(open(1).incident(1, id(1), 1))
+            reply = status
+            atPost = {
+                queue.forget(setOf(id(1)))
+                check(queue.append(purpose, id(1), byteArrayOf(2)))
+                if (purpose == Diagnostics) check(queue.sent(id(1)))
+                else check(queue.reserveUsage(id(1)) == BatchQueue.Reservation.First)
+            }
+            open(2)
+            check(posts == listOf(1) && queue.remembered() == listOf(id(1)))
+            if (purpose == Usage) check(queue.body(Usage, id(1))!!.single() == 2.toByte())
+            check(Trial(disk).queue.remembered() == listOf(id(1)))
+        }
+    }
+
+    @Test fun replacedReservationCannotAdmitAnOldBody() = with(Trial()) {
+        grant()
+        check(open(1).incident(1, id(1), 1))
+        afterReplace = {
+            afterReplace = {}
+            queue.forget(setOf(id(1)))
+            check(queue.append(Diagnostics, id(1), byteArrayOf(2)) && queue.sent(id(1)))
+        }
+        open(2)
+        check(posts.isEmpty() && queue.remembered() == listOf(id(1)))
     }
 
     @Test fun failedReservationAndAmbiguousDispatch() = with(Trial()) {
