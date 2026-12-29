@@ -50,13 +50,14 @@ internal fun SessionState.keptPicture(pin: PlayerPin): KeptPicture? {
     val picture = pin.part as? Moment ?: return null
     val move = Order.Move(picture.clip.value, picture.frame.toString())
     val scenes = view.pack?.let(FieldTable.TABLE::of)?.scenes.orEmpty()
-    return scenes.firstNotNullOfOrNull { (ask, scene) ->
-        val brief = scene.brief as? FieldBrief.Watch ?: return@firstNotNullOfOrNull null
-        val answer = view.raw.pending.attempt(ask).answers.lastOrNull() ?: return@firstNotNullOfOrNull null
-        if (move !in answer.given?.let(Order::of)?.moves.orEmpty()) return@firstNotNullOfOrNull null
-        val sights = brief.sights.sortedBy { it.frame }
-        (sights.lastOrNull { it.frame <= picture.frame } ?: sights.firstOrNull())?.let {
-            KeptPicture(brief, it, answer.clock)
-        }
-    }
+    val (ask, scene) = scenes.entries.firstOrNull { move in moves(it.key) } ?: return null
+    val brief = scene.brief as? FieldBrief.Watch ?: return null
+    val seen = brief.sights.sortedBy { it.frame }
+    val sight = seen.lastOrNull { it.frame <= picture.frame } ?: seen.firstOrNull() ?: return null
+    val answer = view.raw.pending.attempt(ask).answers.last()
+    return KeptPicture(brief, sight, answer.clock)
 }
+
+/** What he has given as the answer of question [ask]. */
+private fun SessionState.moves(ask: Int): List<Order.Move> =
+    view.raw.pending.attempt(ask).answer?.let(Order::of)?.moves.orEmpty()
