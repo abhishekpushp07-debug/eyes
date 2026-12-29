@@ -3,6 +3,8 @@ package studio.engine.paper
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.ClauseTarget.Companion.STRUCK
 import studio.script.model.story.Clause
 import studio.script.model.story.ClauseRule
 import studio.script.model.story.Statement
@@ -65,6 +67,8 @@ public class Composition private constructor(
     /** The same page with its tags, for the signed paper. */
     internal val written: List<Pair<Clause, Boolean>> get() = ordered.map { clauses[it.clause] to it.struck }
 
+    internal val answer: ClauseTarget get() = ClauseTarget(picked)
+
     public fun write(clause: Int): Composition {
         if (clause !in clauses.indices || clause in standing) return this
         return takeBack(placeOf(clause)).run { Composition(statement, picked.adding(clauses[clause].id), dry) }
@@ -101,7 +105,6 @@ public class Composition private constructor(
     )
 
     internal companion object {
-        const val STRUCK = "~"
         private const val NONE = 0
 
         /** A page he had begun. What the table no longer knows, or knows only once, is left out. */
