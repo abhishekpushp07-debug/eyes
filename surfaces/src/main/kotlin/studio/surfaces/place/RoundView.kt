@@ -81,8 +81,10 @@ internal fun RoundView(
                 pictures.picture(it.width, it.height)
             }.then(hand),
     ) {
-        picture(shot, sight.value)
-        over(sight.value)
+        // The state says when to draw again. After a change of size it comes a frame later than the camera itself.
+        val seen = sight.value.let { pictures.sight.value }
+        picture(shot, seen)
+        over(seen)
     }
 }
 
