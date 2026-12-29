@@ -1,6 +1,6 @@
 # ADR-3052 · Save format 3
 
-Accepted by the CTO on 29 December 2026 (`docs/book3/DECISIONS.md`, 41, 52, 53, 69 and 72). It adds to [ADR-0011](ADR-0004-save-policy.md).
+Accepted by the CTO on 29 December 2026 (`docs/book3/DECISIONS.md`, 41, 52, 53, 69, 72, 81 and 87). It adds to [ADR-0011](ADR-0004-save-policy.md).
 
 ## Decision
 
@@ -14,8 +14,9 @@ Accepted by the CTO on 29 December 2026 (`docs/book3/DECISIONS.md`, 41, 52, 53, 
 3. **What the player did for himself lies in `view.player`**: the phone he laid down and where, looks, a half-written page, an order he is still laying,
    what he kept for himself. It is never in the world and never in the journal. Each field appears only once it is used.
    What was left of a running clock lies in the snapshot of the director, in the form of Phase 64 (`DirectorSnapshot.Clocks`).
-4. **A finished episode may keep two more things.** `edition` is the structure of the build in which he played it. `facts` is what he last saw of people and chats
-   (`members`, `presence`, `names`, `threads`, as in P35.03 of Book 2), for each phone on its own. Both are absent until somebody writes them.
+4. **Two more things may be kept of a finished episode.** `EpisodeResult.edition` is the structure of the build in which he played it. `Carry.facts` is what he last saw
+   of people and chats (`members`, `presence`, `names`, `threads`, as in P35.03 of Book 2), for each phone on its own. It stands in `Carry` because the next evening takes nothing
+   from the one before but that, and a running evening saves only that (decision 87). Both are absent until somebody writes them, and a hash counts the facts only when they are there.
 5. **Lineage, last writer and rehearsal are format 4.** Book 2 needs them for saves in the cloud (P44.03, P49.06). Nothing in this format is a guess at
    them. Whoever adds them: episodes that are replayed do not make a save the newer one.
 

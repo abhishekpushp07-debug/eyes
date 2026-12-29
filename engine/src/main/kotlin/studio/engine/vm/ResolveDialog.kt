@@ -13,18 +13,17 @@ import studio.script.model.ir.Presentation
 internal fun Execution.timeout(input: Input.Timeout): String? {
     val index = input.interaction
     val def = open(index) ?: return "Interaction is not open"
-    val option = input.option ?: pack.silence(index) ?: Input.UNANSWERED
-    if (option == Input.UNANSWERED) {
+    val option = (input.option ?: pack.silence(index))?.takeIf { it in def.options.indices }
+    if (option == null) {
         val blocking = world.pending.interaction == index
         close(index, CloseReason.TIMED_OUT)
         if (blocking) advance()
         recordInput(Input.Timeout(index))
     } else {
-        val selected = def.options.getOrNull(option) ?: return "Timeout option is out of range"
         attempt(index, option)
         answer(index, option, retry = false)
         if (def.present == Presentation.ACTION) offerActionPin(index)
-        recordInput(Input.Choose(index, option), selected.result)
+        recordInput(Input.Choose(index, option), def.options[option].result)
     }
     return null
 }

@@ -31,8 +31,8 @@ internal class SeasonFactsShapeTest {
                 persistentMapOf(second to "The man with the boat"),
                 persistentSetOf(group, empty),
             )
-        val text = written(finished.copy(facts = facts))
-        val back = Json.decodeFromString<EpisodeResult>(text).facts
+        val text = written(finished.copy(carry = Carry(facts = facts)))
+        val back = Json.decodeFromString<EpisodeResult>(text).carry.facts
         assertEquals(facts, back)
         assertEquals(listOf(second, first), back?.members?.get(group)?.toList())
     }
@@ -41,7 +41,7 @@ internal class SeasonFactsShapeTest {
     fun anEveningWithoutFactsTakesNoRoomAndOpensAsBefore() {
         val text = written(finished)
         assertFalse("facts" in text, text)
-        assertNull(Json.decodeFromString<EpisodeResult>(text).facts)
+        assertNull(Json.decodeFromString<EpisodeResult>(text).carry.facts)
     }
 
     @Test

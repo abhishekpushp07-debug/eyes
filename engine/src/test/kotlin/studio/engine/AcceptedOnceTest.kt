@@ -106,11 +106,28 @@ internal class AcceptedOnceTest : UpdateRig() {
         val nobody = timed(mapOf("deadline" to 10))
         val first = timed(mapOf("deadline" to 10, "onTimeout" to 0))
         for ((before, option) in listOf(second to 1, nobody to null)) {
-            for (after in listOf(first, timed(emptyMap()))) {
+            for (after in listOf(first, second, nobody, timed(mapOf("onTimeout" to 1)), timed(emptyMap()))) {
                 readBack(before, after, Input.Timeout(0)) { world, name ->
                     assertEquals(option, world.pending.attempt(0).settled, name)
                 }
             }
+        }
+    }
+
+    /** A journal that names an answer which is nowhere loses the answer and not the evening. */
+    @Test
+    fun anAnswerThatIsNowhereClosesItsQuestion() {
+        val pack =
+            first(InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Now?", null, listOf(OptionDef("0"))))
+        for (option in listOf(7, Input.UNANSWERED, null)) {
+            val asked = Vm.run(pack, World.start(title, pack)).world
+            val world =
+                assertNotNull(
+                    Vm.applyRecorded(pack, asked, Input.Timeout(0, option)).getOrNull(),
+                    "$option",
+                ).world
+            assertEquals(null, world.pending.attempt(0).settled, "$option")
+            assertEquals(null, world.pending.interaction, "$option")
         }
     }
 
