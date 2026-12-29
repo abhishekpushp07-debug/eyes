@@ -15,11 +15,11 @@ class SearchBudgetTest {
         val (entry, text) = syntheticField(SEASON_SIZE)
         var hits = NONE
         var next: SearchIndex<Int>? = null
-        val terms = Bench.medianMs(WARMUPS, RUNS) { hits = index.query(Query("t0 t101 t202")).size }
+        val terms = Bench.ownMedianMs(WARMUPS, RUNS) { hits = index.query(Query("t0 t101 t202")).size }
         assertTrue(hits > NONE)
-        val prefix = Bench.medianMs(WARMUPS, RUNS) { hits = index.query(Query("t")).size }
+        val prefix = Bench.ownMedianMs(WARMUPS, RUNS) { hits = index.query(Query("t")).size }
         assertTrue(hits == SEASON_SIZE)
-        val append = Bench.medianMs(WARMUPS, RUNS) { next = index.plus(entry, text) }
+        val append = Bench.ownMedianMs(WARMUPS, RUNS) { next = index.plus(entry, text) }
         assertTrue(next != null && next !== index)
         System.out.printf(Locale.ROOT, "search_ms three=%.5f letter=%.5f append=%.5f%n", terms, prefix, append)
         assertTrue("Three terms took $terms ms", terms < TERMS_MS)
