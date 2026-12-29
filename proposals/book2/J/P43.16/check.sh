@@ -12,5 +12,5 @@ kc=("${jvm[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdl
 "${kc[@]}" -cp "$cp" -d "$tmp/core.jar" "$d"/{EpisodeAccess,AccessPolicy}.kt ../P43.{02,07,08,14}/services/core/src/main
 "${kc[@]}" -cp "$cp" -d "$tmp/platform.jar" ../P43.{05,09,10}/platform/src/main
 cp="$tmp/core.jar:$tmp/platform.jar:$cp"
-"${kc[@]}" -cp "$cp" -d "$tmp/app.jar" app/src/{main,test}
+"${kc[@]}" -cp "$cp" -d "$tmp/app.jar" app/src/{main,test} ../P43.06/services/play/src/main
 "${jvm[@]}" -cp "$tmp/app.jar:$cp" org.junit.runner.JUnitCore studio.app.DeliveryCoordinatorTest

@@ -48,33 +48,6 @@ internal class Attempt(val client: Any, val id: UnitId, current: Boolean, val re
     fun promote() { current = true }
 }
 
-/** Transport-owned. Opening a new shell cannot adopt a different occupant by name. */
-internal class TransportReceipts {
-    var accepted: Attempt? = null
-        private set
-    var stopping = false
-        private set
-
-    fun accept(attempt: Attempt) {
-        check(accepted == null)
-        accepted = attempt
-    }
-
-    fun requestStop(attempt: Attempt): Boolean {
-        if (attempt !== accepted || stopping) return false
-        stopping = true
-        return true
-    }
-
-    /** Only the trusted transport calls this after disposal or installation and a slot rescan. */
-    fun terminal(attempt: Attempt, live: Attempt?): Boolean {
-        if (attempt !== accepted || live != null) return false
-        accepted = null
-        stopping = false
-        return true
-    }
-}
-
 /** One trusted private directory per global writer. Provision the initial receipt only on a new install. */
 internal class DispatchReceipts(private val directory: Path) {
     private val path = directory.resolve("consumed")
@@ -120,12 +93,14 @@ internal class DispatchReceipts(private val directory: Path) {
     }
 }
 
-/** App-side facts from a single globally serialized, synchronous-acceptance test port. */
+/** The transport owns the reservation even when a start has no definitive reply. */
 internal interface DeliveryWriter : PackDelivery {
     val client: Any
     val request: Request?
     val active: Attempt?
-    val transport: TransportReceipts
+    val reserved: Attempt?
+    val stopping: Boolean
+    fun requestStop(attempt: Attempt): Boolean
     val receipts: DispatchReceipts
     fun generation(id: UnitId): Long?
     fun reject(id: UnitId, generation: Long)
@@ -147,8 +122,8 @@ internal class DeliveryCoordinator(
 
     fun stop(attempt: Attempt): Boolean {
         if (client !== port.client || port.active !== attempt) return false
-        if (port.transport.accepted !== attempt) return false
-        if (port.transport.requestStop(attempt)) port.cancel(attempt.id)
+        if (port.reserved !== attempt) return false
+        if (port.requestStop(attempt)) port.cancel(attempt.id)
         return true
     }
 
@@ -169,8 +144,8 @@ internal class DeliveryCoordinator(
     suspend fun reconcile(r: Request): EpisodeAccess? {
         if (!current(r) || r.epoch <= 0) return null
         val active = port.active
-        val receipt = port.transport.accepted
-        if (active !== receipt || port.transport.stopping || active != null && active.client !== client) {
+        val receipt = port.reserved
+        if (active !== receipt || port.stopping || active != null && active.client !== client) {
             port.receipts.consume(r.epoch)
             if (active != null && active === receipt) stop(active)
             return null
@@ -217,7 +192,7 @@ internal class DeliveryCoordinator(
         val desired = PrefetchPolicy.decide(facts, once = once)
         val obsolete = active != null && !active.current &&
             (desired !is Fetch || desired.file != active.id.key())
-        if (!current(r) || active !== port.active || receipt !== port.transport.accepted) return null
+        if (!current(r) || active !== port.active || receipt !== port.reserved) return null
         if (active != null || r.once != null && (network != Network.Metered || decision !is Fetch)) {
             port.receipts.consume(r.epoch)
         }

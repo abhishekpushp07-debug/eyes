@@ -15,6 +15,8 @@ import studio.platform.storage.Room
 import studio.services.core.access.*
 import studio.services.core.delivery.*
 import studio.services.core.delivery.PrefetchPolicy.Trigger
+import studio.services.play.delivery.ForegroundAttempts
+import studio.services.play.delivery.ForegroundAttempts.Start
 
 class DeliveryCoordinatorTest {
     @get:Rule val temp = TemporaryFolder()
@@ -29,7 +31,9 @@ class DeliveryCoordinatorTest {
     private var checked = 0
     private var epoch = 0L
     private var stops = 0
-    private var stopping = false
+    private var now = 0L
+    private var nextStart = Start.Accepted
+    private val stopping get() = port.stopping
     private val room = object : Room<UnitId> {
         override fun freeBytes() = free
         override fun unitBytes(unit: UnitId) = 0L
@@ -39,7 +43,19 @@ class DeliveryCoordinatorTest {
         override var client = Any()
         override var request: Request? = null
         override var active: Attempt? = null
-        override val transport = TransportReceipts()
+        val transport = ForegroundAttempts { active == null }
+        override val reserved get() = transport.active?.transfer as Attempt?
+        override val stopping get() = transport.stopping
+
+        override fun requestStop(attempt: Attempt): Boolean {
+            val issued = transport.active ?: return false
+            return issued.transfer === attempt && active === attempt && transport.requestStop(issued)
+        }
+
+        fun terminal(attempt: Attempt, failure: DeliveryFailure? = null): Boolean {
+            val issued = transport.active ?: return false
+            return issued.transfer === attempt && transport.settle(issued, failure, now)
+        }
         override lateinit var receipts: DispatchReceipts
         override fun generation(id: UnitId) = generations[id]
         override fun state(unit: UnitId) = cells.getValue(unit)
@@ -51,19 +67,27 @@ class DeliveryCoordinatorTest {
             check(active == null)
             val r = checkNotNull(request)
             val retry = r.trigger == Trigger.Retry
-            active = Attempt(client, unit, retry || r.trigger == Trigger.CurrentRequested, retry, allowMetered && !r.allowMetered)
-            transport.accept(checkNotNull(active))
-            state(unit).value = DeliveryState.Pending
-            starts.add(unit)
+            val current = retry || r.trigger == Trigger.CurrentRequested
+            val transfer = Attempt(client, unit, current, retry, allowMetered && !r.allowMetered)
+            transport.admit(client, unit, now, current, transfer) {
+                val reply = nextStart
+                nextStart = Start.Accepted
+                if (reply == Start.Accepted) {
+                    active = transfer
+                    state(unit).value = DeliveryState.Pending
+                    starts.add(unit)
+                }
+                reply
+            }
         }
         override fun cancel(unit: UnitId) {
             check(active?.id == unit)
-            if (!stopping) stops++
-            stopping = true
+            check(stopping)
+            stops++
         }
         override fun promote(attempt: Attempt) {
             check(attempt === active)
-            check(transport.accepted === attempt && !transport.stopping)
+            check(reserved === attempt && !stopping)
             attempt.promote()
         }
         override suspend fun remove(unit: UnitId) = error("never remove by name")
@@ -74,8 +98,7 @@ class DeliveryCoordinatorTest {
         port.state(old.id).value = if (old.retry) DeliveryState.Failed(DeliveryFailure.Integrity)
             else DeliveryState.NotInstalled(2)
         port.active = null
-        check(port.transport.terminal(old, port.active))
-        stopping = false
+        check(port.terminal(old))
     }
     @org.junit.Before fun install() {
         DispatchReceipts(temp.root.toPath()).provision()
@@ -115,7 +138,7 @@ class DeliveryCoordinatorTest {
         port.active = null
         generations[id] = generation
         port.state(id).value = DeliveryState.Installed
-        if (arriving != null) check(port.transport.terminal(arriving, port.active))
+        if (arriving != null) check(port.terminal(arriving))
     }
     private fun select(id: UnitId, trigger: Trigger, mobile: Boolean = false, always: Boolean = false): Request {
         val n = if (trigger == Trigger.CurrentRequested || trigger == Trigger.Retry) id.chapter else id.chapter - 1
@@ -252,9 +275,10 @@ class DeliveryCoordinatorTest {
         val failed = checkNotNull(port.active)
         port.active = null
         port.state(id).value = DeliveryState.Failed(DeliveryFailure.Network)
-        check(port.transport.terminal(failed, port.active))
+        check(port.terminal(failed, DeliveryFailure.Network))
         app.reconcile(once)
         check(starts == listOf(id))
+        now = 1_000
         link.set(Link.Unmetered)
         app.reconcile(select(id, Trigger.Finished))
         completed.clear()
@@ -280,7 +304,7 @@ class DeliveryCoordinatorTest {
         app.reconcile(once)
         val old = checkNotNull(port.active)
         val next = open()
-        check(port.transport.accepted === old && port.active?.client === once.client)
+        check(port.reserved === old && port.active?.client === once.client)
         val draining = select(id, Trigger.CurrentRequested, mobile = true)
         next.reconcile(draining)
         drain()
@@ -354,21 +378,20 @@ class DeliveryCoordinatorTest {
         val same = Attempt(issued.client, id, issued.current, issued.retry, issued.once)
         val next = open()
         check(next.stop(issued))
-        check(!port.transport.terminal(issued, port.active))
+        check(!port.terminal(issued))
         port.active = null
         port.state(id).value = DeliveryState.NotInstalled(2)
-        check(!port.transport.terminal(same, port.active))
+        check(!port.terminal(same))
         link.set(Link.Metered)
         val pending = select(id, Trigger.CurrentRequested, mobile = true)
         check(next.reconcile(pending) == null && starts.size == 1)
-        check(port.transport.terminal(issued, port.active))
-        stopping = false
+        check(port.terminal(issued))
         next.reconcile(pending)
         next.reconcile(select(id, Trigger.CurrentRequested))
         check(starts.size == 1)
         next.reconcile(select(id, Trigger.CurrentRequested, mobile = true))
         check(starts == listOf(id, id) && !next.stop(issued))
-        check(!port.transport.terminal(issued, null) && port.transport.accepted === port.active)
+        check(!port.terminal(issued) && port.reserved === port.active)
     }
 
     @Test fun promotionPreservesTheOriginalReceiptThroughTwoReplacements() = runBlocking {
@@ -379,13 +402,87 @@ class DeliveryCoordinatorTest {
         val original = checkNotNull(port.active)
         check(!original.current)
         app.reconcile(select(id, Trigger.CurrentRequested))
-        check(original.current && port.active === original && port.transport.accepted === original)
+        check(original.current && port.active === original && port.reserved === original)
         val interim = open()
         val next = open()
         check(!interim.stop(original))
         repeat(2) { next.reconcile(select(id, Trigger.CurrentRequested)) }
-        check(stops == 1 && port.transport.stopping)
+        check(stops == 1 && port.stopping)
         drain()
-        check(!next.stop(original) && port.transport.accepted == null)
+        check(!next.stop(original) && port.reserved == null)
+    }
+
+    @Test fun cancellationAndColdReplacementCannotBuyAFourthDispatch() = runBlocking {
+        val id = file(1)
+        repeat(3) {
+            val app = open()
+            app.reconcile(select(id, Trigger.CurrentRequested))
+            val attempt = checkNotNull(port.active)
+            check(app.stop(attempt))
+            drain()
+        }
+        open().reconcile(select(id, Trigger.CurrentRequested))
+        check(starts.size == 3 && port.active == null) { "accepted ${starts.size} starts" }
+    }
+
+    @Test fun refusedPressIsSpentAndUnknownStartBlocksEvenAFreshClient() = runBlocking {
+        val id = file(1)
+        val newer = file(1, 2)
+        val app = open()
+        link.set(Link.Metered)
+        nextStart = Start.Refused
+        val approval = select(id, Trigger.CurrentRequested, mobile = true)
+        repeat(2) { app.reconcile(approval) }
+        check(port.reserved == null && starts.isEmpty())
+        nextStart = Start.Unknown
+        app.reconcile(select(id, Trigger.CurrentRequested, mobile = true))
+        val original = checkNotNull(port.transport.active)
+        check(original.number == 1 && original.client === port.client)
+        val issued = checkNotNull(port.reserved)
+        check(original.transfer === issued && issued.once && port.active == null)
+        val fresh = open()
+        val blocked = select(newer, Trigger.CurrentRequested, mobile = true)
+        check(fresh.reconcile(blocked) == null && !fresh.stop(issued))
+        val wrong = Attempt(issued.client, id, issued.current, issued.retry, issued.once)
+        check(!port.terminal(wrong) && port.transport.active === original)
+        check(port.terminal(issued, DeliveryFailure.Network))
+        fresh.reconcile(blocked)
+        fresh.reconcile(select(newer, Trigger.CurrentRequested))
+        check(starts.isEmpty() && stops == 0)
+        fresh.reconcile(select(newer, Trigger.CurrentRequested, mobile = true))
+        check(starts == listOf(newer) && port.transport.active?.number == 1)
+    }
+
+    @Test fun finishAndForegroundRecheckDelayConsentAndOriginalClient() = runBlocking {
+        val id = file(2)
+        val app = open()
+        completed.add("demo" to 1)
+        app.reconcile(select(id, Trigger.Finished))
+        val first = checkNotNull(port.active)
+        port.active = null
+        port.state(id).value = DeliveryState.Failed(DeliveryFailure.Network)
+        check(port.terminal(first, DeliveryFailure.Network))
+        now = 999
+        app.reconcile(select(id, Trigger.ForegroundBetweenChapters))
+        now = 1_000
+        link.set(Link.Metered)
+        app.reconcile(select(id, Trigger.Finished))
+        check(starts.size == 1)
+        link.set(Link.Unmetered)
+        app.reconcile(select(id, Trigger.ForegroundBetweenChapters))
+        val second = checkNotNull(port.active)
+        check(port.transport.active?.number == 2 && second.client === first.client)
+        port.active = null
+        port.state(id).value = DeliveryState.Failed(DeliveryFailure.Store)
+        check(port.terminal(second, DeliveryFailure.Store))
+        val fresh = open()
+        now = 2_999
+        fresh.reconcile(select(id, Trigger.CurrentRequested))
+        now = 3_000
+        fresh.reconcile(select(id, Trigger.Finished))
+        fresh.reconcile(select(id, Trigger.ForegroundBetweenChapters))
+        check(starts.size == 2)
+        fresh.reconcile(select(id, Trigger.CurrentRequested))
+        check(starts.size == 3 && port.transport.active?.number == 3)
     }
 }
