@@ -90,4 +90,59 @@ class TipsPageTest {
         assertTrue(page.rows.isEmpty())
         assertNull(page.replay(old, false, true))
     }
+
+    @Test fun anotherTitleCanForgetBeforeReplayOrDuringLookup() {
+        val a = book()
+        val b = book("b")
+        a.record(Skill.Proof, SkillEvent.DoneUnaided)
+        a.record(Skill.Search, SkillEvent.Missed)
+        assertTrue(page.open(a) { Words(it.name, "G") })
+        val stale = page.rows.first()
+        b.forgetAll()
+        assertNull(page.replay(stale, true, true))
+        assertTrue(page.rows.isEmpty())
+        a.record(Skill.Proof, SkillEvent.DoneUnaided)
+        a.record(Skill.Search, SkillEvent.Missed)
+        assertNull(page.replay(stale, false, true))
+        val lookedUp = mutableListOf<Skill>()
+        assertFalse(page.open(a) {
+            lookedUp.add(it)
+            b.forgetAll()
+            Words(it.name, "G")
+        })
+        assertEquals(listOf(Skill.Proof), lookedUp)
+        assertTrue(page.rows.isEmpty())
+    }
+
+    @Test fun resetAndReplacementInsideLookupKeepOnlyTheNewRow() {
+        val a = book()
+        val b = book("b")
+        a.record(Skill.Proof, SkillEvent.Demonstrated)
+        assertFalse(page.open(a) {
+            a.forgetAll()
+            b.record(Skill.Search, SkillEvent.Missed)
+            assertTrue(page.open(b) { Words("New", "G") })
+            Words("Old", "G")
+        })
+        val current = page.rows.single()
+        assertEquals("New", current.words.name)
+        assertEquals(Replay.Demonstrate(Sample.TypeInField), page.replay(current, false, true))
+        a.forgetAll()
+        assertTrue(page.rows.isEmpty())
+        assertNull(page.replay(current, false, true))
+    }
+
+    @Test fun unreadableHistoryDoesNotRevealPriorTipsOrOverwriteTheBook() {
+        val a = book()
+        a.record(Skill.Proof, SkillEvent.Demonstrated)
+        assertTrue(page.open(a) { Words("P", "G") })
+        val stale = page.rows.single()
+        val file = File(directory.root, "guidance.properties")
+        val malformed = "key=\\u00zz"
+        file.writeText(malformed)
+        assertNull(page.replay(stale, false, true))
+        assertFalse(page.open(a) { error("Unverified") })
+        assertTrue(page.rows.isEmpty())
+        assertEquals(malformed, file.readText())
+    }
 }

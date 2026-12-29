@@ -11,10 +11,14 @@ kotlin -J-Djava.awt.headless=true -cp "$TEST_CP:$out/test.jar" org.junit.runner.
   studio.ui.phone.TipsPageTest studio.ui.phone.TipsPageShotsTest
 ```
 
-Serialize open, replay and retire. Resolve the name and description via the
-current lexicon on the storage thread. Publish only the current rows. Retire
-and clear painted rows before a reset, profile switch or detach. Pass the
-original row on an explicit tap and consume the result immediately. The
+Serialize open, rows, replay and retire on the storage thread. A lookup that
+loses its skill snapshot cannot publish, even when a replacement opens inside
+the lexicon. Reading rows or requesting a replay rechecks the book. A changed
+or unreadable book retires the snapshot. Reopen to resolve the current words.
+Publish a single list to the renderer and keep disk access out of composition.
+Retire and clear painted rows before a reset, profile switch or detach. Equal
+skill sets across two unseen edits cannot identify a new profile or generation.
+Pass the original row on an explicit tap and consume the result immediately. The
 P22.19 renderer should replay the neutral gesture once without updating its
 first-use marker. Motion off or demonstrations disabled leaves the text.
 No P26.09 answer actions, future skills or hidden counts belong on this page.

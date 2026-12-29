@@ -1,9 +1,10 @@
 package studio.ui.phone.guide
 
+import java.io.IOException
 import java.util.Collections
 import studio.script.model.Skill
 
-/** Serialized settings presenter. Retire before a profile change, forget or detach. */
+/** Serialized storage-thread presenter. Publish a snapshot to the renderer, never the book. */
 internal class TipsPage {
     data class Words(val name: String, val description: String)
     class Row internal constructor(val skill: Skill, val words: Words)
@@ -21,11 +22,27 @@ internal class TipsPage {
     }
 
     var rows: List<Row> = emptyList()
+        get() {
+            val book = source ?: return emptyList()
+            val known = book.readSkills()
+            if (known == null || known.size != field.size || field.any { it.skill !in known }) retire()
+            return field
+        }
         private set
+    private var source: SkillBook? = null
     private var owner: Any? = null
+
+    private fun SkillBook.readSkills(): Set<Skill>? = try {
+        known()
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null // Malformed properties must not keep the last player's tips visible.
+    }
 
     fun retire() {
         owner = null
+        source = null
         rows = emptyList()
     }
 
@@ -34,12 +51,15 @@ internal class TipsPage {
         retire()
         val ticket = Any()
         owner = ticket
+        val known = book.readSkills() ?: return false
         val next = mutableListOf<Row>()
-        for (skill in book.known()) {
+        for (skill in known) {
             val words = lexicon(skill)
             if (owner !== ticket || words.name.isBlank() || words.description.isBlank()) return false
+            if (book.readSkills() != known) return false
             next.add(Row(skill, words))
         }
+        source = book
         rows = Collections.unmodifiableList(next)
         return true
     }
