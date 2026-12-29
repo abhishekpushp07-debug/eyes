@@ -216,4 +216,108 @@ class IndexedPlaybackTest {
         hit = history.hit(5)
         assertNull(owner.replaceMuted { 0L })
     }
+
+    @Test fun switchingTwinsDuringTapRetiresThePlayingScreenBeforeSeekReturns() =
+        switchTwin(seek = true)
+
+    @Test fun switchingTwinsAtTheFinalSampleCannotBeHiddenByRelease() =
+        switchTwin(seek = false)
+
+    @Test fun queuedAnswerAndRestoreDuringFinalSampleCannotSpendTheTwinGrant() =
+        switchTwin(seek = false, reenter = true)
+
+    private fun switchTwin(seek: Boolean, reenter: Boolean = false) {
+        val original = History("roomA")
+        val twin = History("twin")
+        val hit = original.hit(5)
+        val other = twin.hit(5)
+        assertEquals(hit.rows.map { it.caption to it.messageId }, other.rows.map { it.caption to it.messageId })
+        assertEquals(original.voiced.lines, twin.voiced.lines)
+        assertNotSame(hit.rows, other.rows)
+        assertNotSame(original.voiced.voicePath, twin.voiced.voicePath)
+        var current = hit
+        val retry = View.Question(question.id)
+        var reads = 0
+        val owner = assertNotNull(audio.searchResult("take", hit, original.written, original.voiced,
+            { current }, {
+                reads++
+                question
+            }, sent::add))
+        val initial = assertNotNull(owner.replaceMuted { 0L })
+        initial.tap(hit.selectedRow)
+        val copy = assertNotNull(owner.save(initial))
+        assertEquals(5000L, copy.positionMs)
+        val clip = Clip(owner.track.voicePath)
+        var switch: (() -> Unit)? = null
+        val handle = object : Player.VoiceClip by clip {
+            override fun seek(toMs: Long) {
+                clip.seek(toMs)
+                if (seek && toMs == 5000L) switch?.invoke()
+            }
+            override val positionMs: Long
+                get() = clip.positionMs.also { if (!seek) switch?.invoke() }
+            override fun release() {
+                clip.release()
+                // A late callback can put the old result back before save returns.
+                if (!reenter) current = hit
+            }
+        }
+        val view = assertNotNull(owner.replace(audio.select(owner.track, handle), copy))
+        if (seek) view.tap(0)
+        view.scrubber.play()
+        val menu = assertNotNull(view.longPress(hit.selectedRow))
+        val before = reads
+        val next = Clip(twin.voiced.voicePath)
+        var reserved: Player.Selection.Occurrence? = null
+        switch = {
+            switch = null
+            current = other
+            if (reenter) {
+                menu.choose(View.Action.ANSWER)
+                assertNull(owner.save(view))
+                val grant = audio.select(twin.voiced, next)
+                reserved = grant
+                assertNull(owner.replace(grant, copy.copy()))
+                assertTrue(grant.availableFor(twin.voiced))
+            }
+        }
+        if (seek) view.tap(hit.selectedRow) else assertNull(owner.save(view))
+        assertNull(switch)
+        assertTrue(view.scrubber.isClosed)
+        assertEquals(1, clip.releases)
+        assertEquals(5000L, clip.seeks.last())
+        if (!reenter) {
+            audio.withdraw()
+            assertSame(hit, current)
+            assertNull(owner.replaceMuted(copy.copy()) { 0L })
+            current = other
+        }
+        val grant = reserved ?: audio.select(twin.voiced, next)
+        assertNull(audio.searchResult("take", hit, original.written, original.voiced,
+            { current }, { fail("Stale hit opened the twin question") }, sent::add))
+        assertNull(owner.replace(grant, copy))
+        assertNull(owner.save(view))
+        menu.choose(View.Action.ANSWER)
+        assertNull(view.longPress(hit.selectedRow))
+        assertEquals(before, reads)
+        assertTrue(grant.availableFor(twin.voiced))
+        assertTrue(next.seeks.isEmpty() && next.intervals.isEmpty())
+        assertEquals(0, next.releases)
+        assertTrue(sent.isEmpty())
+        assertFalse(question.answered || retry.answered)
+        val fresh = assertNotNull(audio.searchResult("take", other, twin.written, twin.voiced,
+            { current }, { retry }, sent::add))
+        assertNull(fresh.replace(grant, copy.copy()))
+        val replacement = assertNotNull(fresh.replace(grant))
+        replacement.tap(other.selectedRow)
+        assertEquals(listOf(0L, 5000L), next.seeks)
+        assertSame(assertNotNull(twin.written.rows)[other.selectedRow].target, replacement.selected?.target)
+        assertNotNull(replacement.longPress(other.selectedRow)).choose(View.Action.ANSWER)
+        assertTrue(retry.answered)
+        assertFalse(question.answered)
+        assertEquals<View.Request>(View.Request.Answer("q", View.MessageTarget(thread, "fixture-5")), sent.single())
+        audio.withdraw()
+        assertEquals(1, next.releases)
+        assertEquals(1, clip.releases)
+    }
 }

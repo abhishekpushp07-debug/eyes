@@ -92,3 +92,10 @@ This uses synthetic confirmed history. Bind the path only after validating
 all routes. Never infer a path from equal words, timestamps or copied rows.
 The host must supply immutable approved tracks, trustworthy message IDs
 and the authorized clip. Real graph and chapter checks remain open.
+
+IndexedPlaybackTest also swaps the selected history between two bound
+takes with equal words, message IDs and marks. Seek the second duplicate
+at 5000 ms or save while playing there. Let release put the original hit
+back. Neither operation can return a usable old screen or checkpoint.
+The queued-answer case reserves the twin clip inside the final sample.
+Only a fresh lookup may claim it or answer the new opening.
