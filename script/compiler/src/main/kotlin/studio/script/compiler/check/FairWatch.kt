@@ -43,7 +43,7 @@ private class Signs(
             rules.mapNotNull { rule ->
                 val lines = chats(rule, asked, question.ref) + listOfNotNull(hint(rule, asked, question.ref))
                 val signs = lines.filterTo(mutableSetOf()) { shows(rule, it) }
-                val reach = Worlds(talk, lines, rule.reader, at, Watched(rule.id, signs)).verdict().reach
+                val reach = Worlds(talk, lines, rule.reader, Judged(at), Watched(rule.id, signs)).verdict().reach
                 val world = (reach as? Reach.Unless)?.flags?.let { " in the world $it" }.orEmpty()
                 if (reach == Reach.Yes) null else rule.id to problem(question, message, rule, world)
             }

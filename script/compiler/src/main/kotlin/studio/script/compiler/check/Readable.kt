@@ -21,6 +21,27 @@ internal sealed interface Reach {
     data object No : Reach
 }
 
+/** The answer of [Worlds]. [met] says that the two lines stand together in one world at all. */
+internal class Verdict(
+    val reach: Reach,
+    val met: Boolean,
+)
+
+/**
+ * Asks about one window instead of a person: could the player notice it before that line? Only the worlds in which it
+ * stands open at that line count. A message of [signs] shows it, and so does every line that is spoken aloud.
+ */
+internal class Watched(
+    val rule: String,
+    val signs: Set<Speech>,
+)
+
+/** The words have to be there [by] this moment. Only the worlds count in which [asked] is played after it. */
+internal class Judged(
+    val by: Moment,
+    val asked: Moment = by,
+)
+
 /** One way on which the words of a line come to somebody. */
 @Suppress("LongParameterList") // One flat row for the tables that are made of it.
 internal data class ReadRoad(
@@ -54,12 +75,13 @@ internal class Readable(
 
     fun roads(speech: Speech): List<ReadRoad> = roads.of(speech)
 
-    /** The same for words that stand at several places, such as everything that tells one fact. */
+    /** The same for words that stand at several places. Only the worlds count in which [asked] is played after [by]. */
     fun reaches(
         lines: Collection<Speech>,
         person: ContactId,
         by: Moment,
-    ): Reach = Worlds(talk, lines, person, by).verdict().reach
+        asked: Moment = by,
+    ): Reach = Worlds(talk, lines, person, Judged(by, asked)).verdict().reach
 
     /** Whether [person] has the words of [line] in every world in which [by] is played. */
     fun reaches(
@@ -68,6 +90,6 @@ internal class Readable(
         by: SourceRef,
     ): Reach {
         val moment = talk.moment(by) ?: return Reach.Yes
-        return Worlds(talk, talk.said(line), person, moment).verdict().reach
+        return Worlds(talk, talk.said(line), person, Judged(moment)).verdict().reach
     }
 }
