@@ -16,6 +16,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.security.KeyPair
 import java.security.SecureRandom
+import kotlin.io.path.name
 
 /** One invited player, as the owner's private list knows him: his mark and the code he was given. */
 internal class Guest(
@@ -106,6 +107,14 @@ internal fun ReleasedTitle.opensAgain(
     return verdict is SealVerdict.Open && folder.files.all { (path, plain) -> plain.contentEquals(verdict.read(path)) }
 }
 
+/** The panel book, so that whoever left it has no door in the next build, or a plain list with one guest a line. */
+private fun guests(file: Path): List<Guest> {
+    if (file.name != PanelFolder.BOOK) return Guest.list(Files.readAllLines(file))
+    return Guest.list(
+        PanelFolder(file.parent).book().guests.map { "${it.door.number} ${it.door.mark} ${it.door.code}" },
+    )
+}
+
 /** `studioc seal <compiled-title-dir> --through s1/e03 --doors <private file>|none --out <dir>` */
 internal fun sealCommand(call: PanelCall): Int {
     val options = call.options(THROUGH, DOORS, OUT)
@@ -117,7 +126,7 @@ internal fun sealCommand(call: PanelCall): Int {
         return USAGE
     }
     val doors = options.getValue(DOORS)
-    val guests = if (doors == NOBODY) emptyList() else Guest.list(Files.readAllLines(call.privateFile(doors)))
+    val guests = if (doors == NOBODY) emptyList() else guests(call.privateFile(doors))
     if (doors != NOBODY &&
         guests.isEmpty()
     ) {

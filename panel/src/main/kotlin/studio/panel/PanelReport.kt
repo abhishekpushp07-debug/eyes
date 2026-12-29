@@ -83,6 +83,10 @@ public class PanelReport private constructor(
         private val storyOrder =
             compareBy<PanelLine>({ it.season }, { it.episode }, { it.edition }, { it.line })
 
+        /** What each player says now, from all the files he handed in. */
+        internal fun yesOf(files: List<PanelFile>): Map<BuildMark, PanelYes> =
+            files.groupBy { it.mark }.mapValues { Player(it.value).yes }
+
         /** [files] in the order in which they arrived. Several files with one mark are one player. */
         public fun of(
             files: List<PanelFile>,
