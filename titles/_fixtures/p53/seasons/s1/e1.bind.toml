@@ -5,6 +5,10 @@ pause = 5.0
 [[stage]]
 at = 'message(chat, 21:05, "Third pot")'
 pause = 4.0
+# The app asks through the phone, as every app does.
+[[choice]]
+at = "Halt asks for your texts"
+present = "dialog"
 # The same words, whichever way they go. The easy way is the one he reads.
 [[choice]]
 at = "Tell Tove where the spare key is"
