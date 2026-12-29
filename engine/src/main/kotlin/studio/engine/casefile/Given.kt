@@ -37,7 +37,10 @@ internal data class Given(
     val proves: Boolean,
     val exhibits: List<PinId>,
     val seal: CaseTable.Seal?,
-)
+) {
+    /** What held, once the listener has said so. A sealed one never says it. */
+    val holds: Boolean get() = proves && told && seal == null
+}
 
 /** Reads the answers of one evening back from its last world. */
 internal class Answers(

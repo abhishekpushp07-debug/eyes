@@ -20,15 +20,18 @@ import studio.script.model.ir.PinDef
 /** What this player holds tonight, at the row that [frame] shows. A frame of a run that is over gives an empty file. */
 public suspend fun TitleSession.caseFile(frame: SessionState): CaseFile = book(frame)?.caseFile() ?: CaseFile()
 
-internal fun Book.caseFile(): CaseFile =
-    CaseFile(
+internal fun Book.caseFile(): CaseFile {
+    val open = openThings()
+    return CaseFile(
         people = people(),
         days = days(),
         exhibits = exhibits(),
         proved = proved(),
-        open = openThings(),
+        open = open,
         sealed = envelopes(),
+        scenes = scenes(open),
     )
+}
 
 private fun Book.people(): PersistentList<CaseFile.Person> =
     chapters
@@ -96,14 +99,16 @@ private fun Cast.writer(row: Row): String? {
     return contacts.firstOrNull { it.name == who || who in it.aliases }?.let { shownName(it.id) } ?: who
 }
 
-private class Met(
+/** The [first] message between him and somebody on that day, his own or theirs. */
+internal class Met(
     val contact: ContactId,
+    val first: Item.Bubble,
     val place: Place,
     val date: StoryDate,
 )
 
 /** Whoever wrote to him, and whom he answered with nobody else there. */
-private fun Chapter.company(): List<Met> {
+internal fun Chapter.company(): List<Met> {
     val cast = view.raw.cast
     val others =
         cast.contacts
@@ -118,7 +123,7 @@ private fun Chapter.company(): List<Met> {
                 .orEmpty() - view.raw.player
         val contact = if (bubble.from == view.raw.player) spoken.singleOrNull() else bubble.from
         val place = place(bubble.seq)
-        contact?.takeIf { it in others }?.let { Met(it, place, date(place)) }
+        contact?.takeIf { it in others }?.let { Met(it, bubble, place, date(place)) }
     }
 }
 
@@ -126,7 +131,7 @@ private fun Chapter.company(): List<Met> {
 private fun Book.proved(): PersistentList<CaseFile.Fact> =
     chapters
         .flatMap { it.answers }
-        .filter { it.proves && it.told && it.seal == null }
+        .filter { it.holds }
         .map { CaseFile.Fact(it.answer, numbers(it)) }
         .toPersistentList()
 
@@ -165,7 +170,7 @@ private fun Chapter.given(): List<Happened> =
         when {
             it.seal != null -> happened(MomentKind.SEALED, it.answer.asked, place(it.from))
             !it.proves -> happened(MomentKind.DECIDED, it.answer.said, place(it.from))
-            it.told -> happened(MomentKind.PROVED, it.answer.said, place(it.from))
+            it.holds -> happened(MomentKind.PROVED, it.answer.said, place(it.from))
             else -> null
         }
     }

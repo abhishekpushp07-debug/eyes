@@ -5,7 +5,6 @@ import kotlinx.coroutines.runBlocking
 import studio.engine.query.CaseFile
 import studio.engine.query.Cases
 import studio.engine.query.pinOrigin
-import studio.engine.query.visibleFragment
 import studio.engine.session.History
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -36,58 +35,8 @@ internal class CaseFilesTest {
         people.map { it.name } + exhibits.flatMap { listOfNotNull(it.title, it.words, it.from) } +
             days.flatMap { day -> day.moments.map { it.words } } +
             proved.flatMap { listOf(it.answer.asked, it.answer.said) } +
-            open.map { it.words } + sealed.mapNotNull { it.said }
-
-    /** Counted without the code under test: every row up to [revealed], and the questions he had answered by then. */
-    private fun Evening.read(revealed: Int): List<String> {
-        val step = steps.first { it.world.seq >= revealed }
-        val rows = step.world.run { threads.values.flatMap { it.items } + timelines.values.flatten() }
-        val answered = journal.inputs.filterIndexed { index, _ -> steps[index].world.seq < revealed }
-        return rows.filter { it.seq <= revealed }.flatMap { shown(it) } + answered.flatMap { asked(it) }
-    }
-
-    private fun Evening.shown(item: Item): List<String> =
-        when (item) {
-            is Item.Bubble -> {
-                listOf(item.visibleFragment(), name(item.from))
-            }
-
-            is Item.Pill -> {
-                item.event.fields.values
-                    .toList()
-            }
-
-            is Item.PinDrop -> {
-                pack.pins.single { it.id == item.pin }.let { listOf(it.title, it.description) }
-            }
-
-            is Item.PlayerAction -> {
-                listOf(item.label)
-            }
-
-            else -> {
-                emptyList()
-            }
-        }
-
-    private fun Evening.name(id: ContactId): String =
-        if (id == UNKNOWN) {
-            MASKED
-        } else {
-            world.cast.contacts
-                .first { it.id == id }
-                .name
-        }
-
-    private fun Evening.asked(input: Input): List<String> {
-        val choice = input as? Input.Choose
-        val def = pack.interactions[choice?.interaction ?: (input as? Input.Submit)?.interaction ?: return emptyList()]
-        return listOf(def.prompt) +
-            (
-                choice?.let { listOf(def.options[it.option].label) }
-                    ?: def.options.flatMap { listOf(it.label, FourDays.sentence(it.label)) }
-            )
-    }
+            open.map { it.words } + sealed.mapNotNull { it.said } +
+            scenes.flatMap { listOfNotNull(it.words, it.from, it.answer?.asked, it.answer?.said) }
 
     @Test
     fun nothingInTheFileIsOlderThanTheRowsHeHasRead() {
@@ -253,9 +202,7 @@ internal class CaseFilesTest {
     private companion object {
         const val SECOND_OPTION = 1
         const val THIRD_OPTION = 2
-        const val MASKED = "••••"
         const val GONE = "The blue folder is gone."
-        val UNKNOWN = ContactId("sedge")
         val CHATS =
             listOf(
                 listOf(null, null, "tarn", "tarn"),
