@@ -14,6 +14,7 @@ import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.sitting.SittingReader
+import studio.engine.vm.Input
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -31,6 +32,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Sitting
@@ -47,14 +49,14 @@ private val caller = ContactId("caller")
 
 /**
  * A small hearing in dull names, played by the real session. [talk] is what is said in the room, one beat after another.
- * The first of the [questions] is asked at its end, so the hearing stands still there.
+ * Then the [questions] are asked one after another, so the hearing stands still at the first.
  */
 internal class HearingSession(
     talk: List<Op>,
-    questions: List<InteractionDef> = listOf(plainQuestion()),
+    questions: List<HearingQuestion> = listOf(HearingQuestion(plainQuestion())),
     sitting: (Sitting) -> Sitting = { it },
 ) : AutoCloseable {
-    private val packs = HearingPacks(listOf(Op.Enter(OpContext.InScene)) + talk + Op.Ask(FIRST), questions, sitting)
+    private val packs = HearingPacks(listOf(Op.Enter(OpContext.InScene)) + talk, questions, sitting)
     private val time =
         VirtualDirector(
             { scope, clock ->
@@ -77,6 +79,11 @@ internal class HearingSession(
         reader = SittingReader(session)
         session.intent(Intent.SetPace(Pace.INSTANT))
         session.intent(Intent.Unlock())
+        settle()
+    }
+
+    fun play(target: Target) {
+        session.intent(Intent.Play(Input.Submit(checkNotNull(state.interaction).index, target)))
         settle()
     }
 
@@ -118,6 +125,8 @@ internal class HearingSession(
 
 private const val FIRST = 0
 private const val NOW = 0L
+private const val GO_ON = "Kit: \"Go on.\""
+private const val LATER = "10:30"
 
 /** What somebody says in the room, as the writer puts it. */
 internal fun spoken(
@@ -141,10 +150,15 @@ private val base: Pair<TitlePack, EpisodePack> by lazy {
 }
 
 private class HearingPacks(
-    ops: List<Op>,
-    questions: List<InteractionDef>,
+    talk: List<Op>,
+    questions: List<HearingQuestion>,
     change: (Sitting) -> Sitting,
 ) : PackSource {
+    private val ops =
+        talk +
+            questions.indices.flatMap { ask ->
+                if (ask == FIRST) listOf(Op.Ask(ask)) else listOf(spoken(GO_ON, LATER), Op.Ask(ask))
+            }
     private val sitting =
         Sitting(
             name = "The van in the yard",
@@ -159,7 +173,7 @@ private class HearingPacks(
                     Sitting.Seat(caller, "Witness by telephone", Sitting.Side.WITNESS, names = listOf("Voice")),
                     Sitting.Seat(ada, "For the driver", Sitting.Side.OURS, "D-", listOf("Ada")),
                 ),
-            moves = emptyList(),
+            moves = questions.mapIndexedNotNull { ask, question -> question.move?.let { Sitting.Move(ask, it) } },
             degrees = listOf(Sitting.Degree("end", "Put off to Thursday.")),
         )
     val title =
@@ -175,12 +189,19 @@ private class HearingPacks(
                     ),
                     base.first.cast.threads,
                 ),
+            files = hearingFiles(base.second.header),
         )
     private val pack =
         EpisodePack(
             base.second.header,
             ops + Op.Lock("End", true),
-            questions,
+            questions.map { it.def },
+            direction =
+                hearingPages +
+                    questions.withIndex().associate { (ask, question) ->
+                        "choice.${ops.indexOf(Op.Ask(ask))}" to
+                            question.note
+                    },
             tables = mapOf(Sittings.TABLE.name to Sittings.TABLE.encode(mapOf("yard" to change(sitting)))),
         )
 
