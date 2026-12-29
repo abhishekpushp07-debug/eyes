@@ -4,10 +4,13 @@ import android.view.Surface
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import studio.kernel.AssetId
 import studio.render.scene3d.api.Availability
 import studio.render.scene3d.api.ModelRef
+import studio.render.scene3d.api.PlaceScene
 import studio.render.scene3d.api.RegionId
 import studio.render.scene3d.api.Scene3d
+import studio.render.scene3d.api.SceneViewer
 import studio.render.scene3d.api.Viewer3d
 import studio.render.scene3d.api.ViewerState
 import studio.render.scene3d.camera.CameraLimits
@@ -33,59 +36,61 @@ public class FakeScene3d(
     override val availability: StateFlow<Availability> = status.asStateFlow()
     public var lastViewer: FakeViewer3d? = null
         private set
+    public var lastPlace: FakePlace? = null
+        private set
 
     override fun open(model: ModelRef): FakeViewer3d {
         val viewer = FakeViewer3d(model)
         lastViewer = viewer
+        start(viewer)
+        return viewer
+    }
+
+    override fun openPlace(place: PlaceScene): FakePlace {
+        val viewer = FakePlace(place)
+        lastPlace = viewer
+        start(viewer)
+        return viewer
+    }
+
+    private fun start(viewer: FakeStage) {
         when (val availability = status.value) {
             is Availability.Unavailable -> viewer.fail(availability.reason)
             Availability.NotProbed, Availability.Ready -> status.value = Availability.Ready
         }
-        return viewer
     }
 }
 
-/** Explicit first-frame signal for transition tests. Parts occupy successive faces around the yaw axis. */
-public class FakeViewer3d internal constructor(
-    private val model: ModelRef,
-) : Viewer3d {
+/** What every fake viewer does without a renderer. The first frame and a failure come only when a test says so. */
+public abstract class FakeStage internal constructor(
+    private val asset: AssetId,
+) : SceneViewer {
     private val changes = MutableStateFlow<ViewerState>(ViewerState.Loading(NO_PROGRESS))
     private val scale = MutableStateFlow(FULL_SIZE)
     private var visible = true
-    private var reduced = false
-    private val camera =
-        with(model.camera) {
-            runCatching {
-                val limits = CameraLimits(nearest, farthest, pitchRange.bottom, pitchRange.top)
-                OrbitCamera(limits, yaw, pitch, distance, SETTLE)
-            }.getOrNull()
-        }
+    internal var reduced: Boolean = false
+        private set
+    internal val shown: Boolean
+        get() = !closed && visible && width > NO_SURFACE && changes.value == ViewerState.Showing
 
-    override val state: StateFlow<ViewerState> = changes.asStateFlow()
-    override val renderScale: StateFlow<Double> = scale.asStateFlow()
-    override var width: Int = NO_SURFACE
+    final override val state: StateFlow<ViewerState> = changes.asStateFlow()
+    final override val renderScale: StateFlow<Double> = scale.asStateFlow()
+    final override var width: Int = NO_SURFACE
         private set
-    override var height: Int = NO_SURFACE
+    final override var height: Int = NO_SURFACE
         private set
-    override var frameCount: Long = NO_FRAMES
+    final override var frameCount: Long = NO_FRAMES
         private set
     public var closed: Boolean = false
         private set
-    public val yaw: Double get() = camera?.yaw ?: model.camera.yaw
-    public val pitch: Double get() = camera?.pitch ?: model.camera.pitch
-    public val distance: Double get() = camera?.distance ?: model.camera.distance
 
-    init {
-        if (camera == null) fail("camera")
-    }
-
-    override fun attach(
+    final override fun attach(
         surface: Surface,
         width: Int,
         height: Int,
     ): Unit = attach(width, height)
 
-    public fun attach(
+    public open fun attach(
         width: Int,
         height: Int,
     ) {
@@ -94,7 +99,7 @@ public class FakeViewer3d internal constructor(
         this.height = height
     }
 
-    override fun detach() {
+    final override fun detach() {
         width = NO_SURFACE
         height = NO_SURFACE
     }
@@ -108,11 +113,46 @@ public class FakeViewer3d internal constructor(
     public fun fail(reason: String) {
         if (closed) return
         detach()
-        changes.value = ViewerState.Failed(model.asset, reason)
+        changes.value = ViewerState.Failed(asset, reason)
     }
 
-    override fun visible(visible: Boolean) {
+    final override fun visible(visible: Boolean) {
         this.visible = visible
+    }
+
+    override fun reduceMotion(reduce: Boolean) {
+        reduced = reduce
+    }
+
+    final override fun allowance(level: Int) {
+        scale.value = if (level <= MIN_ALLOWANCE) REDUCED else FULL_SIZE
+    }
+
+    final override fun close() {
+        closed = true
+        detach()
+    }
+}
+
+/** Parts occupy successive faces around the yaw axis. */
+public class FakeViewer3d internal constructor(
+    private val model: ModelRef,
+) : FakeStage(model.asset),
+    Viewer3d {
+    private val camera =
+        with(model.camera) {
+            runCatching {
+                val limits = CameraLimits(nearest, farthest, pitchRange.bottom, pitchRange.top)
+                OrbitCamera(limits, yaw, pitch, distance, SETTLE)
+            }.getOrNull()
+        }
+
+    public val yaw: Double get() = camera?.yaw ?: model.camera.yaw
+    public val pitch: Double get() = camera?.pitch ?: model.camera.pitch
+    public val distance: Double get() = camera?.distance ?: model.camera.distance
+
+    init {
+        if (camera == null) fail("camera")
     }
 
     override fun orbit(
@@ -145,28 +185,19 @@ public class FakeViewer3d internal constructor(
     }
 
     override fun reduceMotion(reduce: Boolean) {
-        reduced = reduce
+        super.reduceMotion(reduce)
         if (reduce) camera?.stop()
-    }
-
-    override fun allowance(level: Int) {
-        scale.value = if (level <= MIN_ALLOWANCE) REDUCED else FULL_SIZE
     }
 
     override suspend fun pick(
         x: Float,
         y: Float,
     ): RegionId? {
-        if (closed || !visible || width == NO_SURFACE || state.value != ViewerState.Showing) return null
+        if (!shown) return null
         val radius = TARGET_RADIUS * minOf(width, height)
         val offset = hypot(x - width * MIDPOINT, y - height * MIDPOINT)
         if (!offset.isFinite() || offset > radius || model.hotspots.isEmpty()) return null
         val index = (yaw / DEGREES * model.hotspots.size).roundToInt().mod(model.hotspots.size)
         return model.hotspots[index].region
-    }
-
-    override fun close() {
-        closed = true
-        detach()
     }
 }
