@@ -3,11 +3,13 @@
 
     python3 tools/gold/price.py <folder with *.asset.toml> [--needs needs.toml] [--out build/price.html]
 
-Beside every finished file lies `<name>.asset.toml`. Whoever spent something writes it down there:
+Beside every finished file lies `<name>.asset.toml`. A file without one counts as unknown. Whoever spent something writes it
+down there:
 
     [cost]
     hours = 2.5          # work by hand
     tries = 4            # how many were made for the one that was kept
+    seconds = 12.5       # of film, sound or voice that a machine generated for it, the thrown away ones too
     money = "412.50"     # as a text, so that no paisa is lost
     currency = "INR"
 
@@ -21,8 +23,9 @@ from pathlib import Path
 import sys
 import tomllib
 
-FIELDS = ("hours", "tries", "money")
+FIELDS = ("hours", "tries", "seconds", "money")
 KINDS = {"mp4": "film", "webp": "picture", "ogg": "sound", "glb": "object", "toml": "paper"}
+RECORD = ".asset.toml"
 DEAREST = 10
 FEW = 4
 
@@ -47,20 +50,28 @@ def number(record, field, path):
 
 
 def read(folder):
-    """One row for each record: name, kind, bytes and what is known of its cost."""
-    rows = []
-    for path in sorted(Path(folder).rglob("*.asset.toml")):
-        told = tomllib.loads(path.read_text("utf-8"))
-        name = path.name.removesuffix(".asset.toml")
+    """One row for each thing: name, kind, bytes and what is known of its cost. A file nobody has a record for is a row too."""
+    rows, seen = [], set()
+    for path in sorted(Path(folder).rglob("*" + RECORD)):
+        name = path.name.removesuffix(RECORD)
         files = [f for f in path.parent.iterdir() if f.name.startswith(name + ".") and f != path]
-        kind = told.get("kind") or next((KINDS[f.suffix[1:]] for f in sorted(files) if f.suffix[1:] in KINDS), "other")
-        cost = told.get("cost", {})
-        row = {"name": name, "kind": kind, "bytes": sum(f.stat().st_size for f in files),
-               **{field: number(cost, field, path) for field in FIELDS}, "currency": cost.get("currency")}
-        if row["money"] and not row["currency"]:
-            raise Refused(f"{path}: money needs its currency")
-        rows.append(row)
-    return rows
+        seen.update(files)
+        rows.append(row(name, files, tomllib.loads(path.read_text("utf-8")), path))
+    alone = defaultdict(list)
+    for file in sorted(Path(folder).rglob("*.*")):
+        if file.suffix[1:] in KINDS and file not in seen and not file.name.endswith(RECORD):
+            alone[file.parent / file.name.partition(".")[0]].append(file)
+    return rows + [row(path.name, files, {}, path) for path, files in alone.items()]
+
+
+def row(name, files, told, path):
+    kind = told.get("kind") or next((KINDS[f.suffix[1:]] for f in sorted(files) if f.suffix[1:] in KINDS), "other")
+    cost = told.get("cost", {})
+    found = {"name": name, "kind": kind, "bytes": sum(f.stat().st_size for f in files),
+             **{field: number(cost, field, path) for field in FIELDS}, "currency": cost.get("currency")}
+    if found["money"] and not found["currency"]:
+        raise Refused(f"{path}: money needs its currency")
+    return found
 
 
 def add(rows):
@@ -70,7 +81,7 @@ def add(rows):
         if row["money"]:
             money[row["currency"]] += row["money"]
     return {"files": len(rows), "bytes": sum(row["bytes"] for row in rows), "money": dict(sorted(money.items())),
-            "hours": sum((row["hours"] or 0 for row in rows), Decimal()),
+            **{field: sum((row[field] or 0 for row in rows), Decimal()) for field in ("hours", "seconds")},
             "thrown": sum((row["tries"] - 1 for row in rows if row["tries"]), Decimal()),
             "unknown": {field: sum(row[field] is None for row in rows) for field in FIELDS}}
 
@@ -117,6 +128,7 @@ def page(rows, needs):
     dearest = sorted((r for r in rows if r["money"]), key=lambda r: (r["currency"], -r["money"]))[:DEAREST]
     parts = [f"<h1>{least['money']}{escape(sums(total['money']))}</h1>",
              f"<p>{total['files']} files, {total['bytes'] / 1e6:.1f} MB, {least['hours']}{total['hours']} hours by hand, "
+             f"{least['seconds']}{total['seconds']} generated seconds, "
              f"{least['tries']}{total['thrown']} tries thrown away.</p>",
              table(("kind", "files", "MB", "hours", "money"),
                    [(k, t["files"], f"{t['bytes'] / 1e6:.1f}", t["hours"], sums(t["money"])) for k, t in kinds.items()])]
@@ -155,7 +167,8 @@ def main():
     options.out.parent.mkdir(parents=True, exist_ok=True)
     options.out.write_text(text, "utf-8")
     total = add(rows)
-    print(f"{total['files']} files, {sums(total['money'])}, {total['hours']} hours; unknown {total['unknown']}; {options.out}")
+    least = "at least " if total["unknown"]["money"] else ""
+    print(f"{total['files']} files, {least}{sums(total['money'])}; nobody wrote down {total['unknown']}; {options.out}")
 
 
 if __name__ == "__main__":

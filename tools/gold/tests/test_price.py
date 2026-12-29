@@ -24,7 +24,7 @@ class PriceTest(unittest.TestCase):
         for i in range(200):
             spent, worked = dice.randrange(1, 900_000), dice.randrange(1, 600)
             paise, minutes = paise + spent, minutes + worked
-            self.put(f"a{i:03}", f'hours = {worked / 100}\ntries = 3\nmoney = "{spent // 100}.{spent % 100:02}"\ncurrency = "INR"')
+            self.put(f"a{i:03}", f'hours = {worked / 100}\ntries = 3\nseconds = 0\nmoney = "{spent // 100}.{spent % 100:02}"\ncurrency = "INR"')
         total = price.add(price.read(self.folder))
         self.assertEqual({"INR": Decimal(paise) / 100}, total["money"])
         self.assertEqual((Decimal(minutes) / 100, 400, 200_000), (total["hours"], total["thrown"], total["bytes"]))
@@ -35,11 +35,29 @@ class PriceTest(unittest.TestCase):
         self.put("lamp", 'hours = 1\ntries = 1')
         self.put("free", 'hours = 0\ntries = 1\nmoney = "0"')
         rows = price.read(self.folder)
-        self.assertEqual({"hours": 0, "tries": 0, "money": 1}, price.add(rows)["unknown"])
+        self.assertEqual({"hours": 0, "tries": 0, "seconds": 3, "money": 1}, price.add(rows)["unknown"])
         text = price.page(rows, {})
         self.assertIn("at least 10.00 INR", text)
-        self.assertIn("MB, 2 hours by hand, 0 tries", text)
+        self.assertIn("MB, 2 hours by hand, at least 0 generated seconds, 0 tries", text)
         self.assertIn("Nobody wrote down money</b> for 1: lamp", text)
+
+    def test_a_file_without_a_record_is_unknown_and_not_left_out(self):
+        self.put("door", 'hours = 1\ntries = 1\nseconds = 0\nmoney = "10.00"\ncurrency = "INR"')
+        (self.folder / "lost.mp4").write_bytes(b"x" * 300)
+        (self.folder / "lost.strip.webp").write_bytes(b"x" * 50)
+        (self.folder / "LICENSES.md").write_text("not an asset")
+        rows = price.read(self.folder)
+        self.assertEqual([("door", "picture", 1000), ("lost", "film", 350)], [(r["name"], r["kind"], r["bytes"]) for r in rows])
+        self.assertEqual({"hours": 1, "tries": 1, "seconds": 1, "money": 1}, price.add(rows)["unknown"])
+        self.assertIn("at least 10.00 INR", price.page(rows, {}))
+
+    def test_generated_seconds_are_added(self):
+        self.put("a", 'seconds = 12.5')
+        self.put("b", 'seconds = 7.5')
+        self.put("c")
+        rows = price.read(self.folder)
+        self.assertEqual((Decimal(20), 1), (price.add(rows)["seconds"], price.add(rows)["unknown"]["seconds"]))
+        self.assertIn("at least 20.0 generated seconds", price.page(rows, {}))
 
     def test_two_currencies_stay_two(self):
         self.put("a", 'money = "10.00"\ncurrency = "INR"')
@@ -68,8 +86,8 @@ class PriceTest(unittest.TestCase):
         self.put("yard", 'money = "1"\ncurrency = "INR"', "large.mp4", 500)
         (self.folder / "yard.small.mp4").write_bytes(b"x" * 300)
         (self.folder / "yard-two.webp").write_bytes(b"x" * 9)
-        row, = price.read(self.folder)
-        self.assertEqual(("film", 800), (row["kind"], row["bytes"]))
+        self.assertEqual([("yard", "film", 800, Decimal(1)), ("yard-two", "picture", 9, None)],
+                         [(r["name"], r["kind"], r["bytes"], r["money"]) for r in price.read(self.folder)])
 
 
 if __name__ == "__main__":
