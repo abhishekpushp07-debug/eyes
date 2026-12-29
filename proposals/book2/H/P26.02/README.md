@@ -30,7 +30,7 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest LivePlanTest TestEventsTest CheckoutBuildTest
+java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest LivePlanTest TestEventsTest CheckoutBuildTest BookInputsTest
 ```
 
 Use TaskReports for default Gradle XML. Supply a private build scratch parent.
@@ -97,3 +97,11 @@ before returning. A failed process leaves its directory behind. A new run
 never reads it. Remove abandoned scratch only after all writers have stopped.
 The test uses a separate local JVM to check contention and abrupt process loss.
 This does not recover partial external writes or fence independent orphan writers.
+
+Inside the inputs callback use
+`bookInputs(docs, { JsonSlurper().parse(it.toFile(), "UTF-8") }, ::readCsv, ::tasksFor)`.
+The last function supplies planned absolute task paths per credited pocket, module
+and test, independent of XML. The adapter reads every book index, the CSV and
+any required LIVE plan under the owner. Declare those inputs in the Gradle task.
+Tests inject parsed maps and simple unquoted CSV rows. Gradle registration, real
+parsing and owner inspection of named artefacts remain open.
