@@ -31,7 +31,7 @@ internal class DeadlineProfile(
 
     fun bind(
         interaction: InteractionId,
-        now: StoryInstant,
+        now: StoryInstant?,
         closesAt: StoryInstant?,
         allowance: Double = 1.0,
         seconds: Int? = null,
@@ -42,6 +42,7 @@ internal class DeadlineProfile(
             seconds.toDouble()
         } else {
             requireNotNull(closesAt)
+            requireNotNull(now)
             if (closesAt <= now) return DeadlineState(interaction, 0, 0, closesAt)
             val minutes = Math.subtractExact(closesAt.epochMinute, now.epochMinute)
             val value = curveSeconds(minutes.toDouble())

@@ -13,3 +13,13 @@ The store must compare the full expected save and atomically replace it together
 ## Evidence and limits
 
 The selected JVM tests exercise the profile, pauses, restore, deliberate pass, duplicate ownership, failed checkpoints, lost replies and the choice boundary. The store is an in-memory test implementation. Production persistence, the real VM transaction and routing, profile loading, Android lifecycle and UI actions remain open.
+
+## Visible story clock draft
+
+With the same jars, Kotlin Test and its JUnit adapter, also set SERIAL to the absolute path to kotlinx-serialization-core-jvm-1.10.0.jar. Run `LIB="$LIB" SERIAL="$SERIAL" bash proposals/book2/F/P29.11/clock-check.sh` at the repository root. This exercises both suites. The original timer-only check still works without the additional engine files.
+
+Call `RevealedWorld.openDeadline` for a validated blocking question at full reveal. A seconds-only fuse also works on an untimed world. A story close needs a visible live minute. The later of that minute and the VM clock accounts for a prior timeout with no intervening timed item. A past close is rejected. Equality starts due, even with a seconds override. Restore an existing occurrence from the store instead of starting another wait.
+
+For a non-null input, the store first checks the occurrence, revision, authoritative world and reveal cursor. Pass the expected wait, proposed minute and input to `beforeDeadlineInput` on that view. Reject a null result. Use the returned world as the VM step's input. Only an accepted step may publish the resulting world, journal entry and cleared wait in one transaction. Never publish the candidate separately. A story timeout advances the candidate clock. A real-time fuse or ordinary choice leaves it intact. No option is inferred from Timeout.
+
+The check retains the pinned story clock scan, prefix search, dated bubble handling, cast constructors and selected VM declarations. The fixture reduces world and item types, substitutes read-only collections for persistent ones and omits validation and wire handling. It checks a prepared VM input world using synthetic steps. Full VM routing, journal replay, persistence, visibility in the phone clock and lifecycle integration remain open.
