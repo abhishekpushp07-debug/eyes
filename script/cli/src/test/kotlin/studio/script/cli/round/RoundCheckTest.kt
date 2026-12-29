@@ -230,6 +230,43 @@ class RoundCheckTest {
     }
 
     @Test
+    fun aPictureHeSaidYesToIsAskedAboutWhenItWasExchanged() {
+        val title = RoundTitle.of(practice.title, "s1/e1")
+        val gate = title.met.first { it.second.asset == "return-gate" }.second
+        val things = RoundThings(report(title, 1), book(PanelLanguage.ENGLISH))
+
+        fun accepted(vararg digests: String) =
+            round(1).let { round ->
+                val yes = digests.map { PlaceholderYes(gate.asset, it) }
+                lines(round.copy(story = round.story.copy(accepted = yes)), things) { title }
+            }
+        assertEquals(emptyList(), accepted(), "nobody is asked about every real picture")
+        assertEquals(emptyList(), accepted("0".repeat(64), gate.digest.orEmpty()))
+        val asked =
+            "placeholders · the owner · Episode 1: image return-gate was exchanged since the yes to it. " +
+                "A yes to it in round.json under \"accepted\" names the digest ${gate.digest}"
+        assertEquals(listOf(asked), accepted("0".repeat(64)))
+    }
+
+    @Test
+    fun whatHeNeverSaidYesToIsToldAndStandsInNobodysWay() {
+        val title = RoundTitle.of(practice.title, "s1/e1")
+        val gate = title.met.first { it.second.asset == "return-gate" }.second
+
+        fun told(accepted: List<PlaceholderYes>?) =
+            RoundCheck(round(1).run { copy(story = story.copy(accepted = accepted)) }, RoundThings(), today).told(title)
+        val line = "Episode 1: image return-gate has no yes. Its digest is ${gate.digest}"
+        val all = told(emptyList())
+        assertTrue(line in all, "$all")
+        assertEquals(all - line, told(listOf(PlaceholderYes(gate.asset, gate.digest.orEmpty()))))
+        assertTrue(told(null).single().startsWith("${all.size} real files have no yes in round.json"), "${told(null)}")
+        folder.resolve(Round.FILE).writeText(round(1).text())
+        val (code, said) = check()
+        assertTrue("placeholders · the owner · only told: ${told(null).single()}" in said, said)
+        assertEquals(CONTENT_ERROR, code)
+    }
+
+    @Test
     fun onlyThingsOfTheRoundStandInItsWay() {
         practice.picture("box-front", "attic")
         practice.photos("e2", "00:05 Nell", "attic", "cellar")
@@ -244,7 +281,7 @@ class RoundCheckTest {
             }
         assertEquals(emptyList(), things(1))
         val second = things(2)
-        assertTrue(second.any { "the owner · Episode 2: image attic was changed since the yes to it" in it }, "$second")
+        assertTrue(second.any { "the owner · Episode 2: image attic was exchanged since the yes to it" in it }, "$second")
         assertTrue(second.any { "the studio · Episode 2: image cellar has no file" in it }, "$second")
         val both = listOf(PanelLanguage.ENGLISH, PanelLanguage.HINDI)
         val title = RoundTitle.of(practice.title, "s1/e1")

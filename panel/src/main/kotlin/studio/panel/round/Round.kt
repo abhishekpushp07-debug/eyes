@@ -14,7 +14,7 @@ import studio.panel.PanelDay
 import studio.panel.PanelLanguage
 import studio.script.model.seal.Invitation
 
-/** The owner's yes to one asset that is not the real one yet. It holds for the file he looked at and for no other. */
+/** The owner's yes to one asset, a stand-in or the real one. It holds for the file he looked at and for no other. */
 @Serializable
 public data class PlaceholderYes(
     val asset: String,
@@ -29,6 +29,8 @@ public data class RoundStory(
     /** The last episode that is in the build. */
     val through: Int,
     val placeholders: List<PlaceholderYes> = emptyList(),
+    /** Real ones he has said yes to. He is asked again when such a file was exchanged. It may be left out. */
+    val accepted: List<PlaceholderYes>? = null,
 )
 
 @Serializable
@@ -142,25 +144,29 @@ private class RoundReader(
     }
 
     private fun story(file: Fields): RoundStory {
-        val story = file.part("story", "title", "season", "through", "placeholders")
+        val story = file.part("story", "title", "season", "through", "placeholders", ACCEPTED)
         val title = story.text("title")
         TitleId.of(title).getOrNull() ?: wrong("title", "this is no name of a title")
         val season = story.number("season", FIRST..MOST)
         val through = story.number("through", FIRST..MOST)
-        val placeholders = story.list("placeholders").map(::placeholder)
-        ofPlaceholder.firstOrNull { it.times() > placeholders.size }?.let { wrong(it, TWICE) }
-        return RoundStory(title, season, through, placeholders)
+        val placeholders = yeses(story, "placeholders")
+        val accepted = if (ACCEPTED in story) yeses(story, ACCEPTED) else null
+        val rows = placeholders.size + accepted.orEmpty().size
+        ofPlaceholder.firstOrNull { name -> written.count { it == name } > rows }?.let { wrong(it, TWICE) }
+        return RoundStory(title, season, through, placeholders, accepted)
     }
 
-    private fun String.times(): Int = written.count { it == this }
-
-    private fun placeholder(row: JsonElement): PlaceholderYes {
-        if (row !is JsonObject) wrong("placeholders", "one is no asset with a digest")
-        val yes = Fields(row, *ofPlaceholder.toTypedArray())
-        val digest = yes.text("digest")
-        if (!digests.matches(digest)) wrong("digest", "expected 64 signs of 0 to 9 and a to f")
-        return PlaceholderYes(yes.text("asset"), digest)
-    }
+    private fun yeses(
+        story: Fields,
+        name: String,
+    ): List<PlaceholderYes> =
+        story.list(name).map { row ->
+            if (row !is JsonObject) wrong(name, "one is no asset with a digest")
+            val yes = Fields(row, *ofPlaceholder.toTypedArray())
+            val digest = yes.text("digest")
+            if (!digests.matches(digest)) wrong("digest", "expected 64 signs of 0 to 9 and a to f")
+            PlaceholderYes(yes.text("asset"), digest)
+        }
 
     private fun days(file: Fields): RoundDays {
         val days = file.part("days", "first", "last")
@@ -189,6 +195,7 @@ private class RoundReader(
         const val FIRST = 1
         const val MOST = 99
         const val TWICE = "it stands there twice"
+        const val ACCEPTED = "accepted"
         val ofPlaceholder = setOf("asset", "digest")
         val names = Regex(""""(\w+)"\s*:""")
         val digests = Regex("[0-9a-f]{64}")
