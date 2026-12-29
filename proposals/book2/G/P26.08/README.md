@@ -21,6 +21,13 @@ host's message, pin, row and file targets. The host maps the two answer variants
   Settle once from the terminal receipt. Refusal preserves the chip and success drops it. The new state
   uses the latest provider on the next explicit action. Either outcome requires a fresh Find press
   when space is available. No blocked action is queued.
+- For an asynchronous picker, supply the same Writer to both surfaces for the entire attempt. Call
+  ReadingA11y.beginUse only on a confirmed press. The picker must call the eligibility check inline
+  and reserve its fresh child only when that check succeeds. Dispatch only the returned child.
+  Use receive(child, committed) for its exact terminal receipt. A parent acknowledgement cannot
+  provide this result. The board records the receipt, applies the chip change, retires old actions
+  and then acknowledges the writer. An unknown result stays pending through replacement of the reader
+  or provider. Rebuild the reading after settlement. The P34.10 host exercises this with StackPin.
 - Submit returns false only for a definite refusal. If the call throws, reconcile the write with the
   host before replacing the attempt.
 

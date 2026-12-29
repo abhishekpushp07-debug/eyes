@@ -150,6 +150,58 @@ internal class GatherBoardTest {
     @Test fun unresolvedEditAcrossDraftsRefused() = pendingRemoval(false)
     @Test fun unresolvedEditAcrossDraftsRemoved() = pendingRemoval(true)
 
+    @Test fun completedRemovalDuringFindValidationStillRequiresANewPress() {
+        install()
+        assertTrue(board.add(a))
+        assertNull(board.findIfCurrent {
+            board.settle(requireNotNull(board.beginRemove(a)), false)
+        })
+        assertNull(board.pending)
+        assertEquals(listOf(a), board.chips)
+        assertNotNull(requireNotNull(read()?.find)())
+    }
+
+    @Test fun writerOwnsTheTicketAcrossRemountAndAcknowledgesOnlyAfterApplyingTheChip() {
+        var pending: Any? = null
+        var terminal = false
+        lateinit var attempt: GatherBoard<Message>
+        attempt = GatherBoard(setOf(1, 3), object : GatherBoard.Writer {
+            override val ready get() = pending == null
+            override fun reserve(removal: GatherBoard.Removal): Boolean {
+                pending = removal
+                return true
+            }
+            override fun record(child: Any, committed: Boolean): Boolean {
+                assertSame(pending, child)
+                assertEquals(listOf(a), attempt.chips)
+                return terminal
+            }
+            override fun acknowledge(child: Any): Boolean {
+                assertSame(pending, child)
+                assertTrue(attempt.chips.isEmpty())
+                assertNull(attempt.find())
+                pending = null
+                return true
+            }
+        })
+        assertTrue(attempt.install(requireNotNull(attempt.prepare())) { reads++; rows })
+        assertTrue(attempt.add(a))
+        val reading = ReadingA11y(attempt).gather({ it.thread }, Int::toString, answers::add)!!
+        val ticket = reading.rows.single().remove()!!
+        val next = ReadingA11y(attempt)
+        val before = reads
+        assertFalse(attempt.settle(ticket, true))
+        assertNull(next.gather({ error("lookup") }, Int::toString, answers::add))
+        assertNull(attempt.find())
+        assertEquals(listOf(a), attempt.chips)
+        terminal = true
+        assertTrue(attempt.settle(ticket, true))
+        assertNull(reading.find!!())
+        assertNull(attempt.pending)
+        assertEquals(before, reads)
+        assertNotNull(next.gather({ it.thread }, Int::toString, answers::add)!!.find!!())
+    }
+
     @Test fun refusalOnFullBoardDoesNotCreateSpace() {
         install()
         rows.forEach { assertTrue(board.add(it)) }

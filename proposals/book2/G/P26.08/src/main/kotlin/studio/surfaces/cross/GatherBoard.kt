@@ -1,13 +1,21 @@
 package studio.surfaces.cross
 
 /** One UI-thread instance per question attempt. T is a stable, immutable evidence key. */
-internal class GatherBoard<T : Any>(sizes: Set<Int>) {
+internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer? = null) {
     sealed interface Answer<out T>
     data class SetOf<T>(val items: Set<T>) : Answer<T>
     data object Nothing : Answer<kotlin.Nothing>
     class Install
     class Request
     class Removal
+
+    /** The picker reserves its own attachment. The board reserves removals on that same writer. */
+    interface Writer {
+        val ready: Boolean
+        fun reserve(removal: Removal): Boolean
+        fun record(child: Any, committed: Boolean): Boolean
+        fun acknowledge(child: Any): Boolean
+    }
 
     val capacity = sizes.maxOrNull() ?: 0
     private val allowsEmpty = 0 in sizes
@@ -20,11 +28,11 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>) {
 
     private var expected: Install? = null
     private var provider: (() -> List<T>?)? = null
-    private var removing: Pair<Removal, T>? = null
+    private var edit: Pair<Any, T>? = null
     private var reader: Reader? = null
     private var closed = false
     private var busy = false
-    private val editable get() = !closed && !busy && provider != null && removing == null
+    private val editable get() = !closed && !busy && provider != null && edit == null && writer?.ready != false
 
     // A view replacement transfers semantic actions, never the writer's outstanding edit.
     fun attachReader() = Reader().also { if (!closed) reader = it }
@@ -44,7 +52,7 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>) {
         if (closed || expected !== ticket) return false
         expected = null
         provider = read
-        if (removing == null) changed()
+        if (edit == null) changed()
         return true
     }
 
@@ -58,7 +66,7 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>) {
         if (closed) return
         closed = true
         provider = null
-        removing = null
+        edit = null
         reader = null
         selected.clear()
         changed()
@@ -74,7 +82,7 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>) {
         } finally {
             busy = false
         }
-        if (before != revision) return null
+        if (before != revision || !editable) return null
         if (rows == null) depart()
         return rows
     }
@@ -82,8 +90,9 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>) {
     fun find(): Request? = findIfCurrent { true }
 
     fun findIfCurrent(mounted: () -> Boolean): Request? {
+        val before = revision
         if (selected.size >= capacity || evidence() == null) return null
-        if (!mounted()) return null
+        if (!mounted() || before != revision || !editable) return null
         changed()
         return Request().also { pending = it }
     }
@@ -115,20 +124,45 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>) {
         return true
     }
 
+    /** A picker synchronously checks the displayed choice, calls eligible, then reserves before returning. */
+    fun <C : Any> beginAttach(
+        request: Request,
+        item: T,
+        mounted: () -> Boolean,
+        claim: (eligible: () -> Boolean) -> C?,
+    ): C? {
+        if (writer == null || !editable || pending !== request) return null
+        var key: T? = null
+        val child = claim {
+            key = available(item)
+            key != null && mounted() && pending === request
+        } ?: return null
+        edit = child to (key ?: return null)
+        changed()
+        return child
+    }
+
     fun beginRemove(item: T): Removal? {
         if (!editable || item !in selected) return null
+        val child = Removal()
+        if (writer?.reserve(child) == false) return null
+        edit = child to item
         changed()
-        return Removal().also { removing = it to item }
+        return child
     }
 
     /** Keep the original selection until the owner of this exact edit supplies its terminal result. */
-    fun settle(ticket: Removal, removed: Boolean): Boolean {
-        val (active, item) = removing ?: return false
-        if (ticket !== active) return false
-        if (removed) selected.remove(item)
-        removing = null
+    fun settle(ticket: Removal, removed: Boolean): Boolean = receive(ticket, removed)
+
+    fun receive(child: Any, committed: Boolean): Boolean {
+        val (active, item) = edit ?: return false
+        if (child !== active || writer?.record(child, committed) == false) return false
+        if (committed) {
+            if (child is Removal) selected.remove(item) else selected.add(item)
+        }
+        edit = null
         changed()
-        return true
+        return writer?.acknowledge(child) ?: true
     }
 
     private fun answer(rows: List<T>): Answer<T>? {

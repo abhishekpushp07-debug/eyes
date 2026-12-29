@@ -33,6 +33,12 @@ internal class ReadingA11y<T : Any>(private val board: GatherBoard<T>) {
         }
     }
 
+    /** Confirm a picker press on this attachment. Settlement belongs to the board after a remount. */
+    fun <C : Any> beginUse(request: Request, item: T, claim: (() -> Boolean) -> C?): C? {
+        if (!owner.active) return null
+        return board.beginAttach(request, item, { owner.active }, claim)
+    }
+
     fun gather(label: (T) -> String, count: (Int) -> String, submit: (Answer<T>) -> Boolean): Reading? {
         if (!owner.active) return null
         val before = board.revision
