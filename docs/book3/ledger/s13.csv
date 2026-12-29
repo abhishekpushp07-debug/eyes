@@ -16,7 +16,10 @@ P69.16,built,4f55a5f10,2026-12-29,JVM MediaReportTest 5 EmitterTest,read by a se
 P68.11,built,8accd6ad9,2026-12-29,JVM PlaceBudgetTest 4 of 6 ran,confirmed by the lead; the two checks against budget.json and the real room run with P68.07
 P68.15,built,f17a00e98,2026-12-29,JVM FakePlaceTest 7 in the real Android build (scene3d 106 of 106),confirmed by the lead; waits for P68.01 to be done
 P69.11,open,50681913d,2026-12-29,SIM ThroughEpisodeTest 3,10000 seasons over p69 wait for P69.10
-P68.16,built,ee02256c5,2026-12-29,JVM PlaceCameraTest 8 PlaceStepsTest 6 in the real Android build (10000 gestures),confirmed by the lead; the pinch that keeps the heading comes from s13-c
+P68.16,built,4482e62a5,2026-12-29,JVM PlaceCameraTest 10 PlaceStepsTest 7 in the real Android build (10000 gestures),"confirmed by the lead before the horizon came; three expectations of Book 1 changed their sign, because the near side of an object now follows the finger and a drag to the right gives a negative yaw"
+P68.17,pending-device,3742d71d4,2026-12-29,JVM PlacePreflightTest 5 PlaceLevelsTest 4 in the real Android build (scene3d 122 of 122),"first frame and ten minutes of turning wait for a phone; PlaceLifecycleTest is ready for it; nobody else has read it"
+P68.19,built,66f948cb7,2026-12-29,JVM PlanLayoutTest 10 SHOT PlanShotsTest 8 pictures in the real Android build,pictures approved by the lead; nobody else has read the code
+P68.20,built,2c833102b,2026-12-29,JVM RoundMathTest 7 PlaceScenesTest 2 PlacePicturesTest 3 SHOT RoundShotsTest 10 pictures in the real Android build,68 of 69 regions of the store room lie on their point; nobody else has read it
 P69.13,open,3212832b7,2026-12-29,SIM FairMediaTest 4 JVM MediaGateTest 12,"built: rooms, objects and films by message; moments wait for the targets of S02"
 P68.13,built,5084e8748,2026-12-29,SIM PlaceStoryTest 6,confirmed by the lead; binding from the stand-in until [[place]] is a table of S01
 P69.04,built,5ddfbd325,2026-12-29,SIM PlainestFormTest 2,the written list opens at once and not after three misses when an option has no target
