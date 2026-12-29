@@ -7,7 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import studio.engine.bench.Mix
+import studio.engine.bench.Bench.Mix
 import studio.script.model.story.SoundBench
 
 /** What the sound of a bench is doing. A [BROKEN] one is silent for good; pictures and words go on under the finger. */

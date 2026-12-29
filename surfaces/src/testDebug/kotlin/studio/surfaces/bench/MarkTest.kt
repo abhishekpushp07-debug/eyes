@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.bench.Mix
+import studio.engine.bench.Bench.Mix
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import kotlin.math.abs

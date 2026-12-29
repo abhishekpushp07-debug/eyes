@@ -1,0 +1,112 @@
+package studio.script.compiler
+
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.kernel.AssetId
+import studio.kernel.Problem
+import studio.script.compiler.BenchFixture.Companion.opus
+import studio.script.compiler.BenchFixture.Companion.put
+import studio.script.compiler.BenchFixture.Companion.webp
+import studio.script.compiler.emit.BenchFiles
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+@Suppress("MagicNumber")
+internal class BenchSidecarTest {
+    @get:Rule val temporary = TemporaryFolder()
+    private val root by lazy { temporary.root.toPath() }
+
+    private fun recording(lengthMs: Long = 14_000) = BenchFixture(root, "attic", lengthMs).write()
+
+    private fun faults(): List<Problem> = BenchFiles(root).check(AssetId("attic"))
+
+    private fun refused(
+        file: Path,
+        words: String,
+    ) {
+        val fault = faults().single()
+        assertEquals(root.relativize(file).toString(), fault.ref?.file)
+        assertContains(fault.message, words)
+        assertContains(fault.message, "Run tools/assets/soundprint.py again")
+    }
+
+    @Test
+    fun aGoodRecordingHasNothingAgainstItAndTellsWhatWasMeasured() {
+        for (lengthMs in listOf(14_000L, 40_000L, 40_001L, 600_000L)) {
+            recording(lengthMs)
+            assertEquals(emptyList(), faults(), "$lengthMs ms")
+        }
+        val bench = assertNotNull(BenchFiles(root).sidecar(AssetId("attic"))).bench(AssetId("attic"), emptyList())
+        assertEquals("attic-layers", bench.file.value)
+        assertEquals(listOf("attic-voice", "attic-room", "attic-behind"), bench.layers.map { it.picture.value })
+    }
+
+    @Test
+    fun aFileThatIsNoBenchSaysWhatItIs() {
+        val made = recording()
+        val sounds =
+            mapOf(
+                "has 1 of 5 channels" to opus(1, 14_000),
+                "has 7 channels" to opus(7, 14_000),
+                "runs for 601 s" to opus(5, 601_000),
+                "has more than 96 kbps" to opus(5, 14_000, body = 168_000),
+                "is not a whole Opus file" to opus(5, 14_000).copyOf(60),
+                "is not the file that was measured" to opus(5, 13_980),
+            )
+        for ((words, bytes) in sounds) {
+            Files.write(made.sound, bytes)
+            refused(made.sound, words)
+        }
+        Files.delete(made.sound)
+        assertContains(faults().single().message, "attic-layers.ogg is not there")
+    }
+
+    @Test
+    fun aPictureBelongsToItsLayerAndHasAColumnForEach20Milliseconds() {
+        val made = recording(40_001)
+        val room = made.picture("room")
+        put(room, webp(2000, 128))
+        refused(room, "is 2000 x 128, and this length takes 2000 x 256")
+        put(room, webp(1999, 256))
+        refused(room, "is 1999 x 256")
+        put(room, webp(2000, 256, shade = 9))
+        refused(room, "is not the picture of this recording")
+        Files.delete(room)
+        refused(made.sound, "has lost attic-room.webp")
+    }
+
+    @Test
+    fun theNoteAndTheBenchAreOneRecording() {
+        val made = recording()
+        put(made.note, opus(1, 14_000, body = 9))
+        refused(made.note, "attic.ogg is not the note of these layers")
+        Files.delete(made.note)
+        assertContains(faults().single().message, "attic.ogg is not there")
+    }
+
+    @Test
+    fun measurementsThatSomebodyChangedAreNotBelieved() {
+        val made = recording()
+        val whole = made.sheet.readText()
+        val broken =
+            listOf(
+                "",
+                "{}",
+                whole.replace("14000", "-1"),
+                whole.replace(""""left":2,"right":2""", """"left":1,"right":1"""),
+                whole.replace("ROOM", "CELLAR"),
+            )
+        for (text in broken) {
+            made.sheet.writeText(text)
+            refused(made.sound, "has no measurements beside it")
+            assertNull(BenchFiles(root).sidecar(AssetId("attic")))
+        }
+    }
+}

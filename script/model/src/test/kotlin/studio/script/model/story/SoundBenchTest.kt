@@ -43,7 +43,10 @@ class SoundBenchTest {
         val unused = listOf(voice.copy(right = 0), behind.copy(left = 3, right = 4))
         assertTrue(bench(layers = unused).valid(), "Channels of the file may stay unused")
         assertTrue(bench(lengthMs = 600_000).valid(), "Ten minutes")
-        assertTrue(bench(marks = listOf(whistle.copy(toMs = 20_000, channel = null))).valid(), "To the very end, everywhere")
+        assertTrue(
+            bench(marks = listOf(whistle.copy(toMs = 20_000, channel = null))).valid(),
+            "To the very end, everywhere",
+        )
         val broken =
             listOf(
                 bench(layers = emptyList(), marks = emptyList()),

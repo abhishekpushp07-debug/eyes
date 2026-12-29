@@ -1,0 +1,155 @@
+# Phase 62: three recordings on the bench. Every second here was printed by soundscape.py, see ../../README.md.
+
+[[art]]
+at = 'message(una, 17:03, "[voice note")'
+assets = ["porch"]
+[[art]]
+at = 'message(una, 17:04, "[voice note")'
+assets = ["stair"]
+[[art]]
+at = 'message(una, 17:05, "[voice note")'
+assets = ["attic"]
+
+[[bench]]
+note = "porch"
+[[bench.mark]]
+id = "first-words"
+from = 0.6
+to = 6.8
+layer = "VOICE"
+text = "One voice, talking fast"
+[[bench.mark]]
+id = "more-words"
+from = 8.4
+to = 15.2
+layer = "VOICE"
+text = "The same voice goes on"
+[[bench.mark]]
+id = "hum"
+from = 0
+to = 16
+layer = "ROOM"
+text = "A deep, even hum"
+[[bench.mark]]
+id = "call"
+from = 3.0
+to = 6.0
+layer = "BEHIND"
+text = "Two low tones at once, far away"
+[[bench.mark]]
+id = "roll"
+from = 5.6
+to = 10.6
+layer = "BEHIND"
+text = "A long rumble with an even knock in it"
+
+[[bench]]
+note = "stair"
+[[bench.mark]]
+id = "words"
+from = 0.5
+to = 13.193
+layer = "VOICE"
+text = "One voice, without a pause"
+[[bench.mark]]
+id = "hum"
+from = 0
+to = 6.4
+layer = "ROOM"
+text = "A deep, even hum"
+[[bench.mark]]
+id = "trip"
+from = 6.4
+to = 7.0
+layer = "ROOM"
+text = "The hum trips"
+[[bench.mark]]
+id = "hum-again"
+from = 7.0
+to = 14.293
+layer = "ROOM"
+text = "The same deep, even hum"
+[[bench.mark]]
+id = "bell"
+from = 9.493
+to = 12.693
+layer = "BEHIND"
+text = "One heavy stroke of metal that rings out slowly"
+
+[[bench]]
+note = "attic"
+[[bench.mark]]
+id = "deep"
+from = 0.5
+to = 6.1
+layer = "VOICE"
+side = "LEFT"
+text = "A deep voice"
+[[bench.mark]]
+id = "high"
+from = 6.6
+to = 13.0
+layer = "VOICE"
+side = "RIGHT"
+text = "A high voice answers"
+[[bench.mark]]
+id = "hum"
+from = 0
+to = 14
+layer = "ROOM"
+text = "A hum with a thin tone that rubs against it"
+[[bench.mark]]
+id = "steam"
+from = 8.2
+to = 11.0
+layer = "BEHIND"
+text = "A long high hiss that rises"
+
+[[hour]]
+id = "bell"
+text = "The big bell, every day"
+clock = "16.12"
+source = 'message(una, 17:02, "The big bell")'
+
+# The first two questions wait for the head moment(..) of P51.06. Until then they are questions of words. Afterwards:
+#   first   reference = "porch", form = "moment", right moment(porch, 5.6, within = 0.5), wrong moment(porch, 14.5, within = 1.5)
+#   second  reference = "stair", form = "moment", right moment(stair, 6.4, within = 0.5), wrong moment(stair, 1.0, within = 1.0)
+
+[[choice]]
+at = "TAPE · From which side"
+present = "tool"
+tool = "bench"
+reference = "attic"
+form = "side"
+[[choice.option]]
+at = "Left"
+targets = ["side(attic, left)"]
+[[choice.option]]
+at = "Right"
+targets = ["side(attic, right)"]
+
+[[choice]]
+at = "TAPE · When did"
+present = "tool"
+tool = "bench"
+reference = "stair"
+form = "clock"
+[[choice.option]]
+at = "16.11"
+targets = ["time(16.11, 16.11)"]
+[[choice.option]]
+at = "16.12"
+targets = ["time(16.12, 16.12)"]
+
+[[choice]]
+at = "TAPE · Where was"
+present = "tool"
+tool = "bench"
+reference = "stair"
+form = "rooms"
+[[choice.option]]
+at = "Where the first"
+targets = ["recording(porch)"]
+[[choice.option]]
+at = "Where the third"
+targets = ["recording(attic)"]

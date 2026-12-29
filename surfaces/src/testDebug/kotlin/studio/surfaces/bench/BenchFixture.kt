@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import kotlinx.coroutines.flow.MutableStateFlow
-import studio.engine.bench.Mix
+import studio.engine.bench.Bench.Mix
 import studio.kernel.AssetId
 import studio.script.model.Words
 import studio.script.model.story.LayerKind

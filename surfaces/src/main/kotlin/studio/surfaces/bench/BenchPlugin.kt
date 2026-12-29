@@ -62,7 +62,6 @@ public class BenchPlugin(
 /** The recording a question is about, or null when it names none. */
 internal fun EpisodePack.benchNote(question: Int): AssetId? {
     val pc = ops.indexOfFirst { it is Op.Ask && it.interaction == question }
-    val named = (direction["choice.$pc"]?.get("artifact") as? JsonPrimitive)?.content.orEmpty()
-    if (named.substringBefore('(') != "note") return null
-    return AssetId.of(named.substringAfter('(').substringBeforeLast(')')).getOrNull()
+    val named = direction["choice.$pc"]?.get("reference") as? JsonPrimitive ?: return null
+    return AssetId.of(named.content).getOrNull()
 }

@@ -1,6 +1,6 @@
 package studio.surfaces.bench
 
-import studio.engine.bench.Mix
+import studio.engine.bench.Bench.Mix
 import studio.script.model.story.LayerKind
 import kotlin.math.roundToInt
 
