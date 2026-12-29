@@ -30,7 +30,7 @@ internal class SittingSheetTest {
             val sheet = hearing.view.sheet(hearing.cast)
             assertEquals("The van in the yard", sheet.title)
             assertEquals(listOf(1, 2, 3, 4), sheet.rows.map { it.number })
-            assertEquals(listOf("Kit", "Theo", maskedNumber("+44 001"), "Ada"), sheet.rows.map { it.who })
+            assertEquals(listOf("Kit", "Theo", "Voice", "Ada"), sheet.rows.map { it.who })
             assertEquals(listOf("10:02", "10:04", "", "10:05"), sheet.rows.map { it.time })
             assertEquals(listOf("Ada"), sheet.rows.filter { it.ours }.map { it.who })
         }
@@ -56,6 +56,17 @@ internal class SittingSheetTest {
             assertEquals(AT_HOME, sheet.answered(held = null)?.words)
         }
     }
+
+    /** The story does not say yet whose voice it is. The page and the room do not say it either, and his paper still finds the line. */
+    @Test
+    fun aHiddenWitnessLightsNobodyAndIsStillTheOneHeAnswers() =
+        HearingSession(talk.dropLast(1)).use { hearing ->
+            val sheet = hearing.view.sheet(hearing.cast)
+            assertEquals("Voice", sheet.answered(held = null)?.who)
+            val seats = hearing.view.plan(hearing.cast).seats
+            assertEquals(emptyList(), seats.filter { it.speaks })
+            assertTrue(seats.any { it.name == maskedNumber("+44 001") })
+        }
 
     @Test
     fun theRoomKnowsWhoSpeaksAndWhoseTurnItIs() {
