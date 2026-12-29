@@ -64,10 +64,10 @@ internal class BenchDoorTest {
     fun over() = story.close()
 
     @Composable
-    private fun chat() =
+    private fun chat(notes: List<String> = listOf("note", "plain")) =
         door.Around {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                for (note in listOf("note", "plain")) {
+                for (note in notes) {
                     door.Handle(story.target(note), voice) { wave(note) }
                 }
                 Box(Modifier.height(2_000.dp))
@@ -201,7 +201,7 @@ internal class BenchDoorTest {
     @Test
     fun theCoachShowsThePullOnceOnTheFirstNoteAndNeverToOneWhoKnowsIt() {
         due = true
-        fingerScreen({ chat() }) {
+        fingerScreen({ chat(listOf("note", "note")) }) {
             pause(500)
             assertEquals(0, coached, "a bubble that has just come is left alone")
             pause(2_000)

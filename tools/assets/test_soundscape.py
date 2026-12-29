@@ -5,6 +5,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+import wave
 
 import numpy as np
 
@@ -57,6 +58,21 @@ class SoundscapeTest(unittest.TestCase):
         self.assertAlmostEqual(4.185, places[1][2])
         struck = np.flatnonzero(layers["behind"])[0] / soundscape.RATE
         self.assertAlmostEqual(4.185 + .02, struck, delta=.002)
+
+    def test_the_command_prints_where_a_sound_begins_after_a_cut(self):
+        with tempfile.TemporaryDirectory() as folder:
+            score = Path(folder, "two.toml")
+            score.write_text("length = 6\ncut = [{at = 1.5, drop = 0.31}, {at = 4, drop = 0.505}]\n"
+                             "[[room]]\nkind = 'room'\n[[behind]]\nkind = 'bell'\nat = 5\nfor = 0.5\n")
+            told = subprocess.run([sys.executable, soundscape.__file__, score, "--out", folder], check=True,
+                                  capture_output=True, text=True).stdout.splitlines()
+            with wave.open(str(Path(folder, "two.behind.wav"))) as made:
+                sound = np.frombuffer(made.readframes(made.getnframes()), "<i2")
+        layer, kind, start, end = told[-1].split()
+        self.assertEqual(("behind", "bell"), (layer, kind))
+        heard = np.flatnonzero(sound)[[0, -1]] / soundscape.RATE  # the bell itself needs 20 ms to be struck
+        self.assertAlmostEqual(float(start) + .02, heard[0], delta=.002)
+        self.assertAlmostEqual(float(end), heard[1], delta=.002)
 
     def test_a_splice_does_not_click(self):
         score = {"length": 3, "room": [{"kind": "room", "tones": [[50, -20]], "noise": -90}]}

@@ -3,14 +3,19 @@ package studio.app.book3
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import studio.engine.bench.Bench
 import studio.kernel.AssetId
 import studio.media.bench.BenchSide
+import studio.media.bench.benchPair
+import studio.media.bench.benchPlayer
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundLayer
@@ -75,6 +80,23 @@ internal class BenchFilesTest {
         val columns = mask.painted().flatten().toSet()
         assertEquals(true, columns.isNotEmpty() && columns.max() < 14_000 / 20, "Fourteen seconds are 700 columns")
     }
+
+    /** A pulled plug or a call: the title gives no sound away, and the page must hear of it. */
+    @Test
+    fun whoeverGetsNoSoundFromTheTitleTellsThePage() =
+        runBlocking {
+            val phone = RuntimeEnvironment.getApplication()
+            val room = listOf(SoundLayer(LayerKind.ROOM, 2, 2, AssetId("r")))
+            val bench = SoundBench(AssetId("a"), AssetId("a-layers"), 9_000, room)
+            val voice = BenchVoice(benchPlayer(phone, { null }) { _, _ -> null }, bench, 0L)
+            val turns = BenchTurns(benchPair(phone, { null }) { _, _ -> null }, bench to 0L, bench to 0L)
+            assertEquals(listOf(false, false), listOf(voice.mute.first(), turns.mute.first()))
+            voice.play()
+            turns.play()
+            assertEquals(listOf(true, true), listOf(voice.mute.first(), turns.mute.first()))
+            voice.close()
+            turns.close()
+        }
 
     @Test
     fun everyChannelStandsWhereItsLayerPutsIt() {

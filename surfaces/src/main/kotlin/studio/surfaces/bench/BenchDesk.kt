@@ -6,8 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import studio.engine.bench.Bench.Mix
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Target
@@ -22,6 +24,9 @@ public enum class BenchRun { RESTS, RUNS, BROKEN }
 public interface BenchAudio : AutoCloseable {
     public val run: Flow<BenchRun>
     public val now: BenchRun
+
+    /** It runs and nobody can hear it: the plug was pulled, or a call has the sound. The next [play] or finger asks again. */
+    public val mute: Flow<Boolean>
 
     /** Read in every frame while it runs: the place that the ear is at. */
     public val placeMs: Long
@@ -70,6 +75,8 @@ internal class BenchDesk(
     /** As the screen shows it. What counts for a press is the sound itself. */
     var run: BenchRun by mutableStateOf(BenchRun.RESTS)
         private set
+    var mute: Boolean by mutableStateOf(false)
+        private set
     val reel: Reel = Reel(startMs, { audio?.now == BenchRun.RUNS }, ::under) { audio?.off() }
     var mark: Mark by mutableStateOf(Mark())
         private set
@@ -89,19 +96,22 @@ internal class BenchDesk(
     }
 
     /** The strip runs with the ear. A call or a lock may stop a sound that nobody here has stopped. */
-    suspend fun follow(audio: BenchAudio) {
-        audio.run.collectLatest { now ->
-            run = now
-            if (now != BenchRun.RUNS && mark.round) endRound()
-            while (now == BenchRun.RUNS) withFrameNanos { reel.follow(audio.placeMs) }
+    suspend fun follow(audio: BenchAudio) =
+        coroutineScope {
+            launch { audio.mute.collect { mute = it } }
+            audio.run.collectLatest { now ->
+                run = now
+                if (now != BenchRun.RUNS && mark.round) endRound()
+                while (now == BenchRun.RUNS) withFrameNanos { reel.follow(audio.placeMs) }
+            }
         }
-    }
 
     /** Whoever leaves in the middle of a round finds the pin under the line on coming back. */
     fun close() {
         audio?.close()
         audio = null
         run = BenchRun.RESTS
+        mute = false
         if (mark.round) endRound()
     }
 

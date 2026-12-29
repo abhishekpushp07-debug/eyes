@@ -72,14 +72,14 @@ internal class LargeLettersTest {
                     askedBench(desk, BenchFixture.phone(), Bench.Form.MOMENT, SoundTable(emptyList(), emptyList())) {}
                 }
             }) {
-                val page = bench.page(desk.reel.placeMs, false, desk.hands.mix())
+                val page = bench.page(desk.reel.placeMs, desk.hands.mix())
                 assertEquals(listOf("said-1", "wheels"), page.plain.map { it.id })
                 assertTrue(page.something, "the hum is hidden")
                 nodes()
                 assertEquals(0, desk.said.value, "$language at $scale: the words begin at the top")
                 desk.set(desk.hands.copy(room = 0f))
                 nodes()
-                assertEquals(page.copy(something = false), bench.page(desk.reel.placeMs, false, desk.hands.mix()))
+                assertEquals(page.copy(something = false), bench.page(desk.reel.placeMs, desk.hands.mix()))
                 assertEquals(0, desk.said.maxValue, "$language at $scale: the same words without the hidden one")
             }
         }

@@ -82,7 +82,7 @@ private fun fadersFrame(
     Column(Modifier.fillMaxSize()) {
         strip(scene, reel, { hands }, Modifier.fillMaxWidth().weight(1f))
         if (words) {
-            val page = BenchFixture.bench.page(reel.placeMs, false, hands.mix())
+            val page = BenchFixture.bench.page(reel.placeMs, hands.mix())
             writtenSound(BenchFixture.bench, page, true, Modifier.padding(Studio.dimens.space16, Studio.dimens.space8))
         }
         stripMap(scene, reel, { hands })

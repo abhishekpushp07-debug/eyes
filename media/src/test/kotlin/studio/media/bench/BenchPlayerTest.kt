@@ -162,13 +162,17 @@ class BenchPlayerTest {
         slot.end()
         assertEquals(ClipPhase.PAUSED, phase)
         assertEquals(0f, tape.gain, "At once, not after the buffer")
+        assertFalse(player.state.value.mute, "it rests, and so does everybody else")
         player.play()
         assertEquals(ClipPhase.PLAYING, phase)
         assertFalse(sounds(), "During the call the strip moves in silence")
+        assertTrue(player.state.value.mute, "and it says so")
         player.pause()
+        assertTrue(player.state.value.mute, "for as long as nothing else is known")
         slot.allowed = true
         player.play()
         assertTrue(sounds())
+        assertFalse(player.state.value.mute)
     }
 
     @Test
@@ -183,12 +187,14 @@ class BenchPlayerTest {
         assertFalse(tape.tape.order.sounding, "A lifted finger starts nothing")
         player.drag(5_100)
         assertFalse(sounds(), "It moves on in silence")
+        assertTrue(player.state.value.mute)
         player.drop()
         slot.allowed = true
         assertFalse(sounds())
         assertEquals(ClipPhase.PAUSED to 5_100L, phase to player.positionMs)
         player.drag(5_200)
         assertTrue(sounds(), "The next touch asks again")
+        assertFalse(player.state.value.mute)
     }
 
     @Test

@@ -19,33 +19,85 @@ internal data class Page(
     val something: Boolean = false,
 )
 
-/** While the strip runs, words stay until they can be read. When it rests they are exactly what lies under the line. */
+/** Exactly what lies under the line at [atMs], as the strip shows it when it rests. */
 internal fun SoundBench.page(
     atMs: Long,
-    runs: Boolean,
     mix: Mix,
 ): Page {
     val here = marks.filter { it.during(atMs) }.groupBy { clarity(it, mix, atMs) }
-    val plain = here[Clarity.CLEAR].orEmpty()
-    val places = plain.map { place(it) }
-    val read =
-        if (!runs) {
-            emptyList()
-        } else {
-            marks.filter {
-                atMs in it.toMs until it.readMs && place(it) !in places &&
-                    clarity(it, mix, it.toMs - NEXT) == Clarity.CLEAR
-            }
-        }
-    val last = read.groupBy { place(it) }.values.map { rows -> rows.maxBy { it.toMs } }
-    return Page((plain + last).sortedWith(compareBy({ layer(it)?.kind }, { side(it) })), Clarity.SMUDGE in here)
+    return Page(here[Clarity.CLEAR].orEmpty().inOrder(this), Clarity.SMUDGE in here)
 }
+
+/**
+ * What an ear caught while the strip ran. Its words stay until they can be read, even if a voice covers the sound again by then:
+ * a pause that gives a sound away is over in a moment. What the faders hid as it passed stays hidden, wherever they stand later.
+ */
+internal class Caught(
+    private val bench: SoundBench,
+) {
+    private val since = mutableMapOf<SoundMark, Long>()
+    private var last = NOWHERE
+    private var faders = Mix()
+
+    /** The page at [atMs]. Whoever asks twice about one moment hears the same. */
+    fun page(
+        atMs: Long,
+        runs: Boolean,
+        mix: Mix,
+    ): Page {
+        val now = bench.page(atMs, mix)
+        if (!runs || atMs - last !in START..JUMP_MS) {
+            since.clear()
+            last = atMs
+        }
+        hear(now.plain, atMs)
+        last = if (runs) atMs else NOWHERE
+        faders = mix
+        return if (runs) now.copy(plain = (now.plain + left(now.plain)).inOrder(bench)) else now
+    }
+
+    /** What is [plain] now, and what was since the last frame, when the faders stood as they did then. */
+    private fun hear(
+        plain: List<SoundMark>,
+        atMs: Long,
+    ) {
+        val passed = last + NEXT..<atMs step STEP_MS
+        for (mark in bench.marks - since.keys) {
+            val clear = passed.firstOrNull { mark.during(it) && bench.clarity(mark, faders, it) == Clarity.CLEAR }
+            (clear ?: atMs.takeIf { mark in plain })?.let { since[mark] = it }
+        }
+        since.entries.removeAll { (mark, from) -> mark !in plain && atMs >= from + mark.readingMs }
+    }
+
+    /** What nobody has read yet, but one sound in a place, and none where a new one is [plain]. */
+    private fun left(plain: List<SoundMark>): List<SoundMark> {
+        val taken = plain.map(bench::place)
+        val rows = since.keys.groupBy(bench::place).filterKeys { it !in taken }
+        return rows.values.map { row -> row.maxBy(since::getValue) }
+    }
+
+    private companion object {
+        /** So far no frame carries the strip: somebody has put it elsewhere. */
+        const val JUMP_MS = 1_000L
+        const val NOWHERE = -JUMP_MS - 1
+
+        /** Shorter than the shortest moment in which a pause gives a sound away, and than a frame. */
+        const val STEP_MS = 5L
+    }
+}
+
+private fun List<SoundMark>.inOrder(bench: SoundBench) =
+    sortedWith(
+        compareBy({
+            bench.layer(it)?.kind
+        }, { bench.side(it) }),
+    )
 
 /** All that can stand in words at one moment while the strip runs, if nothing hides any of it. */
 internal fun SoundBench.readable(atMs: Long): List<SoundMark> {
     val here = marks.filter { it.during(atMs) }
     val places = here.map { place(it) }
-    val read = marks.filter { atMs in it.toMs until it.readMs && place(it) !in places }
+    val read = marks.filter { atMs in it.toMs until it.toMs + it.readingMs && place(it) !in places }
     return here + read.groupBy { place(it) }.values.map { rows -> rows.maxBy { it.toMs } }
 }
 
@@ -75,7 +127,7 @@ private fun Lexicon.said(
 
 private fun SoundBench.place(mark: SoundMark) = layer(mark)?.kind to side(mark)
 
-private val SoundMark.readMs get() = fromMs + text.length * MS_PER_SIGN
+private val SoundMark.readingMs get() = text.length * MS_PER_SIGN
 
 /** Twenty signs a second, as for the words under a film. */
 private const val MS_PER_SIGN = 50L
@@ -106,8 +158,11 @@ internal data class WordReasons(
     /** The player has a choice only where a press changes something. */
     val free: Boolean get() = !unheard && !phone.reader
 
-    /** Not a sound reaches this player: the voices are off, the phone is mute, or it cannot play the recording at all. */
+    /** Not a sound reaches this player: the voices are off, the phone is mute, or the recording is [broken], for good or for now. */
     val unheard: Boolean get() = titleSilent || broken || phone.silent
+
+    /** Whoever turned the sound off knows where it is. Everybody else has to be told when the bench is [mute]. */
+    fun lost(mute: Boolean): Boolean = mute && !titleSilent && !phone.silent
 }
 
 /** What the settings of the phone tell about its owner. */
