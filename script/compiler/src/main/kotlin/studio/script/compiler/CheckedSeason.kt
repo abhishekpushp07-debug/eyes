@@ -3,6 +3,7 @@ package studio.script.compiler
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.script.compiler.bind.SeedBinding
+import studio.script.compiler.check.caseProblems
 import studio.script.compiler.lower.IrVerifier
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Lowering
@@ -47,6 +48,7 @@ internal fun checkBoundSeason(
 ): CheckedSeason {
     val problems = tree.problems.toMutableList()
     val episodes = verifyEpisodes(source, tree, problems, history)
+    problems.addAll(caseProblems(source, tree, episodes))
     val report = CheckReport.run(source, tree, authorRules)
     problems.addAll(report.problems)
     return CheckedSeason(tree, episodes, report, problems.distinct())
