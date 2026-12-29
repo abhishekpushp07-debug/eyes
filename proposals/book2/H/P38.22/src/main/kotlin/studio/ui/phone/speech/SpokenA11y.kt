@@ -254,12 +254,15 @@ internal class SpokenA11yHost(
         drain()
     }
 
-    private fun refresh(occurrence: Long) {
-        val read = sample ?: return
+    // An inline surface change invalidates the snapshot even if the surface is already back.
+    private fun refresh(occurrence: Long): Boolean {
+        val read = sample ?: return true
+        val version = attachmentVersion
         val fresh = speechReply(read)
-        if (!isCurrent(occurrence)) return
+        if (!isCurrent(occurrence) || !attached || version != attachmentVersion) return false
         sampleFailed = fresh == null
         output(fresh ?: Settings(settings.readerOn, false, true))
+        return true
     }
 
     private fun complete(token: SpokenA11y.Playback, signal: Signal) {
@@ -268,8 +271,7 @@ internal class SpokenA11yHost(
             is SpokenA11y.PlayVoice -> signal != Signal.FINISHED
         }
         // Settings notifications can lag a description or fade. Keep the old token until the read returns.
-        if (mayContinue && !sampleFailed && isCurrent(token.occurrence)) refresh(token.occurrence)
-        if (!attached && isCurrent(token.occurrence)) return
+        if (mayContinue && !sampleFailed && isCurrent(token.occurrence) && !refresh(token.occurrence)) return
         playing = null
         completed = null
         stopping = false
@@ -322,8 +324,7 @@ internal class SpokenA11yHost(
                     }
                     !attached -> return
                     pending != null -> {
-                        refresh(pending.occurrence)
-                        if (policy.pending !== pending || !attached) continue
+                        if (!refresh(pending.occurrence)) continue
                         apply(policy.begin(settings.soundCaptions))
                     }
                     item != null -> {
@@ -332,9 +333,7 @@ internal class SpokenA11yHost(
                         if (!shown) {
                             shown = true
                             surface.display(item)
-                        } else if (!sampleFailed) {
-                            refresh(item.occurrence)
-                        }
+                        } else if (!sampleFailed && !refresh(item.occurrence)) continue
                         if (display !== item || !attached || version != attachmentVersion) continue
                         display = null
                         apply(policy.displayed(item))

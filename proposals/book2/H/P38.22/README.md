@@ -101,6 +101,11 @@ Run `SpokenVoiceTest.reattachingInsideDisplaySamplesMuteBeforeTheVoiceCanStart`.
 and reattach before the display callback returns. The host used to miss that interruption
 and start playback. It now samples settings again without repeating the display.
 
+Run `SpokenVoiceTest.replacementDuringRefreshSamplesItsOwnSurfaceAfterAnInlineReturn`.
+Replace the line while refreshing settings, then detach and return during the new surface’s
+first settings read. The host discards that stale volume, samples again and reads the sound
+before the muted caption. The same check after a description drains prevents a muted voice start.
+
 Run `PoliteReaderTest.detachedDescriptionResumesWithTheReaderAndMuteSettingsAtReturn` and
 `VoiceSinkTest.muteWhileDetachedKeepsTheCaptionUntilTheSurfaceReturnsAndTheReaderIsOn`.
 Detach during a description or recording, mute and confirm cancellation and drain before returning.

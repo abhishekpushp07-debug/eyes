@@ -971,6 +971,50 @@ class SpokenVoiceTest {
         assertEquals(listOf("show caption", "read caption"), log)
     }
 
+    @Test fun replacementDuringRefreshSamplesItsOwnSurfaceAfterAnInlineReturn() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(true, true, surface {
+            log.add("old ${it.text}")
+            current.setAttached(1, false)
+        }, sample = {
+            when (++samples) {
+                2 -> current.present(
+                    line.copy(occurrence = 2, caption = "next", sounds = listOf("[tone]")),
+                    surface { log.add("new ${it.text}") },
+                )
+                3 -> {
+                    current.setAttached(2, false)
+                    current.setAttached(2, true)
+                }
+            }
+            Settings(true, soundOn = samples <= 3, soundCaptions = samples > 3)
+        })
+        current.present(line)
+        current.setAttached(1, true)
+        assertEquals(listOf("old caption", "new [tone]", "read [tone]"), log)
+        readers.single()(Event.FINISHED)
+        readers.single()(Event.DRAINED)
+        assertEquals(listOf("new next", "read next"), log.drop(3))
+    }
+
+    @Test fun inlineReturnDuringDescriptionDrainRefreshesMuteBeforeStartingTheLine() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(true, true, surface { log.add("show ${it.text}") }, sample = {
+            if (++samples == 2) {
+                current.setAttached(1, false)
+                current.setAttached(1, true)
+            }
+            Settings(true, soundOn = samples <= 2, soundCaptions = true)
+        })
+        current.present(line.copy(sounds = listOf("[tone]")))
+        val read = readers.single()
+        read(Event.FINISHED)
+        read(Event.DRAINED)
+        assertEquals(listOf("show [tone]", "read [tone]", "show caption", "read caption"), log)
+    }
+
     @Test fun unmuteAfterDisplayUsesTheNewSettingWithoutReplayingTheDisplay() {
         host.output(readerOn = true, soundOn = false)
         host.present(line, surface {
