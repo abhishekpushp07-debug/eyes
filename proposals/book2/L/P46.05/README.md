@@ -8,6 +8,10 @@ The projection expects one final answer per question. Retries contribute to miss
 can produce a new finished episode, never evidence of another distinct player. No prompt or option label enters the mapper.
 Seconds are bucketed at 5, 15, 30, 60, 120, 300 and 900. Misses saturate at three.
 Language values and these cutoffs are proposals pending schema approval.
+If the supplied day moves backward, mapping pauses until the last sampled day returns.
+The mapper then reuses that day's draw. Only a later day can replace it. This assumes
+the host restores the day and draw together after restart. An incorrect future date can
+suppress sampling until the clock catches up.
 
 Run from the directory containing the pockets with KC set to the local Kotlin distribution.
 

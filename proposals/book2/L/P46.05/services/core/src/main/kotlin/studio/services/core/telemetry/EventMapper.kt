@@ -53,7 +53,9 @@ class EventMapper(
     ): Batch? {
         val duration = record.finishedSeconds ?: return null
         if (rate !in 0f..1f || rate == 0f || day < 0 || appVersion < 0 || titleVersion < 0) return null
-        if (sample.day != day) {
+        val sampledDay = sample.day
+        if (sampledDay != null && day < sampledDay) return null
+        if (sampledDay != day) {
             val value = draw()
             if (value !in 0f..<1f) return null
             sample.draw = value

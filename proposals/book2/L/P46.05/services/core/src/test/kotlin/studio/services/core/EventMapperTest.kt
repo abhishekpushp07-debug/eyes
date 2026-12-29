@@ -38,7 +38,11 @@ object EventMapperTest {
         check(map(mini.copy(answers = listOf(answers.first().copy(decisionKey = -1)))) == null)
         check(map(mini.copy(questions = questions + questions.first())) == null)
         check(map(mini.copy(answers = answers + answers.first().copy(decisionKey = null))) == null)
-        check(map(day = 41)?.id != batch.id && draws == 2 && ids == 2L)
-        println("EventMapperTest PASS 1 synthetic mini, 2 answers, 2 decisions, 7 events, 2 daily draws")
+        check(checkNotNull(map(day = 41)).id != batch.id && draws == 2 && ids == 2L)
+        check(map(day = 40) == null)
+        check(settings.day == 41 && settings.draw == 0.5f && draws == 2 && ids == 2L)
+        check(map(day = 41, rate = 0.5f) == null && draws == 2 && ids == 2L)
+        check(map(day = 42) != null && draws == 3 && ids == 3L)
+        println("EventMapperTest PASS 1 synthetic mini, 2 answers, 2 decisions, 7 events, 3 daily draws, rollback")
     }
 }
