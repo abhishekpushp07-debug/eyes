@@ -49,6 +49,7 @@ internal class ForensicsA11y(
     private val bar = FinalAnswer(commit, words.warning, screenReader = true, currentPreview = currentPreview)
     private var current: Page? = null
     private var bound: Any? = null
+    private var selection: Any? = null
     private var revision: Any? = null
     private var closed = false
     private var mounted: Mount? = null
@@ -58,6 +59,12 @@ internal class ForensicsA11y(
     /** Feed revealed messages from the ordinary arrival stream, including arrivals staged while viewing. */
     fun arrival(spoken: String) {
         if (!closed) announce(spoken)
+    }
+
+    /** Capture at display time. A late reveal must not speak over the next page. */
+    fun stagedArrival(): (String) -> Boolean {
+        val page = current
+        return { spoken -> page?.speak(spoken) == true }
     }
 
     /** Bind after composition commits. A late disposal cannot interrupt a newer mount. */
@@ -83,6 +90,7 @@ internal class ForensicsA11y(
     /** Retire displayed actions on interruption, including a pending second press. */
     fun cancel() {
         bound = null
+        selection = null
         revision = null
         current = null
         bar.cancel()
@@ -97,14 +105,16 @@ internal class ForensicsA11y(
         bar.depart()
     }
 
-    inner class Page(owner: Any, private val unchanged: () -> Boolean = { true }) {
+    inner class Page(owner: Any, choice: Any? = owner, private val unchanged: () -> Boolean = { true }) {
         private val preview = currentPreview()
         private var used = false
         val continued = !closed && preview != null && bound === owner && revision === preview
+        val sameChoice = continued && selection === choice
 
         init {
-            if (!continued) bar.cancel()
+            if (!sameChoice) bar.cancel()
             bound = owner
+            selection = choice
             revision = preview
             current = this
         }
@@ -201,7 +211,6 @@ internal class ForensicsA11y(
 
         private val prior = locked.toMap()
         private val selected = mutableMapOf<Int, Int>()
-        private var revision = linker.revision
 
         init {
             require(prior.size != 1 && prior.all { (column, row) ->
@@ -219,12 +228,8 @@ internal class ForensicsA11y(
 
         fun read(): Board {
             val shownRevision = linker.revision
-            val page = Page(this) { linker.revision === shownRevision }
-            if (!page.continued || revision !== shownRevision) {
-                if (page.continued) bar.cancel()
-                selected.clear()
-                revision = shownRevision
-            }
+            val page = Page(this, shownRevision) { linker.revision === shownRevision }
+            if (!page.sameChoice) selected.clear()
             val ties = linker.ties
             val full = ties.size >= linker.maxTies || ties.any { it.size < 2 }
             val groups = linker.columns.mapIndexed { column, source ->

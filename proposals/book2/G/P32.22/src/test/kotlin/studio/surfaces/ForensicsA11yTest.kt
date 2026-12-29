@@ -368,6 +368,59 @@ class ForensicsA11yTest {
         assertEquals(listOf("Cannot be changed", "Ordinary", "Staged"), spoken)
     }
 
+    @Test fun anExternalChoiceChangeKeepsTheInstrumentButCancelsConfirmationEvenOnReturn() {
+        val host = reader(true)
+        val owner = Any()
+        val first = listOf(1)
+        host.Page(owner, first).answer { error("one press") }.press()
+        val armed = host.Page(owner, first)
+        assertTrue(armed.sameChoice)
+        val confirm = requireNotNull(armed.answer { error("retired") })
+        assertEquals("Confirm", confirm.label)
+        val replaced = host.Page(owner, listOf(1))
+        assertTrue(replaced.continued)
+        assertFalse(replaced.sameChoice)
+        assertFalse(confirm.perform())
+        val restored = host.Page(owner, first)
+        assertFalse(restored.sameChoice)
+        assertEquals("Send", restored.answer { error("reused confirmation") }?.label)
+        host.cancel()
+        assertFalse(host.Page(owner, first).continued)
+    }
+
+    @Test fun stagedSpeechFollowsOnlyTheCapturedMountAndLeavesConfirmationUsable() {
+        var preview: Any = listOf(1)
+        val host = ForensicsA11y(words, true, spoken::add) { preview }
+        val lanes = host.Lanes(clock, true, false, times::add)
+        val absent = host.stagedArrival()
+        var shown: Timeline? = null
+        fun mount() = host.Mount(lanes::read) { shown = it as Timeline? }
+        val old = mount()
+        assertFalse(absent("Before"))
+        val first = host.stagedArrival()
+        requireNotNull(shown).press(2, "Choose row")
+        assertFalse(first("Redrawn"))
+        requireNotNull(shown).answer.press()
+        val stale = host.stagedArrival()
+        val retired = requireNotNull(shown?.answer)
+        preview = listOf(1)
+        assertFalse(stale("Replaced"))
+        assertFalse(retired.perform())
+        mount()
+        old.dismiss()
+        assertEquals("Send", shown?.answer?.label)
+        requireNotNull(shown).answer.press()
+        val active = host.stagedArrival()
+        assertTrue(active("Staged"))
+        assertEquals("Confirm", shown?.answer?.label)
+        assertTrue(times.isEmpty())
+        requireNotNull(shown).answer.press()
+        assertNull(shown)
+        assertFalse(active("Late"))
+        assertEquals(listOf(ClockLanes.Row("a1")), times)
+        assertEquals(listOf("Cannot be changed", "Staged"), spoken)
+    }
+
     @Test fun pageSpeechRequiresALivePreviewAndLeavesTheArmedActionUsable() {
         var preview: Any? = Any()
         val host = ForensicsA11y(words, true, spoken::add) { preview }

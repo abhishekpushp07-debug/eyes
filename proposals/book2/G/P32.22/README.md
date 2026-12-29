@@ -11,11 +11,17 @@ Supply localized labels, time and tie formatting, and the ordinary speech callba
 answer bar supplies the warning once per opening and defaults to two activations in commit mode.
 Each displayed page accepts one action. Re-read after every action, including a refused submission.
 Call depart before leaving the question. Feed arrival only when a message is actually revealed.
+For delayed reveals tied to a view, capture stagedArrival() after reading that page. Rebind it
+on every redraw. Deliver the revealed message through that callback once, instead of also calling
+arrival. A false result means the old page cannot speak. Never forward it to the newest page.
 For speech tied to a displayed view, use Page.speak with localized text. It checks the current
 preview and page again and leaves the answer, confirmation and available action intact.
 Use Page.observe for passive player updates on the UI thread. Retire that callback after each
 activation or redraw. Use Page.continued to compare readings only across redraws with the same
 owner and live preview. Interruption, replacement or departure starts a new baseline.
+When an external edit changes a choice inside one instrument, pass its exact identity to Page
+as the second argument. The instrument continues, but sameChoice becomes false and the old
+confirmation expires. Use a new identity even when the choice looks identical.
 
 An unfinished interval and checked rows waiting for Tie selected survive ordinary redraws only.
 Switching instruments, cancelling or replacing the live preview clears these drafts. A new From here
