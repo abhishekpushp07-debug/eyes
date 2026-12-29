@@ -3,7 +3,10 @@ package studio.kernel
 public object Split {
     private const val START = 0
 
-    /** Straight quotes are retained. An empty separator treats the entire input as a single part. */
+    // Most keyboards bend the quotes.
+    private const val QUOTES = "\"“”„‟"
+
+    /** Quotes are retained. An empty separator treats the entire input as a single part. */
     public fun outsideQuotes(
         text: String,
         separator: String = " · ",
@@ -17,7 +20,7 @@ public object Split {
                         addPart(text, start, index)
                         start = index + separator.length
                     }
-                    if (character == '"') quoted = !quoted
+                    if (character in QUOTES) quoted = !quoted
                 }
                 addPart(text, start, text.length)
             }

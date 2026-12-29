@@ -7,6 +7,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.sem.unquoted
 
 public data class VoicePairingResult(
     val episode: EpisodeAst,
@@ -59,7 +60,9 @@ public object VoicePairing {
         val following = episode.items.subList(index.inc(), episode.items.size).firstOrNull { it !is Item.Note }
         val candidate = following as? Item.Message ?: return null
         if (voice.who != candidate.who || voice.time != candidate.time) return null
-        val text = candidate.text.trimEnd()
-        return text.removeSurrounding("\"").takeIf { it != text }?.let { candidate.ref to it }
+        return candidate.text
+            .trimEnd()
+            .unquoted()
+            ?.let { candidate.ref to it }
     }
 }
