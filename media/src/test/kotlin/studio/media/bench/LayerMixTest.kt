@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
 class LayerMixTest {
-    private val sides = listOf(BenchSide.LEFT, BenchSide.RIGHT, BenchSide.MIDDLE, BenchSide.MIDDLE)
+    private val sides = listOf(BenchSide.LEFT, BenchSide.RIGHT, BenchSide.MIDDLE, BenchSide.LEFT, BenchSide.RIGHT)
     private val mix = LayerMix(sides, RATE)
 
     private fun buffer(shorts: Int) = ByteBuffer.allocateDirect(shorts * 2).order(ByteOrder.nativeOrder())
@@ -33,11 +33,11 @@ class LayerMixTest {
         frames: Int,
         sound: (frame: Int, channel: Int) -> Int,
     ): ShortArray {
-        val input = buffer(frames * 4)
-        repeat(frames * 4) { input.putShort(sound(it / 4, it % 4).toShort()) }
+        val input = buffer(frames * 5)
+        repeat(frames * 5) { input.putShort(sound(it / 5, it % 5).toShort()) }
         val output = buffer(frames * 2)
-        for (piece in 0 until frames step 960) {
-            input.position(piece * 8).limit(minOf(frames, piece + 960) * 8)
+        for (piece in 0 until frames step 480) {
+            input.position(piece * 10).limit(minOf(frames, piece + 480) * 10)
             mix(input, output)
             input.clear()
         }
@@ -47,49 +47,49 @@ class LayerMixTest {
 
     @Test
     fun aFaderPulledDownInOneCallClosesInTenMillisecondsWithoutAStep() {
-        mix.aim(intArrayOf(0, 0, 100, 0), 0)
-        mix.play(960) { _, _ -> 20_000 }
-        mix.aim(IntArray(4), 0)
-        val out = mix.play(960) { _, _ -> 20_000 }
-        val steps = (1 until 960).map { abs(out[it * 2] - out[it * 2 - 2]) }
+        mix.aim(intArrayOf(0, 0, 100, 0, 0), 0)
+        mix.play(480) { _, _ -> 20_000 }
+        mix.aim(IntArray(5), 0)
+        val out = mix.play(480) { _, _ -> 20_000 }
+        val steps = (1 until 480).map { abs(out[it * 2] - out[it * 2 - 2]) }
         assertTrue(
-            20_000 - out[0] <= 42 && steps.max() <= 42 + 1,
-            "20,000 over 480 frames is 41.7 a frame: ${steps.max()}",
+            20_000 - out[0] <= 84 && steps.max() <= 84 + 1,
+            "20,000 over 240 frames is 83.3 a frame: ${steps.max()}",
         )
-        assertTrue(out.drop(479 * 2).all { it.toInt() == 0 }, "Closed after 10 ms and exactly silent")
+        assertTrue(out.drop(239 * 2).all { it.toInt() == 0 }, "Closed after 10 ms and exactly silent")
     }
 
     @Test
     fun aFaderThatTurnsBackHalfwayStartsWhereItIs() {
-        mix.aim(intArrayOf(0, 0, 100, 0), 0)
-        mix.play(960) { _, _ -> 20_000 }
+        mix.aim(intArrayOf(0, 0, 100, 0, 0), 0)
+        mix.play(480) { _, _ -> 20_000 }
         val out = mutableListOf<Short>()
         for (level in listOf(0, 100, 30, 100, 0)) {
-            mix.aim(intArrayOf(0, 0, level, 0), 0)
-            out += mix.play(200) { _, _ -> 20_000 }.toList()
+            mix.aim(intArrayOf(0, 0, level, 0, 0), 0)
+            out += mix.play(100) { _, _ -> 20_000 }.toList()
         }
-        assertTrue((2 until out.size).all { abs(out[it] - out[it - 2]) <= 43 })
+        assertTrue((2 until out.size).all { abs(out[it] - out[it - 2]) <= 85 })
     }
 
     @Test
     fun afterASilenceAFaderStandsWhereItWasLeftFromTheFirstFrame() {
-        mix.aim(IntArray(4), 0)
+        mix.aim(IntArray(5), 0)
         mix.settle()
-        assertTrue(mix.play(960) { _, _ -> 20_000 }.all { it.toInt() == 0 })
+        assertTrue(mix.play(480) { _, _ -> 20_000 }.all { it.toInt() == 0 })
     }
 
     @Test
     fun aLayerAtZeroAddsExactlyNothing() {
         val noise = Random(1)
-        val sound = Array(9_600) { IntArray(4) { noise.nextInt(-9_000, 9_000) } }
-        for (silent in 0 until 4) {
-            val levels = IntArray(4) { if (it == silent) 0 else 100 }
+        val sound = Array(4_800) { IntArray(5) { noise.nextInt(-9_000, 9_000) } }
+        for (silent in 0 until 5) {
+            val levels = IntArray(5) { if (it == silent) 0 else 100 }
             val (with, without) =
                 listOf(true, false).map { there ->
                     LayerMix(sides, RATE).run {
                         aim(levels, 0)
-                        play(960) { _, _ -> 0 }
-                        play(9_600) { frame, channel -> if (channel != silent || there) sound[frame][channel] else 0 }
+                        play(480) { _, _ -> 0 }
+                        play(4_800) { frame, channel -> if (channel != silent || there) sound[frame][channel] else 0 }
                     }
                 }
             assertContentEquals(without, with)
@@ -98,36 +98,36 @@ class LayerMixTest {
 
     @Test
     fun oneLayerAloneLeavesBitForBit() {
-        mix.aim(intArrayOf(0, 0, 0, 100), 0)
-        mix.play(960) { _, _ -> 0 }
-        val out = mix.play(9_600) { frame, channel -> if (channel == 3) frame * 5 - 24_000 else 7_000 }
-        assertTrue((0 until 9_600).all { out[it * 2].toInt() == it * 5 - 24_000 && out[it * 2] == out[it * 2 + 1] })
+        mix.aim(intArrayOf(0, 0, 100, 0, 0), 0)
+        mix.play(480) { _, _ -> 0 }
+        val out = mix.play(4_800) { frame, channel -> if (channel == 2) frame * 5 - 12_000 else 7_000 }
+        assertTrue((0 until 4_800).all { out[it * 2].toInt() == it * 5 - 12_000 && out[it * 2] == out[it * 2 + 1] })
     }
 
     @Test
     fun tenMinutesOfClicksInEveryLayerLeaveInTheirOwnFrame() {
-        val input = buffer(960 * 4)
-        val output = buffer(960 * 2)
+        val input = buffer(480 * 5)
+        val output = buffer(480 * 2)
         var clicks = 0
         for (piece in 0 until 600 * 50) {
             // One click a piece, in another frame and another layer each time, while the faders never rest.
-            val frame = piece * 7 % 960
-            val at = (frame * 4 + piece % 4) * 2
+            val frame = piece * 7 % 480
+            val at = (frame * 5 + piece % 5) * 2
             input.putShort(at, 20_000)
-            mix.aim(IntArray(4) { 60 + (piece + it) % 41 }, piece % 81 - 40)
-            mix.mix(input.rewind(), output.clear())
-            if ((0 until 960).first { output.getInt(it * 4) != 0 } == frame && output.position() == 960 * 4) clicks++
+            mix.aim(IntArray(5) { 60 + (piece + it) % 41 }, piece % 81 - 40)
+            mix.mix(input.apply { rewind() }, output.apply { clear() })
+            if ((0 until 480).first { output.getInt(it * 4) != 0 } == frame && output.position() == 480 * 4) clicks++
             // The dull side rings for a moment: a quiet piece before the next click.
             input.putShort(at, 0)
-            mix.mix(input.rewind(), output.clear())
+            mix.mix(input.apply { rewind() }, output.apply { clear() })
         }
         assertEquals(600 * 50, clicks)
     }
 
     @Test
     fun everyLayerAtFullLevelBendsAndNeverWraps() {
-        val high = mix.play(960) { _, _ -> 32_767 }
-        val low = mix.play(960) { _, _ -> -32_768 }
+        val high = mix.play(480) { _, _ -> 32_767 }
+        val low = mix.play(480) { _, _ -> -32_768 }
         assertTrue(high.all { it in 32_000..32_767 }, "${high.min()} to ${high.max()}")
         assertTrue(low.all { it in -32_767..-32_000 }, "${low.min()} to ${low.max()}")
         var last = Int.MIN_VALUE
@@ -151,10 +151,10 @@ class LayerMixTest {
         level: Int = 100,
     ): Double {
         val turned = LayerMix(sides, RATE)
-        turned.aim(IntArray(4) { level }, turn)
-        turned.play(960) { _, _ -> 0 }
-        val out = turned.play(9_600) { frame, at -> tone(hz)(frame, channel, at) }
-        return db((0 until 9_600).map { (out[it * 2] + out[it * 2 + 1]) / 2.0 })
+        turned.aim(IntArray(5) { level }, turn)
+        turned.play(480) { _, _ -> 0 }
+        val out = turned.play(4_800) { frame, at -> tone(hz)(frame, channel, at) }
+        return db((0 until 4_800).map { (out[it * 2] + out[it * 2 + 1]) / 2.0 })
     }
 
     private fun db(sound: List<Double>) = 20 * log10(sqrt(sound.sumOf { it * it } / sound.size) + 1e-6)
@@ -165,13 +165,6 @@ class LayerMixTest {
         val far = oneSpeaker(1, 0) - oneSpeaker(1, -50)
         val dull =
             (oneSpeaker(1, 0, 4_000) - oneSpeaker(1, -50, 4_000)) - (oneSpeaker(1, 0, 200) - oneSpeaker(1, -50, 200))
-        println(
-            "one loudspeaker: near side +%.1f dB, far side at half turn -%.1f dB and %.1f dB duller".format(
-                near,
-                far,
-                dull,
-            ),
-        )
         assertTrue(near in 2.0..3.0 && far in 18.0..21.0 && dull > 12, "$near $far $dull")
         assertEquals(oneSpeaker(2, 0), oneSpeaker(2, -100), "The room does not turn")
     }
@@ -203,7 +196,7 @@ class LayerMixTest {
                 }
             }
         }
-        println("rule and mix agree on $seen")
+        assertEquals(Clarity.entries.toSet(), seen.keys, "Every answer was compared")
         // The law that the sums above stand on, measured in the sound itself.
         for (level in listOf(80, 50, 35, 20)) {
             assertEquals(60 * log10(level / 100.0), oneSpeaker(3, 0, level = level) - oneSpeaker(3, 0), 0.1)
@@ -213,8 +206,8 @@ class LayerMixTest {
 
     @Test
     fun aSecondIsMixedInUnderFiveMillisecondsWithoutAllocating() {
-        val input = buffer(RATE * 4)
-        repeat(RATE * 4) { input.putShort((it % 20_000).toShort()) }
+        val input = buffer(RATE * 5)
+        repeat(RATE * 5) { input.putShort((it % 20_000).toShort()) }
         val output = buffer(RATE * 2)
 
         fun second(): Long {
@@ -229,7 +222,6 @@ class LayerMixTest {
         val times = LongArray(50)
         for (at in times.indices) times[at] = second()
         val bytes = allocated() - before
-        println("1 s of four channels: ${times.sorted()[25] / 1_000} us, $bytes bytes for 50 s")
         assertTrue(times.sorted()[25] < 5_000_000)
         assertTrue(bytes < 10_000, "$bytes: the boxes of this test, nothing for each frame or piece")
     }

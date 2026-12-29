@@ -157,7 +157,7 @@ internal fun stripMap(
     )
 }
 
-private suspend fun PointerInputScope.slide(
+internal suspend fun PointerInputScope.slide(
     tape: Tape,
     reel: Reel,
     scope: CoroutineScope,
@@ -211,7 +211,7 @@ private suspend fun PointerInputScope.point(
 
 /** The reader hears whole seconds while the strip runs or rests, and moves by one second at a time. */
 @Composable
-private fun Modifier.place(
+internal fun Modifier.place(
     reel: Reel,
     lengthMs: Long,
     words: Lexicon,

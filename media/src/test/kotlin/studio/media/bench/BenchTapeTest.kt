@@ -1,5 +1,6 @@
 package studio.media.bench
 
+import studio.media.bench.LayerPcm.Companion.HOP
 import studio.script.model.story.SoundBench
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -31,6 +32,8 @@ class BenchTapeTest {
         height: Int = 8_000,
     ) = { frame: Int -> (height * sin(2 * PI * hz * frame / RATE)).toInt() }
 
+    private fun saw(frame: Int) = frame % 20_011 - 10_000
+
     private fun List<Int>.level() = 20 * log10(sqrt(sumOf { it.toDouble() * it } / size) + 1e-3)
 
     private fun steps(sound: List<Int>) = (1 until sound.size).maxOf { abs(sound[it] - sound[it - 1]) }
@@ -38,18 +41,18 @@ class BenchTapeTest {
     @Test
     fun aSeekLandsOnTheAskedTwentyMillisecondsAndPlaysOnBitForBit() {
         assertEquals(SoundBench.FRAME_MS * RATE / 1_000, HOP)
-        val pcm = pcm(10_000, 1) { frame, _ -> frame % 20_011 - 10_000 }
+        val pcm = pcm(10_000, 1) { frame, _ -> saw(frame) }
         for (asked in listOf(0L, 19L, 20L, 4_999L, 5_000L, 9_900L)) {
             val out = play(pcm, BenchOrder(run = true, jump = BenchJump(1, asked))).run(100)
             val first = (asked / 20 * HOP).toInt()
-            for (at in HOP until out.size) assertEquals(pcm.sample(first + at, 0), out[at], "$asked ms, frame $at")
+            for (at in HOP until out.size) assertEquals(saw(first + at), out[at], "$asked ms, frame $at")
         }
     }
 
     @Test
     fun aRoundNeverPlaysASampleFromOutsideItsSpanAndTakesABreath() {
         for (span in listOf(1_000L until 1_200L, 1_000L until 3_000L, 0L until 1_000L, 8_000L until 10_000L)) {
-            val inside = span.first * 48 until (span.last + 1) * 48
+            val inside = span.first * 24 until (span.last + 1) * 24
             val pcm = pcm(10_000, 1) { frame, _ -> if (frame in inside) 1_000 + frame / HOP else 30_000 }
             for (slow in listOf(false, true)) {
                 val player = play(pcm, BenchOrder(true, slow, span, jump = BenchJump(1, span.first + 100)))
@@ -97,8 +100,8 @@ class BenchTapeTest {
                 player.order(order)
                 player.run(20)
             }
-        // The wave itself moves 136 a frame, a change of place 26 more and a fader 17 more. A click would be thousands.
-        assertTrue(steps(sound) <= 185, "${steps(sound)}")
+        // The wave itself moves 272 a frame, a change of place 52 more and a fader 33 more. A click would be thousands.
+        assertTrue(steps(sound) <= 360, "${steps(sound)}")
         assertTrue(sound.level() > 50, "And it did sound: ${sound.level()} dB")
     }
 
@@ -180,15 +183,14 @@ class BenchTapeTest {
 
     @Test
     fun aPlaceThatIsNotDecodedYetIsWaitedForAndNothingIsSkipped() {
-        val pcm = pcm(4_000, 1) { frame, _ -> frame % 20_011 - 10_000 }
-        pcm.ready = 0
+        val pcm = pcm(4_000, 1, doneMs = 0) { frame, _ -> saw(frame) }
         val player = play(pcm, BenchOrder(run = true))
         assertTrue(player.run(200).all { it == 0 })
         assertEquals(0, player.positionMs)
-        pcm.ready = 10 * HOP
+        pcm.decode(200) { frame, _ -> saw(frame) }
         val out = player.run(1_000)
-        for (at in HOP until 8 * HOP) assertEquals(pcm.sample(at, 0), out[at])
-        pcm.ready = pcm.frames
+        for (at in HOP until 8 * HOP) assertEquals(saw(at), out[at])
+        pcm.decode(4_000) { frame, _ -> saw(frame) }
         player.run(1_000)
         assertTrue(player.positionMs in 900L..1_200L, "${player.positionMs}")
     }
@@ -209,39 +211,33 @@ class BenchTapeTest {
     @Test
     fun theSlowestWayCostsLittleAndAllocatesNothing() {
         val noise = Random(3)
-        val pcm = pcm(10_000, 4) { _, _ -> noise.nextInt(-8_000, 8_000) }
-        val tape = BenchTape(pcm, LayerMix(List(4) { BenchSide.MIDDLE }, RATE))
+        val pcm = pcm(10_000, 5) { _, _ -> noise.nextInt(-8_000, 8_000) }
+        val tape = BenchTape(pcm, LayerMix(List(5) { BenchSide.MIDDLE }, RATE))
         tape.order = BenchOrder(run = true, slow = true, round = 0L until 10_000L)
         val out = ByteBuffer.allocateDirect(HOP * 4).order(ByteOrder.nativeOrder())
-        repeat(500) { tape.fill(out.clear()) }
+        repeat(500) { tape.fill(out.apply { clear() }) }
         val before = allocated()
         val start = System.nanoTime()
-        repeat(500) { tape.fill(out.clear()) }
+        repeat(500) { tape.fill(out.apply { clear() }) }
         val second = (System.nanoTime() - start) / 10 / 1_000
         val bytes = allocated() - before
-        println("1 s of tape at half speed, four channels: $second us, $bytes bytes for 10 s")
         assertTrue(second < 50_000 && bytes < 50_000, "$second us, $bytes bytes")
     }
 
     @Test
     fun tenMinutesEndInTheRightFrame() {
-        val pcm = pcm(600_000, 1, 8_000) { frame, _ -> frame % 20_011 - 10_000 }
-        val tape = BenchTape(pcm, LayerMix(one, 8_000))
+        val pcm = pcm(600_000, 1) { frame, _ -> saw(frame) }
+        val tape = BenchTape(pcm, LayerMix(one, RATE))
         tape.order = BenchOrder(run = true)
-        val out =
-            java.nio.ByteBuffer
-                .allocateDirect(tape.hop * 4)
-                .order(ByteOrder.nativeOrder())
+        val out = ByteBuffer.allocateDirect(HOP * 4).order(ByteOrder.nativeOrder())
         var piece = 0
-        while (tape.fill(out.clear()) == TapeStep.SOUND) {
-            if (piece in
-                1 until 30_000
-            ) {
-                assertEquals(pcm.sample((piece + 1) * tape.hop - 1, 0), out.getShort(tape.hop * 4 - 4).toInt())
+        while (tape.fill(out.apply { clear() }) == TapeStep.SOUND) {
+            if (piece in 1 until 30_000) {
+                assertEquals(saw((piece + 1) * HOP - 1), out.getShort(HOP * 4 - 4).toInt())
             }
             piece++
         }
-        assertEquals(30_001, piece, "Every piece once, and one to fade")
+        assertEquals(30_000 + 1 + 5, piece, "Every piece once, one to fade and some silence to push it out")
         assertEquals(600_000, tape.placeMs(Long.MAX_VALUE))
     }
 }

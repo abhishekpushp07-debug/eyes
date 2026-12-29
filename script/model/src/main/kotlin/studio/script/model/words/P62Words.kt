@@ -22,6 +22,13 @@ public object P62Words {
     public const val NOTHING: String = "sound.written.nothing"
     public const val SAID: String = "sound.written.said"
     public const val SAID_FROM: String = "sound.written.said.from"
+    public const val HOURS: String = "sound.hour.lay"
+    public const val HOUR: String = "sound.hour"
+    public const val BEGAN: String = "sound.hour.began"
+    public const val SPAN: String = "sound.hour.span"
+    public const val OTHER: String = "sound.rooms.pick"
+    public const val IN_TURN: String = "sound.rooms.turn"
+    public const val STOP: String = "sound.rooms.stop"
 
     internal val words =
         PhaseWords(
@@ -49,6 +56,18 @@ public object P62Words {
             NOTHING to Line("Yahan kuch sunai nahi deta", "यहाँ कुछ सुनाई नहीं देता", "Nothing to hear here"),
             SAID to Line("{layer}: {text}", "{layer}: {text}", "{layer}: {text}"),
             SAID_FROM to Line("{layer}, {side}: {text}", "{layer}, {side}: {text}", "{layer}, {side}: {text}"),
+            HOURS to Line("Jahan yeh sunai de, wahan rakho", "जहाँ यह सुनाई दे, वहाँ रखो", "Lay it where you hear it"),
+            HOUR to Line("{text}, {time}", "{text}, {time}", "{text}, {time}"),
+            BEGAN to Line("Shuru hui {time}", "शुरू हुई {time}", "Began {time}"),
+            SPAN to
+                Line(
+                    "Shuru hui {from}, khatam hui {to}",
+                    "शुरू हुई {from}, ख़त्म हुई {to}",
+                    "Began {from}, ended {to}",
+                ),
+            OTHER to Line("Doosri recording chuno", "दूसरी रिकॉर्डिंग चुनो", "Pick another recording"),
+            IN_TURN to Line("Baari baari suno", "बारी-बारी सुनो", "Hear them in turn"),
+            STOP to Line("Bas", "बस", "Stop"),
         )
 
     public fun of(layer: LayerKind): String =

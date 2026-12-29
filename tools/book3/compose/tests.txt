@@ -8,3 +8,7 @@
 :surfaces studio/surfaces/bench/StripTest.kt
 :surfaces studio/surfaces/bench/FadersTest.kt
 :surfaces studio/surfaces/bench/WrittenSoundTest.kt
+:surfaces studio/surfaces/bench/HourRailTest.kt
+:surfaces studio/surfaces/bench/HourFrames.kt
+:surfaces studio/surfaces/bench/TwoRoomsTest.kt
+:surfaces studio/surfaces/bench/RoomFrames.kt
