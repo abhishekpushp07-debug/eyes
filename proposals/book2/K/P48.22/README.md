@@ -1,0 +1,33 @@
+# P48.22 · Descriptions and tap controls
+
+Isolated JVM draft. From the extracted checkpoint run with fresh output paths, JDK 17+ and
+the existing Kotlin 2.5.0, coroutines 1.11.0 and JUnit 4.13.2 jars.
+
+```sh
+bash K/P48.13/run.sh lib build-targets /path/to/reference
+bash K/P48.22/run.sh lib build-access build-targets/model /path/to/reference
+```
+
+In a checkout use proposals/book2/K. Use technical pin 5318a2bce38e7d2a08aaed51390d89613e977155.
+The runner checks ZoomGeometry and uses scratch Surface and Compose state cells. It compiles
+the P48.03 fake and geometry, then the .11/.12/.15/.22 viewer, then tests. Only verification
+projects a film menu onto .21. Keep that host fixture outside the Android module graph.
+
+Supply one serialized visit, one validated frame count, matching StepControls and ClipZoom,
+writer rows in frame order, neutral localized names, visible picture points and the ordinary
+picture hit test. Reject incomplete or ambiguous names at intake. The projection hides blank
+and colliding names and out-of-bounds rows. It cannot judge whether a name gives a clue away.
+Keep P48.10 speech and sound captions visible through the viewer, including the 2D fallback.
+An open description pauses and seeks. Rebuild buttons after a change, on timeout and whenever
+presentation changes. Pass the presented timeline frame, never a seek request or a still index.
+
+Use this confirmation control with touch exploration or the two-press setting. The host owns
+the monotonic clock, recommended timeout, bar checks and dispatch through ClipAnswer.confirmed.
+Pass twins::cancel when entering a question. Close the old projection before leaving its visit.
+The tap tests compare the resulting targets to P48.15, including stills and stale callbacks.
+Named fixture actions model the reader. Neither a Compose semantics tree nor TalkBack was run.
+
+Actual film traversal, timed captions, guidance, time policy, host wiring, device and screenshot
+checks remain open. Preserve P48.15/.21, P41.09/.11/.12/.16, P40.05, level 0, CAST-01,
+LOG_ROW, 2D fallback, P25.25, Book 1 owner GO, approved immutable P26.01, P26.25,
+independent P35 and P42 reviews, P42.25 GO and P50 owner GO. No formal acceptance.

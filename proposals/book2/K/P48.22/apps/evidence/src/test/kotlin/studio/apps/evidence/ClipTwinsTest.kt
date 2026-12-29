@@ -1,0 +1,73 @@
+package studio.apps.evidence
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import studio.apps.evidence.clip.ClipForm
+import studio.apps.evidence.clip.FilmStrip
+import studio.apps.evidence.clip.Handle
+import studio.ui.phone.media.ImagePoint
+
+class ClipTwinsTest {
+    @Test fun tapAndDragSendTheSameTargets() {
+        for (form in ClipForm.entries) {
+            val drag = ClipRoute(form)
+            with(drag) {
+                val strip = FilmStrip(clip)
+                strip.drag(13.5f, 100f)
+                strip.lift(player::seekTo)
+                answer.present(player.frame(), player.state.value)
+                when (form) {
+                    ClipForm.MOMENT -> Unit
+                    ClipForm.STRETCH -> {
+                        answer.drag(Handle.FROM, 13.5f, 100f)
+                        answer.lift()
+                        answer.drag(Handle.TO, 68.5f, 100f)
+                        answer.lift()
+                    }
+                    ClipForm.REGION -> answer.touch(.3f, .4f, ::hit)
+                }
+                assertTrue(answer.confirmed(checkNotNull(answer.preview), sent::add))
+            }
+            with(ClipRoute(form)) {
+                repeat(13) { tap("NEXT") }
+                when (form) {
+                    ClipForm.MOMENT -> Unit
+                    ClipForm.STRETCH -> tap("FROM", "DESCRIPTION", "Second change", "TO")
+                    ClipForm.REGION -> tap("Circle")
+                }
+                tap("ARM", "CONFIRM")
+                assertEquals(drag.sent.single(), sent.single())
+            }
+        }
+    }
+
+    @Test fun zoomAndArrowReachThePinchAndPanTransform() = with(ClipRoute(ClipForm.MOMENT)) {
+        val other = ClipRoute(ClipForm.MOMENT).zoom
+        other.onGesture(ImagePoint(200f, 150f), ImagePoint(100f, 0f), 1.5f)
+        tap("ZOOM_IN", "RIGHT", "DOWN", "UP")
+        assertEquals(other.scale, zoom.scale)
+        assertEquals(other.offset, zoom.offset)
+        tap("LEFT", "ZOOM_OUT")
+        assertEquals(1f, zoom.scale)
+        assertEquals(ImagePoint.Origin, zoom.offset)
+    }
+
+    @Test fun timeoutNavigationAndReplacedPreviewAllDisarm() = with(ClipRoute(ClipForm.MOMENT)) {
+        tap("NEXT", "ARM")
+        val expired = findButton(buttons(), "CONFIRM")
+        now += 700
+        expired.activate()
+        tap("ARM", "PREVIOUS", "ARM")
+        val changed = findButton(buttons(), "CONFIRM")
+        answer.cancel()
+        changed.activate()
+        assertTrue(sent.isEmpty())
+        tap("ARM")
+        now += 699
+        val valid = findButton(buttons(), "CONFIRM")
+        valid.activate()
+        valid.activate()
+        assertEquals(1, sent.size)
+    }
+}
