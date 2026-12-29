@@ -40,6 +40,7 @@ internal class ClipAnswer(
         this(clip, form, StretchHandles(), cancelConfirmation)
 
     private var frame = POSTER
+    private var revision = 0L
     private val strip = FilmStrip(clip)
     private var saved = initial
     internal val committed: StretchHandles get() = saved
@@ -87,11 +88,12 @@ internal class ClipAnswer(
     // Pass normalized picture coordinates and a hit test independent of the answer options.
     fun touch(x: Float, y: Float, hit: (Int, Float, Float) -> RegionId?) {
         if (frame == POSTER || form != ClipForm.REGION) return
-        val displayed = frame
+        val request = revision
         val selected = if (x in 0f..1f && y in 0f..1f) {
             hit(frame, x, y)?.takeIf { it.value.isNotBlank() }?.let { Ring(x, y, it) }
         } else null
-        if (retired || frame != displayed) return
+        // A newer touch or a leave and return can keep the same frame number.
+        if (retired || revision != request) return
         ring = selected
         refresh()
     }
@@ -140,6 +142,7 @@ internal class ClipAnswer(
         preview === shown && send(shown.target)
 
     private fun refresh() {
+        revision++
         preview = null
         cancelConfirmation()
         if (frame == POSTER) return

@@ -155,6 +155,50 @@ class ClipAnswerTest {
         assertTrue(sent.isEmpty())
     }
 
+    @Test fun regionHitCannotSurviveWithdrawalAndReturnToTheSameFrame() {
+        val a = answer(ClipForm.REGION)
+        a.at(35)
+        a.touch(.2f, .3f) { _, _, _ -> RegionId("old") }
+        val old = assertNotNull(a.preview)
+        a.touch(.4f, .5f) { frame, _, _ ->
+            a.leave()
+            assertNull(a.ring)
+            assertFalse(a.confirmed(old, sent::add))
+            a.touch(.6f, .7f) { _, _, _ -> error("withdrawn") }
+            fake.loseDecoder()
+            a.at(frame)
+            assertEquals(25, fake.stillFrame())
+            RegionId("late")
+        }
+        assertNull(a.ring)
+        assertNull(a.preview)
+        a.touch(.8f, .9f) { frame, _, _ ->
+            a.present(frame, PlaybackState.Paused(frame))
+            RegionId("live")
+        }
+        assertTrue(a.confirmed(assertNotNull(a.preview), sent::add))
+        assertEquals(RegionAt(id, 35, RegionId("live")), sent.single())
+    }
+
+    @Test fun interruptedHitCannotReplaceANewerSelectionOrClearItsConfirmation() {
+        val a = answer(ClipForm.REGION)
+        a.at(35)
+        a.touch(.2f, .3f) { _, _, _ ->
+            a.cancel()
+            RegionId("cancelled")
+        }
+        assertNull(a.preview)
+        val before = cancels
+        a.touch(.4f, .5f) { _, _, _ ->
+            a.touch(.6f, .7f) { _, _, _ -> RegionId("newer") }
+            null
+        }
+        assertEquals(before + 1, cancels)
+        assertEquals(Ring(.6f, .7f, RegionId("newer")), a.ring)
+        assertEquals(RegionAt(id, 35, RegionId("newer")), a.preview?.target)
+        assertTrue(sent.isEmpty())
+    }
+
     @Test fun allFormsWaitForTheBarAndRejectAnOldConfirmationAfterReturn() {
         for (form in ClipForm.entries) {
             val a = answer(form)

@@ -14,13 +14,17 @@ P48.11/.12 viewer, strip and step controls. No compiler, engine or surfaces impo
 - Retain one ClipQuestion for the displayed form of the current question, clip and revision.
   Keep the P21.07 prompt and options with the host. Call enter once per visit on the
   UI thread. Capture its returned ClipAnswer in callbacks, never a mutable current reference.
-  Use leave for temporary cover or seek start. Call retire on disconnect and depart on the
-  outgoing bar when the attempt ends. A replacement visit retires its predecessor and keeps
-  only committed handles. Cancel callbacks should only cancel the bar.
+  Call leave immediately on cover, seek start or withdrawal of display rights, even without
+  a redraw. Resume present only after authorization and a fresh presentation. Call retire
+  on disconnect and depart on the outgoing bar when the attempt ends. A replacement visit
+  retires its predecessor and keeps only committed handles. Cancel callbacks should only
+  cancel the bar.
 - Supply present with the displayed timeline frame and playback state before gestures.
   In 2D use that same timeline even when the still is nearby. Hit test visible regions
-  in normalized picture coordinates independent of options. Send the last drag before
-  lift. Use cancel on interruption. The host plays the inclusive range on request.
+  in normalized picture coordinates independent of options. A leave, interruption or new
+  touch during a hit test invalidates its result, even on return to the same frame. A
+  redraw alone preserves it. Send the last drag before lift. Use cancel on interruption.
+  The host plays the inclusive range on request.
 - Pass the shared P32.11 bar's cancel callback. Supply the current preview identity to
   that bar and call confirmed only from its send callback after a live question check.
   The bar owns retry tap, 400 ms hold, two presses, haptics and one-shot dispatch.
