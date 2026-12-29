@@ -124,7 +124,7 @@ internal class ExamSessionTest {
             }
         }
 
-    private fun minute(entry: LookEntry) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
+    private fun minute(entry: Examination.Seen) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
 
     private companion object {
         const val A_WHILE = 60_000L

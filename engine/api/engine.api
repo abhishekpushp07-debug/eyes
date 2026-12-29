@@ -931,23 +931,23 @@ public final class studio/engine/phone/Examination {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class studio/engine/phone/ExaminationKt {
-	public static final fun examination (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/script/model/pack/TitlePack;)Lstudio/engine/phone/Examination;
-}
-
-public final class studio/engine/phone/LookEntry {
+public final class studio/engine/phone/Examination$Seen {
 	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/ir/Target;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-_BVdA7A ()Ljava/lang/String;
 	public final fun component2 ()Lstudio/script/model/ir/Target;
 	public final fun component3-6yvWkdA ()J
-	public final fun copy-_-8t36Q (Ljava/lang/String;Lstudio/script/model/ir/Target;J)Lstudio/engine/phone/LookEntry;
-	public static synthetic fun copy-_-8t36Q$default (Lstudio/engine/phone/LookEntry;Ljava/lang/String;Lstudio/script/model/ir/Target;JILjava/lang/Object;)Lstudio/engine/phone/LookEntry;
+	public final fun copy-_-8t36Q (Ljava/lang/String;Lstudio/script/model/ir/Target;J)Lstudio/engine/phone/Examination$Seen;
+	public static synthetic fun copy-_-8t36Q$default (Lstudio/engine/phone/Examination$Seen;Ljava/lang/String;Lstudio/script/model/ir/Target;JILjava/lang/Object;)Lstudio/engine/phone/Examination$Seen;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAt-6yvWkdA ()J
 	public final fun getPhone-_BVdA7A ()Ljava/lang/String;
 	public final fun getTarget ()Lstudio/script/model/ir/Target;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/phone/ExaminationKt {
+	public static final fun examination (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/script/model/pack/TitlePack;)Lstudio/engine/phone/Examination;
 }
 
 public final class studio/engine/phone/Phones {
@@ -1273,18 +1273,6 @@ public final class studio/engine/query/ConversationRow {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class studio/engine/query/FilmAsk : java/lang/Enum {
-	public static final field CAMERA Lstudio/engine/query/FilmAsk;
-	public static final field GAP Lstudio/engine/query/FilmAsk;
-	public static final field MOMENT Lstudio/engine/query/FilmAsk;
-	public static final field STRETCH Lstudio/engine/query/FilmAsk;
-	public static final field THING Lstudio/engine/query/FilmAsk;
-	public static final field WAY Lstudio/engine/query/FilmAsk;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/query/FilmAsk;
-	public static fun values ()[Lstudio/engine/query/FilmAsk;
-}
-
 public final class studio/engine/query/FilmQueryKt {
 	public static final fun film-TdmyAuk (Lstudio/engine/session/SessionState;Ljava/lang/String;)Lstudio/script/model/story/FilmDef;
 	public static final fun filmQuestion (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/FilmQuestion;
@@ -1295,6 +1283,18 @@ public final class studio/engine/query/FilmQuestion {
 	public final fun getAsks ()Lkotlinx/collections/immutable/PersistentSet;
 	public final fun getFilms ()Lkotlinx/collections/immutable/PersistentList;
 	public final fun getWall ()Lstudio/script/model/story/WallClock;
+}
+
+public final class studio/engine/query/FilmQuestion$Ask : java/lang/Enum {
+	public static final field CAMERA Lstudio/engine/query/FilmQuestion$Ask;
+	public static final field GAP Lstudio/engine/query/FilmQuestion$Ask;
+	public static final field MOMENT Lstudio/engine/query/FilmQuestion$Ask;
+	public static final field STRETCH Lstudio/engine/query/FilmQuestion$Ask;
+	public static final field THING Lstudio/engine/query/FilmQuestion$Ask;
+	public static final field WAY Lstudio/engine/query/FilmQuestion$Ask;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/query/FilmQuestion$Ask;
+	public static fun values ()[Lstudio/engine/query/FilmQuestion$Ask;
 }
 
 public final class studio/engine/query/GalleryView {

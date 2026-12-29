@@ -7,11 +7,13 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.vm.choiceDirection
+import studio.kernel.PhoneId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Exam
 import studio.script.model.story.ExamTable
@@ -27,9 +29,19 @@ public data class Examination(
     val given: Int?,
     val spent: Int,
     /** Every first look, in order. A look that costs more than is left was still a look. */
-    val looks: PersistentList<LookEntry>,
+    val looks: PersistentList<Seen>,
     val locked: Boolean,
 ) {
+    /**
+     * One first look at a thing on somebody else's phone, and what that phone's clock said when it was opened.
+     * A wrong try at a lock is a look too, see [wrongTry]. No page may print what was typed.
+     */
+    public data class Seen(
+        val phone: PhoneId,
+        val target: Target,
+        val at: StoryInstant,
+    )
+
     public val left: Int? get() = given?.let { (it - spent).coerceAtLeast(NOTHING) }
 
     /** What is open may be read to its end. Nothing new opens. */

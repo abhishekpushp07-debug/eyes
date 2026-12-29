@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 122. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 403 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 120. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 403 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -109,8 +109,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 ### phone (5)
 
 - `studio.engine.phone.Examination`
+- `studio.engine.phone.Examination$Seen`
 - `studio.engine.phone.ExaminationKt`
-- `studio.engine.phone.LookEntry`
 - `studio.engine.phone.Phones`
 - `studio.engine.phone.Phones$Hand`
 
@@ -136,9 +136,9 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.Cases$Weak$Foreign`
 - `studio.engine.query.Cases$Weak$Missing`
 - `studio.engine.query.ConversationRow`
-- `studio.engine.query.FilmAsk`
 - `studio.engine.query.FilmQueryKt`
 - `studio.engine.query.FilmQuestion`
+- `studio.engine.query.FilmQuestion$Ask`
 - `studio.engine.query.GalleryView`
 - `studio.engine.query.GalleryView$Album`
 - `studio.engine.query.GalleryView$Frame`

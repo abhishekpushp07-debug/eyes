@@ -16,7 +16,7 @@ internal class LookLogTest {
     private val sample = ExamSample
     private val wrong = sample.lock().wrongTry("0000")
 
-    private fun log(seen: List<Target>): List<LookEntry> {
+    private fun log(seen: List<Target>): List<Examination.Seen> {
         val minutes = LookMinutes(sample.title, sample.episode(lock = sample.lock()), LookCost())
         return looks(sample.spare, sample.at(540), seen, minutes)
     }
