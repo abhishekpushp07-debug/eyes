@@ -95,4 +95,65 @@ internal class PlaybackWaitTest {
             assertEquals(listOf(1, 2), order)
         }
     }
+
+    @Test fun recapObservesFocusLossWithoutChargingBackgroundTime() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val sleeps = mutableListOf<Long>()
+        val player = Playback(clock) { sleeps += it }
+        var revealed = 0
+        with(player) {
+            visible = pin
+            queue.add(ViewingStep<Playback>(7, cue) { revealed++ })
+            pump(this@runBlocking, inbox)
+            yield()
+            val late = inbox.tryReceive().getOrThrow()
+            now = 1500
+            interrupt()
+            waitingForRecap = true
+            visible = null
+            pump(this@runBlocking, inbox)
+            assertNull(timer)
+            now = 1700
+            viewing.pause()
+            val saved = checkNotNull(viewing.capture()).remaining
+            assertEquals(18300L, saved.fallbackLeftMs)
+            assertEquals(0L, saved.watchedMs)
+            now += 90000
+            visible = pin
+            viewing.resume(visible)
+            waitingForRecap = false
+            pump(this@runBlocking, inbox)
+            yield()
+            late()
+            assertEquals(listOf(2000L, 2000L), sleeps)
+            assertEquals(0, revealed)
+            now += 2000
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertEquals(1, revealed)
+        }
+    }
+
+    @Test fun synchronousRecapStopsTheNextCommandAndSuspendsReceiptScheduling() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val player = Playback(clock) {}
+        var revealed = 0
+        with(player) {
+            current = current.copy(pace = Pace.INSTANT)
+            queue.add {
+                waitingForRecap = true
+                receipts.nextDelayMs = 500
+            }
+            queue.add(ViewingStep<Playback>(7, cue) { revealed++ })
+            pump(this@runBlocking, inbox)
+            assertEquals(0, revealed)
+            assertNull(timer)
+            assertNull(viewing.capture())
+            waitingForRecap = false
+            pump(this@runBlocking, inbox)
+            assertEquals(1, revealed)
+            assertNotNull(timer)
+            interrupt()
+        }
+    }
 }

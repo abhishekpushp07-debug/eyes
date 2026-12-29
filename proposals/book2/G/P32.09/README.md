@@ -33,7 +33,7 @@ queue.add { revealItem(event, reply) } in enqueueItem with
 queue.add(ViewingStep<Playback>(item.seq, cue) { revealItem(event, reply) }).
 Keep a single ViewingDrain(queue, clock, token) per playback. The nonblank persisted token
 must identify the session, revision and queue generation. Use ordinary steps for unbound items.
-Keep Playback.pump's timer, pause and recap guards. Replace its drain through duration calculation with
+Keep Playback.pump's timer and pause guard. Replace the local gated declaration through duration calculation with
 the body in host/ViewPump.kt.inc. Supply the host's current view through visibleKey.
 
 
@@ -58,3 +58,7 @@ and timer portion of pump with this insertion. Supply the unmodified Playback.kt
 The fixture substitutes virtual host fields, receipt deadlines and an unlimited mailbox.
 It exercises a queued stale wake, equal deadlines, pause and restore onto a rebuilt queue.
 No complete director, real receipt system or serialized journal is exercised.
+
+Recap suppresses delivery after each command. During an ungated recap, still pass focus
+changes to the active wait but preserve the host's early return before scheduling or
+resetting skip. A concurrent host gate continues to service ordinary deadlines.

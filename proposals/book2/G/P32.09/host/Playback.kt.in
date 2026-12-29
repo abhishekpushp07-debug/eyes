@@ -36,7 +36,7 @@ internal class Playback(val clock: WallClock, val sleeper: Sleeper) {
     private var skipping = false
     private val fixed = false
     private val midLock = false
-    private val waitingForRecap = false
+    var waitingForRecap = false
 
     class Deadlines {
         var nextDelayMs: Long? = null
