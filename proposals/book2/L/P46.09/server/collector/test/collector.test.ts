@@ -201,3 +201,30 @@ test("bound overlapping IDs per unread upload, fail closed only for the overrun 
   assert.equal(await late(), 503)
   await send(memory, "usage", batch, 204)
 })
+
+test("adapters sharing a storage scope order puts, unread posts and deletion in one handler", async () => {
+  const memory = new Memory()
+  const writing = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  const adapter = () => Object.freeze({
+    storageScope: memory,
+    async put(day: number, id: string, raw: string) {
+      writing.resolve()
+      await release.promise
+      return memory.put(day, id, raw)
+    },
+    remove: memory.remove.bind(memory)
+  })
+  const upload = send(adapter(), "usage", batch, 204)
+  await writing.promise
+  await send(adapter(), "delete", { ids: [batch.id] }, 503)
+  await send(new Memory(), "delete", { ids: [batch.id] }, 204)
+  const unread = slowPost(adapter(), "crash", crash)
+  await send(memory, "delete", { ids: [crash.id] }, 204)
+  release.resolve()
+  await upload
+  assert.equal(await unread(), 503)
+  assert.equal(memory.rows.size, 1)
+  await send(adapter(), "delete", { ids: [batch.id] }, 204)
+  assert.equal(memory.rows.size, 0)
+})

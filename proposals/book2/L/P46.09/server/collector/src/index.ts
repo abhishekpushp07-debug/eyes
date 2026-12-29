@@ -2,6 +2,7 @@ import { languages, shapes } from "./schema.ts"
 
 type Fields = Record<string, unknown>
 export interface Objects {
+  readonly storageScope?: object
   put(day: number, id: string, body: string): Promise<boolean>
   remove(ids: string[]): Promise<void>
 }
@@ -108,10 +109,10 @@ async function read(request: Request): Promise<string> {
 
 const reply = (status: number) => new Response(null, { status })
 
-// Scope concurrent requests to one stable adapter. Keep no history for future requests.
+// Scope concurrent requests to one backing store in this handler. Keep no history for future requests.
 type Upload = { writing?: string, blocked: Set<string> | null }
 type Active = { uploads: Set<Upload>, removals: Set<Set<string>> }
-const active = new WeakMap<Objects, Active>()
+const active = new WeakMap<object, Active>()
 
 async function remove(objects: Objects, ops: Active, ids: string[]): Promise<Response> {
   const targets = new Set(ids)
@@ -142,10 +143,11 @@ export async function collect(request: Request, objects: Objects): Promise<Respo
   const path = new URL(request.url).pathname
   if (request.method === "GET" && path === "/health") return reply(200)
   if (request.method !== "POST" || !["/usage", "/crash", "/delete"].includes(path)) return reply(404)
-  let ops = active.get(objects)
+  const scope = objects.storageScope ?? objects
+  let ops = active.get(scope)
   if (!ops) {
     ops = { uploads: new Set(), removals: new Set() }
-    active.set(objects, ops)
+    active.set(scope, ops)
   }
   const upload: Upload = { blocked: new Set() }
   if (path !== "/delete") ops.uploads.add(upload)

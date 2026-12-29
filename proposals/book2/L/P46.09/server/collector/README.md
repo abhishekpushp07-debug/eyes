@@ -44,8 +44,17 @@ Now a conflicting write keeps the whole deletion chunk pending with 503. Retry a
 all matching writes settle, including a commit whose reply was lost. A matching post
 also receives 503 while removal runs. Unrelated writes and removals can proceed.
 
-Use one stable storage object in one handler instance. A weak map keyed by that object
-tracks only active operations. An upload whose ID is still unread remembers successful
+In one handler instance, give every adapter for the same storage namespace the same
+stable storageScope object. A direct store defaults to itself. Wrappers must pass
+the original scope unchanged. Never use a request field or a fresh object as a scope.
+A weak map tracks active operations only. Unbound aliases remain unordered.
+
+To reproduce, pause a write through one wrapper and delete its ID through another.
+Expect 503, then 204 on retry after the write settles. A crash still being read
+when its ID is removed through the direct store must also return 503. A different
+store with the same ID remains independent. This does not order aggregate publication.
+
+An upload whose ID is still unread remembers successful
 deletions overlapping its read. If its ID matches, it returns 503 before storage. The
 reader can hold up to 935 distinct exclusions, one full chunk. Overflow drops the set
 and refuses that upload. Validation errors still return 400. Each reader drops these
