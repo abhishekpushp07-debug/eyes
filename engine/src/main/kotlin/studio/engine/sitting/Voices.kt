@@ -7,6 +7,7 @@ import studio.engine.query.sourceLabel
 import studio.engine.query.visibleFragment
 import studio.engine.query.visiblePins
 import studio.engine.session.SessionState
+import studio.engine.vm.asItStands
 import studio.engine.vm.searchableText
 import studio.engine.vm.sourceThread
 import studio.engine.world.Ctx

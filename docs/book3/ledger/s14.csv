@@ -1,7 +1,7 @@
 id,status,commit,date,checks,notes
 P70.01,done,81afcea1d,2026-12-29,"JVM SittingsTest 2, ClausesTest 2, ChainVerdictTest 4 green; confirmed by AUDIT-1 (decision 41)",a damaged table is StoryTableTest's (S02)
-P70.02,built,bb346d94b,2026-12-29,"JVM VoicesTest 6 green","back from done: AUDIT-1 S14.2 (serious), S14.6, 7, 9; the two breaks of the lead had been too few"
-P70.03,built,7666c5ed1,2026-12-29,"JVM RecordLinesTest 7 green","back from done: AUDIT-1 S14.1, 3, 4, 5 (serious), S14.8, 10"
+P70.02,done,89bf89936,2026-12-29,"JVM VoicesTest green, engine and sim 1,013; AUDIT-1 S14.2 mended by A, red first, and S14.6, 7, 9 with tests; checked by the lead with 3 breaks (carried pin, masked chat, a name not met yet), all caught",
+P70.03,done,63268b04f,2026-12-29,"JVM RecordLinesTest and RoomSpeechTest green, engine and sim 1,018; AUDIT-1 S14.1, 3, 4, 5, 8 mended by A, red first; S14.10 was a missing test, the code was right; checked by the lead with 5 breaks (masked chat, places, quoted sign, second sentence, a stranger), all caught",
 P70.04,done,7bf8ddbd5,2026-12-29,"JVM RecordMarksTest green; built by A, checked by the lead with 1 break, caught",its placeholder for the list of answers is being replaced by the machine's
 P70.05,done,b8a4ba16a,2026-12-29,"JVM SittingReaderTest 8 green; built by A, checked by the lead with 3 breaks, all caught","an answer after the sitting cannot turn its outcome"
 P70.06,done,8f9f73a23,2026-12-29,"JVM TenderTest green; built by A, checked by the lead with 3 breaks; the one that lived has its test since 173f193f3 and is caught",
@@ -11,7 +11,7 @@ P70.09,built,1173834be,2026-12-29,"JVM ChainTargetsTest 6 green; built by B, che
 P70.10,done,a1b489fc9,2026-12-29,"JVM SittingCheckTest green; built by B, checked by the lead with 13 breaks around it; the three that lived have their tests now, each seen red by B",
 P70.11,built,08983aba8,2026-12-29,"JVM PracticeHearingTest 2 green: the four outcomes are the rulings the player reads","its SIM checks (played to the end, every option reached) come with P70.12"
 P70.13,done,494027731,2026-12-29,"real Android build: RecordPageTest, SittingSheetTest and 28 pictures compared, green; built by C, checked by the lead with 3 breaks, all caught",
-P70.14,built,f629455c5,2026-12-29,"real Android build: RoomShotsTest green, 32 pictures compared",the figures get a second pass before it is checked
+P70.14,built,4baceea76,2026-12-29,"real Android build: 39 hearing tests, 0 failed, 8 new and 24 changed pictures, the dark small ones seen by the lead",second pass on the figures by C; wants a second agent with breaks
 P70.15,done,33cde7012,2026-12-29,"real Android build: TableTest 7 green, 40 pictures compared, a damaged picture is noticed; built by C, checked by the lead with 4 breaks, all caught",one wish on top: the held line in words on the open paper
 P70.16,built,72324dedb,2026-12-29,"real Android build: whole :surfaces, 217 tests, 0 failed",wants a second agent
 P71.01,done,7eeecf7ee,2026-12-29,"JVM CompositionTest 9 green; confirmed by AUDIT-1 (decision 41)",

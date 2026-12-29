@@ -32,7 +32,7 @@ internal class PackBudgetTest {
             buildString {
                 appendLine("# Episode pack budgets")
                 appendLine()
-                appendLine("The JVM median includes decompression, decoding, integrity and instruction checks.")
+                appendLine("The median counts the reading thread: decompression, decoding, integrity, instructions.")
                 appendLine("Cold is the first read of each pack. Warm up in batches of $RUNS until the median")
                 appendLine(
                     "stops falling or $CAP reads. Measure $RUNS fresh reads. Limits are $BYTES bytes and under $MS ms.",
@@ -78,7 +78,7 @@ internal class PackBudgetTest {
     ): Measurement {
         fun read() = checkNotNull(PackReader.read(bytes, expect).getOrNull())
 
-        fun batch() = Bench.medianMs(ZERO, RUNS) { read() }
+        fun batch() = Bench.ownMedianMs(ZERO, RUNS) { read() }
         val (pack, elapsed) = measureTimedValue { read() }
         val warmups = warmup(::batch)
         return Measurement(

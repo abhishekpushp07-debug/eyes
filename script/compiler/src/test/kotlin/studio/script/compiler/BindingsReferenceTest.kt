@@ -7,6 +7,7 @@ import kotlinx.serialization.descriptors.elementNames
 import studio.kernel.ProblemCode
 import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.StoryTables
+import studio.script.compiler.bind.shows
 import studio.script.model.story.StoryTable
 import studio.testkit.Fixtures
 import kotlin.test.Test
@@ -37,6 +38,44 @@ class BindingsReferenceTest {
         assertEquals(setOf("at", "seconds"), lamp["lamp.stops"])
         assertEquals(mapOf("lamp.stops" to setOf("at")), guide("| `lamp.stops` | `at` | Where it stands. |"))
     }
+
+    @Test
+    fun everyFileATableNamesSaysWhatItIs() {
+        for (table in StoryTables.all.run { episode + title }.map { it.table }) {
+            assertEquals(
+                emptyList(),
+                nameless(table.name, table.format.descriptor),
+                "Say @Shows(kind), or a missing file is never noticed",
+            )
+        }
+        assertEquals(listOf("scenes.scene.wall"), nameless("scenes", Careless.serializer().descriptor))
+    }
+
+    /** Fields that hold an asset id and do not say of what. */
+    private fun nameless(
+        path: String,
+        type: SerialDescriptor,
+        shown: Boolean = false,
+    ): List<String> =
+        when {
+            type.serialName.removeSuffix("?") == "studio.kernel.AssetId" -> {
+                if (shown) emptyList() else listOf(path)
+            }
+
+            type.kind == StructureKind.LIST || type.kind == StructureKind.MAP -> {
+                nameless(path, type.elementDescriptors.last(), shown)
+            }
+
+            type.kind == StructureKind.CLASS -> {
+                type.elementNames.withIndex().flatMap { (index, key) ->
+                    nameless("$path.$key", type.getElementDescriptor(index), type.shows(index) != null)
+                }
+            }
+
+            else -> {
+                emptyList()
+            }
+        }
 
     private fun guide(text: String): Map<String, Set<String>> {
         val row = Regex("""\| `([A-Za-z.]+)` \| `([A-Za-z]+)` \|.+""")

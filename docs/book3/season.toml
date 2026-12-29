@@ -1,0 +1,39 @@
+# Every number of the season's gate (P75.07). `from` names the place that owns a number: file | row | column of numbers. Never copy it here.
+# A number of our own has `value` and its reason. What a single screen may take stands in docs/book3/screens.toml.
+
+[seasons]
+value = 10000
+why = "A way that one player in a thousand takes is then walked about ten times, and the run still ends within a coffee break."
+
+[stuck]
+value = 0
+why = "One player who cannot go on is one too many, however rare the road."
+
+[episode_mean_bytes]
+from = "docs/budgets.md | Episode media, average | 1"
+
+[episode_bytes]
+value = 24000000
+why = "Three times the mean: one episode may carry two films and a room, if the others are lighter. It loads in a minute on a slow line of 3 Mbit."
+
+[season_bytes]
+value = 100000000
+why = "Twelve episodes at the mean, and a little for what the whole title shares."
+
+[cold_start_ms]
+from = "docs/budgets.md | Cold start to first hub frame | 1"
+
+[open_title_ms]
+from = "docs/budgets.md | Open a title to its lock screen | 1"
+
+[thermal_status]
+value = 2
+why = "Android calls 2 moderate: the phone is warm and may slow down a little. At 3 the system throttles, and the player feels it in the hand."
+
+[panel_people]
+value = 30
+why = "The panel of Phase 57."
+
+[panel_ended]
+value = 20
+why = "Two of three who begin reach an ending. Fewer would say that the season is too long or too hard."

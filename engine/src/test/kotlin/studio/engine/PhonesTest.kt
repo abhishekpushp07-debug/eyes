@@ -103,6 +103,8 @@ internal class PhonesTest {
         time.perform(Intent.SetPace(Pace.INSTANT))
         time.perform(Intent.Unlock())
         time.perform(Intent.Focus(chat))
+        time.perform(Intent.Unlock())
+        time.perform(Intent.Focus(chat))
         look(time.director.state.value)
     }
 
