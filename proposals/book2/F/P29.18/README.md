@@ -21,8 +21,7 @@ return cue stay on their existing paths.
 
 An interruption may lose a cue. An attempted sound consumes its slot in the shared rolling second.
 Retired listeners cannot vibrate after resume. The host must supply the correct history boundary after
-restore. Compiler reader changes for app and stranger fields, profile wiring, durable recovery and
-physical playback remain open.
+restore. Compiler integration, profile wiring, durable recovery and physical playback remain open.
 
 ## Proposed compiler binding
 
@@ -35,23 +34,25 @@ stranger = "ui.call"
 friend = "ui.pin"
 muted = "none"
 [app]
-inbox = "ui.receive"
+inbox = "ui.right"
 ```
 
-After string decoding and asset checks, call `soundMap.arrivalTones(apps, stranger)` inside the compiler.
-It uses the existing contact map and checks each reference against the resolved cue keys or `none`.
-Beds and stage aliases alone cannot satisfy a cue reference. Failed bindings return diagnostics for
-`sounds.toml` at the file's first line, consistent with the existing sound reader. On success the
-harness passes the resulting typed maps and stranger cue, plus the checked cue keys, to `AppTones.create`.
+The draft `compiler/SoundsBinding.patch` adds these fields to the pinned sound reader. It keeps
+the original override tree and validates the new fields and existing contacts before returning a
+`SoundMap`. Missing fields inherit defaults. Malformed types, invalid IDs and unknown cues reject
+the whole result with diagnostics at line 1 of `sounds.toml`. Stage aliases remain valid in stage
+references. Only actual cue IDs and `none` are valid for arrival mappings. This tightens the old
+contact rule, so compiler owner review is needed before adoption.
 
-This is an isolated binding proposal. The pinned reader still rejects the two draft fields. The reader
-owner needs to decode them and arrange the checked handoff. The phone does not import compiler code.
-No pack or reader change is included.
+The joint test calls `soundMap.arrivalTones()` on a successful read. It passes only the checked
+cue keys and typed values to `AppTones.create`. The phone has no compiler dependency. The draft
+does not modify the reference checkout, pack format or production playback.
 
 ## JVM check
 
 From the reference checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`, run
-`LIB=/path/to/jars bash proposals/book2/F/P29.18/check.sh` with JDK 21, Kotlin 2.5.0 compiler, runtime
+`LIB=/path/to/jars bash proposals/book2/F/P29.18/check.sh` with GNU patch, Python 3.11+,
+JDK 21, Kotlin 2.5.0 compiler, runtime
 and test jars, JUnit 4.13.2 and Hamcrest Core 1.3. Set `ROOT` for a separate kernel and compiler checkout, `PIN`
 for the UI checkout and `BIRTH` for a separate P29.06 proposal directory. By default the check reads
 kernel and UI from this checkout and P29.06 from the adjacent proposal.
@@ -62,6 +63,13 @@ together. It restores revealed history after an interrupted stranger cue, retrie
 checks the two-sound cap over five arrivals. The next message at the rolling window boundary uses the
 normal Messages tone. All outputs use recording callbacks.
 
-The check also extracts the pinned `SoundMap` and `SoundAsset` declarations. Only the unused JSON
-override type is aliased to `Any`. The binding tests supply synthetic decoded values directly. They
-do not parse TOML, read assets or serialize packs.
+The script applies the patch to a temporary copy of `SoundsBinding.kt` and compiles that file in
+full alongside the extracted `BindingBlock` declaration. `SoundReaderTest` calls `SoundsBinding.read`
+with an absent file and temporary synthetic TOML files. It checks default cues, the example above,
+unknown references, malformed types and IDs, and the resulting phone callbacks.
+
+Only the isolated harness uses `check/isolated`. Its small JSON tree and Python standard library
+`tomllib` adapter stand in for kotlinx.serialization and the Tomlj front end. Supply only the jars
+listed above and their compiler prerequisites. Do not include the adapters in a production module.
+This check covers syntactically valid TOML. Production parser diagnostics, real assets, pack handoff,
+app lifecycle and device playback remain unverified.

@@ -16,8 +16,8 @@ internal data class ArrivalTones(
 )
 
 internal fun SoundMap.arrivalTones(
-    apps: Map<String, String> = emptyMap(),
-    stranger: String? = null,
+    apps: Map<String, String> = this.apps,
+    stranger: String? = this.stranger,
 ): Outcome<ArrivalTones> {
     val problems = mutableListOf<Problem>()
     val ref = SourceRef("sounds.toml", 1)

@@ -1,0 +1,66 @@
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding.kt
+@@ -1,5 +1,6 @@
+ package studio.script.compiler.bind
+ 
++import kotlinx.serialization.json.JsonElement
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import kotlinx.serialization.json.floatOrNull
+@@ -29,6 +30,8 @@
+     val tension: SoundAsset?,
+     val contacts: Map<String, String>,
+     val overrides: JsonObject? = null,
++    val apps: Map<String, String> = emptyMap(),
++    val stranger: String? = null,
+ )
+ 
+ internal object SoundsBinding {
+@@ -103,7 +106,8 @@
+                 overrides = data.takeIf { it.isNotEmpty() },
+             )
+         val errors = reader.problems.toMutableList()
+-        for (id in (used + map.contacts.values).distinct()) {
++        errors += map.arrivalTones().problemsOrEmpty()
++        for (id in used.distinct()) {
+             if (id !in map.cues && id !in aliases) {
+                 errors += Problem(ProblemCode.BIND_CUE_UNKNOWN, Severity.ERROR, "Unknown cue $id", SourceRef(NAME, ONE))
+             }
+@@ -129,7 +133,7 @@
+         data: JsonObject,
+         defaults: Map<String, SoundAsset>,
+     ): SoundMap {
+-        val keys = setOf("cue", "bed", "tension", "contact", "heartbeat")
++        val keys = setOf("cue", "bed", "tension", "contact", "heartbeat", "app", "stranger")
+         for (key in data.keys - keys) reject("Unknown sounds table $key")
+         if ("heartbeat" in data) {
+             val pulse = table(data, "heartbeat")
+@@ -141,13 +145,21 @@
+         val cues = defaults + entries(data, "cue", Channel.CUE)
+         val beds = entries(data, "bed", Channel.BED)
+         val tension = data["tension"]?.let { pressure(table(data, "tension")) }
+-        val contacts =
+-            table(data, "contact").mapValues { (_, v) ->
+-                val name = v as? JsonPrimitive
+-                if (name?.isString != true) reject("A contact requires a cue identifier")
+-                name?.content.orEmpty()
+-            }
+-        return SoundMap(cues, beds, tension, contacts)
++        fun cue(value: JsonElement, field: String): String? {
++            if (value is JsonPrimitive && value.isString) return value.content
++            reject("Expected a cue identifier for $field")
++            return null
++        }
++
++        fun mappings(key: String): Map<String, String> =
++            buildMap {
++                for ((id, value) in table(data, key)) {
++                    cue(value, "$key.$id")?.let { put(id, it) }
++                }
++            }
++
++        val stranger = data["stranger"]?.let { cue(it, "stranger") }
++        return SoundMap(cues, beds, tension, mappings("contact"), apps = mappings("app"), stranger = stranger)
+     }
+ 
+     private fun pressure(row: JsonObject): SoundAsset? {
