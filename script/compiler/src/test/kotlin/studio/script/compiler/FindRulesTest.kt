@@ -77,7 +77,7 @@ id = "report-pages"
 template = "typed"
 pages = ["The north gate was shut. A boat waited.\nNobody saw the north", "gate open. The gates are old, says the gatekeeper. Tap, tap, tap. पिता"]
 [[log]]
-id = "gate-rows"
+id = "report-pages"
 rows = [{ time = "12:30", text = "Shut" }]
 """
         const val FILES = """
@@ -98,7 +98,7 @@ folder = "papers"
 name = "Gate log"
 kind = "log"
 date = "1 Mar 2031"
-log = "gate-rows"
+log = "report-pages"
 visibleFrom = "always"
 """
     }
