@@ -16,23 +16,34 @@ private const val MAX_BATCHES = 200
 private const val HEADER = 1 + 4 + 16 + 4
 
 // Single writer. Only a successful file replacement commits a change.
-class BatchQueue(private val file: QueueFile, private val day: () -> Int) {
+class BatchQueue(
+    private val file: QueueFile,
+    private val deletionPending: () -> Boolean,
+    private val day: () -> Int
+) {
+    constructor(file: QueueFile, day: () -> Int) : this(file, { false }, day)
+
     private data class Entry(val purpose: Purpose?, val day: Int, val id: BatchId, val body: ByteArray)
 
-    fun append(purpose: Purpose, id: BatchId, body: ByteArray): Boolean = edit { rows, now ->
-        if (body.size !in 1..32768 || rows.any { it.id == id }) return@edit false
-        val reserved = 4 + HEADER * rows.count { it.purpose == null }
-        if (reserved + HEADER + body.size > MAX_BYTES) return@edit false
-        rows += Entry(purpose, now, id, body)
-        true
+    fun append(purpose: Purpose, id: BatchId, body: ByteArray): Boolean {
+        if (deletionPending()) return false
+        return edit { rows, now ->
+            if (body.size !in 1..32768 || rows.any { it.id == id }) return@edit false
+            val reserved = 4 + HEADER * rows.count { it.purpose == null }
+            if (reserved + HEADER + body.size > MAX_BYTES) return@edit false
+            rows += Entry(purpose, now, id, body)
+            true
+        }
     }
 
     fun pending(purpose: Purpose): List<BatchId> =
-        edit { rows, _ -> rows.filter { it.purpose == purpose }.map { it.id } }
+        if (deletionPending()) emptyList()
+        else edit { rows, _ -> rows.filter { it.purpose == purpose }.map { it.id } }
 
     // Look up only after checking the current grant, on the same writer, immediately before dispatch.
     fun body(purpose: Purpose, id: BatchId): ByteArray? =
-        edit { rows, _ -> rows.find { it.purpose == purpose && it.id == id }?.body }
+        if (deletionPending()) null
+        else edit { rows, _ -> rows.find { it.purpose == purpose && it.id == id }?.body }
 
     // A validation rejection has no remote record to forget.
     fun discard(purpose: Purpose, id: BatchId): Boolean =

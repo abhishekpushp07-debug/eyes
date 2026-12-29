@@ -34,3 +34,8 @@ encoded bodies. This proposal includes no sender or deletion transport.
 On a validation rejection, discard only the matching purpose and batch without saving a sent ID.
 For an explicit deletion, clearPending removes both queues in one replacement. Call forget only
 after confirmation, with the exact sent references covered by that response. Other references survive.
+
+In an app supporting deletion use the three-argument constructor with a live deletion flag.
+The two-argument overload is for callers without deletion. The guarded queue rejects appends
+and hides both pending lists and selected bodies during recovery. Cleanup and sent references
+remain accessible. Use the same writer for flag updates, final lookup and dispatch.

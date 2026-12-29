@@ -51,6 +51,15 @@ object BatchQueueTest {
             ).inheritIO().start()
             check(child.waitFor() == 79 && Files.exists(root.resolve("staging")))
             check(reopen().pending(Usage) == listOf(id(1)) && !Files.exists(root.resolve("staging")))
+            var deleting = false
+            val guarded = BatchQueue(Disk(file), { deleting }) { day }
+            val selected = guarded.pending(Usage).single()
+            deleting = true
+            check(guarded.body(Usage, selected) == null)
+            check(guarded.pending(Usage).isEmpty())
+            check(!guarded.append(Diagnostics, id(2), byteArrayOf(2)))
+            deleting = false
+            check(guarded.pending(Usage) == listOf(selected) && guarded.pending(Diagnostics).isEmpty())
             val intact = Files.readAllBytes(file)
             val corrupt = intact.copyOf()
             corrupt[corrupt.lastIndex] = 9
