@@ -10,7 +10,44 @@ import studio.surfaces.guide.*
 import studio.surfaces.tool.ToolFallback
 import studio.ui.phone.guide.SkillBook
 import studio.ui.phone.guide.SkillEvent
+import studio.ui.phone.guide.ReturningPlayer
 import studio.ui.phone.guide.TipsPage
+
+private fun dismissalAndReplay(book: SkillBook, mark: CoachMark) {
+    val owner = ReturningPlayer(true, emptySet()) { error("No import") }
+    val heard = mutableListOf<String>()
+    var starts = 0
+    fun occurrence(replay: Boolean, dismiss: Boolean) {
+        val prompt = owner.open(book, Skill.Compare)
+        check(prompt.returning == !prompt.firstUse)
+        if (replay) check(prompt.showAgain())
+        val policy = CoachPolicy { starts++ }
+        lateinit var reader: GuidanceA11y
+        fun frame(now: Long, stuck: Int) = reader.visible(
+            now, CoachContext(8_000, stuck = stuck), prompt.available, mark, "G", prompt.returning
+        ) { prompt.claim(stuck) }
+        reader = GuidanceA11y(true, policy) {
+            heard.add(it)
+            check(frame(6_001, 2))
+            if (dismiss) policy.close()
+        }
+        reader.promptSpoken(1)
+        check(!frame(6_000, 2))
+        if (prompt.returning) check(!frame(6_001, 1))
+        val eligible = prompt.available
+        check(frame(6_001, 2) == (eligible && !dismiss))
+        check(frame(6_002, 2) == (eligible && !dismiss))
+        policy.close()
+        prompt.close()
+        check(!frame(6_003, 2))
+    }
+    occurrence(replay = false, dismiss = true)
+    check(starts == 1 && heard == listOf("M\nG"))
+    occurrence(replay = false, dismiss = false)
+    check(starts == 1 && heard.size == 1)
+    occurrence(replay = true, dismiss = false)
+    check(starts == 2 && heard == List(2) { "M\nG" })
+}
 
 fun main() {
     val heard = mutableListOf<String>()
@@ -75,8 +112,9 @@ fun main() {
         val page = TipsPage()
         check(page.open(book) { TipsPage.Words(it.name, "G") })
         check(page.rows.map { tipDescription(it.words.name, it.words.description) } == listOf("Search\nG"))
+        dismissalAndReplay(book, mark)
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.22 synthetic · one polite mark, 5999/6000, 4 ordered hints, stale routes, 1 known tip")
+    println("P40.22 synthetic · 5999/6000, dismissal, explicit replay, 4 ordered hints, stale routes, 1 known tip")
 }

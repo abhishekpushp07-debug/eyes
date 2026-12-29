@@ -34,6 +34,8 @@ internal class GuidanceA11y(
         if (reader && !announced) {
             announced = true
             polite(tipDescription(mark.line, gesture))
+            // The announcement can synchronously dismiss or replace this prompt.
+            return policy.visible(timed, firstTime = false, returning = returning)
         }
         return true
     }
