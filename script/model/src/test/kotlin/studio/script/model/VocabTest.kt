@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 internal class VocabTest {
@@ -38,5 +39,12 @@ internal class VocabTest {
         assertEquals(vocab, decoded)
         assertEquals("map", decoded.toolFor("PATH · Follow clues"))
         assertEquals(setOf("Respond"), decoded.replyPrompts)
+    }
+
+    @Test
+    fun usualCallPrefixLeavesNoTraceInTheBytes() {
+        val usual = CanonicalJson.encode(Vocab.serializer(), Vocab()).decodeToString()
+        assertFalse("callPrefix" in usual)
+        assertEquals("CALL", Json.decodeFromString(Vocab.serializer(), usual).callPrefix)
     }
 }

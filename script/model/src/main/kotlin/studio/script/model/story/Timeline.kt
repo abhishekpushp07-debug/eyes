@@ -1,0 +1,143 @@
+package studio.script.model.story
+
+import kotlinx.serialization.Serializable
+import studio.kernel.PlaceId
+import studio.kernel.StoryInstant
+import studio.script.model.frozenList
+import studio.script.model.ir.PlaceSerializer
+import studio.script.model.ir.Target
+
+/** One line of the timeline: a person, a phone, a car. A phone is not the hand that held it, so each has its own. */
+@Serializable
+@JvmInline
+public value class LaneId(
+    public val value: String,
+) {
+    override fun toString(): String = value
+}
+
+/** What a row of the finished line stands on. */
+public sealed interface TimelineRow {
+    public val lane: LaneId
+    public val at: StoryInstant
+    public val until: StoryInstant
+    public val sources: List<Target>
+}
+
+/**
+ * One source puts one lane at one time. [shown] is what the source prints, [offset] is what must be added when its
+ * clock is wrong, and [at] is the true minute. It vouches for [lasts] minutes; a message or a sighting for none.
+ */
+@Suppress("LongParameterList")
+public data class LaneFact(
+    val source: Target,
+    override val lane: LaneId,
+    val shown: StoryInstant,
+    val lasts: Int = 0,
+    val place: PlaceId? = null,
+    val offset: Int = 0,
+) : TimelineRow {
+    init {
+        require(lasts >= NONE) { "A fact cannot end before it begins" }
+    }
+
+    override val at: StoryInstant get() = shown + offset.toLong()
+    override val until: StoryInstant get() = at + lasts.toLong()
+    override val sources: List<Target> get() = listOf(source)
+}
+
+/** The minutes between two facts of one lane that nobody vouches for. */
+public data class Gap(
+    val after: LaneFact,
+    val before: LaneFact,
+) : TimelineRow {
+    override val lane: LaneId get() = after.lane
+    override val at: StoryInstant get() = after.until
+    override val until: StoryInstant get() = before.at
+    val minutes: Int get() = (until - at).toInt()
+    override val sources: List<Target> get() = listOf(after.source, before.source)
+}
+
+/** Two sources put one lane in two places. [needs] is the road between them; zero when both hold it at once. */
+public data class Clash(
+    val first: LaneFact,
+    val second: LaneFact,
+    val needs: Int = 0,
+) : TimelineRow {
+    override val lane: LaneId get() = second.lane
+    override val at: StoryInstant get() = minOf(first.until, second.at)
+    override val until: StoryInstant get() = maxOf(second.at, minOf(first.until, second.until))
+    override val sources: List<Target> get() = listOf(first.source, second.source)
+}
+
+/** The road between two places, the same both ways. Zero minutes joins two names of one spot. */
+@Serializable
+public data class Way(
+    @Serializable(with = PlaceSerializer::class)
+    val from: PlaceId,
+    @Serializable(with = PlaceSerializer::class)
+    val to: PlaceId,
+    val minutes: Int,
+)
+
+/** Every silence of at least [atLeast] minutes, in the order it began. A longer fact covers what lies inside it. */
+public fun Collection<LaneFact>.gaps(atLeast: Int): List<Gap> =
+    lanes().values.flatMap { facts -> facts.gapsOfOne(maxOf(atLeast, ONE_MINUTE)) }.sortedBy { it.at }
+
+private fun List<LaneFact>.gapsOfOne(atLeast: Int): List<Gap> =
+    buildList {
+        var reach = this@gapsOfOne.first()
+        for (fact in this@gapsOfOne) {
+            if (fact.at - reach.until >= atLeast) add(Gap(reach, fact))
+            if (fact.until >= reach.until) reach = fact
+        }
+    }
+
+/**
+ * Every fact that cannot be true together with an earlier one of its lane, with the closest such fact for each other
+ * place. A pair no [ways] names clashes only while both hold the lane, for nobody has said how far it is.
+ */
+public fun Collection<LaneFact>.clashes(ways: Collection<Way> = emptyList()): List<Clash> {
+    val roads = ways.flatMap { listOf((it.from to it.to) to it.minutes, (it.to to it.from) to it.minutes) }.toMap()
+    return lanes().values.flatMap { it.clashesOfOne(roads) }.sortedBy { it.at }
+}
+
+private fun List<LaneFact>.clashesOfOne(roads: Map<Pair<PlaceId, PlaceId>, Int>): List<Clash> =
+    buildList {
+        val last = LinkedHashMap<PlaceId, LaneFact>()
+        for (fact in this@clashesOfOne) {
+            val here = fact.place ?: continue
+            for ((place, held) in last) if (place != here) held.against(fact, roads[place to here])?.let(::add)
+            val held = last[here]
+            if (held == null || fact.until >= held.until) last[here] = fact
+        }
+    }
+
+private fun LaneFact.against(
+    later: LaneFact,
+    road: Int?,
+): Clash? {
+    val together = later.at < until || later.at == at
+    return when {
+        road == NONE -> null
+        together -> Clash(this, later)
+        road != null && later.at - until < road -> Clash(this, later, road)
+        else -> null
+    }
+}
+
+/** Facts of each lane by true time; sources of one minute keep the order in which they were given. */
+public fun Collection<LaneFact>.lanes(): Map<LaneId, List<LaneFact>> = sortedBy { it.at }.groupBy { it.lane }
+
+/** The finished line as one paper: what is known, with the silences and contradictions the player marked in it. */
+public class Chronology(
+    facts: Collection<LaneFact>,
+    marks: Collection<TimelineRow> = emptyList(),
+) {
+    /** By true time. At one minute a fact stands before the mark that begins with it. */
+    public val rows: List<TimelineRow> =
+        (facts + marks.filterNot { it is LaneFact }).distinct().sortedBy { it.at }.frozenList()
+}
+
+private const val NONE = 0
+private const val ONE_MINUTE = 1

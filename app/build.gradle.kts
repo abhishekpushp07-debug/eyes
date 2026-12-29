@@ -84,12 +84,18 @@ dependencies {
     implementation(project(":ui:phone"))
     implementation(project(":engine"))
     implementation(project(":media"))
+    implementation(project(":media:video"))
+    implementation(project(":panel"))
     implementation(project(":render:fx"))
     implementation(project(":render:scene3d"))
     implementation(project(":apps:chat"))
     implementation(project(":apps:evidence"))
     implementation(project(":apps:files"))
     implementation(project(":apps:ledger"))
+    implementation(project(":apps:calls"))
+    implementation(project(":apps:photos"))
+    implementation(project(":apps:social"))
+    implementation(project(":apps:casefile"))
     implementation(project(":surfaces"))
 }
 
