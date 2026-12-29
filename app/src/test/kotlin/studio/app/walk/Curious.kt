@@ -1,5 +1,7 @@
 package studio.app.walk
 
+import studio.app.SlicePlayer
+import studio.sim.walk.WalkPlan
 import kotlin.random.Random
 
 /**

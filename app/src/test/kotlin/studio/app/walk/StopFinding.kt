@@ -1,8 +1,10 @@
 package studio.app.walk
 
+import studio.app.SlicePlayer
 import studio.engine.query.InteractionView
-import studio.script.model.Lexicon
+import studio.kernel.Lexicon
 import studio.script.model.Words
+import studio.sim.walk.WalkPlan
 import studio.ui.testkit.audit.JourneyAudit
 
 /**
