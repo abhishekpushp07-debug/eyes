@@ -104,24 +104,37 @@ internal class TimelineReader(
 
     /**
      * A slip in a date would make the night years long. Nothing tells of a day after the one on which it is found, and
-     * an old night has more than one thing in it, so a thing alone in another year is a slip.
+     * an old night has more than one witness, so a witness alone in another year is a slip. All rows of a paper stand
+     * under one date: together they are one witness, and what is wrong with it is told once.
      */
     private fun alone(facts: List<BookFact>) {
-        for (fact in facts) {
-            val own = fact.fact
-            val noon = sources.noon(fact.found.home)
-            val others = facts.filter { it.fact.source != own.source }.map { it.fact }
-            val last = own.at + own.lasts.toLong()
-            if (last > noon + TWO_DAYS.toLong()) {
-                page.say(fact.ref, "It is on ${last.date}, and the player finds it on ${noon.date} already")
-            } else if (!own.near(noon) && others.none { it.near(own.at) || own.near(it.at) }) {
-                page.say(fact.ref, "It is on ${own.at.date}, and nothing else of this book is within two days of it")
+        for ((witness, words) in facts.groupBy { it.witness }) {
+            val noon = sources.noon(words.first().found.home)
+            val others = facts.filter { it.witness != witness }.map { it.fact }
+            val late = words.find { it.fact.last > noon + TWO_DAYS.toLong() }
+            if (late != null) {
+                page.say(late.ref, "It is on ${late.fact.last.date}, and the player finds it on ${noon.date} already")
+            } else if (words.none { it.fact.near(noon) || it.fact.meets(others) }) {
+                val day =
+                    words
+                        .first()
+                        .fact.at.date
+                page.say(
+                    words.first().ref,
+                    "It is on $day, and nothing else of this book is within two days of it. $WAY_OUT",
+                )
             }
         }
     }
 
+    private fun Fact.meets(others: List<Fact>) = others.any { it.near(at) || near(it.at) }
+
+    private val BookFact.witness: Any get() = found.paper ?: fact.source
+
+    private val Fact.last: StoryInstant get() = at + lasts.toLong()
+
     private fun Fact.near(minute: StoryInstant): Boolean =
-        minute >= at + -TWO_DAYS.toLong() && minute <= at + (lasts + TWO_DAYS).toLong()
+        minute >= at + -TWO_DAYS.toLong() && minute <= last + TWO_DAYS.toLong()
 
     /** The same words of the same thing twice are one. Two different words about one minute cannot both be meant. */
     private fun once(
@@ -246,6 +259,7 @@ internal class TimelineReader(
     private companion object {
         const val NONE = 0
         const val LEAST = 1
+        const val WAY_OUT = "Correct its date, or let a second paper, clue or message tell of that night too"
         const val TWO_DAYS = 2_880
         const val A_MONTH = 44_640
         const val DOT = " · "

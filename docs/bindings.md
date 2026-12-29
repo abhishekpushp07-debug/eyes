@@ -522,5 +522,5 @@ fails, and a record may pass midnight once.
 A fact joins the first episode in which the player can hold its source and the phone can read it. That is the episode
 that binds the paper, or, for a clue, the episode that gives it. Only a clue is told again in later episodes. A paper
 that opens in a later episode than the one that binds it has no line anybody could keep, so its fact is refused. A fact
-may tell of a night long ago when a second one stands within two days of it. Alone in another year, or later than the
+may tell of a night long ago when another paper, clue or message stands within two days of it. Alone in another year, or later than the
 episode in which the player finds it, it is refused as a slip. One source says one thing of one lane at one minute.

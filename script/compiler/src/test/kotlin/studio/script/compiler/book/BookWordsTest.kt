@@ -16,11 +16,7 @@ internal class BookWordsTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private val title by lazy {
-        val scripts = listOf(BookPapersTest.FIRST, BookPapersTest.SECOND)
-        val files = BookPapersTest.FILES.replace("GATE", "\"always\"")
-        SmallTitle(temp.root.toPath(), scripts, listOf(BookPapersTest.BIND), files)
-    }
+    private val title by lazy { title("2028") }
 
     @Test
     fun wordsThatCannotStandTogetherAreToldAtTheirLine() {
@@ -67,7 +63,7 @@ internal class BookWordsTest {
         val book = "$CLUE\nwhere = \"x\"\n${CLOCK.replace("fast = 7", "")}\n[[road]]\nfrom = \"Hall\"\nminutes = 3"
         val lines = title.read(book).problemsOrEmpty().mapNotNull { it.ref?.line }
         assertEquals(lines.sorted(), lines)
-        assertEquals(MANY, lines.size)
+        assertEquals(THREE, lines.size)
     }
 
     /** A slip in a date leaves one thing alone in another year. Two things that stand together are a night long ago. */
@@ -81,6 +77,30 @@ internal class BookWordsTest {
         assertEquals(TWO, torn.count { "nothing else" in it })
         val ahead = title.read((seen + rang).replace("2014", "2041")).problemsOrEmpty().map { it.message }
         assertEquals(TWO, ahead.count { "finds it on 28 Feb 2028" in it })
+    }
+
+    /** All its rows are as wrong as the one date in files.toml, so they do not speak for each other. */
+    @Test
+    fun aPaperOfAnotherYearNeedsAWitnessThatIsNotItself() {
+        val old = title("2018")
+        val rows = fact("row(register, 1)", "who = \"kit\"") + fact("row(register, 2)", "who = \"kit\"")
+        assertContains(old.refused(rows).first, "Correct its date")
+        val ticket = CLUE.replace("28 Feb 2028", "1 Mar 2018")
+        assertEquals(THREE, old.book(rows + ticket).facts.size)
+    }
+
+    /** Two days are measured from the middle of the evening, and from both ends of a long stay. */
+    @Test
+    fun nobodyIsHisOwnWitnessAndALongStayIsNearAtBothEnds() {
+        val seen = CLUE.replace("28 Feb 2028", "3 Jan 2014")
+        val twice = seen + CLUE.replace("28 Feb 2028", "4 Jan 2014")
+        assertContains(title.refused(twice).first, "nothing else")
+        val stay = CLUE.replace("28 Feb 2028", "1 Feb 2018") + "lasts = 44640\n"
+        val after = fact("pin(P02)", "who = \"kit\"\nat = \"5 Mar 2018 · 01:10\"")
+        for (book in listOf(stay + after, after + stay)) assertEquals(TWO, title.book(book).facts.size)
+        assertEquals(ONE, title.book(CLUE.replace("28 Feb 2028 · 21:07", "26 Feb 2028 · 12:00")).facts.size)
+        val early = title.refused(CLUE.replace("28 Feb 2028 · 21:07", "26 Feb 2028 · 11:59"))
+        assertContains(early.first, "within two days")
     }
 
     @Test
@@ -140,6 +160,12 @@ internal class BookWordsTest {
         assertContains(evening("").refused(father).first, "reads the same to the phone and could be taken for it")
     }
 
+    private fun title(year: String): SmallTitle {
+        val scripts = listOf(BookPapersTest.FIRST, BookPapersTest.SECOND)
+        val files = BookPapersTest.FILES.replace("GATE", "\"always\"").replace("28 Feb 2028", "28 Feb $year")
+        return SmallTitle(temp.newFolder().toPath(), scripts, listOf(BookPapersTest.BIND), files)
+    }
+
     private companion object {
         const val FATHER = "पिता आए"
         const val HUSBAND = "पति आए"
@@ -149,7 +175,7 @@ internal class BookWordsTest {
         const val TAIL = "! 23:20 · Catalogue · Nothing is due."
         const val ONE = 1
         const val TWO = 2
-        const val MANY = 3
+        const val THREE = 3
         const val CLOCK = """[[clock]]
 id = "gate"
 name = "Gate register"
