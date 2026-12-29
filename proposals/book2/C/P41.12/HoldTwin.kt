@@ -19,6 +19,7 @@ internal class HoldTwin<T : Any>(
     private var armedAt = 0L
     private var window = 0L
     private var age = 0L
+    private var displayedAt = 0L
     private var active = false
     private var finished = false
     var faces = emptyList<Face<T>>()
@@ -30,6 +31,7 @@ internal class HoldTwin<T : Any>(
         age = now
         if (bound === targets && active == twoPress && (armed == null || age - armedAt < window)) return
         armed = null
+        displayedAt = age
         bound = targets
         active = twoPress
         original = targets.map(label)
@@ -38,7 +40,7 @@ internal class HoldTwin<T : Any>(
 
     /** Supply a completed click from the displayed face after refreshing time and preference. */
     fun press(face: Face<T>, down: Long): Boolean {
-        if (finished || !active || down !in 0..age || face !in faces) return false
+        if (finished || !active || down !in displayedAt..age || face !in faces) return false
         if (armed === face.target) {
             if (down < armedAt) return false
             close()
@@ -46,6 +48,7 @@ internal class HoldTwin<T : Any>(
         }
         window = maxOf(baseMs, recommendedTimeoutMs(baseMs)).toLong()
         armedAt = age
+        displayedAt = age
         armed = face.target
         faces = bound.orEmpty().mapIndexed { index, target ->
             val text = original[index]
@@ -62,24 +65,67 @@ internal class HoldTwin<T : Any>(
     }
 }
 
+/** One immutable answer revision. Replace on edit or retry, discard the old face and its pending gestures. */
+internal class FinalPresses<T : Any>(
+    answer: T, private val label: String, private val commit: Boolean, private val twin: HoldTwin<T>
+) {
+    private val targets = listOf(answer)
+    private var latest = -1L
+    private var shownAt = 0L
+    val face get() = twin.faces.singleOrNull()
+    val disarmInMs get() = twin.disarmInMs
+
+    fun update(
+        now: Long, twoPress: Boolean, reader: Boolean, clicked: HoldTwin.Face<T>? = null, down: Long = now
+    ): T? {
+        if (now < 0 || now < latest) return null
+        latest = now
+        val paired = commit && (twoPress || reader)
+        val before = face
+        twin.refresh(targets, now, paired) { label }
+        if (face !== before) shownAt = now
+        if (clicked == null || clicked !== face || down !in shownAt..now) return null
+        if (paired) return if (twin.press(clicked, down)) clicked.target else null
+        if (commit && now - down < 400L) return null
+        twin.close()
+        return clicked.target
+    }
+
+    fun close() = twin.close()
+}
+
 /** Own the sheet from presentation. Its director still decides expiry and the explicit untimed exit. */
-internal class FusePresses(private val sheet: FuseChoice, private val twin: HoldTwin<Row>) {
+internal class FusePresses(private val sheet: FuseChoice, private val twin: HoldTwin<Row>, reader: Boolean) {
     val faces get() = twin.faces
     val disarmInMs get() = twin.disarmInMs
     private var lastAge = 0L
+    private var exploring = reader
+    private var host = sheet.bind(reader)
+    private var owned = sheet.rows
 
     fun update(
-        sample: Sample, twoPress: Boolean, face: HoldTwin.Face<Row>? = null, down: Long = sample.ageMs
+        sample: Sample, twoPress: Boolean, face: HoldTwin.Face<Row>? = null, down: Long = sample.ageMs,
+        reader: Boolean = exploring
     ): FuseChoice.Exit? {
         if (sample.ageMs < lastAge) return null
         lastAge = sample.ageMs
-        sheet.advance(sample)?.let {
+        if (owned !== sheet.rows) {
+            twin.close()
+            return null
+        }
+        host.update(sample)?.let {
             twin.close()
             return it
         }
-        twin.refresh(sheet.rows, sample.ageMs, twoPress, Row::label)
-        if (face == null || face !in faces || down !in 600L..sample.ageMs) return null
-        if (twoPress && !twin.press(face, down)) return null
+        if (reader != exploring) {
+            exploring = reader
+            host = sheet.bind(reader)
+        }
+        owned = sheet.rows
+        val paired = twoPress || reader
+        twin.refresh(sheet.rows, sample.ageMs, paired, Row::label)
+        if (face == null || face !in faces || down !in host.delayMs..sample.ageMs) return null
+        if (paired && !twin.press(face, down)) return null
         return sheet.tap(face.target, down, sample)?.also { twin.close() }
     }
 }

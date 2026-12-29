@@ -10,14 +10,29 @@ import studio.surfaces.card.FuseChoice
 import studio.surfaces.card.FuseChoice.Exit.*
 import studio.surfaces.card.FuseChoice.Sample
 import studio.surfaces.touch.FusePresses
+import studio.surfaces.touch.FinalPresses
 import studio.surfaces.touch.HoldTwin
 
 fun main() {
     fun sample(age: Long, free: Boolean = false) = Sample(age, if (free) 8000 else 8000 - age, 8000, free)
     fun sheet() = FuseChoice(listOf("A", "B"), "Pass", FuseChoice.Position.SceneRowsTop, sample(0))
-    fun bind(question: FuseChoice = sheet()) = FusePresses(
-        question, HoldTwin(1000, { it * 3 }) { "Confirm $it" }
+    fun bind(question: FuseChoice = sheet(), reader: Boolean = false) = FusePresses(
+        question, HoldTwin(1000, { it * 3 }) { "Confirm $it" }, reader
     ).apply { update(sample(0), true) }
+
+    val reading = bind(reader = true)
+    for (age in listOf(600L, 1199L)) {
+        check(reading.update(sample(age), false, reading.faces.first()) == null)
+        check(reading.faces.map { it.label } == listOf("A", "B") && reading.disarmInMs == null)
+    }
+    reading.update(sample(1200), false, reading.faces.first())
+    check(reading.faces.first().label == "Confirm A")
+    check(reading.update(sample(1201), false, reading.faces.first()) == Choose(0))
+    val live = bind()
+    live.update(sample(600), true, live.faces.first())
+    check(live.update(sample(700), true, live.faces.first(), reader = true) == null)
+    check(live.disarmInMs == null && live.faces.size == 2)
+    check(live.update(sample(1200), false, live.faces.first(), 1199) == null && live.disarmInMs == null)
 
     val prompt = bind()
     val first = prompt.faces.first()
@@ -43,10 +58,12 @@ fun main() {
     check(late.faces.map { it.label } == listOf("Confirm A", "B"))
 
     val replace = sheet()
+    val old = bind(replace)
+    old.update(sample(600), true, old.faces.first())
+    val staleFace = old.faces.first()
     val next = bind(replace)
-    next.update(sample(600), true, next.faces.first())
-    replace.bind()
-    check(next.update(sample(601), true, next.faces.first()) == null && next.disarmInMs == null)
+    check(old.update(sample(8000), true, staleFace, reader = true) == null && old.faces.isEmpty())
+    check(next.update(sample(601), true, staleFace) == null && next.disarmInMs == null)
     next.update(sample(7999), true, next.faces.first())
     check(next.update(sample(8000), true, next.faces.first()) == Timeout)
     check(next.faces.isEmpty() && next.disarmInMs == null)
@@ -70,6 +87,29 @@ fun main() {
             check(active(true) && active(false) == (saved == Follow.On))
             check(trial.update(sample(600), active(true), trial.faces.last()) == null)
             check(trial.update(sample(700), active(true), trial.faces.last()) == Choose(1))
+            for (reader in listOf(false, true)) {
+                val enabled = restored.get(TwoPress) == Follow.On
+                for (kind in listOf("row", "interval", "ring", "words", "set", "tie", "close")) {
+                    fun bar(commit: Boolean) = FinalPresses(
+                        kind, "Send", commit, HoldTwin(1000, { it * 3 }) { "Confirm $it" }
+                    ).apply { update(0, enabled, reader) }
+                    val retry = bar(false)
+                    check(retry.update(1, enabled, reader, retry.face) == kind)
+                    val final = bar(true)
+                    val firstFace = checkNotNull(final.face)
+                    check(final.update(399, enabled, reader, firstFace, 0) == null)
+                    if (active(reader)) {
+                        check(final.face?.label == "Confirm Send" && final.disarmInMs == 3000L)
+                        val expired = final.face
+                        check(final.update(3399, enabled, reader, expired) == null && final.face?.label == "Send")
+                        check(final.update(3400, enabled, reader, final.face) == null)
+                        check(final.update(3401, enabled, reader, final.face) == kind)
+                    } else {
+                        check(final.update(799, enabled, reader, firstFace, 399) == kind)
+                    }
+                    check(final.face == null && final.update(4000, enabled, reader, firstFace) == null)
+                }
+            }
             check(store.changes.value == revision && SettingsV2(file).get(TwoPress) == saved)
         }
     } finally {
@@ -80,5 +120,6 @@ fun main() {
     toggle.update(sample(700), true, toggle.faces.first())
     check(toggle.update(sample(701), false, toggle.faces.first()) == null && toggle.disarmInMs == null)
     check(toggle.update(sample(702), false, toggle.faces.first()) == Choose(0))
+    println("1200 ms reader gate, live switch, handoff, 7 synthetic answers x 3 saved modes x 2 reader states passed")
     println("HoldTwinTest OK • lockout, labels, expiry, replay, replacement, deadline, pass, 3 saved modes, plain tap")
 }

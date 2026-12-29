@@ -1,13 +1,23 @@
-# P41.12 · Two presses on a fuse
+# P41.12 · Two presses on a fuse or final answer
 
-Use one FusePresses per newly presented P33.13 sheet and serialize all samples through
-update. Supply the effective TwoPress from P41.03, including touch exploration even
-with saved Off, the host's positive base interval, SystemComfort::recommendedTimeoutMs
-and a localized second-press label. No settings writes. Render each face's label for
+Create FusePresses with the current reader flag for each newly presented P33.13
+sheet. It owns the host binding. Serialize all samples through update, including
+reader changes. It uses the host's 600 or 1200 ms lockout and rejects callbacks
+from superseded owners. Supply the saved TwoPress choice and reader state
+separately. Exploration forces two presses even with saved Off. Pass a positive
+base interval, SystemComfort::recommendedTimeoutMs and localized confirmation text. No settings writes. Render each face's label for
 both sight and speech. Capture the face at touch-down, forward the down age on a
 completed click, and refresh on preference changes and after disarmInMs. Discard
 outstanding gestures on host changes and rebind the sheet. Preserve the visible
 menu button. Expiry takes priority. Ordinary fuse rows still use a single tap.
+
+For a final answer, use a fresh FinalPresses and HoldTwin per answer revision.
+Call update for presentation, time and setting changes, then for each completed
+gesture captured on that face. Submit only its non-null result. Cancel on early
+release, close on edit or dismissal. Retry accepts one click. The commit path
+accepts a completed 400 ms hold or two distinct clicks under the effective setting.
+The test checks seven synthetic answer tags across three restored choices and both
+reader states, plus stale-owner expiry and early reader presses on the fuse.
 
 From here on a JDK with Kotlin 2.x and the existing coroutines JVM jar run
 
@@ -18,6 +28,6 @@ java -cp "/tmp/holds.jar:$COROUTINES" studio.surfaces.HoldTwinTestKt
 ```
 
 Only the standalone JVM test brings in platform settings. Keep the historical overlay
-separate. G's P32.11 final bar and its 400 ms hold, retry, haptic and menu bindings,
+separate. G's P32.11 bar, ring, actual targets, haptic and menu bindings,
 remaining P41.11 gesture coverage, Android rendering, scheduled callbacks and device
 checks remain open. No acceptance or integration.
