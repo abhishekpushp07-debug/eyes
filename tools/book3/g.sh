@@ -10,7 +10,7 @@ fi
 mkdir -p build/book3-logs; log=build/book3-logs/$(date +%H%M%S)-$$.log
 exec 9>"${BOOK3_LOCK:-/tmp/book3-gradle.lock}"; flock 9
 : > "$log.start"
-./gradlew --console=plain --max-workers=3 "$@" >"$log" 2>&1 9>&-; code=$?
+./gradlew --console=plain --max-workers=${WORKERS:-3} "$@" >"$log" 2>&1 9>&-; code=$?
 [ $code = 0 ] || grep -nE -A25 -m1 '^e: |FAILED$|^\* What went wrong' "$log" | cut -c1-260 | head -40
 # Only results written by this run. Nothing written means every test task was up to date: say so instead of claiming a number.
 ran=$(find . -path '*/build/test-results/*' -name 'TEST-*.xml' -newer "$log.start" -exec grep -h -m1 '<testsuite ' {} + |

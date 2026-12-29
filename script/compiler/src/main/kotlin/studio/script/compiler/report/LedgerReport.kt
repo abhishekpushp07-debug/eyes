@@ -257,7 +257,6 @@ private class LedgerPage(
     private fun StoryInstant.words(): String = "$date $clock"
 
     private companion object {
-        const val ONE = 1
         const val HOUR = 60
     }
 }

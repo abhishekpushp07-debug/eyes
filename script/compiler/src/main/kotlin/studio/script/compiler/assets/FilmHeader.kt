@@ -220,11 +220,10 @@ private fun ByteBuffer.time(
         val run = table.count()
         val beat = table.count()
         counted += run
-        require(counted <= frames) { "It times more frames than it has" }
         ticks += run * beat
         beats += beat
     }
-    require(counted == frames.toLong()) { "It times fewer frames than it has" }
+    require(counted == frames.toLong()) { "It does not time each of its frames once" }
     val beat = beats.singleOrNull()?.takeIf { it > NONE && scale % it == NO_TICKS }
     val fps = beat?.let { FrameClock.of(frames, (scale / it).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) }?.fps
     return FilmTime(frames, fps, ticks.toDouble() / scale, keyDistance(frames))

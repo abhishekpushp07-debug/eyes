@@ -48,7 +48,8 @@ class PocketsTest(unittest.TestCase):
             got, wrong = pockets.parse(self.book / f"phase-{number}.md", "f")
             self.assertEqual([], wrong)
             every += got
-        return pockets.review(every, older, base)
+        errors, warnings = pockets.review(every, older, base)
+        return list(errors), warnings
 
     def test_index_has_the_shape_of_book_1_and_is_the_same_twice(self):
         self.write(53, phase(53))
@@ -103,6 +104,8 @@ class PocketsTest(unittest.TestCase):
             "P52.02 needs P14.99, which does not exist": order("P52.02", "P14.99"),
             "P52.02 has 5 files, at most 4": order("P52.02", files=5),
             "P52.02 has no check": order("P52.02", checks=""),
+            "P52.02 has no file: name whole paths, one with `...` does not count":
+                order("P52.02", files=0, checks="- [DOC] x\n"),
             "P52.01 and P52.02 both make engine/src/test/kotlin/P52.01-0Test.kt: let one depend on the other, or cut "
             "the file": order("P52.02", name="P52.01-0"),
         }
@@ -110,6 +113,85 @@ class PocketsTest(unittest.TestCase):
             self.assertEqual(([text], []), self.found((52, phase(52, p02=broken))))
             errors, warnings = self.found((52, order("P52.01") + broken))
             self.assertEqual(([], ["phase 52 has 2 of 25 pockets", text]), (errors, warnings))
+
+    def test_only_the_walk_the_gate_and_open_ends_go_without_a_file(self):
+        missing = "has no file: name whole paths, one with `...` does not count"
+        wrongs = [("02", "DOC", "U"), ("02", "DEV", "U"), ("23", "SHOT", "S")]
+        rights = [("02", "STORY", "U"), ("02", "DOC", "LIVE"), ("24", "SHOT", "U"), ("25", "BUILD", "S")]
+        for number, kind, tier in wrongs + rights:
+            key = f"P52.{number}"
+            text = order(key, files=0, checks=f"- [{kind}] it runs\n").replace("[U]", f"[{tier}]")
+            errors, _ = self.found((52, phase(52, **{"p" + number: text})))
+            self.assertEqual([f"{key} {missing}"] if (number, kind, tier) in wrongs else [], errors)
+
+    def test_a_check_on_the_jvm_or_the_robot_names_its_test_file(self):
+        path = "sim/src/test/kotlin/studio/sim/WalkTest.kt"
+        checks = "- [DOC] read\n- [JVM] AbcTest: one\n- [SIM] two\n"
+        broken = ["P52.02 check 2 [JVM] names no test file, the whole path of a `Test.kt`",
+                  "P52.02 check 3 [SIM] names no test file, the whole path of a `Test.kt`"]
+        for files, expected in {path: [], "sim/src/main/kotlin/Walk.kt": broken, "WalkTest.kt": broken,
+                                "sim/src/main/kotlin/A.kt`, `sim/.../WalkTest.kt": broken}.items():
+            text = order("P52.02", checks=checks).replace("engine/src/test/kotlin/P52.02-0Test.kt", files)
+            self.assertEqual((expected, []), self.found((52, phase(52, p02=text))), files)
+        for file, expected in {"tools/book3/test_walk.py": [], "tools/book3/walk.py": 1, path: 1}.items():
+            text = order("P52.02", checks="- [TOOL] every road\n").replace("engine/src/test/kotlin/P52.02-0Test.kt", file)
+            missing = "P52.02 check 1 [TOOL] names no test file, the whole path of a `test_*.py`"
+            self.assertEqual((expected and [missing], []), self.found((52, phase(52, p02=text))), file)
+        inside = order("P52.02", files=0, checks=f"- [SIM] `{path}`: every road\n")
+        self.write(52, phase(52, p02=inside))
+        self.assertEqual(0, self.run_it()[0])
+        second = json.loads((self.book / "pockets.json").read_text())[1]
+        self.assertEqual(([path], ["WalkTest"]), (second["files"], second["tests"]))
+        # Every fault of every crew comes in one run, and a clean phase is written all the same.
+        self.write(52, phase(52, p02=order("P52.02", files=0, checks="- [SIM] two\n")))
+        self.write(53, phase(53, p07=order("P53.07", files=0)))
+        self.write(54, phase(54))
+        code, out = self.run_it(check=True)
+        self.assertEqual(1, code)
+        for fault in ("P52.02 check 1 [SIM]", "P53.07 check 1 [JVM]"):
+            self.assertIn(f"ERROR: {fault} names no test file", out)
+        self.run_it()
+        self.assertEqual({54}, {p["phase"] for p in json.loads((self.book / "pockets.json").read_text())})
+        self.write(54, phase(54, p07=order("P54.07", checks="")))
+        self.run_it()
+        self.assertEqual([], json.loads((self.book / "pockets.json").read_text()))
+
+    def test_one_line_is_read_like_many(self):
+        text = """## P52.02 [U] :engine: Short
+Builder L, checked by A. Depends on: P52.01, P14.02. Files: `engine/src/test/kotlin/OneTest.kt`, `Two.kt`
+
+Prose with a word on it. Done when: [SHOT] first
+and more · [JVM] second
+
+## P52.03 [S] :engine: Dots
+Depends on P52.02. Files: `engine/.../ThreeTest.kt`, `FourTest.kt`, `engine/src/main/kotlin/Five.kt`
+- [DOC] read
+"""
+        self.write(52, text)
+        (one, two), wrong = pockets.parse(self.book / "phase-52.md", "f")
+        self.assertEqual([], wrong)
+        self.assertEqual(["P52.01", "P14.02"], one["deps"])
+        self.assertEqual([f"engine/src/test/kotlin/{name}.kt" for name in ("OneTest", "Two")], one["files"])
+        self.assertEqual(["OneTest"], one["tests"])
+        self.assertEqual([{"kind": "SHOT", "text": "first and more"}, {"kind": "JVM", "text": "second"}], one["checks"])
+        self.assertEqual((["P52.02"], []), (two["deps"], two["tests"]))
+        self.assertEqual(["engine/src/main/kotlin/Five.kt"], two["files"])
+        self.assertEqual([{"kind": "DOC", "text": "read"}], two["checks"])
+
+    def test_a_phase_with_an_error_is_left_out_and_the_others_are_written(self):
+        self.write(51, phase(51))
+        self.write(52, phase(52, p02=order("P52.02", checks="")))
+        self.write(53, phase(53, p02=order("P53.02", checks="- [TEST] one\n")))
+        self.write(54, phase(54, p01=order("P54.01", "P55.01")))
+        self.write(55, phase(55, p01=order("P55.01", "P54.01"), p03=order("P55.03", "P51.01")))
+        self.write(57, phase(57))
+        code, out = self.run_it()
+        self.assertEqual(1, code)
+        self.assertIn("not in the index until their orders are right: phase 52, 53, 54, 55\n", out)
+        index = json.loads((self.book / "pockets.json").read_text())
+        self.assertEqual([51, 57], sorted({p["phase"] for p in index}))
+        self.assertEqual(1, self.run_it(check=True)[0])
+        self.assertNotIn("stale", self.run_it(check=True)[1])
 
     def test_a_file_is_shared_by_order_or_because_it_was_there(self):
         shared = order("P52.02", "P52.01", name="P52.01-0"), order("P52.03", "P52.02", name="P52.01-0")

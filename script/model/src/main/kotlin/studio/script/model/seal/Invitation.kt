@@ -70,12 +70,18 @@ public class Invitation private constructor(
         }
 
         /** Finds the code in a whole pasted message, or nothing if there is none or more than one. */
-        public fun find(message: String): Invitation? =
-            written
-                .findAll(message)
-                .mapNotNull { of(it.value) }
-                .distinctBy { it.signs }
-                .singleOrNull()
+        public fun find(message: String): Invitation? {
+            val found = mutableMapOf<String, Invitation>()
+            var match = written.find(message)
+            while (match != null) {
+                val invitation = of(match.value)
+                if (invitation != null) found[invitation.signs] = invitation
+                // An ordinary word of four letters may stand before the code, so a miss moves on by one sign only.
+                val end = if (invitation == null) match.range.first else match.range.last
+                match = written.find(message, end.inc())
+            }
+            return found.values.singleOrNull()
+        }
 
         /** The caller brings [RANDOM_BYTES] random bytes: this module makes no randomness of its own. */
         public fun create(
@@ -88,6 +94,6 @@ public class Invitation private constructor(
         }
 
         private val written =
-            Regex("""(?<![0-9A-Za-z])[0-9A-Za-z]{4}(?:[ \u2010\u2011\u2013-]?[0-9A-Za-z]{4}){3}(?![0-9A-Za-z])""")
+            Regex("""(?<![0-9A-Za-z])[0-9A-Za-z]{4}(?:[ \u00a0\u2010-\u2015-]{0,3}[0-9A-Za-z]{4}){3}(?![0-9A-Za-z])""")
     }
 }
