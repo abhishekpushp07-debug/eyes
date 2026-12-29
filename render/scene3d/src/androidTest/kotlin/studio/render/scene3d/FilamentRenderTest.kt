@@ -18,7 +18,7 @@ import studio.render.scene3d.api.CameraPose
 import studio.render.scene3d.api.ModelHotspot
 import studio.render.scene3d.api.ModelRef
 import studio.render.scene3d.api.RegionId
-import studio.render.scene3d.api.Viewer3d
+import studio.render.scene3d.api.SceneViewer
 import studio.render.scene3d.api.ViewerState
 import studio.render.scene3d.filament.FilamentScene3d
 
@@ -51,6 +51,7 @@ internal fun fixture(yaw: Double = FRONT): ModelRef =
 
 internal suspend fun withScene(
     beforeRead: () -> Unit = {},
+    file: String = "box.glb",
     verify: suspend (FilamentScene3d) -> Unit,
 ) = withContext(Dispatchers.Main) {
     val test = InstrumentationRegistry.getInstrumentation()
@@ -58,7 +59,7 @@ internal suspend fun withScene(
         FilamentScene3d(test.targetContext, {
             beforeRead()
             test.context.assets
-                .open("box.glb")
+                .open(file)
                 .use { it.readBytes() }
         })
     try {
@@ -70,7 +71,7 @@ internal suspend fun withScene(
 
 internal fun reader(): ImageReader = ImageReader.newInstance(SIDE, SIDE, PixelFormat.RGBA_8888, BUFFER_COUNT)
 
-internal suspend fun Viewer3d.awaitModel() {
+internal suspend fun SceneViewer.awaitModel() {
     val status = withTimeout(LIMIT_MS) { state.first { it !is ViewerState.Loading } }
     assertEquals(ViewerState.Showing, status)
 }

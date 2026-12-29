@@ -98,6 +98,12 @@ internal fun FeedSource.feed(): Social.Feed {
         entries = (posts + notes).sortedWith(newest).toPersistentList(),
         stories = stories.filter { it.life().leavesARing(minute) }.sortedWith(burning).toPersistentList(),
         kept = kept.sortedByDescending { it.line.at }.toPersistentList(),
+        changed =
+            lines
+                .flatMap { line ->
+                    line.sources().map { it to line.place }
+                }.filter { (at, of) -> at != of }
+                .toMap(),
     )
 }
 

@@ -37,11 +37,23 @@ internal class PacingProfileTest {
                 defaults.copy(bubbleGapMs = NEGATIVE),
                 defaults.copy(fastMultiplier = TOO_FAST),
                 defaults.copy(fastTypingMultiplier = TOO_FAST),
+                defaults.copy(minDeadlineSeconds = defaults.maxDeadlineSeconds.inc()),
+                defaults.copy(maxDeadlineSeconds = NEGATIVE.toInt()),
+                defaults.copy(timedStretches = NEGATIVE.toInt()),
+                defaults.copy(minStretchSeconds = defaults.maxStretchSeconds.inc()),
             )
         for (profile in invalid) {
             val issue = profile.validate().problemsOrEmpty().single()
             assertEquals(ProblemCode.SEMANTIC_PACING_RANGE, issue.code)
         }
+    }
+
+    @Test
+    fun aDeadlineFollowsTheCurveOfTheGapsInsideItsOwnRange() {
+        val given = (NO_TIME..DAY).map(defaults::deadlineSeconds)
+        assertEquals(given.sorted(), given)
+        assertEquals(defaults.minDeadlineSeconds to defaults.maxDeadlineSeconds, given.first() to given.last())
+        assertTrue(defaults.deadlineSeconds(HOUR) in given.first().inc() until given.last())
     }
 
     @Test
@@ -62,6 +74,8 @@ internal class PacingProfileTest {
     private companion object {
         const val LOW = 0.2
         const val HIGH = 1.0
+        const val NO_TIME = 0L
+        const val DAY = 1_440L
         const val HOUR = 60L
         const val TOO_FAST = 0.1
         const val NEGATIVE = -1L

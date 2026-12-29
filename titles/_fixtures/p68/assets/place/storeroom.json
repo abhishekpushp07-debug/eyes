@@ -1,0 +1,1628 @@
+{
+ "id": "storeroom",
+ "label": "",
+ "floors": [
+  {
+   "id": "ground",
+   "frame": {
+    "width": 520,
+    "depth": 380,
+    "north": 0,
+    "base": 0,
+    "height": 250
+   },
+   "walls": [
+    {
+     "id": "south",
+     "from": {
+      "x": 0,
+      "y": 0
+     },
+     "to": {
+      "x": 520,
+      "y": 0
+     },
+     "openings": [
+      {
+       "id": "entry",
+       "kind": "door",
+       "label": "",
+       "start": 270,
+       "width": 90
+      }
+     ]
+    },
+    {
+     "id": "east",
+     "from": {
+      "x": 520,
+      "y": 0
+     },
+     "to": {
+      "x": 520,
+      "y": 380
+     },
+     "openings": []
+    },
+    {
+     "id": "north",
+     "from": {
+      "x": 520,
+      "y": 380
+     },
+     "to": {
+      "x": 0,
+      "y": 380
+     },
+     "openings": [
+      {
+       "id": "yard",
+       "kind": "window",
+       "label": "",
+       "start": 290,
+       "width": 100
+      }
+     ]
+    },
+    {
+     "id": "west",
+     "from": {
+      "x": 0,
+      "y": 380
+     },
+     "to": {
+      "x": 0,
+      "y": 0
+     },
+     "openings": []
+    }
+   ],
+   "areas": [
+    {
+     "id": "ground",
+     "label": "",
+     "corners": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 520,
+       "y": 0
+      },
+      {
+       "x": 520,
+       "y": 380
+      },
+      {
+       "x": 0,
+       "y": 380
+      }
+     ]
+    }
+   ],
+   "marks": [
+    {
+     "id": "square",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 40,
+       "y": 245
+      },
+      {
+       "x": 40,
+       "y": 165
+      },
+      {
+       "x": 140,
+       "y": 165
+      },
+      {
+       "x": 140,
+       "y": 245
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "shelf",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 0,
+       "y": 297
+      },
+      {
+       "x": 0,
+       "y": 262
+      },
+      {
+       "x": 150,
+       "y": 262
+      },
+      {
+       "x": 150,
+       "y": 297
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "crate",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 425,
+       "y": 112
+      },
+      {
+       "x": 425,
+       "y": 12
+      },
+      {
+       "x": 505,
+       "y": 12
+      },
+      {
+       "x": 505,
+       "y": 112
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "table",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 460,
+       "y": 232
+      },
+      {
+       "x": 460,
+       "y": 128
+      },
+      {
+       "x": 516,
+       "y": 128
+      },
+      {
+       "x": 516,
+       "y": 232
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "lamp",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 492,
+       "y": 190
+      },
+      {
+       "x": 498,
+       "y": 191
+      },
+      {
+       "x": 503,
+       "y": 194
+      },
+      {
+       "x": 506,
+       "y": 199
+      },
+      {
+       "x": 507,
+       "y": 205
+      },
+      {
+       "x": 506,
+       "y": 211
+      },
+      {
+       "x": 503,
+       "y": 216
+      },
+      {
+       "x": 498,
+       "y": 219
+      },
+      {
+       "x": 492,
+       "y": 220
+      },
+      {
+       "x": 486,
+       "y": 219
+      },
+      {
+       "x": 481,
+       "y": 216
+      },
+      {
+       "x": 478,
+       "y": 211
+      },
+      {
+       "x": 477,
+       "y": 205
+      },
+      {
+       "x": 478,
+       "y": 199
+      },
+      {
+       "x": 481,
+       "y": 194
+      },
+      {
+       "x": 486,
+       "y": 191
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "ladder",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 411,
+       "y": 312
+      },
+      {
+       "x": 411,
+       "y": 224
+      },
+      {
+       "x": 449,
+       "y": 224
+      },
+      {
+       "x": 449,
+       "y": 312
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "ledger",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 17,
+       "y": 316
+      },
+      {
+       "x": 59,
+       "y": 316
+      },
+      {
+       "x": 59,
+       "y": 360
+      },
+      {
+       "x": 17,
+       "y": 360
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "notices",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 1,
+       "y": 150
+      },
+      {
+       "x": 2,
+       "y": 156
+      },
+      {
+       "x": 2,
+       "y": 228
+      },
+      {
+       "x": 1,
+       "y": 234
+      }
+     ],
+     "look": null
+    }
+   ]
+  },
+  {
+   "id": "loft",
+   "frame": {
+    "width": 520,
+    "depth": 380,
+    "north": 0,
+    "base": 265,
+    "height": 200
+   },
+   "walls": [
+    {
+     "id": "loft-south",
+     "from": {
+      "x": 260,
+      "y": 0
+     },
+     "to": {
+      "x": 520,
+      "y": 0
+     },
+     "openings": []
+    },
+    {
+     "id": "loft-east",
+     "from": {
+      "x": 520,
+      "y": 0
+     },
+     "to": {
+      "x": 520,
+      "y": 380
+     },
+     "openings": [
+      {
+       "id": "gable",
+       "kind": "window",
+       "label": "",
+       "start": 118,
+       "width": 60
+      }
+     ]
+    },
+    {
+     "id": "loft-north",
+     "from": {
+      "x": 520,
+      "y": 380
+     },
+     "to": {
+      "x": 260,
+      "y": 380
+     },
+     "openings": []
+    },
+    {
+     "id": "loft-west",
+     "from": {
+      "x": 260,
+      "y": 380
+     },
+     "to": {
+      "x": 260,
+      "y": 0
+     },
+     "openings": []
+    }
+   ],
+   "areas": [
+    {
+     "id": "loft",
+     "label": "",
+     "corners": [
+      {
+       "x": 260,
+       "y": 0
+      },
+      {
+       "x": 520,
+       "y": 0
+      },
+      {
+       "x": 520,
+       "y": 380
+      },
+      {
+       "x": 260,
+       "y": 380
+      }
+     ]
+    }
+   ],
+   "marks": [
+    {
+     "id": "hatch",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 393,
+       "y": 327
+      },
+      {
+       "x": 393,
+       "y": 243
+      },
+      {
+       "x": 467,
+       "y": 243
+      },
+      {
+       "x": 467,
+       "y": 327
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "trunk",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 273,
+       "y": 375
+      },
+      {
+       "x": 273,
+       "y": 326
+      },
+      {
+       "x": 367,
+       "y": 326
+      },
+      {
+       "x": 367,
+       "y": 375
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "chair",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 454,
+       "y": 214
+      },
+      {
+       "x": 474,
+       "y": 177
+      },
+      {
+       "x": 510,
+       "y": 196
+      },
+      {
+       "x": 490,
+       "y": 233
+      }
+     ],
+     "look": null
+    },
+    {
+     "id": "stack",
+     "kind": "thing",
+     "label": "",
+     "outline": [
+      {
+       "x": 513,
+       "y": 82
+      },
+      {
+       "x": 462,
+       "y": 83
+      },
+      {
+       "x": 461,
+       "y": 20
+      },
+      {
+       "x": 512,
+       "y": 19
+      }
+     ],
+     "look": null
+    }
+   ]
+  }
+ ],
+ "stands": [
+  {
+   "id": "a",
+   "label": "",
+   "eye": {
+    "floor": "ground",
+    "at": {
+     "x": 315,
+     "y": 35
+    },
+    "up": 160
+   },
+   "facing": 318,
+   "pictures": {
+    "still": {
+     "asset": "storeroom-a",
+     "regions": [
+      {
+       "id": "square-a",
+       "shape": "rect",
+       "coords": [
+        0.072,
+        0.6519,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-b",
+       "shape": "rect",
+       "coords": [
+        0.2595,
+        0.7676,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-c",
+       "shape": "rect",
+       "coords": [
+        0.4679,
+        0.6613,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "window-a",
+       "shape": "rect",
+       "coords": [
+        0.647,
+        0.3957,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "window-b",
+       "shape": "rect",
+       "coords": [
+        0.87,
+        0.4197,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square",
+       "shape": "rect",
+       "coords": [
+        0.1426,
+        0.6382,
+        0.3861,
+        0.1792
+       ],
+       "altLabel": null
+      }
+     ]
+    },
+    "round": {
+     "asset": "storeroom-a-round",
+     "regions": [
+      {
+       "id": "crate-a",
+       "shape": "rect",
+       "coords": [
+        0.7556,
+        0.6481,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-b",
+       "shape": "rect",
+       "coords": [
+        0.8858,
+        0.7175,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-a",
+       "shape": "rect",
+       "coords": [
+        0.4233,
+        0.5825,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-b",
+       "shape": "rect",
+       "coords": [
+        0.4545,
+        0.7025,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-c",
+       "shape": "rect",
+       "coords": [
+        0.4925,
+        0.6162,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "window-a",
+       "shape": "rect",
+       "coords": [
+        0.5248,
+        0.3781,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "b",
+       "shape": "rect",
+       "coords": [
+        0.367,
+        0.6312,
+        0.0281,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "c",
+       "shape": "rect",
+       "coords": [
+        0.6191,
+        0.5881,
+        0.0292,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "lamp",
+       "shape": "rect",
+       "coords": [
+        0.7311,
+        0.4213,
+        0.0271,
+        0.1575
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square",
+       "shape": "rect",
+       "coords": [
+        0.4378,
+        0.5938,
+        0.0667,
+        0.165
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "ladder",
+       "shape": "rect",
+       "coords": [
+        0.6712,
+        0.1062,
+        0.0437,
+        0.6975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate",
+       "shape": "rect",
+       "coords": [
+        0.7389,
+        0.565,
+        0.1604,
+        0.435
+       ],
+       "altLabel": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b",
+   "label": "",
+   "eye": {
+    "floor": "ground",
+    "at": {
+     "x": 45,
+     "y": 60
+    },
+    "up": 160
+   },
+   "facing": 77,
+   "pictures": {
+    "still": {
+     "asset": "storeroom-b",
+     "regions": [
+      {
+       "id": "c",
+       "shape": "rect",
+       "coords": [
+        0.0,
+        0.5728,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-a",
+       "shape": "rect",
+       "coords": [
+        0.5137,
+        0.429,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-b",
+       "shape": "rect",
+       "coords": [
+        0.754,
+        0.4384,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-c",
+       "shape": "rect",
+       "coords": [
+        0.754,
+        0.5707,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "lamp",
+       "shape": "rect",
+       "coords": [
+        0.372,
+        0.3759,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "a",
+       "shape": "rect",
+       "coords": [
+        0.6981,
+        0.6915,
+        0.175,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate",
+       "shape": "rect",
+       "coords": [
+        0.5315,
+        0.4528,
+        0.2889,
+        0.175
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "ladder",
+       "shape": "rect",
+       "coords": [
+        0.1787,
+        0.1819,
+        0.1833,
+        0.4313
+       ],
+       "altLabel": null
+      }
+     ]
+    },
+    "round": {
+     "asset": "storeroom-b-round",
+     "regions": [
+      {
+       "id": "c",
+       "shape": "rect",
+       "coords": [
+        0.4056,
+        0.5075,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-a",
+       "shape": "rect",
+       "coords": [
+        0.5009,
+        0.4119,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-b",
+       "shape": "rect",
+       "coords": [
+        0.5425,
+        0.41,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-c",
+       "shape": "rect",
+       "coords": [
+        0.5425,
+        0.5225,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "lamp",
+       "shape": "rect",
+       "coords": [
+        0.4748,
+        0.365,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-b",
+       "shape": "rect",
+       "coords": [
+        0.3894,
+        0.9025,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-c",
+       "shape": "rect",
+       "coords": [
+        0.3477,
+        0.7212,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "window-b",
+       "shape": "rect",
+       "coords": [
+        0.3561,
+        0.3837,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "a",
+       "shape": "rect",
+       "coords": [
+        0.5358,
+        0.6238,
+        0.0292,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate",
+       "shape": "rect",
+       "coords": [
+        0.5056,
+        0.4363,
+        0.051,
+        0.1537
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "ladder",
+       "shape": "rect",
+       "coords": [
+        0.4431,
+        0.2037,
+        0.0323,
+        0.3713
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square",
+       "shape": "rect",
+       "coords": [
+        0.2795,
+        0.7638,
+        0.126,
+        0.2362
+       ],
+       "altLabel": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "c",
+   "label": "",
+   "eye": {
+    "floor": "ground",
+    "at": {
+     "x": 352,
+     "y": 336
+    },
+    "up": 160
+   },
+   "facing": 262,
+   "pictures": {
+    "still": {
+     "asset": "storeroom-c",
+     "regions": [
+      {
+       "id": "square-a",
+       "shape": "rect",
+       "coords": [
+        0.1054,
+        0.5947,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-c",
+       "shape": "rect",
+       "coords": [
+        0.1984,
+        0.7499,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "window-a",
+       "shape": "rect",
+       "coords": [
+        0.7318,
+        0.4832,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "window-b",
+       "shape": "rect",
+       "coords": [
+        0.87,
+        0.654,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "ledger",
+       "shape": "rect",
+       "coords": [
+        0.562,
+        0.5611,
+        0.1306,
+        0.1688
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square",
+       "shape": "rect",
+       "coords": [
+        0.0,
+        0.6444,
+        0.3167,
+        0.2125
+       ],
+       "altLabel": null
+      }
+     ]
+    },
+    "round": {
+     "asset": "storeroom-c-round",
+     "regions": [
+      {
+       "id": "b",
+       "shape": "rect",
+       "coords": [
+        0.392,
+        0.5075,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-a",
+       "shape": "rect",
+       "coords": [
+        0.2087,
+        0.4906,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-b",
+       "shape": "rect",
+       "coords": [
+        0.2233,
+        0.4306,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate-c",
+       "shape": "rect",
+       "coords": [
+        0.2243,
+        0.5563,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-a",
+       "shape": "rect",
+       "coords": [
+        0.429,
+        0.5375,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-b",
+       "shape": "rect",
+       "coords": [
+        0.4003,
+        0.6162,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square-c",
+       "shape": "rect",
+       "coords": [
+        0.4441,
+        0.6781,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "window-a",
+       "shape": "rect",
+       "coords": [
+        0.5389,
+        0.4437,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "window-b",
+       "shape": "rect",
+       "coords": [
+        0.5618,
+        0.5713,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "a",
+       "shape": "rect",
+       "coords": [
+        0.2785,
+        0.5881,
+        0.0281,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "ledger",
+       "shape": "rect",
+       "coords": [
+        0.5092,
+        0.5337,
+        0.0271,
+        0.1462
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "lamp",
+       "shape": "rect",
+       "coords": [
+        0.1326,
+        0.4475,
+        0.0448,
+        0.1575
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "square",
+       "shape": "rect",
+       "coords": [
+        0.4149,
+        0.59,
+        0.0521,
+        0.1462
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "ladder",
+       "shape": "rect",
+       "coords": [
+        0.1663,
+        0.775,
+        0.0497,
+        0.225
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "crate",
+       "shape": "rect",
+       "coords": [
+        0.1764,
+        0.4662,
+        0.0646,
+        0.2963
+       ],
+       "altLabel": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "d",
+   "label": "",
+   "eye": {
+    "floor": "loft",
+    "at": {
+     "x": 300,
+     "y": 45
+    },
+    "up": 150
+   },
+   "facing": 27,
+   "pictures": {
+    "still": {
+     "asset": "storeroom-d",
+     "regions": [
+      {
+       "id": "hatch-a",
+       "shape": "rect",
+       "coords": [
+        0.604,
+        0.6582,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "hatch-b",
+       "shape": "rect",
+       "coords": [
+        0.4193,
+        0.704,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "hatch-c",
+       "shape": "rect",
+       "coords": [
+        0.3276,
+        0.6124,
+        0.13,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "hatch",
+       "shape": "rect",
+       "coords": [
+        0.3148,
+        0.6278,
+        0.3889,
+        0.1542
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "trunk",
+       "shape": "rect",
+       "coords": [
+        0.0,
+        0.5382,
+        0.35,
+        0.1938
+       ],
+       "altLabel": null
+      }
+     ]
+    },
+    "round": {
+     "asset": "storeroom-d-round",
+     "regions": [
+      {
+       "id": "hatch-a",
+       "shape": "rect",
+       "coords": [
+        0.5165,
+        0.605,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "hatch-b",
+       "shape": "rect",
+       "coords": [
+        0.4837,
+        0.6519,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "hatch-c",
+       "shape": "rect",
+       "coords": [
+        0.4665,
+        0.5713,
+        0.0271,
+        0.0975
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "trunk",
+       "shape": "rect",
+       "coords": [
+        0.4087,
+        0.5075,
+        0.0635,
+        0.1313
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "hatch",
+       "shape": "rect",
+       "coords": [
+        0.466,
+        0.59,
+        0.0708,
+        0.1388
+       ],
+       "altLabel": null
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "things": {
+  "spots": [
+   {
+    "id": "square",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 90,
+      "y": 205
+     },
+     "up": 0
+    },
+    "reach": 60
+   },
+   {
+    "id": "crate",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 465,
+      "y": 62
+     },
+     "up": 40
+    },
+    "reach": 70
+   },
+   {
+    "id": "ledger",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 38,
+      "y": 338
+     },
+     "up": 43
+    },
+    "reach": 40
+   },
+   {
+    "id": "lamp",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 492,
+      "y": 205
+     },
+     "up": 100
+    },
+    "reach": 35
+   },
+   {
+    "id": "ladder",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 430,
+      "y": 235
+     },
+     "up": 60
+    },
+    "reach": 45
+   },
+   {
+    "id": "hatch",
+    "label": "",
+    "at": {
+     "floor": "loft",
+     "at": {
+      "x": 430,
+      "y": 285
+     },
+     "up": 0
+    },
+    "reach": 60
+   },
+   {
+    "id": "trunk",
+    "label": "",
+    "at": {
+     "floor": "loft",
+     "at": {
+      "x": 320,
+      "y": 350
+     },
+     "up": 25
+    },
+    "reach": 60
+   }
+  ],
+  "tape": [
+   {
+    "id": "crate-a",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 425,
+      "y": 112
+     },
+     "up": 75
+    }
+   },
+   {
+    "id": "crate-b",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 425,
+      "y": 12
+     },
+     "up": 75
+    }
+   },
+   {
+    "id": "crate-c",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 425,
+      "y": 12
+     },
+     "up": 0
+    }
+   },
+   {
+    "id": "square-a",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 40,
+      "y": 165
+     },
+     "up": 0
+    }
+   },
+   {
+    "id": "square-b",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 140,
+      "y": 165
+     },
+     "up": 0
+    }
+   },
+   {
+    "id": "square-c",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 140,
+      "y": 245
+     },
+     "up": 0
+    }
+   },
+   {
+    "id": "window-a",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 130,
+      "y": 380
+     },
+     "up": 95
+    }
+   },
+   {
+    "id": "window-b",
+    "label": "",
+    "at": {
+     "floor": "ground",
+     "at": {
+      "x": 230,
+      "y": 380
+     },
+     "up": 95
+    }
+   },
+   {
+    "id": "hatch-a",
+    "label": "",
+    "at": {
+     "floor": "loft",
+     "at": {
+      "x": 460,
+      "y": 250
+     },
+     "up": 2
+    }
+   },
+   {
+    "id": "hatch-b",
+    "label": "",
+    "at": {
+     "floor": "loft",
+     "at": {
+      "x": 400,
+      "y": 250
+     },
+     "up": 2
+    }
+   },
+   {
+    "id": "hatch-c",
+    "label": "",
+    "at": {
+     "floor": "loft",
+     "at": {
+      "x": 400,
+      "y": 320
+     },
+     "up": 2
+    }
+   }
+  ]
+ }
+}

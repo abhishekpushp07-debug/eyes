@@ -20,7 +20,9 @@ Deliver original mono Ogg Vorbis at 24 kHz. Peak-normalise each source with head
 | ui.card | A new evidence card | 146 | Confirm |
 | ui.removed | A member disappears and room sound cuts away | 286 | Thud |
 | ui.reminder | An earlier commitment comes due | 246 | Paired pulse |
-| ui.call | An incoming or missed call | 295 | Ring |
+| ui.call | A missed or ended call, and a call in a chat | 295 | Ring |
+| ui.ring | Somebody calls. Twice in three seconds, with the breath of the picture | 390 | Ring |
+| ui.ringback | It rings at the other end. The same beat, lower and flat | 370 | None |
 
 ## Atmosphere
 

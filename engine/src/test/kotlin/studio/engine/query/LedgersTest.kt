@@ -4,7 +4,12 @@ import studio.engine.query.Ledgers.Knows
 import studio.engine.vm.Input
 import studio.kernel.ContactId
 import studio.kernel.FactId
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import studio.script.model.story.BEFORE_EPISODE
 import studio.script.model.story.LedgerTable
 import studio.script.model.story.Told
@@ -55,6 +60,30 @@ internal class LedgersTest {
         assertEquals(late.ledger(table).known(ONA), late.replayed().ledger(table).known(ONA), "after a restore")
         assertEquals(listOf("At ten"), late.ledger(table).versions(hour).map { it.words })
         assertEquals(emptyList(), late.ledger(table, through = 1).versions(hour))
+    }
+
+    /** First the wrong one, and then the one that told it: it counts from the second answer on, not from the first. */
+    @Test
+    fun twoAnswersToOneQuestionHaveTwoMinutes() {
+        val nine = OptionDef("Nine", "At nine", ChoiceResult.WRONG, outcome = listOf(say(PLAYER, "At nine")))
+        val ten = OptionDef("Ten", "At ten", ChoiceResult.RIGHT, outcome = listOf(say(PLAYER, "At ten")))
+        val ask = InteractionDef(Presentation.CARD, null, Resolution.RETRY, "When?", null, listOf(nine, ten))
+        val table = LedgerTable(listOf(told(ONA, 2, "nine", option = 0), told(ONA, 2, "ten", option = 1)))
+        val ops = listOf(inThread(ONA_CHAT), say(ONA, "When?"), Op.Ask(0), say(ONA, "Good"))
+        val story = WatchStory(emptyList(), ops, listOf(ask)).play(Input.Choose(0, 0), Input.Choose(0, 1))
+        assertEquals(listOf("nine" to 2, "ten" to 3), story.ledger(table).known(ONA).map { it.wording to it.seq })
+        assertEquals(listOf("nine"), story.ledger(table, through = 2).known(ONA).map { it.wording })
+    }
+
+    /** Which way he sends it leaves no row behind. It counts from the next one on. */
+    @Test
+    fun anAnswerWithoutARowCountsFromTheNextOneOn() {
+        val ask = question("HERE" to emptyList(), "THERE" to emptyList(), present = Presentation.TOOL, tool = "channel")
+        val ops = listOf(inThread(ONA_CHAT), say(ONA, "When?"), Op.Ask(0), say(ONA, "Good"), say(ONA, "Bye"))
+        val table = LedgerTable(listOf(told(ONA, 2, "nine", option = 0), told(ONA, 2, "ten", option = 1)))
+        val story = WatchStory(emptyList(), ops, listOf(ask)).play(Input.Choose(0, 0))
+        assertEquals(listOf("nine" to 2), story.ledger(table).known(ONA).map { it.wording to it.seq })
+        assertEquals(emptyList(), story.ledger(table, through = 1).known(ONA))
     }
 
     @Test

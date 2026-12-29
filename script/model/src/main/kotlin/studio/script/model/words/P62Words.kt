@@ -26,6 +26,17 @@ public object P62Words {
     public const val HOUR: String = "sound.hour"
     public const val BEGAN: String = "sound.hour.began"
     public const val SPAN: String = "sound.hour.span"
+    public const val OTHER: String = "sound.rooms.pick"
+    public const val SENT: String = "sound.rooms.sent"
+    public const val IN_TURN: String = "sound.rooms.turn"
+    public const val STOP: String = "sound.rooms.stop"
+    public const val PLAY: String = "sound.play"
+    public const val PAUSE: String = "sound.pause"
+    public const val MARK: String = "sound.mark"
+    public const val ANSWER: String = "sound.mark.answer"
+    public const val EARLIER: String = "sound.mark.earlier"
+    public const val LATER: String = "sound.mark.later"
+    public const val ROUND: String = "sound.mark.round"
 
     internal val words =
         PhaseWords(
@@ -62,6 +73,17 @@ public object P62Words {
                     "शुरू हुई {from}, ख़त्म हुई {to}",
                     "Began {from}, ended {to}",
                 ),
+            OTHER to Line("Doosri recording chuno", "दूसरी रिकॉर्डिंग चुनो", "Pick another recording"),
+            SENT to Line("{name}, {day}, {time}", "{name}, {day}, {time}", "{name}, {day}, {time}"),
+            IN_TURN to Line("Baari baari suno", "बारी-बारी सुनो", "Hear them in turn"),
+            STOP to Line("Bas", "बस", "Stop"),
+            PLAY to Line("Chalao", "चलाओ", "Play"),
+            PAUSE to Line("Roko", "रोको", "Pause"),
+            MARK to Line("Yahan nishaan lagao", "यहाँ निशान लगाओ", "Mark here"),
+            ANSWER to Line("Yahi hai: {place}", "यही है: {place}", "This is it: {place}"),
+            EARLIER to Line("Thoda pehle", "थोड़ा पहले", "A little earlier"),
+            LATER to Line("Thoda baad", "थोड़ा बाद", "A little later"),
+            ROUND to Line("Baar baar suno", "बार-बार सुनो", "Round and round"),
         )
 
     public fun of(layer: LayerKind): String =

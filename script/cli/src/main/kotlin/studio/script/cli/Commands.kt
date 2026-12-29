@@ -77,7 +77,9 @@ internal class Commands(
         val options = CompileOptions(strict = args.strict, release = args.release)
         return when (args.command) {
             "check" -> {
-                Compiler.compile(source, options).problems
+                val checked = Compiler.compile(source, options)
+                checked.reports["film"]?.let(output::appendLine)
+                checked.problems
             }
 
             "compile" -> {

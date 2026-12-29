@@ -171,9 +171,9 @@ internal class BenchFingerTest {
             play,
         )
 
+    /** A phone says nothing at all about a finger that lies still. The next thing it says is that the finger has gone. */
     private fun FingerScreen.rest(x: Float) {
         pause(320)
-        to(x, 100f)
         up(x, 100f)
         pause(80)
     }
