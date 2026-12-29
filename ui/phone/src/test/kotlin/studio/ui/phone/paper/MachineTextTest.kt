@@ -35,6 +35,7 @@ internal class MachineTextTest {
         assertEquals(line, printed.text)
         val wide = printed.spanStyles.map { it.start }
         assertEquals(listOf(line.indexOf(" A clerk"), line.indexOf(" Even")), wide)
+        assertTrue(machine.places(TypeHabits.AFTER_STOP, "12. The gate").isEmpty())
     }
 
     @Test
