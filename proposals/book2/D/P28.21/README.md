@@ -36,3 +36,32 @@ An incoming press, confirmed message or timeout retains the final sampled frame 
 The writer requests silence, compares the entire active receipt and writes that frame as Spent
 before dispatch. A changed option or failed stop holds the input. The synthetic clock checks
 8,999 and 9,000 active milliseconds on a nine-second choice, including two rolled-back views.
+
+## Cold recovery with an indexed P28.10 message
+
+Set `Key.directReply = true` on the original writer before issuing the first receipt for an
+indexed reply. Keep this key through every checkpoint. The journal comparison rejects a
+restored key with the flag removed. The default preserves older unindexed controls and their
+accessibility probes. It provides no direct-message verification.
+
+Implement `ReplyJournal` on the same serial journal as the focus receipt. For abrupt death
+also implement `DeathJournal`. Keep the immutable P28.10 `CallReplies.Line` outside screen
+saves and return it from `original`. Independently resolve that option from the current
+selection, direct caller thread and exact label equal to the effective say text in `resolve`.
+Return null on uncertainty. Both lookups must remain available through the terminal write.
+The display save and receipt store neither text nor a thread. Persist no sheet or gesture.
+
+Recover and gain once. Keep sampling and handling loss even if lookup fails. On a fresh
+message press use `visit.openReply()`, then read `sheet.text` for each render. Use only
+`sheet.choose()` and `sheet.cancel()` for that sheet. The older Message, confirm and cancel
+paths cannot act on this binding. Never call `CallReplies.authorize` a second time.
+One spent receipt allows at most one submission. If the lookup changes during silence or the
+terminal write is uncertain, reconcile outside the visit. Delivery still requires the exact
+committed caller line and declined row from P28.10.
+
+Reproduce with `bash verify.sh`. In `coldReplyRequiresAnotherGestureAndUsesTheOriginalIndexOnlyOnce`,
+open at 3,000 ms, lose focus at 3,500 ms, wait 90 seconds and restore from two copies.
+Only one gains. Reopen and confirm at 8,999 ms to submit option 2 once. A separate certified
+death case confirms at 9,000 ms and sends Timeout. All journals, receipts, selection changes
+and audio requests here are synthetic. The typed sheet still needs Android and accessibility
+wiring. No device run or durable recovery claim.

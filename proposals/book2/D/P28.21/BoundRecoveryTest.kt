@@ -3,6 +3,7 @@ package studio.apps.calls
 import kotlin.test.*
 import studio.apps.calls.RealInterruptions.*
 import studio.apps.calls.screen.*
+import studio.apps.calls.screen.CallReplies.Line
 import studio.engine.query.Kind
 import studio.engine.session.CallFact.*
 import studio.engine.session.CallSelector
@@ -95,5 +96,203 @@ internal class BoundRecoveryTest {
             assertEquals(listOf(expected), commits)
             assertEquals(CallMix(), mixes.last())
         }
+    }
+
+    private val words = "  Q · 9  "
+    private val options = listOf(
+        Option("t", listOf("ringout")), Option("d", listOf("decline")),
+        Option(words, listOf("message"), say = words),
+    )
+    private val ring = assertIs<Ring>(bind("call", "c", options, 9))
+    private val offer = Offer.Choice(
+        null, ring.decline.toString(), ring.message.toString(), assertNotNull(ring.durationMs),
+    )
+    private val key = Key(7, open, offer, ring.onTimeout, directReply = true)
+    private val start = Save(open, Ringing("c"), null, 0)
+    private val expected = Line(7, "r", 2, "c", "chat-2", options[2].label)
+    private val inputs = mutableListOf<Input>()
+    private var onStop = {}
+    private val journal = object : ReplyJournal, DeathJournal {
+        var value = Receipt(key, start)
+        var dead: Receipt? = null
+        var bound: Line? = expected
+        var current: Line? = expected
+        var onLookup = {}
+        var onSpent = { true }
+
+        override fun selected() = value
+        override fun confirmedStopped() = dead
+        override fun original(key: Key, option: Int) = bound
+        override fun resolve(key: Key, option: Int): Line? {
+            assertEquals(this@BoundRecoveryTest.key, key)
+            assertEquals(ring.message, option)
+            onLookup()
+            return current
+        }
+
+        override fun replace(previous: Receipt, next: Receipt): Boolean {
+            if (value != previous) return false
+            assertEquals(previous.revision + 1, next.revision)
+            value = next
+            return next.status != Status.Spent || onSpent()
+        }
+    }
+
+    private fun fresh() = RealInterruptions(CallSelector().apply { accept(open.copy()) }, {
+        if (it == null) {
+            onStop()
+            audio.pause(call)
+        } else audio.resumeRing(call)
+    }) { id, input ->
+        assertEquals(open.id, id)
+        assertEquals(Status.Spent, journal.value.status)
+        assertEquals(CallMix(), mixes.last())
+        inputs.add(input)
+    }
+
+    private fun resumed(source: Journal = journal) =
+        assertNotNull(fresh().recover(key, journal.value.frame.copy(), source) { now }).apply { assertTrue(gain()) }
+
+    private fun interrupted(): Visit.DirectSheet {
+        val first = resumed()
+        now += 3000
+        val sheet = assertNotNull(first.openReply())
+        assertEquals(words, sheet.text)
+        now += 500
+        first.loss()
+        assertNull(sheet.text)
+        assertEquals(Status.Paused, journal.value.status)
+        assertEquals(start.copy(activeMs = 3500), journal.value.frame)
+        now += 90000
+        return sheet
+    }
+
+    @Test fun coldReplyRequiresAnotherGestureAndUsesTheOriginalIndexOnlyOnce() {
+        val stale = interrupted()
+        val saved = journal.value.frame
+        assertNull(fresh().recover(key, start, journal) { now })
+        assertNull(fresh().recover(key.copy(directReply = false), saved, journal) { now })
+        val rival = assertNotNull(fresh().recover(key, saved.copy(), journal) { now })
+        val host = fresh()
+        val visit = assertNotNull(host.recover(key, saved.copy(), journal) { now })
+        assertTrue(visit.gain())
+        assertFalse(rival.gain())
+        assertNull(CallReplies.authorize(host, key, { key }) { _, _ -> expected })
+        assertNull(visit.reply)
+        assertNull(visit.sample(Control.Message))
+        assertNull(visit.reply)
+        val closed = assertNotNull(visit.openReply())
+        closed.cancel()
+        val sheet = assertNotNull(visit.openReply())
+        now += 5499
+        closed.choose()
+        stale.cancel()
+        stale.choose()
+        visit.cancel()
+        visit.confirm()
+        assertEquals(words, sheet.text)
+        assertTrue(inputs.isEmpty())
+        assertEquals(saved, journal.value.frame)
+        repeat(2) { sheet.choose() }
+        assertEquals(8999L, journal.value.frame.activeMs)
+        assertEquals(listOf<Input>(Input.Choose("2")), inputs)
+        assertEquals(2, mixes.count { it.ringHaptic })
+        for (copy in listOf(saved, journal.value.frame)) assertNull(fresh().recover(key, copy, journal) { now })
+    }
+
+    @Test fun missingLookupCannotDowngradeToLegacyMessageOrBlockTheDeadline() {
+        interrupted()
+        val unbound = object : Journal by journal {}
+        val current = resumed(unbound)
+        assertNull(current.openReply())
+        assertNull(current.sample(Control.Message))
+        current.confirm()
+        now += 5500
+        current.sample()
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+        assertEquals(9000L, journal.value.frame.activeMs)
+    }
+
+    @Test fun changedDirectMappingCannotRenderOrConfirmEvenWhileTheSheetIsOpen() {
+        interrupted()
+        val current = resumed()
+        val bad = listOf(
+            null, expected.copy(occurrence = 8), expected.copy(ringId = "s"), expected.copy(option = 1),
+            expected.copy(contact = "b"), expected.copy(thread = "chat-1"), expected.copy(text = words.trim()),
+        )
+        for (line in bad) {
+            journal.current = line
+            assertNull(current.openReply())
+            journal.current = expected
+            val sheet = assertNotNull(current.openReply())
+            journal.current = line
+            assertNull(sheet.text)
+            sheet.choose()
+            current.confirm()
+            sheet.cancel()
+        }
+        assertTrue(inputs.isEmpty())
+        current.sample(Control.Decline)
+        assertEquals(listOf<Input>(Input.Choose("1")), inputs)
+    }
+
+    @Test fun invalidOriginalAndChangingSelectionDuringLookupCannotOpen() {
+        interrupted()
+        val current = resumed()
+        for (line in listOf(null, expected.copy(option = 0), expected.copy(thread = " "), expected.copy(text = ""))) {
+            journal.bound = line
+            journal.current = line
+            assertNull(current.openReply())
+        }
+        journal.bound = expected
+        journal.current = expected
+        journal.onLookup = { journal.value = journal.value.copy(key = key.copy(occurrence = 8)) }
+        assertNull(current.openReply())
+        assertNull(current.reply)
+        assertTrue(inputs.isEmpty())
+    }
+
+    @Test fun certifiedDeathCannotRestoreTheSheetAndAnExactTieTimesOut() {
+        val first = resumed()
+        now += 8999
+        val stale = assertNotNull(first.openReply())
+        val saved = journal.value.frame
+        assertNull(fresh().recoverAfterDeath(key, saved, journal) { now })
+        assertTrue(audio.pause(call))
+        journal.dead = journal.value
+        now += 90000
+        val current = assertNotNull(fresh().recoverAfterDeath(key, saved.copy(), journal) { now })
+        assertTrue(current.gain())
+        assertNull(current.reply)
+        val sheet = assertNotNull(current.openReply())
+        assertNull(stale.text)
+        stale.choose()
+        now++
+        sheet.choose()
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+        assertEquals(9000L, journal.value.frame.activeMs)
+    }
+
+    @Test fun changingThreadDuringSilenceConsumesTheReceiptWithoutSending() {
+        interrupted()
+        val saved = journal.value.frame
+        val sheet = assertNotNull(resumed().openReply())
+        onStop = { journal.current = expected.copy(thread = "chat-1") }
+        repeat(2) { sheet.choose() }
+        assertTrue(inputs.isEmpty())
+        assertEquals(Status.Spent, journal.value.status)
+        assertNull(fresh().recover(key, saved, journal) { now })
+    }
+
+    @Test fun uncertainTerminalWriteNeverRetriesFromEitherCheckpoint() {
+        interrupted()
+        val saved = journal.value.frame
+        val sheet = assertNotNull(resumed().openReply())
+        now++
+        journal.onSpent = { false }
+        repeat(2) { sheet.choose() }
+        assertTrue(inputs.isEmpty())
+        assertEquals(Status.Spent, journal.value.status)
+        for (copy in listOf(saved, journal.value.frame)) assertNull(fresh().recover(key, copy, journal) { now })
     }
 }

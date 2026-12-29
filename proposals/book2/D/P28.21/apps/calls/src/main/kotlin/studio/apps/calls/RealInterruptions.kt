@@ -1,6 +1,7 @@
 package studio.apps.calls
 
 import studio.apps.calls.screen.*
+import studio.apps.calls.screen.CallReplies.Line
 import studio.engine.session.CallFact.Open
 import studio.engine.session.CallFact.Position
 import studio.engine.session.CallSelector
@@ -16,7 +17,10 @@ internal class RealInterruptions(
     data class Save(val open: Open, val state: CallState, val lineId: String?, val activeMs: Long)
     class Grant(val ring: IncomingCall.Grant?)
 
-    data class Key(val occurrence: Long, val open: Open, val offer: Offer?, val onTimeout: Int? = null)
+    data class Key(
+        val occurrence: Long, val open: Open, val offer: Offer?, val onTimeout: Int? = null,
+        val directReply: Boolean = false,
+    )
     enum class Status { Paused, Active, Spent }
     data class Receipt(val key: Key, val frame: Save, val revision: Long = 0, val status: Status = Status.Paused)
 
@@ -24,6 +28,12 @@ internal class RealInterruptions(
     interface Journal {
         fun selected(): Receipt?
         fun replace(previous: Receipt, next: Receipt): Boolean
+    }
+
+    /** Immutable P28.10 binding and current direct lookup, independent of the two screen saves. */
+    interface ReplyJournal : Journal {
+        fun original(key: Key, option: Int): Line?
+        fun resolve(key: Key, option: Int): Line?
     }
 
     /** Independent of both saves. Certify only after fencing the dead owner and its audio. */
@@ -57,6 +67,7 @@ internal class RealInterruptions(
         if (record.frame != restored || restored.state != selected.call || restored.activeMs < 0) return null
         if (restored.lineId?.isBlank() == true || current != null || recovery != null) return null
         val offer = key.offer
+        if (key.directReply && (offer as? Offer.Choice)?.message == null) return null
         if (offer is Offer.Choice) {
             val timeout = key.onTimeout ?: return null
             val options = listOfNotNull(offer.answer, offer.decline, offer.message) + timeout.toString()
@@ -87,6 +98,7 @@ internal class RealInterruptions(
     ) {
         private var last = 0L
         private var sheet: Focus.Reply? = null
+        private var direct: Line? = null
 
         // The UI can compare sheet identity without receiving a clock-bypassing Reply.
         val reply: Any? get() = sheet?.identity?.takeIf { focus.playing }
@@ -97,7 +109,28 @@ internal class RealInterruptions(
                 save == record.frame && selected.call == record.frame.state &&
                 selected.matches(key.open) && journal.selected() == record
 
-        internal fun spend(frame: Save) = write(Status.Spent, frame)
+        private fun resolved(): Line? {
+            val source = journal as? ReplyJournal ?: return null
+            val key = record.key
+            val index = (key.offer as? Offer.Choice)?.message?.toIntOrNull() ?: return null
+            val line = source.original(key, index) ?: return null
+            if (line.occurrence != key.occurrence || line.ringId != key.open.id || line.option != index) return null
+            if (line.contact != key.open.contact || line.thread.isBlank() || line.text.isBlank()) return null
+            return line.takeIf {
+                source.resolve(key, index) == it && selected.matches(key.open) &&
+                    selected.call == record.frame.state && journal.selected() == record
+            }
+        }
+
+        internal fun spend(frame: Save, input: Input): Boolean {
+            if (!write(Status.Spent, frame)) return false
+            val key = record.key
+            if (!key.directReply || input !is Input.Choose || input.option != (key.offer as? Offer.Choice)?.message) {
+                return true
+            }
+            // A changed mapping during silence or commit cannot release a message or unlock a retry.
+            return direct != null && direct == resolved()
+        }
 
         private fun write(status: Status, frame: Save = record.frame): Boolean {
             if (record.revision == Long.MAX_VALUE || record.status == Status.Spent) return false
@@ -132,7 +165,10 @@ internal class RealInterruptions(
             return elapsed
         }
 
-        fun sample(press: Control? = null): String? {
+        fun sample(press: Control? = null): String? =
+            advance(press.takeUnless { it == Control.Message && record.key.directReply })
+
+        private fun advance(press: Control?): String? {
             val opened = focus.advance(delta() ?: return null, press)
             val frame = save ?: return null
             if (!focus.playing) return null
@@ -142,6 +178,28 @@ internal class RealInterruptions(
             }
             if (opened != null) sheet = opened
             return opened?.option
+        }
+
+        /** Reopen on the current timer. No saved sheet, option or label can stand in for a fresh gesture. */
+        fun openReply(): DirectSheet? {
+            if (!record.key.directReply || reply != null || !matches(this@RealInterruptions, record.key)) return null
+            val line = resolved() ?: return null
+            advance(Control.Message) ?: return null
+            direct = line
+            return DirectSheet(sheet ?: return null)
+        }
+
+        inner class DirectSheet internal constructor(private val token: Focus.Reply) {
+            private fun live() = sheet === token && matches(this@RealInterruptions, record.key)
+            val text get() = direct?.takeIf { live() && it == resolved() }?.text
+
+            fun cancel() {
+                if (live()) dismiss()
+            }
+
+            fun choose() {
+                if (text != null) sheet?.confirm(delta() ?: return)
+            }
         }
 
         /** Call only for the director's current performed end. True permits one submission. */
@@ -155,14 +213,19 @@ internal class RealInterruptions(
         }
 
         fun cancel() {
+            if (!record.key.directReply) dismiss()
+        }
+
+        private fun dismiss() {
             val pending = sheet ?: return
             sample() // A timeout on the dismissal tick still wins.
             sheet = null
+            direct = null
             pending.cancel()
         }
 
         fun confirm() {
-            sheet?.confirm(delta() ?: return)
+            if (!record.key.directReply) sheet?.confirm(delta() ?: return)
         }
 
         fun loss() {
@@ -182,7 +245,7 @@ internal class RealInterruptions(
         val grant = current ?: return@IncomingCall
         val finalFrame = save ?: return@IncomingCall
         withdraw(grant) // Clears save and requests silence before committing the terminal sample.
-        if (!uncertain && recovery?.spend(finalFrame) != false) submit(id, input)
+        if (!uncertain && recovery?.spend(finalFrame, input) != false) submit(id, input)
     }
     var save: Save? = null
         private set
