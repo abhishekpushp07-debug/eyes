@@ -1,7 +1,11 @@
 package studio.script.compiler
 
 import org.junit.Assert.*
+import java.nio.file.Files
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.script.compiler.assets.AudioProvenance.Declaration
 import studio.script.compiler.assets.AudioChecks
 import studio.script.compiler.assets.AudioChecks.Target
 import studio.script.compiler.assets.AudioProvenance.Asset
@@ -67,5 +71,35 @@ class AudioChecksTest {
         assertEquals("AUDIO_PEAK", issue("-5.74999"))
         assertEquals("AUDIO_DURATION_MISMATCH", issue("-6", "0.400000001"))
         assertEquals("AUDIO_SIZE", issue("-6", bytes = 60_001))
+    }
+
+    @get:Rule val temp = TemporaryFolder()
+
+    @Test fun oneBadTakeBlocksTheWholeProjectionButBothRowsRemainLocal() {
+        val stage = temp.newFolder().toPath()
+        val build = temp.newFolder().toPath()
+        val assets = listOf(asset, asset.copy(id = "w"))
+        val proofs = assets.associate { it.id to Declaration(it.sha256, consent = "external") }
+        for (take in assets) {
+            val sidecar = Files.createDirectory(stage.resolve(take.id)).resolve("sidecar.json")
+            Files.writeString(sidecar, (data - "consent" + ("licence" to "fixture")).entries.joinToString(", ", "{", "}") {
+                """"${it.key}": "${it.value}""""
+            })
+        }
+        val tags = mapOf("w" to listOf("0.38", "0.41"))
+        val failed = AudioChecks.checkStaged(build, stage, assets, proofs - "v", tags)
+        assertNull(failed.packAssets)
+        assertEquals(mapOf("v" to "AUDIO_CONSENT_MISSING", "w" to "AUDIO_DURATION_MISMATCH"), failed.issues)
+        assertEquals(3, Files.readAllLines(build.resolve("audio-ledger.csv")).size)
+        assertNull(AudioChecks.checkStaged(build, stage, assets, proofs, tags).packAssets)
+        val valid = AudioChecks.checkStaged(build, stage, assets, proofs, mapOf("w" to listOf("0.38")))
+        assertEquals(assets.associate { it.id to it.sha256 }, valid.packAssets)
+    }
+
+    @Test fun noteWithNoManifestEntryCannotDisappear() {
+        val root = temp.root.toPath()
+        val result = AudioChecks.checkStaged(root, root, emptyList(), emptyMap(), mapOf("v" to listOf("0.38")))
+        assertEquals(mapOf("v" to "AUDIO_NOTE_INVALID"), result.issues)
+        assertNull(result.packAssets)
     }
 }

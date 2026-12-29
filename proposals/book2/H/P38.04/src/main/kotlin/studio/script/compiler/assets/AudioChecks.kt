@@ -1,6 +1,8 @@
 package studio.script.compiler.assets
 
 import java.math.BigDecimal
+import java.nio.file.Path
+import studio.script.compiler.report.AudioLedger
 import studio.script.compiler.assets.AudioProvenance.Asset
 import studio.script.compiler.assets.AudioProvenance.Use
 
@@ -24,6 +26,31 @@ internal object AudioChecks {
         Use.TENSION to Target(BigDecimal("-32"), BigDecimal("-6"), 500_000),
         Use.CUE to Target(null, BigDecimal.ZERO, 60_000, cuePeak = BigDecimal("-6")),
     )
+
+    data class Manifest(val issues: Map<String, String>, val packAssets: Map<String, String>?)
+
+    /** One read per take for both the local report and the pack decision. */
+    fun checkStaged(
+        buildDir: Path,
+        stage: Path,
+        assets: List<Asset>,
+        declarations: Map<String, AudioProvenance.Declaration>,
+        noteTags: Map<String, List<String>>,
+    ): Manifest {
+        val manifest = assets.toList()
+        val proofs = declarations.toMap()
+        val tags = noteTags.mapValues { it.value.toList() }
+        val targets = intakeTargets()
+        val issues = linkedMapOf<String, String>()
+        val ids = manifest.mapTo(mutableSetOf()) { it.id }
+        for (id in tags.keys - ids) issues[id] = "AUDIO_NOTE_INVALID"
+        val report = AudioLedger.write(buildDir, manifest) { asset ->
+            val data = AudioProvenance.staged(stage, asset, proofs[asset.id])
+            check(asset, data, targets, tags[asset.id].orEmpty())?.let { issues[asset.id] = it }
+            data
+        }
+        return Manifest(issues, report.packAssets.takeIf { issues.isEmpty() })
+    }
 
     private val decimal = Regex("-?[0-9]+(?:[.][0-9]+)?")
     private val tag = Regex("([0-9]{1,8})[.]([0-5][0-9])")

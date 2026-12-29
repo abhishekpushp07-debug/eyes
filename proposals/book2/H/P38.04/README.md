@@ -28,3 +28,10 @@ java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-refl
   -classpath "$cp" -d "$out" proposals/book2/H/P38.0{3,4}/src
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.{AudioChecks,AudioTargetsParity}Test
 ```
+
+For a staged manifest use AudioChecks.checkStaged with a frozen staging directory,
+independent measurements, digest-bound declarations and all script tags grouped by id.
+It reads each sidecar once. Only consume a non-null packAssets result. The local CSV
+is diagnostic even on failure. Keep staging frozen until packing finishes.
+Run the command above with AudioChecksTest to reproduce a missing permission and a
+second mismatched tag in one batch, then correct both to admit both hashes.
