@@ -32,6 +32,7 @@ private val forms: Map<String, @Composable PaperDesk.() -> Unit> =
     mapOf(
         "light" to { lightSurface() },
         "layers" to { layerSurface() },
+        "hand" to { handSurface() },
         "bars" to { barSurface() },
         "machine" to { machineSurface() },
         "fit" to { fitSurface() },
