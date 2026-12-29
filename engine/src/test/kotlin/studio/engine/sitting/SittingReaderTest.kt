@@ -16,6 +16,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sitting.MoveKind
+import studio.script.model.story.StoryEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -35,6 +36,7 @@ internal class SittingReaderTest {
             says(chair, "Enough.", "10:05"),
             says(chair, "This is my order.", "10:06"),
             Op.Ask(LATER),
+            Op.Sys(SysEvent(StoryEvents.FACT_LEARNED, mapOf("id" to "a")), at("10:07")),
             says(nell, "On the steps.", "10:20"),
             Op.Sys(SysEvent("event", mapOf("text" to "Rise again")), at("11:00")),
             says(chair, "Next.", "11:00"),
@@ -135,6 +137,8 @@ internal class SittingReaderTest {
     fun betweenTwoSittingsThereIsNone() {
         room.answer(RIGHT)
         room.answer(RIGHT)
+        // A silent fact comes first. Nobody sees it, so the outcome still stands there.
+        assertEquals("The paper is struck.", room.view(row("On the steps").dec())?.outcome)
         assertNull(room.view(row("On the steps")))
         assertEquals("second", room.view(row("Rise again"))?.id)
         val lines = assertNotNull(room.view()).record.lines
@@ -179,7 +183,7 @@ internal class SittingReaderTest {
         const val WINDOW = 5
         const val ORDER = 7
         const val UNTIL = 8
-        const val AGAIN = 10
-        const val END = 13
+        const val AGAIN = 11
+        const val END = 14
     }
 }
