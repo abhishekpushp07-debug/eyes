@@ -38,7 +38,7 @@ internal class NoticeTimingTest {
     private val ops =
         listOf(
             Op.Enter(first),
-            Op.Sys(SysEvent("message")),
+            Op.Sys(SysEvent("ledger.open")),
             Op.Enter(next),
             Op.Say(sender.id, Body.Text("Ready")),
             Op.Lock("End", true),
@@ -158,7 +158,7 @@ internal class NoticeTimingTest {
 
     @Test
     fun restoringABlankFreeModePreviewCannotExposeTheNextLineOrSkipItsHold() {
-        val empty = Op.Sys(SysEvent("message", mapOf("label" to "")))
+        val empty = Op.Sys(SysEvent("ledger.open", mapOf("label" to "")))
         val script = listOf(Op.Enter(first), empty, Op.Say(sender.id, Body.Text("Later")), Op.Lock("End", true))
         val hold = mapOf("stage.2" to buildJsonObject { put("hold", HOLD_SECONDS) })
         val program = EpisodePack(episode.header, script, direction = hold).withHashes()

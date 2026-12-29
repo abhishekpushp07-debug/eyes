@@ -10,6 +10,7 @@ import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.PastMember
 import studio.script.model.ir.PinnedEntry
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 
 private const val INITIAL_REVEAL = 0L
 private val address = Regex("[a-z0-9]+(-[a-z0-9]+)*")
@@ -61,10 +62,9 @@ private fun MutableSet<String>.register(row: String): Boolean =
 
 private fun List<Target>.haveInfoRows(pages: Map<ThreadId, Set<String>>): Boolean =
     all { target ->
-        when (target) {
-            is InfoTarget -> target.row in pages[target.thread].orEmpty()
-            is Target.Against -> listOf(target.target).haveInfoRows(pages)
-            is Target.Sequence -> target.items.haveInfoRows(pages)
-            else -> true
+        if (target is InfoTarget) {
+            target.row in pages[target.thread].orEmpty()
+        } else {
+            target.parts().haveInfoRows(pages)
         }
     }

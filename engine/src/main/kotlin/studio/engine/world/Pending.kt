@@ -11,6 +11,15 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+
+@OptIn(ExperimentalVersionOverloading::class)
+public data class PinOffer(
+    val source: String? = null,
+    val until: Int? = null,
+    @IntroducedAt("1.1")
+    val context: Ctx = OpContext.InScene,
+)
 
 internal data class ProofAnchor(
     val thread: ThreadId,
@@ -34,6 +43,8 @@ public data class Attempt internal constructor(
     internal val anchor: ProofAnchor? = null,
     internal val presentation: Presentation? = null,
     internal val state: AttemptState = AttemptState.OPEN,
+    /** The composed paper, or a [Target.Pick] where several things fit one option. Null when the option says it all. */
+    internal val answer: Target? = null,
 )
 
 @ConsistentCopyVisibility
