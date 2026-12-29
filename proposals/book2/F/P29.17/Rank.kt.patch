@@ -1,0 +1,39 @@
+--- a/engine/src/main/kotlin/studio/engine/search/Rank.kt
++++ b/engine/src/main/kotlin/studio/engine/search/Rank.kt
+@@ -8,6 +8,7 @@
+     val words = terms.words
+     if (words.size == SINGLE_WORD) return rankWord(words.first(), terms.prefix)
+     if (words.isEmpty()) return Hit(entry, emptyList(), Rank.WHOLE)
++    if (terms.phrases.isEmpty() && indices.last < Long.SIZE_BITS) return rankUnquoted(words)
+     val offsets = BitSet()
+     for (phrase in terms.phrases) {
+         if (!matchPhrase(words, phrase, offsets)) return null
+@@ -16,6 +17,28 @@
+     return Hit(entry, indices.filter { offsets[it] }, rank)
+ }
+ 
++/** In a short field, shifting the previous phrase ends finds adjacent whole matches without another scan. */
++private fun <C : Any> IndexedField<C>.rankUnquoted(words: List<String>): Hit<C>? {
++    var offsets = EMPTY_BITS
++    var ends = EMPTY_BITS
++    for (index in words.indices) {
++        val word = words[index]
++        val last = index == words.lastIndex
++        var exact = EMPTY_BITS
++        var prefixes = EMPTY_BITS
++        for (at in indices) {
++            val token = this[at]
++            if (token == word) exact = exact or (LOW_BIT shl at)
++            else if (last && token.startsWith(word)) prefixes = prefixes or (LOW_BIT shl at)
++        }
++        if (exact == EMPTY_BITS && prefixes == EMPTY_BITS) return null
++        offsets = offsets or exact or prefixes
++        if (exact == EMPTY_BITS) return Hit(entry, OffsetBits(offsets), Rank.PREFIX)
++        ends = if (index == 0) exact else (ends shl 1) and exact
++    }
++    return Hit(entry, OffsetBits(offsets), if (ends == EMPTY_BITS) Rank.WHOLE else Rank.PHRASE)
++}
++
+ private fun <C : Any> IndexedField<C>.matchUnquoted(
+     terms: SearchTerms,
+     offsets: BitSet,
