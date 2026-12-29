@@ -55,7 +55,7 @@ internal class PaperDesk(
     private val app = AppDef(AppId("archive"), "files", "Records")
     private val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList(), apps = listOf(app))
     private val date = StoryDate(2030, 1, 1)
-    private val header = PackHeader(manifest.id, SeasonId("s"), 1, "", date, "")
+    private val header = PackHeader(manifest.id, SeasonId("s"), EPISODE, "", date, "")
 
     private fun file(
         id: String,
@@ -67,8 +67,11 @@ internal class PaperDesk(
     }
 
     private fun title(): TitlePack {
-        val origin = FileOrigin(header.season, 1)
-        val documents = pages.map { (id, lines) -> file(id, FileContent.Document(id, origin, lines.size)) }
+        val documents =
+            pages.map { (id, lines) ->
+                val origin = FileOrigin(header.season, if (id.startsWith("old")) EARLIER else EPISODE)
+                file(id, FileContent.Document(id, origin, lines.size))
+            }
         val pictures = (sheets.keys + "view" - pages.keys).map { file(it, FileContent.Image(AssetId(it))) }
         return TitlePack(
             manifest,
@@ -121,6 +124,9 @@ internal class PaperDesk(
     }
 
     companion object {
+        private const val EARLIER = 1
+        private const val EPISODE = 2
+
         fun words(lines: List<String>): JsonArray = JsonArray(lines.map(::JsonPrimitive))
 
         fun claim(
