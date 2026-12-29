@@ -122,6 +122,17 @@ internal class SealCommandTest {
         assertEquals("A file is not the one the index describes: s1/e02.pack", run("s1/e01", "none").second)
     }
 
+    /** The key signs, but the list the app gets from this store would never trust it. Only opening the finished build tells. */
+    @Test
+    fun aBuildThatDoesNotOpenAgainIsNeverLeftStanding() {
+        store.takeCertificateOf(ThrowawayStore())
+        for (list in listOf("none", doors("$DOOR ${mark.shown} ${invited.shown}"))) {
+            val why = "The finished build does not open again. Nothing was written"
+            assertEquals(CONTENT_ERROR to why, run("s1/e01", list))
+            assertEquals(emptySet(), files(out))
+        }
+    }
+
     /** The length alone would let a changed word through, and the signature would then vouch for it. */
     @Test
     fun aFileChangedWithoutChangingItsLengthIsRefused() {
