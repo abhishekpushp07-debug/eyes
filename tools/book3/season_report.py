@@ -13,6 +13,7 @@ from pathlib import Path
 import endings
 import season_gate as gate
 from endings import SIGNS
+from season_gate import WRONG_USE
 from season_debt import OWED
 from season_limits import weights_of
 from season_reports import FAILED, PASSED, WAITING, build_of, judge
@@ -56,7 +57,9 @@ def page(found, debts, build, day):
     by_word = {word: [result for result in found if result.claim.word == word] for word in (WAITING, FAILED, PASSED)}
     counts = ", ".join(f"{len(by_word[word])} {word}" for word in (PASSED, FAILED, WAITING))
     head = f"# {build.title}, build {build.hash[:SIGNS]}, engine {build.engine[:SIGNS]}, {day}"
-    text = [head, "", f"{gate.worst(*(result.claim.word for result in found)).upper()}: {counts}.", ""]
+    # The packs for players are compiled once more, without the marks of a debug build, and so they have another number.
+    text = [head, "", f"{gate.worst(*(result.claim.word for result in found)).upper()}: {counts}.", "",
+            "Judged is the debug compile, which the robots and the phones play. The release compile has another number.", ""]
     if by_word[WAITING]:
         text += ["## Waits, and for whom", ""]
         for who in dict.fromkeys(result.who for result in by_word[WAITING]):
@@ -75,7 +78,7 @@ def page(found, debts, build, day):
 def main(argv):
     if not 1 <= len(argv) <= 2 or not Path(argv[0]).is_dir():
         print(__doc__, file=sys.stderr)
-        return 2
+        return WRONG_USE
     found, faults = gate.load(argv[0])
     if faults:
         print("\n".join(faults))

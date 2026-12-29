@@ -4,7 +4,8 @@
 python3 tools/book3/season_gate.py <compiled title>
 
 Opens no app and runs no test. Each claim points at the report that proves it, in build/reports/season/, and the numbers it is held against stand in
-docs/book3/season.toml. A claim without its report waits. Exit code 0 only when every claim has passed, 1 when one failed, 2 when one waits.
+docs/book3/season.toml. A claim without its report waits. Exit code 0 only when every claim has passed, 1 when one failed, 2 when one waits,
+64 when there is no such title.
 """
 import math
 import sys
@@ -22,6 +23,7 @@ PHONE = {"cold_start_ms": "cold_start_ms", "open_title_ms": "open_title_ms", "th
 TAKEN = {"memory_mb": 0, "battery": 0}
 # No phone starts in no time and in no memory: a zero here is a number that nobody has measured. Cool is 0, and a short day costs 0 percent.
 NEVER_ZERO = ("cold_start_ms", "open_title_ms", "memory_mb")
+WRONG_USE = 64
 LIMITS = ("seasons", "stuck", "episode_mean_bytes", *season_limits.SHARES, *PHONE.values(), "languages", "strangers", "panel_people", "panel_ended")
 
 PHONES = {
@@ -133,7 +135,7 @@ def code(found):
 def main(argv):
     if len(argv) != 1 or not Path(argv[0]).is_dir():
         print(__doc__, file=sys.stderr)
-        return 2
+        return WRONG_USE
     found, faults = load(argv[0])
     if faults:
         print("\n".join(faults))

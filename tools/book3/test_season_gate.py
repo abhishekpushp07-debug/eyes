@@ -213,8 +213,8 @@ class TheCommandTest(unittest.TestCase):
         with patch.object(gate.season_limits, "load", return_value=(FOUND, ["a: nothing at 'b'"])):
             self.assertEqual((1, "a: nothing at 'b'\n"), self.ends())
 
-    def test_a_folder_that_is_not_there_is_no_pass(self):
-        self.assertEqual(2, self.ends(str(self.place / "nobody"))[0])
+    def test_a_folder_that_is_not_there_neither_passes_nor_waits(self):
+        self.assertEqual(64, self.ends(str(self.place / "nobody"))[0])
 
 
 class TheWordsTest(unittest.TestCase):

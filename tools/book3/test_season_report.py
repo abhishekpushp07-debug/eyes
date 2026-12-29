@@ -12,6 +12,8 @@ PAGE = """# p75, build 3f9a01c2d4e5, engine 5b470c502aaa, 2027-01-14
 
 FAILED: 10 passed, 1 failed, 1 waiting.
 
+Judged is the debug compile, which the robots and the phones play. The release compile has another number.
+
 ## Waits, and for whom
 
 **a person with a phone**
