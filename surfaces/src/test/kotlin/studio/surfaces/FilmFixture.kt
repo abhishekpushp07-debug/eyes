@@ -219,11 +219,11 @@ internal class FilmPhone(
         return Bitmap.createBitmap(WIDE, HIGH, Bitmap.Config.ARGB_8888).also { screen.draw(Canvas(it)) }
     }
 
-    fun nodes(): List<SemanticsNode> {
+    fun nodes(merged: Boolean = true): List<SemanticsNode> {
         draw()
         val root = screen.getChildAt(0) as RootForTest
         root.measureAndLayoutForTest()
-        return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+        return root.semanticsOwner.getAllSemanticsNodes(merged)
     }
 
     companion object {

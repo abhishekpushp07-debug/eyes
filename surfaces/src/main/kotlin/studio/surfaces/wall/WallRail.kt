@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import studio.script.model.words.P54Words
+import studio.surfaces.film.AsList
+import studio.surfaces.film.ListButton
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
@@ -89,10 +91,11 @@ private fun DrawScope.cells(
 private fun WallState.moves(from: Long): Boolean =
     lanes[front].any { it.film != null && it.from < from + CELL_MS && it.until > from }
 
-/** The movement before, one frame back, play or pause, one frame on, the next movement. */
+/** The movement before, one frame back, play or pause, one frame on, the next movement, and all of them as a list. */
 @Composable
 internal fun WallControls(
     state: WallState,
+    list: AsList,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
@@ -107,6 +110,7 @@ internal fun WallControls(
         }
         Control(P54Words.STEP_ON, On) { state.step(ONE_FRAME) }
         Control(P54Words.EVENT_NEXT, Next, state::next)
+        ListButton(list)
     }
 }
 

@@ -62,27 +62,19 @@ internal fun FilmPage(
                 .roundToPx()
         }
     val film = state.film
-    val plan =
-        remember(state, line) {
-            PagePlan(
-                state.takes.map { it.film.size },
-                if (film.words.heard.isEmpty()) {
-                    NONE
-                } else {
-                    line *
-                        WORDS
-                },
-            )
-        }
+    val list = rememberAsList()
+    val open = list.open()
+    val words = if (open) MANY else WORDS.takeUnless { film.words.heard.isEmpty() } ?: NONE
+    val plan = remember(state, line, words) { PagePlan(state.takes.map { it.film.size }, line * words) }
     val whole = if (answer == null) modifier else modifier.forgets(answer.asked)
     Layout(
         content = {
-            Box { above() }
+            Box(Modifier.readAt(FIRST)) { above() }
             Takes(state, answer)
-            Heard(state)
+            if (open) FilmSpoken(state, answer) else Heard(state)
             Column {
-                FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
-                Controls(state)
+                if (!open) FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
+                Controls(state, list)
                 below()
             }
         },
@@ -161,9 +153,12 @@ private fun Heard(state: FilmPageState) {
     }
 }
 
-/** They leave while a film runs and come back when it stands. Whoever has the screen read to them keeps them. */
+/** They leave while a film runs and come back when it stands. Who reads it as a list or is read to keeps them. */
 @Composable
-private fun Controls(state: FilmPageState) {
+private fun Controls(
+    state: FilmPageState,
+    list: AsList,
+) {
     val reader = LocalContext.current.getSystemService(AccessibilityManager::class.java)
     val away by produceState(false, state.playing) {
         value = false
@@ -172,7 +167,7 @@ private fun Controls(state: FilmPageState) {
             value = reader?.isTouchExplorationEnabled != true
         }
     }
-    val seen by animateFloatAsState(if (away) GONE else THERE, Studio.motion.pillIn.spec)
+    val seen by animateFloatAsState(if (away && !list.open()) GONE else THERE, Studio.motion.pillIn.spec)
     Row(
         Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space4).graphicsLayer { alpha = seen },
         Arrangement.SpaceEvenly,
@@ -194,6 +189,7 @@ private fun Controls(state: FilmPageState) {
                 Icon(Icons.Compare, null, Modifier.size(ICON.dp), color)
             }
         }
+        ListButton(list)
     }
 }
 
@@ -215,6 +211,10 @@ private const val HALF = 2
 
 /** Lines of text that a high film leaves room for. */
 private const val WORDS = 4
+
+/** More than there is room for, so a list and the picture share it. */
+private const val MANY = 100
+private const val FIRST = -2f
 
 /** A decoder that shows nothing for so long will not. */
 private const val PATIENCE_MS = 1_500L

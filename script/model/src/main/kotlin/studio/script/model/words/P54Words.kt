@@ -11,6 +11,9 @@ public object P54Words {
     public const val EVENT_NEXT: String = "video.event.next"
     public const val WORDS: String = "video.words"
     public const val LIST: String = "video.list"
+    public const val LIST_FILM: String = "video.list.film"
+    public const val LIST_CAMERA: String = "video.list.camera"
+    public const val LIST_HOW: String = "video.list.how"
     public const val STILLS: String = "video.stills"
     public const val SAYS: String = "video.says"
 
@@ -57,6 +60,14 @@ public object P54Words {
             EVENT_NEXT to Line("Agli halchal", "अगली हलचल", "The next movement"),
             WORDS to Line("Jo sunai deta hai, likha hua", "जो सुनाई देता है, लिखा हुआ", "What is heard, written"),
             LIST to Line("List mein dekho", "लिस्ट में देखो", "See it as a list"),
+            LIST_FILM to Line("{seconds} second ki film", "{seconds} सेकंड की फ़िल्म", "A film of {seconds} seconds"),
+            LIST_CAMERA to Line("{name}, {from} se {to}", "{name}, {from} से {to}", "{name}, {from} to {to}"),
+            LIST_HOW to
+                Line(
+                    "Line chhuo to picture uske shuru par jaati hai, dobara chhuo to uske end par",
+                    "लाइन छुओ तो पिक्चर उसके शुरू पर जाती है, दोबारा छुओ तो उसके अंत पर",
+                    "Tap a line to go to its start, tap it again for its end",
+                ),
             STILLS to
                 Line(
                     "Yeh phone film ki jagah tasveerein dikha raha hai",

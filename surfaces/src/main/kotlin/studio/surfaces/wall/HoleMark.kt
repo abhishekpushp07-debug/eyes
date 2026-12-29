@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.script.model.story.LanePart
@@ -102,7 +103,7 @@ internal fun HoleNames(
     val holes by remember(state) { derivedStateOf { state.lanes.holes.map { it.minutes() } } }
     for ((index, minutes) in holes.withIndex()) {
         val hole = { state.lanes.holes.getOrNull(index) }
-        val name = state.wall.unseen(minutes)
+        val name = state.wall.unseen(Studio.lexicon, minutes)
         Spacer(
             modifier.over(state.wall.span.lengthMs, hole).semantics {
                 role = Role.Button
@@ -164,9 +165,11 @@ private fun Modifier.over(
         layout(room.maxWidth, room.maxHeight) { box.place(reach.start.roundToInt(), TOP) }
     }
 
-@Composable
-private fun WallSpec.unseen(minutes: LongRange): String =
-    Studio.lexicon.text(
+internal fun WallSpec.unseen(
+    words: Lexicon,
+    minutes: LongRange,
+): String =
+    words.text(
         P54Words.HOLE,
         "from" to (span.starts + minutes.first).clock.format(),
         "to" to (span.starts + minutes.last).clock.format(),
@@ -196,7 +199,7 @@ internal fun HoleBar(
     ) {
         Row(Modifier.weight(ALL, fill = false), verticalAlignment = Alignment.CenterVertically) {
             val scrolls = Modifier.weight(ALL).verticalScroll(rememberScrollState())
-            Text(state.wall.unseen(minutes), scrolls, style = Studio.type.meta)
+            Text(state.wall.unseen(words, minutes), scrolls, style = Studio.type.meta)
             Pressable({ state.marked?.let(state::mark) }, description = words.text(LexKeys.EVIDENCE_REMOVE)) {
                 Icon(Icons.Close, null, tint = Studio.colors.onSurfaceMedium)
             }

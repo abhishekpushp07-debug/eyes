@@ -17,6 +17,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentSet
 import studio.engine.query.FilmQuestion.Ask
@@ -117,7 +119,13 @@ internal class FilmAnswer(
         reach: Size,
     ) {
         page.stand()
-        val thing = take.film.thingAt(page.at(take), at, reach)
+        ring(take, take.film.thingAt(page.at(take), at, reach))
+    }
+
+    fun ring(
+        take: FilmTake,
+        thing: String?,
+    ) {
         val second = take.film.id.takeIf { thing != null && it != film.id }
         if (thing != null || marks.thing != null) page.marks = FilmMarks(question, thing = thing, film = second)
     }
@@ -163,12 +171,15 @@ internal fun FilmAnswerBar(
     give: (Target) -> Unit,
 ) {
     val space = Studio.dimens
+    val size = answer.page.film.size
     Column(Modifier.fillMaxWidth().padding(space.space12, NO_WAY.dp, space.space12, space.space8)) {
         if (Ask.STRETCH in answer.asks) {
             StretchEnds(answer)
             Row {
-                QuietButton(Studio.lexicon.text(P54Words.FROM), answer::from, Modifier.weight(HALF))
-                QuietButton(Studio.lexicon.text(P54Words.TO), answer::to, Modifier.weight(HALF))
+                val (_, from, to) = answer.marks
+                val half = Modifier.weight(HALF)
+                QuietButton(Studio.lexicon.text(P54Words.FROM), answer::from, half.says(from?.let(size::time)))
+                QuietButton(Studio.lexicon.text(P54Words.TO), answer::to, half.says(to?.let(size::time)))
             }
         }
         AnswerChoices(Modifier.heightIn(min = GIVING.dp)) {
@@ -180,6 +191,9 @@ internal fun FilmAnswerBar(
         }
     }
 }
+
+/** The line above it shows where an end is, and this tells it. */
+private fun Modifier.says(at: String?): Modifier = if (at == null) this else semantics { stateDescription = at }
 
 /** The first touch stops the film, so the moment he answers for is the one he saw. */
 @Composable

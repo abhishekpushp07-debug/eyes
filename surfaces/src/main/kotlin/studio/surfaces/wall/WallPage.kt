@@ -29,6 +29,8 @@ import studio.script.model.story.WallSpec
 import studio.script.model.words.P54Words
 import studio.surfaces.answer.Asked
 import studio.surfaces.answer.forgets
+import studio.surfaces.film.readAt
+import studio.surfaces.film.rememberAsList
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 
@@ -43,7 +45,41 @@ internal fun WallPage(
 ) {
     val motion = remember { WayMotion() }
     val asked = remember { Asked() }
+    val list = rememberAsList()
+    val open = list.open()
     MoveAlong(state, motion)
+    Ticks(state)
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Studio.colors.surface0)
+            .onPlaced { motion.page = it }
+            .forgets(asked),
+    ) {
+        Column {
+            Column(
+                Modifier.readAt(FIRST).padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
+            ) {
+                Text(question, style = Studio.type.body)
+                TrailBar(state, look, asked, answers.give)
+            }
+            FrontCamera(state, look, motion)
+            if (!open) CameraStrip(state, look)
+            WallControls(state, list, Modifier.padding(vertical = Studio.dimens.space4))
+            if (open) {
+                WallSpoken(state, Modifier.weight(WHOLE))
+            } else {
+                CameraLanes(state, look, motion, Modifier.weight(WHOLE))
+            }
+            HoleBar(state, asked, answers)
+        }
+        ComingCamera(state, look, motion)
+    }
+}
+
+/** The clock runs as long as somebody can see it. */
+@Composable
+private fun Ticks(state: WallState) {
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { state.pause() }
     LaunchedEffect(state.playing) {
         if (!state.playing) return@LaunchedEffect
@@ -54,26 +90,6 @@ internal fun WallPage(
                 last = now
             }
         }
-    }
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(Studio.colors.surface0)
-            .onPlaced { motion.page = it }
-            .forgets(asked),
-    ) {
-        Column {
-            Column(Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4)) {
-                Text(question, style = Studio.type.body)
-                TrailBar(state, look, asked, answers.give)
-            }
-            FrontCamera(state, look, motion)
-            CameraStrip(state, look)
-            WallControls(state, Modifier.padding(vertical = Studio.dimens.space4))
-            CameraLanes(state, look, motion, Modifier.weight(WHOLE))
-            HoleBar(state, asked, answers)
-        }
-        ComingCamera(state, look, motion)
     }
 }
 
@@ -145,3 +161,4 @@ private const val SHADE = 0.6f
 private const val MINUTE_MS = 60_000L
 private const val SINGLE = 1
 private const val WHOLE = 1f
+private const val FIRST = -2f
