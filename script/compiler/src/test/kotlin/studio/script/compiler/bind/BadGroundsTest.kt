@@ -53,7 +53,7 @@ internal class BadGroundsTest {
                 "e3.bind.toml:18 Either every option of this question names a sentence with against(...), or none does.",
             "not a paper" to
                 "e1.bind.toml:1 text(\"Friday\") cannot be laid. " +
-                "A ground takes a pin(...), a file(...) or a message(...) of the script, but no line that only follows an answer.",
+                "A ground takes a pin(...), a file(...) or a message(...) of the script, but no line that is only a reply.",
             "not a case" to
                 "e1.bind.toml:1 Here a case has to stand, grounds(...) or lacks(...), and not pin(P02).",
             "nothing right" to

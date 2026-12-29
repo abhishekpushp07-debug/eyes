@@ -134,7 +134,7 @@ internal class GroundsBinding(
         val found = paper(text)
         if (found is Target.Pin || found is Target.File || found is Target.Message) return found
         val takes = "A ground takes a pin(...), a file(...) or a message(...) of the script"
-        return problem("$text cannot be laid. $takes, but no line that only follows an answer.")
+        return problem("$text cannot be laid. $takes, but no line that is only a reply.")
     }
 }
 
