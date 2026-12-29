@@ -83,6 +83,23 @@ class LaneAxisTest {
     }
 
     @Test
+    fun aStepFromTheLastThingStaysInsideTheNight() {
+        val last = LaneAxis.whole(NIGHT).step(MIDDLE, nearer = true).pan(-FAR)
+        val farther = last.step(START, nearer = false)
+        assertEquals(farther.settled(), farther)
+    }
+
+    @Test
+    fun aTurnedPhoneKeepsTheMinuteInTheMiddleAndNeverShowsLessThanItCould() {
+        val axis = LaneAxis.whole(NIGHT).step(MIDDLE, nearer = true)
+        val low = axis.within(NIGHT.copy(height = SMALL))
+        assertEquals(axis.scale, low.scale)
+        assertEquals(axis.minute(MIDDLE), low.minute(SMALL * HALF), NEAR)
+        val tall = NIGHT.copy(height = TALL)
+        assertEquals(LaneAxis.whole(tall), LaneAxis.whole(NIGHT).within(tall))
+    }
+
+    @Test
     fun aNightOfOneThingStandsInTheMiddle() {
         val axis = LaneAxis.whole(NightReach(NIGHT.first, NIGHT.first, HEIGHT))
         assertEquals(MIDDLE, axis.y(NIGHT.first), NEAR)

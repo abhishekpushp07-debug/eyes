@@ -1,7 +1,6 @@
 package studio.surfaces.timeline
 
 import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.pow
 
 /** The first and the last minute there is something to see, and the [height] in dp it is seen through. */
@@ -71,10 +70,10 @@ internal data class LaneAxis(
         return LaneAxis(next, middle - next.height / SIDES / near, near).settled()
     }
 
-    /** Minutes between two marks of the rail, at least a [line] of the reader's text apart. */
+    /** Minutes between two marks of the rail, at least a [line] of the reader's text apart. A day always fits. */
     fun tick(line: Double): Int {
         val room = maxOf(line, NEAREST_TICKS)
-        return ticks.firstOrNull { it * scale >= room } ?: (ceil(room / (scale * DAY)) * DAY).toInt()
+        return ticks.firstOrNull { it * scale >= room } ?: DAY.toInt()
     }
 
     /** The finest marks come in half inked and darken while the fingers spread. Paler ones look like dirt by day. */
