@@ -1,5 +1,6 @@
 package studio.apps.calls
 
+import kotlin.coroutines.cancellation.CancellationException
 import studio.apps.calls.RealInterruptions.*
 import studio.apps.calls.screen.Caption
 import studio.apps.calls.screen.ConnectedCall
@@ -10,6 +11,8 @@ import studio.engine.session.CallSelector
 import studio.engine.session.CallState.Connected
 import studio.media.call.CallAudio
 import studio.media.call.CallOccurrence
+import studio.media.call.VoiceOwner
+import studio.media.call.VoicePath
 
 /** Independent director selection. Never fill in a missing line from either screen save. */
 internal data class ConnectedSelection(
@@ -35,29 +38,41 @@ internal class ConnectedReturn(
     private fun ConnectedSelection.Line.valid() = id.isNotBlank() && caption.occurrence == key.open.id &&
         caption.words.isNotBlank() && voice?.isBlank() != true
 
+    private fun matchesLine(saved: Save): Boolean {
+        val state = saved.state as? Connected ?: return false
+        return key.offer == null && saved.open == key.open && saved.lineId == line?.id &&
+            state.speaking == line?.caption?.speaker && line?.valid() != false
+    }
+
     fun recover(saved: Save, clock: () -> Long): Visit? {
-        val state = saved.state as? Connected ?: return null
-        if (key.offer != null || saved.lineId != line?.id || state.speaking != line?.caption?.speaker) return null
-        if (line != null && !line.valid()) return null
+        if (!matchesLine(saved)) return null
         return host.recover(key, saved, journal, clock)
+    }
+
+    private fun change(paused: Receipt, next: ConnectedSelection): Change? {
+        val state = paused.frame.state as? Connected ?: return null
+        val row = next.line ?: return null
+        if (next != original.copy(line = row) || row.id == line?.id || !row.valid()) return null
+        val position = state.copy(speaking = row.caption.speaker)
+        val frame = paused.frame.copy(state = position, lineId = row.id)
+        return Change(state, next, paused.copy(frame = frame, revision = paused.revision + 1))
     }
 
     /** Run the director's reveal only after the last active tick and confirmed silence. */
     fun advance(visit: Visit, reveal: () -> Unit): ConnectedReturn? {
         val paused = visit.pauseConnected(host, key) ?: return null
-        val state = paused.frame.state as? Connected ?: return null
         if (paused.revision >= Long.MAX_VALUE - 2 || current() != original || journal.selected() != paused ||
-            selector.call != state || !selector.matches(key.open)) return null
+            selector.call != paused.frame.state || !selector.matches(key.open)) return null
         reveal()
-        val next = current() ?: return null
-        val row = next.line ?: return null
-        if (next != original.copy(line = row) || row.id == line?.id || !row.valid()) return null
-        val position = state.copy(speaking = row.caption.speaker)
-        val frame = paused.frame.copy(state = position, lineId = row.id)
-        val moved = paused.copy(frame = frame, revision = paused.revision + 1)
-        if (selector.call != state || !selector.matches(key.open)) return null
-        val change = Change(state, next, moved)
-        val confirmed = journal.replace(paused, moved)
+        val change = change(paused, current() ?: return null) ?: return null
+        if (selector.call != change.before || !selector.matches(key.open)) return null
+        val confirmed = try {
+            journal.replace(paused, change.expected)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false // A thrown store can have committed. Never repeat the write.
+        }
         pending = change
         if (!confirmed) return null
         return reconcile()
@@ -67,12 +82,43 @@ internal class ConnectedReturn(
     fun reconcile(): ConnectedReturn? {
         val change = pending ?: return null
         pending = null // Both lookups can synchronously call back, even on a same-speaker transition.
-        val (before, next, expected) = change
-        if (current() != next || journal.selected() != expected || current() != next ||
-            selector.call != before || !selector.matches(key.open)) {
-            pending = change
-            return null
+        val writer = publish(change) { true }
+        if (writer == null) pending = change
+        return writer
+    }
+
+    /** The audio supervisor certifies the dead writer and silent output at this exact pause. */
+    data class Fence(
+        val paused: Receipt, val call: CallOccurrence, val audio: CallAudio, val path: VoicePath, val grant: VoiceOwner,
+    )
+
+    /** Retain once in the director when revealing, independently of the journal, writer and saves. */
+    class Reveal(
+        private val paused: Receipt, private val from: ConnectedSelection, private val next: ConnectedSelection,
+        private val grant: VoiceOwner,
+    ) {
+        private var taken = false
+
+        fun resume(writer: ConnectedReturn, fence: Fence?): ConnectedReturn? {
+            val state = paused.frame.state as? Connected ?: return null
+            if (taken || writer.original != from || paused.key != from.key || paused.status != Status.Paused ||
+                paused.revision !in 2 until Long.MAX_VALUE - 2 || paused.frame.activeMs !in 0..state.elapsedMs ||
+                from.key.occurrence <= 0 || from.key.directReply || from.key.onTimeout != null ||
+                !writer.matchesLine(paused.frame) || grant.kind != VoiceOwner.Kind.CALL) return null
+            if (fence == null || fence.paused != paused || fence.call !== from.call ||
+                fence.audio !== writer.audio || fence.grant !== grant) return null
+            val change = writer.change(paused, next) ?: return null
+            taken = true // Even another writer cannot publish this reveal during a lookup.
+            val resumed = writer.publish(change) { fence.path.current.value === grant }
+            if (resumed == null) taken = false
+            return resumed
         }
+    }
+
+    private fun publish(change: Change, confirmed: () -> Boolean): ConnectedReturn? {
+        val (before, next, expected) = change
+        if (current() != next || journal.selected() != expected || current() != next || !confirmed() ||
+            selector.call != before || !selector.matches(key.open)) return null
         selector.accept(Position(key.open.id, before.elapsedMs, next.line?.caption?.speaker))
         return ConnectedReturn(selector, journal, audio, next, current)
     }

@@ -1,6 +1,9 @@
 package studio.apps.calls
 
+import java.io.IOException
 import kotlin.test.*
+import studio.apps.calls.ConnectedReturn.Fence
+import studio.apps.calls.ConnectedReturn.Reveal
 import studio.apps.calls.ConnectedSelection.Line
 import studio.apps.calls.RealInterruptions.*
 import studio.apps.calls.screen.Caption
@@ -31,6 +34,9 @@ internal class ConnectedReturnTest : Journal {
     private var now = 400L
     private var claimed = {}
     private var loseMoveReply = false
+    private var beforeMove = {}
+    private var afterMove = {}
+    private var moves = 0
     private val third = Line("L3", caption.copy(speaker = "t"), "voice-3")
 
     private var read = {}
@@ -40,13 +46,18 @@ internal class ConnectedReturnTest : Journal {
     }
     override fun replace(previous: Receipt, next: Receipt): Boolean {
         if (record != previous) return false
+        val moving = next.frame.lineId != previous.frame.lineId
+        if (moving) {
+            moves++
+            beforeMove()
+        }
         record = next
         if (next.status == Status.Active) claimed()
-        return !loseMoveReply || next.frame.lineId == previous.frame.lineId
+        if (moving) afterMove()
+        return !loseMoveReply || !moving
     }
 
-    private fun selector(): CallSelector {
-        val state = assertIs<Connected>(record.frame.state)
+    private fun selector(state: Connected = assertIs<Connected>(record.frame.state)): CallSelector {
         return CallSelector().apply {
             accept(open)
             accept(Answer(open.id))
@@ -235,6 +246,133 @@ internal class ConnectedReturnTest : Journal {
         selected.accept(Position(open.id, 59801, "s"))
         assertNull(first.reconcile())
         assertEquals(Connected("c", 59801, "s"), selected.call)
+        assertEquals(CallMix(), mixes.last())
+    }
+
+    @Test fun thrownWriteCanOnlyPublishWhatWasActuallyStored() {
+        val selected = selector()
+        val first = writer(selected = selected)
+        val old = first.visit()
+        assertTrue(old.gain())
+        beforeMove = { throw IOException() }
+        assertNull(first.advance(old) { live = target })
+        assertEquals(Receipt(key, initial, 2), record)
+        assertNull(first.reconcile())
+        assertNull(first.advance(old) { fail() })
+        assertEquals(initial.state, selected.call)
+        assertEquals(CallMix(), mixes.last())
+
+        // The director abandons the failed move and authorizes a different revealed line.
+        live = original
+        beforeMove = {}
+        val second = writer(selected = selected)
+        val visit = second.visit()
+        assertTrue(visit.gain())
+        afterMove = {
+            assertNull(second.reconcile())
+            throw IOException()
+        }
+        assertNull(second.advance(visit) { live = target.copy(line = third.copy(id = "L4")) })
+        assertNull(first.reconcile())
+        assertEquals(initial.state, selected.call)
+        val repaired = assertNotNull(second.reconcile())
+        assertNull(second.reconcile())
+        assertTrue(repaired.visit().gain())
+        assertEquals("L4", record.frame.lineId)
+        assertEquals("voice-3", mixes.last().line)
+        assertEquals(2, moves)
+    }
+
+    private val previous = Connected("c", 59975, "s")
+    private val pause = Receipt(key, Save(open, previous, "L2", 475), 2)
+    private val target = original.copy(line = third)
+
+    private fun loseWriter(): Reveal {
+        val first = writer()
+        val old = first.visit()
+        assertTrue(old.gain())
+        val grant = assertNotNull(path.current.value)
+        now += 175
+        var retained: Reveal? = null
+        afterMove = { throw IOException() }
+        assertNull(first.advance(old) {
+            assertEquals(pause, record)
+            assertEquals(CallMix(), mixes.last())
+            retained = Reveal(pause, original, target, grant)
+            live = target
+        })
+        afterMove = {}
+        assertEquals(Receipt(key, Save(open, Connected("c", 59975, "t"), "L3", 475), 3), record)
+        return assertNotNull(retained) // No writer, visit or selector crosses this boundary.
+    }
+
+    @Test fun freshWriterNeedsTheFencedRevealOnceThenCanAdvanceTheNextLine() {
+        val reveal = loseWriter()
+        val grant = assertNotNull(path.current.value)
+        val fence = Fence(pause, call, audio, path, assertNotNull(path.current.value))
+        val selected = selector(previous)
+        val fresh = writer(selected = selected)
+        val saved = record.frame.copy()
+        assertNull(fresh.reconcile())
+        assertNull(writer(target, selected).recover(saved) { now })
+        now += 90000
+        read = {
+            read = {}
+            assertNull(reveal.resume(writer(selected = selector(previous)), fence))
+        }
+        val repair = assertNotNull(reveal.resume(fresh, fence))
+        assertNull(reveal.resume(writer(selected = selector(previous)), fence))
+        assertEquals(1, moves)
+        assertEquals(Receipt(key, saved, 3), record)
+        assertEquals(CallMix(), mixes.last())
+        val resumed = repair.visit()
+        val rival = writer(target, selected).visit()
+        assertTrue(resumed.gain())
+        assertFalse(rival.gain())
+        assertEquals(listOf(third.caption), repair.screen(resumed)?.rows)
+        now += 25
+        val fourth = assertNotNull(repair.advance(resumed) { live = original.copy(line = line.copy(id = "L4")) })
+        val visit = fourth.visit()
+        assertTrue(visit.gain())
+        assertEquals(ConnectedCall("c", "1:00", "s", listOf(caption)), fourth.screen(visit))
+        assertEquals(Save(open, Connected("c", 60000, "s"), "L4", 500), record.frame)
+        assertEquals(2, moves)
+        assertSame(grant, path.current.value)
+        assertEquals(listOf("voice-2", null, "voice-3", null, "voice-2"), mixes.map { it.line })
+        assertEquals(1, mixes.count { it.blip == "connect" })
+    }
+
+    @Test fun staleDirectorOrAudioEvidenceAndWithdrawalDuringReadCannotRepairADeadWriter() {
+        val reveal = loseWriter()
+        val fence = Fence(pause, call, audio, path, assertNotNull(path.current.value))
+        val selected = selector(previous)
+        val fresh = writer(selected = selected)
+        val moved = record
+        for (bad in listOf(null, fence.copy(paused = moved), fence.copy(paused = pause.copy(revision = 4)),
+            fence.copy(call = CallOccurrence(false)), fence.copy(audio = CallAudio(path) {}),
+            fence.copy(path = VoicePath()), fence.copy(grant = VoiceOwner(VoiceOwner.Kind.CALL)))) {
+            assertNull(reveal.resume(fresh, bad))
+        }
+        read = {
+            read = {}
+            live = target.copy(line = third.copy(voice = "other"))
+        }
+        assertNull(reveal.resume(fresh, fence))
+        live = target
+        record = moved.copy(revision = 5)
+        assertNull(reveal.resume(fresh, fence))
+        record = moved
+        val other = VoiceOwner(VoiceOwner.Kind.CALL)
+        read = {
+            read = {}
+            path.release(assertNotNull(path.current.value))
+            assertTrue(path.acquire(other))
+        }
+        assertNull(reveal.resume(fresh, fence))
+        assertSame(other, path.current.value)
+        assertEquals(previous, selected.call)
+        assertEquals(moved, record)
+        assertEquals(1, moves)
         assertEquals(CallMix(), mixes.last())
     }
 

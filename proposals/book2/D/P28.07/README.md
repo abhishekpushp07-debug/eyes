@@ -59,21 +59,34 @@ seconds before returning, without adding that gap to the call.
 
 ## When the new speaker was stored but the reply was lost
 
-Keep the original writer until the director settles the change. If `advance` returns
-null, call `reconcile()` on that writer after reacquiring the independent director
-selection. The writer computes the old position, exact next binding and expected
-silent revision before the write. It makes the change available for reconciliation
-only after the journal returns a Boolean, including false for a lost reply.
-An exception or process death before return leaves no pending change. The writer
-accepts the new speaker only once, while the original selector still shows the exact old position and
-the complete selected receipt and binding agree. It neither reveals again nor
-writes another revision. Missing facts or replacement leave playback on hold.
-A new writer reconstructed from either save has no pending change to reconcile.
+If the original writer survives, call `reconcile()` after an uncertain move. A false
+reply or a storage exception during that move returns null. Cancellation propagates.
+The writer exposes the pending change only after the write unwinds. Reconciliation
+checks the selected silent revision, original opening and position, and exact live
+binding before publishing the speaker once. A throw before storage leaves the old
+receipt selected and cannot authorize the move. Never repeat the reveal or write.
 
-Run `bash verify.sh`. Lose the write reply after storing L3 at 59,975 ms. The old
-selector still shows L2's speaker. Reconcile after 90 seconds, gain on the original
-voice reservation and sample 25 ms later. L3 alone appears at 1:00 with 500 active
-ms and one connect cue in total. At the same tick, a stale L2 selection or a
-different audio occurrence, mapping, receipt or selector position must hold.
-This covers interrupted publication on a retained serial writer. Death of that
-writer still requires independently persisted director facts.
+## When the writer is lost
+
+At the reveal, the independent director retains a single `ConnectedReturn.Reveal`
+with the acknowledged pause, original selection, exact next binding and observed
+voice grant. Keep this record outside the writer and both screens. Never rebuild
+it from the moved receipt. Only the audio supervisor can issue a `Fence` after
+excluding the old writer and confirming silent output for that pause. It identifies
+the same media host, occurrence, path and independently observed grant. Without
+either record, hold. Keep the original media session alive through this recovery.
+
+Rebuild a fresh selector from ordered director facts through the last active tick
+and make a fresh writer using the original selection. Sample the fence before
+`reveal.resume(writer, fence)`. The live journal and director lookups run on the
+serial host and must return null on uncertainty. The reservation must still match
+after both reads. Only one writer can use this reveal, even during a nested read.
+A successful return publishes the selected speaker in silence. Recover the matching
+frame and gain normally. A replacement grant or changed mapping holds.
+
+Run `bash verify.sh`. In ConnectedReturnTest store L3 at 59,975 ms, throw after
+the write and discard the writer. After a 90-second gap, resume from the independent
+records. L3 alone appears. Another 25 active ms and a new reveal show L4 at 1:00
+and 500 active ms, with one connect cue in total. Replacing the grant during a
+lookup must leave the selector on the old speaker. These checks model writer loss
+only. Durable director storage, real host fencing and device recovery remain open.
