@@ -63,4 +63,4 @@ words = "A bus pulls in. The clock over the door says ten past eleven."
 | `account.followers` | `count` | So many people follow. |
 
 - What the player's own character posts is an ordinary message too. The feed offers it with a button at its foot.
-- A page has no place for an answer. Ask every question in a chat or in a scene, also one about a post.
+- A page has no place for an answer. Ask every question in a chat or in a scene, also one about a post, or give it a `route` there.

@@ -161,11 +161,20 @@ internal class SocialRulesTest {
 
     @Test
     fun aQuestionStandsWhereSomebodyCanAnswer() {
-        fun ask(heading: String) =
-            faults(script = "@ Noticeboard · Ines\n21:40 Ines: Who is there?\n21:41 Orla: Me.\n$heading\n$QUESTION")
-        val says = "Nobody can answer under @ Noticeboard · Ines. Ask this in a chat or in a scene"
-        assertEquals(listOf("seasons/s1/e1.story:6 $says"), ask("* The lamp flickers."))
+        fun ask(
+            heading: String,
+            route: String? = null,
+        ): List<String> {
+            val script = "@ Noticeboard · Ines\n21:40 Ines: Who is there?\n21:41 Orla: Me.\n$heading\n$QUESTION"
+            return faults(route?.let { "[[choice]]\nat = \"Reply\"\nroute = \"$it\"\n" }.orEmpty(), script = script)
+        }
+        val says = "Nobody can answer in Noticeboard. Ask this in a chat or in a scene, or give it a route there"
+        val refused = listOf("seasons/s1/e1.story:6 $says")
+        assertEquals(refused, ask("* The lamp flickers."))
         assertEquals(emptyList(), ask("@ Bruno"))
+        assertEquals(listOf(refused, refused), listOf("app(board)", "thread(page)").map { ask("@ Bruno", it) })
+        val back = "@ Bruno\n21:42 Bruno: Hello?\n@ Noticeboard · Ines"
+        assertEquals(emptyList(), listOf("scene", "thread(bruno)").flatMap { ask(back, it) })
     }
 
     private companion object {

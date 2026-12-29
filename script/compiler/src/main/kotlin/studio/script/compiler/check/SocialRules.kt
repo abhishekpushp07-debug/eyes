@@ -4,8 +4,9 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.StoryInstant
-import studio.script.model.ThreadDef
+import studio.script.model.AppDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.story.Account
 import studio.script.model.story.Comment
 import studio.script.model.story.Post
@@ -41,14 +42,14 @@ private class Feed(
     private val named = rows.filter { it.id.isNotEmpty() }.groupBy { it.id }.mapValues { it.value.first() }
     private val hosts = named.filterValues { it !is Comment }
 
-    /** Nobody can answer on a page of a feed, so the story would stand still there. */
+    /** Nobody can answer in a feed, so the story would stand still there. What counts is where the question is shown. */
     fun questions(input: SeasonInput): List<Problem> =
         input.episodes.flatMap { episode ->
-            var page: ThreadDef? = null
+            var feed: AppDef? = null
             episode.pack.ops.mapIndexedNotNull { pc, op ->
-                if (op is Op.Enter) page = lines.thread(op.context)?.takeIf { it.host in feeds }
-                val name = page?.takeIf { op is Op.Ask }?.written ?: return@mapIndexedNotNull null
-                val says = "Nobody can answer under @ $name. Ask this in a chat or in a scene"
+                if (op is Op.Enter) feed = feeds[(op.context as? OpContext.InApp)?.id ?: lines.thread(op.context)?.host]
+                val name = feed?.takeIf { op is Op.Ask }?.label ?: return@mapIndexedNotNull null
+                val says = "Nobody can answer in $name. Ask this in a chat or in a scene, or give it a route there"
                 Problem(CODE, Severity.ERROR, says, episode.sources.refs[pc])
             }
         }
