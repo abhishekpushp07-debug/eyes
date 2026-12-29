@@ -8,7 +8,9 @@ even when an asset repeats. Label warm starts at capture time. Use the first
 audible sample of that voice and the displayed reveal. Exactly 80 ms fits.
 
 For a cut, supply the exclusive end of the last audible sample after the
-fade. The signed gap ends at the next voice onset. Negative means overlap.
+fade. It must be strictly later than that line's first audible sample.
+An equal timestamp would claim an empty audible span. The signed gap ends
+at the next voice onset. Zero gap is valid. Negative means overlap.
 Take the screen break during a settled line, outside onset and cut measurements.
 Report the actual off interval of at least ten seconds. Count all playing
 paths just before allowing resume. Compare the first resumed voice and

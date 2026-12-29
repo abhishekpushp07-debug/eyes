@@ -60,7 +60,7 @@ internal object AudioBenchmark {
                     require(line.revealNs >= previous.revealNs && line.firstAudibleNs > previous.firstAudibleNs)
                 }
                 val gap = line.cutEndNs?.let { end ->
-                    require(end >= line.firstAudibleNs && index < day.lines.lastIndex)
+                    require(end > line.firstAudibleNs && index < day.lines.lastIndex)
                     elapsed(end, day.lines[index + 1].firstAudibleNs)
                 }
                 Timing(elapsed(line.revealNs, line.firstAudibleNs), line.warm, gap)

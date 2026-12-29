@@ -39,6 +39,16 @@ class AudioBenchmarkTest {
         }
     }
 
+    @Test fun exclusiveCutEndMustLeaveAnAudibleSpan() {
+        val first = lines.first()
+        fun run(end: Long) = day.copy(lines = listOf(first.copy(cutEndNs = end)) + lines.drop(1))
+        assertThrows(IllegalArgumentException::class.java) {
+            AudioBenchmark.reduce(run(first.firstAudibleNs), replay, pause)
+        }
+        val report = AudioBenchmark.reduce(run(first.firstAudibleNs + 1), replay, pause)
+        assertEquals(lines[1].firstAudibleNs - first.firstAudibleNs - 1, report.ordinary.timings.first().cutGapNs)
+    }
+
     @Test fun eachRunHasItsOwnUnderrunDeltaAndResidentCueCountInBytes() {
         val report = AudioBenchmark.reduce(day, replay, pause)
         assertEquals(3L, report.ordinary.underruns)
