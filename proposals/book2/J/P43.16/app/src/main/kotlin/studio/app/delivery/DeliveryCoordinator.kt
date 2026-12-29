@@ -245,6 +245,15 @@ internal interface DeliveryWriter : PackDelivery {
     fun generation(id: UnitId): Long?
     /** Retain exact transport terminals across shells until the same installation rescans removed. */
     val discards: List<Discard>
+    fun canDiscard(r: Request, writer: Any, event: Discard) =
+        r.current(this) && writer === installationWriter && installationsCurrent &&
+            discards.any { it === event } && event.generation > 0 && generation(event.attempt.id) == event.generation
+
+    /** Delayed handoffs must retain the request, writer and exact bound terminal. */
+    fun recordDiscard(request: Request, writer: Any, event: Discard) =
+        canDiscard(request, writer, event) && recordDiscard(event)
+
+    /** Capture the current request and writer. Recheck canDiscard after scanning, immediately before acknowledgement. */
     fun recordDiscard(event: Discard): Boolean
     fun canVerify(r: Request, writer: Any, id: UnitId, generation: Long) =
         r.current(this) && writer === installationWriter && installationsCurrent && generation(id) == generation &&
@@ -306,7 +315,7 @@ internal class DeliveryCoordinator(
             val sameChapter = id.title == r.selected.title && id.version == r.selected.version &&
                 id.chapter == r.selected.chapter
             if (sameChapter || id == r.once) port.receipts.consume(r.epoch)
-            if (event.generation > 0 && port.generation(id) == event.generation) port.recordDiscard(event)
+            port.recordDiscard(r, writer, event)
         }
         // A rebind invalidates new work, but the same client can still withdraw consent for its live transfer.
         if (!current(r)) return null

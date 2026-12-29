@@ -98,15 +98,18 @@ class DeliveryCoordinatorTest {
         override fun state(unit: UnitId) = cells.getValue(unit)
         override val discards get() = installations.discards
         override fun recordDiscard(event: Discard): Boolean {
-            if (!installationsCurrent) return false
+            val caller = request ?: return false
+            val writer = installationWriter
+            if (!canDiscard(caller, writer, event)) return false
             val id = event.attempt.id
             val settled = installations.discard(event, generations[id], now) { issued ->
-                transport.discard(installationWriter, issued, event.generation, event.at) { original, generation ->
+                transport.discard(writer, issued, event.generation, event.at) { original, generation ->
                     scanning()
                     if (interruptScan) throw java.io.IOException("interrupted scan")
                     val folder = temp.root.toPath().resolve(generation.toString())
-                    installationsCurrent && original === issued && this.generation(id) == generation &&
-                        Files.notExists(folder, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                    original === issued && generation == event.generation &&
+                        Files.notExists(folder, java.nio.file.LinkOption.NOFOLLOW_LINKS) &&
+                        canDiscard(caller, writer, event)
                 }
             }
             if (!settled) return false
@@ -1645,5 +1648,123 @@ class DeliveryCoordinatorTest {
         check(port.transport.pending().isEmpty() && owner.confirms(id, generation))
         check(port.state(id).value == DeliveryState.Installed && starts == listOf(id))
         check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready && checked == 1)
+    }
+
+    @Test fun delayedAcknowledgementRequiresTheOriginalRequestAndWriter() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val generation = generations.getValue(id)
+        val event = terminal(issued.transfer as Attempt, generation)
+        check(temp.root.toPath().resolve(generation.toString()).toFile().deleteRecursively())
+        val writer = port.installationWriter
+        val prior = select(id, Trigger.Retry)
+        val live = select(id, Trigger.Retry)
+        scanning = { error("stale acknowledgement reached the scanner") }
+        check(!port.recordDiscard(prior, writer, event))
+        check(!port.recordDiscard(live, Any(), event))
+        check(!port.recordDiscard(live, writer, Discard(event.attempt, generation, event.at)))
+        check(port.transport.pending().single().attempt === issued && owner.current(id, generation))
+        scanning = {}
+        check(port.recordDiscard(live, writer, event))
+        check(!port.recordDiscard(live, writer, event))
+        check(port.transport.pending().isEmpty() && !owner.current(id, generation))
+        check(port.state(id).value == DeliveryState.Failed(DeliveryFailure.Integrity))
+        check(starts == listOf(id) && port.beginForeground(1))
+    }
+
+    @Test fun retiredClientCannotAcknowledgeRemovalOnTheSameWriter() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val generation = generations.getValue(id)
+        val event = terminal(issued.transfer as Attempt, generation)
+        check(temp.root.toPath().resolve(generation.toString()).toFile().deleteRecursively())
+        val writer = port.installationWriter
+        val retired = select(id, Trigger.Retry)
+        scanning = { port.client = Any() }
+        check(app.reconcile(retired) == null)
+        scanning = {}
+        check(port.installationWriter === writer && port.client !== retired.client)
+        check(port.discards.singleOrNull() === event) { "a retired client acknowledged physical removal" }
+        check(owner.current(id, generation) && port.transport.pending().single().attempt === issued)
+        check(!port.beginForeground(1) && port.active == null)
+        now = 1_000
+        val fresh = open()
+        check(fresh.reconcile(retired) == null && !port.recordDiscard(event))
+        val draining = select(id, Trigger.Retry)
+        repeat(2) { fresh.reconcile(draining) }
+        check(port.transport.pending().isEmpty() && !owner.current(id, generation) && starts == listOf(id))
+        fresh.reconcile(select(id, Trigger.Retry))
+        check(port.transport.active?.number == 2 && port.active?.client === port.client)
+    }
+
+    @Test fun changedSelectionDuringRescanCannotAcknowledgeOrReplayTheNewPress() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val generation = generations.getValue(id)
+        val event = terminal(issued.transfer as Attempt, generation)
+        check(temp.root.toPath().resolve(generation.toString()).toFile().deleteRecursively())
+        now = 1_000
+        link.set(Link.Metered)
+        val prior = select(id, Trigger.Retry, mobile = true)
+        scanning = { select(id, Trigger.Retry, mobile = true) }
+        check(app.reconcile(prior) == null)
+        scanning = {}
+        val newer = checkNotNull(port.request)
+        check(newer !== prior && newer.client === prior.client)
+        check(port.discards.singleOrNull() === event) { "a superseded selection acknowledged physical removal" }
+        check(port.transport.pending().single().attempt === issued && owner.current(id, generation))
+        repeat(2) { app.reconcile(newer) }
+        check(port.transport.pending().isEmpty() && !owner.current(id, generation))
+        app.reconcile(select(id, Trigger.Retry))
+        check(starts == listOf(id) && port.active == null)
+        app.reconcile(select(id, Trigger.Retry, mobile = true))
+        check(port.transport.active?.number == 2 && port.active?.once == true)
+    }
+
+    @Test fun lateDiscardAfterColdSameKeyReinstallCannotRetireTheNewGeneration() = runBlocking {
+        val id = file(1)
+        val original = open()
+        original.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val old = generations.getValue(id)
+        val terminal = terminal(issued.transfer as Attempt, old)
+        check(temp.root.toPath().resolve(old.toString()).toFile().deleteRecursively())
+        val retired = select(id, Trigger.Retry)
+        scanning = { open() }
+        check(original.reconcile(retired) == null)
+        scanning = {}
+        check(port.transport.pending().single().attempt === issued && owner.current(id, old))
+        val app = open()
+        val rebound = port.discards.single()
+        check(rebound !== terminal && rebound.attempt === terminal.attempt && rebound.at == terminal.at)
+        now = 1_000
+        val draining = select(id, Trigger.Retry)
+        repeat(2) { app.reconcile(draining) }
+        check(starts == listOf(id) && !owner.current(id, old))
+        app.reconcile(select(id, Trigger.Retry))
+        val newer = checkNotNull(port.transport.active)
+        check(newer !== issued && newer.number == 2)
+        arrive(id)
+        val installed = generations.getValue(id)
+        check(installed > old)
+        for (event in listOf(terminal, rebound)) {
+            check(!port.recordDiscard(event) && !port.transport.pinDiscard(issued, old, event.at))
+            check(!port.transport.discard(port.installationWriter, issued, old, event.at) { _, _ -> error("stale") })
+            check(port.transport.pending().single().attempt === newer && owner.current(id, installed))
+        }
+        check(app.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(!port.recordDiscard(rebound) && !owner.retire(id, old) && owner.confirms(id, installed))
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(checked == 1 && starts == listOf(id, id) && port.beginForeground(1))
     }
 }
