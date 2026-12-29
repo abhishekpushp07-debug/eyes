@@ -2,7 +2,6 @@ package studio.surfaces.film
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -30,6 +28,7 @@ import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.story.FilmDef
 import studio.script.model.words.P54Words
+import studio.surfaces.answer.AnswerChoices
 import studio.surfaces.answer.Asked
 import studio.surfaces.answer.HeldAnswer
 import studio.ui.kit.Studio
@@ -172,11 +171,7 @@ internal fun FilmAnswerBar(
                 QuietButton(Studio.lexicon.text(P54Words.TO), answer::to, Modifier.weight(HALF))
             }
         }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = GIVING.dp),
-            Arrangement.SpaceEvenly,
-            Alignment.CenterVertically,
-        ) {
+        AnswerChoices(Modifier.heightIn(min = GIVING.dp)) {
             if (Ask.MOMENT in answer.asks) ThisMoment(answer, give)
             if (answer.ready) {
                 val label = Studio.lexicon.text(P54Words.GIVE)
