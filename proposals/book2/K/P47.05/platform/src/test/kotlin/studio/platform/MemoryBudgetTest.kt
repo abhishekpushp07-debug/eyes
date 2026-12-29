@@ -592,6 +592,49 @@ class MemoryBudgetTest {
         assertFalse(budget.check().requestStills)
     }
 
+    @Test fun failedWorkerAndSlotRefundsSurviveCloseAndPendingCriticalTrim() {
+        for (tier in DeviceTier.entries) {
+            for (workerFirst in listOf(true, false)) {
+                val budget = MemoryBudget(tier)
+                val baseline = budget.hardBytes - 36L
+                val engine = Fake("engine-resources", baseline, baseline)
+                val index = Fake("search-index", 1L)
+                budget.register(engine)
+                budget.register(index)
+                val slot = requireNotNull(budget.tryReserve(engine, 32L))
+                assertTrue(slot.retain(32L))
+                val worker = requireNotNull(budget.tryReserve(engine, 3L))
+                worker.cancel()
+                engine.readsBeforeFailure = 0
+                val first = if (workerFirst) worker else slot
+                val last = if (workerFirst) slot else worker
+                assertThrows(IllegalStateException::class.java) { first.release() }
+                assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.CRITICAL) }
+                assertThrows(IllegalStateException::class.java) { last.release() }
+                assertEquals(32L, slot.bytes)
+                assertEquals(3L, worker.bytes)
+                assertEquals(1L, index.size)
+
+                engine.readsBeforeFailure = null
+                slot.release()
+                budget.onPressure(PressureLevel.MODERATE)
+                assertEquals(0L, index.size)
+                assertNull(budget.tryReserve(engine, 34L))
+                val next = requireNotNull(budget.tryReserve(engine, 33L))
+                worker.release()
+                assertTrue(next.tryGrow(3L))
+                slot.release()
+                worker.release()
+                assertNull(budget.tryReserve(engine, 1L))
+                next.release()
+                val action = budget.check()
+                assertEquals(baseline, action.remainingBytes)
+                assertFalse(action.requestStills || action.dropBackdrops)
+                assertEquals(budget.hardBytes, budget.peakBytes)
+            }
+        }
+    }
+
     @Test fun cancelWaitsForTerminalCleanupAndOldCallbacksCannotReleaseARetry() {
         val budget = MemoryBudget(DeviceTier.Lite)
         val pool = Fake("engine-resources", 0L)

@@ -1,6 +1,6 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The 36 memory tests cover pressure, asynchronous
+Isolated Kotlin/JVM draft for `:platform`. The 37 memory tests cover pressure, asynchronous
 reservations and strip refunds. The strip harness adds three JVM tests and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
 
@@ -71,6 +71,14 @@ Releasing six instead lets all eight stay. The test repeats both cases on every 
    terminal cleanup and the last reference. If sampling fails during release, growth and
    delivery stay closed. Repair reporting and retry `release()` to refund the charge.
    Duplicate releases have no effect. Use a fresh handle on redispatch.
+
+The worker and viewer can finish in either order. To reproduce a failed refund,
+fill the tier to hard with 32 bytes for a slot, three for a worker, one evictable
+index byte and a pinned baseline. Cancel the worker. Disable the engine meter
+and attempt both terminal releases with critical pressure between them. Restore
+the meter and retry only the slot. Moderate pressure must still remove the index
+byte. Now 33 bytes fit, while 34 fail. Retrying the worker frees the last three.
+Neither old handle can refund a replacement. The test runs both orders on all tiers.
 
 Existing pins above hard cannot be evicted safely. `overHardByBytes` exposes the shortfall.
 One test introduces a full visible pool during pending work. The excess falls from 17 to
