@@ -17,8 +17,8 @@ at 5318a2bce38e7d2a08aaed51390d89613e977155 and CORE is kotlinx-serialization-co
 The JVM check includes the sibling P26.05 Phrase and the reference Target, LogRowTarget and Fold.
 Tests compile as a separate Kotlin consumer without friend access. This checks the public
 WordConfirmation API, including Selection.live() before the first edit. Only the writer
-creates selections and their previews. The model subset and picker share the producer jar
-here. The P31.15 check also separates the model, phone and document code.
+creates selections and their previews. The check compiles the model subset first, then compiles
+the phone API in strict explicit mode. The P31.15 check also compiles the document consumer.
 
 Use one WordConfirmation on the UI thread through all openings and outstanding submissions.
 Create a fresh Attempt for every retry and one Source per displayed occurrence. Keep it across

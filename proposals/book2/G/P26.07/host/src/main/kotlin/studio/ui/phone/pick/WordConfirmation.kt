@@ -10,7 +10,7 @@ public class WordConfirmation(
     private val current: () -> Source?,
     private val dispatch: (Child, Attempt, Phrase) -> Unit,
 ) {
-    public class Attempt(val playback: Long, val question: Int) {
+    public class Attempt(public val playback: Long, public val question: Int) {
         public var committed: Boolean = false
             private set
 
@@ -20,9 +20,9 @@ public class WordConfirmation(
     }
 
     /** Retain across redraws. Replace on any new attempt, item occurrence or publication. */
-    public class Source(val attempt: Attempt, val item: Target, val text: String)
+    public class Source(public val attempt: Attempt, public val item: Target, public val text: String)
 
-    public class Child(val attempt: Attempt)
+    public class Child(public val attempt: Attempt)
 
     private var active: Selection? = null
     private var dispatching = false
