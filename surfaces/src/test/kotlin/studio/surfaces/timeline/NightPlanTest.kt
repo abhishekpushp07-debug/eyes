@@ -45,6 +45,22 @@ class NightPlanTest {
         assertEquals(Side.SECOND, both.side)
     }
 
+    /** The later thing found room for its words first. The names still stand in the order of the strands. */
+    @Test
+    fun theNameOfTheFirstStrandStandsAboveWhoeverSpeaks() {
+        val plan = NightPlan(night("x 20:00", "a 20:50-21:10 @gate", "b 21:05 @pier"))
+        val view = Strands(plan, SMALL, ROOM)
+        val (_, first, later) = plan.lanes.single().things
+        val names =
+            view.lanes
+                .single()
+                .captions
+                .last()
+        assertEquals(listOf(first, later), listOf(names.thing, names.other))
+        assertEquals(view.height(later.from), names.y, "the words stay at the minute that has room")
+        assertEquals(Side.SECOND, names.side)
+    }
+
     @Test
     fun betweenTheStrandsHangsWhatBelongsToNeitherPlace() {
         val lines = arrayOf("a 21:00-22:00 @gate", "b 21:30 @pier", "c 21:30", "d 21:30 @hall", "e 20:50-22:10")
