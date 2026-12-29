@@ -24,7 +24,7 @@ tests=(studio.surfaces.DaySearchTest studio.surfaces.DaySearchShotsTest)
 if [[ $# -ge 4 ]]; then
     "${compiler[@]}" -module-name engine -classpath "$cp:$serialization" \
         "$kernel"/{StoryTime,SourceRef,Problem,Outcome,Ids,Fold}.kt "$index" \
-        ../P34.07/{script/model,engine}/src/main/kotlin -d "$out/engine.jar"
+        ../P34.07/{script/model,engine}/src/main/kotlin engine/src/{main,test}/kotlin -d "$out/engine.jar"
     cp="$cp:$serialization:$out/engine.jar"
     sources+=(bridge/src/main/kotlin bridge/src/test/kotlin)
     tests+=(studio.surfaces.RevealedDatesTest)
