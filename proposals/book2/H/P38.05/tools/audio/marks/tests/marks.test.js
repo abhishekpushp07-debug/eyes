@@ -43,3 +43,15 @@ test("restoring never coerces invalid TOML or drops unrelated fields", () => {
     assert.equal(restore("marks = [" + value + "]", 2, 1e18), null);
   }
 });
+
+test("downloaded timing belongs to the encoded take, even with identical durations", () => {
+  const a = "ab".repeat(32), b = "ac".repeat(32);
+  const saved = binding([10, 50], 2, 100, a);
+  assert.equal(saved, "marks = [10, 50] # sha256=" + a);
+  assert.deepEqual(restore(saved + "\r\n", 2, 100, a), [10, 50]);
+  assert.equal(restore(saved, 2, 100, b), null);
+  assert.equal(restore(saved, 2, 100), null);
+  assert.equal(restore(saved.split(" #")[0], 2, 100, a), null);
+  assert.equal(restore(saved + "0", 2, 100, a), null);
+  assert.equal(binding([10, 50], 2, 100, "bad"), null);
+});

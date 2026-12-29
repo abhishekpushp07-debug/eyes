@@ -12,7 +12,10 @@ the arrows and use Hear line to audition up to the next mark or the end.
 Use the two nudge buttons for 10 ms steps. Delete a mark and tap again to
 move further. Loading another file clears the timing list.
 
-Save exports only the TOML marks field, in integer milliseconds for one path.
+Save writes the TOML marks field in integer milliseconds for one path and
+a trailing SHA-256 comment for the exact encoded recording. The Binding box
+keeps the bare field for pasting into the compiler input. Use a browser with
+Web Crypto on local files.
 Use a separate list per branch. Confirm durations against the final encoded
 asset before binding. No recording, file name or caption is exported.
 
@@ -25,7 +28,12 @@ To resume, load the same clip and lines, expand Restore saved timing, paste
 the field from marks.toml and activate Replace marks from saved timing.
 A successful restore replaces the entire list. An invalid field, mismatched
 count or out-of-range time leaves the existing list and export intact.
-The field has no clip identifier. Check the recording and branch yourself.
+Paste the entire downloaded line including its comment. A different take
+is rejected even if the duration and file name match. A bare legacy list
+requires manual confirmation. Check the branch and caption order yourself.
+To reproduce, change a single sample in the WAV, reload it and attempt to
+restore the original download. Check that no marks appear, then reload the
+original WAV and restore the same text successfully.
 
 For a keyboard check, use two captions and a local two-second WAV. Press M
 at zero with focus on Play. Seek to the end with End and back one millisecond

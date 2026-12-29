@@ -21,17 +21,18 @@ function propose(channels, rate, gapMs, floor = 0.02) {
   return starts;
 }
 
-function binding(starts, count, durationMs) {
+function binding(starts, count, durationMs, digest) {
   if (!Number.isFinite(durationMs) || !count || starts.length !== count ||
       !starts.every((ms, i) => Number.isSafeInteger(ms) && ms >= 0 && ms < durationMs &&
         (!i || ms > starts[i - 1]))) return null;
-  return "marks = [" + starts.join(", ") + "]";
+  if (digest !== undefined && !/^[a-f0-9]{64}$/.test(digest)) return null;
+  return "marks = [" + starts.join(", ") + "]" + (digest ? " # sha256=" + digest : "");
 }
 
 // Accept only the single field emitted by this editor.
-function restore(text, count, durationMs) {
-  const field = /^[ \t]*marks[ \t]*=[ \t]*\[([0-9, \t]*)\][ \t]*(?:\r?\n)?$/.exec(text);
-  if (!field) return null;
+function restore(text, count, durationMs, digest) {
+  const field = /^[ \t]*marks[ \t]*=[ \t]*\[([0-9, \t]*)\](?:[ \t]+# sha256=([a-f0-9]{64}))?[ \t]*(?:\r?\n)?$/.exec(text);
+  if (!field || field[2] !== digest) return null;
   const parts = field[1].split(",").map(value => value.trim());
   if (!parts.every(value => /^(0|[1-9][0-9]*)$/.test(value))) return null;
   const starts = parts.map(Number);
@@ -45,7 +46,7 @@ function editor() {
   const el = id => document.getElementById(id);
   const seek = el("seek"), list = el("list"), canvas = el("wave");
   const pen = canvas.getContext("2d");
-  let context, buffer, source, epoch, until, timer, version = 0;
+  let context, buffer, digest, source, epoch, until, timer, version = 0;
   let marks = [], lines = [], peaks = [];
   const duration = () => buffer.duration * 1000;
   const now = () => source ? Math.min(until, Math.floor((context.currentTime - epoch) * 1000)) : +seek.value;
@@ -130,8 +131,14 @@ function editor() {
     el("status").textContent = "Reading audio…";
     try {
       if (!context) context = new AudioContext();
-      const audio = await context.decodeAudioData(await file.arrayBuffer());
+      const bytes = await file.arrayBuffer();
       if (ticket !== version) return;
+      // Decoding can detach the input buffer. Hash the original encoded bytes first.
+      const hash = await crypto.subtle.digest("SHA-256", bytes);
+      if (ticket !== version) return;
+      const audio = await context.decodeAudioData(bytes);
+      if (ticket !== version) return;
+      digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
       buffer = audio;
       seek.max = Math.ceil(duration());
       peaks = Array(canvas.width).fill(0);
@@ -145,7 +152,7 @@ function editor() {
       el("controls").disabled = false;
       render();
     } catch {
-      if (ticket === version) el("status").textContent = "Cannot decode this file. Try a local WAV.";
+      if (ticket === version) el("status").textContent = "Cannot verify or decode this file. Use a local WAV in a browser with Web Crypto.";
     }
   };
   seek.oninput = () => stop(+seek.value);
@@ -162,9 +169,16 @@ function editor() {
     render(0);
   };
   el("restore").onclick = () => {
-    const saved = restore(el("saved").value, lines.length, duration());
+    const text = el("saved").value;
+    let saved = restore(text, lines.length, duration(), digest);
     if (!saved) {
-      el("status").textContent = "Timing unchanged. Check the marks field, line count and clip length.";
+      const legacy = restore(text, lines.length, duration());
+      if (legacy && confirm("No recording ID. Have you checked this timing against the current take?")) {
+        saved = legacy;
+      }
+    }
+    if (!saved) {
+      el("status").textContent = "Timing unchanged. Use the full saved field with its SHA-256 comment, same recording and line count.";
       return;
     }
     stop();
@@ -196,7 +210,7 @@ function editor() {
     };
   }
   el("export").onclick = () => {
-    const text = binding(marks, lines.length, duration());
+    const text = binding(marks, lines.length, duration(), digest);
     if (!text) return;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([text + "\n"], { type: "text/plain" }));
