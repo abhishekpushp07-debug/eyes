@@ -92,11 +92,21 @@ internal class IncomingAnnouncements(
         body: () -> String?,
     ) {
         advance(atMs, focused)
-        if (closed || !focused || !active() || body() == null) return
+        if (body() == null) return
+        add(atMs, focused) { body()?.let { words.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to it) } }
+    }
+
+    /** [line] is asked when it is spoken: a rewind can hide a queued row, and an edit can change its words, until then. */
+    fun add(
+        atMs: Long,
+        focused: Boolean,
+        line: () -> String?,
+    ) {
+        advance(atMs, focused)
+        if (closed || !focused || !active()) return
         if (first == null) first = atMs
         lastObserved = atMs
-        // A rewind can hide a queued row, and an edit can change its words, even when the accessibility clock keeps advancing.
-        batch.add { body()?.let { words.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to it) } }
+        batch.add(line)
     }
 
     fun advance(

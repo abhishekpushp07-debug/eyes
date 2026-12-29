@@ -2,7 +2,6 @@ package studio.apps.chat
 
 import androidx.compose.ui.graphics.Color
 import kotlinx.collections.immutable.persistentSetOf
-import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -15,28 +14,19 @@ import studio.apps.chat.media.mediaLines
 import studio.apps.chat.proof.ProofAttachment
 import studio.apps.chat.timeline.MessageAnswer
 import studio.apps.chat.timeline.SpokenRows
+import studio.apps.chat.timeline.visibleHere
 import studio.engine.director.Pace
-import studio.engine.edit.worded
+import studio.engine.edit.editedAt
 import studio.engine.query.Pins
 import studio.engine.session.Intent
-import studio.engine.session.TitleSession
-import studio.engine.world.Item
-import studio.script.model.Cast
-import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
-import studio.script.model.ir.Body
-import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
-import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
-import studio.script.model.story.Edit
-import studio.testkit.VirtualDirector
-import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -48,13 +38,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber") // Counts of lines and moments of one clock.
-internal class ChangedMessageTest {
-    private val base = MediaSessionFixture()
-    private val context = base.context
-    private val peer = base.cast.contacts.first { it.kind != ContactKind.ME }
-    private val player = base.cast.contacts.first { it.kind == ContactKind.ME }
-    private val chat = base.cast.threads.single()
-
+internal class ChangedMessageTest : ChangedThread() {
     @Test
     fun itTakesAProofAndIsQuotedWithTheNewWords() =
         asked(Presentation.PROOF, OptionDef("Show")) { time, chat ->
@@ -99,6 +83,42 @@ internal class ChangedMessageTest {
         }
 
     @Test
+    fun aLaterChangeIsReadAloudOnceAndOnlyWhereTheConversationIsOpen() =
+        play(chat, listOf(say(OLD), edit("The green gate"), edit(NEW), edit("No gate"))) { time, chat ->
+            val spoken = mutableListOf<String>()
+            val queue = IncomingAnnouncements(chat.host.lex, spoken::add)
+            val playback = assertNotNull(chat.host.chatPlayback())
+
+            fun MediaSession.hear(feed: SpokenRows): List<String> {
+                val edited =
+                    director.state.value.view
+                        .editedAt(context)
+                feed.display(shown(), queue, 0, edited.keys)
+                queue.advance(ANNOUNCEMENT_WINDOW_MS, playback.visibleHere(context.id))
+                return spoken.toList().also { spoken.clear() }
+            }
+
+            fun reader() = SpokenRows(playback, context.id, SpeakerWords(base.cast, chat.host.lex), player.id)
+            val feed = reader()
+            time.until(1)
+            assertEquals(emptyList(), time.hear(feed))
+            time.until(2)
+            assertEquals(listOf("${peer.name} changed a message. Now: The green gate"), time.hear(feed))
+            assertEquals(emptyList(), time.hear(feed))
+            assertEquals(emptyList(), time.hear(reader()))
+            val covered = reader()
+            time.until(3)
+            time.director.intent(Intent.Focus(null))
+            time.advance(0)
+            assertEquals(emptyList(), time.hear(feed) + time.hear(covered))
+            time.director.intent(Intent.Focus(context))
+            time.advance(0)
+            assertEquals(emptyList(), time.hear(feed) + time.hear(covered))
+            time.until(4)
+            assertEquals(listOf("${peer.name} changed a message. Now: No gate"), time.hear(feed))
+        }
+
+    @Test
     fun theListCallsThePlayerByTheLastWords() {
         val group = ThreadDef(chat.id, chat.written, ThreadKind.GROUP, chat.title, chat.host, chat.members)
         play(group, listOf(say(OLD), edit("$NEW @${player.name}"))) { time, chat ->
@@ -120,64 +140,5 @@ internal class ChangedMessageTest {
             time.advanceUntilIdle()
             test(time, chat)
         }
-    }
-
-    private fun play(
-        thread: ThreadDef,
-        ops: List<Op>,
-        ask: InteractionDef? = null,
-        test: (MediaSession, InstalledChat) -> Unit,
-    ) {
-        val title = base.title.copy(cast = Cast(base.cast.contacts, listOf(thread)))
-        val script = listOf(Op.Enter(context)) + ops + Op.Lock("", true)
-        val pack = EpisodePack(base.pack.header, script, listOfNotNull(ask))
-        VirtualDirector(
-            { scope, clock ->
-                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
-            },
-            { it.state },
-        ).use { time: MediaSession ->
-            time.director.intent(Intent.Unlock())
-            time.director.intent(Intent.Focus(context))
-            time.advance(0)
-            val chat = InstalledChat(time.director, title, pack)
-            test(time, chat)
-            chat.host.close()
-        }
-    }
-
-    /** The clock runs until so many lines have come, and no further. */
-    private fun MediaSession.until(lines: Int) {
-        repeat(STEPS) {
-            if (director.state.value.view
-                    .items(context)
-                    .size < lines
-            ) {
-                advance(STEP_MS)
-            }
-        }
-        assertEquals(
-            lines,
-            director.state.value.view
-                .items(context)
-                .size,
-        )
-    }
-
-    private fun MediaSession.shown(): List<Item.Bubble> =
-        director.state.value.view
-            .worded(context)
-            .map { it as Item.Bubble }
-
-    private fun say(words: String) = Op.Say(peer.id, Body.Text(words))
-
-    private fun edit(words: String) = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to peer.name, Edit.WORDS to words)))
-
-    private companion object {
-        const val OLD = "The blue gate"
-        const val NEW = "The red gate"
-        const val STEP_MS = 50L
-        const val STEPS = 2_000
     }
 }

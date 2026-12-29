@@ -88,6 +88,9 @@ public object P63Words {
     public const val MESSAGE_SET: String = "social.message.set"
     public const val MESSAGE_ITSELF: String = "social.message.itself"
     public const val A11Y_ITSELF: String = "social.a11y.itself"
+    public const val MESSAGE_EDITED: String = "social.message.edited"
+    public const val MESSAGE_EDITED_AT: String = "social.message.edited.at"
+    public const val A11Y_MESSAGE_EDITED: String = "social.a11y.message.edited"
 
     internal val words =
         PhaseWords(
@@ -240,5 +243,14 @@ public object P63Words {
                     "Sent by itself at {time}, {date}",
                 ),
             A11Y_ITSELF to Line("{time} par apne aap gaya", "{time} पर अपने आप गया", "Sent by itself at {time}"),
+            MESSAGE_EDITED to Line("Badla gaya {time}", "बदला गया {time}", "Edited {time}"),
+            MESSAGE_EDITED_AT to
+                Line("{date}, {time} par badla gaya", "{date}, {time} पर बदला गया", "Edited at {time}, {date}"),
+            A11Y_MESSAGE_EDITED to
+                Line(
+                    "{sender} ne ek message badla. Ab: {body}",
+                    "{sender} ने एक मैसेज बदला। अब: {body}",
+                    "{sender} changed a message. Now: {body}",
+                ),
         )
 }
