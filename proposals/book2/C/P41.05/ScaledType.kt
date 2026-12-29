@@ -7,12 +7,14 @@ fun fontScale(system: Float, player: Float): Float {
 
 data class Line(
     val text: String, val width: Int, val ascent: Int, val descent: Int,
-    val x: Int = 0, val baseline: Int = 0
+    val x: Int = 0, val baseline: Int = 0, val drawScale: Float = 1f
 )
 
 data class Block(val width: Int, val height: Int, val lines: List<Line>, val stacked: Boolean = false)
 
-// The host wraps each paragraph at glyph boundaries and returns measured lines, including leading in descent.
+private val cluster = Regex("\\X")
+
+// Wrap first. Only a single unbreakable glyph cluster may exceed width. Include leading in descent.
 class ScaledType(private val measure: (String, Int, Float, Boolean) -> List<Line>) {
     private data class Key(val text: String, val width: Int, val scale: Float, val bold: Boolean)
     private val cache = object : LinkedHashMap<Key, Block>(64, .75f, true) {
@@ -28,9 +30,11 @@ class ScaledType(private val measure: (String, Int, Float, Boolean) -> List<Line
                 val pieces = measure(paragraph, width, scale, bold)
                 require(pieces.isNotEmpty() && pieces.joinToString("") { it.text } == paragraph)
                 for (line in pieces) {
-                    require(line.width in 0..width && line.ascent > 0 && line.descent >= 0)
+                    require(line.width >= 0 && line.ascent > 0 && line.descent >= 0)
+                    require(line.width <= width || cluster.matches(line.text)) { "Wrap before fitting a cluster" }
+                    val fit = if (line.width > width) width.toFloat() / line.width else 1f
                     y += line.ascent
-                    lines += line.copy(x = 0, baseline = y)
+                    lines += line.copy(width = minOf(width, line.width), x = 0, baseline = y, drawScale = fit)
                     y += line.descent
                 }
             }
@@ -38,22 +42,23 @@ class ScaledType(private val measure: (String, Int, Float, Boolean) -> List<Line
         }
     }
 
-    fun row(label: String, value: String, width: Int, scale: Float): Block {
-        val left = text(label, width, scale)
-        val right = text(value, width, scale)
+    fun row(label: String, value: String, width: Int, scale: Float, bold: Boolean = false): Block {
+        val left = text(label, width, scale, bold)
+        val right = text(value, width, scale, bold)
         val offset = width - right.lines.first().width
-        val stack = left.lines.size > 1 || right.lines.size > 1 || left.lines.first().width + 12 > offset
+        val stack = left.lines.size > 1 || right.lines.size > 1 || left.lines.first().width > offset - 12
         val top = if (stack) left.height + 4 else 0
         val placed = right.lines.map { it.copy(x = if (stack) 0 else offset, baseline = it.baseline + top) }
         return Block(width, maxOf(48, left.height, top + right.height), left.lines + placed, stack)
     }
 
-    fun bubble(label: String, preferred: Int, available: Int, scale: Float): Block {
+    fun bubble(label: String, preferred: Int, available: Int, scale: Float, bold: Boolean = false): Block {
         require(preferred > 0)
-        val full = text(label, available, scale)
+        val full = text(label, available, scale, bold)
         if (full.lines.size > 1 || full.lines.single().width > preferred) return full
         return full.copy(width = minOf(preferred, available))
     }
 
-    fun status(label: String, width: Int, scale: Float) = text(label, width, 1f) to text(label, width, scale)
+    fun status(label: String, width: Int, scale: Float, bold: Boolean = false) =
+        text(label, width, 1f, bold) to text(label, width, scale, bold)
 }
