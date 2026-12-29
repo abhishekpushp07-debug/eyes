@@ -19,8 +19,8 @@ internal fun StandPicture.names(
     at: PicturePoint,
     close: List<String>,
 ): List<String> {
-    val shown = regions.map { it.id }.toSet()
-    return (regions.filter { it.holds(at) }.map { it.id } + close.filter { it in shown }).distinct()
+    val (under, aside) = regions.partition { it.holds(at) }
+    return under.map { it.id } + close.filter { name -> aside.any { it.id == name } }
 }
 
 internal fun StandShot.names(
