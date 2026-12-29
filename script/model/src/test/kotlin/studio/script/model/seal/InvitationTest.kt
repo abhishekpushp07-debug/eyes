@@ -80,9 +80,28 @@ class InvitationTest {
         assertEquals(LAST_DOOR, assertNotNull(Invitation.of(code.shown.lowercase().replace('-', ' '))).door)
         val message = "This one is yours only: ${code.shown}\nOpen it and tell me."
         assertEquals(code.shown, assertNotNull(Invitation.find(message)).shown)
+        for (before in listOf("Your code ", "code ", "Door 7 code ", "code-", "Your code: ", "")) {
+            assertEquals(code.shown, Invitation.find("$before${code.shown} from Asha")?.shown, before)
+        }
+        for (between in listOf(" - ", "\u2014", " \u2013 ", " ", "")) {
+            assertEquals(code.shown, Invitation.find("code ${code.shown.replace("-", between)}.")?.shown, between)
+        }
         assertNull(Invitation.find("$message ${invite(FIRST).shown}"))
         assertNull(Invitation.find("Tomorrow then. Call me on 0000000000 or write 1234 5678."))
         assertEquals("Invitation(door=99)", code.toString())
+    }
+
+    /**
+     * This value was worked out by another program from the same signs. If it ever changes, every invited player stands
+     * before a closed door in the next build.
+     */
+    @Test
+    fun theSameInvitationGivesTheSameKeyForEver() {
+        val signs = ByteArray(Invitation.RANDOM_BYTES) { it.toByte() }
+        val mark = BuildMark.create(signs)
+        assertEquals("0101-2345-6789-ABCP", Invitation.create(FIRST, signs).shown)
+        val key = Invitation.create(FIRST, signs).keyFor(DoorPlace(title, FIRST, mark))
+        assertEquals("9d83786b17905fb64e41e212a0c510d73f6935c1eeefa88f39f4a3fc1c05bb57", key.toHexString())
     }
 
     @Test
@@ -91,6 +110,15 @@ class InvitationTest {
             SealStatement(title, FIRST, "0".repeat(HASH), listOf("s1/e01"), listOf(wrap(invite(FIRST), place(FIRST))))
         assertEquals(statement, SealStatement.read(statement.encode()))
         assertNull(SealStatement.read(statement.copy(doors = statement.doors + statement.doors).encode()))
+        val door = statement.doors.single()
+        for (bad in listOf(
+            door.copy(number = FIRST.dec()),
+            door.copy(number = LAST_DOOR.inc()),
+            door.copy(mark = "nobody"),
+        )) {
+            assertNull(SealStatement.read(statement.copy(doors = listOf(bad)).encode()), bad.toString())
+        }
+        assertNull(SealStatement.read(statement.copy(episodes = listOf("s1/e01", "s1/e01")).encode()))
         assertNull(SealStatement.read(statement.encode().copyOf(HASH)))
         assertNull(SealStatement.read(byteArrayOf(Byte.MIN_VALUE)))
     }

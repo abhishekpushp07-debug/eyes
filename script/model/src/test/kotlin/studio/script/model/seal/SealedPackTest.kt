@@ -6,6 +6,7 @@ import java.security.SecureRandom
 import kotlin.experimental.xor
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -24,10 +25,10 @@ class SealedPackTest {
 
     @Test
     fun everySizeComesBackUnchanged() {
-        for (size in listOf(EMPTY, SINGLE, words.size, LARGE)) {
+        for (size in listOf(EMPTY, SINGLE, words.size, PIECE.dec(), PIECE, PIECE.inc(), PIECE + PIECE, LARGE)) {
             val plain = bytes(size)
             val sealed = seal(plain)
-            assertEquals(size + SealedPack.overhead(slot), sealed.size)
+            assertEquals(SealedPack.sealedSize(size.toLong(), slot), sealed.size.toLong())
             assertContentEquals(plain, assertNotNull(SealedPack.read(sealed)).open(key, title, path))
         }
     }
@@ -49,7 +50,18 @@ class SealedPackTest {
         assertNull(pack.open(key, title, "s1/e02.pack"))
         assertNull(pack.open(key, TitleId("other"), path))
         assertNull(pack.open(bytes(SealedPack.KEY_BYTES), title, path))
+        for (size in listOf(EMPTY, SINGLE, SealedPack.KEY_BYTES.inc())) assertNull(pack.open(bytes(size), title, path))
         assertContentEquals(words, pack.open(key, title, path))
+    }
+
+    /** Title and path are kept apart, so no other pair of names can be read as the same place. */
+    @Test
+    fun aLetterCannotMoveFromThePathToTheTitle() {
+        val pack =
+            assertNotNull(SealedPack.read(SealedPack.seal(words, slot, key, bytes(SealedPack.NONCE), title, "s1")))
+        assertNull(pack.open(key, TitleId("${title}s"), "1"))
+        assertNotNull(pack.open(key, title, "s1"))
+        assertFailsWith<IllegalArgumentException> { SealedPack.seal(words, slot, key, bytes(SINGLE), title, path) }
     }
 
     @Test
@@ -71,6 +83,7 @@ class SealedPackTest {
     }
 
     private companion object {
+        const val PIECE = 64 * 1024
         const val LARGE = 3 * 1024 * 1024
         const val SHORT = 3
         const val EMPTY = 0
