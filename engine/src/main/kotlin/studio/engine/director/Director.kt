@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
+import studio.engine.session.CallState
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.kernel.ContactId
@@ -90,6 +91,14 @@ public data class DirectorState(
     /** Monotonic deadline for the current wait that can advance the visible clock. */
     @IntroducedAt("1.3")
     val clockWaitUntilMs: Long? = null,
+    @IntroducedAt("1.4")
+    val timePolicy: TimePolicy = TimePolicy.Standard,
+    @IntroducedAt("1.4")
+    val deadline: DeadlineState? = null,
+    @IntroducedAt("1.4")
+    val span: SpanState? = null,
+    @IntroducedAt("1.4")
+    val call: CallState = CallState.Idle,
 ) {
     public data class PeerStatus(
         public val online: Boolean,

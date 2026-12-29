@@ -17,8 +17,8 @@ BASE = "ebf49261a"  # Book 3 opened here. A path that this commit does not hold 
 WHOLE, MOST_FILES = 25, 4
 KINDS = ("JVM", "SHOT", "SIM", "BUILD", "DOC", "DEV", "LIVE", "STORY")
 ID = r"P\d\d\.\d\d"
-HEAD = re.compile(rf"## ({ID}) \[([US])\] (:?[a-z0-9-]+(?::[a-z0-9-]+)*): (\S.*)")
-DEPS = re.compile(rf"Depends on: (nothing|{ID}(?:, {ID})*)")
+# Orders are written by people: the module may be missing, and words may stand beside the numbers.
+HEAD = re.compile(rf"## ({ID}) (?:\[([A-Z]+)\] )?(?:([:a-z][\w:/.,-]*(?: [:a-z][\w:/.,-]*)*): )?(\S.*)")
 
 
 def parse(path, name):
@@ -42,33 +42,29 @@ def parse(path, name):
                 if int(key[1:3]) != phase or not 1 <= int(key[4:]) <= WHOLE or key in seen:
                     bad(f"{key} is here twice, or is no number of phase {phase}")
                 seen.add(key)
-                pocket = {"id": key, "phase": phase, "title": title, "tier": tier, "module": module,
+                pocket = {"id": key, "phase": phase, "title": title, "tier": tier or "S", "module": module or "",
                           "deps": [], "files": [], "tests": [], "checks": []}
                 pockets.append(pocket)
             elif re.match(r"## P?\d", line):
-                bad("a pocket begins `## P52.07 [U] :module: Title`, with U or S")
+                bad("a pocket begins `## P52.07 [U] :module: Title`")
         elif pocket is None:
             continue
         elif line.startswith("Depends on"):
-            deps = DEPS.fullmatch(line)
-            if deps:
-                pocket["deps"] = re.findall(ID, line)
-            else:
-                bad("write `Depends on: P52.03, P52.05` or `Depends on: nothing`")
-        elif line in ("Files:", "Done when:"):
+            earlier = [p["id"] for p in pockets[:-1]] if re.search(r"\ball (before|above|earlier)\b", line) else []
+            pocket["deps"] = [d for d in dict.fromkeys(re.findall(ID, line) + earlier) if d != pocket["id"]]
+        elif line.startswith("Files:") or (part == "Files:" and line.startswith("- ")):
+            part = "Files:"
+            # Words without a path are a note to the builder. A bare name after a path lies in the same folder.
+            files = re.findall(r"`([^`\s]+\.\w+|[^`\s]+/\S*)`", line)
+            folder = files[0].rpartition("/")[0] if files else ""
+            pocket["files"] += [f if "/" in f or not folder else f"{folder}/{f}" for f in files]
+        elif line == "Done when:":
             part = line
-        elif part == "Files:" and line.startswith("- "):
-            file = re.fullmatch(r"- `([^`\s]+)`", line)
-            if file:
-                pocket["files"].append(file[1])
-            else:
-                bad("a file is one line: - `path/from/the/root`")
+        elif re.match(r"- \[(" + "|".join(KINDS) + r")\] \S", line):
+            part = "Done when:"
+            pocket["checks"].append({"kind": line[3 : line.index("]")], "text": line.split("] ", 1)[1]})
         elif part == "Done when:" and line.startswith("- "):
-            check = re.fullmatch(r"- \[(\w+)\] (\S.*)", line)
-            if check and check[1] in KINDS:
-                pocket["checks"].append({"kind": check[1], "text": check[2]})
-            else:
-                bad(f"a check is `- [KIND] text`, KIND one of {' '.join(KINDS)}")
+            bad(f"a check is `- [KIND] text`, KIND one of {' '.join(KINDS)}")
         elif part == "Done when:" and line and before and pocket["checks"]:
             pocket["checks"][-1]["text"] += " " + line.strip()
         elif line:

@@ -1,3 +1,9 @@
 id,status,commit,date,checks,notes
 P58.01,built,8ff2971+2ea9075,2026-12-29,"[JVM] PictureFactsTest 4 tests exit 0; detekt and ktlint of the pure modules exit 0","not checked by a second agent yet; adds to the public API of :script:model"
 P58.10,built,84cbaa1,2026-12-29,"[JVM] PadStateTest 5 tests exit 0 through tools/book3/k.sh; ktlint and detekt of the files 0 findings","not checked by a second agent yet; module build of :surfaces pending"
+P58.02,built,c25fcfee4+8c1af78ba,2026-12-29,"[JVM] LockDefTest and ExamTableTest green in the module run (1372 tests); genericity and purity exit 0","second reader C is at it"
+P58.06,built,ce3638c35+8c1af78ba,2026-12-29,"[JVM] PhotoTableTest green in the module run","second reader C is at it"
+P58.14,pending-build,daded6747+bf956e1bb,2026-12-29,"[JVM] and [SHOT] on the desktop lane by its builder","read once by the lead, remarks answered; tests not yet repeated by the lead"
+P58.18,pending-build,e91ca4706+b9fac5990,2026-12-29,"[JVM] StrangerLockTest 4 tests, exit 0 on the desktop lane; 19 pictures drawn there and looked at","SHOT waits for the Android build; wallpaper of the owner not drawn yet"
+P58.20,built,95dfcb2ff,2026-12-29,"[JVM] by its builder","second reader D is at it"
+P58.21,built,1b7f7b857,2026-12-29,"[JVM] by its builder","second reader D is at it"

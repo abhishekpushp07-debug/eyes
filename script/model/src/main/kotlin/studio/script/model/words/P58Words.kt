@@ -31,6 +31,7 @@ public object P58Words {
     public const val BURST: String = "photos.burst"
     public const val COUNT: String = "photos.count"
     public const val COUNT_ONE: String = "photos.count.one"
+    public const val LOCK_CLOSED: String = "photos.lock.closed"
     public const val DETAILS: String = "photos.details"
     public const val MADE: String = "photos.made"
     public const val SENT: String = "photos.sent"
@@ -92,6 +93,7 @@ public object P58Words {
             BURST to Line("{count} photos ek saath", "{count} फ़ोटो एक साथ", "{count} photos in one go"),
             COUNT to Line("{name}, {count} photos", "{name}, {count} फ़ोटो", "{name}, {count} photos"),
             COUNT_ONE to Line("{name}, 1 photo", "{name}, 1 फ़ोटो", "{name}, 1 photo"),
+            LOCK_CLOSED to Line("Naya message", "नया मैसेज", "New message"),
             DETAILS to Line("Details", "जानकारी", "Details"),
             MADE to Line("Kab bani", "कब बनी", "Made"),
             SENT to Line("Kab bheji", "कब भेजी", "Sent"),

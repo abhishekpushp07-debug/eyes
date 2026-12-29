@@ -17,6 +17,7 @@ internal sealed interface PadTry {
 }
 
 /** The keys pressed so far on somebody else's lock. Nothing sends itself: a try costs minutes, and a slip of the finger must not. */
+@Suppress("LongParameterList") // One flat value: what the hand holds, and what the story said to it.
 internal data class PadState(
     val pattern: Boolean,
     /** Digits: exactly so many. A pattern: at least so many, and like every phone it does not say how many it waits for. */
@@ -25,6 +26,8 @@ internal data class PadState(
     val refused: PersistentSet<String> = persistentSetOf(),
     /** Why the last try cost nothing, until the next key. */
     val slip: PadTry? = null,
+    /** The code whose verdict is still out. One try at a time: a second tap would pay twice for one mistake. */
+    val sent: String? = null,
 ) {
     private val code: String get() = keys.joinToString("")
     val full: Boolean get() = !pattern && keys.size >= length
@@ -39,10 +42,10 @@ internal data class PadState(
 
     fun delete(): PadState = if (keys.isEmpty()) this else copy(keys = keys.removingAt(keys.lastIndex))
 
-    /** Null while there is nothing to decide. The pad keeps its keys until [cleared], so the player sees what was tried. */
+    /** Null while there is nothing to decide. */
     fun attempt(): PadTry? =
         when {
-            keys.isEmpty() || (!pattern && !full) -> null
+            sent != null || keys.isEmpty() || (!pattern && !full) -> null
             keys.size < length -> PadTry.TooShort
             code in refused -> PadTry.KnownWrong
             else -> PadTry.Send(code)
@@ -50,11 +53,28 @@ internal data class PadState(
 
     fun cleared(): PadState = copy(keys = persistentListOf(), slip = null)
 
-    /** The hand is empty again after a try that costs nothing. A code to send stays until the story has answered. */
-    fun settled(): PadState = attempt().takeIf { it !is PadTry.Send }?.let { cleared().copy(slip = it) } ?: this
+    /** What costs nothing empties the hand at once. A code to send stays on the glass until the story has answered. */
+    fun decided(): PadState =
+        when (val attempt = attempt()) {
+            null -> this
+            is PadTry.Send -> copy(sent = attempt.code)
+            else -> cleared().copy(slip = attempt)
+        }
 
     /** The verdict names the code it is about: the player may have begun the next one already. */
-    fun refuse(wrong: String): PadState = (if (code == wrong) cleared() else this).copy(refused = refused.adding(wrong))
+    fun refuse(wrong: String): PadState =
+        (
+            if (code ==
+                wrong
+            ) {
+                cleared()
+            } else {
+                this
+            }
+        ).copy(refused = refused.adding(wrong), sent = sent.takeIf { it != wrong })
+
+    /** The story took no notice, so the same code may be sent again. */
+    fun returned(): PadState = copy(sent = null)
 
     private fun between(next: Int): Int? {
         val last = keys.lastOrNull() ?: return null

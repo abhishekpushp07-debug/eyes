@@ -167,6 +167,6 @@ public data class LockTable private constructor(
             locks.repeated(LOCK, LockDef::ask) { "another lock already asks this question" }
 
     public companion object {
-        public val TABLE: StoryTable<LockTable> = soundTable(LOCK, serializer(), LockTable::faults)
+        public val TABLE: StoryTable<LockTable> = wholeTable(LOCK, serializer(), LockTable::faults)
     }
 }

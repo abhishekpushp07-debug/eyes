@@ -164,6 +164,6 @@ public data class PhotoTable private constructor(
         }
 
     public companion object {
-        public val TABLE: StoryTable<PhotoTable> = soundTable("photos", serializer(), PhotoTable::faults)
+        public val TABLE: StoryTable<PhotoTable> = wholeTable("photos", serializer(), PhotoTable::faults)
     }
 }
