@@ -70,3 +70,25 @@ checks an 11-second take with a 3-second clip and a 1-second take with an
 A mark at the end rejects the whole binding. The finished view seeks by
 caption even past the written length. Live playback stops at the next mark
 or the file end. Only the director can reveal the row.
+
+## Opening a written search result on a longer clip
+
+The host retains the written track with the selected VoicePath.
+Index those original captions, offsets and message IDs. A finished search
+result identifies one row on that take. Open its matching marked track
+and tap the result's selectedRow. The projected offsets drive the cursor.
+The index still reports the written duration and original story times.
+
+IndexedPlaybackTest replays a synthetic one-second take with two identical
+captions at zero, two neutral notices and a final caption. An eight-second
+clip has marks at 200, 5000 and 7999 ms. The second notice shares the
+5000 ms mark. Seeking, pausing at 5200, reselecting and muting restore
+the second message. A stale menu or a sibling's grant cannot submit it.
+The shorter path stops before that second caption. The same words spoken
+after either stop enter narration only. The script above also runs
+RecordingIndexTest against the joined engine.
+
+This uses synthetic confirmed history. Bind the path only after validating
+all routes. Never infer a path from equal words, timestamps or copied rows.
+The host must supply immutable approved tracks, trustworthy message IDs
+and the authorized clip. Real graph and chapter checks remain open.

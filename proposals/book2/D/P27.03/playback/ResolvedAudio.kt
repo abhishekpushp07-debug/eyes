@@ -45,7 +45,7 @@ internal fun bindPaths(
     val result = Binding.bind(thread, Binding.Recording(thread, paths), voice, timing, limits)
     val written = selected ?: return result
     if (result !is Binding.Bound) return result
-    val marked = result.trackFor(checkNotNull(selectedBranch)) ?: return result
+    val marked = result.trackFor(checkNotNull(selectedBranch), written) ?: return result
     var spoken = 0
     val projected = checkNotNull(written.rows).map { entry ->
         val offset = if (entry.selectable) marked.lines[spoken++].markMs else {
@@ -61,8 +61,12 @@ internal fun bindPaths(
 }
 
 /** Create once per authorized take. The host keeps this identity with the verified asset. */
-internal fun Binding.Bound.trackFor(branch: String): RecordingPlayback.Track? {
+internal fun Binding.Bound.trackFor(
+    branch: String,
+    written: RecordingPlayback.Track? = null,
+): RecordingPlayback.Track? {
     val lines = paths[branch] ?: return null
     val captions = lines.map { RecordingPlayback.Caption(it.offsetMs, it.text) }
-    return RecordingPlayback.Track(captions, voice.durationMs, RecordingPlayback.VoicePath(thread, branch, voice.id))
+    val path = RecordingPlayback.VoicePath(thread, branch, voice.id, written)
+    return RecordingPlayback.Track(captions, voice.durationMs, path)
 }

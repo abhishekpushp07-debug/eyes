@@ -84,7 +84,7 @@ class LengthPlaybackTest {
         checkRows(1, long, listOf(0, 0, 181, 409, 590, 818, 1000), listOf(0, 200, 200, 5000, 5000, 7999, 7999))
     }
 
-    private class Clip(override val voicePath: Player.VoicePath?) : Player.VoiceClip {
+    internal class Clip(override val voicePath: Player.VoicePath?) : Player.VoiceClip {
         override var positionMs = 0L
         val intervals = mutableListOf<Pair<Long, Long>>()
         val seeks = mutableListOf<Long>()
