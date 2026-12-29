@@ -1,9 +1,14 @@
 package studio.surfaces
 
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
 import studio.surfaces.cross.GatherBoard
 import studio.surfaces.cross.GatherBoard.Answer
+import studio.surfaces.cross.GatherBoard.Checkpoint
+import studio.surfaces.cross.GatherBoard.Identity
 import studio.surfaces.cross.GatherBoard.SetOf
 
 internal class GatherBoardTest {
@@ -200,6 +205,174 @@ internal class GatherBoardTest {
         assertNull(attempt.pending)
         assertEquals(before, reads)
         assertNotNull(next.gather({ it.thread }, Int::toString, answers::add)!!.find!!())
+    }
+
+    private class Journal(var ticket: Any? = null) : GatherBoard.Journal {
+        var result: Boolean? = null
+        var accepting = true
+        var records = 0
+        override val ready get() = ticket == null
+        override fun identity(child: Any) = Identity("question", 7).takeIf { child === ticket }
+        override fun terminal(child: Any) = result.takeIf { child === ticket }
+        override fun reserve(removal: GatherBoard.Removal): Boolean {
+            if (!ready) return false
+            ticket = removal
+            return true
+        }
+
+        override fun record(child: Any, committed: Boolean): Boolean {
+            if (child !== ticket || result != null) return false
+            records++
+            result = committed
+            return true
+        }
+
+        override fun acknowledge(child: Any): Boolean {
+            if (!accepting || terminal(child) == null) return false
+            ticket = null
+            return true
+        }
+    }
+
+    // Synthetic codec. The real writer owns the atomic reservation, checkpoint and terminal storage.
+    private fun roundTrip(saved: Checkpoint<Message>): Checkpoint<Message> {
+        val file = File.createTempFile("gather", ".bin")
+        try {
+            DataOutputStream(file.outputStream()).use { output ->
+                fun message(key: Message) {
+                    output.writeUTF(key.thread)
+                    output.writeInt(key.row)
+                }
+                output.writeUTF(saved.id.attempt)
+                output.writeLong(saved.id.number)
+                output.writeInt(saved.chips.size)
+                saved.chips.forEach(::message)
+                message(saved.item)
+                output.writeBoolean(saved.removal)
+            }
+            return DataInputStream(file.inputStream()).use { input ->
+                fun message() = Message(input.readUTF(), input.readInt())
+                val id = Identity(input.readUTF(), input.readLong())
+                Checkpoint(id, List(input.readInt()) { message() }, message(), input.readBoolean())
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    private fun recover(removal: Boolean, committed: Boolean) {
+        val writer = Journal()
+        val first = GatherBoard<Message>(setOf(3), writer)
+        assertTrue(first.install(first.prepare()!!) { rows })
+        assertTrue(first.add(a))
+        val old = if (removal) first.beginRemove(a)!! else {
+            ReadingA11y(first).beginUse(first.find()!!, b) { eligible ->
+                if (eligible()) Any().also { writer.ticket = it } else null
+            }!!
+        }
+        assertFalse(writer.acknowledge(old))
+        val saved = roundTrip(first.checkpoint(old)!!)
+        val child = if (removal) GatherBoard.Removal() else Any()
+        val resumed = Journal(child)
+        val current = GatherBoard<Message>(setOf(3), resumed)
+        assertFalse(current.restore(saved, old))
+        assertFalse(current.restore(saved.copy(id = Identity("prior", 7)), child))
+        assertFalse(current.restore(saved.copy(id = Identity("question", 6)), child))
+        assertFalse(current.restore(saved.copy(removal = !removal), child))
+        assertFalse(current.restore(saved.copy(chips = listOf(a, a)), child))
+        assertFalse(current.restore(saved.copy(chips = listOf(b)), child))
+        assertTrue(current.restore(saved, child))
+        assertFalse(current.restore(saved, child))
+        assertEquals(listOf(a), current.chips)
+        assertTrue(current.install(current.prepare()!!) { error("retired provider") })
+        assertFalse(current.reconcile(child))
+        assertFalse(resumed.acknowledge(child))
+        assertNull(current.find())
+        assertNull(current.pending)
+        assertTrue(current.install(current.prepare()!!) {
+            reads++
+            rows.dropLast(1)
+        })
+        val reader = ReadingA11y(current)
+        assertNull(read(reader))
+        assertTrue(resumed.record(child, committed))
+        assertFalse(current.reconcile(old))
+        assertFalse(current.receive(child, !committed))
+        assertTrue(current.reconcile(child))
+        assertFalse(current.reconcile(child))
+        assertEquals(1, resumed.records)
+        assertTrue(resumed.ready)
+        assertEquals(0, reads)
+        assertNull(current.pending)
+        val expected = when {
+            !committed -> listOf(a)
+            removal -> emptyList()
+            else -> listOf(a, b)
+        }
+        assertEquals(expected, current.chips)
+        assertNotNull(read(reader)!!.find!!())
+        assertEquals(2, reads)
+    }
+
+    @Test fun coldRemovalAfterLostCallback() = recover(true, true)
+    @Test fun coldRemovalAfterRefusal() = recover(true, false)
+    @Test fun coldAttachmentAfterLostCallback() = recover(false, true)
+    @Test fun coldAttachmentAfterRefusal() = recover(false, false)
+
+    @Test fun departureDuringCheckpointCopyCannotRestoreChips() {
+        val child = GatherBoard.Removal()
+        val writer = Journal(child)
+        val attempt = GatherBoard<Message>(setOf(3), writer)
+        val chips = object : AbstractList<Message>() {
+            override val size = 1
+            override fun get(index: Int): Message {
+                attempt.depart()
+                return a
+            }
+        }
+        val saved = Checkpoint(writer.identity(child)!!, chips, a, true)
+        assertFalse(attempt.restore(saved, child))
+        assertTrue(attempt.chips.isEmpty())
+        assertFalse(writer.ready)
+        assertNull(attempt.prepare())
+    }
+
+    @Test fun retryOnlyAcknowledgesAnAppliedEditEvenAfterDeparture() {
+        val writer = Journal()
+        val attempt = GatherBoard<Message>(setOf(3), writer)
+        assertTrue(attempt.install(attempt.prepare()!!) { rows })
+        assertTrue(attempt.add(a))
+        val child = attempt.beginRemove(a)!!
+        writer.accepting = false
+        assertFalse(attempt.settle(child, true))
+        assertTrue(attempt.chips.isEmpty())
+        val applied = attempt.revision
+        assertFalse(attempt.settle(child, false))
+        assertFalse(attempt.reconcile(child))
+        assertNull(attempt.find())
+        assertEquals(applied, attempt.revision)
+        attempt.depart()
+        writer.accepting = true
+        assertTrue(attempt.reconcile(child))
+        assertEquals(1, writer.records)
+        assertTrue(writer.ready)
+        assertNull(attempt.prepare())
+    }
+
+    @Test fun departingBeforeAttachmentReceiptDrainsWriterWithoutRestoringChips() {
+        val writer = Journal()
+        val attempt = GatherBoard<Message>(setOf(3), writer)
+        assertTrue(attempt.install(attempt.prepare()!!) { rows })
+        val child = ReadingA11y(attempt).beginUse(attempt.find()!!, a) { eligible ->
+            if (eligible()) Any().also { writer.ticket = it } else null
+        }!!
+        attempt.depart()
+        assertFalse(writer.acknowledge(child))
+        assertFalse(attempt.receive(Any(), true))
+        assertTrue(attempt.receive(child, true))
+        assertTrue(writer.ready)
+        assertTrue(attempt.chips.isEmpty())
+        assertNull(attempt.prepare())
     }
 
     @Test fun refusalOnFullBoardDoesNotCreateSpace() {

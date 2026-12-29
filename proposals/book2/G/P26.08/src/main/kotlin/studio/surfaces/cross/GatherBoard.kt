@@ -17,6 +17,16 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer?
         fun acknowledge(child: Any): Boolean
     }
 
+    /** The durable writer binds exactly one live handle to an attempt and a never-reused edit number. */
+    interface Journal : Writer {
+        fun identity(child: Any): Identity?
+        fun terminal(child: Any): Boolean?
+    }
+
+    data class Identity(val attempt: String, val number: Long)
+    data class Checkpoint<T>(val id: Identity, val chips: List<T>, val item: T, val removal: Boolean)
+    private class Edit<T>(val child: Any, val item: T, var applied: Boolean? = null)
+
     val capacity = sizes.maxOrNull() ?: 0
     private val allowsEmpty = 0 in sizes
     private val selected = linkedSetOf<T>()
@@ -28,7 +38,7 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer?
 
     private var expected: Install? = null
     private var provider: (() -> List<T>?)? = null
-    private var edit: Pair<Any, T>? = null
+    private var edit: Edit<T>? = null
     private var reader: Reader? = null
     private var closed = false
     private var busy = false
@@ -66,7 +76,8 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer?
         if (closed) return
         closed = true
         provider = null
-        edit = null
+        // A departed board can still drain its own writer. It cannot republish a chip.
+        if (writer == null) edit = null
         reader = null
         selected.clear()
         changed()
@@ -137,7 +148,7 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer?
             key = available(item)
             key != null && mounted() && pending === request
         } ?: return null
-        edit = child to (key ?: return null)
+        edit = Edit(child, key ?: return null)
         changed()
         return child
     }
@@ -146,23 +157,69 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer?
         if (!editable || item !in selected) return null
         val child = Removal()
         if (writer?.reserve(child) == false) return null
-        edit = child to item
+        edit = Edit(child, item)
         changed()
         return child
+    }
+
+    /** Persist this pre-edit image with the writer's reservation before dispatch. Never persist UI handles. */
+    fun checkpoint(child: Any): Checkpoint<T>? {
+        val active = edit ?: return null
+        if (closed || busy || active.child !== child || active.applied != null) return null
+        val id = (writer as? Journal)?.identity(child) ?: return null
+        return Checkpoint(id, chips, active.item, child is Removal)
+    }
+
+    /** Restore only into a fresh board, with the journal's new handle for that exact outstanding edit. */
+    fun restore(saved: Checkpoint<T>, child: Any): Boolean {
+        val journal = writer as? Journal ?: return false
+        fun current() = !journal.ready && saved.id == journal.identity(child) &&
+            !closed && revision == 0L && expected == null && reader == null
+        if (saved.id.attempt.isBlank() || saved.id.number < 1L || !current()) return false
+        val before = saved.chips.toList()
+        if (before.size > capacity || before.toSet().size != before.size) return false
+        if (saved.removal != (child is Removal) || saved.removal != (saved.item in before)) return false
+        if (!saved.removal && before.size == capacity) return false
+        if (!current()) return false
+        selected.addAll(before)
+        edit = Edit(child, saved.item)
+        changed()
+        return true
+    }
+
+    /** A lost callback is recoverable only from the child's durable terminal result. */
+    fun reconcile(child: Any): Boolean {
+        val active = edit ?: return false
+        if (busy || active.child !== child) return false
+        val result = active.applied ?: (writer as? Journal)?.terminal(child) ?: return false
+        return receive(child, result)
     }
 
     /** Keep the original selection until the owner of this exact edit supplies its terminal result. */
     fun settle(ticket: Removal, removed: Boolean): Boolean = receive(ticket, removed)
 
     fun receive(child: Any, committed: Boolean): Boolean {
-        val (active, item) = edit ?: return false
-        if (child !== active || writer?.record(child, committed) == false) return false
-        if (committed) {
-            if (child is Removal) selected.remove(item) else selected.add(item)
+        val active = edit ?: return false
+        if (busy || child !== active.child) return false
+        busy = true
+        try {
+            if (active.applied == null) {
+                val recorded = (writer as? Journal)?.terminal(child)
+                if (recorded != null) {
+                    if (recorded != committed) return false
+                } else if (writer?.record(child, committed) == false) return false
+                if (!closed && committed) {
+                    if (child is Removal) selected.remove(active.item) else selected.add(active.item)
+                }
+                active.applied = committed
+                changed()
+            } else if (active.applied != committed) return false
+            if (writer?.acknowledge(child) == false) return false
+            edit = null
+            return true
+        } finally {
+            busy = false
         }
-        edit = null
-        changed()
-        return writer?.acknowledge(child) ?: true
     }
 
     private fun answer(rows: List<T>): Answer<T>? {

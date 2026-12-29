@@ -18,7 +18,7 @@ host's message, pin, row and file targets. The host maps the two answer variants
   visible key again at press time. Provider replacement outside an edit expires the request.
 - Keep the exact beginRemove ticket with the writer. While its outcome is unknown, no Find, chip edit,
   board publication or submission can read the provider. Unrelated navigation stays with the host.
-  Settle once from the terminal receipt. Refusal preserves the chip and success drops it. The new state
+  Settle from the terminal receipt. Refusal preserves the chip and success drops it. The new state
   uses the latest provider on the next explicit action. Either outcome requires a fresh Find press
   when space is available. No blocked action is queued.
 - For an asynchronous picker, supply the same Writer to both surfaces for the entire attempt. Call
@@ -31,5 +31,27 @@ host's message, pin, row and file targets. The host maps the two answer variants
 - Submit returns false only for a definite refusal. If the call throws, reconcile the write with the
   host before replacing the attempt.
 
+## Reopening an unfinished chip edit
+
+For process recovery, supply a Journal backed by the same sole writer. Bind each live child handle
+to its attempt and a positive edit number never reused in that attempt. Persist checkpoint(child)
+atomically with the reservation before dispatch. Retain the original key order, edit kind and item.
+Only the writer can persist a terminal result. Keep the reservation until the board acknowledges
+that exact child. Acknowledge must be safe to retry. A failed acknowledgement leaves Find locked
+and a retry through reconcile(child) does not apply the chip or record the receipt twice.
+
+On cold start, the writer verifies its stored image, retires old handles and rebinds only the
+outstanding child. Call restore(saved, child) on a fresh board for the same question before installing
+its current provider and mounting a reader. Reject a failed restore and keep the writer held.
+Call reconcile(child) to recover a recorded result. An unknown outcome waits for the exact terminal
+callback. Neither query the evidence nor redispatch the edit to guess the result. After settlement,
+rebuild and require a new Find press. A departed attempt can drain its own writer without restoring UI.
+
+To reproduce, run the four cold tests in GatherBoardTest. They write a synthetic pre-edit image to
+a temporary file, reopen with a fresh child, reject foreign identities and early acknowledgement,
+replace the source, and recover both outcomes for a removal and an attachment. Check zero provider
+reads before the fresh reading, then one for the reading and one for the press.
+
 The bridge to the shared target model, persistence, navigation, rendering and PhoneSmall four-slot
-screenshot with three filled remain open. These synthetic JVM tests do not exercise Android or TalkBack.
+screenshot with three filled remain open. The fixture uses a local binary round trip and a simulated
+writer. Production journal storage, atomicity, process death, Android and TalkBack remain unverified.
