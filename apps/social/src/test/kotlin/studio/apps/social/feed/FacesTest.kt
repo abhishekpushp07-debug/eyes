@@ -1,8 +1,10 @@
 package studio.apps.social.feed
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.apps.social.story.StoryLife
 import studio.engine.social.Social
+import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -17,6 +19,7 @@ import studio.script.model.Words
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.PictureMetadata
+import studio.script.model.ir.SysEvent
 import studio.script.model.story.Reel
 import studio.script.model.story.StoryLine
 import kotlin.test.Test
@@ -96,6 +99,22 @@ internal class FacesTest {
         val said = face(post(line(5, clip), reel = reel)).said
         assertEquals(Said("", Picture(AssetId("cart-poster"), 1f, "The cart rolls past"), "1:05"), said)
         assertEquals(Said(""), face(post(line(5, null), reel = reel)).said)
+    }
+
+    @Test
+    fun aLineThatNobodyPostedKeepsItsPlaceAndASilentOneHasNone() {
+        val told = Item.Narration(3, at(14, 1_427), listOf("Two hours.", "Nobody answers."))
+        val pills = listOf("page.private", "silent").mapIndexed { n, kind -> Item.Pill(4 + n, null, SysEvent(kind)) }
+        val notes = (listOf(told) + pills).map { Social.Note(PlayerPin(ThreadId("ann"), it.seq, 1), it) }
+        val feed = Social.Feed(at(14, 1_430), notes.toPersistentList(), persistentListOf(), persistentListOf())
+        val words = { item: Item -> (item as Item.Pill).event.kind.takeIf { it != "silent" } }
+        val rows = Faces(cast, Words.of("en"), { null }, words) { false }.feed("Square", feed).entries
+        val expected =
+            listOf(
+                NoteFace("1/ann/3", Stamp("Today", "23:47"), "Two hours. Nobody answers."),
+                NoteFace("1/ann/4", Stamp("", ""), "page.private"),
+            )
+        assertEquals(expected, rows.toList())
     }
 
     @Test

@@ -8,6 +8,7 @@ import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.social.Social
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.SeasonId
@@ -30,6 +31,9 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PackHeader
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.SocialTable
+import studio.script.model.story.Story
+import studio.script.model.story.StoryLine
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -85,6 +89,11 @@ internal class SocialPluginTest {
                 Op.Lock("Night", true),
             ),
         )
+    private val told = Story("night", StoryLine(pack.header.season, 1, 1), minutes = 600)
+    private val withStory =
+        pack.withTables(
+            mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(SocialTable(story = listOf(told)))),
+        )
 
     private fun say(
         from: Contact,
@@ -92,7 +101,10 @@ internal class SocialPluginTest {
         hour: Int,
     ) = Op.Say(from.id, Body.Text(text), StoryInstant(day, StoryClock(hour * HOUR)))
 
-    private fun played(check: Phone.() -> Unit) {
+    private fun played(
+        pack: EpisodePack = this.pack,
+        check: Phone.() -> Unit,
+    ) {
         val time =
             VirtualDirector(
                 { scope, clock ->
@@ -130,6 +142,11 @@ internal class SocialPluginTest {
             settle()
         }
 
+        fun touch(words: String) {
+            screen.press(screen.said().first { words in it })
+            settle()
+        }
+
         fun sees(words: String) = screen.said().any { words in it }
     }
 
@@ -150,6 +167,35 @@ internal class SocialPluginTest {
             assertFalse(sees(WHISPER), "a chat line waits in its chat")
             assertEquals(0, socialApp(title, time.director).badge(frame))
         }
+
+    @Test
+    fun aStoryIsOpenedAndKeptWithOneTouchAndGivenBackWithTheNext() =
+        played(withStory) {
+            turnTo(OpContext.InApp(square))
+            touch("Story by Ann")
+            assertEquals(
+                setOf("night"),
+                frame.viewState.player.watched
+                    .toSet(),
+            )
+            assertTrue(sees(FIRST) && sees("Keep"))
+            touch("Keep")
+            assertEquals(
+                FIRST,
+                Social
+                    .feed(frame, square)
+                    .kept
+                    .single()
+                    .words(),
+            )
+            touch("Let go")
+            assertTrue(Social.feed(frame, square).kept.isEmpty())
+            touch("Back")
+            assertTrue(sees("Square") && sees("seen"))
+            assertEquals(1, frame.view.revealed, "to look and to keep is no step of the story")
+        }
+
+    private fun Social.Thing.words() = (line.body as? Body.Text)?.text
 
     @Test
     fun awayFromTheFeedNothingIsTakenAndTheBadgeCountsOnlyWhatWasRevealed() =

@@ -1,8 +1,11 @@
 package studio.apps.social
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import studio.kernel.Lexicon
 import studio.script.model.words.P63Words
+import studio.ui.kit.Studio
 
 private const val ONE = 1L
 private const val GAP = " "
@@ -38,4 +41,10 @@ internal class SocialWords(
         if (left.last() in STOPS) return left + GAP + right
         return lexicon.text(P63Words.A11Y_JOIN, "left" to left, "right" to right)
     }
+}
+
+@Composable
+internal fun rememberWords(): SocialWords {
+    val lexicon = Studio.lexicon
+    return remember(lexicon) { SocialWords(lexicon) }
 }

@@ -7,7 +7,17 @@ private const val NONE = 0
 
 internal fun SocialWords.counts(print: SmallPrint): String = numbers(print).reduceOrNull(::joined).orEmpty()
 
-internal fun SocialWords.clip(length: String): String = this[P63Words.CLIP, "length" to length]
+/** Nobody is promised a post when only the app has said something. */
+internal fun SocialWords.newer(posts: Int): String =
+    if (posts == NONE) {
+        this[P63Words.FEED_NEWER_LINE]
+    } else {
+        counted(posts.toLong(), P63Words.FEED_NEWER_ONE, P63Words.FEED_NEWER_COUNT)
+    }
+
+/** Nobody may know how long it is. Then it is a clip and no more is said. */
+internal fun SocialWords.clip(length: String): String =
+    if (length.isEmpty()) this[P63Words.CLIP_ALONE] else this[P63Words.CLIP, "length" to length]
 
 /** The minute stands on the rail already. The day is added when it was another one. */
 internal fun SocialWords.edited(change: Change): String = dated(this[P63Words.EDITED], change)
@@ -29,6 +39,9 @@ internal fun SocialWords.spoken(post: PostFace): String {
     val parts = listOf(writer, said.words, seen, said.clip?.let(::clip)) + numbers(print) + changes
     return parts.filterNotNull().filter(String::isNotEmpty).reduce(::spoken)
 }
+
+internal fun SocialWords.spoken(note: NoteFace): String =
+    if (note.stamp.minute.isEmpty()) note.words else spoken(note.stamp.minute, note.words)
 
 /** Nothing is said about a number that nobody has given, and nothing about no comments. */
 private fun SocialWords.numbers(print: SmallPrint): List<String> {

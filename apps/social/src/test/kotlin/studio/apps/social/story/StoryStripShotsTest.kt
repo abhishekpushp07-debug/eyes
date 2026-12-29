@@ -44,7 +44,7 @@ internal class StoryStripShotsTest {
             Arrangement.spacedBy(size.space16),
         ) {
             for (cards in listOf(SocialSamples.lasting, SocialSamples.ending, SocialSamples.held)) {
-                StoryStrip(cards, words, { asset, modifier -> SocialSamples.Painted(asset, modifier) }, {})
+                StoryStrip(StripFace(cards), words, { asset, modifier -> SocialSamples.Painted(asset, modifier) }, {})
             }
         }
     }

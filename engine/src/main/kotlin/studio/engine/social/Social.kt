@@ -3,6 +3,7 @@ package studio.engine.social
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.RevealedWorld
+import studio.engine.query.eventText
 import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -46,6 +47,12 @@ public object Social {
         frame: SessionState,
         app: AppId,
     ): Intent? = frame.attendTo(app)
+
+    /** The words of a system line, as a chat has them. Null for one that says nothing. */
+    public fun words(
+        frame: SessionState,
+        note: Item,
+    ): String? = frame.view.raw.run { cast.eventText(note, lexicon) }
 
     /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now. */
     public fun keep(
