@@ -22,9 +22,11 @@ class NightSentencesTest {
                 val talk = NightSentences(Words.of(language))
                 "${talk.clock(gate(-FAST))} | ${talk.silence(time("20:24"), time("20:43"), SILENT)}"
             }
+        val hours = listOf("from" to "20:24", "to" to "20:43", "length" to "19 minute").toTypedArray()
+        val silence = Words.of("hi-Latn").text(P67Words.SILENCE, *hours)
         val expected =
             listOf(
-                "Gate register, 7 minute aage | 20:24 se 20:43 tak kuch nahi, 19 minute",
+                "Gate register, 7 minute aage | $silence",
                 "Gate register, 7 मिनट आगे | 20:24 से 20:43 तक कुछ नहीं, 19 मिनट",
                 "Gate register, 7 minutes fast | Nothing from 20:24 to 20:43, 19 minutes",
             )

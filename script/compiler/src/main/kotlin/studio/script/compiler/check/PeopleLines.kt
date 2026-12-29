@@ -30,7 +30,7 @@ internal class PeopleLines(
 ) {
     private val cast = input.source.cast.contacts
     private val things = book?.lanes.orEmpty().associateBy { it.id }
-    private val chapters = input.episodes.map { SceneScript(input.tree, it) }
+    private val chapters = input.episodes.map { WrittenEpisode(input.tree, it) }
 
     val origins: List<FileOrigin> = chapters.map { it.origin }
     val play = OnePlay(chapters.map { it.pack }, input.source.player)

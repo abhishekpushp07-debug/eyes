@@ -5,9 +5,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.engine.query.InteractionView
 import studio.engine.query.OptionView
+import studio.engine.query.Watch
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.world.Ctx
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 
@@ -93,6 +96,17 @@ private fun SessionState.sameQuestion(previous: SessionState): Boolean =
         view.revealed == previous.view.revealed &&
         interaction == previous.interaction
 
+/** A message is followed into the conversation it was sent to. Every other answer leads back to its question. */
+private fun SessionState.goesTo(result: SurfaceResult<Target>): Ctx? =
+    when (result) {
+        is SurfaceResult.Choose -> decisionContext
+        is SurfaceResult.Submit -> sentTo(result.target) ?: decisionContext
+        SurfaceResult.Dismiss -> null
+    }
+
+private fun SessionState.sentTo(way: Target): Ctx? =
+    (way as? Target.Thread)?.takeIf { Watch.channel(this) != null }?.let { OpContext.InThread(it.id) }
+
 /** A rejected press stays on the sheet. A late receipt must never navigate beneath its successor. */
 private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeReceipt(
     frame: SessionState,
@@ -100,7 +114,7 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeRecei
     ui: CoroutineScope,
     complete: (Boolean) -> Unit,
 ): MountedOutcome {
-    val target = if (result is SurfaceResult.Choose || result is SurfaceResult.Submit) frame.decisionContext else null
+    val target = frame.goesTo(result)
     return MountedOutcome(ui) { accepted ->
         complete(accepted)
         if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)

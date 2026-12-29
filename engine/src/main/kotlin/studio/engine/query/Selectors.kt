@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.map
 import studio.engine.director.DirectorState
 import studio.engine.director.LockState
 import studio.engine.director.Notice
+import studio.engine.edit.kept
 import studio.engine.search.BoundFileSearch
 import studio.engine.search.BoundPhoneSearch
 import studio.engine.search.allowedSearchOptions
@@ -19,6 +20,8 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.engine.world.EpisodeKey
+import studio.engine.world.Item
+import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.StoryDate
@@ -72,6 +75,9 @@ public class Selectors(
     )
 
     public fun pinOrigin(id: PinId): PinOrigin? = states.value.pinOrigin(id)
+
+    /** What the player has of a saved line: a message as it was then, whatever it says now. */
+    public fun kept(saved: PlayerPin): Item? = states.value.kept(saved)
 
     public fun clueScope(): String? = states.value.clueScope()
 

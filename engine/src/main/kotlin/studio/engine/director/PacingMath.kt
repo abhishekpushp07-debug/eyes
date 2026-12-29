@@ -49,6 +49,7 @@ internal class PacingMath(
         bubble: Item.Bubble,
         pace: Pace = Pace.NORMAL,
     ): Long {
+        if (bubble.meta.sendsItself) return NONE
         val sender = contacts[bubble.from] ?: return NONE
         if (!sender.typing.indicator || sender.kind == ContactKind.ME || sender.kind == ContactKind.SYSTEM) return NONE
         val body = bubble.body

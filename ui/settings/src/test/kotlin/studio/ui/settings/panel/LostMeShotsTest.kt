@@ -1,6 +1,5 @@
 package studio.ui.settings.panel
 
-import android.view.View.MeasureSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +16,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.node.RootForTest
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -121,13 +118,13 @@ internal class LostMeShotsTest {
                     }
                 }
             }
-            val before = view.buttons { frames.advance(FRAME) }.single()
+            val before = view.nodes { frames.advance(FRAME) }.filter(SemanticsNode::isButton).single()
             assertEquals(listOf(P57Words.LOST_NAME, P57Words.LOST_READY).map(words::text), before.says())
             assertEquals(48f to 48f, before.boundsInRoot.width to before.boundsInRoot.height)
             val settled = composed
             assertEquals(true, before.config[SemanticsActions.OnClick].action?.invoke())
 
-            val after = view.buttons { repeat(20) { frames.advance(FRAME) } }
+            val after = view.nodes { repeat(20) { frames.advance(FRAME) } }.filter(SemanticsNode::isButton)
             val ring = after.single { SemanticsProperties.StateDescription in it.config }
             assertEquals(listOf(P57Words.LOST_NAME, P57Words.LOST_NOTED).map(words::text), ring.says())
             val reasons = LostWhy.entries.map { words.text(PanelKeys.of(it)) }
@@ -146,24 +143,6 @@ internal class LostMeShotsTest {
 
     private fun SemanticsNode.says() =
         config[SemanticsProperties.ContentDescription] + config[SemanticsProperties.StateDescription]
-
-    /** Every place a finger or a screen reader can press, after some frames have passed. */
-    private fun ComposeView.buttons(pass: () -> Unit): List<SemanticsNode> {
-        pass()
-        measure(
-            MeasureSpec.makeMeasureSpec(360, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(640, MeasureSpec.EXACTLY),
-        )
-        layout(0, 0, 360, 640)
-        val found = mutableListOf<SemanticsNode>()
-
-        fun collect(node: SemanticsNode) {
-            if (SemanticsActions.OnClick in node.config) found += node
-            node.children.forEach(::collect)
-        }
-        collect((getChildAt(0) as RootForTest).semanticsOwner.rootSemanticsNode)
-        return found
-    }
 
     private companion object {
         const val FRAME = 16L

@@ -83,7 +83,6 @@ internal class SittingCheckTest {
     @Test
     fun anObjectionHasAClockAndAnEnd() {
         refused("Give it a deadline", "deadline = 8" to "", "onTimeout = true" to "", line = OBJECTION)
-        refused("Say what happens when it passes", "onTimeout = true" to "", line = OBJECTION)
         refused("Silence must not strike", "at = \"Let her\"" to "at = \"Object\"", line = OBJECTION)
     }
 

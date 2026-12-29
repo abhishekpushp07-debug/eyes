@@ -11,6 +11,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import studio.app.book3.PanelHost
+import studio.engine.director.TimePolicy
 import studio.engine.save.AtomicStore
 import studio.engine.session.FileSpace
 import studio.engine.session.Loader
@@ -43,6 +45,9 @@ internal interface GraphPorts {
     val debug: Boolean
 
     fun source(): PackSource
+
+    /** Does nothing in a build that is not sealed for invited players. */
+    fun panel(packs: PackSource): PanelHost? = null
 
     fun files(id: TitleId): FileSpace
 
@@ -80,6 +85,7 @@ internal class AppGraph(
         EpisodeCache { key -> recovery.enter(key.title, key.episode) }
     }
     val packs: PackSource by lazy { ports.source() }
+    val panel: PanelHost? by lazy { ports.panel(packs) }
     val catalog: LibraryCatalog by lazy { LibraryCatalog(packs, ::store, dispatchers.io) }
     private val opening = Mutex()
 
@@ -119,6 +125,8 @@ internal class AppGraph(
                 debug = ports.debug,
             ).open(title).also { opened ->
                 val session = opened.getOrNull()
+                // Its clocks start with the phone on the screen, which knows how much time the player wants.
+                session?.setTimePolicy(TimePolicy.Untimed)
                 if (session != null) scope.launch { ports.bindReminders(title, session) }
             }
         }
@@ -187,6 +195,8 @@ private class AndroidPorts(
 
     override fun source(): PackSource =
         AssetPackSource(context, dispatchers, release = BuildConfig.BUILD_TYPE == "release")
+
+    override fun panel(packs: PackSource): PanelHost? = PanelHost.of(context, packs, dispatchers)
 
     override fun files(id: TitleId): FileSpace = AndroidFileSpace(context, id)
 

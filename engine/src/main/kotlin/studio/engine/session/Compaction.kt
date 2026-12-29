@@ -68,6 +68,7 @@ internal fun SaveFile.compact(
             playSeconds = episode.playSeconds,
             journalHash = Hash.fnv1a64(journal.decodeToString()),
             replay = ReplayCodes(title, pack, result).record(episode),
+            edition = pack.header.structureHash,
         )
     return copy(current = null, season = season.record(finished))
 }

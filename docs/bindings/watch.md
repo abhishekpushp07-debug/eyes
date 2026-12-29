@@ -60,3 +60,11 @@ A question with `tool = "channel"` asks only how the player says it. Each option
 took this option, in the answer itself or in its branch, and they must be the same for every written way. Different words, no line, a single
 way, an option without a way, a thread nobody can write in and a group the player has never seen are named. Whoever is told to the face counts as
 standing in the first scene of that branch, even when it names nobody. Without `targets` the question stays a list of answers.
+
+## Nobody is punished for a reader he could not have noticed
+
+For every window that reads the message of such a question the player must have had a chance to notice it before he chose, in every world in
+which it is open: his own message in the chat with the person whose second device it is (the tick turns), or a message that came in where the
+window is on his own account (the badge is opened). Either counts only if the window still stands open when the next thing comes in that
+chat, or when the question waits. Groups, texts, unsaved numbers, an app that may read and a phone in another hand show nothing: there `told`
+names the line, and it has to stand on every road to the question. Otherwise the check warns.
