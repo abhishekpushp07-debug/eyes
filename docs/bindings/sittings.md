@@ -1,0 +1,93 @@
+# `[sittings.<id>]`: a hearing or an interrogation
+
+A sitting is a stretch of the episode that is played in the room: with seats, a record that writes itself and a table for the player's papers.
+The script does not change. Without this table its questions play as ordinary ones. It stands in `eNN.bind.toml`, one row to a line:
+
+```toml
+[sittings.first]
+kind = "hearing"
+name = "First sitting"
+from = 'event("All rise")'
+until = 'event("The bench rises")'
+custody = { who = "nell", since = "29 Feb 2028, 06:00", until = "1 Mar 2028, 06:00" }
+voices = { P04 = "nell", receipt = "nell" }
+seats = [
+  { who = "kit", role = "Chair", side = "bench" },
+  { who = "nell", role = "Witness", side = "witness" },
+  { who = "ash", role = "For the tenant", side = "ours", mark = "R-" },
+]
+floors = [{ from = 'message(nell, "I closed")', who = "nell" }]
+moves = [
+  { at = "She breathes in", kind = "objection", strikes = ["Object"] },
+  { at = "What do you show?", kind = "exhibit", answers = [{ option = "The receipt", by = "nell", item = "file(receipt)" }] },
+  { at = "Which paper do you sign?", kind = "plea" },
+]
+degrees = [
+  { id = "won", words = "The loan is struck.", when = "SHOWN-LATE" },
+  { id = "open", words = "Put off." },
+]
+```
+
+| Block | Key | What it means |
+| --- | --- | --- |
+| `sittings` | `kind` | `"hearing"` or `"interrogation"` |
+| `sittings` | `name` | the title of the record |
+| `sittings` | `from` | its first line |
+| `sittings` | `until` | the first line that no longer belongs to it |
+| `sittings` | `seats` | who sits in the room |
+| `sittings` | `floors` | who may ask and show, and from which line on |
+| `sittings` | `moves` | the questions that go on the record |
+| `sittings` | `degrees` | the outcomes; the first one that holds at the end is it |
+| `sittings` | `custody` | may be left out: how long somebody may be held |
+| `sittings` | `voices` | may be left out: whose word a pin, a file or an unknown number is; an id of cast.toml, a pin or a file |
+| `sittings.seats` | `who` | an id of cast.toml. `Name: "words"` in the room is this person speaking, by name or by alias |
+| `sittings.seats` | `role` | what stands on the card |
+| `sittings.seats` | `side` | `"bench"`, `"ours"`, `"theirs"` or `"witness"` |
+| `sittings.seats` | `mark` | may be left out: what stands before the number of this side's papers |
+| `sittings.floors` | `from` | a line of the script |
+| `sittings.floors` | `who` | somebody with a seat |
+| `sittings.moves` | `at` | the start of the question |
+| `sittings.moves` | `kind` | `"question"`, `"exhibit"`, `"chain"`, `"objection"` or `"plea"` |
+| `sittings.moves` | `voices` | for a chain: how many different voices it takes, 2 or more |
+| `sittings.moves` | `strikes` | the start of the options after which the other side's last line is struck |
+| `sittings.moves` | `answers` | what the other side puts in after an option |
+| `sittings.moves.answers` | `option` | the start of that option |
+| `sittings.moves.answers` | `by` | somebody with a seat |
+| `sittings.moves.answers` | `item` | the paper, as in a question's targets: `"file(receipt)"` |
+| `sittings.degrees` | `id` | a name for it |
+| `sittings.degrees` | `words` | the last line of the record |
+| `sittings.degrees` | `when` | flags as in `% IF`. The last degree has none |
+| `sittings.custody` | `who` | an id of cast.toml |
+| `sittings.custody` | `since` | `"29 Feb 2028, 06:00"` |
+| `sittings.custody` | `until` | the same. When it is reached, the side that holds this person has lost |
+
+- What the player sees of a question comes from its `[[choice]]` as always: `targets`, `deadline`, `until`, `route`. An exhibit and a chain need the
+  table there too, `present = "tool"` and `tool = "exhibit"` or `"chain"`, with `[ok]` and `[x]` options.
+- A window needs something of the player's between its question and its `until`: a question that waits, or a line of his own. The story runs on
+  until it meets one, so a window without it opens and shuts in the same breath.
+- `caller = "P07"` and `P07 = "nell"` under `voices` say: whoever holds P07 knows that the number is Nell's. Until then it is a voice of its own.
+
+## What is refused
+
+| You read | You do |
+| --- | --- |
+| this question is asked outside the sitting | move `from` or `until`, or take the move away |
+| one sitting begins before another is over | give every line to one sitting |
+| an objection without a deadline, or without an end | `deadline` at the `[[choice]]`, `onTimeout = true` at the option that lets the answer come |
+| a plea offers only one paper | write a second option |
+| somebody has the floor, or answers, without a seat | add a row to `seats` |
+| the last outcome still has a condition | take away its `when` |
+| an outcome can never be the one | move it above the one that always holds first |
+| a question asks for a paper that no road brings in time | give the paper earlier, or close the window later |
+| a question can never be answered | put a question or a line of the player's before its `until` |
+
+One thing is only a warning: two voices of a chain that are one person in the story. The room cannot know it yet, and that may be the point.
+
+## `chain(..)`: any two of these
+
+**Not read by the compiler yet.** It waits for a head that may stand for several answers.
+
+`chain(shut, 2, pin(P01), line(register, 4), message(kit, "I was"))` at an option of a chain: any two of these that are not one voice carry the claim
+`shut`, in any order. At most 60 ways fit in one chain, so eight proofs make every group of three and nine do not. The same proofs may not stand in
+two options. A message speaks with its sender. A pin speaks with the message it was cut from, else as `voices` says, else for itself. A line, a row
+and a file speak as `voices` says, else with their paper: two lines of one paper are one voice.

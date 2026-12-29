@@ -71,6 +71,10 @@ internal class BenchFiles(
             null
         }
 
+    /** The files nobody types: the writer names the note, and with it the layers and their pictures are in use. */
+    fun behind(note: AssetId): List<AssetId> =
+        sidecar(note)?.bench(note, emptyList())?.run { layers.map { it.picture } + file }.orEmpty()
+
     fun check(note: AssetId): List<Problem> {
         val name = "${layered(note)}.ogg"
         val file = find("bench", name) ?: return listOf(fault(dir.resolve("assets/audio/bench/$name"), "is not there"))

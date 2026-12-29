@@ -6,6 +6,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -137,7 +138,7 @@ class BenchPairTest {
         last.run(200)
         val broken = last
         broken.fail()
-        assertTrue(slot.free && broken.closes == 1)
+        assertTrue(slot.free && broken.closes == 1 && pair.broken.value)
         pair.play()
         pair.move(0, 0)
         broken.hear(1)
@@ -147,9 +148,11 @@ class BenchPairTest {
         pair.play()
         assertEquals(listOf(broken), made)
         open()
+        assertFalse(pair.broken.value, "Other files, another try")
         pair.play()
         broken.fail()
         last.run(200)
+        assertFalse(pair.broken.value)
         assertEquals(0, pair.heard.value, "An old fault does not stop a new pair")
     }
 }

@@ -31,7 +31,8 @@ internal fun rememberWordReasons(
     val silent = heard(phone, phone::mediaSilent, phone::onVolume)
     val reader = heard(phone, phone::readerOn, phone::onReader)
     val captions = heard(phone, phone::captionsOn, phone::onCaptions)
-    return WordReasons(titleSilent, PhoneSays(silent, reader, captions), words.readsNotes, words.asked)
+    val says = PhoneSays(silent, reader, captions)
+    return WordReasons(titleSilent, phone = says, readsNotes = words.readsNotes, asked = words.asked)
 }
 
 /** What the phone says now, and again whenever it [tells] of a change. */

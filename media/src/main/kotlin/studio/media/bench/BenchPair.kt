@@ -32,6 +32,10 @@ public class BenchPair internal constructor(
 
     /** 0 while the ear has this recording, 1 for the other one, null while nothing plays or nothing can. */
     public val heard: StateFlow<Int?> = changes.asStateFlow()
+    private val fails = MutableStateFlow(false)
+
+    /** This phone cannot play one of the two files. It stays so until others are opened. */
+    public val broken: StateFlow<Boolean> = fails.asStateFlow()
     private var transport: PairTransport? = null
     private var speech: AutoCloseable? = null
     private var want = PairOrder()
@@ -44,13 +48,19 @@ public class BenchPair internal constructor(
         otherMs: Long,
     ) {
         close()
+        fails.value = false
         if (listOf(here, other).any { it.sides.getOrNull(ROOM) == null }) return
         val mine = create(here, other)
         transport = mine
         order(PairOrder(hereMs = hereMs, otherMs = otherMs))
         mine.start(
             onHeard = { if (transport === mine && want.run) changes.value = it },
-            onFail = { if (transport === mine) close() },
+            onFail = {
+                if (transport === mine) {
+                    close()
+                    fails.value = true
+                }
+            },
         )
     }
 

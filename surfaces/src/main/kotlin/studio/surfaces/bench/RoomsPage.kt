@@ -40,7 +40,7 @@ internal fun roomsPage(
 ) {
     val sounds = phone.rooms()
     val words = phone.words()
-    val reasons = rememberWordReasons(phone.titleSilent(), words)
+    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.broken)
     val names = roomChoices(others, desk, sent)
     val other = desk.other(others)
     val chosen = others.indexOf(other).takeIf { it >= FIRST }
@@ -53,7 +53,7 @@ internal fun roomsPage(
         val side = Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16)
         Row(side, Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
             Box(Modifier.weight(WHOLE)) {
-                if (other != null) turnKey(desk.heard != null, desk::press, Modifier.fillMaxWidth())
+                if (other != null && !desk.broken) turnKey(desk.heard != null, desk::press, Modifier.fillMaxWidth())
             }
             wordsSwitch(reasons, { words.ask(!reasons.shown) })
         }

@@ -4,9 +4,11 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.script.compiler.BenchFixture.Companion.opus
 import studio.script.compiler.BenchFixture.Companion.put
 import studio.script.compiler.BenchFixture.Companion.webp
+import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.BenchFiles
 import java.nio.file.Files
 import java.nio.file.Path
@@ -46,6 +48,14 @@ internal class BenchSidecarTest {
         val bench = assertNotNull(BenchFiles(root).sidecar(AssetId("attic"))).bench(AssetId("attic"), emptyList())
         assertEquals("attic-layers", bench.file.value)
         assertEquals(listOf("attic-voice", "attic-room", "attic-behind"), bench.layers.map { it.picture.value })
+    }
+
+    @Test
+    fun theFilesBehindANoteAreInUseAndNoOthers() {
+        val source = SoundTitle(root).write(SoundTitle.SCRIPT, SoundTitle.BINDING, breaks = listOf(6_400))
+        put(root.resolve("assets/img/e1/attic-cellar.webp"), webp(8, 8))
+        val found = AssetManifest.collect(source).problems.filter { it.code == ProblemCode.ASSET_UNUSED }
+        assertEquals(listOf("assets/img/e1/attic-cellar.webp"), found.map { it.ref?.file })
     }
 
     @Test

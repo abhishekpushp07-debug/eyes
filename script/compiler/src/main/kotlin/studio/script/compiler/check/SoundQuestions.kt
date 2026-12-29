@@ -14,6 +14,7 @@ import studio.script.model.story.SoundClock
 import studio.script.model.story.SoundHour
 import studio.script.model.story.SoundMark
 import studio.script.model.story.SoundSide
+import kotlin.math.abs
 
 private class Question(
     val pc: Int,
@@ -118,15 +119,35 @@ internal class SoundQuestions(
         answer: Target,
     ) {
         val note = question.about.note
-        if (answer !is Moment || answer.clip != note) return wrongForm(question, "moment($note, 12.40, within = 0.5)")
+        if (answer !is Moment || answer.clip != note) return wrongForm(question, "heard($note, 8.2, 0.5)")
         if (answer.within < SoundBench.frameAt(ROOM_MS)) {
-            refuse(question.ref, "A finger needs half a second on each side of a moment: within = 0.5")
+            refuse(question.ref, "A finger needs half a second on each side of a moment: heard($note, 8.2, 0.5)")
         }
+        places(question, answer)
         val window = answer.frame - answer.within..answer.frame + answer.within
         val marks =
             question.about.bench.marks
                 .filter { SoundBench.frameAt(it.fromMs) in window }
         leads(question, marks, "No mark begins at ${seconds(answer.frame.toLong() * SoundBench.FRAME_MS)} s")
+    }
+
+    /** The phone takes the first option that holds the player's place, so no place may belong to two. */
+    private fun places(
+        question: Question,
+        right: Moment,
+    ) {
+        val about = question.about
+        for (option in question.asked.options) {
+            for (place in option.targets.filterIsInstance<Moment>()) {
+                if (place.clip != about.note || place.frame * SoundBench.FRAME_MS >= about.bench.lengthMs) {
+                    refuse(question.ref, "'${option.label}' names a place outside '${about.note}'")
+                } else if (option.result != ChoiceResult.RIGHT &&
+                    abs(place.frame - right.frame) <= place.within + right.within
+                ) {
+                    refuse(question.ref, "'${option.label}' reaches into the place of the right option")
+                }
+            }
+        }
     }
 
     private fun side(
