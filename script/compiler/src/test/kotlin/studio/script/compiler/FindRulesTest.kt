@@ -43,6 +43,12 @@ internal class FindRulesTest {
     }
 
     @Test
+    fun aFatherIsNoHusband() {
+        assertEquals(emptyList(), faults("\"पति\" = 0"))
+        assertEquals(1, faults("\"पिता\" = 0").size)
+    }
+
+    @Test
     fun aBlockIsOnlyForALongPaper() {
         assertEquals(
             listOf("book/finds.toml:2 'harbor-report' is not a document of files.toml. Did you mean 'harbour-report'?"),
@@ -69,7 +75,7 @@ internal class FindRulesTest {
 [[doc]]
 id = "report-pages"
 template = "typed"
-pages = ["The north gate was shut. A boat waited.\nNobody saw the north", "gate open. The gates are old, says the gatekeeper. Tap, tap, tap."]
+pages = ["The north gate was shut. A boat waited.\nNobody saw the north", "gate open. The gates are old, says the gatekeeper. Tap, tap, tap. पिता"]
 [[log]]
 id = "gate-rows"
 rows = [{ time = "12:30", text = "Shut" }]

@@ -1,13 +1,13 @@
 package studio.script.compiler.check
 
 import studio.kernel.AssetId
-import studio.kernel.Fold
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.compiler.bind.FileDeclarations
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.model.story.Excerpt
 import studio.script.model.story.Excerpts
+import studio.script.model.story.Spelling
 
 /** What is said about the whole of a paper must not contradict what a player can count on the pages the phone shows. */
 internal object FindRules : SeasonCheck {
@@ -66,9 +66,9 @@ internal object FindRules : SeasonCheck {
         pages: List<String>,
         words: String,
     ): Int {
-        val terms = Fold.tokens(words)
+        val terms = Spelling.tokens(words)
         var free = FIRST
-        return pages.flatMap(Fold::tokens).windowed(terms.size).withIndex().count { (at, run) ->
+        return pages.flatMap(Spelling::tokens).windowed(terms.size).withIndex().count { (at, run) ->
             val stands = at >= free && run.last().startsWith(terms.last()) && run.head() == terms.head()
             if (stands) free = at + terms.size
             stands
