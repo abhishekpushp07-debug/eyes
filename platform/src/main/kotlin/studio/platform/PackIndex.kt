@@ -32,6 +32,8 @@ internal class PackIndex private constructor(
 ) {
     fun asset(hash: ContentHash): PackEntry? = entries["assets/${hash.hex}"]?.takeIf { it.hash == hash }
 
+    fun holds(path: String): Boolean = path in entries
+
     fun digest(key: EpisodeKey): ContentHash? = entries[key.packPath]?.hash
 
     fun digests(manifest: TitleManifest): Map<EpisodeKey, ContentHash> =

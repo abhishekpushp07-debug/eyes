@@ -55,12 +55,16 @@ public class SealedSourceTest {
             val plain = source(TitleSeal.of(app))
             val expected = everything(plain)
             assertContentEquals(PracticeFolder.PICTURE, picture(plain))
-            for (other in listOf(folder.sealed(files), folder.signed(files))) {
+            val signed = folder.signed(files)
+            for (other in listOf(folder.sealed(files), signed)) {
                 folder.install(other)
                 val source = source(folder.seal())
                 assertEquals(expected, everything(source))
                 assertContentEquals(PracticeFolder.PICTURE, picture(source))
+                assertContentEquals(PracticeFolder.PICTURE, source.beside(id, PracticeFolder.NOTE))
+                assertNull(source.beside(id, "nothing.json"))
                 assertNull(source.lock(id))
+                assertEquals(PracticeFolder.DOOR.takeIf { other !== signed }, source.door(id)?.number)
             }
         }
 
@@ -73,6 +77,8 @@ public class SealedSourceTest {
                 assertIs<Outcome.Err>(source.title(id))
                 assertIs<Outcome.Err>(source.episode(EpisodeKey(id, FIRST_SEASON, PracticeFolder.DOOR)))
                 assertNull(picture(source))
+                assertNull(source.beside(id, PracticeFolder.NOTE))
+                assertNull(source.door(id))
                 assertEquals(PracticeFolder.DOOR, assertNotNull(source.lock(id)).doors.single().number)
             }
         }

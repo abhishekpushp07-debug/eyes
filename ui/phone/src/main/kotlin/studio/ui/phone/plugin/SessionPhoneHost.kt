@@ -11,7 +11,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.kernel.Lexicon
-import studio.script.model.Lexicons
+import studio.script.model.Words
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.shell.PhoneNavigator
 
@@ -31,7 +31,7 @@ public class SessionPhoneHost<R, Request, out Services>(
     private val playback = owner.state.value.playback
     private var attached by mutableStateOf(true)
     override val session: Selectors = owner.selectors
-    override val lex: Lexicon = Lexicon.layered(Lexicons.defaults, Lexicon(title.lexicon))
+    override val lex: Lexicon = Lexicon.layered(Words.of(title.manifest.locale), Lexicon(title.lexicon))
     override val nav: PhoneNavigator<R, Request> = AttachedNavigator(navigator, ::active)
 
     /** Match a graph-owned controller without handing the mutable actor to a plugin. */

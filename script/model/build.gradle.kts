@@ -3,6 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Crews add words every day. WordsTest checks them, so they stay out of the frozen signatures (ADR-3065B).
+configure<kotlinx.validation.ApiValidationExtension> {
+    ignoredPackages.add("studio.script.model.words")
+}
+
 dependencies {
     api(project(":kernel"))
     api(libs.serialization.json)
