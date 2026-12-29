@@ -123,10 +123,12 @@ internal object MemoryA11y {
 
     class Speech(val parts: List<String>)
 
+    /** Capture ResumeAccess.current once. A new foreground visit needs a new return, even for the same route. */
     class Return(
         saved: MidEpisodeReturn.Saved,
         private val labels: Labels,
         heading: (Int) -> String,
+        private val resumed: () -> Boolean,
         nowMs: () -> Long,
     ) {
         private val presenter = MidEpisodeReturn(saved, labels.resume, nowMs)
@@ -147,11 +149,11 @@ internal object MemoryA11y {
             require(recap.none { it.isBlank() } && labels.proceed.isNotBlank())
         }
 
-        val screen get() = presenter.screen
-        val playing get() = presenter.takeIf { it.screen is MidEpisodeReturn.Playing }
+        val screen get() = if (resumed()) presenter.screen else MidEpisodeReturn.Closed
+        val playing get() = presenter.takeIf { screen is MidEpisodeReturn.Playing }
         private var speaking: Speech? = null
-        var button: Button? = null
-            private set
+        private var offered: Button? = null
+        val button get() = offered?.takeIf { resumed() }
 
         fun takeSpeech(): Speech? {
             if (speaking != null || button != null) return null
@@ -168,20 +170,21 @@ internal object MemoryA11y {
         fun finish(speech: Speech, completed: Boolean): Boolean {
             if (speaking !== speech) return false
             speaking = null
-            if (completed) button = Button(Action.Continue, labels.proceed)
+            if (!resumed()) return false
+            if (completed) offered = Button(Action.Continue, labels.proceed)
             return true
         }
 
         fun perform(shown: Button): Boolean {
-            if (button !== shown || !presenter.dismiss(screen)) return false
-            button = null
-            return true
+            if (button !== shown) return false
+            offered = null
+            return presenter.dismiss(screen)
         }
 
         fun suspendPlay(): MidEpisodeReturn.Saved? {
             val snapshot = presenter.suspendPlay()
             speaking = null
-            button = null
+            offered = null
             return snapshot
         }
     }

@@ -149,7 +149,7 @@ class MemoryA11yTest {
     )
     private var time = 0L
     private var samples = 0
-    private fun returning(saved: Saved = timed) = Return(saved, labels, { "heading $it" }) {
+    private fun returning(saved: Saved = timed) = Return(saved, labels, { "heading $it" }, { true }) {
         samples++
         time
     }
