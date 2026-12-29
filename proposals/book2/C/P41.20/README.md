@@ -52,3 +52,43 @@ kotlinc PatientTransients.kt host/*.kt ../P41.03/SystemComfort.kt \
   -classpath "$COROUTINES" -include-runtime -d /tmp/patient-host.jar
 java -cp "/tmp/patient-host.jar:$COROUTINES" studio.ui.phone.PatientBindingsTestKt
 ```
+
+## Book 1 phone queue and burst
+
+Use one `PatientBanners(phone::recommendedTimeoutMs, initialCenter)` per
+playback, including the restored queue watermark. Feed the same selection,
+window, monotonic time and touched sequence on each change or deadline.
+Use the returned center and schedule its adapter's absolute `deadlineMs`.
+The queue still selects the four-second or 1.2-second base. A phone extension
+survives a shorter reading. Explicit dismissal and lock still take effect.
+Keep the shade on `shadeGroups` of the original selection.
+
+Use a separate `PatientBurst(batch, phone::recommendedTimeoutMs)` per batch.
+Pass elapsed time and current holds on its visible rows to `advance`. Use
+its return for `visible` and `ticks` and schedule `nextAtMs` relative to batch
+start. A hold before the last row suspends the remaining arrivals. The
+final hold uses the recommended timeout and releases when overdue. Drop the
+adapter on departure. Both adapters replace the original scheduling step.
+Use a live timeout query and resample after settings changes.
+
+From this directory in Bash, set PIN to a 5318a2bc source root and KERNEL
+and COROUTINES to the existing JVM jars. The synthetic test compiles the
+pinned center and shade grouping with the list-based burst path. Temporary
+copies omit Compose annotations, the text parser and BurstPlayback. JVM
+lists stand in for persistent lists. Android host wiring and rendering,
+the full source scan and actual device behavior remain open.
+
+```sh
+set -eu
+p="$PIN/ui/phone/src/main/kotlin/studio/ui/phone"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+sed '/^import androidx.compose.runtime.Immutable/d; /^@Immutable/d' \
+  "$p/notify/NotificationCenter.kt" > "$out/NotificationCenter.kt"
+sed -e '/^import /d; /^@Immutable/d; /constructor(text: String)/,/^    )$/d; /A batch shares/,$d' \
+  -e 's/PersistentList</List</g; s/persistentListOf()/emptyList()/g; s/\.toPersistentList()//g' \
+  "$p/notify/BannerBurst.kt" > "$out/BannerBurst.kt"
+kotlinc "$out"/*.kt "$p/shell/Shade.kt" phone/*.kt ../P41.03/SystemComfort.kt \
+  ../P41.02/Settings{V2,Migration}.kt -cp "$KERNEL:$COROUTINES" -include-runtime -d "$out/test.jar"
+java -cp "$out/test.jar:$KERNEL:$COROUTINES" studio.ui.phone.notify.PatientBannersTestKt
+```
