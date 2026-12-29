@@ -7,6 +7,13 @@ public object P53Words {
     public const val ROW_OPENED_ONE: String = "watch.row.opened.one"
     public const val ROW_PARTLY_OPENED: String = "watch.row.opened.some"
 
+    /** The word under a name that stands there twice, spoken. */
+    public const val ONLINE_AGAIN: String = "watch.online.again"
+
+    /** The two buttons beside words that can go more than one way, spoken. */
+    public const val SEND_HERE: String = "watch.send.here"
+    public const val SEND_ANOTHER: String = "watch.send.another"
+
     internal val words =
         PhaseWords(
             "watch.",
@@ -27,6 +34,15 @@ public object P53Words {
                     "{title}, {preview}, {count} naye, {opened} khul chuke hain",
                     "{title}, {preview}, {count} नए, {opened} खुल चुके हैं",
                     "{title}, {preview}, {count} new, {opened} already opened",
+                ),
+            ONLINE_AGAIN to
+                Line("online, aur phir se online", "ऑनलाइन, और फिर से ऑनलाइन", "online, and online again"),
+            SEND_HERE to Line("{name} ko yahin bhejein", "{name} को यहीं भेजें", "Send here to {name}"),
+            SEND_ANOTHER to
+                Line(
+                    "Kisi aur tarah bhejein, {count} aur",
+                    "किसी और तरह भेजें, {count} और",
+                    "Send another way, {count} more",
                 ),
         )
 }
