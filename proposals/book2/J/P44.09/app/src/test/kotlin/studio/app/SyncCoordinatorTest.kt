@@ -15,6 +15,8 @@ import studio.app.cloud.SyncCoordinator.Local
 import studio.app.cloud.SyncCoordinator.Moment
 import studio.app.cloud.SyncCoordinator.Selection
 import studio.engine.save.Order
+import studio.engine.save.fixture
+import studio.services.core.cloud.CloudVerify.Replay
 import studio.kernel.TitleId
 import studio.platform.net.FakeConnectivity
 import studio.platform.net.Link
@@ -50,20 +52,27 @@ class SyncCoordinatorTest {
         }
     }
 
-    private fun local(n: Int, edition: String = "1", owner: TitleId = title): Local =
-        Local(owner, edition, CloudMeta(n, 1f, 5L, 0L, "test", 1), byteArrayOf(n.toByte()))
+    private fun local(n: Int, edition: String = "1", owner: TitleId = title, profile: PlayerRef = player): Local {
+        val bytes = fixture("demo|$n")
+        return Local(profile, owner, edition, CloudMeta(n, 1f, 5L, 0L, "test", bytes.size), bytes)
+    }
 
     private fun select(local: Local?) = Selection(player, observed, title, "1", local)
     private var active = select(local(1))
-    private val sync = SyncCoordinator(
-        title, phone.identity, link, { now }, { active }, { cloud.consent(it.title) == true }, { input }, { playing },
-    ) { original, offer, eligible ->
-        assertSame(active, original)
-        assertTrue(eligible())
-        assertEquals(title, offer.title)
+    private val window = SyncCoordinator.Window(title)
+    private var edition = "1"
+    private var replay = Replay.Matches
+    private var refused: ByteArray? = null
+    private fun coordinator(host: FakeCloud.Phone, client: FakeCloud) = SyncCoordinator(
+        window, host.identity, link, { now }, { active }, { client.consent(it.title) == true }, { input }, { playing },
+        { _, bytes -> refused = bytes.copyOf() },
+    ) { original, file ->
+        assertEquals(original.title, file.titleId)
         inspect()
-        proof
+        SyncCoordinator.Evidence(replay, edition, proof)
     }
+
+    private val sync = coordinator(phone, cloud)
 
     init {
         assertTrue(cloud.firstAnswer(title)!!(true))
@@ -91,7 +100,7 @@ class SyncCoordinatorTest {
             assertEquals(it + 1, cloud.uploadAttempts)
         }
         assertEquals(8, reads)
-        assertArrayEquals(byteArrayOf(6), (cloud.download(title) as Success).value)
+        assertArrayEquals(local(6).bytes(), (cloud.download(title) as Success).value)
     }
 
     @Test fun noInputSessionOfflineOrDeclinedSeasonTraffic() = runBlocking {
@@ -207,11 +216,20 @@ class SyncCoordinatorTest {
 
     @Test fun changingAnOfferDuringComparisonPreservesBothCopies() = runBlocking {
         val peer = remote(2)
-        inspect = { assertTrue(peer.upload(title, local(3).bytes(), local(3).meta) is Success) }
-        assertNull(sync.on(Moment.Background))
+        val comparing = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        inspect = {
+            comparing.complete(Unit)
+            resume.await()
+        }
+        val pending = async { sync.on(Moment.Background) }
+        comparing.await()
+        assertTrue(peer.upload(title, local(3).bytes(), local(3).meta) is Success)
+        resume.complete(Unit)
+        assertNull(pending.await())
         assertEquals(0, cloud.uploadAttempts)
-        assertArrayEquals(byteArrayOf(3), (peer.download(title) as Success).value)
-        assertArrayEquals(byteArrayOf(1), active.local!!.bytes())
+        assertArrayEquals(local(3).bytes(), (peer.download(title) as Success).value)
+        assertArrayEquals(local(1).bytes(), active.local!!.bytes())
     }
 
     @Test fun unchangedSaveCannotUndoDeletion() = runBlocking {
@@ -252,6 +270,112 @@ class SyncCoordinatorTest {
         assertEquals(1, reads)
         now = 60_000
         sync.on(Moment.Background)
+        assertEquals(2, cloud.uploadAttempts)
+    }
+
+    @Test fun observationsCannotEraseTheDeletionReceipt() = runBlocking {
+        val peer = remote(1)
+        proof = Order.Same
+        sync.on(Moment.Start)
+        assertTrue(peer.upload(title, local(2).bytes(), local(2).meta) is Success)
+        proof = Order.Diverged
+        assertTrue(sync.on(Moment.Start)?.decision is SaveDecision.Ask)
+        proof = null
+        sync.on(Moment.SignedIn)
+        assertTrue(peer.delete(title) is Success)
+        now += 60_000
+        active = select(active.local)
+        sync.on(Moment.Background)
+        assertEquals(4, reads)
+        assertEquals(0, cloud.uploadAttempts)
+        assertNull((peer.peek(title) as Success).value)
+    }
+
+    @Test fun aDifferentProfileCannotSendOrDisplaceTheOriginalRevision() = runBlocking {
+        val saved = active.local!!
+        sync.on(Moment.Background)
+        val other = PlayerRef()
+        phone.identity.publish(IdentityState.SignedIn(other, "test"))
+        val client = phone.connect(FakeCloud.Store(other))
+        assertTrue(client.firstAnswer(title)!!(true))
+        val next = coordinator(phone, client)
+        now += 60_000
+        active = Selection(other, client, title, "1", saved)
+        next.on(Moment.Background)
+        assertEquals(0, client.uploadAttempts)
+        active = Selection(other, client, title, "1", local(1, profile = other))
+        next.on(Moment.Background)
+        assertEquals(1, client.uploadAttempts)
+        phone.identity.publish(signed)
+        assertTrue(cloud.delete(title) is Success)
+        active = select(saved)
+        now += 60_000
+        coordinator(phone, cloud).on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+    }
+
+    @Test fun coldHostRetainsCadenceAndConfirmedRevisionOnly() = runBlocking {
+        val peer = remote(1)
+        sync.on(Moment.Background)
+        assertTrue(peer.delete(title) is Success)
+        val host = phone.restart()!!
+        val client = host.connect(store)
+        val next = coordinator(host, client)
+        host.identity.publish(signed)
+        val original = active.local
+        active = Selection(player, client, title, "1", local(2))
+        now = 59_999
+        next.on(Moment.Background)
+        assertEquals(0, client.uploadAttempts)
+        now++
+        active = Selection(player, client, title, "1", original)
+        next.on(Moment.Background)
+        assertEquals(0, client.uploadAttempts)
+        active = Selection(player, client, title, "1", local(2))
+        sync.on(Moment.Background)
+        assertEquals(0, client.uploadAttempts)
+        next.on(Moment.Background)
+        assertEquals(1, client.uploadAttempts)
+    }
+
+    @Test fun refusedOrIncompatibleRemoteNeverReachesPolicy() = runBlocking {
+        val peer = remote(2)
+        val damaged = local(2).bytes().apply { this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte() }
+        assertTrue(peer.upload(title, damaged, local(2).meta) is Success)
+        assertNull(sync.on(Moment.Background))
+        assertArrayEquals(damaged, refused)
+        assertTrue(peer.upload(title, local(2).bytes(), local(2).meta) is Success)
+        now += 60_000
+        replay = Replay.Mismatch
+        assertNull(sync.on(Moment.Background))
+        assertArrayEquals(local(2).bytes(), refused)
+        now += 60_000
+        replay = Replay.Matches
+        edition = "2"
+        assertNull(sync.on(Moment.Background))
+        assertEquals(0, cloud.uploadAttempts)
+        assertArrayEquals(local(1).bytes(), active.local!!.bytes())
+    }
+
+    @Test fun successAfterReplacementMarksOnlyTheOriginalLocal() = runBlocking {
+        val original = active.local!!
+        lateinit var next: SyncCoordinator
+        cloud.enqueue { null }
+        cloud.enqueue {
+            active = select(local(2))
+            next = coordinator(phone, cloud)
+            next.on(Moment.Background)
+            null
+        }
+        sync.on(Moment.Background)
+        assertTrue(cloud.delete(title) is Success)
+        val changed = active.local
+        active = select(original)
+        now += 60_000
+        next.on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+        active = select(changed)
+        next.on(Moment.Background)
         assertEquals(2, cloud.uploadAttempts)
     }
 }
