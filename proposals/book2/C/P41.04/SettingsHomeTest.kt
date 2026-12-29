@@ -92,6 +92,10 @@ fun main() {
         check(exits == listOf(opener))
     }
     Opener.entries.forEach(::replacedReading)
+    for (opener in Opener.entries) for (choice in listOf(ClockChoice.Standard, ClockChoice.Extended)) {
+        replacedTime(opener, choice)
+    }
+    println("P41.04 linked Time | 4 replacements, 2 equal descriptions, 4 saved edits and returns")
     println("P41.04 synthetic | 9 sections, 3 hidden, both openers, live sample/session and reopen passed")
 }
 
@@ -140,6 +144,64 @@ private fun replacedReading(opener: Opener) {
         check(store.get(PlainBubbles) && store.changes.value == 3L)
         home.back()
         home.back()
+    } finally {
+        scope.cancel()
+        dir.toFile().deleteRecursively()
+    }
+}
+
+private fun replacedTime(opener: Opener, choice: ClockChoice) {
+    val dir = Files.createTempDirectory("settings-time-")
+    val scope = CoroutineScope(Dispatchers.Unconfined)
+    try {
+        val file = dir.resolve("settings")
+        val store = SettingsV2(file)
+        store.set(ClockTiming, ClockChoice.Standard)
+        val writes = mutableListOf<String>()
+        val exits = mutableListOf<Opener>()
+        val linked = MutableStateFlow<Map<Section, List<SettingRow>>>(emptyMap())
+        fun publish(owner: String) {
+            val current = store.get(ClockTiming)
+            val row = SettingRow("Answer time", "Give yourself more time to answer.", current.name) {
+                writes += owner
+                store.set(ClockTiming, ClockChoice.entries[(current.ordinal + 1) % ClockChoice.entries.size])
+                publish(owner)
+            }
+            linked.value = mapOf(Section.Time to listOf(row))
+        }
+        publish("first")
+        val phone = ComfortPort(scope, MutableStateFlow(ComfortSnapshot(screenReader = true)))
+        val home = SettingsHome(scope, store, phone, null, opener, linked, {}, { exits += it })
+        fun enter() = home.view.value.rows.single { it.label == "Time" }.activate()
+        fun time() = home.view.value.rows.single()
+        enter()
+        val old = time()
+        store.set(ClockTiming, choice)
+        publish("second")
+        val fresh = time()
+        check(fresh.value == choice.name && fresh.value in fresh.spoken)
+        check((old.spoken == fresh.spoken) == (choice == ClockChoice.Standard))
+        val saved = Files.readAllBytes(file)
+        val revision = store.changes.value
+        old.activate()
+        check(writes.isEmpty() && store.changes.value == revision && Files.readAllBytes(file).contentEquals(saved)) {
+            "$opener $choice retired Time action wrote through $writes"
+        }
+        linked.value += Section.Language to emptyList()
+        fresh.activate()
+        val expected = if (choice == ClockChoice.Standard) ClockChoice.Extended else ClockChoice.Untimed
+        check(writes == listOf("second") && time().value == expected.name && expected.name in time().spoken)
+        val last = time()
+        fresh.activate()
+        home.back()
+        enter()
+        listOf(old, fresh, last).forEach { it.activate() }
+        check(time().value == expected.name && exits.isEmpty())
+        home.back()
+        home.back()
+        last.activate()
+        check(exits == listOf(opener) && writes == listOf("second") && store.changes.value == revision + 1)
+        check(SettingsV2(file).get(ClockTiming) == expected)
     } finally {
         scope.cancel()
         dir.toFile().deleteRecursively()

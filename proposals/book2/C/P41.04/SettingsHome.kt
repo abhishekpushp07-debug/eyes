@@ -28,7 +28,7 @@ class SettingsHome(
     phone: SystemComfort,
     private val title: TitleId?,
     private val opener: Opener,
-    linked: StateFlow<Map<Section, List<SettingRow>>>,
+    private val linked: StateFlow<Map<Section, List<SettingRow>>>,
     applySession: (SettingsSample) -> Unit,
     private val leave: (Opener) -> Unit,
     private val readingRows: SettingsStore.(SettingsSample) -> List<SettingRow> = { emptyList() }
@@ -90,8 +90,13 @@ class SettingsHome(
             Section.Touch -> listOf(toggle(TwoPress, "Two presses", "Tap twice instead of holding to confirm."))
             else -> emptyList()
         }
-        val guarded = (rows + extras[section].orEmpty()).map { row ->
-            row.copy(activate = { if (owner.isActive && current.value === page) row.activate() })
+        val guarded = (rows + extras[section].orEmpty()).mapIndexed { index, row ->
+            // Local controls read the latest setting. Linked callbacks may capture their owner's old value.
+            val local = index < rows.size
+            row.copy(activate = {
+                if (owner.isActive && current.value === page &&
+                    (local || linked.value[section].orEmpty().any { it === row })) row.activate()
+            })
         }
         return SettingsView(section, guarded, sample)
     }

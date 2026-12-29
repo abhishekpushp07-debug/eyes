@@ -25,8 +25,18 @@ Back retires the page and exits once at the root. Cancel the scope before replac
 title so an old control cannot write or exit. The shared P41.05 function handles scale.
 The JVM tests also reuse P41.05 test font measurements.
 
-The host supplies linked rows for time, guidance, delivery, language and about. Only time
-has a synthetic linked fixture. Those modules own their edits and persistence.
+The host supplies linked rows for time, guidance, delivery, language and about.
+Those modules own their edits and persistence. Publish immutable maps and lists on
+the display owner. Keep the same row instance for an unchanged binding. Replace
+the row and its callback when the owner or captured value changes, even if the
+spoken description stays the same. Retained actions check that the source row
+is still present in that section. A removed binding must use a fresh row when
+republished. Local reading controls keep applying edits to the latest values
+while the same page is open.
+
+The synthetic Time test replaces the callback with and without a wording change
+from both openers. It retries the old action before and after Back, checks the
+current action after an unrelated section update and reopens the saved clock choice.
 Checks use an unconfined scope and six in-memory JVM layouts with a 320 dp scroll surface.
 Actual hub and shade routes, density updates within a frame, platform services, Android
 screenshots and assistive technology remain unverified.
