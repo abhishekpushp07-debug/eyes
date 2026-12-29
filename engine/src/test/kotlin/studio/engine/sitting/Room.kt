@@ -8,6 +8,8 @@ import studio.engine.sample
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.Replayer
 import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.ContactId
@@ -57,7 +59,8 @@ internal fun says(
     who: ContactId,
     words: String,
     time: String? = null,
-): Op.Say = Op.Say(who, Body.Text(words), time?.let(::at))
+    day: String = DAY,
+): Op.Say = Op.Say(who, Body.Text(words), time?.let { at(it, day) })
 
 internal fun enter(thread: ThreadId): Op.Enter = Op.Enter(OpContext.InThread(thread))
 
@@ -117,11 +120,20 @@ internal class Room(
             direction = notes + sources(ops, pins),
             tables = mapOf("sittings" to Sittings.TABLE.encode(sittings)),
         )
-    var world: World = Vm.run(pack, World.start(title, pack)).world
+    private val start = World.start(title, pack)
+    private var journal = Journal()
+    var world: World = Vm.run(pack, start).world
         private set
 
     fun play(input: Input) {
-        world = assertNotNull(Vm.apply(pack, world, input).getOrNull()).world
+        val step = assertNotNull(Vm.apply(pack, world, input).getOrNull())
+        journal = journal.append(input, world, step)
+        world = step.world
+    }
+
+    /** The world as a restart finds it: nothing is left but the inputs. */
+    fun rebuild() {
+        world = Replayer.replay(pack, start, journal).step.world
     }
 
     fun frame(revealed: Int = world.seq): SessionState =

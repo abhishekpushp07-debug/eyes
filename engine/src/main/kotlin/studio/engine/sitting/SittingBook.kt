@@ -41,7 +41,10 @@ internal class SittingBook(
     ): SittingView {
         val said = recordLines(this, sitting, proceedings)
         val outcome = if (proceedings.over) sitting.outcome(pack.settled(view.raw, sitting.until)) else null
-        val lines = said.onPaper().addingAll(listOfNotNull(outcome?.let { WrittenPaper.Line(it) }))
+        val custody = sitting.custody
+        val record = said.toMutableList()
+        custody?.overLine(proceedings.rows, words().text(RecordWords.HOURS_OVER))?.let(record::insert)
+        val lines = record.onPaper().addingAll(listOfNotNull(outcome?.let { WrittenPaper.Line(it) }))
         return SittingView(
             id = id,
             name = sitting.name,
@@ -60,7 +63,7 @@ internal class SittingBook(
                 ),
             exhibits = persistentListOf(),
             move = move(sitting),
-            custody = null,
+            custody = custody?.at(view.storyClock),
             outcome = outcome,
         )
     }

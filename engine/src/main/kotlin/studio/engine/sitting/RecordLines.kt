@@ -9,7 +9,6 @@ import studio.engine.world.Item
 import studio.engine.world.storyTime
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
-import studio.script.model.Lexicons
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -71,5 +70,3 @@ internal fun List<RecordLine>.onPaper(): PersistentList<WrittenPaper.Line> {
 internal fun Item.Bubble.shownWords(words: Lexicon): String =
     (body as? Body.Text)?.text
         ?: MediaProjection(words).revealed(visible = true) { Op.Say(from, body) }?.text.orEmpty()
-
-internal fun SessionState.words(): Lexicon = Lexicon.layered(Lexicons.defaults, Lexicon(view.raw.lexicon))
