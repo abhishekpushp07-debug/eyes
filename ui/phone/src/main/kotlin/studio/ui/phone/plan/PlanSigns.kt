@@ -98,7 +98,7 @@ internal class PlanSigns(
         return PlacedPin(pin, box.center)
     }
 
-    /** Rooms, then things, large ones first. A number goes without its name rather than across a line. */
+    /** Rooms, then things, large ones first. A name that only fits across a line is left out: a touch says it. */
     private fun names(numbers: List<PlanPin>): List<PlacedLabel> {
         val areas =
             plan.areas.mapNotNull { area ->
@@ -109,7 +109,7 @@ internal class PlanSigns(
             plan.marks
                 .zip(outlines) { mark, (_, corners) -> mark.label to corners.place() }
                 .sortedByDescending { (_, box) -> box.width * box.height }
-                .mapNotNull { (label, box) -> label.placed { room.beside(box, it) } }
+                .mapNotNull { (label, box) -> label.placed { room.beside(box, it, THING_COST) } }
         val known = plan.marks.map { it.id }.toSet()
         val points =
             pins.filter { it.pin in numbers && it.pin.id !in known }.mapNotNull { placed ->
