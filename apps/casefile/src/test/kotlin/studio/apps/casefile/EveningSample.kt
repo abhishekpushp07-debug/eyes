@@ -42,7 +42,7 @@ internal object EveningSample {
 
     private val told =
         listOf(
-            MomentKind.FOUND to "The sign-in sheet of that evening",
+            MomentKind.FOUND to "The sign-in sheet",
             MomentKind.DECIDED to "I will not tell Tarn about it.",
             MomentKind.PROVED to "Wick had a key.",
             MomentKind.SEALED to "Who switched off the lamp?",
@@ -50,7 +50,7 @@ internal object EveningSample {
         )
     private val owed =
         listOf(
-            "I will call you.",
+            "I will call you back tonight.",
             "Ask me about the lamp on Friday.",
             "You will get the list back.",
             "One day I tell you where the tag was.",

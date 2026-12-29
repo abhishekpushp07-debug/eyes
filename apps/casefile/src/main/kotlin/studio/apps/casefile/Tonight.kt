@@ -99,7 +99,7 @@ private fun Head(open: PersistentList<CaseFile.Question>) {
         Text(lex.text(P72Words.TITLE), Modifier.semantics { heading() }, style = Studio.type.title)
         if (open.isEmpty()) return@Column
         val soft = Studio.colors.onSurfaceMedium
-        Text(lex.text(P72Words.OWED), Modifier.semantics { heading() }, style = Studio.type.meta, color = soft)
+        Text(lex.text(P72Words.OWED), Modifier.semantics { heading() }, style = Studio.type.bodySmall, color = soft)
         open.forEach { Owed(it.words) }
         Spacer(Modifier.height(Studio.dimens.space4))
     }
@@ -136,8 +136,12 @@ private fun DaySheet(
             Arrangement.spacedBy(Studio.dimens.space4),
         ) {
             val day = sheet.day.number?.let { lex.text(P72Words.DAY, "number" to it.toString()) }
-            val names = listOfNotNull(lex.text(LexKeys.CHAT_TODAY).takeIf { sheet.today }, day, sheet.day.date.format())
-            Text(names.joinToString(lex.text(LexKeys.MEDIA_SEPARATOR)), style = Studio.type.meta, color = ink(SOFT))
+            val names = listOfNotNull(lex.text(P72Words.TODAY).takeIf { sheet.today }, day, sheet.day.date.format())
+            Text(
+                names.joinToString(lex.text(LexKeys.MEDIA_SEPARATOR)),
+                style = Studio.type.bodySmall,
+                color = ink(SOFT),
+            )
             sheet.line?.takeUnless { sheet.unfolded }?.let { MomentLine(it, FOLDED_LINES) }
         }
         if (!sheet.unfolded) return@Column
