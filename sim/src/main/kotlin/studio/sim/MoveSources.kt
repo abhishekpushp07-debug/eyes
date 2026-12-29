@@ -25,6 +25,7 @@ internal object MoveSources {
             // 70
             // 71
             // 72
+            CaseMoves,
             // 73
             // 74
         )

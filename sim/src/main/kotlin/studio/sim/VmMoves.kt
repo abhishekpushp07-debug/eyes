@@ -1,5 +1,6 @@
 package studio.sim
 
+import studio.engine.query.Cases
 import studio.engine.query.interactionView
 import studio.engine.vm.Block
 import studio.engine.vm.Input
@@ -69,6 +70,7 @@ internal object VmMoves {
     ) {
         val view = world.interactionView(pack, index) ?: return
         val definition = pack.interactions[index]
+        if (definition.tool == Cases.KIND) return // A sentence without papers is no move. CaseMoves lays them.
         val attempt = world.pending.attempt(index)
         val builder = InteractionMoves(index, definition, attempt.tried)
         when (view.present) {
