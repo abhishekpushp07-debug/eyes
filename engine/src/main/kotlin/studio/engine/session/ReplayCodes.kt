@@ -276,7 +276,7 @@ internal class ReplayCodes(
         const val DROP_PART = -15
         const val BOOKMARK_PART = -16
         const val LAID = -17
-        const val ORDERED = -18
+        const val ORDERED = -20
 
         // Only among the papers of a case.
         const val FILE = -1
