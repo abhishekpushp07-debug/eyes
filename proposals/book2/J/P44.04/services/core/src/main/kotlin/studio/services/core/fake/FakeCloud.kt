@@ -4,10 +4,11 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import studio.kernel.TitleId
 import studio.services.core.cloud.CloudMeta
+import studio.services.core.cloud.CloudOffer
+import studio.services.core.cloud.CloudOffers
 import studio.services.core.cloud.CloudResult
 import studio.services.core.cloud.CloudResult.Failure
 import studio.services.core.cloud.CloudResult.Success
-import studio.services.core.cloud.CloudSaves
 import studio.services.core.identity.IdentityState
 import studio.services.core.identity.IdentityState.SignedIn
 import studio.services.core.identity.PlayerRef
@@ -17,7 +18,7 @@ public class FakeCloud private constructor(
     private val store: Store,
     private val identity: FakeIdentity,
     private val profile: Profile,
-) : CloudSaves {
+) : CloudOffers {
     public class Phone private constructor(
         initial: IdentityState,
         private var profiles: MutableMap<PlayerRef, Profile>?,
@@ -48,7 +49,10 @@ public class FakeCloud private constructor(
 
     public class Store(internal val player: PlayerRef) {
         // A delete leaves a distinct revision so a suspended first upload cannot undo it.
-        internal class Revision(val save: Pair<CloudMeta, ByteArray>?)
+        internal class Revision(val save: Pair<CloudMeta, ByteArray>?) {
+            // Retaining an old offer must not keep the old save bytes alive.
+            val token = Any()
+        }
         internal val saves = mutableMapOf<TitleId, Revision>()
     }
 
@@ -91,51 +95,71 @@ public class FakeCloud private constructor(
         script.addLast(step)
     }
 
-    private suspend fun <T> call(
-        title: TitleId,
-        upload: Boolean = false,
-        action: (Store.Revision?) -> CloudResult<T>,
-    ): CloudResult<T> {
-        currentCoroutineContext().ensureActive()
-        refusal()?.let { return it }
-        val session = identity.session
-        val previous = store.saves[title]
-        val choice = profile.choices[title]
-        if (upload) {
-            if (choice?.allowed != true) return Failure.ConsentRequired
-            uploadAttempts++
+    private fun observe(title: TitleId): Observation =
+        Observation(title, if (refusal() == null) store.saves[title] else null)
+
+    private inner class Observation(
+        override val title: TitleId,
+        observed: Store.Revision?,
+    ) : CloudOffer {
+        override val meta = observed?.save?.first
+        private val revision = observed?.token
+        private val session = identity.session
+        private val choice = profile.choices[title]
+
+        private fun invalid(upload: Boolean): Failure? {
+            refusal(session)?.let { return it }
+            if (upload && (choice?.allowed != true || choice !== profile.choices[title])) {
+                return Failure.ConsentRequired
+            }
+            if (store.saves[title]?.token !== revision) return Failure.Conflict
+            return null
         }
-        val failure = script.removeFirstOrNull()?.invoke()
-        currentCoroutineContext().ensureActive()
-        refusal(session)?.let { return it }
-        if (upload && profile.choices[title] !== choice) return Failure.ConsentRequired
-        if (failure != null) return failure
-        if (store.saves[title] !== previous) return Failure.Conflict
-        return action(previous)
-    }
 
-    override suspend fun peek(title: TitleId): CloudResult<CloudMeta?> = call(title) {
-        Success(it?.save?.first)
-    }
+        suspend fun <T> dispatch(
+            upload: Boolean = false,
+            action: () -> CloudResult<T>,
+        ): CloudResult<T> {
+            currentCoroutineContext().ensureActive()
+            invalid(upload)?.let { return it }
+            if (upload) uploadAttempts++
+            val failure = script.removeFirstOrNull()?.invoke()
+            currentCoroutineContext().ensureActive()
+            invalid(upload)?.let { return it }
+            return failure ?: action()
+        }
 
-    override suspend fun download(title: TitleId): CloudResult<ByteArray> = call(title) {
-        val bytes = it?.save?.second ?: return@call Failure.Missing
-        downloadedBytes += bytes.size
-        Success(bytes.copyOf())
-    }
+        override suspend fun download(): CloudResult<ByteArray> = dispatch {
+            val bytes = store.saves[title]?.save?.second ?: return@dispatch Failure.Missing
+            downloadedBytes += bytes.size
+            Success(bytes.copyOf())
+        }
 
-    override suspend fun upload(title: TitleId, bytes: ByteArray, meta: CloudMeta): CloudResult<Unit> {
-        refusal()?.let { return it }
-        if (profile.choices[title]?.allowed != true) return Failure.ConsentRequired
-        val snapshot = bytes.copyOf()
-        return call(title, upload = true) {
-            store.saves[title] = Store.Revision(meta to snapshot)
+        override suspend fun upload(bytes: ByteArray, meta: CloudMeta): CloudResult<Unit> {
+            invalid(upload = true)?.let { return it }
+            val snapshot = bytes.copyOf()
+            return dispatch(upload = true) {
+                store.saves[title] = Store.Revision(meta to snapshot)
+                Success(Unit)
+            }
+        }
+
+        override suspend fun delete(): CloudResult<Unit> = dispatch {
+            store.saves[title] = Store.Revision(null)
             Success(Unit)
         }
     }
 
-    override suspend fun delete(title: TitleId): CloudResult<Unit> = call(title) {
-        store.saves[title] = Store.Revision(null)
-        Success(Unit)
-    }
+    override suspend fun offer(title: TitleId): CloudResult<CloudOffer> =
+        observe(title).run { dispatch { Success(this) } }
+
+    override suspend fun peek(title: TitleId): CloudResult<CloudMeta?> =
+        observe(title).run { dispatch { Success(meta) } }
+
+    override suspend fun download(title: TitleId): CloudResult<ByteArray> = observe(title).download()
+
+    override suspend fun upload(title: TitleId, bytes: ByteArray, meta: CloudMeta): CloudResult<Unit> =
+        observe(title).upload(bytes, meta)
+
+    override suspend fun delete(title: TitleId): CloudResult<Unit> = observe(title).delete()
 }

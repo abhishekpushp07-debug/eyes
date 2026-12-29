@@ -28,3 +28,20 @@ public interface CloudSaves {
 
     public suspend fun delete(title: TitleId): CloudResult<Unit>
 }
+
+/** Retain this result with the displayed summary until the player acts. */
+public interface CloudOffers : CloudSaves {
+    public suspend fun offer(title: TitleId): CloudResult<CloudOffer>
+}
+
+/** A metadata-only observation. Each action targets exactly this profile, title and remote revision. */
+public interface CloudOffer {
+    public val title: TitleId
+    public val meta: CloudMeta?
+
+    public suspend fun download(): CloudResult<ByteArray>
+
+    public suspend fun upload(bytes: ByteArray, meta: CloudMeta): CloudResult<Unit>
+
+    public suspend fun delete(): CloudResult<Unit>
+}

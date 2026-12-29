@@ -8,6 +8,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import studio.kernel.TitleId
 import studio.services.core.cloud.CloudMeta
+import studio.services.core.cloud.CloudOffer
+import studio.services.core.cloud.CloudOffers
 import studio.services.core.cloud.CloudResult.Failure
 import studio.services.core.cloud.CloudResult.Success
 import studio.services.core.fake.FakeCloud
@@ -438,5 +440,123 @@ class FakeCloudTest {
         }
         check((a.download(title) as Success).value.contentEquals(replacement))
         check(a.downloadedBytes == 3L)
+    }
+
+    private suspend fun CloudOffers.present(): CloudOffer =
+        (offer(title) as Success).value.also { check(it.title == title) }
+
+    private suspend fun CloudOffer.refusesAll(expected: Failure) {
+        check(download() == expected)
+        check(delete() == expected)
+        check(upload(bytes, this@FakeCloudTest.meta) == expected)
+    }
+
+    @Test
+    fun anotherPeekCannotRedirectAnEarlierConfirmationToAnIdenticalSummary() = runBlocking {
+        a.allow()
+        b.allow()
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        val earlier = a.present()
+        val replacement = byteArrayOf(7, 8, 9)
+        check(b.upload(title, replacement, meta) == Success(Unit))
+        val later = a.present()
+        check(earlier.meta == meta && later.meta == meta)
+        a.enqueue { Failure.Offline }
+        earlier.refusesAll(Failure.Conflict)
+        check(a.downloadedBytes == 0L && a.uploadAttempts == 0)
+        check(later.download() == Failure.Offline)
+        check((later.download() as Success).value.contentEquals(replacement))
+        check(later.delete() == Success(Unit))
+        later.refusesAll(Failure.Conflict)
+        check(b.peek(title) == Success(null))
+    }
+
+    @Test
+    fun absenceAlsoHasAnIdentityAndOtherTitlesCannotChangeIt() = runBlocking {
+        a.allow()
+        b.allow()
+        b.allow(other)
+        val empty = a.present()
+        check(empty.meta == null)
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        check(b.delete(title) == Success(Unit))
+        empty.refusesAll(Failure.Conflict)
+        val deleted = a.present()
+        check(deleted.meta == null && deleted.download() == Failure.Missing)
+        check(b.upload(other, bytes, meta) == Success(Unit))
+        check(deleted.upload(bytes, meta) == Success(Unit))
+        deleted.refusesAll(Failure.Conflict)
+        check(a.present().delete() == Success(Unit))
+        check(b.peek(title) == Success(null) && b.peek(other) == Success(meta))
+    }
+
+    @Test
+    fun everyConfirmedOperationRechecksAtDispatchEvenAfterDeletionAndRecreation() = runBlocking {
+        a.allow()
+        b.allow()
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        val replacement = byteArrayOf(9, 8, 7)
+        repeat(4) {
+            val shown = a.present()
+            a.enqueue {
+                check(b.delete(title) == Success(Unit))
+                check(b.upload(title, replacement, meta) == Success(Unit))
+                null
+            }
+            val result = when (it) {
+                0 -> a.offer(title)
+                1 -> shown.download()
+                2 -> shown.upload(bytes, meta)
+                else -> shown.delete()
+            }
+            check(result == Failure.Conflict)
+            check((b.download(title) as Success).value.contentEquals(replacement))
+        }
+        check(a.downloadedBytes == 0L && a.uploadAttempts == 1)
+    }
+
+    @Test
+    fun returningToASessionOrRestartingCannotReuseTheOldConfirmation() = runBlocking {
+        a.allow()
+        check(a.upload(title, bytes, meta) == Success(Unit))
+        val beforeSwitch = a.present()
+        identity.publish(second)
+        identity.publish(signed)
+        beforeSwitch.refusesAll(Failure.NotSignedIn)
+        val beforeRestart = a.present()
+        val next = checkNotNull(phone.restart())
+        val current = next.connect(store)
+        check(current.offer(title) == Failure.NotSignedIn)
+        next.identity.publish(signed)
+        beforeRestart.refusesAll(Failure.Conflict)
+        check(current.consent(title) == true)
+        val beforeRename = current.present()
+        next.identity.publish(signed.copy(displayName = "Renamed"))
+        check((beforeRename.download() as Success).value.contentEquals(bytes))
+        check(beforeRename.upload(bytes, meta) == Success(Unit))
+    }
+
+    @Test
+    fun uploadConsentMustCoverTheOfferAndDispatchButDoesNotGateExplicitDeletion() = runBlocking {
+        val unanswered = a.present()
+        a.allow()
+        check(unanswered.upload(bytes, meta) == Failure.ConsentRequired)
+        val old = a.present()
+        check(checkNotNull(a.editConsent(title))(false))
+        a.allow()
+        check(old.upload(bytes, meta) == Failure.ConsentRequired && a.uploadAttempts == 0)
+        val approved = a.present()
+        a.enqueue {
+            check(checkNotNull(a.editConsent(title))(false))
+            a.allow()
+            null
+        }
+        check(approved.upload(bytes, meta) == Failure.ConsentRequired && a.uploadAttempts == 1)
+        check(b.peek(title) == Success(null))
+        check(a.present().upload(bytes, meta) == Success(Unit))
+        val shown = a.present()
+        check(checkNotNull(a.editConsent(title))(false))
+        check(shown.delete() == Success(Unit))
+        check(b.peek(title) == Success(null) && a.consent(title) == false)
     }
 }

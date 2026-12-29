@@ -26,18 +26,31 @@ must still match. A delayed call can count as attempted and still be refused. A 
 six-episode simulation probes the gate at episode end and background, with zero attempts.
 The test measures this fake's transport boundary. It does not exercise an app scheduler.
 
-All operations recheck the profile after any delay. A successful call also requires the same
-per-title revision it observed at entry, even after deletion and a replacement with identical
-metadata. This check covers one call. It cannot link a previous peek to a later download.
-Reads remain possible on a fresh phone and explicit deletion remains possible after sync is off.
-The caller still owes restore and deletion confirmation. Process recovery, live cancellation,
-durable settings, the outbound build check and device proofs remain open.
+## Acting on a displayed summary
+
+The four original `CloudSaves` calls check one operation at a time. A raw `peek` followed
+by a raw `delete` or `download` can act on a replacement. For any action based on an earlier
+observation, obtain `CloudOffers.offer(title)`. Display the returned `CloudOffer.meta` and
+keep that exact offer with the choice. On confirmation call its `download()`, `delete()` or
+`upload(bytes, meta)`. Discard the offer on dismissal, navigation or a changed selection.
+On conflict, present a fresh observation for a new decision. Never silently retry on a newer offer.
+
+An offer captures the original client, profile session, title, permission revision and a
+remote revision token. A successful offer transfers no save bytes. The token keeps no old
+payload alive. A second peek cannot refresh an earlier choice. The fake checks authority
+and revision before entering the transport and again at dispatch after any delay. This
+detects equal summaries and a create/delete cycle even when the original slot was empty.
+Uploads require continuous approval. Explicit deletion remains available with sync off,
+and a fresh phone can read before answering. The caller still owes user confirmation and
+local revision checks. Process recovery, durable settings, a real conditional storage
+operation, cancellation on a live service, the outbound build check and device proofs remain open.
 
 ## Save format and verification dependencies
 
 A20's P35.07 draft (4541de3f) stores completed results and facts while dropping the active
 journal. Its checkpoint uses fixture engine types and delegates atomic replacement to a callback.
-It does not establish an encoded save or prove a journal prefix across that transition.
+The A21 handover exposes typed availability at a checkpoint. Neither draft establishes an
+encoded save or proves a journal prefix across that transition.
 At the pinned kernel revision, SaveFile (408685d6) has no lineage fields. Migrator (29ba082c)
 covers only title renaming and pin scoping. Keep P44.03 and P44.05 open for the actual engine
 handover, writer, restore and a tested version migration.
