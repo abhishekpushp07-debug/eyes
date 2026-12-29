@@ -12,9 +12,14 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
+import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Moment
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.RegionAt
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 
 /**
  * Whose word a paper is, as far as the player can know it. An unknown number is a voice of its own, whoever it is, until
@@ -35,12 +40,11 @@ internal class Voices(
             else -> item.paperId()?.let { paper(it.value) } ?: item.toString()
         }
 
-    fun each(answer: Target): List<String> =
-        when (answer) {
-            is Target.Against -> each(answer.target)
-            is Target.Sequence -> answer.items.flatMap(::each)
-            else -> listOf(of(answer))
-        }
+    /** A row of proofs has the voices of its items, in order. Words marked in a message are still its sender's. */
+    fun each(answer: Target): List<String> {
+        val parts = answer.parts()
+        return if (parts.isEmpty()) listOf(of(answer)) else parts.flatMap(::each)
+    }
 
     /** A name he has already seen, or null when the reason can only say that it is one hand. */
     fun label(voice: String): String? {
@@ -117,13 +121,17 @@ internal class Voices(
     }
 }
 
-/** The file an item lies in. Two lines of one register are one paper. */
+/** The file or clip an item lies in. Two lines of one register are one paper. */
 internal fun Target.paperId(): AssetId? =
     when (this) {
         is Target.File -> id
         is Target.Line -> file
         is LogRowTarget -> file
         is Target.Hotspot -> asset
+        is DetailTarget -> asset
+        is Moment -> clip
+        is Stretch -> clip
+        is RegionAt -> clip
         else -> null
     }
 

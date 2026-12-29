@@ -6,6 +6,9 @@ import studio.kernel.PinId
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
+import studio.script.model.ir.Phrase
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -110,6 +113,12 @@ internal class VoicesTest {
         val row = Target.Against(ClaimId("open"), Target.Sequence(listOf(fromChat, Target.File(register), fromGroup)))
         assertEquals(listOf("nell", "register", "nell"), voices().each(row))
         assertEquals(listOf("nell"), voices().each(fromChat))
+        val set =
+            Target.Against(
+                ClaimId("open"),
+                SetOf(setOf(Phrase(fromNumber, "the key"), Stretch(register, FIRST, SECOND))),
+            )
+        assertEquals(listOf("number:caller", "register"), voices().each(set))
     }
 
     @Test
