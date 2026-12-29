@@ -75,6 +75,27 @@ internal class PreviouslyTest {
         }
 
     @Test
+    fun aClearSwipeToTheSideTurnsTheCardsBothWays() =
+        lock {
+            swipe(Offset(-FAR, NEAR))
+            assertTrue(LINE in shellText(), "the lock itself has no side")
+            turn()
+            for (nothing in listOf(Offset(-SHORT, NEAR), Offset(SHORT, NEAR), Offset(-FAR, FAR * SLANTED))) {
+                swipe(nothing)
+                assertTrue("Wick." in shellText(), "$nothing")
+            }
+            swipe(Offset(-FAR, NEAR))
+            assertTrue("Tarn." in shellText())
+            swipe(Offset(FAR, NEAR))
+            assertTrue("Wick." in shellText())
+            assertEquals(NONE, resumed)
+            swipe(Offset(NEAR, -FAR))
+            assertEquals(ONE, resumed)
+        }
+
+    private fun ComposeView.swipe(way: Offset) = swipe(Offset(width / HALF, height / HALF), way)
+
+    @Test
     fun aNewReturnBeginsAtTheLockAgain() =
         lock {
             turn()
@@ -125,16 +146,22 @@ internal fun ComposeView.turn() {
     settleShell()
 }
 
-internal fun ComposeView.swipeUp(from: Offset) {
+internal fun ComposeView.swipeUp(from: Offset): Unit = swipe(from, Offset(NEAR, -FAR))
+
+private fun ComposeView.swipe(
+    from: Offset,
+    way: Offset,
+) {
     val down = SystemClock.uptimeMillis()
     val moves =
         listOf(
             MotionEvent.ACTION_DOWN to NEAR,
-            MotionEvent.ACTION_MOVE to SHORT,
-            MotionEvent.ACTION_MOVE to FAR,
+            MotionEvent.ACTION_MOVE to FIRST_STEP,
+            MotionEvent.ACTION_MOVE to WHOLE,
         )
-    for ((action, way) in moves + (MotionEvent.ACTION_UP to FAR)) {
-        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, from.x, from.y - way, META)
+    for ((action, part) in moves + (MotionEvent.ACTION_UP to WHOLE)) {
+        val at = from + way * part
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.x, at.y, META)
         dispatchTouchEvent(event)
         event.recycle()
     }
@@ -144,6 +171,9 @@ internal fun ComposeView.swipeUp(from: Offset) {
 private const val UNLOCK = "Unlock"
 private const val FINGER = 48f
 private const val NEAR = 0f
-private const val SHORT = 32f
+private const val SHORT = 40f
+private const val FIRST_STEP = 0.4f
+private const val WHOLE = 1f
+private const val SLANTED = 1.2f
 private const val META = 0
 private const val FAR = 90f

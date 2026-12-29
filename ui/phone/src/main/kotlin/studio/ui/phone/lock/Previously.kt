@@ -21,9 +21,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -85,16 +87,17 @@ private fun <C : Any> PreviouslyPhone<C>.behind(moment: Scene): LockStyle<C> {
     }
 }
 
-/** Only a clear swipe to the side turns a card. The way up belongs to the lock. */
+/** Only a clear swipe to the side turns a card. A slanted one is none, and the way up belongs to the lock. */
 private fun Modifier.turns(state: PreviouslyState): Modifier =
     pointerInput(state) {
-        var way = STILL
+        var way = Offset.Zero
         detectHorizontalDragGestures(
-            onDragStart = { way = STILL },
+            onDragStart = { way = Offset.Zero },
             onDragEnd = {
-                if (state.moment != null && abs(way) > SWIPE.dp.toPx()) state.swipe(way)
+                val clear = abs(way.x) > maxOf(SWIPE.dp.toPx(), abs(way.y))
+                if (state.moment != null && clear) state.swipe(way.x)
             },
-        ) { _, by -> way += by }
+        ) { change, by -> way += Offset(by, change.positionChangeIgnoreConsumed().y) }
     }
 
 private fun PreviouslyState.swipe(way: Float) = if (way < STILL) turn() else back()
