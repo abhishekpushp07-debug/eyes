@@ -1,0 +1,169 @@
+# Base: a02244f4baf5e5ed0337e029e1d1ec56ea2d3d38 (book3/s06). ONLY FOR READING, never commit it applied: 14 breaks of the gallery (never run) and 3 of files, to lie on s06-b-1-tests.patch.
+
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveScreen.kt b/apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveScreen.kt
+index 78fec7e0..d48ae02b 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveScreen.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveScreen.kt
+@@ -73,7 +73,7 @@ internal fun archiveScreen(
+             searching = !searching
+         }
+         // Back leaves the search first, then the book.
+-        if (searching) PageBackHandler(toggle)
++        if (searching && reading == null) PageBackHandler(toggle)
+         val empty = reading?.book?.rows?.isEmpty()
+         archiveHeader(cover, searching.takeIf { empty == false }, toggle)
+         when {
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/archive/BookSearchBar.kt b/apps/files/src/main/kotlin/studio/apps/files/archive/BookSearchBar.kt
+index 20e44da5..02b45186 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/archive/BookSearchBar.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/archive/BookSearchBar.kt
+@@ -62,7 +62,7 @@ internal fun bookSearchBar(
+             )
+             // They stay without a find too. A row that comes and goes would move the page under the reader.
+             val some = finds.marks.isNotEmpty()
+-            fileActionButton(Studio.lexicon.text(LexKeys.COMPARE_EARLIER), null, some) { search.step(-STEP) }
++            fileActionButton(Studio.lexicon.text(LexKeys.COMPARE_EARLIER), null, some) { search.step(STEP) }
+             fileActionButton(Studio.lexicon.text(LexKeys.COMPARE_LATER), null, some) { search.step(STEP) }
+         }
+     }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt b/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt
+index 986bc87b..9a5bb5d6 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt
+@@ -138,7 +138,7 @@ private fun registerList(
+         if (hours != null) {
+             item {
+                 Box(still) {
+-                    recordScreen(hours, listOfNotNull(selected.first, selected.second)) { number ->
++                    recordScreen(hours, emptyList()) { number ->
+                         choice.place(number)
+                         scope.launch { page.show(number, list) }
+                     }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+index ec52bb0c..4722ff0e 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+@@ -73,7 +73,7 @@ internal fun photosScreen(
+         }
+         val open = here.open
+         if (rows != null && open != null) {
+-            LaunchedEffect(open.picture) { tiles.bring(rows, open.picture) }
++            LaunchedEffect(open.picture) { if (rows.pictures.isEmpty()) tiles.bring(rows, open.picture) }
+             val table =
+                 remember(
+                     images,
+@@ -94,7 +94,7 @@ private fun placeInGrid(
+     images: PhotoSlot?,
+ ) {
+     key(place) {
+-        photoGrid(rows, tiles, images, { spot -> seat.move { it.keep(place, spot) } }) { picture ->
++        photoGrid(rows, tiles, images, { spot -> seat.move { it.keep(it.place, spot) } }) { picture ->
+             seat.move { it.look(Open(picture.key)) }
+         }
+     }
+@@ -126,7 +126,7 @@ private fun photosHeader(
+             Modifier.weight(FILL).padding(Studio.dimens.space8).semantics { heading() },
+             Studio.type.title,
+         )
+-        if (place == Place.Newest && (gallery.albums.isNotEmpty() || gallery.bin.pictures.isNotEmpty())) {
++        if (place == Place.Newest && gallery.albums.isNotEmpty()) {
+             QuietButton(words.text(P58Words.ALBUMS), { seat.move { it.go(Place.Albums) } })
+         }
+     }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/Visit.kt b/apps/photos/src/main/kotlin/studio/apps/photos/Visit.kt
+index b09caddf..abff79a7 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/Visit.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/Visit.kt
+@@ -16,7 +16,7 @@ internal sealed interface Place {
+ 
+     /** What was thrown away. The way there leads through the albums, and nothing else points to it. */
+     data object Bin : Place {
+-        override val parent = Albums
++        override val parent: Place = Newest
+     }
+ 
+     data class Album(
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureDeck.kt b/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureDeck.kt
+index 0c55866c..31454a93 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureDeck.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureDeck.kt
+@@ -79,23 +79,18 @@ internal fun pictureDeck(
+ ) {
+     val shown = rows.page(open.picture)?.let(rows.pictures::get) ?: return
+     val frame = shown.frame(open.frame)
+-    if (!mayShow(Target.File(frame.asset))) {
+-        // The time with this phone is over. The grid may be read on, without a picture that hides it from the ear.
+-        LaunchedEffect(open) { table.move { it.look(null) } }
+-        return
+-    }
+     var details by remember(open.picture, open.frame) { mutableStateOf(false) }
+-    val flight = rememberFlight({ table.tile(open.picture) }) { table.move { it.look(null) } }
++    val flight = rememberFlight({ table.tile(rows.pictures.first().key) }) { table.move { it.look(null) } }
+     evidenceViewer()
+     PageBackHandler(flight::leave)
+-    LifecycleResumeEffect(table.move) { onPauseOrDispose { table.move { it.run(false) } } }
++    LifecycleResumeEffect(table.move) { onPauseOrDispose { } }
+     val sheet = if (details) detailsSheet(shown, frame, table.links) else null
+     OverlayHost(sheet, { details = false }) {
+         val ground = Studio.colors.surface0
+         Column(Modifier.fillMaxSize().drawBehind { drawRect(ground, alpha = flight.cover) }) {
+             deckBar(flight) {
+                 details = true
+-                table.links.read(frame.asset)
++                table.links.read(shown.held.cover.asset)
+             }
+             pages(rows, open, table, flight)
+             val foot = Modifier.graphicsLayer { alpha = flight.progress }.safeBottom()
+@@ -142,7 +137,7 @@ private fun detailsSheet(
+     val words = Studio.lexicon
+     val state =
+         remember(picture, frame, links, words) { pictureSheetState(frame.facts, words, links.origins(picture.held)) }
+-    val answers = remember(frame, links) { links.sheet(frame.asset) }
++    val answers = remember(frame, links) { links.sheet(picture.held.cover.asset) }
+     return BottomSheet(words.text(P58Words.DETAILS)) { pictureSheet(state, answers = answers) }
+ }
+ 
+@@ -171,7 +166,6 @@ private fun ColumnScope.pages(
+             state = pager,
+             modifier = Modifier.fillMaxSize(),
+             pageSpacing = Studio.dimens.space16,
+-            key = { pictures.getOrNull(it)?.key ?: it },
+         ) { page ->
+             val picture = pictures.getOrNull(page) ?: return@HorizontalPager
+             onePage(picture, open.takeIf { picture.key == open.picture }, window, table, flight)
+@@ -193,6 +187,10 @@ private fun onePage(
+ ) {
+     val frame = picture.frame(open?.frame ?: FIRST)
+     val art = frame.art?.takeUnless { it.placeholder }
++    if (!mayShow(Target.File(frame.asset))) {
++        LaunchedEffect(open) { table.move { it.look(null) } }
++        return
++    }
+     val images = table.images
+     if (art == null || images == null) {
+         unopened(Modifier.graphicsLayer { alpha = flight.progress })
+@@ -201,9 +199,9 @@ private fun onePage(
+     val size = art.displaySize()
+     val zoom = remember(size, window) { ZoomState(size, window, CLOSEST) }
+     if (open != null) SideEffect { flight.front = zoom }
+-    val film = picture.clip?.takeIf { open?.running == true && !flight.leaving }
++    val film = picture.clip?.takeIf { open?.running == true }
+     // Nobody is asked about a film that moves. The question waits where it stands still, with a player and without.
+-    val asked = table.links.spot.takeIf { film == null }
++    val asked = table.links.spot
+     val words = Studio.lexicon
+     val sight =
+         remember(frame, table, words, film, asked) {
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureView.kt b/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureView.kt
+index 90c742c3..13e7cc79 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureView.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureView.kt
+@@ -101,7 +101,7 @@ internal fun pictureView(
+         ) {
+             photograph(sight, zoom.viewport)
+         }
+-        if (prompt.visible && !flight.leaving) {
++        if (prompt.visible) {
+             ring(finger, zoom)
+             Box(
+                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Studio.colors.surface2),
