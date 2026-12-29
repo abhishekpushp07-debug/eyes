@@ -12,13 +12,19 @@ why = "One player who cannot go on is one too many, however rare the road."
 [episode_mean_bytes]
 from = "docs/budgets.md | Episode media, average | 1"
 
+# What one episode weighs, in three parts (decision 92). S13 writes the parts of each episode into media.json, and beside them, as `limit_<name>`, what
+# MediaLimits.kt allows. The weights are held against that, and that has to be the number here: nobody raises a limit in one place alone.
 [episode_bytes]
-value = 20000000
-why = "Decision 74: 8 MB for its small films and 12 MB for the rest. S13's MediaLimits.kt owns both: `from` its table in budgets.md once that is joined."
+value = 12000000
+why = "Decision 92: what an episode installs without its films. Less than others take, for weak phones and slow networks."
 
-[season_bytes]
-value = 100000000
-why = "Twelve episodes at the mean, and a little for what the whole title shares."
+[films_small_bytes]
+value = 8000000
+why = "Decision 92: the films a phone installs with the episode, in their small size."
+
+[films_large_bytes]
+value = 24000000
+why = "Decision 92: the same films in their large size, which are never installed. Three times the small ones."
 
 [cold_start_ms]
 from = "docs/budgets.md | Cold start to first hub frame | 1"
