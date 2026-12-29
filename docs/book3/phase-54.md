@@ -304,7 +304,7 @@ Done when:
 
 ## P54.23 [S] :app: Wired
 
-Builder L. Depends on all before. Files: `app/.../book3/P54Wiring.kt`, `ADR-3054`, budgets, the benchmark.
+Builder L. Depends on all before. Files: `app/.../book3/P54Wiring.kt`, `docs/decisions/ADR-3054-video.md` (written), budgets, the benchmark.
 
 `VideoSlot`, the tool `film`, the pages. The app opens no player before a film is opened. ADR-3054: H.264 only, two sizes, a texture and not a window of its own, decoder permits.
 

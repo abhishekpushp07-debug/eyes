@@ -15,7 +15,7 @@ sheet of stills, and the clock runs on.
 
 - **ExoPlayer (Media3)**, already in the build for sound, without its interface parts. It reads the pack's file in place, so films are packed uncompressed.
 - **H.264, High profile at most, constant rate, a key frame at least every half second**, in two sizes with the same frames. Every phone since API 26
-  decodes it in hardware. HEVC and AV1 save a third of the bytes and lose exactly the phones that need the help.
+  must decode it. HEVC and AV1 are smaller, but AV1 is missing in hardware on older phones, which are the ones that need the help.
 - **One decoder is the law, two only when the phone's own list and tier permit it.** Roles rank who gets it: `MAIN`, `SECOND`, `NEXT`. A wall of six cameras
   decodes one; the other five are stills.
 - **A texture inside Compose** and not a window of its own, because the film is cropped, zoomed, dimmed and laid half through over another. That costs one
@@ -27,8 +27,9 @@ sheet of stills, and the clock runs on.
 - One film holding all cameras in a grid: one decoder and perfect step, but no camera could be larger than a sixth of the picture, no clock could be
   slid, and a camera could not be left out.
 - A sequence of images: exact and simple, ten times the weight.
-- The platform's own `MediaPlayer`: no exact seek below API 26's late forms, no control over who holds the decoder, different faults on every phone.
-- A decoder for every camera: fails on the third at the latest on most phones sold for less than 150 euros, at a moment nobody can predict.
+- The platform's own `MediaPlayer`: seeks to a frame since API 26, but says little about a lost decoder and cannot join two pieces without a gap that
+  differs from phone to phone.
+- A decoder for every camera: how many a phone can hold is known only by asking it, and the number can fall while the wall is open.
 
 ## Consequences
 
