@@ -106,3 +106,5 @@ app.studio.app.book3.P54Wiring.rememberVideo | Returns the one player of the mou
 app.studio.app.book3.PhaseWiring.Around | Overridable frame around the phone. It only calls its content, which is checked separately.
 app.studio.app.book3.PhaseWiring.Outside | Overridable frame around the library. It only calls its content, which is checked separately.
 phone.studio.ui.phone.plugin.VideoSlot.Clip | Abstract interface method with no body to skip. The player's own implementation is checked separately.
+surfaces.studio.surfaces.wall.rememberWallLook | Returns the pictures and measured digits of a wall, remembered for its letters and pictures.
+surfaces.studio.surfaces.wall.said | Returns one line of text made of the count and the ends of the wall.

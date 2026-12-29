@@ -129,9 +129,10 @@ internal class WallState(
 
     /**
      * One second is one second while somebody moves anywhere. In between the clock hurries, slows down before the next
-     * movement and never misses its beginning.
+     * movement and never misses its beginning. A page that lay under another one goes on where it was.
      */
-    fun tick(ms: Long) {
+    fun tick(sinceMs: Long) {
+        val ms = sinceMs.coerceAtMost(LONGEST_MS)
         val run = showing
         val end = minOf(run?.until ?: clock.places.last, clock.places.last)
         val goal = if (run != null) run.goal(ms, place) else (lanes.next(place) ?: end).takeUnless { lanes.busy(place) }
@@ -181,6 +182,7 @@ internal class WallState(
         const val FIRST = 0
         const val VISIBLE = 4
         const val LEAD_MS = 460L
+        const val LONGEST_MS = 100L
         const val NONE = 0L
         const val HURRY_MS = 300
         const val FRAME_MS = 40L

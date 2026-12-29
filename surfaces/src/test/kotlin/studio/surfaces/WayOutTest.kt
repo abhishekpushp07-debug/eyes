@@ -238,7 +238,7 @@ internal class WayOutTest {
         val wall = WallState(WallSample.clock(4)).apply { go(LEAVES) }
         val pictures = mutableListOf<Bitmap>()
         hands {
-            show(wall, WallSample.stills, reduced, given::add)
+            show(wall, WallSample.stills, reduced, give = given::add)
             if (steps.size > 3) pictures += paint()
             tap("$OUT Door")
             val before = if (steps.size > 3) 2 else 1

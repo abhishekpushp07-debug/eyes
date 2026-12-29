@@ -87,7 +87,7 @@ internal fun <Answer : Any> HeldAnswer(
     ) {
         Text(
             words,
-            Modifier.widthIn(max = WIDE.dp).padding(horizontal = Studio.dimens.space12),
+            Modifier.widthIn(max = WIDE.dp).padding(Studio.dimens.space12, Studio.dimens.space4),
             Studio.type.label.copy(textAlign = TextAlign.Center),
             color,
             maxLines = LINES,

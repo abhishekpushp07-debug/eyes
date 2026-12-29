@@ -51,7 +51,7 @@ internal fun WallPage(
         var last = withFrameMillis { it }
         while (true) {
             withFrameMillis { now ->
-                state.tick((now - last).coerceAtMost(LONGEST_TICK))
+                state.tick(now - last)
                 last = now
             }
         }
@@ -110,7 +110,7 @@ private fun FrontCamera(
             Modifier.matchParentSize().graphicsLayer().drawBehind {
                 val place = state.place
                 camera(look, state.clock, feed, place, size.toRect())
-                with(look.large) { print(state.clock, feed, place, INSET.dp.toPx(), state.hurrying) }
+                with(look.large) { stamp(state.clock.secondOfDay(feed, place), INSET.dp.toPx(), state.hurrying) }
             },
         )
         Text(
@@ -149,6 +149,5 @@ private const val SHAPE = 16f / 9f
 private const val INSET = 8
 private const val SHADE = 0.6f
 private const val MINUTE_MS = 60_000L
-private const val LONGEST_TICK = 100L
 private const val SINGLE = 1
 private const val WHOLE = 1f

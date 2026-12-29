@@ -60,6 +60,7 @@ internal object WallSample {
     fun clock(
         cameras: Int,
         dark: List<DarkSpan> = emptyList(),
+        fast: Map<String, Long> = emptyMap(),
     ): WallClock {
         val ids = names.take(cameras).map(String::lowercase)
         val feeds =
@@ -69,7 +70,7 @@ internal object WallSample {
                 WallFeed(
                     id,
                     name,
-                    FeedCamera(AssetId("$id-quiet")),
+                    FeedCamera(AssetId("$id-quiet"), fast[id] ?: 0),
                     FeedRecord(films, if (index == cameras - 2) dark else emptyList()),
                     listOfNotNull(exits[id]?.takeIf { exit -> exit.to.all { to -> to in ids } }),
                 )

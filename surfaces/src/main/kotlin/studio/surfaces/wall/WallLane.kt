@@ -6,7 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -29,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,20 +56,27 @@ internal fun CameraLanes(
     ShowBehind(state, scroll)
     val player = LocalHapticPlayer.current
     val tick = Studio.haptics.tick
-    Box(
-        modifier.verticalScroll(scroll).padding(top = KNOB.dp).pointerInput(state, player) {
-            val line = size.width - (LINE_START + SIDE).dp.toPx()
-            val perPixel = state.clock.wall.span.lengthMs / line.coerceAtLeast(WHOLE).toDouble()
-            detectHorizontalDragGestures { change, moved ->
-                change.consume()
-                if (state.drag(moved * perPixel, REACH.dp.toPx() * perPixel)) player?.invoke(tick)
+    val names =
+        state.clock.wall.feeds
+            .map { it.label }
+    BoxWithConstraints(modifier) {
+        val room = with(LocalDensity.current) { (maxWidth - (LINE_START + SIDE + GAP).dp).toPx() }
+        val beside = remember(look, names, room) { look.besideTime(names, room) }
+        Box(
+            Modifier.verticalScroll(scroll).padding(top = KNOB.dp).pointerInput(state, player) {
+                val line = size.width - (LINE_START + SIDE).dp.toPx()
+                val perPixel = state.clock.wall.span.lengthMs / line.coerceAtLeast(WHOLE).toDouble()
+                detectHorizontalDragGestures { change, moved ->
+                    change.consume()
+                    if (state.drag(moved * perPixel, REACH.dp.toPx() * perPixel)) player?.invoke(tick)
+                }
+            },
+        ) {
+            Column {
+                for (feed in state.clock.wall.feeds) CameraLane(state, look, motion, feed, beside)
             }
-        },
-    ) {
-        Column {
-            for (feed in state.clock.wall.feeds) CameraLane(state, look, motion, feed)
+            TheLine(state, motion, Modifier.matchParentSize().padding(start = LINE_START.dp, end = SIDE.dp))
         }
-        TheLine(state, motion, Modifier.matchParentSize().padding(start = LINE_START.dp, end = SIDE.dp))
     }
 }
 
@@ -91,6 +102,7 @@ private fun CameraLane(
     look: WallLook,
     motion: WayMotion,
     feed: WallFeed,
+    beside: Boolean,
 ) {
     val front = state.front.id == feed.id
     val asked = state.walk.now is Way.Out
@@ -117,17 +129,51 @@ private fun CameraLane(
             LanePicture(state, look, feed, Modifier.onPlaced { motion.lanes[feed.id] = it })
             Column(Modifier.weight(WHOLE)) {
                 val tone = if (front || lit) Studio.colors.onSurfaceHigh else Studio.colors.onSurfaceMedium
-                Text(
-                    feed.label,
-                    style = Studio.type.meta,
-                    color = tone,
-                    maxLines = SINGLE,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                LaneHead(state, look.small, feed, tone, beside)
                 LaneEvents(state, feed, Modifier.onPlaced { motion.rails[feed.id] = it })
             }
         }
     }
+}
+
+/** Name and time. Where one name leaves no room for it, the time of every lane stands under the name. */
+@Composable
+private fun ColumnScope.LaneHead(
+    state: WallState,
+    face: ClockFace,
+    feed: WallFeed,
+    color: Color,
+    beside: Boolean,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(GAP.dp)) {
+        Text(
+            feed.label,
+            Modifier.weight(WHOLE),
+            Studio.type.meta,
+            color,
+            maxLines = SINGLE,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (beside) LaneTime(state, face, feed, color)
+    }
+    if (!beside) LaneTime(state, face, feed, color, Modifier.align(Alignment.End))
+}
+
+/** The time this camera prints, under those of the others and for each of them, so that only comparing tells. */
+@Composable
+private fun LaneTime(
+    state: WallState,
+    face: ClockFace,
+    feed: WallFeed,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val size = with(LocalDensity.current) { face.size.toDpSize() }
+    Spacer(
+        modifier.size(size).graphicsLayer().drawBehind {
+            with(face) { print(state.clock.secondOfDay(feed, state.place), color) }
+        },
+    )
 }
 
 @Composable
@@ -145,9 +191,7 @@ private fun LanePicture(
                 shape = Round
                 clip = true
             }.drawBehind {
-                val place = state.place
-                camera(look, state.clock, feed, place, size.toRect())
-                with(look.small) { print(state.clock, feed, place, inset = STAMP.dp.toPx()) }
+                camera(look, state.clock, feed, state.place, size.toRect())
                 val corner = CornerRadius(ROUND.dp.toPx())
                 drawRoundRect(edge, size = size, cornerRadius = corner, style = Stroke(EDGE.dp.toPx()))
             },
@@ -165,7 +209,6 @@ private const val SIDE = 12
 private const val GAP = 10
 private const val LINE_START = SIDE + WIDTH + GAP
 private const val EDGE = 2
-private const val STAMP = 3
 private const val REACH = 7
 private const val SINGLE = 1
 private const val PALE = 0.35f
