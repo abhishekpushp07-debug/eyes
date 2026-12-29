@@ -15,7 +15,6 @@ import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.files.SessionFileIndex
-import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
@@ -53,7 +52,7 @@ internal class SessionActor(
     internal var journal: Journal = Journal()
         private set
 
-    val presenter = SessionDirector(title, clock, sleeper, autoSend)
+    val presenter = SessionDirector(title, clock, sleeper, autoSend, ::expire)
     var seed = seed
         private set
     private var opening = world
@@ -187,7 +186,7 @@ internal class SessionActor(
         outcome: OpContext? = null,
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
-        if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
+        refusal(input)?.let { return output.reject(it) }
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)

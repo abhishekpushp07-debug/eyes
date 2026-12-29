@@ -1,3 +1,6 @@
+apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt P64.14 lays the call over the shell; S10 takes the line out with that use.
+apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt The log of P64.17 opens a kept call; S10 takes the line out with that use.
+apps/calls/src/main/kotlin/studio/apps/calls/video/CallFilm.kt The call screen of P64.13 shows the film; S10 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/CanonicalWalk.kt Test-only canonical transcript walks validate replay and recording parity.
 sim/src/main/kotlin/studio/sim/Exhaustive.kt Test-only exploration enumerates the complete mini fixture state space.
 sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises a real TitleSession with simulated time.
@@ -11,9 +14,7 @@ media/video/src/main/kotlin/studio/media/video/fake/FakeVideoEngine.kt S04 publi
 media/video/src/main/kotlin/studio/media/video/host/ClipSurface.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
 panel/src/main/kotlin/studio/panel/GroupCounts.kt S05 publishes this for the other crews before Phase 57 uses it; S05 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/StreamDef.kt S09 publishes this for the other crews before Phase 63 uses it; S09 takes the line out with that use.
-script/model/src/main/kotlin/studio/script/model/ir/RealtimeSpan.kt S10 publishes this for the other crews before Phase 64 uses it; S10 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt S05 publishes this for the other crews before Phase 57 uses it; S05 takes the line out with that use.
-script/model/src/main/kotlin/studio/script/model/story/CallScript.kt S10 publishes this for the other crews before Phase 64 uses it; S10 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/story/CaseTable.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/story/Credits.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/story/EndingTable.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.

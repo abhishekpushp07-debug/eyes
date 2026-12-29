@@ -2,6 +2,7 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -14,11 +15,14 @@ import studio.engine.director.Cue
 import studio.engine.director.Gate
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.director.TimePolicy
 import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
 import studio.engine.files.editRow
+import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
+import studio.engine.query.calls
 import studio.engine.query.editInfoPin
 import studio.engine.query.infoBookmarks
 import studio.engine.search.ShownTranscripts
@@ -213,6 +217,17 @@ public class TitleSession(
         actor.mailbox.trySend { actor.presenter.setAutoSend(actor.loop, enabled) }
     }
 
+    /** Who runs the clocks. It works at any moment, and nobody loses or gains time by it. */
+    public fun setTimePolicy(policy: TimePolicy) {
+        actor.mailbox.trySend { actor.presenter.setTimePolicy(actor.loop, policy) }
+    }
+
+    /** "Let it pass": the question on the screen runs out by the player's hand. Only under [TimePolicy.Untimed]. */
+    public fun letPass(
+        expected: SessionState,
+        completed: (Boolean) -> Unit = {},
+    ): Unit = actor.letPass(expected, completed)
+
     public suspend fun flush(): Boolean = actor.flush()
 
     /** Capture one immutable boundary in the mailbox. Disk access and history replay run outside it. */
@@ -241,6 +256,10 @@ public class TitleSession(
     @JvmSynthetic
     internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> =
         past(frame) { archive.episodes(frame.episode, it) }
+
+    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+    public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
+        pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
 
     private suspend fun <T> past(
         frame: SessionState,

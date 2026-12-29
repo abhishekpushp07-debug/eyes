@@ -117,7 +117,7 @@ internal fun SessionState.allows(
         is Input.SavePin -> files?.canSaveArchive(this, input) == true
         is Input.Act -> interaction?.acceptsAction(input) == true
         is Input.Fill -> acceptsPage(screen, input)
-        is Input.Timeout -> examTimeout(exam) == input
+        is Input.Timeout -> screen.letsPass || examTimeout(exam) == input
         else -> allowsDecision(input)
     }
 }

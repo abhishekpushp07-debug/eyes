@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.withLock
 import studio.engine.casefile.Chapter
 import studio.engine.director.RevealedWorld
 import studio.engine.query.NotebookPage
+import studio.engine.query.lasting
 import studio.engine.query.signedPage
 import studio.engine.vm.Replayer
 import studio.engine.vm.StoryRows
@@ -20,7 +21,6 @@ import studio.engine.world.World
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
 /** [seq] is season-wide. The original [item] retains its local sequence for quotes and pin sources. */
@@ -58,7 +58,7 @@ internal class History(
             if (season !== cached) update(key, season)
             val earlier = rows.getOrPut(id) { previous(id) }
             if (key.episode <= season.results.size) return@withLock earlier
-            val current = view.items(OpContext.InThread(id))
+            val current = view.lasting(id)
             if (current.isEmpty()) return@withLock earlier
             earlier.addingAll(
                 current.map { HistoryItem(priorCount + it.seq, key.episode, it, view.ended, view.pcOf(it.seq)) },
@@ -127,7 +127,7 @@ internal class History(
         var offset = NONE
         for ((index, episode) in episodes.withIndex()) {
             val end = episode.end ?: continue
-            end.items(OpContext.InThread(id)).mapTo(items) {
+            end.lasting(id).mapTo(items) {
                 HistoryItem(offset + it.seq, index.inc(), it, history = true, op = end.pcOf(it.seq))
             }
             offset += end.revealed

@@ -80,7 +80,7 @@ private class SchedulerClock(
     override fun epochMs(): Long = scheduler.currentTime
 }
 
-private class MemorySpace(
+internal class MemorySpace(
     private val access: () -> Unit,
     private val full: () -> Boolean = { false },
 ) : FileSpace {
