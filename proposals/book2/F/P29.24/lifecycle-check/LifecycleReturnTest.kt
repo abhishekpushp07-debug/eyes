@@ -18,8 +18,11 @@ import studio.engine.query.OptionView
 import studio.engine.session.SaveHealth
 import studio.engine.session.committed
 import studio.engine.vm.Input
+import studio.kernel.AppId
+import studio.kernel.PlaceId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.PlaceDef
 import studio.ui.phone.lock.AccessibleTimedReturn
 import studio.ui.phone.lock.MemoryA11y.Button
 import studio.ui.phone.lock.MemoryA11y.Labels
@@ -29,9 +32,19 @@ import studio.ui.phone.lock.MidEpisodeReturn.Page
 import studio.ui.phone.lock.MidEpisodeReturn.Question
 import studio.ui.phone.lock.MidEpisodeReturn.Saved
 import studio.ui.phone.lock.MidEpisodeReturn.Windows
+import studio.ui.phone.notify.Arrival
+import studio.ui.phone.scene.AwayScene
+import studio.ui.phone.scene.PlaceBackdrop
+import studio.ui.phone.scene.PlaceSceneLayer
+import studio.ui.phone.scene.ReturnToPhone
+import studio.ui.phone.scene.SceneTransitions
 import studio.ui.phone.shell.DirectorState
+import studio.ui.phone.shell.PageReturns
 import studio.ui.phone.shell.PhoneAction
+import studio.ui.phone.shell.PhoneRoute
+import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.SessionState
+import studio.ui.phone.shell.ShellController
 import studio.ui.phone.shell.pageReturn
 
 /** The return presenter owns the warning. All playback generations claim one serial store and slot. */
@@ -350,6 +363,89 @@ internal class LifecycleReturnTest {
         assertEquals(1, cues)
     }
 
+    private fun Return.enterPage() {
+        val speech = assertNotNull(takeSpeech())
+        assertEquals(listOf(labels.page), speech.parts)
+        assertTrue(finish(speech, true))
+        assertTrue(perform(assertNotNull(button)))
+        assertNotNull(playing)
+    }
+
+    @Test fun selectingTheSamePageDuringUnlockWithdrawsThePendingRecapBeforeOneWarningAndPass() {
+        val host = Host(save, restored = true)
+        val receipt = host.current
+        val provider = MountedReplies()
+        val route = PhoneRoute.App(AppId("chat"), ThreadId("question"))
+        val shell = ShellController<ThreadId>(PhoneUiState(locked = false), {}, {}, {})
+        shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
+        val visit = assertNotNull(shell.pageVisit.value)
+        val away = AwayScene()
+        val cancelled = mutableListOf<Return>()
+        val saved = Saved(page = Page(emptyList(), emptyList()))
+        lateinit var page: Return
+        val phone = PageReturns(away, provider.access, { shell }, { cancelled.add(it) }) { target, bind ->
+            assertEquals(route, target)
+            page = assertNotNull(bind(saved, labels))
+        }.phone
+        fun present(id: Long, rows: List<ReturnToPhone.Timed<PhoneRoute.App<ThreadId>>>) {
+            val transitions = SceneTransitions(PlaceSceneLayer(PlaceBackdrop(PlaceDef(PlaceId("room"), "Room"))))
+            assertNotNull(away.enter(id, transitions, "mark"))
+            assertNotNull(phone.present(id, false, route.copy(), rows, rows.isNotEmpty()))
+        }
+        present(1, listOf(ReturnToPhone.Timed(Arrival(1, route, "Sender", "Body"), close)))
+        val stack = assertNotNull(phone.stack)
+        var cues = 0
+        phone.wakeAndCue(stack) { cues++ }
+        assertTrue(phone.choose(stack, 0))
+        val old = page
+        old.enterPage()
+        val selected = assertNotNull(old.playing)
+        val pending = host.view.PhoneReturn({
+            val committed = shell.state.current
+            present(2, emptyList())
+            committed
+        }) { error("withdrawn recap released the warning") }
+        pending.opened(route) { old.playing === selected }
+        shell.dispatch(PhoneAction.Lock)
+        assertFalse(pending.afterNavigation())
+        assertTrue(cancelled.isEmpty())
+        shell.dispatch(PhoneAction.Unlock)
+        assertFalse(pending.afterNavigation())
+        assertSame(visit, shell.pageVisit.value)
+        assertSame(old, cancelled.single())
+        assertNull(old.playing)
+        assertFalse(pending.afterNavigation())
+        assertNull(host.owner.run)
+        assertSame(receipt, host.current)
+        for (site in Site.entries) assertNull(host.queue(site).present())
+
+        val fresh = page
+        fresh.enterPage()
+        val playing = assertNotNull(fresh.playing)
+        val warnings = mutableListOf<AccessibleTimedReturn<Any>>()
+        val current = host.view.PhoneReturn({ shell.state.current }) { warnings.add(provider.warning(host)) }
+        current.opened(route) { fresh.playing === playing }
+        assertTrue(current.afterNavigation())
+        assertFalse(current.afterNavigation())
+        assertFalse(pending.afterNavigation())
+        val warning = warnings.single()
+        val proceed = warning.continueButton()
+        assertNull(host.owner.run)
+        assertNull(host.view.actions)
+        assertTrue(warning.perform(proceed))
+        assertNotNull(provider.mount(host))
+        val pass = host.actions.letTimePass
+        assertTrue(pass.invoke())
+        assertFalse(pass.invoke())
+        assertEquals(resumeAt, host.now)
+        assertEquals(close to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+        assertTrue(host.heard.isEmpty())
+        assertTrue(host.ticks.isEmpty())
+        phone.wakeAndCue(stack) { cues++ }
+        assertEquals(1, cues)
+    }
+
     @Test fun withdrawingTheSelectedPageDuringRouteReadRequiresAFreshRecapBeforeTheWarning() {
         for (move in listOf(true, false)) {
             val shell = ShellReturnTest().Visit()
@@ -367,13 +463,7 @@ internal class LifecycleReturnTest {
             val saved = Saved(page = Page(emptyList(), emptyList()))
             fun recap(): Return {
                 val visit = provider.access.pageReturn { controller }
-                val page = Return(saved, labels, { error("no scene") }, visit) { host.now }
-                val speech = assertNotNull(page.takeSpeech())
-                assertEquals(listOf(labels.page), speech.parts)
-                assertTrue(page.finish(speech, true))
-                assertTrue(page.perform(assertNotNull(page.button)))
-                assertNotNull(page.playing)
-                return page
+                return Return(saved, labels, { error("no scene") }, visit) { host.now }.apply { enterPage() }
             }
             val old = recap()
             val selected = assertNotNull(old.playing)
