@@ -23,8 +23,8 @@ import kotlin.test.assertFailsWith
 internal class WalkTest {
     @get:Rule val frames = ActivityFrames()
 
-    @Test fun `the best road of the practice title is the engine's road`() =
-        WalkStage(frames).use { stage -> stage.walk().play(stage.season().first()) }
+    @Test fun `the season of the practice title on its best road is the engine's season`() =
+        WalkStage(frames).use { stage -> stage.play(stage.season()) }
 
     @Test fun `a button that sends the other option is named at its answer`() =
         WalkStage(frames).use { stage ->

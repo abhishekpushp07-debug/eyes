@@ -3,10 +3,15 @@ package studio.app.walk
 import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.kernel.AppId
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.plugin.isAnonymousNumber
+import studio.ui.phone.plugin.maskedNumber
 
 /** The way to where the story waits: past the lock, through a notice or through the launcher. [state] only says that it waits. */
 internal class Way(
@@ -44,6 +49,7 @@ internal class Way(
         when {
             now.director.locked -> glass.press(glass.await("a way past the lock") { onLock() })
             notice is OpContext.InThread -> toThread(notice.id)
+            notice is OpContext.InApp -> toApp(notice.id)
             else -> throw Lost("The story waits in a place that nothing leads to")
         }
         glass.pause(STEP)
@@ -57,23 +63,34 @@ internal class Way(
     fun toThread(id: ThreadId) {
         if (state().director.focus == OpContext.InThread(id)) return
         val thread = title.cast.threads.single { it.id == id }
-        val app = title.manifest.apps.single { it.id == thread.host }
+        toApp(thread.host)
+        val shown = title.shownName(thread)
+        glass.press(
+            glass.find("the row of the conversation \"$shown\"") { row ->
+                Can.PRESS in row.can && row.words.any { it.startsWith(shown) }
+            },
+        )
+        glass.pause(STEP)
+    }
+
+    /** Home, and from there the app. */
+    private fun toApp(id: AppId) {
+        val app = title.manifest.apps.single { it.id == id }
         glass.press(glass.await("the home button") { button(word("phone.home", "Home")) })
         glass.pause(STEP)
         glass.press(
-            glass.await("the app of the conversation") {
+            glass.await("the app \"${app.label}\"") {
                 button(app.label)
                     ?: shown.firstOrNull { Can.PRESS in it.can && it.words.any { w -> w.startsWith(app.label) } }
             },
         )
         glass.pause(STEP)
-        glass.press(
-            glass.find("the row of the conversation") { row ->
-                Can.PRESS in row.can &&
-                    row.words.any { it.startsWith(thread.title) }
-            },
-        )
-        glass.pause(STEP)
+    }
+
+    /** The phone writes dots where he does not know a number. */
+    private fun TitlePack.shownName(thread: ThreadDef): String {
+        val strangers = cast.contacts.filter { it.kind == ContactKind.UNKNOWN_NUMBER }.mapTo(mutableSetOf()) { it.id }
+        return if (thread.isAnonymousNumber(strangers)) maskedNumber(thread.title) else thread.title
     }
 
     private fun word(

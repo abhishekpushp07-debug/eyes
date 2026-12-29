@@ -30,6 +30,7 @@ internal class WalkStage(
     private val frames: ActivityFrames,
 ) : AutoCloseable {
     private val player = SlicePlayer(frames)
+    private val name = TestPacks(listOf(WalkApp.title)).installed(WalkApp.title).manifest.name
     private val glass = RobolectricGlass(frames, player, ::leap, WalkCamera()::take)
 
     /** The whole season on [road], each episode from what the one before has left. */
@@ -47,18 +48,41 @@ internal class WalkStage(
             ).runningFold(WalkPlan.of(title, episodes.first(), road)) { plan, next -> plan.next(next) }
     }
 
+    /** One evening after the other, as a player has them: the ending, the library, and back into the title. */
+    fun play(
+        plans: List<WalkPlan>,
+        hands: Hands = Hands.standard,
+    ) {
+        for (plan in plans) {
+            walk(hands).play(plan)
+            leave()
+        }
+    }
+
+    /** Into the title from wherever the app stands. */
     fun walk(hands: Hands = Hands.standard): Walk {
-        val name = TestPacks(listOf(WalkApp.title)).installed(WalkApp.title).manifest.name
         player.advanceUntil("catalog") { player.host.startup.value != null }
         if (player.host.state.value !is RootState.InTitle) {
-            glass.press(glass.await("the title in the library") { button(name) })
-            glass.press(glass.await("the way into the title") { button("Play") })
+            if (player.host.detail.value == null) glass.press(glass.await("the title in the library") { button(name) })
+            glass.press(glass.await("the way into the title") { button("Play") ?: button("Continue") })
         }
         player.advanceUntil("the phone") {
             player.host.state.value is RootState.InTitle &&
                 player.host.title.value != null
         }
         return Walk(glass, titleLexicon(player.title.lexicon), hands) { player.session }
+    }
+
+    /** The button at the end of an episode, and the moment until the save is closed. */
+    private fun leave() {
+        val button =
+            titleLexicon(player.title.lexicon).snapshot()["episode.continue"]?.takeIf { it.isNotBlank() } ?: "Continue"
+        glass.press(
+            glass.await("the way out of the ending") {
+                shown.firstOrNull { Can.PRESS in it.can && it.words.any { word -> word.endsWith(button) } }
+            },
+        )
+        player.advanceUntil("the library") { player.host.title.value == null }
     }
 
     private fun episode(number: Int): EpisodePack {
