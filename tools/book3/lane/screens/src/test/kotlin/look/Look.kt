@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.Density
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Surface
-import studio.kernel.Lexicon
+import studio.script.model.Words
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -19,17 +19,9 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import java.io.File
 
-private val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "docs/book3").isDirectory }
 private val out = File(System.getProperty("look.out")).apply { mkdirs() }
 
-enum class Tongue { HINGLISH, HINDI, ENGLISH }
-
-/** The words as the hand page lists them, so that what is looked at is what will be shipped. */
-val words: Map<Tongue, Lexicon> =
-    File(root, "docs/book3/hand/s05-words.md").takeIf(File::isFile)?.readLines().orEmpty().filter { it.startsWith("panel.") }.map { row ->
-        val (key, texts) = row.split(" = ", limit = 2)
-        key to texts.split(" | ").also { require(it.size == Tongue.entries.size) { row } }
-    }.let { rows -> Tongue.entries.associateWith { tongue -> Lexicon(rows.associate { (key, texts) -> key to texts[tongue.ordinal].trim() }) } }
+enum class Tongue(val tag: String) { HINGLISH("hi-Latn"), HINDI("hi"), ENGLISH("en") }
 
 data class Phone(
     val dark: Boolean = true,
@@ -43,7 +35,7 @@ data class Phone(
 @Composable
 fun Dressed(phone: Phone, content: @Composable () -> Unit) {
     StudioTheme(dark = phone.dark, reduceMotion = phone.still) {
-        CompositionLocalProvider(LocalStudioLexicon provides words.getValue(phone.tongue)) {
+        CompositionLocalProvider(LocalStudioLexicon provides Words.of(phone.tongue.tag)) {
             Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { content() }
         }
     }
