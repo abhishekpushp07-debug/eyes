@@ -77,6 +77,15 @@ class SocialFeedTest {
         assertEquals(listOf("three", "two", "one"), feed.entries.map { (it as Social.PostView).words })
     }
 
+    /** Right under a line with a clock it was said after that one, and before the next. */
+    @Test
+    fun aLineWithoutAClockStandsWhereItWasSaid() {
+        val said = listOf(day(1, 20), null, day(1, 21), null)
+        val lines = said.mapIndexed { n, clock -> line(n.inc(), clock, "$n") } + line(1, day(2, 7), "4", episode = 2)
+        val feed = source(lines, day(2, 7)).feed()
+        assertEquals(listOf("4", "3", "2", "1", "0"), feed.entries.map { (it as Social.PostView).words })
+    }
+
     @Test
     fun nothingOfALaterLineShowsAtAnyMoment() {
         val texts = lines.map { ((it.item as? Item.Bubble)?.body as? Body.Text)?.text }

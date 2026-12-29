@@ -109,7 +109,7 @@ internal fun FeedSource.feed(): Social.Feed {
     for (host in hosts) host.held.mapTo(kept) { host.story(minute, it) ?: host.post(minute, it) }
     return Social.Feed(
         minute = minute,
-        entries = (posts + notes).sortedWith(newest).toPersistentList(),
+        entries = (posts + notes).newestFirst(lines).toPersistentList(),
         stories = stories.filter { it.leavesARing(minute) }.sortedWith(burning).toPersistentList(),
         kept = kept.sortedByDescending { it.line.at }.toPersistentList(),
         changed =
@@ -208,7 +208,15 @@ private const val GONE = 0
 private fun StoryView.leavesARing(now: StoryInstant?): Boolean =
     now == null || endsAt == null || now - endsAt < Story.ONE_DAY
 
-private val newest =
-    compareByDescending<Entry> { it.at }.thenByDescending { it.place.episode }.thenByDescending { it.place.seq }
+/** A line without a clock was said after the one before it, so it stands right above that one. */
+private fun List<Entry>.newestFirst(lines: List<FeedLine>): List<Entry> {
+    var minute: StoryInstant? = null
+    val said = lines.associate { line -> line.place to (line.item.at ?: minute).also { minute = it } }
+    return sortedWith(
+        compareByDescending<Entry> { said[it.place] }
+            .thenByDescending { it.place.episode }
+            .thenByDescending { it.place.seq },
+    )
+}
 
 private val burning = compareBy<StoryView> { !it.up }.thenBy { it.left }.thenByDescending { it.endsAt }
