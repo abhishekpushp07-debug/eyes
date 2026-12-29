@@ -42,12 +42,12 @@ north and a scale. Things in it open a note, a pin or a paper. Two points give a
 ## P68.01 [U] :script:model: The floor plan and the place that four phases share
 
 Files:
-- `script/model/src/main/kotlin/studio/script/model/scene/FloorPlan.kt`, `PlanSight.kt`, `PlaceRef.kt`, `PlanFaults.kt`, `PlaceFaults.kt`
+- `script/model/src/main/kotlin/studio/script/model/scene/FloorPlan.kt`, `PlaceRef.kt`
 - `script/model/src/test/kotlin/studio/script/model/scene/FloorPlanTest.kt`
 - `script/model/src/test/kotlin/studio/script/model/scene/PlaceRefTest.kt`
 
 Whole centimetres, y up, degrees clockwise from the top of the drawing. An opening belongs to a wall. Line of sight goes through windows, gaps and
-open doors. `faults()` returns sentences for the person who drew it.
+open doors. `faults()` returns sentences for the person who drew it. Sight and faults stand in files of their own beside the two types.
 
 Done when:
 - [JVM] FloorPlanTest, PlaceRefTest: round trip byte for byte, 3-4-5 distance, sight through a hatch and not through a wall, every fault names its part
@@ -93,6 +93,7 @@ Done when:
 
 Files:
 - `tools/place/plan.py`, `tools/place/test_plan.py`
+- `sim/src/test/kotlin/studio/sim/StoreroomTest.kt`
 
 Read walls, openings, things and named points out of the scene and write `<id>.json` in the exact shape of `PlaceRef` without labels. The drawing can never disagree
 with the model because nobody draws it.
@@ -284,7 +285,7 @@ Done when:
 ## P68.17 [U] :render:scene3d: The place in Filament
 
 Files:
-- `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/NativePlace.kt`, `PlacePreflight.kt`
+- `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/NativePlace.kt`
 - `render/scene3d/src/test/kotlin/studio/render/scene3d/PlacePreflightTest.kt`
 - `render/scene3d/src/test/kotlin/studio/render/scene3d/PlaceLevelsTest.kt`
 - `render/scene3d/src/androidTest/kotlin/studio/render/scene3d/PlaceLifecycleTest.kt`
@@ -322,15 +323,13 @@ Done when:
 ## P68.20 [U] :surfaces: Rounds and stills
 
 Files:
-- `surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt`, `RoundMath.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/RoundMathTest.kt`
-- `surfaces/src/test/kotlin/studio/surfaces/PlaceScenesTest.kt`
-- `render/scene3d/src/test/kotlin/studio/render/scene3d/PlacePicturesTest.kt`
-- `surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt`
 
 The round strip follows the finger sideways without an end. Stills change by the stand. Both draw the same marks and take the same touches as the model.
+PlaceScenesTest, PlacePicturesTest and RoundShotsTest belong here too: the regions of the store room, the camera of the pictures, and how both look.
 
 Done when:
 - [JVM] RoundMathTest: a region across the seam is hit from both sides; the opening angle equals the still's; one full turn returns to the same pixel
@@ -339,17 +338,17 @@ Done when:
 ## P68.21 [U] :surfaces: The tape
 
 Files:
-- `surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt`; `engine/src/main/kotlin/studio/engine/place/TapePins.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/place/PlaceAnswerTest.kt`
-- `engine/src/test/kotlin/studio/engine/place/TapePinsTest.kt`
 
 First touch holds, second touch reads, a third starts again. The line and the number stand in the picture and on the plan. "Keep" makes a pin of the player's own with the two labels and the number. A kept reading can be carried: laid on a second pair of points,
 the old length lies over the new one to scale, in the picture and on the plan, and stands out at the end by the centimetres that are too many; the
 screen reader says both lengths and what is left over. A touch with no point near says so by a small shake and one word, not by a guess.
 
 Done when:
+- [JVM] TapePinsTest in `:engine`: a kept reading is the same from whichever end, also after a save and a load; a foreign name is no reading
 - [JVM] CarriedLengthTest: the crate over the hatch stands out by the difference, in the direction of the second pair, from whichever end; a shorter one leaves a gap
 - [JVM] TapeTest: the same reading in three tiers and on the plan; keeping, listing and removing; a kept reading survives a save and a load and costs under 60 bytes
 

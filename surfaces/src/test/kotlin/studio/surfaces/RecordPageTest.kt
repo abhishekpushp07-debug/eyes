@@ -44,9 +44,10 @@ internal class RecordPageTest {
                 }
             assertEquals(1, coming.count { it.startsWith(LINE) }, "$coming")
             assertTrue(coming.any { it.startsWith(PAGE) }, "$coming")
+            advance(FOLLOWING)
             val typing =
                 page.traced {
-                    advance(SPOKEN / 2)
+                    advance(SPOKEN / 4)
                     val typed = page.typed()
                     advance(FRAME)
                     assertTrue(typed in 1 until WORDS.length && page.typed() >= typed)
@@ -117,6 +118,7 @@ internal class RecordPageTest {
     private companion object {
         const val SPOKEN = 1_600L
         const val FRAME = 32L
+        const val FOLLOWING = 640L
         const val SETTLE = 2_000L
         const val MANY = 200
         const val BACK = 900f

@@ -1,0 +1,157 @@
+package studio.surfaces.place
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import studio.engine.place.Places
+import studio.engine.place.Places.Ask
+import studio.engine.place.kept
+import studio.kernel.Lexicon
+import studio.kernel.PinId
+import studio.render.scene3d.api.PlaceSight
+import studio.script.model.ir.Target
+import studio.script.model.scene.PlaceRef
+import studio.script.model.scene.PlaceSpot
+import studio.ui.kit.Studio
+import studio.ui.phone.plan.PlanLayout
+
+private const val NONE = 0
+
+/** One open place in the hand of a player: where he is, what he touched, his tape and what he kept. */
+@Stable
+internal class OpenPlace(
+    val place: PlaceRef,
+    /** Null when he only looks around. */
+    val ask: Ask?,
+    start: PlaceState,
+    kept: TapeShelf = TapeShelf(),
+) {
+    private val session = PlaceSession(place)
+
+    /** Who is asked for a length has the tape in his hand already. */
+    var state: PlaceState by mutableStateOf(if (ask == Ask.TAPE) session.measure(start, true) else start)
+    var shelf: TapeShelf by mutableStateOf(kept)
+
+    /** How often a finger found nothing. */
+    var misses: Int by mutableIntStateOf(NONE)
+        private set
+
+    /** The slip of the thing lies open. It goes with a look elsewhere, or else it would hide what is under it. */
+    var reads: Boolean by mutableStateOf(false)
+    val tape: Tape by derivedStateOf { place.tape(state.tape.orEmpty(), shelf.carried) }
+
+    /** From outside or over the plan he stands nowhere. */
+    val answer: Target? by derivedStateOf {
+        ask?.takeUnless { it == Ask.STAND && state.at.showing != Showing.ROOM }?.let { session.answer(state, it) }
+    }
+
+    fun measure(on: Boolean) {
+        state = session.measure(state, on)
+    }
+
+    fun touch(names: List<String>) {
+        val next = session.touch(state, names, ask)
+        reads = next != null
+        if (next == null) misses++ else state = next
+    }
+
+    fun change(next: PlaceState) {
+        if (next.at != state.at) reads = false
+        state = next
+    }
+
+    /** The ring is drawn only where the thing is seen. The tape leads also to an end behind a wall. */
+    fun marks(number: String): PlaceMarks {
+        val chosen =
+            place.things.spots
+                .find { it.id == state.thing }
+                ?.takeIf { place.shows(it, state.at) }
+        return PlaceMarks(chosen?.let { place.point(it.at) }, tape.ends.map { place.point(it.at) }, number, tape.laid)
+    }
+
+    companion object {
+        /** Names only. What a later version of the place no longer has is left out when it is read again. */
+        fun saver(
+            place: PlaceRef,
+            ask: Ask?,
+            means: PlaceMeans,
+        ): Saver<OpenPlace, Any> =
+            listSaver(
+                save = { open ->
+                    val names = open.shelf.names.map(PinId::value)
+                    listOf(
+                        ArrayList(open.session.save(open.state)),
+                        ArrayList(names),
+                        open.shelf.carried?.value,
+                        open.reads,
+                    )
+                },
+                restore = { (state, names, carried, reads) ->
+                    val kept = names.texts().map(::PinId).filter { Places.kept(place, it) != null }
+                    val shelf = TapeShelf(kept, kept.find { it.value == carried })
+                    OpenPlace(place, ask, PlaceSession(place).restore(state.texts(), means), shelf)
+                        .also { it.reads = reads == true }
+                },
+            )
+
+        private fun Any?.texts(): List<String> = (this as? List<*>).orEmpty().filterIsInstance<String>()
+    }
+}
+
+/** In the room it is what the pictures of the stand show. From outside a floor above the open one is away. */
+private fun PlaceRef.shows(
+    spot: PlaceSpot,
+    at: Whereabouts,
+): Boolean {
+    if (at.showing != Showing.ROOM) return baseOf(spot.at.floor) <= baseOf(at.level)
+    val seen = stands.find { it.id == at.stand }?.pictures ?: return true
+    return listOfNotNull(seen.still, seen.round).any { picture -> picture.regions.any { it.id == spot.id } }
+}
+
+private fun PlaceRef.baseOf(floor: String): Int = floors.find { it.id == floor }?.frame?.base ?: NONE
+
+@Composable
+internal fun rememberOpenPlace(
+    place: PlaceRef,
+    ask: Ask?,
+    means: PlaceMeans,
+): OpenPlace =
+    rememberSaveable(place.id.value, ask, saver = OpenPlace.saver(place, ask, means)) {
+        OpenPlace(place, ask, PlaceSession(place).open(means))
+    }
+
+@Composable
+internal fun rememberPlaceHand(open: OpenPlace): PlaceHand {
+    val words = Studio.lexicon
+    val pen = rememberMarkPen()
+    return remember(open, words, pen) { DrawnHand(open, words, pen) }
+}
+
+/** What the page draws on and touches with. */
+@Stable
+private class DrawnHand(
+    private val open: OpenPlace,
+    words: Lexicon,
+    private val pen: MarkPen,
+) : PlaceHand {
+    private val number by derivedStateOf { open.tape.number(words) }
+    private val marks by derivedStateOf { open.marks(number) }
+    override val state: PlaceState get() = open.state
+
+    override fun change(state: PlaceState): Unit = open.change(state)
+
+    override fun touch(names: List<String>): Unit = open.touch(names)
+
+    override fun DrawScope.over(sight: PlaceSight): Unit = marks(marks, sight, pen)
+
+    override fun DrawScope.over(layout: PlanLayout): Unit = tape(open.tape, layout, number, pen)
+}

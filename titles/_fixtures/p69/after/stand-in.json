@@ -1,0 +1,48 @@
+{
+  "film": {
+    "id": "gate",
+    "size": { "frames": 300, "fps": 25, "width": 960, "height": 540 },
+    "stills": { "poster": "gate-poster", "strip": { "sheet": "gate-strip", "columns": 4, "rows": 6 } },
+    "words": {
+      "seen": [
+        { "from": 0, "to": 113, "text": "21:04. Somebody pushes a cart in through the gate. No load. A small lamp burns on it.", "still": "gate-in" },
+        { "from": 114, "to": 161, "text": "21:19. The gate stands open. Nobody. A sheet of paper blows across the yard." },
+        { "from": 162, "to": 299, "text": "21:32. Somebody pulls the cart out again. A crate stands on it. No light.", "still": "gate-out" }
+      ]
+    },
+    "things": [
+      { "id": "lamp", "label": "Lamp on the cart", "path": [
+        { "frame": 0, "coords": [0.638, 0.336, 0.025, 0.072] },
+        { "frame": 36, "coords": [0.535, 0.433, 0.032, 0.094] },
+        { "frame": 54, "coords": [0.433, 0.492, 0.037, 0.108] },
+        { "frame": 66, "coords": [0.337, 0.537, 0.041, 0.117] },
+        { "frame": 84, "coords": [0.148, 0.596, 0.049, 0.131] },
+        { "frame": 96, "coords": [0, 0.631, 0.052, 0.14] }
+      ] },
+      { "id": "cart-in", "label": "Cart coming in", "path": [
+        { "frame": 0, "coords": [0.617, 0.297, 0.103, 0.182] },
+        { "frame": 30, "coords": [0.531, 0.356, 0.147, 0.238] },
+        { "frame": 48, "coords": [0.44, 0.405, 0.192, 0.283] },
+        { "frame": 66, "coords": [0.304, 0.463, 0.245, 0.336] },
+        { "frame": 84, "coords": [0.124, 0.523, 0.277, 0.387] },
+        { "frame": 90, "coords": [0.038, 0.545, 0.298, 0.399] },
+        { "frame": 96, "coords": [0, 0.561, 0.264, 0.415] },
+        { "frame": 102, "coords": [0, 0.581, 0.193, 0.419] }
+      ] },
+      { "id": "cart-out", "label": "Cart going out", "path": [
+        { "frame": 168, "coords": [0, 0.509, 0.214, 0.456] },
+        { "frame": 174, "coords": [0, 0.5, 0.266, 0.445] },
+        { "frame": 180, "coords": [0.017, 0.488, 0.3, 0.436] },
+        { "frame": 192, "coords": [0.142, 0.467, 0.268, 0.413] },
+        { "frame": 222, "coords": [0.348, 0.408, 0.228, 0.347] },
+        { "frame": 252, "coords": [0.492, 0.351, 0.168, 0.284] },
+        { "frame": 299, "coords": [0.609, 0.28, 0.106, 0.213] }
+      ] },
+      { "id": "light", "label": "Light over the gate", "path": [
+        { "frame": 0, "coords": [0.786, 0.105, 0.049, 0.091] },
+        { "frame": 299, "coords": [0.786, 0.105, 0.049, 0.091] }
+      ] }
+    ]
+  },
+  "shown": "21.04 "
+}

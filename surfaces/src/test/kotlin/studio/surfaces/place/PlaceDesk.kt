@@ -74,8 +74,8 @@ internal class TestHand(
     var misses = FIRST
         private set
 
-    /** Whether a picture of the room has been drawn. */
-    var looked = false
+    /** Through which eyes the picture was drawn last. */
+    var sight: PlaceSight? = null
         private set
 
     /** Where each name was drawn last in the picture and on the plan, from the middle of it. */
@@ -95,7 +95,7 @@ internal class TestHand(
 
     override fun DrawScope.over(sight: PlaceSight) {
         val size = size
-        looked = true
+        this@TestHand.sight = sight
         picture = { name ->
             val at =
                 StoreRoomPlace.scene.holds
@@ -177,10 +177,11 @@ internal class PlaceDesk(
             hand: TestHand,
             calm: Boolean = true,
             kept: SaveableStateRegistry = SaveableStateRegistry(null) { true },
+            lost: String? = null,
             play: PlaceDesk.() -> Unit,
         ) {
             val scene = FakeScene3d()
-            val media = PlaceMedia(scene) { StoreRoomPlace.image(it.value) }
+            val media = PlaceMedia(scene) { id -> id.value.takeIf { it != lost }?.let(StoreRoomPlace::image) }
             val frames = ViewFrames()
             frames.mount { view ->
                 view.setContent {

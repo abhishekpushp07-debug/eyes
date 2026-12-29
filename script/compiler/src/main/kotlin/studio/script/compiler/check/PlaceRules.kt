@@ -11,11 +11,15 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.scene.PlaceRef
+import studio.script.model.story.PlaceEntry
 import studio.script.model.story.PlaceRows
 import studio.script.model.story.PlaceTable
 import java.nio.file.Files
 
-/** The rooms of a season. What the writer named is joined with its drawing, once to complain and once for the pack. */
+/**
+ * The rooms of a season. What the writer named is joined with its drawing, once to complain and once for the pack. A room
+ * stays open in every later episode, as its pin does; the names are those of the last episode that bound it.
+ */
 internal object PlaceRules : SeasonCheck, TableMaker {
     override fun check(input: SeasonInput): List<Problem> =
         input.episodes.flatMap { episode ->
@@ -33,9 +37,13 @@ internal object PlaceRules : SeasonCheck, TableMaker {
         input: SeasonInput,
         into: MadeTables,
     ) {
+        var rooms = emptyList<PlaceEntry>()
         for (episode in input.episodes) {
-            val bound = input.places(episode)?.getOrNull() ?: continue
-            into.put(episode.pack.header.episode, PlaceTable.TABLE, bound)
+            val own = input.places(episode)?.getOrNull() ?: PlaceTable()
+            val names = own.places.map { it.place.id }
+            rooms = own.places + rooms.filter { it.place.id !in names }
+            val table = PlaceTable(rooms, own.plans)
+            if (table != PlaceTable()) into.put(episode.pack.header.episode, PlaceTable.TABLE, table)
         }
     }
 

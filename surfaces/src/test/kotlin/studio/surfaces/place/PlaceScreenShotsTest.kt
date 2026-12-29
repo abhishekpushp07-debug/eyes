@@ -33,7 +33,7 @@ internal class PlaceScreenShotsTest {
                     }
                 }
             }
-            assertTrue("$name has no picture", hand.looked || at.showing != Showing.ROOM)
+            assertTrue("$name has no picture", hand.sight != null || at.showing != Showing.ROOM)
         }
     }
 

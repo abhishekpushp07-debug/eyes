@@ -35,3 +35,6 @@ names = [
 
 **As an answer.** A thing or a stand is `spot(storeroom, crate)`. A length is two points of the tape in any order,
 `length(storeroom, hatch-a, hatch-b)`. One question asks for one of the three.
+
+**In later episodes** the room stays open, as its pin does, and it is weighed only once. Write the block again when a question of a
+later episode asks about it, or when something in it has changed.

@@ -114,7 +114,7 @@ internal class TapeTest {
     fun oneEndIsHeldTwoAreReadAndAThirdStartsAgain() {
         val said =
             listOf(emptyList(), names.take(1), names).map { place.tape(it).said(words) }
-        assertEquals(listOf("Touch two crosses", "From crate-a to where?", "crate-a to crate-b: 100 cm"), said)
+        assertEquals(listOf("Touch two crosses", "From crate-a to where?", "100 cm, crate-a to crate-b"), said)
         val again = reads(PlaceMeans(model = false, rounds = false), (names + "hatch-a").map(::listOf))
         assertEquals(listOf("hatch-a") to null, again.ends.map { it.id } to again.reading)
     }
@@ -125,7 +125,7 @@ internal class TapeTest {
         val hatch = name("hatch-a", "hatch-b")
         val both = TapeShelf().keep(crate).keep(hatch).keep(crate)
         assertEquals(
-            listOf("crate-a to crate-b: 100 cm", "hatch-a to hatch-b: 60 cm"),
+            listOf("100 cm, crate-a to crate-b", "60 cm, hatch-a to hatch-b"),
             place.kept(both, words).map { it.text },
         )
         assertEquals(crate, both.carry(crate).carried)

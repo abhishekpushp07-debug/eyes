@@ -68,7 +68,7 @@ internal class FairMediaTest {
                 listOf(ways, ask(touch("call")), ask(touch("box"))),
                 pins = listOf(pin),
                 direction = mapOf("model.9" to parse(model)),
-            ).withTables(mapOf(FilmTable.NAME to FilmTable(listOf(film)).encode()))
+            ).withTables(emptyMap(), mapOf(FilmTable.TABLE.run { name to encode(FilmTable(listOf(film))) }))
         return LoweredEpisode(pack, OpSourceMap(ops.indices.map { SourceRef("e1.txt", it.inc() * 10) }))
     }
 
@@ -107,7 +107,7 @@ internal class FairMediaTest {
     private fun EpisodePack.again(
         header: PackHeader,
         ops: List<Op>,
-    ) = EpisodePack(header, ops, interactions, pins = pins, direction = direction).withTables(tables)
+    ) = EpisodePack(header, ops, interactions, pins = pins, direction = direction)
 
     @Test
     fun aFilmOfAnEarlierEpisodeIsStillInItsChat() {
@@ -122,7 +122,7 @@ internal class FairMediaTest {
         val refs = listOf(AssetRef("call", "clip", false, op = 0))
         val header = whole.pack.header.copy(assetRefs = refs)
         val quiet =
-            EpisodePack(header, both + Op.Lock("End", true), pins = listOf(pin)).withTables(whole.pack.tables)
+            EpisodePack(header, both + Op.Lock("End", true), pins = listOf(pin), direction = whole.pack.direction)
         val first = LoweredEpisode(quiet, OpSourceMap(whole.sources.refs.take(3)))
         assertEquals(emptyList(), FairMedia(title, listOf(first, later(whole))).unfair(20, 1))
     }

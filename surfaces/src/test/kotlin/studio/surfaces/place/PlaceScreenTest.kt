@@ -10,8 +10,10 @@ import org.robolectric.annotation.Config
 import studio.engine.place.Places.Ask
 import studio.render.scene3d.api.PlaceView
 import studio.surfaces.StoreRoomPlace
+import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
+import kotlin.math.abs
 
 @Suppress("MagicNumber") // Pixels, pinches and milliseconds of one finger.
 @RunWith(RobolectricTestRunner::class)
@@ -56,6 +58,42 @@ internal class PlaceScreenTest {
             pass()
             assertEquals(held.copy(tier = PlaceTier.ROUND), hand.state)
             assertTrue(model.closed)
+            touch(label, hand.picture("crate-b"))
+            assertEquals(100, hand.reading?.centimetres)
+        }
+    }
+
+    @Test
+    fun aFailureLeavesHimLookingWhereHeLooked() {
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
+            firstFrame()
+            model.turn(90f, 0f)
+            val heading = model.sight.value.look.heading
+            assertTrue("$heading", abs(heading - place.stands.first { it.id == STAND }.facing) > 5)
+            model.fail("the driver is gone")
+            pass()
+            assertEquals(PlaceTier.ROUND, hand.state.tier)
+            assertEquals(heading, checkNotNull(hand.sight).look.heading, 0.001)
+        }
+    }
+
+    @Test
+    fun theModelShowsItsCrossesOnlyWhileTheTapeIsOut() {
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
+            firstFrame()
+            for (tape in listOf(null, emptyList(), listOf("crate-a"), null)) {
+                hand.change(hand.state.copy(tape = tape))
+                pass()
+                assertEquals("$tape", tape != null, model.tape)
+            }
+        }
+    }
+
+    @Test
+    fun aRoundThatCannotBeReadGivesWayToTheStill() {
+        val was = state(PlaceTier.ROUND).copy(tape = listOf("crate-a"))
+        PlaceDesk.open(TestHand(place, was), lost = "storeroom-$STAND-round") {
+            assertEquals(was.copy(tier = PlaceTier.STILL), hand.state)
             touch(label, hand.picture("crate-b"))
             assertEquals(100, hand.reading?.centimetres)
         }
@@ -123,6 +161,21 @@ internal class PlaceScreenTest {
             assertTrue("Plan" in chosen() && "Model" !in chosen())
             firstFrame()
             assertTrue("Model" in chosen() && "Plan" !in chosen())
+        }
+    }
+
+    @Test
+    fun withoutAModelNoButtonPromisesOne() {
+        val floors = place.floors.map { it.areas.single().label }
+        for (tier in PlaceTier.entries - PlaceTier.FULL) {
+            PlaceDesk.open(TestHand(place, state(tier))) {
+                val ways = place.stands.map { it.label } + "Plan"
+                assertEquals("$tier", ways + floors, nodes().filter { it.clickable }.map { it.description })
+                for (way in ways) {
+                    press(way)
+                    assertEquals(listOf(way), chosen() - floors.toSet())
+                }
+            }
         }
     }
 

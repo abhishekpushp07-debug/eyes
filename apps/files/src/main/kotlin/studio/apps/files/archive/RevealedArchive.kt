@@ -3,8 +3,6 @@ package studio.apps.files.archive
 import studio.apps.files.list.FilesList
 import studio.engine.vm.Input
 import studio.kernel.AssetId
-import studio.kernel.Fold
-import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
@@ -16,18 +14,10 @@ internal class RevealedArchive private constructor(
     private val active: () -> Boolean,
     private val thread: ThreadId,
     private val entries: List<SeedEntry>,
+    alive: () -> Unit,
 ) {
-    private val grouped = ArchiveThread(entries) { it.at.date }
-
-    val days: List<ArchiveDay<StoryDate, SeedEntry>>
-        get() = if (active()) grouped.days else emptyList()
-
-    fun search(text: String): List<Long> {
-        if (!active()) return emptyList()
-        val normalized = Fold.normalize(text)
-        if (normalized.isBlank()) return emptyList()
-        return entries.filter { normalized in Fold.normalize(it.text) }.map { it.seq }
-    }
+    private val bound = ArchiveBook(ArchiveThread(entries) { it.at.date }.days, alive)
+    val book: ArchiveBook? get() = bound.takeIf { active() }
 
     /** An answer uses the existing negative sequence, never the message text or a list position. */
     fun answer(
@@ -49,6 +39,7 @@ internal class RevealedArchive private constructor(
         fun open(
             file: AssetId,
             visible: () -> FilesList<AssetId, FileDef>,
+            alive: () -> Unit = {},
             history: (ThreadId) -> List<SeedEntry>,
         ): RevealedArchive? {
             val scope = visible()
@@ -56,7 +47,7 @@ internal class RevealedArchive private constructor(
             val entries = history(source.id).toList()
             if (visible() !== scope || !entries.validFor(source.id)) return null
             return try {
-                RevealedArchive({ visible() === scope }, source.id, entries)
+                RevealedArchive({ visible() === scope }, source.id, entries, alive)
             } catch (_: DateTimeException) {
                 null
             }

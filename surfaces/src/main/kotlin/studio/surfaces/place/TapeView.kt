@@ -5,8 +5,10 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,10 +22,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.render.scene3d.api.PicturePoint
 import studio.render.scene3d.api.PlaceSight
-import studio.script.model.scene.PlaceRef
+import studio.render.scene3d.api.ScenePoint
 import studio.script.model.words.P68Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
@@ -33,6 +37,12 @@ import studio.ui.phone.plan.PlanLayout
 
 private const val WHOLE = 1f
 private const val EVEN = 0
+
+/** Two ends with their names. What an old length says takes one more. */
+private const val READING_LINES = 3
+
+/** A row of buttons. */
+private const val KEPT_HEIGHT = 48
 private const val REST = 0f
 private const val NO_TOUCH = 0
 private const val SHAKE_MS = 240
@@ -41,21 +51,20 @@ private const val TO_THE_RIGHT_MS = 150
 private const val WORD_MS = 1_500L
 
 /** The old length over the new one, in the model, in a round and in a still. */
-internal fun DrawScope.laid(
-    place: PlaceRef,
-    tape: Tape,
+internal fun DrawScope.beam(
+    old: Laid,
+    ends: List<ScenePoint>,
     sight: PlaceSight,
     pen: MarkPen,
 ) {
-    val old = tape.laid ?: return
-    val (first, second) = tape.ends.map { place.point(it.at) }
+    val (first, second) = ends
     val end = old.end(first, second)
     val lies = sight.line(first, if (old.over > EVEN) second else end)
     val hangs = if (old.over > EVEN) sight.line(second, end) else null
     beam(lies?.on(size), hangs?.on(size), pen)
 }
 
-/** The same tape on the drawing of a floor. */
+/** The tape on the drawing of a floor. */
 internal fun DrawScope.tape(
     tape: Tape,
     layout: PlanLayout,
@@ -104,37 +113,57 @@ internal fun TapeBar(
     modifier: Modifier = Modifier,
 ) {
     val words = Studio.lexicon
-    val side = Studio.dimens.space16
-    Column(modifier.fillMaxWidth().background(Studio.colors.surface1).padding(side, Studio.dimens.space8)) {
+    val gap = Arrangement.spacedBy(Studio.dimens.space8)
+    Column(
+        modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = Studio.dimens.space16),
+        verticalArrangement = gap,
+    ) {
         val name = tape.evidence
-        TapeRow(tape.said(words), Modifier.liveRegion(polite = true)) {
+        Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
+            val lines = if (shelf.carried == null) READING_LINES else READING_LINES.inc()
+            Steady(tape.said(words), lines, Modifier.weight(WHOLE))
             if (name != null && name !in shelf.names) {
                 QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
             }
         }
-        for (old in kept) {
-            TapeRow(old.text) {
-                val deed = if (old.name == shelf.carried) P68Words.PUT_DOWN else P68Words.CARRY
-                QuietButton(words.text(deed), { onShelf(shelf.carry(old.name)) })
-                QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(old.name)) })
+        // One of them stands there whole and the next one shows its head, whatever the size of the letters is.
+        val line =
+            with(LocalDensity.current) {
+                Studio.type.label.lineHeight
+                    .toDp()
+            }
+        Column(Modifier.heightIn(max = KEPT_HEIGHT.dp + line * READING_LINES).then(scrolls())) {
+            for (old in kept) {
+                TapeRow(
+                    old,
+                    old.name == shelf.carried,
+                    { onShelf(shelf.carry(old.name)) },
+                    { onShelf(shelf.drop(old.name)) },
+                )
             }
         }
     }
 }
 
+/** The words are always whole. The buttons go under them when there is no room beside them. */
 @Composable
 private fun TapeRow(
-    text: String,
-    modifier: Modifier = Modifier,
-    deeds: @Composable () -> Unit,
+    old: KeptTape,
+    lies: Boolean,
+    onCarry: () -> Unit,
+    onDrop: () -> Unit,
 ) {
-    Row(
+    val words = Studio.lexicon
+    FlowRow(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, modifier.weight(WHOLE), style = Studio.type.label)
-        deeds()
+        Text(old.text, style = Studio.type.label)
+        Row(horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
+            QuietButton(words.text(if (lies) P68Words.PUT_DOWN else P68Words.CARRY), onCarry)
+            QuietButton(words.text(P68Words.DROP), onDrop)
+        }
     }
 }
 

@@ -1,11 +1,11 @@
 package studio.script.compiler.report
 
-import kotlinx.serialization.json.JsonObject
 import studio.script.compiler.assets.MediaLimit
 import studio.script.compiler.assets.kilobytes
 import studio.script.model.ir.EpisodePack
 import studio.script.model.story.FilmTable
 import studio.script.model.story.PlaceTable
+import studio.script.model.story.StoryTable
 import studio.script.model.story.WallTable
 
 private const val HEAVIEST = 3
@@ -27,18 +27,21 @@ internal class MediaGate(
             } else {
                 weights.idle(shown + packs.flatMap { it.shown() })
             }
-        return rows.flatMap { (pack, own) -> episode(pack, own).map { "${pack.address}: $it" } } +
+        return packs.loads().flatMap { (pack, load) ->
+            episode(pack, rows.getValue(pack).filter(load::concerns), load).map { "${pack.address}: $it" }
+        } +
             idle.map { "$it is in the folder and nobody shows it. Bind it or delete it." }
     }
 
     private fun episode(
         pack: EpisodePack,
         rows: List<MediaRow>,
+        load: MediaLoad,
     ): List<String> =
         pack.torn() + rows.flatMap { things(it) + plainest(it, pack) + it.unspoken(pack) } + pack.untold() +
             pack.posters() +
-            pack.filmIds().flatMap { over("film $it", setOf(it), MediaLimit.FILM, "Shorten it.", weights::large) } +
-            shares(pack, rows) + pack.placeholders() + undelivered(pack)
+            load.films.flatMap { over("film $it", setOf(it), MediaLimit.FILM, "Shorten it.", weights::large) } +
+            shares(load) + pack.placeholders() + undelivered(pack)
 
     private fun undelivered(pack: EpisodePack): List<String> =
         pack.filmIds().filter { pack.header.release && weights.hasLarge(it) }.map {
@@ -79,16 +82,11 @@ internal class MediaGate(
             }
     }
 
-    private fun shares(
-        pack: EpisodePack,
-        rows: List<MediaRow>,
-    ): List<String> {
-        val films = pack.filmIds()
-        val installed = pack.shown() + rows.flatMap { it.files }
+    private fun shares(load: MediaLoad): List<String> {
         val shorter = "Shorten or drop one of the heaviest."
-        return over("its films in the small size", films, MediaLimit.SMALL_FILMS, shorter) +
-            over("its films in the large size", films, MediaLimit.LARGE_FILMS, shorter, weights::large) +
-            over("what it installs", installed, MediaLimit.EPISODE, "Make one of the heaviest smaller.")
+        return over("its films in the small size", load.films, MediaLimit.SMALL_FILMS, shorter) +
+            over("its films in the large size", load.films, MediaLimit.LARGE_FILMS, shorter, weights::large) +
+            over("what it installs", load.files, MediaLimit.EPISODE, "Make one of the heaviest smaller.")
     }
 
     @Suppress("LongParameterList") // One sentence with five parts.
@@ -116,12 +114,12 @@ internal fun MediaRow.unanswerable(pack: EpisodePack): List<Pair<Int, Int>> =
 
 /** What is written in the tables and does not hold together. The phone would leave it out without a word. */
 private fun EpisodePack.torn(): List<String> {
-    val films = FilmTable.read(table(FilmTable.NAME))
-    val walls = WallTable.read(table(WallTable.NAME))
-    val unread = listOf(films, walls).flatMap { it.problemsOrEmpty() }.map { it.message }
-    val known = films.getOrNull() ?: FilmTable()
-    return unread + known.faults() + walls.getOrNull()?.faults(known).orEmpty() + tornRooms()
+    val unread = listOf(FilmTable.TABLE, WallTable.TABLE, PlaceTable.TABLE).filter { it.isTorn(this) }
+    return unread.map { "${it.name} cannot be read" } + films().faults() + walls().faults(films()) + tornRooms()
 }
+
+private fun StoryTable<*>.isTorn(pack: EpisodePack): Boolean =
+    (if (picture) pack.direction else pack.tables)[name] != null && of(pack) == null
 
 private fun EpisodePack.tornRooms(): List<String> {
     val table = PlaceTable.TABLE.of(this) ?: PlaceTable()
@@ -129,12 +127,9 @@ private fun EpisodePack.tornRooms(): List<String> {
     return rooms.flatMap { (id, faults) -> faults.map { "places.$id left out: $it" } }
 }
 
-/** What only changes a picture stands in `direction`. */
-private fun EpisodePack.table(name: String): JsonObject? = tables[name] ?: direction[name]
+internal fun EpisodePack.films(): FilmTable = FilmTable.TABLE.of(this) ?: FilmTable()
 
-internal fun EpisodePack.films(): FilmTable = FilmTable.read(table(FilmTable.NAME)).getOrNull() ?: FilmTable()
-
-internal fun EpisodePack.walls(): WallTable = WallTable.read(table(WallTable.NAME)).getOrNull() ?: WallTable()
+internal fun EpisodePack.walls(): WallTable = WallTable.TABLE.of(this) ?: WallTable()
 
 internal fun EpisodePack.filmIds(): Set<String> = films().films.mapTo(mutableSetOf()) { it.id.value }
 
