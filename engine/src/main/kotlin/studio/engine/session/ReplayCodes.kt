@@ -11,19 +11,15 @@ import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.address
 import studio.engine.vm.addressed
-import studio.engine.vm.messageRow
 import studio.engine.vm.playerEvidence
 import studio.engine.world.Attempt
 import studio.engine.world.EpisodeResult
 import studio.engine.world.PlayerPin
 import studio.engine.world.Replay
 import studio.engine.world.World
-import studio.kernel.AssetId
-import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
@@ -86,7 +82,7 @@ internal class ReplayCodes(
             is ClauseTarget -> composed(index, answer)
             is Target.Sequence -> order(index, answer.orderWords())
             is Target.Pick -> addAll(listOf(ANSWER, index, answer.option ?: ANY, answer.index))
-            is SetOf -> laid(index, answer)
+            is SetOf -> addAll(listOf(LAID, index)).also { laidPapers(answer) }
             else -> write(Input.Choose(index, attempt.answers.last().option))
         }
     }
@@ -107,41 +103,6 @@ internal class ReplayCodes(
         addAll(listOf(ORDERED, interaction, words.size))
         for (word in words) word(word)
     }
-
-    private fun MutableList<Int>.word(text: String) {
-        add(text.length)
-        text.mapTo(this) { it.code }
-    }
-
-    /** The number of the grounds comes first. Of a file it keeps the whole, not the line, and nothing of a group's page. */
-    private fun MutableList<Int>.laid(
-        interaction: Int,
-        table: SetOf,
-    ) {
-        val papers = table.items.mapNotNull { paper(it) }
-        addAll(listOf(LAID, interaction, papers.size))
-        papers.forEach(::addAll)
-    }
-
-    private fun paper(paper: Target): List<Int>? =
-        when (paper) {
-            is Target.Pick -> listOf(ANSWER, paper.option ?: ANY, paper.index)
-            is Target.Pin -> named(PIN, paper.id.value)
-            is Target.File -> named(FILE, paper.id.value)
-            is Target.Line -> named(FILE, paper.file.value)
-            is LogRowTarget -> named(FILE, paper.file.value)
-            else -> paper.messageRow()?.let { (thread, seq) -> named(BOOKMARK, thread.value) + seq }
-        }
-
-    /** By its name and never by its place in a list: an update may put one more in front of it. */
-    private fun named(
-        kind: Int,
-        name: String,
-    ): List<Int> =
-        buildList {
-            add(kind)
-            word(name)
-        }
 
     @Suppress("CyclomaticComplexMethod")
     private fun MutableList<Int>.write(input: Input) {
@@ -244,7 +205,7 @@ internal class ReplayCodes(
 
             ANSWER -> Input.Submit(next(), number())
 
-            LAID -> Input.Submit(next(), SetOf(List(size(limit)) { paper(limit) }.toSet()))
+            LAID -> Input.Submit(next(), laidPapers(limit))
 
             // The VM treats an empty, unaddressed message fragment as an unmatched target.
             MISS -> Input.Submit(next(), Target.Message(ThreadId("unmatched"), ""))
@@ -252,34 +213,14 @@ internal class ReplayCodes(
             else -> choices[tag]
         }
 
-    /** The option first and then the place in it, so that an update may add to an earlier option. */
-    private fun Iterator<Int>.number(): Target.Pick {
-        val option = next().takeIf { it != ANY }
-        return Target.Pick(next(), option)
-    }
-
-    private fun Iterator<Int>.paper(limit: Int): Target =
-        when (next()) {
-            ANSWER -> number()
-            PIN -> Target.Pin(PinId(word(limit)))
-            FILE -> Target.File(AssetId(word(limit)))
-            else -> Target.Sequence(listOf(Target.Thread(ThreadId(word(limit))), Target.Pick(next())))
-        }
-
     private fun Iterator<Int>.fill(limit: Int): Input.Fill {
         val page = next()
         return Input.Fill(page, List(size(limit)) { next() })
     }
 
-    private fun Iterator<Int>.word(limit: Int): String = String(CharArray(size(limit)) { next().toChar() })
-
     private fun Iterator<Int>.part(limit: Int): Target = requireNotNull(addressed(word(limit)))
 
-    private fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in ZERO..limit) }
-
     private companion object {
-        const val ZERO = 0
-        const val ANY = -1
         const val SEND = -1
         const val PROOF = -2
         const val BOOKMARK = -3
@@ -298,8 +239,5 @@ internal class ReplayCodes(
         const val BOOKMARK_PART = -16
         const val LAID = -17
         const val ORDERED = -20
-
-        // Only among the papers of a case.
-        const val FILE = -1
     }
 }
