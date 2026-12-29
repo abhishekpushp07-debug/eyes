@@ -21,3 +21,9 @@ Only 400 counts as validation rejection. Backoff and counters are in memory.
 P46.06 is a draft. P46.07, P44.21 and all gates and holds remain open. Integration still needs the real
 outbound gate, cancellable transport with final consent at consumption, validated bodies, durable timing
 and recovery of interrupted acknowledgements. The fake cannot prove those properties. Unverified.
+
+Use the P46.06 reserveUsage revision. A timeout, failed acknowledgment write or abrupt stop
+leaves a deletion reference even if a later withdrawal erases the queued bytes. Only a
+first-attempt 400 retires the reference. Repeated delivery still requires collector
+idempotence. A crash before dispatch may leave a harmless reference to an absent object.
+The adapter must serialize transport and deletion, including late remote writes.

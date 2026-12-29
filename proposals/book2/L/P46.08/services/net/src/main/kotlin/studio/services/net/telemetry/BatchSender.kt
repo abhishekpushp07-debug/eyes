@@ -50,12 +50,21 @@ class BatchSender(
             val now = window()
             if (!eligible(now)) return@send
             // Re-grant can look identical to the old grant. Resolve the selected id only now.
-            val body = queue.body(Usage, id) ?: return@send
-            lastAttempt = now.elapsedMillis
+            val grant = consent.state(Usage)
+            val reservation = queue.reserveUsage(id) ?: return@send
+            val ready = window()
+            val body = if (eligible(ready) && consent.state(Usage) === grant) queue.body(Usage, id) else null
+            if (body == null) {
+                if (reservation == BatchQueue.Reservation.First) queue.forget(setOf(id))
+                return@send
+            }
+            lastAttempt = ready.elapsedMillis
             when (post(body) ?: 0) {
                 in 200..299 -> check(queue.accepted(id))
                 400 -> {
                     queue.discard(Usage, id)
+                    // An earlier attempt may already have reached the collector.
+                    if (reservation == BatchQueue.Reservation.First) queue.forget(setOf(id))
                     rejected++
                 }
                 else -> {

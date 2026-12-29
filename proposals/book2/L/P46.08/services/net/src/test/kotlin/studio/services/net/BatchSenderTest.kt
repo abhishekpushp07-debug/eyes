@@ -90,11 +90,22 @@ object BatchSenderTest {
             status = null
             triggerAt(601_234)
             triggerAt(1_802_467)
-            check(bodies == listOf(1, 1) && queue.remembered().isEmpty())
+            check(bodies == listOf(1, 1) && queue.pending(Usage) == listOf(id(1), id(2)))
+            check(queue.remembered() == listOf(id(1)))
             status = 200
             triggerAt(1_802_468)
             triggerAt(2_102_468)
             check(bodies == listOf(1, 1, 1, 2) && queue.remembered() == listOf(id(1), id(2)))
+        }
+        with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            status = null
+            triggerAt(0)
+            status = 400
+            triggerAt(601_234)
+            check(sender.rejected == 1 && queue.pending(Usage).isEmpty())
+            check(queue.remembered() == listOf(id(1)))
         }
         with(Trial()) {
             consent.grant(Diagnostics, true)
