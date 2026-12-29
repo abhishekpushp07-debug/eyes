@@ -52,6 +52,15 @@ internal class Readable(
     /** Everybody who can come to know [line], in the order in which it reaches them. */
     fun roads(line: SourceRef): List<Road> = talk.said(line).flatMap(roads::of).distinct()
 
+    fun roads(speech: Speech): List<Road> = roads.of(speech)
+
+    /** The same for words that stand at several places, such as everything that tells one fact. */
+    fun reaches(
+        lines: Collection<Speech>,
+        person: ContactId,
+        by: Moment,
+    ): Reach = Worlds(talk, lines, person, by).verdict().reach
+
     /** Whether [person] has the words of [line] in every world in which [by] is played. */
     fun reaches(
         line: SourceRef,
@@ -60,11 +69,5 @@ internal class Readable(
     ): Reach {
         val moment = talk.moment(by) ?: return Reach.Yes
         return Worlds(talk, talk.said(line), person, moment).verdict().reach
-    }
-
-    internal companion object {
-        /** Null while the file of watchers has faults: who reads along is not known then, and nobody is accused. */
-        fun of(input: SeasonInput): Readable? =
-            WatchBooks.windows(input)?.let { Readable(input.source.cast, input.tree, input.episodes, it) }
     }
 }

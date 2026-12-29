@@ -86,12 +86,14 @@ Done when:
 Depends on: P61.03, P53.05
 
 Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/LedgerLines.kt`
 - `script/compiler/src/main/kotlin/studio/script/compiler/lower/LedgerLowering.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/lower/LedgerLoweringTest.kt`
 
 A fact tied to a message makes one `Told` for everybody who could read it, in the world in which he could: members then, watchers with an open window (`watch` names the rule), late readers with `past` at the op at which their window
 opens. The conditions of the branch, of the answer and of the window are joined; two that exclude each other make no row. The mark of a wording is a short hash of the folded words, so equal words are one version. An episode carries the
-rows of the episodes before it as `BEFORE_EPISODE` and never one of a later episode.
+rows of the episodes before it as `BEFORE_EPISODE` and never one of a later episode. A later episode sees flags, not when they were set: a row whose condition can still change after its line, or whose answer leaves no flag of its own,
+would say something untrue there and is left out.
 
 Done when:
 - [JVM] LedgerLoweringTest: four roads for one message; an excluded pair; carried rows; a season without the file keeps every pack byte for byte
@@ -118,7 +120,6 @@ Depends on: P61.04
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/KnowledgeCheck.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/KnowledgeCheckTest.kt`
-- `titles/_fixtures/bad-ledger/**`
 
 For every `[[acts]]` and every quotation with a fact: is there, in every world in which that line is played, an earlier row that tells him? If not, `STORY_COULD_NOT_KNOW` at the line, with the shortest set of answers that leads there and the
 nearest row that comes too late ("he is told at e2.story:41"). Learned face to face counts when he was present. A fact he set himself is known to him.

@@ -20,6 +20,9 @@ public data class SpanTarget(
     val lane: String? = null,
 ) : Target {
     init {
-        require(from <= to)
+        // Both, because the length of a forged span can run over the end of a number.
+        require(from <= to && to - from >= NO_MINUTES)
     }
 }
+
+private const val NO_MINUTES = 0L

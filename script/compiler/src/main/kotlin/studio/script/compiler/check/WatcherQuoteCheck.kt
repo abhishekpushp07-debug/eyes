@@ -14,7 +14,9 @@ import studio.script.model.story.WatchBook
  */
 internal object WatcherQuoteCheck : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
-        val talk = Readable.of(input)?.talk ?: return emptyList()
+        // While the file of watchers has faults nobody knows who reads along, and nobody is accused.
+        if (WatchBooks.check(input).isNotEmpty()) return emptyList()
+        val talk = WatchBooks.readable(input).talk
         val rows =
             input.books
                 .of(WatchBook.TABLE)

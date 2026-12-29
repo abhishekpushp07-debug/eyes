@@ -97,9 +97,10 @@ public object Watch {
         val ways: PersistentList<Target>,
     )
 
+    /** Null while nothing is asked. */
     public fun channel(frame: SessionState): Channel? = frame.channel()
 
-    /** Every way on the sheet is an answer. Anything else changes nothing and counts as nothing. */
+    /** Every way on the sheet can be taken. Anything else changes nothing and counts as nothing. */
     public fun send(
         owner: TitleSession,
         frame: SessionState,
@@ -120,10 +121,4 @@ internal fun Watching.readersOf(thread: ThreadId): PersistentSet<ContactId> =
         .toPersistentSet()
 
 /** The seam to the pack and the session. A title without watchers costs one look. */
-internal fun SessionState.watching(): Watching? {
-    val rules = view.pack?.let(WatchTable.TABLE::of)?.rules ?: return null
-    return story()?.let { Watching(this, rules, it) }
-}
-
-/** The session's story index of S02 goes here as soon as a frame carries it. */
-internal fun SessionState.story(): StoryTrail? = null
+internal fun SessionState.watching(): Watching? = view.pack?.let(WatchTable.TABLE::of)?.let { Watching(this, it.rules) }

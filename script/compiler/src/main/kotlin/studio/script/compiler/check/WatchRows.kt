@@ -19,7 +19,6 @@ import studio.script.model.story.OwnDevice
 import studio.script.model.story.ReadsAlong
 import studio.script.model.story.StoryLine
 import studio.script.model.story.WatchBook
-import studio.script.model.story.WatchTable
 import studio.script.model.story.WatchWay
 
 /** One row of the file with its conversations found: who reads what through whom, between which two lines. */
@@ -141,8 +140,15 @@ internal object WatchBooks : SeasonCheck, TableMaker {
         for ((episode, made) in lower(input).getOrNull().orEmpty()) made.into(episode, into)
     }
 
-    /** The windows of each episode, for the rules that ask who could read a line. A file with faults has none. */
-    fun windows(input: SeasonInput): Map<Int, WatchTable>? = lower(input).getOrNull()?.mapValues { it.value.table }
+    /** The season with every window that stands in its books. */
+    fun readable(input: SeasonInput): Readable {
+        val rules =
+            lower(input)
+                .getOrNull()
+                .orEmpty()
+                .mapValues { it.value.table }
+        return Readable(input.source.cast, input.tree, input.episodes, rules)
+    }
 
     private fun lower(input: SeasonInput): Outcome<Map<Int, EpisodeWatch>> {
         val book = input.books.of(WatchBook.TABLE) ?: return Outcome.Ok(emptyMap())

@@ -129,7 +129,7 @@ internal class DirectorSnapshotTest {
     ) {
         val thread = title.cast.threads.first()
         val context = OpContext.InThread(thread.id)
-        val item = Op.Sys(SysEvent("message"))
+        val item = Op.Sys(SysEvent("ledger.open"))
         val ops = listOf(Op.Enter(context), item, item, Op.Ask(FIRST_CHOICE))
         val hold = buildJsonObject { put("hold", holdSeconds) }
         val stages = mapOf("stage.1" to hold, "stage.2" to hold)

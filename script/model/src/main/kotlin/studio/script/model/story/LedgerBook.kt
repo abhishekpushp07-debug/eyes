@@ -52,12 +52,17 @@ public data class Fact(
     val acts: List<StoryLine> = emptyList(),
 )
 
-/** The same for a line that does not say it itself: something said at a door, something somebody does. */
+/**
+ * The same for a line that does not say it itself, such as something said at a door, and for one answer to a question.
+ * Without [who] it is everybody who can read that answer, and for an act the one who gives it.
+ */
 @Serializable
 public data class Witness(
     val fact: FactId,
     val at: StoryLine,
-    val who: List<ContactId>,
+    /** The first words of the answer. */
+    val option: String? = null,
+    val who: List<ContactId> = emptyList(),
 )
 
 /** A register of the title that is its own ledger: every line of it is a hand on a thing or an eye on a place. */

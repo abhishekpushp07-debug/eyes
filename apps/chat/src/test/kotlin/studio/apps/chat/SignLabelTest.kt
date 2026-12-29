@@ -49,7 +49,8 @@ internal class SignLabelTest {
         val typing = line("typing…", hers = true)
         assertEquals("typing…  online", typing.beside(15, String::length))
         assertEquals("online  online", typing.beside(14, String::length))
-        assertEquals(null, typing.beside(13, String::length))
+        assertEquals("online online", typing.beside(13, String::length))
+        assertEquals(null, typing.beside(12, String::length))
     }
 
     @Test

@@ -17,6 +17,7 @@ import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.StoryRows
 import studio.engine.world.Carry
 import studio.engine.world.Item
 import studio.engine.world.World
@@ -89,59 +90,6 @@ private fun chat(
     others: List<ContactId>,
 ) = ThreadDef(id, id.value, kind, id.value, chatApp, listOf(PLAYER) + others)
 
-/** The fold that the session keeps, built here from the steps of a real machine. */
-internal class FoldedTrail(
-    carried: Set<FlagId> = emptySet(),
-) : StoryTrail {
-    private val played = mutableMapOf<Int, Int>()
-    private val flags = carried.associateWithTo(mutableMapOf()) { BEFORE }
-    private val pills = mutableMapOf<String, MutableList<Item.Pill>>()
-    private val answers = mutableMapOf<Pair<Int, Int>, Int>()
-    private var last = BEFORE
-
-    fun add(step: Step) {
-        val rows = step.emits.filterIsInstance<Emit.ItemAdded>()
-        val lines = rows.takeWhile { it.pc == null }
-        var seen = lines.lastOrNull()?.item?.seq ?: last
-        for (pc in step.visited) {
-            val own = rows.filter { it.pc == pc }
-            played.putIfAbsent(pc, seen.inc())
-            seen = own.lastOrNull()?.item?.seq ?: seen
-        }
-        settle(step, lines.firstOrNull()?.item?.seq ?: last.inc())
-        for (emit in step.emits) {
-            if (emit is Emit.FlagSet) flags.putIfAbsent(emit.flag, last)
-            val item = (emit as? Emit.ItemAdded)?.item ?: continue
-            last = item.seq
-            if (item is Item.Pill) pills.getOrPut(item.event.kind) { mutableListOf() }.add(item)
-        }
-    }
-
-    private fun settle(
-        step: Step,
-        first: Int,
-    ) {
-        for (closed in step.emits.filterIsInstance<Emit.Closed>()) {
-            val option =
-                step.world.pending
-                    .attempt(closed.interaction)
-                    .settled ?: continue
-            answers[closed.interaction to option] = first
-        }
-    }
-
-    override fun playedAt(pc: Int): Int? = played[pc]
-
-    override fun setAt(flag: FlagId): Int? = flags[flag]
-
-    override fun answeredAt(
-        interaction: Int,
-        option: Int,
-    ): Int? = answers[interaction to option]
-
-    override fun pills(kind: String): List<Item.Pill> = pills[kind].orEmpty()
-}
-
 /** A few conversations played through the real machine. Any item can be asked for as the last one on the screen. */
 @Suppress("LongParameterList") // What a story needs, and most need only the first two.
 internal class WatchStory(
@@ -167,7 +115,8 @@ internal class WatchStory(
         )
     val steps = mutableListOf<Step>()
     private val inputs = mutableListOf<Input>()
-    private val trail = FoldedTrail(carried)
+    private val fold = StoryRows.Builder()
+    private var order = StoryRows.EMPTY
     private val rows = mutableListOf<Emit.ItemAdded>()
     val world: World get() = steps.last().world
     val block: Block get() = steps.last().block
@@ -179,7 +128,7 @@ internal class WatchStory(
 
     private fun add(step: Step) {
         steps.add(step)
-        trail.add(step)
+        order = fold.record(step).build()
         step.emits.filterIsInstanceTo(rows)
     }
 
@@ -210,41 +159,38 @@ internal class WatchStory(
         for (row in rows) if (row.item.seq <= through) track.reveal(row.context, row.item, Pace.INSTANT)
         val screen =
             DirectorState(DirectorMode.IDLE, revealed = through, locked = false, presence = track.states)
-        return SessionState(RevealedWorld(world, through, pack), change(screen), SessionStatus.PLAYING)
+        return SessionState(RevealedWorld(world, through, pack, order), change(screen), SessionStatus.PLAYING)
     }
+
+    /** The last frame with other rows in one conversation, for what the machine of the test never does itself. */
+    fun rows(
+        thread: ThreadId,
+        change: (List<Item>) -> List<Item>,
+    ): SessionState {
+        val chat = world.threads.getValue(thread)
+        val rows = chat.copy(items = change(chat.items).toPersistentList())
+        val next = world.copy(threads = world.threads.putting(thread, rows))
+        return frame().copy(view = RevealedWorld(next, world.seq, pack, order))
+    }
+
+    fun deleting(
+        thread: ThreadId,
+        seq: Int,
+    ): Watching =
+        of(rows(thread) { items -> items.map { if (it is Item.Bubble && it.seq == seq) Item.Deleted(it) else it } })
 
     fun at(
         through: Int = world.seq,
         change: (DirectorState) -> DirectorState = { it },
-    ): Watching = Watching(frame(through, change), rules, trail)
+    ): Watching = Watching(frame(through, change), rules)
 
-    fun of(frame: SessionState): Watching = Watching(frame, rules, trail)
+    fun of(frame: SessionState): Watching = Watching(frame, rules)
 
     fun ledger(
         table: LedgerTable,
         through: Int = world.seq,
-    ): Ledger = Ledger(frame(through), table, trail)
+    ): Ledger = Ledger(frame(through), table)
 }
-
-/** The same frame with other rows in one conversation, for what the machine of the test never does itself. */
-internal fun SessionState.rows(
-    thread: ThreadId,
-    change: (List<Item>) -> List<Item>,
-): SessionState {
-    val world = view.raw
-    val chat = world.threads.getValue(thread)
-    val next =
-        world.copy(
-            threads = world.threads.putting(thread, chat.copy(items = change(chat.items).toPersistentList())),
-        )
-    return copy(view = RevealedWorld(next, view.revealed, view.pack))
-}
-
-internal fun SessionState.deleting(
-    thread: ThreadId,
-    seq: Int,
-): SessionState =
-    rows(thread) { items -> items.map { if (it is Item.Bubble && it.seq == seq) Item.Deleted(it) else it } }
 
 internal fun inThread(id: ThreadId): Op = Op.Enter(OpContext.InThread(id))
 
@@ -294,6 +240,5 @@ internal fun question(
         },
     )
 
-private const val BEFORE = 0
 private const val ENDING = 1
 private const val NO_WAIT = 0L
