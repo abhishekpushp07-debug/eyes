@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import studio.kernel.AssetId
 import studio.script.model.CallDef
 import studio.script.model.Cast
@@ -97,14 +98,20 @@ public data class VideoCall(
     val still: AssetId,
     val pieces: List<Piece>,
 ) {
-    /** The clip that begins with the instruction [at]. A [loop] is the face that waits while the player thinks. */
+    /**
+     * The clip that begins with the instruction [at]. A [loop] is the face that waits while the player thinks.
+     * [lengthMs] is written by the compiler from the clip's frames; 0 when nobody knows it.
+     */
     public data class Piece(
         val at: Int,
         val clip: AssetId,
         val loop: Boolean = false,
+        val lengthMs: Long = UNKNOWN,
     )
 
     internal companion object {
+        const val UNKNOWN = 0L
+
         fun read(fields: JsonObject): VideoCall? {
             val still = fields.asset("still") ?: return null
             val pieces = (fields["pieces"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::piece) }
@@ -115,7 +122,8 @@ public data class VideoCall(
             val at = (fields["at"] as? JsonPrimitive)?.intOrNull
             val clip = fields.asset("clip")
             if (at == null || clip == null) return null
-            return Piece(at, clip, (fields["loop"] as? JsonPrimitive)?.booleanOrNull == true)
+            val lengthMs = (fields["ms"] as? JsonPrimitive)?.longOrNull?.coerceAtLeast(UNKNOWN) ?: UNKNOWN
+            return Piece(at, clip, (fields["loop"] as? JsonPrimitive)?.booleanOrNull == true, lengthMs)
         }
 
         private fun JsonObject.asset(key: String): AssetId? =

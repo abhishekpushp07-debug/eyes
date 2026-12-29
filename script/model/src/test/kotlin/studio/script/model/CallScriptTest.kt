@@ -53,7 +53,7 @@ internal class CallScriptTest {
 
     @Test
     fun picturesHangOnTheSameCallAndNeverMoveIt() {
-        val waiting = VideoCall.Piece(ANCHOR, AssetId("jay-waits"), loop = true)
+        val waiting = VideoCall.Piece(ANCHOR, AssetId("jay-waits"), loop = true, PASS_MS)
         val fields =
             buildJsonObject {
                 put("kept", true)
@@ -66,6 +66,7 @@ internal class CallScriptTest {
                                 put("at", waiting.at)
                                 put("clip", waiting.clip.value)
                                 put("loop", true)
+                                put("ms", PASS_MS)
                             },
                         )
                         add(buildJsonObject { put("clip", "without-a-place") })
@@ -116,6 +117,7 @@ internal class CallScriptTest {
         const val HANGS_UP = 4
         const val SIX_FORTY = 400
         const val QUARTER_PAST_NINE = 1_275
+        const val PASS_MS = 2_000L
         const val CAP = 120.0
         const val CAP_MS = 120_000L
     }

@@ -34,7 +34,7 @@ potential-bugs:
     active: true
   LateinitUsage:
     active: true
-    includes: ['**/kernel/src/**', '**/script/*/src/**', '**/engine/src/**', '**/sim/src/**', '**/testkit/src/**']
+    includes: ['**/kernel/src/**', '**/script/*/src/**', '**/engine/src/**', '**/sim/src/**', '**/testkit/src/**', '**/desk/src/**', '**/panel/src/**']
     excludes: ['**/ui/testkit/src/**']
 
 style:
