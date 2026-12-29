@@ -15,6 +15,8 @@ import studio.script.compiler.emit.Need
 import studio.script.compiler.emit.Placeholders
 import studio.script.compiler.emit.stops
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TitleWalker
+import studio.script.compiler.report.MissingPage
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.PictureMetadata
 import studio.testkit.Fixtures
@@ -138,6 +140,41 @@ internal class MissingTest {
         assertEquals(SourceRef("title.toml", 1), asked("nobody asks for this"))
         val need = Need(0, "file", "ring", setOf(Lack.FILE), SourceRef("cast.toml", 7))
         assertEquals("cast.toml:7 · file ring has no file", "$need")
+    }
+
+    @Test
+    fun thePageLeadsToTheLastFileAndSaysWhereItGoes() {
+        fun need(
+            episode: Int,
+            kind: String,
+            id: String,
+            vararg lacks: Lack,
+        ) = Need(episode, kind, id, lacks.toSet(), SourceRef("e$episode.story", 7))
+        val gone =
+            listOf(
+                need(1, "image", "gate", Lack.FILE),
+                need(2, "voice", "call", Lack.FILE),
+                need(3, "clip", "yard", Lack.FILE),
+            )
+        val page =
+            MissingPage.of(
+                listOf(need(1, "image", "slip")) + gone + need(3, "image", "roof", Lack.STAND_IN, Lack.WORDS),
+            )
+        assertTrue("4 of 5 are not ready" in page && "3 without a file" in page)
+        assertTrue("the last is <a href=#\"clip-yard\">" in page && "<li id=\"clip-yard\">" in page)
+        assertTrue("<tr><td>image<td>1 of 3<td>1<td>1<td>1<tr>" in page, page)
+        assertTrue("too big" !in page && "no licence" !in page, "a column of nothing says nothing")
+        val homes = Regex("goes to ([^<]+)<").findAll(page).map { it.groupValues[1] }.toList()
+        assertEquals(gone.size, homes.size)
+        val dir = createTempDirectory()
+        for (home in homes) {
+            Files.write(
+                Files.createDirectories(dir.resolve(home).parent).resolve(home.substringAfterLast('/')),
+                byteArrayOf(1),
+            )
+        }
+        assertEquals(homes.sorted(), TitleWalker.files(dir).map { "${dir.relativize(it)}" }.sorted())
+        assertTrue("All 1 are ready" in MissingPage.of(listOf(need(1, "image", "slip"))))
     }
 
     @Test
