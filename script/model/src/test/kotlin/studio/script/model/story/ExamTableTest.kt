@@ -16,7 +16,7 @@ class ExamTableTest {
     @Test
     fun `an examination survives the wire and belongs to one phone`() {
         val table = ExamTable(listOf(exam, Exam(PhoneId("spare"))))
-        assertNull(table.fault())
+        assertEquals(emptyList(), table.faults())
         assertEquals(table, ExamTable.TABLE.decode(json(table)))
         assertEquals(exam, table.of(found))
         assertNull(table.of(PhoneId("mine")))
@@ -33,15 +33,17 @@ class ExamTableTest {
     fun `each fault is named and one bad row leaves no table`() {
         fun fault(row: Exam): String? {
             val table = ExamTable(listOf(exam, row))
-            if (table.fault() != null) assertNull(ExamTable.TABLE.decode(json(table)))
-            return table.fault()
+            val found = table.faults().singleOrNull() ?: return null
+            assertNull(ExamTable.TABLE.decode(json(table)))
+            assertEquals("exam" to 1, found.table to found.row)
+            return found.text
         }
         val row = exam.copy(phone = PhoneId("spare"))
         assertNull(fault(row))
         assertNull(fault(row.copy(cost = LookCost(picture = 0))))
-        assertEquals("minutes must be 1 or more, or left out, not 0", fault(row.copy(minutes = 0)))
+        assertEquals("minutes = 0 must be 1 or more, or left out for no limit", fault(row.copy(minutes = 0)))
         assertEquals("chat, paper and picture must be 0 or more", fault(row.copy(cost = LookCost(paper = -1))))
         assertEquals("note must be one line of text", fault(row.copy(note = "two\nlines")))
-        assertEquals("phone found has two examinations", fault(exam))
+        assertEquals("phone found has an examination already, keep one row", fault(exam))
     }
 }

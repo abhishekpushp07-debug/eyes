@@ -5,29 +5,40 @@ import studio.kernel.StoryInstant
 import studio.script.model.SnapshotSerializer
 
 /**
+ * What is wrong with one row, said to the writer in the keys of the file and with what to write instead.
+ * [table] and [row], counted from zero, lead the compiler to the line. Below zero: no single row.
+ */
+public data class RowFault(
+    val table: String,
+    val row: Int,
+    val text: String,
+)
+
+/**
  * A table is taken whole or not at all. One bad row would otherwise go missing in silence, and the player would
- * search for a thing that is not there. [fault] names what is wrong in the writer's own keys; null is sound.
+ * search for a thing that is not there.
  */
 internal fun <T : Any> soundTable(
     name: String,
     rows: KSerializer<T>,
-    fault: (T) -> String?,
-): StoryTable<T> = StoryTable(name, SnapshotSerializer(rows) { table -> table.also { require(fault(it) == null) } })
+    faults: (T) -> List<RowFault>,
+): StoryTable<T> = StoryTable(name, SnapshotSerializer(rows) { table -> table.also { require(faults(it).isEmpty()) } })
 
-/** The first row that is said twice. Two rows for one thing are a contradiction, never a merge. */
-internal fun <T, K> Collection<T>.twice(key: (T) -> K): K? {
+internal fun <T> List<T>.faults(
+    table: String,
+    fault: (T) -> String?,
+): List<RowFault> = mapIndexedNotNull { row, value -> fault(value)?.let { RowFault(table, row, it) } }
+
+/** Two rows for one thing are a contradiction, never a merge. The later row is the one at fault. */
+internal fun <T, K> List<T>.repeated(
+    table: String,
+    key: (T) -> K,
+    text: (T) -> String,
+): List<RowFault> {
     val seen = mutableSetOf<K>()
-    return map(key).firstOrNull { !seen.add(it) }
+    return faults(table) { row -> text(row).takeIf { !seen.add(key(row)) } }
 }
 
 internal fun StoryInstant.spoken(): String = "$date $clock"
-
-/** What is impossible about the facts of one picture. */
-internal fun PictureFacts.fault(): String? =
-    when {
-        !valid() -> "say at least one fact, and device and place in one line of text"
-        made != null && sent != null && sent < made -> "made (${made.spoken()}) is later than sent (${sent.spoken()})"
-        else -> null
-    }
 
 internal fun String.isLine(): Boolean = isNotBlank() && none(Char::isISOControl)

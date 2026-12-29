@@ -19,9 +19,10 @@ import studio.script.model.frozenList
 import studio.script.model.frozenMap
 import studio.script.model.ir.InstantSerializer
 
+private const val ALBUM = "album"
+private const val PHOTO = "photo"
 private const val KEEP_DAYS = 30
-private const val SHORTEST_KEEP = 1
-private const val PAIR = 2
+private const val ONE = 1
 private const val FIRST_OP = 0
 private const val LAST_DAY = 0L
 private const val DAY = 1_440L
@@ -113,51 +114,56 @@ public data class PhotoTable private constructor(
 
     private fun StoryInstant.day(): Long = epochMinute.floorDiv(DAY)
 
-    public fun fault(): String? {
+    public fun faults(): List<RowFault> {
         val homes = albums.associateBy(Album::id)
-        return albums.twice(Album::id)?.let { "two albums are called $it" }
-            ?: albums.firstNotNullOfOrNull { it.fault() }
-            ?: photos.twice { it.phone to it.asset }?.let { (phone, asset) -> "$asset lies twice on phone $phone" }
-            ?: facts.firstNotNullOfOrNull { (asset, says) -> says.fault()?.let { "$asset: $it" } }
-            ?: photos.firstNotNullOfOrNull { it.fault(homes) }
-            ?: burstFault()
-            ?: "keepDays must be 1 or more, not $keepDays".takeIf { keepDays < SHORTEST_KEEP }
+        val frames = photos.filter { it.burst != null }.groupBy(Photo::burst)
+        return albums.repeated(ALBUM, Album::id) { "id = \"${it.id}\" is taken, give each album its own" } +
+            albums.faults(ALBUM) { it.fault() } +
+            photos.repeated(PHOTO, { it.phone to it.asset }) { "${it.asset} is on phone ${it.phone} already" } +
+            photos.faults(PHOTO) { it.placeFault(homes) ?: it.timeFault() ?: it.burstFault(frames[it.burst]) } +
+            keepFault()
     }
+
+    private fun keepFault(): List<RowFault> =
+        if (keepDays >= ONE) emptyList() else listOf(RowFault(PHOTO, -ONE, "keepDays = $keepDays must be 1 or more"))
 
     private fun Album.fault(): String? =
         when {
-            !id.isLine() || !name.isLine() -> "album $id needs an id and a name, one line each"
-            photos.none { it.album == id } -> "album $id holds no photo"
+            !id.isLine() || !name.isLine() -> "id and name must each be one line of text"
+            photos.none { it.album == id } -> "no photo says album = \"$id\", add one or leave the album out"
             else -> null
         }
 
-    private fun Photo.fault(homes: Map<String, Album>): String? {
-        val home = album?.let { homes[it] ?: return "$asset names album $it, which is not there" }
+    private fun Photo.placeFault(homes: Map<String, Album>): String? {
+        val home = album?.let { homes[it] ?: return "album = \"$it\" is not there, add an [[album]] with that id" }
         return when {
-            home != null && home.phone != phone -> "$asset is on phone $phone, but album $album is on ${home.phone}"
-            after != null && after < FIRST_OP -> "$asset has no moment in the story"
-            else -> deletedFault()
+            home != null && home.phone != phone -> "album \"$album\" is on phone ${home.phone}, but $asset is on $phone"
+            after != null && after < FIRST_OP -> "at must point to a line of the story"
+            else -> null
         }
     }
 
-    private fun Photo.deletedFault(): String? {
-        val made = facts[asset]?.made ?: return null
-        if (deleted == null || deleted >= made) return null
-        return "$asset was deleted (${deleted.spoken()}) before it was made (${made.spoken()})"
-    }
-
-    private fun burstFault(): String? {
-        val bursts = photos.filter { it.burst != null }.groupBy { it.burst }.entries
-        return bursts.firstNotNullOfOrNull { (name, frames) ->
-            when {
-                frames.size < PAIR -> "burst $name has one frame, it needs $PAIR or more"
-                frames.distinctBy { it.phone to it.album }.size != SHORTEST_KEEP -> "burst $name lies in two places"
-                else -> null
-            }
+    private fun Photo.timeFault(): String? {
+        val says = facts[asset] ?: return null
+        val made = says.made
+        return when {
+            !says.valid() -> "device and place must each be one line of text"
+            made == null -> null
+            says.sent != null && says.sent < made -> "made = ${made.spoken()} is later than sent, ${says.sent.spoken()}"
+            deleted != null && deleted < made -> "deleted = ${deleted.spoken()} is before made = ${made.spoken()}"
+            else -> null
         }
     }
+
+    private fun Photo.burstFault(frames: List<Photo>?): String? =
+        when {
+            frames == null -> null
+            frames.size == ONE -> "burst = \"$burst\" has one frame, add another or leave the key out"
+            frames.any { it.phone != phone || it.album != album } -> "burst = \"$burst\" lies in two albums or phones"
+            else -> null
+        }
 
     public companion object {
-        public val TABLE: StoryTable<PhotoTable> = soundTable("photos", serializer(), PhotoTable::fault)
+        public val TABLE: StoryTable<PhotoTable> = soundTable("photos", serializer(), PhotoTable::faults)
     }
 }
