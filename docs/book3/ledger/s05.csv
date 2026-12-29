@@ -15,13 +15,15 @@ P57.13,built,3ef44090d,2026-12-29,PanelReportTest,NOT confirmed by W3: a yes tha
 P57.14,built,86166b2c3,2026-12-29,PanelReplyTest and SealedRepliesTest 5; PanelPageTest 8,the replies are confirmed by W3; the page wrote an answer as markup in one place and W2 mends it
 P57.15,done,db571a751,2026-12-29,PanelBookTest 7,built by W2; confirmed by W1
 P57.16,built,a3d5fc553,2026-12-29,ScreenMarkTest 5,built by W3; W1 found no false name in 250 pictures and 508 of 508 right; the picture check of the pocket is still to be run
-P57.18,built,3dd012456,2026-12-29,DoorScreenTest 9; DoorShotsTest 3,built by W3 who broke it seven ways; waits for a second agent
-P57.19,built,9599b28b3,2026-12-29,LostMeTest 6; LostMeShotsTest 2,built by W3 who broke it five ways; no second agent yet; that a tap costs no frame is DEV
-P57.20,built,114cf1ac5,2026-12-29,AfterEpisodeTest 5 and shots 2,built by W3 who broke it five ways; waits for a second agent
-P57.21,built,5cedd483c,2026-12-29,YourPageTest 5; PageShotsTest 2,built by W3; the lead put it into the app and found that leaving cancelled itself; mended
-P57.23,built,5cedd483c,2026-12-29,PanelFlowTest 2; PanelScreensTest 3; PanelPageTest 1; PanelDeskTest 9,door and ring and questions and replies and page and leaving through the real activity; waits for a second agent
+P57.18,done,2feb317db,2026-12-29,DoorScreenTest 10; DoorShotsTest 3,built by W3; the lead looked at the pictures and found one break that stayed green (typing while the seal is checked); it has its test
+P57.19,pending-device,2feb317db,2026-12-29,LostMeTest 6; LostMeShotsTest 3,built by W3; confirmed by the lead: a ring that goes away within the six seconds has its test and a soft ground under it; that a tap costs no frame needs a phone
+P57.20,done,114cf1ac5,2026-12-29,AfterEpisodeTest 5; AfterShotsTest 2,built by W3; confirmed by the lead: a reply that does not count as read turns red
+P57.21,done,5cedd483c,2026-12-29,YourPageTest 5; PageShotsTest 2; PanelPageTest 1,built by W3; confirmed by the lead in the app: leaving cancelled itself and is mended; a save button that hands over nothing turns red
+P57.23,built,e8f8c98df,2026-12-29,PanelFlowTest 2; PanelScreensTest 3; PanelPageTest 1; PanelDeskTest 9,the door showed raw keys instead of words (found by W3) and is mended: the seal names the language; W3 is still reading; its BUILD check on the merged manifest has not run
 P60.01,built,2bc9a29c1,2026-12-29,RoundTest,built by W2; waits for a second agent
 P60.07,built,782770269,2026-12-29,EarlierEditionTest 7,confirmed by W3 except for the look back at a finished day; that is mended and waits for a second look
 P60.16,done,8aaaf32f0,2026-12-29,BrokenTest 5; PanelScreensTest,built by the lead; confirmed by W3 who found no way for a word to get in
 P60.17,built,f1003c491,2026-12-29,PhaseOfTest,built by W2; the join brought three new tools and the test asked for them
 P60.18,built,431cde9a5,2026-12-29,RemarkTest 5,built by W2; waits for a second agent
+P60.09,built,db80ef590,2026-12-29,StandInsTest; RoundStandInsTest,built by W3 who broke it; waits for a second agent
+P60.10,built,78c44b6c6,2026-12-29,RoundLanguagesTest,built by W3 who broke it; waits for a second agent; a language is out for every fault and not only for a missing line
