@@ -65,3 +65,6 @@ and append one line with the reason below. The check never rewrites the baseline
 - Book 3, S15 (P73) lets a question of kind `case` read its grounds in `TargetBinding.kt`. Every other kind takes the old road. See `GroundsBindingTest`.
 - Book 3, S02 (P52.06) writes save format 3: only optional fields are new, and the higher number makes an older app say "too new" instead of "damaged". A save of format 2 is carried over as it is. `HistoricalSaveTest` and `MigratorTest` open the stored files `v3-*.sav` and all earlier ones.
 - Book 3, S02 (P52.06) lets a kept or dropped message name its part in `Input.kt`. The field is never written when it is absent, so journals of Book 1 keep their bytes. See `SavedPlayerTest`.
+- Book 3, S01 (P51) lets a title say in `Vocab.kt` that a quoted answer is spoken. The field is written only when it is on, so earlier titles keep their bytes. See `QuotedSpeechTest` and `VocabTest`.
+- Book 3, S01 (P51) lets `TargetBinding.kt` name the nearest target head in its error. What it accepts has not changed. See `TargetHeadsTest`.
+- Book 3, S02 (P52.06) lets `Pick` in `Target.kt` say the option and the place inside it, because a number through all options names another thing as soon as somebody adds one (decision 43). Without an option it counts as Book 1 did, and the field is never written when it is absent. See `GivenAnswerTest`.

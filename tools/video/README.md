@@ -3,7 +3,7 @@
 Python 3.11 with Pillow and numpy, and ffmpeg with libx264. Nothing here is part of the app.
 
     python3 tools/video/make_film.py tools/video/films.toml build/films            # all test films, or name some
-    python3 tools/video/intake.py build/films/yard-door.mp4 yard-door --out build/ready \
+    python3 tools/video/intake.py build/films/yard-door.mp4 yard-door --out build/ready --episode 1 \
         --source composed --by "who made it" --licence "own work"
     python3 -m unittest discover -s tools/video/tests                              # about a minute
 
@@ -13,8 +13,13 @@ way in stands the first frame with him in the picture, beside a way out the firs
 frame `dark` names. `like` and `missing` make a second take. `number = false` leaves out the squares along the lower edge;
 `read_number(picture)` reads them back, down to a width of 160. The same numbers give the same pictures.
 
-**intake** makes six files or none: `<id>.small.mp4`, `<id>.large.mp4`, `<id>.poster.webp` (frame 0), `<id>.strip.webp`,
-`<id>.asset.toml` (source, maker, licence, date, tool, sums; it never enters a pack), and it prints the numbers a binding needs.
+**intake** puts six files into the folder of a title or none, and prints the numbers a binding needs:
+
+- `assets/clip/e<N>/`: `<id>.mp4`, the small film every phone has; `<id>.large.mp4`, which is never inside the installation
+- `assets/img/e<N>/`: `<id>.poster.webp` (frame 0) and `<id>.strip.webp`
+- beside both `<id>.asset.toml`: source, maker, licence, date, tool, sums. It never enters a pack. What the film cost is
+  written once, beside the film; `part_of` in the other record says so.
+
 Still `i` of the strip shows frame `i * frames / count`, rounded down; stills run from left to right, then down. It refuses a
 film whose rate changes, that runs longer than 90 seconds (`--kind opening`: 120), that is wider than 16 by 9 or has fewer
 than 540 pixels on its short side. Above 30 frames a second it is thinned. It does not level the sound and does not look for

@@ -1,57 +1,53 @@
 package studio.script.model.story
 
-import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonTransformingSerializer
+import kotlinx.serialization.json.jsonObject
+import studio.script.model.FrozenListSerializer
 import studio.script.model.frozenList
+import studio.script.model.ir.EpisodePack
 
 /** Everything an episode knows about sound that can be taken apart. Most episodes know nothing, and that costs nothing. */
-public class SoundTable private constructor(
-    public val benches: List<SoundBench>,
-    public val hours: List<SoundHour>,
+@Serializable
+@ConsistentCopyVisibility
+public data class SoundTable private constructor(
+    @Serializable(with = Benches::class)
+    public val benches: List<SoundBench> = emptyList(),
+    @Serializable(with = Hours::class)
+    public val hours: List<SoundHour> = emptyList(),
 ) {
     public constructor(benches: Collection<SoundBench>, hours: Collection<SoundHour>) :
         this(benches.frozenList(), hours.frozenList())
 
-    public fun encode(): JsonObject =
-        JsonObject(
-            mapOf(
-                BENCHES to JsonArray(benches.map { Json.encodeToJsonElement(SoundBench.serializer(), it) }),
-                HOURS to JsonArray(hours.map { Json.encodeToJsonElement(SoundHour.serializer(), it) }),
-            ),
-        )
-
     public companion object {
-        /** Its name among the tables of an episode. */
-        public const val NAME: String = "sound"
-        private const val BENCHES = "benches"
-        private const val HOURS = "hours"
-        private val none = SoundTable(emptyList(), emptyList())
+        public val TABLE: StoryTable<SoundTable> = StoryTable("sound", serializer())
+        private val none = SoundTable()
 
-        /** A damaged entry is left out and the rest is played: content never stops the phone. */
-        public fun of(tables: Map<String, JsonObject>): SoundTable {
-            val table = tables[NAME] ?: return none
-            return SoundTable(
-                table.rows(BENCHES, SoundBench.serializer()).filter(SoundBench::valid).distinctBy { it.note },
-                table.rows(HOURS, SoundHour.serializer()).distinctBy { it.id },
-            )
-        }
-
-        private fun <T : Any> JsonObject.rows(
-            key: String,
-            type: DeserializationStrategy<T>,
-        ): List<T> = (get(key) as? JsonArray).orEmpty().mapNotNull { row(it, type) }
-
-        private fun <T : Any> row(
-            element: JsonElement,
-            type: DeserializationStrategy<T>,
-        ): T? =
-            try {
-                Json.decodeFromJsonElement(type, element)
-            } catch (_: IllegalArgumentException) {
-                null
-            }
+        public fun of(pack: EpisodePack): SoundTable = TABLE.of(pack) ?: none
     }
 }
+
+/** A damaged entry is left out and the rest is played: content never stops the phone. */
+internal open class SoundRows<T : Any>(
+    private val row: KSerializer<T>,
+    private val key: String,
+    private val fits: (T) -> Boolean,
+) : JsonTransformingSerializer<List<T>>(FrozenListSerializer(row)) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        JsonArray((element as? JsonArray).orEmpty().filter(::reads).distinctBy { it.jsonObject[key] })
+
+    private fun reads(element: JsonElement): Boolean =
+        try {
+            fits(Json.decodeFromJsonElement(row, element))
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+}
+
+internal object Benches : SoundRows<SoundBench>(SoundBench.serializer(), "note", SoundBench::valid)
+
+internal object Hours : SoundRows<SoundHour>(SoundHour.serializer(), "id", { true })

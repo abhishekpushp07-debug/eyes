@@ -1,8 +1,10 @@
 package studio.engine
 
 import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import studio.engine.director.ClockSnapshot
 import studio.engine.director.Cue
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorSnapshot
@@ -19,6 +21,7 @@ import studio.engine.vm.Replayer
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
 import studio.kernel.Rng
+import studio.script.model.CanonicalJson
 import studio.script.model.PacingProfile
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -28,6 +31,7 @@ import studio.testkit.TimedState
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -36,6 +40,17 @@ internal class DirectorSnapshotTest {
     private val title = fixture.first
     private val pack = fixture.second
     private val start = World.start(title, pack)
+
+    /** An older save has no clocks, and one without a running clock does not mention them. */
+    @Test
+    fun aClockIsWrittenOnlyWhileItRuns() {
+        val quiet = CanonicalJson.encode(DirectorSnapshot.serializer(), DirectorSnapshot()).decodeToString()
+        assertFalse("clocks" in quiet, quiet)
+        val running = DirectorSnapshot(clocks = ClockSnapshot(question = COUNT, questionMs = SEED))
+        val bytes = CanonicalJson.encode(DirectorSnapshot.serializer(), running)
+        assertEquals(running, Json.decodeFromString(DirectorSnapshot.serializer(), bytes.decodeToString()))
+        assertEquals(DirectorSnapshot(), Json.decodeFromString(DirectorSnapshot.serializer(), quiet))
+    }
 
     @Test
     fun fiftyRestartsPreserveTheVisiblePrefixAndRemainingOrder() {

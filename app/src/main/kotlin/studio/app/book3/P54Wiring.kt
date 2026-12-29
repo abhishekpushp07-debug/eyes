@@ -1,26 +1,117 @@
 package studio.app.book3
 
+import android.app.ActivityManager
+import android.content.ComponentCallbacks2
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleStartEffect
+import studio.app.LocalTitleFeedback
 import studio.app.PhonePlayback
 import studio.app.RootHost
+import studio.app.openVerifiedMedia
+import studio.engine.session.PackSource
+import studio.kernel.AssetId
+import studio.kernel.ContentHash
+import studio.media.audio.TitleSound
 import studio.media.video.api.VideoEngine
+import studio.media.video.exo.studioVideo
+import studio.media.video.host.rules.FilmFile
+import studio.media.video.host.rules.FilmFiles
+import studio.media.video.host.rules.StudioVideo
+import studio.media.video.host.rules.decoderBudget
+import studio.script.model.pack.TitlePack
+import studio.ui.kit.effects.DeviceTier
+import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.phone.plugin.VideoSlot
+import java.io.IOException
 
 /** Phase 54: camera walls, and the one player that every phase shares. */
 internal object P54Wiring : PhaseWiring {
     /**
-     * PlayPhone calls this once for a playback and hands the player on as `at.tools.media?.video`. Null until P54.13
-     * has a real one. Remember it here and close it in onDispose, as rememberRenderer in ViewerMedia does. The phone
-     * before this one is closed a moment later, so take no decoder before the first clip opens.
+     * PlayPhone calls this each time the phone opens, also when it comes back from the settings, and hands the player
+     * on as `at.tools.media?.video`. It makes no player and takes no decoder before the first film is opened, because
+     * the phone before this one is closed a moment later. Null without the title's sound, whose one voice films borrow.
      */
     @Composable
-    @Suppress("UnusedParameter")
     fun rememberVideo(
         host: RootHost,
         source: PhonePlayback,
-    ): VideoEngine? = null
+    ): VideoEngine? {
+        val context = LocalContext.current.applicationContext
+        val sound = LocalTitleFeedback.current?.audio ?: return null
+        val tier = LocalDeviceTier.current
+        val light = tier == DeviceTier.LOW
+        val video =
+            remember(source, sound, light) {
+                studioVideo(context, sound, source.title.films(host.graph.packs), START, light)
+            }
+        val decoders = remember(context, tier) { decoderBudget(tier.name, context.memory()) }
+        SideEffect { if (video.decoders.value != decoders) video.permit(decoders) }
+        LifecycleStartEffect(video) {
+            video.foreground(true)
+            onStopOrDispose { video.foreground(false) }
+        }
+        DisposableEffect(video) {
+            val trim = MemoryIsShort(video)
+            context.registerComponentCallbacks(trim)
+            onDispose {
+                context.unregisterComponentCallbacks(trim)
+                video.close()
+            }
+        }
+        return video
+    }
 
     /** The same player for a page that does not see it, such as a conversation. Null: the poster is the page. */
-    @Suppress("UnusedParameter")
-    fun slot(at: PlayingTitle): VideoSlot? = null
+    fun slot(at: PlayingTitle): VideoSlot? {
+        val media = at.tools.media ?: return null
+        return media.video?.let { FilmSlot(it, media.images.forTitle(at.title).images) }
+    }
+}
+
+/** Until the size of the phone is known no film moves. */
+private const val START = 0
+
+private fun Context.memory(): Long {
+    val info = ActivityManager.MemoryInfo()
+    getSystemService(ActivityManager::class.java)?.getMemoryInfo(info)
+    return info.totalMem
+}
+
+/** Only the small film is ever installed. The large one is not in the pack, and then nothing is found under its name. */
+private fun TitlePack.films(packs: PackSource) =
+    FilmFiles { film, small ->
+        val digest = assets[film.value]?.takeIf { small }?.let(::ContentHash)
+        digest?.let { film(packs, film, it) }
+    }
+
+private fun TitlePack.film(
+    packs: PackSource,
+    film: AssetId,
+    digest: ContentHash,
+): FilmFile? =
+    try {
+        FilmFile.of { packs.openVerifiedMedia(manifest.id, film, digest).getOrNull() ?: throw IOException("$film") }
+    } catch (_: IOException) {
+        null
+    }
+
+/** A film stands still only when the phone would otherwise close the game. In the background it holds nothing anyway. */
+private class MemoryIsShort(
+    private val video: StudioVideo,
+) : ComponentCallbacks2 {
+    @Suppress("DEPRECATION") // New phones no longer say it. On old and small ones it is the last warning.
+    override fun onTrimMemory(level: Int) {
+        if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) video.pressure()
+    }
+
+    @Deprecated("Android still asks for it")
+    override fun onLowMemory(): Unit = video.pressure()
+
+    override fun onConfigurationChanged(newConfig: Configuration): Unit = Unit
 }
