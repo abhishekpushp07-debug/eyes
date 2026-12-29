@@ -139,7 +139,7 @@ private fun Target.reach(): Reach? =
     }
 
 /** A proof can ask for a kept part of a film or a wall. */
-private fun Target.inside(): List<Target> =
+internal fun Target.inside(): List<Target> =
     when (this) {
         is Target.Against -> target.inside()
         is SetOf -> items.flatMap { it.inside() }
@@ -171,6 +171,7 @@ private fun FilmDef.thing(target: RegionAt): Unfair? {
     val thing = things.firstOrNull { it.id == target.region }
     val there = (target.frame..target.through).filter { thing?.at(it) != null }
     return when {
+        target.through >= size.frames -> Unfair.BIND_ANSWER_OUTSIDE
         there.isEmpty() -> Unfair.BIND_THING_HIDDEN
         !isSeen(there.first().toLong()..there.last()) -> Unfair.BIND_ANSWER_UNSEEN
         else -> null
