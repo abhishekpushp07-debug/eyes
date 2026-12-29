@@ -25,11 +25,27 @@ internal class ObjectPinCard<S : Any>(
         override fun itemAvailable(origin: Origin): Boolean = origin in availableOrigins
     }
 
-    class Card<S : Any>(val slot: S, private val origin: Origin, private val host: Host) {
-        private val offered = host.availableFor(origin)
-        val showTurnGlyph: Boolean get() = offered && host.availableFor(origin)
+    private var pack = Any()
+    private var activeDetail: Any? = null
 
-        fun open() = host.openDetail(origin, showTurnGlyph)
+    /** One binder per navigation host, called on the UI thread. */
+    fun dismissDetail() {
+        activeDetail = null
+    }
+
+    fun replacePack() {
+        dismissDetail()
+        pack = Any()
+    }
+
+    class Card<S : Any>(val slot: S, private val origin: Origin, private val owner: ObjectPinCard<S>) {
+        private val pack = owner.pack
+        private val offered = owner.host.availableFor(origin)
+        val showTurnGlyph: Boolean get() = pack === owner.pack && offered && owner.host.availableFor(origin)
+
+        fun open() {
+            if (pack === owner.pack) owner.openDetail(origin, showTurnGlyph)
+        }
     }
 
     /** Retain just the opening IDs. Never substitute a later angle or a different state. */
@@ -37,15 +53,21 @@ internal class ObjectPinCard<S : Any>(
         val state = states.firstOrNull() ?: return null
         val still = state.stills.firstOrNull() ?: return null
         if (pin.isBlank() || state.id?.isBlank() == true || still.isBlank()) return null
-        return Card(imageSlot(still) ?: return null, Origin(pin, state.id, still), host)
+        return Card(imageSlot(still) ?: return null, Origin(pin, state.id, still), this)
+    }
+
+    // Identity distinguishes successive openings of the same pin without retaining its list slot.
+    private fun openDetail(origin: Origin, offered: Boolean) {
+        val ticket = Any()
+        activeDetail = ticket
+        var used = false
+        host.detail(origin) {
+            if (activeDetail !== ticket || used) return@detail
+            used = true
+            if (offered && host.availableFor(origin) && host.tryViewer(origin)) return@detail
+            if (activeDetail === ticket) host.stills(origin)
+        }
     }
 }
 
 private fun ObjectPinCard.Host.availableFor(origin: ObjectPinCard.Origin) = canTurn && itemAvailable(origin)
-
-// Keep the list slot out of the detail callback and check availability again when View is tapped.
-private fun ObjectPinCard.Host.openDetail(origin: ObjectPinCard.Origin, offered: Boolean) {
-    detail(origin) {
-        if (!offered || !availableFor(origin) || !tryViewer(origin)) stills(origin)
-    }
-}
