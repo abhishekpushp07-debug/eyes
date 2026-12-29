@@ -4,24 +4,50 @@ import studio.apps.evidence.pin.PaperPin
 import studio.apps.evidence.pin.StackPin
 import studio.apps.evidence.pin.StackPin.Art
 import studio.apps.evidence.pin.StackPin.Choice
+import studio.apps.evidence.pin.StackPin.File
 import studio.apps.evidence.pin.StackPin.Panel
-import studio.apps.evidence.pin.StackPin.Writer
-import studio.surfaces.cross.GatherBoard
-import studio.surfaces.cross.GatherBoard.Removal
+import studio.apps.evidence.pin.StackPin.Whole
+import studio.apps.evidence.pin.StackPin.Writer.Attachment
+import studio.surfaces.cross.GatherBoard.Answer
+import studio.surfaces.cross.GatherBoard.Identity
 import studio.surfaces.cross.GatherBoard.Request
+import studio.surfaces.cross.PickerJournal
 
-/** Keep this attempt and writer across view replacements. Only dispatch a child returned by begin. */
-internal class StackBoard(sizes: Set<Int>, private val writer: Writer = Writer()) {
-    val board = GatherBoard<Choice>(sizes, object : GatherBoard.Writer {
-        override val ready get() = writer.revision != null
-        override fun reserve(removal: Removal) = writer.reserve(removal)
-        override fun record(child: Any, committed: Boolean) = writer.record(child, committed)
-        override fun acknowledge(child: Any) = writer.acknowledge(child)
-    })
+/** The same journal owns the gather board, every hosted picker and the restored child. */
+internal class StackBoard(private val journal: PickerJournal) {
+    companion object {
+        fun key(choice: Choice) = when (choice) {
+            is Whole -> "pin:${choice.pin}"
+            is File -> "file:${choice.file}"
+        }
+    }
+
+    val board = journal.board
+    private var current: View? = null
+
+    /** A delayed result can cross a reopen. It cannot acknowledge the child or issue another edit. */
+    fun receipt(id: Identity, committed: Boolean): Boolean {
+        val child = journal.outstanding ?: return false
+        return board.checkpoint(child)?.id == id && journal.receipt(child, committed)
+    }
 
     inner class View {
-        val reader = ReadingA11y(board)
+        private val reader = ReadingA11y(board)
         private val panels = mutableMapOf<String, Panel>()
+        init {
+            current = this
+        }
+
+        fun gather(
+            label: (String) -> String,
+            count: (Int) -> String,
+            submit: (Answer<String>) -> Boolean,
+        ) = reader.gather(label, count, submit)
+
+        fun dispose() {
+            if (current === this) current = null
+            reader.dispose()
+        }
 
         inner class Picker<I : Any>(
             private val request: Request,
@@ -31,15 +57,22 @@ internal class StackBoard(sizes: Set<Int>, private val writer: Writer = Writer()
             acceptsPins: Boolean,
             acceptsFiles: Boolean,
         ) {
-            private val panel = panels.getOrPut(id) { Panel(writer) }
-            private val picker = StackPin(source, id, caption, panel).Picker(acceptsPins, acceptsFiles)
-            val whole get() = picker.whole
-            val files get() = picker.files
-            var expanded by picker::expanded
-            fun dismiss() = picker.dismiss()
+            private fun live() = current === this@View && board.pending === request && journal.outstanding == null
 
-            fun begin(shown: Choice) = reader.beginUse(request, shown) { eligible ->
-                picker.begin(shown, eligible)
+            // A stale or pending request must not even resolve the pin's papers or replace a live slot.
+            private val options = if (!live()) null else {
+                val panel = panels.getOrPut(id) { Panel() }
+                StackPin(source, id, caption, panel).Options(acceptsPins, acceptsFiles, ::live)
+            }
+            val whole get() = options?.whole
+            val files get() = options?.files.orEmpty()
+            var expanded: Boolean
+                get() = options?.expanded == true
+                set(value) { options?.expanded = value }
+            fun dismiss() = options?.dismiss()
+
+            fun begin(shown: Choice): Attachment? = reader.beginUse(request, key(shown)) { eligible ->
+                if (options?.confirm(shown, eligible) == true) Attachment(shown) else null
             }
         }
     }

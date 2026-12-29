@@ -14,8 +14,8 @@ StackPin on restore even when reusing a cached board. The default panel is for a
 Capture the displayed Detail for open and pin. Each visit issues fresh details bound to
 the resolved file, page and line. Even callbacks addressed to the old receiver are retired.
 
-Share one StackPin.Writer across all Panel instances of a board, including remounts and replacement
-owners. Use the default Panel only on an isolated stack. Rebuild Picker for each question, projection
+For standalone use, share one StackPin.Writer across all Panel instances, including remounts and
+replacement owners. Use the default Panel only on an isolated stack. Rebuild Picker for each question, projection
 and settled edit. Supply the live eligibility check and dismiss on close. After eligibility, begin
 rechecks the exact panel, picker, choice and writer revision. P20.09 still owns confirmation.
 Only an expanded picker accepting files offers its individual papers. Keep whole pin and file
@@ -28,22 +28,37 @@ then writer.acknowledge(child) after applying it. An early acknowledgement has n
 only when the callback returns a definitive immediate result. If it throws, reconcile the writer's
 pendingAttachment with the authoritative state. Never infer refusal or retry on an unknown result.
 
-For the board use one StackBoard per attempt. Install the revealed Choice keys on its GatherBoard.
-Create a new View on each remount and use its reader for gather. Keep one displayed slot per pin id.
-A fresh Find press returns the request for View.Picker. Confirm with picker.begin(shown) and dispatch
-only a non-null child. A Remove press reserves its own child on the same writer. Keep that child
-outside the view. For both operations, deliver the terminal result only to board.receive(child,
-committed). This path owns record and acknowledge. Calling them directly would bypass the board.
+## Gather board
 
-Find stops before lookup while a child is pending. An early parent acknowledgement cannot unlock
-the writer. A refusal preserves the chips, a successful removal drops one and a successful attachment
-adds one. Neither outcome replays input. Rebuild the reading and require a fresh Find press.
-This UI guard trusts a single writer, fresh tickets and truthful terminal results. It cannot
-recover lost receipts or persist edits.
+Keep one StackBoard(journal) per open P26.08 PickerJournal and one private file and stable attempt
+identity per question occurrence. The board, hosted picker and semantic Remove share that journal.
+The picker only validates the displayed option. GatherBoard reserves and saves the exact child
+before returning it for dispatch. The hosted path never creates a standalone StackPin.Writer.
 
-To reproduce, expand a picker, tap a file and retain the returned child. Acknowledge before its
-receipt and remount the stack with the same writer. The picker offers nothing. Record a refusal
-and acknowledge. Only a rebuilt picker and a fresh file press can start the next attachment.
+1. Install a synchronous provider of currently revealed, eligible keys on stack.board. Use
+   StackBoard.key for each Choice. Whole pins and individual files have distinct prefixes even
+   when their ids match. Use the current projection to map the keys to labels and submission targets.
+2. Create stack.View() on each mount. Call view.gather for the reading. A fresh Find press
+   supplies a request for view.Picker. Keep one displayed slot per pin id. Dispose the old view
+   and discard its displayed choices. A retained callback cannot submit them.
+3. On confirmation, call picker.begin(shown). Dispatch only the returned child, retaining
+   board.checkpoint(child).id with the external operation. Do the same for a Remove child.
+   Parent dismissal and acknowledgement are separate from this operation. Never forward
+   a parent acknowledgement as a child result.
+4. Deliver a known outcome to board.receive(child, committed). For delayed delivery, including
+   after closing and reopening the journal, stack.receipt(id, committed) checks the exact attempt
+   and edit number. This records the result only. Pass the current journal.outstanding child
+   to board.reconcile to apply the result and acknowledge it. Never redispatch on reopen.
+   Without a stored outcome, wait for the writer. A failed acknowledgement keeps the child
+   reserved. Retry reconciliation with the same handle on that owner.
+5. During either edit, Find performs no lookup. A refusal keeps the chips, a successful removal
+   drops one and a successful attachment adds one. Rebuild the reading after acknowledgement.
+   Require a new press. Nothing queues or replays a blocked press.
+
+StackBoardTest closes and reopens twice for both outcomes of each edit. It checks stale handles,
+foreign ids, zero provider reads until rebuild and an unavailable directory during acknowledgement.
+The JVM experiment uses blocking file I/O and same-directory atomic replacement. Android process
+death, power loss, production transaction boundaries and durable final submission remain open.
 
 A writer-provided fresh id and the selected paper's exact anchor create a line pin request.
 The existing writer owns uniqueness, persistence and settlement. An early acknowledgement never

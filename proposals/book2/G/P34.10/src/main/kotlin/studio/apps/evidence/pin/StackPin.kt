@@ -14,7 +14,9 @@ internal class StackPin<I : Any>(
     private val panel: Panel = Panel(),
 ) {
     /** Keep one per displayed stack slot, even across equal restorations of the same board. */
-    class Panel(val writer: Writer = Writer()) {
+    class Panel(writer: Writer? = null) {
+        // A hosted picker uses the board's journal and never allocates a second writer.
+        val writer by lazy(LazyThreadSafetyMode.NONE) { writer ?: Writer() }
         var occurrence: Any? = null
             private set
 
@@ -80,7 +82,7 @@ internal class StackPin<I : Any>(
     // An event can arrive on the old receiver with its own valid-looking handles.
     private val occurrence = panel.enter()
     private val current get() = panel.occurrence === occurrence
-    private var picker: Picker? = null
+    private var picker: Options? = null
     private val papers = board.details(id).map { it.copy() }
     init {
         require(papers.size >= 2)
@@ -108,19 +110,17 @@ internal class StackPin<I : Any>(
         return create(Pin(newId, listOf(paper.target), Origin.LINE))
     }
 
-    /** Rebuild on each question or visibility change. Expansion never changes whole-pin eligibility. */
-    inner class Picker(
+    /** The owner supplies the live request. Checking a choice never reserves or dispatches it. */
+    inner class Options(
         acceptsPins: Boolean,
         val acceptsFiles: Boolean,
-        private val eligible: (Choice) -> Boolean = { true },
+        private val live: () -> Boolean,
     ) {
         init {
             picker = this
         }
 
-        private val writer = panel.writer
-        private val revision = writer.revision
-        private val active get() = current && picker === this && revision != null && writer.revision === revision
+        private val active get() = current && picker === this && live()
         val whole = if (active && acceptsPins) Whole(id) else null
         var files: List<File> = emptyList()
             private set
@@ -137,11 +137,27 @@ internal class StackPin<I : Any>(
 
         private fun offered(shown: Choice) = active && (shown === whole || files.any { it === shown })
 
+        fun confirm(shown: Choice, available: () -> Boolean) = offered(shown) && available() && offered(shown)
+    }
+
+    /** Standalone picker. The hosted picker passes Options directly to the board's reservation. */
+    inner class Picker(
+        acceptsPins: Boolean,
+        val acceptsFiles: Boolean,
+        private val eligible: (Choice) -> Boolean = { true },
+    ) {
+        private val writer = panel.writer
+        private val revision = writer.revision
+        private val options = Options(acceptsPins, acceptsFiles) { revision != null && writer.revision === revision }
+        val whole = options.whole
+        val files get() = options.files
+        var expanded by options::expanded
+        fun dismiss() = options.dismiss()
+
         /** Reserve before dispatch. A later receipt belongs to the writer, even after dismissal. */
         fun begin(shown: Choice, available: () -> Boolean = { true }): Writer.Attachment? {
-            if (!offered(shown)) return null
             return writer.begin(revision ?: return null, shown) {
-                eligible(shown) && offered(shown) && available() && offered(shown)
+                options.confirm(shown) { eligible(shown) } && options.confirm(shown, available)
             }
         }
 
