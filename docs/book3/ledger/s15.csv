@@ -1,16 +1,16 @@
 id,status,commit,date,checks,notes
 P72.01,built,9a04eaa94,2026-12-29,StoryTablesTest and EndingTableTest,A found that an absent word took room: repaired; after decision 40 no table stands in the title pack; A looks again
-P72.02,built,b298786c3,2026-12-29,GroundsTest 9/9; 16 packs byte for byte the same,A found that a set in a set and nothing at all passed for papers: refused now; a seeded fault is caught; A looks again
-P72.03,built,7ac01a33c,2026-12-29,RoadsTest and GroundsBindingTest; 6000 random seasons against a plain recursion once; the whole pure suite 1507/0,checked by B: done against the order; nine test holes that B and the lead found are closed in the follow-up; waits for P72.02
-P72.04,built,22a080a66,2026-12-29,CaseBoardTest 6/6,checked by the lead with two seeded faults (an unseen exhibit; a stale frame): caught; waits for P72.02
-P72.05,built,659b0d66e,2026-12-29,WeakPointTest 5/5 and LaidPapersTest 3/3,checked by the lead: a stranger before what is missing is caught; the untested line of LaidPapers has its test now; waits for P72.02
+P72.02,done,b298786c3,2026-12-29,GroundsTest 9/9; 16 packs byte for byte the same,checked twice by A; four seeded faults caught
+P72.03,done,7ac01a33c,2026-12-29,RoadsTest and GroundsBindingTest; 6000 random seasons against a plain recursion once; the whole pure suite 1507/0,checked by B against the order; nine test holes closed
+P72.04,built,22a080a66,2026-12-29,CaseBoardTest 6/6,checked by the lead and C: done against the order; three test gaps with B
+P72.05,done,659b0d66e,2026-12-29,WeakPointTest 5/5 and LaidPapersTest 3/3,checked by the lead and C; four seeded faults caught
 P72.06,built,b3932ee84,2026-12-29,400 robot seasons 0 faults 0 stuck,title half; both cases can go wrong now; the robot half is with A
 P72.07,built,0713cd4bb,2026-12-29,18 surface tests with 18 pictures on the real Android build,the lead has read the code and looked at every picture; second agent: A
 P72.08,built,e1b2f074d,2026-12-29,22 surface tests; CaseWordsTest 2/2,PLAYER.md 3 (options for everybody after the third refusal) is still to come; second agent: A
 P72.09,built,64edfce0f,2026-12-29,SealBindingTest 6/6 with 13 faults at their lines,second agent: B
 P72.12,built,c1d35dd95,2026-12-29,ChaptersTest and SessionBookTest,both findings of the lead are closed; one replay less because S02 keeps the rows; the lead looks again
-P73.01,built,041d1fa29,2026-12-29,EndingTableTest 6/6,checked by A: done; two choices in one row have their test; waits for P72.01
-P73.04,built,4b655c9fb,2026-12-29,EndingsTest 4/4 on 24 roads,A found an ending out of reach and an epilogue that no test held back: repaired and seeded; A looks again
-P73.05,built,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five real saves with and without a table,A looks again; needs creditsSeen (asked S02)
+P73.01,built,041d1fa29,2026-12-29,EndingTableTest 6/6,checked by A: done; waits for P72.01
+P73.04,built,4b655c9fb,2026-12-29,EndingsTest 4/4 on 24 roads,checked twice by A: done; waits for P72.01
+P73.05,built,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five real saves with and without a table,checked twice by A: done; waits for P72.01
 P73.06,built,13e3438dd,2026-12-29,400 robot seasons 0 faults 0 stuck,A proved four ends on eight roads by hand; clip and place come with S04 and S13; FourEndsTest comes with P73.02 and 03
-P73.19,built,c4741464f,2026-12-29,CutTest 6/6 on 201 seasons (once all six; every day what plays to the end on 36); SecondRoadTest opens every cut in a real session,checked by A: done; three seeded faults of A are caught now; waits for P73.05
+P73.19,built,c4741464f,2026-12-29,CutTest 6/6 on 201 seasons (once all six; every day what plays to the end on 36); SecondRoadTest opens every cut in a real session,checked twice by A: done; the shuffled lists keep their order (seed) has its line now; waits for P72.01
