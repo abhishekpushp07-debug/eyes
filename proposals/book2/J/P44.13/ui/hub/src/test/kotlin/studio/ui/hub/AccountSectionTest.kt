@@ -31,7 +31,7 @@ class AccountSectionTest {
     private suspend fun show(client: FakeCloud = cloud, target: TitleId = title): AccountSection.SignedIn {
         val offer = (client.offer(target) as Success).value
         val delete: (suspend () -> Boolean)? = if (offer.meta == null) null else {
-            { offer.delete() == Success(Unit) }
+            { offer.delete { true } == Success(Unit) }
         }
         return owner.signedIn(
             player.displayName, client.consent(target) == true, checkNotNull(client.editConsent(target)), delete,
@@ -107,6 +107,22 @@ class AccountSectionTest {
         check(cloud.consent(title) == true && !question.answer(true))
         check((cloud.download(title) as Success).value.contentEquals(local))
         check(checkNotNull(show().requestDelete()).answer(true))
+    }
+
+    @Test fun changingConsentDuringConfirmedDeletionRequiresANewObservation() = runBlocking {
+        put()
+        val question = checkNotNull(show().requestDelete())
+        cloud.enqueue {
+            check(checkNotNull(cloud.editConsent(title))(false))
+            check(checkNotNull(cloud.editConsent(title))(true))
+            null
+        }
+        check(!question.answer(true) && !question.answer(true))
+        check((cloud.download(title) as Success).value.contentEquals(local))
+        check(show().setEnabled(false))
+        check(checkNotNull(show().requestDelete()).answer(true))
+        check(cloud.peek(title) == Success(null) && cloud.consent(title) == false)
+        check(local.contentEquals(byteArrayOf(3)))
     }
 
     @Test fun identicalMetadataDoesNotLetAnOldConfirmationDeleteTheReplacement() = runBlocking {

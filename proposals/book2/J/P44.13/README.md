@@ -10,8 +10,9 @@ navigation changes. Retire it before starting an asynchronous refresh too. Disca
 any returned observation if the visit, profile session, title, client or setting
 changed during lookup. Check again before calling `signedIn`. Bind the switch to
 the original `editConsent(title)` action. Only offer deletion when there is a save.
-Bind it to `delete()` on the exact original `CloudOffer`. A raw client deletion
-would target the latest slot and could delete someone else's replacement.
+Bind the delete callback to P44.09's one-shot `deletion()` result for that
+visit. That action owns one P44.04 conditional offer from the selected
+client. A raw client deletion could delete a later replacement.
 
 Two taps on Delete share one pending confirmation. Cancelling preserves the view.
 An edit, a sign-in press or a confirmed deletion consumes the view before invoking
@@ -30,12 +31,13 @@ kernel sources at 5318a2bce38e7d2a08aaed51390d89613e977155.
 JARS=/absolute/path/to/jars KERNEL=/checkout/kernel/src/main/kotlin/studio/kernel bash check.sh
 ```
 
-Seven methods exercise P44.02 and P44.04 fakes, including a same-summary overwrite
+Eight methods exercise P44.02 and P44.04 fakes, including a same-summary overwrite
 during confirmation, cold replacement, a suspended upload and sign-in retirement.
 The pending upload and confirmed deletion compete for the same revision.
 Whichever commits first retires the other. Switching off then on also retires
-the old upload and confirmation. These checks end at the conditional operation.
-The app must still coordinate deletion with any later sync and durable receipts.
+the old upload and confirmation, even during deletion preparation. These
+checks use a trivial admission callback to isolate the guarded operation.
+P44.09 tests the durable floor and later sync separately.
 The local slot is represented by an untouched byte array. The hub main source
 has no service dependency. Keep cross-module scenarios in an app harness before
 integration. Actual settings, local writes, P44.10 and P44.12 integration,
