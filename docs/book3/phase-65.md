@@ -272,6 +272,7 @@ Files:
 - `engine/src/main/kotlin/studio/engine/query/Field.kt`
 - `engine/src/test/kotlin/studio/engine/query/FieldQueryTest.kt`
 - `script/model/src/main/kotlin/studio/script/model/story/FieldRun.kt`
+- `engine/src/main/kotlin/studio/engine/field/KeptOrder.kt`
 
 One public object for the phase. Before the order: the brief, and in a walk the corners up to the one where he stands, never a later one, with
 what has happened behind him. After the order: the steps up to the minute the player has seen, and the calls that belong to them. The degree has
@@ -279,13 +280,16 @@ no name in this api: it shows in what happens. A walk is a chain of small decisi
 and refuses any other. A view holds nothing of the truth, not even in a private field, so `walk` and `run` ask the frame and not the view for the
 scene. An order that was kept brings back the view he had, also after the app was closed. A call is said once in a run. In a step
 of a unit, and where a unit holds a door, this unit says it; the sign of the call is only for the other steps.
+`Intent.KeepOrder` keeps the order in the save, as `ordering` of save 3. A plan may change until it is `given`, a walk only grows, and after
+that nothing changes. `run` answers for the given order alone: before, not even the one who writes the screen learns what a plan leads to.
+Whether something is an order at all, `view` says.
 
 Contract:
 ```kotlin
 public object Field {
-    public fun view(frame: SessionState, order: Order = none): View?
+    public fun view(frame: SessionState, order: Order = what is kept, or none): View?
     public fun walk(frame: SessionState, view: View, move: Order.Move): View?
-    public fun run(frame: SessionState, order: Order, minute: Int = the last): Run?
+    public fun run(frame: SessionState, order: Order, minute: Int = the last): Run?   // null until Intent.KeepOrder(playback, order, given = true)
     data class View(val brief: FieldBrief, val order: Order, val run: Run)
     data class Run(val moments: PersistentList<Moment>, val over: Boolean) ; data class Moment(val step: FieldRun.Step, val calls: PersistentList<RadioCall>)
 }
@@ -294,6 +298,8 @@ public object Field {
 Done when:
 - [JVM] FieldQueryTest: no string of the truth is reachable from a view before the order, tried over every field by reflection; a corner that is not
   reached hides its cue; a step back is refused; the run ends at the same step as the rule's, and comes minute by minute; a call is heard once
+- [JVM] `engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt`: no run before the order is given, and then of this order only; the app closed after
+  the order comes back to the same order and ends in the same world; a plan may change until it is given, a walk never goes back
 
 ## P65.14 [U] :script:compiler: A scene in one block
 
