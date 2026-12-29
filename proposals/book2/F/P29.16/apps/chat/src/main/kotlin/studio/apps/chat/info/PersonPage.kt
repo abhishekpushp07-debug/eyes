@@ -9,7 +9,7 @@ import studio.script.model.Identity
 import studio.script.model.NumberId
 
 /** Render one reveal snapshot. A tap must go through the page that is current at dispatch. */
-internal class PersonPage private constructor(val heading: String, val rows: List<Row>) {
+internal class PersonPage private constructor(val contact: ContactId, val heading: String, val rows: List<Row>) {
     sealed interface Route {
         val app: AppId
 
@@ -43,22 +43,29 @@ internal class PersonPage private constructor(val heading: String, val rows: Lis
 
     /** Only visible peers, hosted threads, individual calls and media from the current branch belong here. */
     class Visible(
-        private val people: Map<ContactId, Person>,
-        private val threads: Map<ThreadId, Thread> = emptyMap(),
+        people: Map<ContactId, Person>,
+        threads: Map<ThreadId, Thread> = emptyMap(),
         private val callsApp: AppId? = null,
-        private val calls: List<Call> = emptyList(),
-        private val media: List<Media> = emptyList(),
+        calls: List<Call> = emptyList(),
+        media: List<Media> = emptyList(),
     ) {
-        private fun ownerId() = people.entries.singleOrNull { it.value.identity.kind == ContactKind.ME }?.key
+        // Hosts may reuse their collections for the next reveal, including group membership sets.
+        private val people = people.toMap()
+        private val threads = threads.mapValues { (_, thread) ->
+            if (thread.peer == null) thread.copy(members = thread.members.toSet()) else thread
+        }
+        private val calls = calls.toList()
+        private val media = media.toList()
+        private val ownerId = this.people.entries.singleOrNull { it.value.identity.kind == ContactKind.ME }?.key
 
-        fun owner(format: (NumberId) -> String): PersonPage? = ownerId()?.let { page(it, format) }
+        fun owner(format: (NumberId) -> String): PersonPage? = ownerId?.let { page(it, format) }
 
         fun page(id: ContactId, format: (NumberId) -> String): PersonPage? {
             val person = people[id] ?: return null
             if (person.kind == SenderKind.SERVICE || person.identity.kind == ContactKind.SYSTEM) return null
             val name = person.revealedName ?: person.identity.label(false, "", format)
             if (name.isNullOrBlank()) return null
-            val owner = ownerId() ?: return null
+            val owner = ownerId ?: return null
             val shared = threads.filterValues { it.peer == null && id in it.members && owner in it.members }
             val direct = threads.filterValues { it.peer == id }
             val rows = buildList {
@@ -76,7 +83,7 @@ internal class PersonPage private constructor(val heading: String, val rows: Lis
                 }
                 for ((thread, item) in shared) add(Row(item.label, Route.Conversation(item.app, thread)))
             }
-            return PersonPage(name, rows)
+            return PersonPage(id, name, rows)
         }
     }
 }

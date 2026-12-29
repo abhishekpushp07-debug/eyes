@@ -71,6 +71,35 @@ class PersonPageTest {
         assertNull(Visible(people - peer, direct, calls, log).page(peer) { it.masked })
     }
 
+    @Test fun reusingProfileCollectionsCannotRetargetARetainedView() {
+        val cast = people.toMutableMap()
+        val members = mutableSetOf(me, peer)
+        val rooms = mutableMapOf(first to direct.getValue(first), group to Thread(chat, "G", null, members))
+        val history = mutableListOf(log.first())
+        val items = mutableListOf(Media(peer, group, 4, 7, "M", opened = true))
+        val retained = Visible(cast, rooms, calls, history, items)
+
+        cast.remove(peer)
+        members.remove(peer)
+        members.add(other)
+        rooms[first] = rooms.getValue(first).copy(peer = other)
+        history[0] = history[0].copy(peer = other)
+        items[0] = items[0].copy(sender = other)
+        items.add(Media(peer, group, 4, 8, "later", opened = true))
+        val current = Visible(cast, rooms, calls, history, items)
+
+        val before = assertNotNull(retained.page(peer) { it.masked })
+        val after = assertNotNull(current.page(other) { it.masked })
+        assertEquals(peer, before.contact)
+        assertEquals(other, after.contact)
+        assertEquals(before.heading, after.heading)
+        assertEquals(listOf("A", "C", "M", "G"), before.rows.map { it.label })
+        assertEquals(listOf("A", "C", "M", "G"), after.rows.map { it.label })
+        assertTrue(assertNotNull(retained.page(other) { it.masked }).rows.isEmpty())
+        assertNull(current.page(peer) { it.masked })
+        for (row in before.rows) after.open(row) { error("same destination, different contact") }
+    }
+
     @Test fun ownerIsTheUniqueCastPlayerAndAServiceHasNoPage() {
         val visible = Visible(people + (peer to person.copy(kind = SenderKind.SERVICE)))
         assertNull(visible.page(peer) { it.masked })
