@@ -25,5 +25,5 @@ Prefix K with proposals/book2/ in a checkout. H35 is the original draft with
 KeptViews and its ViewPose projection. The harness compiles those sources beside
 the tests to exercise the internal API. Production platform has no H dependency.
 It tests two reservations at the last byte with both stale and cancelled completion
-and reruns the original 14 memory tests. Real app wiring and P47.05 holds remain
+and reruns the 20 memory tests. Real app wiring and P47.05 holds remain
 as described in README.md.

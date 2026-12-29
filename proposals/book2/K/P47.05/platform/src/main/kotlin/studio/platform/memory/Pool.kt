@@ -1,8 +1,9 @@
 package studio.platform.memory
 
 /**
- * A cache owner reports every resident byte once, including visible resources and
- * any reserved growth not yet replaced by actual usage. Keep reads side-effect free.
+ * A cache owner reports visible resources, cold items and its own pending growth once.
+ * Exclude [MemoryBudget.tryReserve] charges, which the budget adds to this pool's share.
+ * Keep reads side-effect free.
  * [name] is a stable [PoolKind.id]. Aggregate multiple caches of one kind in one owner.
  * [trim] synchronously releases only evictable items until at or below the target,
  * or until only visible and otherwise pinned items remain. Zero never unpins anything.

@@ -18,7 +18,7 @@ public data class BudgetAction(
  * Check in the foreground after allocations and pressure callbacks. Only the registered
  * pools contribute to these provisional limits. The peak is sampled for the crash recorder.
  *
- * Use [tryGrow] before increasing pinned bytes. Pre-existing or unreported pins above
+ * Use [tryGrow] or [tryReserve] before increasing pinned bytes. Pre-existing or unreported pins above
  * the hard ceiling leave a shortfall that [check] reports without forcing a visible release.
  */
 public class MemoryBudget(tier: DeviceTier) {
@@ -32,38 +32,110 @@ public class MemoryBudget(tier: DeviceTier) {
     public var peakBytes: Long = 0
         private set
 
-    private val pools = mutableMapOf<PoolKind, Pool>()
+    private class Account(val pool: Pool) {
+        var reserved = 0L
+
+        private fun resident() = pool.bytes().also { require(it >= 0L) { "Negative pool size" } }
+
+        fun bytes(): Long {
+            val resident = resident()
+            return resident + minOf(reserved, Long.MAX_VALUE - resident)
+        }
+
+        fun trim(target: Long) {
+            val available = (target - reserved).coerceAtLeast(0L)
+            if (resident() > available) pool.trim(available)
+        }
+    }
+
+    private val pools = mutableMapOf<PoolKind, Account>()
     private var pendingFallback = false
     private var busy = false
 
     public fun register(pool: Pool): Unit = exclusive {
         val kind = pool.kind()
         require(kind !in pools) { "Duplicate pool ${kind.id}" }
-        sample(pool.checkedBytes())
-        pools[kind] = pool
+        val account = Account(pool)
+        sample(account.bytes())
+        pools[kind] = account
     }
 
     public fun shareBytes(kind: PoolKind): Long = softBytes / 32 * kind.parts
 
     /**
      * Free space before allocation. On success [grow] must charge at most [additionalBytes]
-     * to this pool synchronously. For asynchronous work, charge a reservation here.
+     * to this pool synchronously. For asynchronous work, see [tryReserve].
      * On refusal no growth runs. Trimming may still have reclaimed offscreen content.
      */
-    public fun tryGrow(pool: Pool, additionalBytes: Long, grow: () -> Unit): Boolean = exclusive {
-        require(pools[pool.kind()] === pool) { "Unregistered pool" }
+    public fun tryGrow(pool: Pool, additionalBytes: Long, grow: () -> Unit): Boolean =
+        admit(pool, additionalBytes) { grow() }
+
+    private inline fun admit(pool: Pool, additionalBytes: Long, grow: (Account) -> Unit): Boolean = exclusive {
+        val account = account(pool)
         require(additionalBytes >= 0L) { "Negative growth" }
         if (additionalBytes > hardBytes) return@exclusive false
         val limit = hardBytes - additionalBytes
         if (reclaim(limit) > limit) return@exclusive false
-        val before = pool.checkedBytes()
+        val before = account.bytes()
         try {
-            grow()
+            grow(account)
         } finally {
             sample()
         }
-        check(pool.checkedBytes() - before <= additionalBytes) { "Growth exceeded declared bytes" }
+        check(account.bytes() - before <= additionalBytes) { "Growth exceeded declared bytes" }
         true
+    }
+
+    /** Charge before dispatch. Exclude these bytes from [Pool.bytes] for the whole lifetime. */
+    public fun tryReserve(pool: Pool, bytes: Long): Reservation? {
+        require(bytes > 0L)
+        val pin = Pin(pool)
+        return if (pin.tryGrow(bytes)) pin else null
+    }
+
+    /** Post all callbacks to the budget owner. One handle per allocation, including retries. */
+    public interface Reservation {
+        public val bytes: Long
+        /** Ask before allocating each additional chunk. A refusal leaves the previous charge intact. */
+        public fun tryGrow(additionalBytes: Long): Boolean
+        /** Stop growth and reject late delivery. Cancellation alone frees nothing. */
+        public fun cancel()
+        /** On successful completion, return unused capacity and keep the result pinned. */
+        public fun retain(actualBytes: Long): Boolean
+        /** Call only after terminal cleanup and the last reference have both been confirmed. */
+        public fun release()
+    }
+
+    private inner class Pin(private val pool: Pool) : Reservation {
+        private var pending = true
+        override var bytes = 0L
+            private set
+
+        override fun tryGrow(additionalBytes: Long): Boolean =
+            pending && admit(pool, additionalBytes) { account ->
+                account.reserved += additionalBytes
+                bytes += additionalBytes
+            }
+
+        override fun cancel() = exclusive { pending = false }
+
+        override fun retain(actualBytes: Long): Boolean = exclusive {
+            if (!pending) return@exclusive false
+            require(actualBytes in 1L..bytes)
+            settle(actualBytes)
+            true
+        }
+
+        override fun release() = exclusive {
+            if (bytes > 0L) settle(0L)
+        }
+
+        private fun settle(remaining: Long) {
+            sample() // A smaller result or release must not hide an intervening hard crossing.
+            pending = false
+            account(pool).reserved -= bytes - remaining
+            bytes = remaining
+        }
     }
 
     public fun onPressure(level: PressureLevel): Unit = exclusive {
@@ -89,7 +161,7 @@ public class MemoryBudget(tier: DeviceTier) {
         for (kind in PoolKind.entries) {
             if (total <= limit) break
             val pool = pools[kind] ?: continue
-            val current = pool.checkedBytes()
+            val current = pool.bytes()
             if (current == 0L) continue
             val target = if (total == Long.MAX_VALUE) 0L else (current - (total - limit)).coerceAtLeast(0L)
             pool.trim(target)
@@ -102,14 +174,14 @@ public class MemoryBudget(tier: DeviceTier) {
         for (kind in PoolKind.entries) {
             val pool = pools[kind] ?: continue
             val target = shareBytes(kind) / 4 * quarters
-            if (pool.checkedBytes() > target) pool.trim(target)
+            pool.trim(target)
         }
     }
 
     private fun sample(incoming: Long = 0L): Long {
         var total = incoming
         for (pool in pools.values) {
-            val bytes = pool.checkedBytes()
+            val bytes = pool.bytes()
             total = if (bytes > Long.MAX_VALUE - total) Long.MAX_VALUE else total + bytes
         }
         peakBytes = maxOf(peakBytes, total)
@@ -130,5 +202,9 @@ public class MemoryBudget(tier: DeviceTier) {
 
     private fun Pool.kind(): PoolKind = requireNotNull(PoolKind.entries.find { it.id == name }) { "Unknown pool" }
 
-    private fun Pool.checkedBytes(): Long = bytes().also { require(it >= 0L) { "Negative pool size" } }
+    private fun account(pool: Pool): Account {
+        val account = pools[pool.kind()]
+        require(account != null && account.pool === pool) { "Unregistered pool" }
+        return account
+    }
 }

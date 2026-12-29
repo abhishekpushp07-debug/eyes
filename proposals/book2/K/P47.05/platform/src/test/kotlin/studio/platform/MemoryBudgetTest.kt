@@ -2,6 +2,7 @@ package studio.platform
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -251,5 +252,151 @@ class MemoryBudgetTest {
         val action = budget.check()
         assertEquals(budget.hardBytes, action.remainingBytes)
         assertTrue(action.requestStills)
+    }
+
+    @Test fun delayedGrowthAndRetainedResultShareTheLastByteAcrossAllTiers() {
+        for (tier in DeviceTier.entries) {
+            val budget = MemoryBudget(tier)
+            val pictures = Fake("decoded-pictures", 0L)
+            val visible = budget.hardBytes - 4_608L
+            val pages = Fake("drawn-pages", visible, visible)
+            budget.register(pictures)
+            budget.register(pages)
+            val first = requireNotNull(budget.tryReserve(pictures, 4_096L))
+            val second = requireNotNull(budget.tryReserve(pictures, 512L))
+            assertFalse(first.tryGrow(1L))
+            assertEquals(4_096L, first.bytes)
+            second.release()
+            assertTrue(first.tryGrow(512L))
+            assertFalse(budget.tryGrow(pages, 1L) { error("Reused pending allocation") })
+            assertTrue(first.retain(4_096L))
+            assertFalse(first.retain(1L))
+            assertFalse(first.tryGrow(1L))
+            assertNull(budget.tryReserve(pages, 513L))
+            val peer = requireNotNull(budget.tryReserve(pages, 512L))
+            for (level in PressureLevel.entries) {
+                budget.onPressure(level)
+                val action = budget.check()
+                assertEquals(budget.hardBytes, action.remainingBytes)
+                assertFalse(action.requestStills || action.dropBackdrops)
+            }
+            peer.release()
+            first.release()
+            assertEquals(visible, budget.check().remainingBytes)
+            assertEquals(budget.hardBytes, budget.peakBytes)
+        }
+    }
+
+    @Test fun cancelWaitsForTerminalCleanupAndOldCallbacksCannotReleaseARetry() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val pool = Fake("engine-resources", 0L)
+        budget.register(pool)
+        val pin = requireNotNull(budget.tryReserve(pool, budget.hardBytes))
+        val callbacks = ArrayDeque<() -> Unit>()
+        callbacks.add { assertFalse(pin.retain(1L)) }
+        callbacks.add { pin.release() }
+        pin.cancel()
+        callbacks.removeFirst().invoke()
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertEquals(budget.hardBytes, budget.check().remainingBytes)
+        assertNull(budget.tryReserve(pool, 1L))
+        callbacks.removeFirst().invoke()
+        val retry = requireNotNull(budget.tryReserve(pool, budget.hardBytes))
+        pin.release()
+        pin.cancel()
+        assertFalse(pin.retain(1L))
+        assertFalse(pin.tryGrow(1L))
+        assertEquals(0L, pin.bytes)
+        assertEquals(budget.hardBytes, budget.check().remainingBytes)
+        retry.release()
+        assertEquals(0L, budget.check().remainingBytes)
+    }
+
+    @Test fun pinnedShortfallPersistsThroughCancelAndClearsOnlyAsBytesLeave() {
+        val budget = MemoryBudget(DeviceTier.Floor)
+        val pool = Fake("decoded-packs", 0L)
+        budget.register(pool)
+        val first = requireNotNull(budget.tryReserve(pool, 9L))
+        val second = requireNotNull(budget.tryReserve(pool, 8L))
+        val pages = Fake("drawn-pages", budget.hardBytes, budget.hardBytes)
+        budget.register(pages)
+        first.cancel()
+        for (level in PressureLevel.entries) {
+            budget.onPressure(level)
+            val action = budget.check()
+            assertEquals(17L, action.overHardByBytes)
+            assertTrue(action.requestStills && action.dropBackdrops)
+            assertFalse(second.tryGrow(1L))
+            assertNull(budget.tryReserve(pool, 1L))
+        }
+        first.release()
+        assertEquals(8L, budget.check().overHardByBytes)
+        assertTrue(second.retain(3L))
+        assertEquals(3L, budget.check().overHardByBytes)
+        second.release()
+        assertEquals(0L, budget.check().overHardByBytes)
+        assertFalse(budget.check().requestStills)
+        assertEquals(budget.hardBytes, pages.size)
+        assertEquals(budget.hardBytes + 17L, budget.peakBytes)
+    }
+
+    @Test fun releaseSamplesAnInterveningOverageAndSaturatedPoolBeforeRefunding() {
+        val budget = MemoryBudget(DeviceTier.Mid)
+        val pool = Fake("measured-text", 0L)
+        budget.register(pool)
+        val pin = requireNotNull(budget.tryReserve(pool, 11L))
+        pool.size = budget.hardBytes - 10L
+        pin.release()
+        pool.size = 0L
+        assertTrue(budget.check().requestStills)
+        assertEquals(budget.hardBytes + 1L, budget.peakBytes)
+        val next = requireNotNull(budget.tryReserve(pool, 17L))
+        pool.size = Long.MAX_VALUE
+        assertTrue(next.retain(8L))
+        assertEquals(Long.MAX_VALUE, budget.peakBytes)
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertEquals(8L, budget.check().remainingBytes)
+        next.release()
+    }
+
+    @Test fun pressureAndAdmissionDeductReservationsFromTheRegisteredShare() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val share = budget.shareBytes(PoolKind.DECODED_PICTURES)
+        val pool = Fake("decoded-pictures", share)
+        budget.register(pool)
+        val pin = requireNotNull(budget.tryReserve(pool, 17L))
+        budget.onPressure(PressureLevel.LOW)
+        assertEquals(share / 2 - 17L, pool.size)
+        val peer = requireNotNull(budget.tryReserve(pool, budget.hardBytes - share / 2 + 1L))
+        assertEquals(share / 2 - 18L, pool.size)
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertEquals(0L, pool.size)
+        assertEquals(peer.bytes + pin.bytes, budget.check().remainingBytes)
+        peer.release()
+        pin.release()
+    }
+
+    @Test fun invalidOrNestedReservationChangesLeaveExistingHoldsIntact() {
+        val budget = MemoryBudget(DeviceTier.Reference)
+        val pool = Fake("loaded-cues", 0L)
+        budget.register(pool)
+        assertThrows(IllegalArgumentException::class.java) { budget.tryReserve(Fake(pool.name, 0L), 1L) }
+        assertThrows(IllegalArgumentException::class.java) { budget.tryReserve(pool, 0L) }
+        assertNull(budget.tryReserve(pool, Long.MAX_VALUE))
+        val pin = requireNotNull(budget.tryReserve(pool, 5L))
+        assertThrows(IllegalArgumentException::class.java) { pin.tryGrow(-1L) }
+        assertThrows(IllegalArgumentException::class.java) { pin.retain(6L) }
+        assertThrows(IllegalArgumentException::class.java) { pin.retain(0L) }
+        assertTrue(budget.tryGrow(pool, 1L) {
+            assertThrows(IllegalStateException::class.java) { pin.release() }
+            assertThrows(IllegalStateException::class.java) { pin.cancel() }
+            assertThrows(IllegalStateException::class.java) { pin.retain(3L) }
+            assertThrows(IllegalStateException::class.java) { pin.tryGrow(1L) }
+        })
+        assertEquals(5L, budget.check().remainingBytes)
+        pin.cancel()
+        assertFalse(pin.tryGrow(1L))
+        pin.release()
+        assertEquals(0L, budget.check().remainingBytes)
     }
 }

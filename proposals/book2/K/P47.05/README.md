@@ -1,7 +1,7 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The public `Pool`, `MemoryBudget` and `BudgetAction`
-contracts and eight earlier tests are retained. Six more tests exercise growth and peak accounting.
+Isolated Kotlin/JVM draft for `:platform`. The 20 memory tests include six for asynchronous
+reservations. The separate strip harness adds one JVM test.
 
 | Tier | Soft MiB | Hard MiB |
 | --- | ---: | ---: |
@@ -15,16 +15,34 @@ These provisional limits cover registered pools only. Shares in eviction order a
 6/32 and decoded pictures 8/32 of soft. Moderate pressure retains 75% of each share, low 50% and
 critical 0%, subject to pins. Each owner aggregates caches of one kind and protects visible items.
 
-Use one serialized owner. Call `tryGrow` before allocation and charge the actual bytes or a pinned
-reservation inside its callback. Replace that reservation with usage on completion or release it
-on cancellation. Each increase needs fresh admission. A refusal can still evict offscreen items.
+Use one serialized owner. For synchronous growth, call `tryGrow` before allocation and charge
+the pool inside its callback. The existing `ThumbnailPool` uses this route to count strip
+allowances until the last draw returns. Keep those charges separate from `tryReserve`.
+Each increase needs fresh admission. A refusal can still evict offscreen items.
 Run `check()` after a change or pressure event. Over soft, trim shares and reclaim spare bytes in
 the same order. A sampled hard crossing requests backdrop removal and stills at the next safe
 point, even if pressure already trimmed the caches. Keep `peakBytes` for the crash recorder.
 
-Existing pins above hard cannot be evicted safely. `overHardByBytes` exposes the shortfall until
-release. This assumes accurate synchronous pool accounting. Totals saturate at `Long.MAX_VALUE`.
-Real cache registration, safe-point actions, crash recording and device measurements remain open.
+## Asynchronous allocations
+
+1. Call `tryReserve(pool, bytes)` before dispatch. On null, skip the work and keep the fallback.
+   The budget adds the charge to the pool's share. Exclude those bytes from `Pool.bytes()`.
+   Use one handle per allocation. Post callbacks, including cleanup, to the same owner.
+2. Before allocating extra bytes, ask the handle to `tryGrow`. A refusal preserves the charge.
+   On completion, call `retain(actualBytes)` once after freeing scratch space. A positive
+   size within the reservation keeps that many bytes pinned through the last use. Publish
+   only if accepted. An overrun violates the contract and a transient peak cannot be undone.
+3. Call `cancel()` to stop growth and reject late delivery. This leaves the whole charge
+   in place. On failure, cancellation or successful use, call `release()` only after
+   terminal cleanup and the last reference. A failed cleanup leaves the charge until retry.
+   Duplicate releases have no effect. Use a fresh handle on redispatch.
+
+Existing pins above hard cannot be evicted safely. `overHardByBytes` exposes the shortfall.
+One test introduces a full visible pool during pending work. The excess falls from 17 to
+8 to 3 to 0 bytes as owners settle their charges. This depends on accurate reporting and
+terminal signals. Totals saturate at `Long.MAX_VALUE`. The tests use fake pools and ordered
+callbacks. Real cache registration, scheduling, safe-point actions, crash recording and
+device measurements remain open. Preserve CAST-01, level zero and same-state 2D fallback.
 
 ## Reproduce
 
