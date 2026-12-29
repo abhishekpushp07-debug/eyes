@@ -79,7 +79,7 @@ internal fun photosScreen(
                     images,
                     links,
                     tiles,
-                ) { Table(images, tiles::size, tiles::of, links) { at -> seat.move { it.look(at) } } }
+                ) { Table(images, tiles::size, tiles::of, links, seat::move) }
             pictureDeck(rows, open, table)
         }
     }

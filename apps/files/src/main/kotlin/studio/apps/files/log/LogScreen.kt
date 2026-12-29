@@ -15,13 +15,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -32,14 +35,19 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.launch
 import studio.apps.files.evidenceButton
 import studio.apps.files.readerColumn
+import studio.apps.files.record.RecordHours
+import studio.apps.files.record.RecordLine
+import studio.apps.files.record.recordScreen
 import studio.apps.files.withRowChoice
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.LexKeys
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
+import studio.script.model.story.RecordKind
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.LocalArgumentLinks
@@ -49,6 +57,14 @@ internal class LogAnswers(
     val gap: ((Target) -> Unit)? = null,
 )
 
+/** How a register opens: its headings, what it is a register of, and a row that is chosen already. */
+@Immutable
+internal class LogFace(
+    val headers: ImmutableList<String>,
+    val kind: RecordKind? = null,
+    val initialRow: Int? = null,
+)
+
 private class RegisterSelection(
     viewer: LogViewer<Int>,
 ) {
@@ -56,44 +72,84 @@ private class RegisterSelection(
     val second = viewer.second
 }
 
+/** Every choice is a new selection, so that a button of an earlier one cannot send this one. */
+private class RegisterChoice(
+    private val viewer: LogViewer<Int>,
+) {
+    var selection by mutableStateOf(RegisterSelection(viewer))
+        private set
+
+    fun gap(): Pair<StoryClock, StoryClock>? = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
+
+    /** A row of the table. Two that follow each other are the time between them. */
+    fun row(
+        number: Int,
+        gap: Boolean,
+    ) {
+        if (gap) viewer.select(NONE)
+        viewer.select(number)
+        if (gap) viewer.select(number.inc())
+        selection = RegisterSelection(viewer)
+    }
+
+    /** A place in the drawing. It always means one row. */
+    fun place(number: Int) {
+        viewer.select(NONE)
+        row(number, gap = false)
+    }
+}
+
 @Composable
 internal fun logScreen(
     file: AssetId,
     rows: ImmutableList<LogEntry>,
-    headers: ImmutableList<String>,
-    initialRow: Int? = null,
+    face: LogFace,
     answers: LogAnswers = LogAnswers(),
 ) {
     val match = remember(rows) { rows.indexOfFirst { it.matched }.coerceAtLeast(NONE) }
-    val viewer = remember(file, rows, initialRow) { logView(rows, initialRow) }
+    val choice = remember(file, rows, face.initialRow) { RegisterChoice(logView(rows, face.initialRow)) }
     val gapLabel = Studio.lexicon.text(LexKeys.FILES_GAP)
-    var selection by remember(viewer) { mutableStateOf(RegisterSelection(viewer)) }
-    val displayed = selection
+    val list = rememberLazyListState(match)
+    val displayed = choice.selection
     val first = displayed.first
     readerColumn(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         if (first != null) {
-            val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
+            val gap = choice.gap()
             val submit = if (gap == null) answers.row else answers.gap
             val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, first)
-            selectionBar(target, rows[first.dec()], gap, submit) { selection === displayed }
+            selectionBar(target, rows[first.dec()], gap, submit) { choice.selection === displayed }
         }
-        registerViewport(headers.size) {
-            logLine(headers, Modifier.background(Studio.colors.surface2))
-            LazyColumn(state = rememberLazyListState(match)) {
+        if (face.kind != null) drawnRegister(rows, face.kind, choice, list)
+        registerViewport(face.headers.size) {
+            logLine(face.headers, Modifier.background(Studio.colors.surface2))
+            LazyColumn(state = list) {
                 itemsIndexed(rows) { index, row ->
                     val number = index.inc()
-                    val selected = selection
+                    val selected = choice.selection
                     val chosen = number == selected.first || number == selected.second
                     val label = gapLabel.takeIf { number < rows.size }
-                    registerRow(row, chosen, row.matched && selected.first == null, label) { gap ->
-                        if (gap) viewer.select(NONE)
-                        viewer.select(number)
-                        if (gap) viewer.select(number.inc())
-                        selection = RegisterSelection(viewer)
-                    }
+                    registerRow(row, chosen, row.matched && selected.first == null, label) { choice.row(number, it) }
                 }
             }
         }
+    }
+}
+
+/** The drawing is a way to the row: the list goes to the row under the finger, and the row says it in words. */
+@Composable
+private fun drawnRegister(
+    rows: ImmutableList<LogEntry>,
+    kind: RecordKind,
+    choice: RegisterChoice,
+    list: LazyListState,
+) {
+    val hours = remember(rows, kind) { RecordHours(RecordLine.of(rows), kind.form) }
+    if (hours.line.points.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    val chosen = choice.selection.run { listOfNotNull(first, second) }
+    recordScreen(hours, chosen) { number ->
+        choice.place(number)
+        scope.launch { list.scrollToItem(number.dec()) }
     }
 }
 

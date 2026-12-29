@@ -208,7 +208,7 @@ internal class PhotosPluginTest {
             session.intent(Intent.Focus(null))
             time.advanceUntilIdle()
             val background = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
-            val plugin = photosApp(session, title, PaintedPictures, background)
+            val plugin = photosApp(session, title, GalleryMedia(episode, PaintedPictures, null), background)
             val host = SessionPhoneHost(session, title, Nowhere, Unit) {}
             frames.mount { view ->
                 view.setContent {

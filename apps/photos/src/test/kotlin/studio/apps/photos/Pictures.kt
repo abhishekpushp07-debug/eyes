@@ -2,6 +2,7 @@ package studio.apps.photos
 
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.apps.photos.view.Clip
 import studio.engine.query.GalleryView
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
@@ -11,8 +12,15 @@ import studio.kernel.StoryInstant
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.ImageRegion
 import studio.script.model.ir.PictureMetadata
+import studio.script.model.story.FilmDef
+import studio.script.model.story.FilmSize
+import studio.script.model.story.FilmStills
+import studio.script.model.story.FilmStrip
+import studio.script.model.story.FilmWords
 import studio.script.model.story.Photo
 import studio.script.model.story.PictureFacts
+import studio.ui.phone.plugin.PhoneClip
+import studio.ui.phone.plugin.VideoSlot
 
 private const val YEAR = 2031
 private const val MONTH = 5
@@ -43,7 +51,7 @@ internal fun picture(
     day: Int? = null,
     kind: Photo.Kind = Photo.Kind.PHOTO,
     frames: Int = 1,
-    seconds: Int? = null,
+    clip: Clip? = null,
     aspect: String = "4:3",
     placeholder: Boolean = false,
     regions: List<ImageRegion> = emptyList(),
@@ -51,7 +59,26 @@ internal fun picture(
     val files =
         List(frames) { frame(if (it == FIRST) id else "$id-$it", day, null, aspect, placeholder, regions) }
     val at = files.first().facts.made
-    return Picture(GalleryView.Picture(files.toPersistentList(), kind, null, persistentListOf(), at, null), seconds)
+    // Under the name of a film the engine finds no picture. Its poster comes from the table of films.
+    val shown = if (clip == null) files else files.map { it.copy(art = null) }
+    return Picture(GalleryView.Picture(shown.toPersistentList(), kind, null, persistentListOf(), at, null), clip)
+}
+
+/** A film whose poster is a painted picture of its own name, two pictures a second. */
+@Suppress("MagicNumber") // The numbers of a film are its data.
+internal fun clip(
+    id: String,
+    seconds: Int,
+    words: FilmWords = FilmWords(),
+    player: VideoSlot? = null,
+    regions: List<ImageRegion> = emptyList(),
+): Clip {
+    val size = FilmSize(seconds * 2, 2, 16, 9)
+    val def = FilmDef(AssetId(id), size, FilmStills(AssetId(id), FilmStrip(AssetId(id), 1, 1)), words)
+    val file = AssetRef(id, "clip", placeholder = false)
+    val marks = PictureMetadata(null, regions).takeIf { regions.isNotEmpty() }
+    val poster = AssetRef(id, "image", placeholder = false, aspect = "16:9", picture = marks)
+    return Clip(def, checkNotNull(size.clock), PhoneClip(file, poster, size.frames, size.fps), player)
 }
 
 internal fun Picture.thrown(daysLeft: Int): Picture = copy(held = held.copy(daysLeft = daysLeft))
@@ -79,6 +106,6 @@ internal fun gallery(
                     it.held
                 }.toPersistentList(),
         )
-    val lengths = (pictures + bin).associate { it.held.cover.asset to it.seconds }
-    return Gallery(view, lengths::get)
+    val clips = (pictures + bin).mapNotNull { picture -> picture.clip?.let { picture.held.cover.asset to it } }
+    return Gallery(view, clips.toMap())
 }

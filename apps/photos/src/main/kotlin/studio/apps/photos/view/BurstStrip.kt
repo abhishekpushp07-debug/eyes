@@ -54,7 +54,7 @@ internal fun burstStrip(
         itemsIndexed(frames, { _, frame -> frame.asset.value }) { index, frame ->
             val said = Studio.lexicon.text(P58Words.FRAME, "number" to "${index + ONE}", "count" to "${frames.size}")
             val edge = if (index == chosen) Studio.colors.onSurfaceHigh else Studio.colors.outline
-            val look = { table.look(Open(picture.key, index)) }
+            val look = { table.move { it.look(Open(picture.key, index)) } }
             prints.Tile(
                 frame,
                 Modifier

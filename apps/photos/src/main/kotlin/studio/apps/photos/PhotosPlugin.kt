@@ -7,11 +7,13 @@ import androidx.compose.runtime.remember
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import studio.apps.photos.view.clips
 import studio.apps.photos.view.rememberStoryLinks
 import studio.engine.query.galleries
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.PhoneId
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.script.model.words.P58Words
 import studio.ui.kit.icons.Icons
@@ -20,25 +22,34 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.plugin.VideoSlot
 import kotlin.coroutines.CoroutineContext
 
 private const val SILENT = 0
+
+/** What the pictures and films of one episode are drawn with. Without [video] a film is its poster and its words. */
+public class GalleryMedia(
+    internal val pack: EpisodePack,
+    internal val images: PhotoSlot?,
+    internal val video: VideoSlot?,
+)
 
 /** The photos app of one playback. It reads in [background], because a phone can hold thousands of pictures. */
 public fun photosApp(
     session: TitleSession,
     title: TitlePack,
-    images: PhotoSlot?,
+    media: GalleryMedia,
     background: CoroutineContext,
-): AppPlugin = PhotosPlugin(session, title, images, background)
+): AppPlugin = PhotosPlugin(session, title, media, background)
 
 private class PhotosPlugin(
     private val session: TitleSession,
     private val title: TitlePack,
-    private val images: PhotoSlot?,
+    private val media: GalleryMedia,
     private val background: CoroutineContext,
 ) : AppPlugin {
     private val seats = Seats()
+    private val clips by lazy { media.pack.clips(media.video) }
     override val kind = "photos"
     override val labelKey = P58Words.TITLE
     override val defaultIcon get() = Icons.Image
@@ -54,9 +65,10 @@ private class PhotosPlugin(
         if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
         val run by remember { session.state.map { it.playback }.distinctUntilChanged() }
             .collectAsState(session.state.value.playback)
-        val galleries = remember(run) { session.galleries(title).map { it.phone to Gallery(it) }.flowOn(background) }
+        val galleries =
+            remember(run) { session.galleries(title).map { it.phone to Gallery(it, clips) }.flowOn(background) }
         val (phone, gallery) = galleries.collectAsState(null).value ?: return
-        photosScreen(gallery, seats.of(run, phone), images, rememberStoryLinks(session, host))
+        photosScreen(gallery, seats.of(run, phone), media.images, rememberStoryLinks(session, host))
     }
 }
 

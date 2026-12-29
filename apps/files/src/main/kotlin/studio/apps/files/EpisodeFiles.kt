@@ -32,6 +32,7 @@ import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
 import studio.apps.files.log.LogAnswers
+import studio.apps.files.log.LogFace
 import studio.apps.files.log.LogTable
 import studio.apps.files.log.logScreen
 import studio.apps.files.log.withMatch
@@ -187,7 +188,7 @@ private class EpisodeFiles(
                         Studio.lexicon.text(LexKeys.SEARCH_TIME),
                         Studio.lexicon.text(LexKeys.FILES_ENTRY),
                     ).addingAll(table.columns)
-                logScreen(file.id, rows, headers, answers = answers)
+                logScreen(file.id, rows, LogFace(headers, table.kind), answers)
             }
 
             is FileContent.OldChat -> {
