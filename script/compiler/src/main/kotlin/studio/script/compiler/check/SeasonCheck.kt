@@ -5,7 +5,6 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.bind.WriterTable
-import studio.script.compiler.bind.endings
 import studio.script.compiler.bind.makeEndings
 import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.makeThreads
@@ -135,7 +134,7 @@ internal class SeasonRules(
                 SeasonCheck(::sealProblems),
                 SeasonCheck(::threadProblems),
                 // 73
-                SeasonCheck { it.endings()?.problemsOrEmpty().orEmpty() },
+                SeasonCheck(::endingProblems),
                 // 74
             )
 

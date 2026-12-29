@@ -17,6 +17,7 @@ internal data class Args(
                 "stats",
                 "missing",
                 "threads",
+                "endings",
                 "art-brief",
                 "voice-brief",
                 "writing-brief",
@@ -44,6 +45,12 @@ internal data class Args(
         ): Args? {
             if (command == "save") return save(rest.iterator())
             if (command == "diff") return diff(rest)
+            // The report of the season is written every time. The word says so for the scripts that ask for it.
+            if (command == "endings" &&
+                rest.lastOrNull() == "--json"
+            ) {
+                return standard(command, rest.dropLast(FIRST_OPERAND))
+            }
             if (command != "compile") {
                 if (rest.any { it.startsWith("--") }) return null
                 val operands = if (command in briefs && rest.isEmpty()) listOf(".") else rest

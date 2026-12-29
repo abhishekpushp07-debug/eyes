@@ -14,6 +14,7 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.ArtBrief
+import studio.script.compiler.report.EndingReport
 import studio.script.compiler.report.MissingPage
 import studio.script.compiler.report.OpenThreads
 import studio.script.compiler.report.ReviewSheet
@@ -100,6 +101,10 @@ internal class Commands(
                 threads(source)
             }
 
+            "endings" -> {
+                endings(source)
+            }
+
             else -> {
                 brief(source, args.command)
             }
@@ -169,6 +174,22 @@ internal class Commands(
             Files.createDirectories(page.parent)
             Files.writeString(page, text)
             output.appendLine("$page")
+        }
+        return seasons.flatMap { it.problems }.distinct()
+    }
+
+    private fun endings(source: TitleSource): List<Problem> {
+        val seasons = source.manifest.seasons.map { checkSeason(source, it) }
+        val report = EndingReport(source, seasons)
+        report.lines.forEach(output::appendLine)
+        val index = root.resolve("build/titles/${source.manifest.id}/index.json")
+        if (Files.isRegularFile(index)) {
+            val page = root.resolve("build/reports/season/endings.json")
+            Files.createDirectories(page.parent)
+            Files.writeString(page, report.json(Files.readAllBytes(index)))
+            output.appendLine("$page")
+        } else {
+            output.appendLine("Compile the title first, the report for the season belongs to one build")
         }
         return seasons.flatMap { it.problems }.distinct()
     }

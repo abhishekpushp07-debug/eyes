@@ -81,11 +81,13 @@ Done when:
 
 ## P73.03 [U] :script:compiler: One ending on every road
 
-Depends on: P73.02, P72.03 (`Roads`). Builder: A.
+Depends on: P73.02, P72.03 (`Roads`). Builder: lead (A checks).
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/EndingProofTest.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/EndingReport.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/EndingsCommandTest.kt`
 
 Walk every road to the end of the last episode, watching only what the table reads. For each set of facts that can really stand there: one ending, no more, no less. A hole or an overlap is a fault that shows one road, choice by choice, in the words of
 the script. An ending no road reaches is a fault too. When the walk would grow past its limit the fault says so; it never passes silently.

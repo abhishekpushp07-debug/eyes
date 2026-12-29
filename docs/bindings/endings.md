@@ -31,3 +31,9 @@ In a chat the question is `Reply` and the answer is what he says. `otherwise` st
 
 A row cannot read a meter, because nobody could prove such a table. It cannot read a question that he may leave open either: read a flag of its answers.
 The table stands in the packs from the last evening on. Whoever opens an earlier one finds no word of it.
+
+The build walks every road to the last evening and asks the table there. A road without an end, a road with two and an end that no road reaches are
+faults, each with one road told in your own words. Two rows that never hold together are no fault.
+
+`studio endings <title>` says for each ending on how many kinds of road it comes. When the title is built, it also writes
+`build/reports/season/endings.json` for the gate of the season: names and numbers, no sentence of the story.
