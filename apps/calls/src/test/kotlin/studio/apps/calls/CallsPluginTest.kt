@@ -53,6 +53,25 @@ internal class CallsPluginTest {
         }
 
     @Test
+    fun aRingThatDoesNotWaitEndsByItselfOrWithoutAClockByHisHand() {
+        story.ringing(asks = true, RINGS_SEC) { session ->
+            assertTrue(shows(CLOCK))
+            assertFalse(shows(PASS))
+            until { session.answers().isNotEmpty() }
+            assertEquals(listOf("No"), session.answers())
+        }
+        story.ringing(asks = true, RINGS_SEC) { session ->
+            session.setTimePolicy(TimePolicy.Untimed)
+            until { shows(PASS) }
+            assertFalse(shows(CLOCK))
+            pass(A_WHILE_MS)
+            assertEquals(emptyList(), session.answers())
+            tap(PASS)
+            assertEquals(listOf("No"), session.answers())
+        }
+    }
+
+    @Test
     fun aCallFromItsFirstWordToTheLastLeavesHimWhereHeWasAndItsWordsNowhere() =
         story.ringing(asks = true) { session ->
             val before = session.state.value.director.focus
@@ -116,6 +135,9 @@ internal class CallsPluginTest {
 
     private companion object {
         const val TAP = "Tap to say"
+        const val CLOCK = "There is a clock here"
+        const val PASS = "Let it pass"
+        const val RINGS_SEC = 8
         const val EARLIER = "What was said before"
         const val AWAKE_MS = 480L
         const val A_WHILE_MS = 9_600L
