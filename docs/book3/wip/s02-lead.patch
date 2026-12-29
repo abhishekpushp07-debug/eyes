@@ -1,0 +1,1030 @@
+base f7a13af202daf328920e9982da0b3b6e67458d68 (question sheet, lead, not compiled yet)
+diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
+index 56742563..1ab696dd 100644
+--- a/app/src/main/kotlin/studio/app/PluginWiring.kt
++++ b/app/src/main/kotlin/studio/app/PluginWiring.kt
+@@ -1,10 +1,7 @@
+ package studio.app
+ 
+ import androidx.compose.foundation.layout.Box
+-import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.fillMaxSize
+-import androidx.compose.foundation.rememberScrollState
+-import androidx.compose.foundation.verticalScroll
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+@@ -35,7 +32,6 @@ import studio.engine.session.TitleSession
+ import studio.media.video.api.VideoEngine
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.OpContext
+-import studio.script.model.ir.Target
+ import studio.script.model.pack.TitlePack
+ import studio.surfaces.cardSurface
+ import studio.surfaces.clock.clockSurface
+@@ -44,16 +40,13 @@ import studio.surfaces.compare.ComparePlugin
+ import studio.surfaces.cross.CrossPlugin
+ import studio.surfaces.search.SearchFeedback
+ import studio.surfaces.search.searchSurface
+-import studio.ui.kit.components.QuietButton
+ import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
+ import studio.ui.phone.plugin.AppPlugin
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.AppRoute
+ import studio.ui.phone.plugin.Plugins
+-import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+-import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.shell.MessageLinks
+ import kotlin.coroutines.CoroutineContext
+ 
+@@ -116,7 +109,7 @@ internal object PluginWiring {
+     private fun tools(at: PlayingTitle): List<SurfacePlugin> =
+         listOf(
+             at.card,
+-            PlaceholderSurface("dialog"),
++            at.card.asDialog(),
+             clockSurface(at.owner, at.title, at.pack, groupInfoArtifact(at.title.cast)),
+             searchSurface(at.owner, at.title, at.tools.background, at.tools.links::open, at.tools.feedback),
+             ComparePlugin(
+@@ -161,8 +154,10 @@ internal object PluginWiring {
+     fun build(
+         title: TitlePack? = null,
+         phases: List<PhaseWiring> = phaseWirings,
+-    ): Plugins =
+-        Plugins(
++    ): Plugins {
++        val words = title?.manifest?.vocab?.tools?.keys
++        val card = cardSurface(words.orEmpty())
++        return Plugins(
+             applications =
+                 (title?.let(ChatPlugins::forTitle) ?: listOf(ChatPlugins.chat, ChatPlugins.messages)) +
+                     listOf(
+@@ -171,21 +166,17 @@ internal object PluginWiring {
+                         evidenceApp(),
+                         ChatPlugins.recorder(title),
+                     ) + phases.flatMap { it.catalog(title) },
+-            tools =
+-                listOf(
+-                    cardSurface(
+-                        title
+-                            ?.manifest
+-                            ?.vocab
+-                            ?.tools
+-                            ?.keys
+-                            .orEmpty(),
+-                    ),
+-                    PlaceholderSurface("dialog"),
+-                ),
++            tools = listOf(card, card.asDialog()),
+         )
++    }
+ }
+ 
++/** A dialog in the middle of a scene is asked on the same card as every other question. */
++private fun SurfacePlugin.asDialog(): SurfacePlugin =
++    object : SurfacePlugin by this {
++        override val kind = "dialog"
++    }
++
+ internal class PlaceholderApp(
+     override val kind: String,
+     private val label: String,
+@@ -207,22 +198,3 @@ internal class PlaceholderApp(
+     override fun badge(state: SessionState): Int =
+         state.director.notices.count { (it.context as? OpContext.InApp)?.id?.value == kind }
+ }
+-
+-private class PlaceholderSurface(
+-    override val kind: String,
+-) : SurfacePlugin {
+-    @Composable
+-    override fun Surface(
+-        request: SurfaceRequest,
+-        host: SurfaceHost<Target>,
+-    ) {
+-        val prompt = request.interaction
+-        Column(Modifier.verticalScroll(rememberScrollState())) {
+-            Text(prompt.prompt)
+-            for (option in prompt.options) {
+-                QuietButton(option.label, { host.choose(option.index) }, enabled = !option.tried)
+-            }
+-            if (prompt.dismissible) QuietButton("Close", host::dismiss)
+-        }
+-    }
+-}
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveConversation.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveConversation.kt
+index 13626c0a..d1904e9d 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveConversation.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveConversation.kt
+@@ -39,6 +39,7 @@ import studio.script.model.PacingProfile
+ import studio.ui.kit.Studio
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalToolAside
+ import kotlin.math.roundToLong
+ 
+ private const val NO_DURATION = 0L
+@@ -180,7 +181,7 @@ private fun pendingStrip(
+     state: SessionState,
+     sender: LiveSending,
+ ) {
+-    val interaction = state.interaction ?: return
++    val interaction = state.interaction?.takeUnless { LocalToolAside.current } ?: return
+     val kind = interaction.tool ?: interaction.present.name.lowercase()
+     storyStrip(interaction.prompt, studioComposerStyle().text) {
+         if (sender.canOpen(state)) {
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/object/ObjectViewer.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/object/ObjectViewer.kt
+index 8e719a13..3e7bafec 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/object/ObjectViewer.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/object/ObjectViewer.kt
+@@ -1,7 +1,6 @@
+ package studio.apps.evidence.objectviewer
+ 
+ import android.os.SystemClock
+-import android.view.accessibility.AccessibilityManager
+ import androidx.compose.animation.core.Animatable
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.background
+@@ -25,7 +24,6 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableFloatStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.setValue
+ import androidx.compose.runtime.withFrameMillis
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+@@ -35,7 +33,6 @@ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.layout.LayoutCoordinates
+ import androidx.compose.ui.layout.boundsInWindow
+ import androidx.compose.ui.layout.onPlaced
+-import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.semantics
+@@ -46,6 +43,7 @@ import studio.render.scene3d.api.Availability
+ import studio.render.scene3d.host.SceneSurface
+ import studio.render.scene3d.host.viewerGestures
+ import studio.ui.kit.Studio
++import studio.ui.kit.a11y.usingScreenReader
+ import studio.ui.kit.components.QuietButton
+ import studio.ui.kit.components.SecondaryButton
+ import studio.ui.kit.components.Text
+@@ -283,16 +281,3 @@ private fun ViewerActions(opening: ObjectSession) {
+         AnswerControls({ state.answerVersion }, cancel, confirm)
+     }
+ }
+-
+-@Composable
+-private fun usingScreenReader(): Boolean {
+-    val context = LocalContext.current
+-    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+-    var active by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+-    DisposableEffect(manager) {
+-        val listener = AccessibilityManager.TouchExplorationStateChangeListener { active = it }
+-        manager?.addTouchExplorationStateChangeListener(listener)
+-        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
+-    }
+-    return active
+-}
+diff --git a/engine/src/main/kotlin/studio/engine/director/Director.kt b/engine/src/main/kotlin/studio/engine/director/Director.kt
+index 343f86ae..3e933ad0 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Director.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Director.kt
+@@ -103,6 +103,9 @@ public data class DirectorState(
+     /** Where the words of [call] stand in the pack. Null when it has none. */
+     @IntroducedAt("1.4")
+     internal val callScript: CallScript? = null,
++    /** What he still needs at his pace, from this row on, to read what came. Zero after a restore: he has had the time. */
++    @IntroducedAt("1.4")
++    val readMs: Long = 0,
+ ) {
+     public data class PeerStatus(
+         public val online: Boolean,
+diff --git a/engine/src/main/kotlin/studio/engine/director/Playback.kt b/engine/src/main/kotlin/studio/engine/director/Playback.kt
+index 85c9f503..65e952d0 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Playback.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Playback.kt
+@@ -54,6 +54,7 @@ internal class Playback(
+     var fixed = false
+     var readingScene = false
+     var unreadMs = ZERO_MS
++    var readBy = ZERO_MS
+     var skipping = false
+     var known = false
+     var paused: Interruption? = null
+@@ -184,6 +185,7 @@ internal class Playback(
+                 callScript = calls.script,
+                 scene = current.scene?.completeBeats(),
+                 threadBeats = null,
++                readMs = if (ctx == current.focus) readOn(item) else current.readMs,
+             )
+         previous = item
+         passMoment(event)
+diff --git a/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt b/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt
+index 655c69bf..4c8f3b8a 100644
+--- a/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt
++++ b/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt
+@@ -115,6 +115,7 @@ internal fun Playback.skipOne() {
+     if (current.mode != DirectorMode.HOLDING && current.mode != DirectorMode.REVEALING) return
+     cancelWait()
+     skipping = true
++    readBy = ZERO_MS
+ }
+ 
+ private const val FULL = 1.0
+diff --git a/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt b/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
+index da41553e..03378029 100644
+--- a/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
++++ b/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
+@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.persistentListOf
+ import studio.engine.world.Ctx
+ import studio.engine.world.Item
+ import studio.script.model.ir.OpContext
++import studio.script.model.ir.words
+ 
+ /** Keep the VM cursor and full narration hidden until its last beat is actually displayed. */
+ internal fun Playback.enqueueSceneBeats(
+@@ -36,6 +37,14 @@ internal fun Playback.readingAfter(item: Item): Long {
+     return words?.let(pacing::readingFor) ?: ZERO_MS
+ }
+ 
++/** In a conversation the lines do not wait for the reader, he is behind them. Only a question waits until he has caught up. */
++internal fun Playback.readOn(item: Item): Long {
++    val now = clock.monotonicMs()
++    val reading = if (item is Item.Bubble) pacing.readingFor(item.body.words()) else readingAfter(item)
++    readBy = maxOf(readBy, now) + pacing.scale(reading, paceNow())
++    return readBy - now
++}
++
+ /** Background delivery, history and instant replay always publish the original whole row. */
+ internal fun Playback.enqueueThreadBeats(
+     context: Ctx,
+diff --git a/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt b/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt
+new file mode 100644
+index 00000000..912c2241
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt
+@@ -0,0 +1,79 @@
++package studio.engine.director
++
++import studio.engine.CheckedVm
++import studio.engine.referenceId
++import studio.engine.sample
++import studio.engine.world.World
++import studio.script.model.ContactKind
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.testkit.VirtualDirector
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** A question comes with the last line. Until he can have read what came, nothing may lie over it. */
++internal class ReadOnTest {
++    private val title = sample(referenceId).first
++    private val chat = title.cast.threads.first()
++    private val other =
++        title.cast.contacts
++            .first { it.kind != ContactKind.ME && it.id in chat.members }
++            .id
++    private val pack =
++        EpisodePack(
++            sample(referenceId).second.header,
++            listOf(Op.Enter(OpContext.InThread(chat.id))) +
++                listOf(LONG, SHORT).map { Op.Say(other, Body.Text(it)) } + Op.Lock("Finish", true),
++        )
++    private val step = CheckedVm.run(pack, World.start(title, pack))
++
++    @Test
++    fun aShortLineRightAfterALongOneLeavesHimTheTimeForBoth() {
++        director().use { time ->
++            val loop = time.director
++            loop.focus(OpContext.InThread(chat.id))
++            loop.onStep(step)
++            val shown = mutableListOf<Pair<Long, Long>>()
++            for (row in 1..2) {
++                while (loop.state.value.revealed < row) time.advance(STEP)
++                shown += time.nowMs to loop.state.value.readMs
++            }
++            val (first, second) = shown
++            assertEquals(reading(LONG), first.second)
++            assertEquals(first.first + reading(LONG) + reading(SHORT), second.first + second.second)
++        }
++    }
++
++    @Test
++    fun whoHurriesHasReadAndARestoredPhoneAsksForNoTime() {
++        director().use { time ->
++            val loop = time.director
++            loop.focus(OpContext.InThread(chat.id))
++            loop.onStep(step)
++            while (loop.state.value.revealed < 1) time.advance(STEP)
++            loop.hurry()
++            time.advance(0)
++            assertEquals(2, loop.state.value.revealed)
++            assertEquals(reading(SHORT), loop.state.value.readMs)
++            val point = loop.snapshot()
++            VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock, restored = point) }, { it.state })
++                .use {
++                    it.director.onStep(step)
++                    assertEquals(0, it.director.state.value.readMs)
++                }
++        }
++    }
++
++    private fun director() =
++        VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock, locked = false) }, { it.state })
++
++    private fun reading(line: String): Long = PacingMath(title.manifest.pacing, title.cast).readingFor(line)
++
++    private companion object {
++        const val STEP = 1L
++        const val SHORT = "Look at it."
++        val LONG = "The bill says ten past nine and the gate was shut at nine. ".repeat(3)
++    }
++}
+diff --git a/ui/kit/src/main/kotlin/studio/ui/kit/a11y/ScreenReader.kt b/ui/kit/src/main/kotlin/studio/ui/kit/a11y/ScreenReader.kt
+new file mode 100644
+index 00000000..418fb3fd
+--- /dev/null
++++ b/ui/kit/src/main/kotlin/studio/ui/kit/a11y/ScreenReader.kt
+@@ -0,0 +1,24 @@
++package studio.ui.kit.a11y
++
++import android.view.accessibility.AccessibilityManager
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.platform.LocalContext
++
++/** Whether he finds his way by touch and hears what lies under his finger. */
++@Composable
++public fun usingScreenReader(): Boolean {
++    val context = LocalContext.current
++    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
++    var active by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
++    DisposableEffect(manager) {
++        val listener = AccessibilityManager.TouchExplorationStateChangeListener { active = it }
++        manager?.addTouchExplorationStateChangeListener(listener)
++        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
++    }
++    return active
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+index 7611ac0a..80a69fcb 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+@@ -2,10 +2,9 @@ package studio.ui.phone.shell
+ 
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Box
+-import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.fillMaxSize
+-import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.LaunchedEffect
+@@ -13,23 +12,30 @@ import androidx.compose.runtime.ProvidableCompositionLocal
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import androidx.compose.runtime.staticCompositionLocalOf
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.semantics
+-import kotlinx.coroutines.delay
++import androidx.compose.ui.unit.dp
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.script.model.LexKeys
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Text
++import kotlin.math.roundToInt
+ 
+ public val LocalAnswerMiss: ProvidableCompositionLocal<(SessionState) -> Unit> = staticCompositionLocalOf { {} }
+ 
+-/** One visible hint per playback. A new miss restarts the timer, even if its line is identical. */
++/** One visible hint per playback. It lies just above the finger that asked and stays until he presses again. */
+ @Stable
+ internal class AnswerMiss(
+     private val owner: TitleSession,
+@@ -38,29 +44,45 @@ internal class AnswerMiss(
+     private val playback = owner.state.value.playback
+     private var pending by mutableStateOf<Hint?>(null)
+ 
++    /** Null when the answer came from a key or from a screen reader, which has no finger to stand beside. */
++    private var pressedAt: Float? = null
++
+     private class Hint(
+         val index: Int,
+         val line: String?,
++        val at: Float?,
+     )
+ 
+     private fun report(frame: SessionState) {
+         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
+         val prompt = frame.interaction ?: return
+         choices?.missed(frame)
+-        pending = Hint(prompt.index, frame.toolMissLine)
++        pending = Hint(prompt.index, frame.toolMissLine, pressedAt)
++        pressedAt = null
+     }
+ 
+     @Composable
+     fun Provide(content: @Composable () -> Unit) {
+         CompositionLocalProvider(LocalAnswerMiss provides ::report) {
+-            Column(Modifier.fillMaxSize()) {
++            Box(Modifier.fillMaxSize().then(presses)) {
++                content()
+                 hintLine()
+-                Box(Modifier.fillMaxSize()) { content() }
+             }
+         }
+     }
+ 
+-    /** Reserve space while the message is live so the player can still read the question. */
++    /** Looks on and takes nothing from what lies under the finger. */
++    private val presses =
++        Modifier.pointerInput(this) {
++            awaitPointerEventScope {
++                while (true) {
++                    val finger = awaitPointerEvent(PointerEventPass.Initial).changes.first()
++                    pressedAt = finger.position.y
++                    if (finger.changedToDownIgnoreConsumed()) pending = null
++                }
++            }
++        }
++
+     @Composable
+     private fun hintLine() {
+         val hint = pending ?: return
+@@ -68,17 +90,19 @@ internal class AnswerMiss(
+         val current =
+             frame.playback == playback && frame.interaction?.index == hint.index &&
+                 frame.decisionContext != null
+-        LaunchedEffect(hint, current) {
+-            if (current) delay(HINT_MS)
+-            if (pending === hint) pending = null
+-        }
+-        if (current) {
++        LaunchedEffect(hint, current) { if (!current && pending === hint) pending = null }
++        if (!current) return
++        val dimens = Studio.dimens
++        // A second miss with the same words is a new line, or nobody would hear it.
++        key(hint) {
+             Text(
+                 hint.line ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT),
+                 Modifier
+-                    .fillMaxWidth()
++                    .beside(hint.at)
++                    .padding(horizontal = dimens.space16)
++                    .clip(RoundedCornerShape(dimens.space12))
+                     .background(Studio.colors.surface2)
+-                    .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8)
++                    .padding(horizontal = dimens.space16, vertical = dimens.space12)
+                     .semantics { liveRegion = LiveRegionMode.Polite },
+                 style = Studio.type.label,
+                 maxLines = HINT_LINES,
+@@ -87,7 +111,21 @@ internal class AnswerMiss(
+     }
+ 
+     private companion object {
+-        const val HINT_LINES = 2
+-        const val HINT_MS = 2_000L
++        const val HINT_LINES = 3
+     }
+ }
++
++/** Above the finger, below it where there is no room above, at the foot when there was none. */
++private fun Modifier.beside(finger: Float?): Modifier =
++    layout { measurable, limits ->
++        val line = measurable.measure(limits.copy(minWidth = 0, minHeight = 0))
++        val room = limits.maxHeight - line.height
++        val clear = CLEAR.dp.roundToPx()
++        val y = finger?.roundToInt() ?: (limits.maxHeight - clear)
++        val above = y - clear - line.height
++        layout(limits.maxWidth, limits.maxHeight) {
++            line.place((limits.maxWidth - line.width) / 2, (if (above >= clear) above else y + clear).coerceIn(0, room))
++        }
++    }
++
++private const val CLEAR = 36
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+index fa2a15de..378362fd 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+@@ -17,17 +17,19 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.graphicsLayer
++import kotlinx.coroutines.delay
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.map
+ import studio.engine.query.InteractionView
+ import studio.script.model.LexKeys
+ import studio.ui.kit.Studio
++import studio.ui.kit.a11y.usingScreenReader
+ import studio.ui.kit.components.BottomSheet
+ import studio.ui.kit.components.PrimaryButton
+ import studio.ui.kit.components.QuietButton
+-import studio.ui.kit.components.Text
+ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
+ 
+ private val PhoneUiState<*>.showsPhoneStatus: Boolean
+@@ -43,13 +45,13 @@ internal fun installedQuestion(
+     content: @Composable () -> Unit,
+ ) {
+     val state = surfaces.mount.controller.state
+-    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus }
++    // What he has put aside keeps its own line at the top: one line for one question.
++    val aside = state.overlay?.pinned == true
++    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus && !aside }
+     val kind = prompt?.tool.orEmpty()
+     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
+     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
+-    val tool =
+-        installation.title.manifest.vocab.tools
+-            .wordFor(kind, prompt?.prompt.orEmpty()) ?: kind.ifBlank { options }
++    val tool = installation.wordFor(kind, prompt?.prompt.orEmpty()) ?: kind.ifBlank { options }
+     val dismiss = { if (prompt != null) seen.value += prompt.index }
+     val open = { selected: String ->
+         if (prompt != null) {
+@@ -59,7 +61,7 @@ internal fun installedQuestion(
+     }
+     val intro =
+         prompt
+-            ?.takeIf { it.index !in seen.value && state.modal == null }
++            ?.takeIf { it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+             ?.let { introSheet(it.prompt, tool) { open(kind) } }
+     val offer = installation.hasOptions(prompt)
+     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
+@@ -77,7 +79,9 @@ internal fun installedQuestion(
+                     }
+                 }
+             }
+-            questionFrame(bar?.takeIf { state.modal == null }, actions = actions, content = content)
++            CompositionLocalProvider(LocalToolAside provides aside) {
++                questionFrame(bar?.takeIf { state.modal == null }, opened = dismiss, actions = actions, content = content)
++            }
+         }
+     }
+ }
+@@ -110,6 +114,18 @@ private fun PhoneInstallation.currentTool(): InteractionView? {
+     return current
+ }
+ 
++/** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */
++@Composable
++private fun PhoneInstallation.hasReadOn(prompt: InteractionView): Boolean {
++    var ready by remember(owner, prompt.index) { mutableStateOf(false) }
++    val aloud = usingScreenReader()
++    LaunchedEffect(owner, prompt.index) {
++        delay(owner.state.value.director.readMs)
++        ready = true
++    }
++    return ready && !aloud
++}
++
+ @Composable
+ private fun rememberOptionPulse(
+     index: Int?,
+@@ -159,6 +175,17 @@ private fun PhoneInstallation.hasOptions(prompt: InteractionView?): Boolean {
+     return prompt == frame.interaction && choices?.options(frame)?.isNotEmpty() == true
+ }
+ 
++internal fun PhoneInstallation.wordFor(
++    kind: String,
++    question: String,
++): String? =
++    title.manifest.vocab.tools
++        .wordFor(kind, question)
++
++/** The question without the word of its tool in front, which stands on the button. */
++internal fun String.without(tool: String): String =
++    substringAfter('·').trim().takeIf { substringBefore('·').trim() == tool && it.isNotEmpty() } ?: this
++
+ /** A writer may have several words for one tool. The one that begins the question is meant, else the first of them. */
+ internal fun Map<String, String>.wordFor(
+     kind: String,
+@@ -173,11 +200,8 @@ private fun introSheet(
+     tool: String,
+     open: () -> Unit,
+ ): BottomSheet =
+-    BottomSheet(tool) {
+-        Column(Modifier.padding(Studio.dimens.space16)) {
+-            Text(question, style = Studio.type.header)
+-            PrimaryButton(tool, open, Modifier.fillMaxWidth())
+-        }
++    BottomSheet(question.without(tool)) {
++        PrimaryButton(tool, open, Modifier.fillMaxWidth().padding(Studio.dimens.space16))
+     }
+ 
+ private const val ACTION_WIDTH = 1f
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
+index 9582592a..5a78c357 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
+@@ -136,8 +136,11 @@ internal class InstalledSurfaces(
+     fun promptBar() {
+         val request = shown ?: return
+         val receiver = host ?: return
+-        val prompt = request.interaction.prompt.ifBlank { mount.host.title.manifest.name }
+-        pinnedPrompt(prompt) { if (!arguments.resume()) receiver.pin(false) }
++        val prompt = request.interaction.prompt
++        val tool = installation.wordFor(request.kind, prompt) ?: Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
++        pinnedPrompt(prompt.without(tool).ifBlank { mount.host.title.manifest.name }, tool) {
++            if (!arguments.resume()) receiver.pin(false)
++        }
+     }
+ 
+     @Composable
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PinnedPrompt.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PinnedPrompt.kt
+index 36a9ebf6..008ef6cb 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PinnedPrompt.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PinnedPrompt.kt
+@@ -1,6 +1,8 @@
+ package studio.ui.phone.shell
+ 
+ import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.runtime.Composable
+@@ -13,14 +15,20 @@ import studio.ui.kit.components.Text
+ 
+ private const val ORIGIN = 0
+ private const val PROMPT_LINES = 1
++private const val FILL = 1f
+ 
+ @Composable
+ internal fun pinnedPrompt(
+     text: String,
++    tool: String,
+     restore: () -> Unit,
+ ) {
+     Pressable(restore, Modifier.fillMaxWidth().background(Studio.colors.surface1)) {
+-        Text(text, Modifier.padding(Studio.dimens.space12), Studio.type.label, maxLines = PROMPT_LINES)
++        Row(Modifier.padding(Studio.dimens.space12), Arrangement.spacedBy(Studio.dimens.space12)) {
++            Text(text, Modifier.weight(FILL), Studio.type.label, maxLines = PROMPT_LINES)
++            // What he holds comes back under the word he took it up by.
++            Text(tool, style = Studio.type.label, color = Studio.colors.accent, maxLines = PROMPT_LINES)
++        }
+     }
+ }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionFrame.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionFrame.kt
+index 37140943..2f3ac194 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionFrame.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionFrame.kt
+@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.ProvidableCompositionLocal
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.compositionLocalOf
+ import androidx.compose.runtime.getValue
+@@ -22,9 +23,11 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.rotate
++import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.onClick
+ import androidx.compose.ui.semantics.role
+ import androidx.compose.ui.unit.dp
+@@ -40,6 +43,9 @@ import studio.ui.kit.effects.glass
+ import studio.ui.kit.icons.Icons
+ 
+ internal val LocalQuestion = compositionLocalOf { false }
++
++/** He has put his tool aside. Its one line stands at the top, and no page says the question again. */
++public val LocalToolAside: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+ private const val BAR_DP = 48
+ private const val MAX_HEIGHT_DP = 240
+ private const val PROMPT_GLASS = 1
+@@ -89,6 +95,7 @@ internal fun SessionState.visibleTool() =
+ internal fun questionFrame(
+     bar: QuestionBar?,
+     initiallyExpanded: Boolean = false,
++    opened: () -> Unit = {},
+     actions: @Composable (() -> Unit)? = null,
+     content: @Composable () -> Unit,
+ ) {
+@@ -97,7 +104,7 @@ internal fun questionFrame(
+             Box(Modifier.padding(top = if (bar == null) NO_INSET.dp else reserved)) { content() }
+             if (bar != null) {
+                 androidx.compose.foundation.layout.Column {
+-                    val expanded = promptButton(bar, initiallyExpanded)
++                    val expanded = promptButton(bar, initiallyExpanded, opened)
+                     if (expanded) actions?.invoke()
+                 }
+             }
+@@ -109,8 +116,13 @@ internal fun questionFrame(
+ private fun promptButton(
+     bar: QuestionBar,
+     initiallyExpanded: Boolean,
++    opened: () -> Unit,
+ ): Boolean {
+     var expanded by remember(bar.spokenPrompt, bar.glyph) { mutableStateOf(initiallyExpanded) }
++    val turn = {
++        expanded = !expanded
++        opened()
++    }
+     val icon =
+         when (bar.glyph) {
+             "clock" -> Icons.Clock
+@@ -127,11 +139,12 @@ private fun promptButton(
+                 .clearAndSetSemantics {
+                     role = Role.Button
+                     contentDescription = bar.spokenPrompt
++                    liveRegion = LiveRegionMode.Polite
+                     onClick {
+-                        expanded = !expanded
++                        turn()
+                         true
+                     }
+-                }.clickable { expanded = !expanded }
++                }.clickable(onClick = turn)
+                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8),
+         verticalAlignment = Alignment.CenterVertically,
+         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PinnedPromptTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PinnedPromptTest.kt
+index edb36c51..22423557 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/PinnedPromptTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/PinnedPromptTest.kt
+@@ -30,7 +30,7 @@ internal class PinnedPromptTest {
+             StudioTheme(dark = true) {
+                 Column {
+                     if (pinned) {
+-                        pinnedPrompt("Find a message") { pinned = false }
++                        pinnedPrompt("Find a message", "SEARCH") { pinned = false }
+                         BasicText(if (opened) "Inbox" else "Home", Modifier.clickable { opened = true })
+                     }
+                     toolVisibility(pinned) {
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionBarTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionBarTest.kt
+index 937dc339..f5d43e87 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionBarTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionBarTest.kt
+@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertNull
+ import org.junit.Test
+ import studio.ui.phone.shell.QuestionBar
++import studio.ui.phone.shell.without
+ import studio.ui.phone.shell.wordFor
+ 
+ class QuestionBarTest {
+@@ -25,4 +26,11 @@ class QuestionBarTest {
+         assertEquals("CLOCK", words.wordFor("clock", "HAND · When was it?"))
+         assertNull(words.wordFor("cross", "HAND · Who was it?"))
+     }
++
++    @Test
++    fun theWordOnTheButtonIsNotSaidAgainInTheQuestion() {
++        assertEquals("Did one person write both?", "HAND · Did one person write both?".without("HAND"))
++        assertEquals("Jo · 21:40 · what is wrong?", "Jo · 21:40 · what is wrong?".without("HAND"))
++        assertEquals("HAND · ", "HAND · ".without("HAND"))
++    }
+ }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
+new file mode 100644
+index 00000000..0f7badcf
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
+@@ -0,0 +1,212 @@
++package studio.ui.phone
++
++import android.accessibilityservice.AccessibilityServiceInfo
++import android.os.SystemClock
++import android.view.MotionEvent
++import android.view.accessibility.AccessibilityManager
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.engine.director.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.script.model.LexKeys
++import studio.script.model.Lexicons
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++import studio.testkit.VirtualDirector
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.PrimaryButton
++import studio.ui.phone.plugin.PlaybackServices
++import studio.ui.phone.plugin.Plugins
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerMiss
++import studio.ui.phone.shell.PhoneInstallation
++import studio.ui.phone.shell.StoryPhone
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** A question never lies over the line that asks it, and a refusal stands where he pressed. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class QuestionWaitTest {
++    private val story =
++        NoticeProgram(
++            listOf(Op.Enter(NoticePlayback.chat), Op.Say(NoticePlayback.sender, Body.Text(LINE)), Op.Ask(0)),
++            follow = true,
++        )
++    private val tools = story.title.manifest.vocab.copy(tools = mapOf(WORD to "search"))
++    private val title: TitlePack = story.title.copy(manifest = story.title.manifest.copy(vocab = tools))
++    private val episode =
++        EpisodePack(
++            story.episode.header,
++            story.episode.ops,
++            listOf(
++                InteractionDef(
++                    Presentation.TOOL,
++                    "search",
++                    Resolution.COMMIT,
++                    "$WORD · $QUESTION",
++                    null,
++                    listOf(OptionDef("Continue")),
++                ),
++            ),
++        )
++
++    @Test
++    fun theSheetComesWhenTheLineCanHaveBeenReadAndSaysTheToolOnce() =
++        phone { _, view ->
++            assertEquals(1, view.bars())
++            assertFalse(view.sheet())
++            view.settleShell(FRAMES_TO_READ / 2)
++            assertFalse(view.sheet())
++            view.settleShell(FRAMES_TO_READ)
++            assertTrue(view.sheet())
++            assertEquals(1, view.shellText().count { WORD in it })
++        }
++
++    @Test
++    fun aTouchOnTheBarOpensAtOnceAndNoSheetComesAfterIt() =
++        phone { _, view ->
++            view.press { it.spoken()?.endsWith(QUESTION) == true }
++            assertTrue(WORD in view.shellText())
++            view.settleShell(FRAMES_TO_READ * 2)
++            assertFalse(view.sheet())
++            view.tapShell(WORD)
++            assertTrue(WRONG in view.shellText())
++        }
++
++    @Test
++    fun aScreenReaderHearsTheQuestionAndNothingJumpsUnderHisFinger() {
++        val manager =
++            checkNotNull(RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java))
++        val reader = AccessibilityServiceInfo().apply { feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN }
++        shadowOf(manager).run {
++            setEnabledAccessibilityServiceList(listOf(reader))
++            setEnabled(true)
++            setTouchExplorationEnabled(true)
++        }
++        phone { _, view ->
++            view.settleShell(FRAMES_TO_READ * 2)
++            assertFalse(view.sheet())
++            val bar = view.shellNodes().single { it.spoken()?.endsWith(QUESTION) == true }
++            assertEquals(LiveRegionMode.Polite, bar.config.getOrNull(SemanticsProperties.LiveRegion))
++        }
++    }
++
++    @Test
++    fun aRefusalStandsAtTheFingerUntilHePressesAgain() =
++        phone { _, view ->
++            view.press { it.spoken()?.endsWith(QUESTION) == true }
++            view.tapShell(WORD)
++            val button = view.shellNodes().single { it.says(WRONG) }.boundsInRoot
++            view.touch(button.center.y)
++            val hint = view.refusal().single().boundsInRoot
++            assertTrue(hint.bottom <= button.center.y && button.center.y - hint.bottom < NEAR)
++            assertEquals(button, view.shellNodes().single { it.says(WRONG) }.boundsInRoot)
++            view.settleShell(FRAMES_TO_READ * 2)
++            assertEquals(1, view.refusal().size)
++            view.touch(EDGE)
++            assertTrue(view.refusal().isEmpty())
++        }
++
++    @Test
++    fun aToolPutAsideLeavesOneLineThatBringsItBack() =
++        phone { _, view ->
++            view.press { it.spoken()?.endsWith(QUESTION) == true }
++            view.tapShell(WORD)
++            view.tapShell("Minimize")
++            assertEquals(0, view.bars())
++            assertEquals(1, view.shellText().count { it == QUESTION })
++            assertEquals(1, view.shellText().count { it == WORD })
++            view.tapShell(QUESTION)
++            assertTrue(WRONG in view.shellText())
++        }
++
++    private fun phone(check: (VirtualDirector<TitleSession, SessionState>, ComposeView) -> Unit) {
++        story.session(episode, title).use { time ->
++            val plugins = Plugins(emptyList(), listOf(Tool(time.director)))
++            val installed = PhoneInstallation(time.director, title, plugins, time.clock) { Services }
++            time.advanceUntilIdle()
++            time.director.intent(Intent.Unlock())
++            time.advanceUntilIdle()
++            withShell({ StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) } }) { check(time, it) }
++        }
++    }
++
++    private fun SemanticsNode.spoken(): String? =
++        config.getOrNull(SemanticsProperties.ContentDescription)?.singleOrNull()
++
++    private fun ComposeView.bars(): Int = shellNodes().count { it.spoken()?.endsWith(QUESTION) == true }
++
++    private fun ComposeView.sheet(): Boolean = QUESTION in shellText()
++
++    private fun ComposeView.refusal() = shellNodes().filter { it.says(Lexicons.defaults.text(LexKeys.TOOL_MISS_DEFAULT)) }
++
++    private fun ComposeView.press(which: (SemanticsNode) -> Boolean) {
++        val action = shellNodes().single(which).config[SemanticsActions.OnClick].action
++        assertTrue(action?.invoke() == true)
++        settleShell()
++    }
++
++    private fun ComposeView.touch(y: Float) {
++        val at = SystemClock.uptimeMillis()
++        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
++            val event = MotionEvent.obtain(at, SystemClock.uptimeMillis(), action, width / 2f, y, 0)
++            dispatchTouchEvent(event)
++            event.recycle()
++            settleShell()
++        }
++    }
++
++    private object Services : PlaybackServices {
++        override fun close() = Unit
++    }
++
++    private class Tool(
++        private val owner: TitleSession,
++    ) : SurfacePlugin {
++        override val kind = "search"
++
++        @Composable
++        override fun Surface(
++            request: SurfaceRequest,
++            host: SurfaceHost<Target>,
++        ) {
++            val miss = LocalAnswerMiss.current
++            PrimaryButton(WRONG, { miss(owner.state.value) })
++        }
++    }
++
++    private companion object {
++        const val WORD = "LOOK"
++        const val QUESTION = "Which bill is false?"
++        const val WRONG = "This one"
++        const val LINE = "The bill says ten past nine, but the gate was shut at nine. Look at it, please."
++
++        // 79 letters at 24 in a second, in frames of 16 ms
++        const val FRAMES_TO_READ = 206
++        const val NEAR = 60f
++        const val EDGE = 20f
++    }
++}
