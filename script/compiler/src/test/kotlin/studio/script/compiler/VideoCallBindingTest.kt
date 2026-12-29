@@ -27,7 +27,7 @@ internal class VideoCallBindingTest {
         script: String = SCRIPT,
     ): CompiledCalls {
         val clips = Files.createDirectories(folder.root.toPath().resolve("assets/clip/e1"))
-        val film = checkNotNull(javaClass.getResourceAsStream("/film/plain.small.mp4")).use { it.readBytes() }
+        val film = checkNotNull(javaClass.getResourceAsStream("/film/plain.mp4")).use { it.readBytes() }
         for (name in listOf(WAITS, HELLO)) Files.write(clips.resolve("$name.mp4"), film)
         return fixture.compile(script, binding, CallFixture.CALLS_APP, cast)
     }
