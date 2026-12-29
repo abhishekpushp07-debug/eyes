@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
+import studio.script.compiler.paper.writtenPapers
 import studio.script.compiler.read.TomlSource
 import studio.script.model.story.StoryTable
 
@@ -43,6 +44,7 @@ internal class StoryTables(
                 // 57
                 // 58
                 // 59
+                WriterTable(writtenPapers),
                 // 61
                 // 62
                 // 63
