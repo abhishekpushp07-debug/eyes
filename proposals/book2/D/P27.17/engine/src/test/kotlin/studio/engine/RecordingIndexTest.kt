@@ -34,7 +34,11 @@ class RecordingIndexTest {
     ) {
         val owner = requireNotNull(source.start(thread, "Room"))
         var event: Event? = null
-        val opening = Opening(source, owner) { event }
+        var onConfirm: () -> Unit = {}
+        val opening = Opening(source, owner) {
+            onConfirm()
+            event
+        }
         var selected: Opening? = opening
         val recording = requireNotNull(session.startLive { selected })
 
@@ -173,6 +177,43 @@ class RecordingIndexTest {
             assertEquals(listOf(row), source.recordingRows(thread))
             assertFalse(session.committed(recording))
             assertTrue(session.query(Query("bell")).isEmpty())
+        }
+    }
+
+    @Test fun replacingTheOpeningOnFinalRowConfirmationCannotPublishTheOldHit() {
+        val next = Host()
+        with(Host()) {
+            var reads = 0
+            onConfirm = { if (++reads == 2) selected = next.opening }
+            assertFalse(publish(Event.Row(owner, 0, 2, at, row, "stale")))
+            assertEquals(2, reads)
+            assertEquals(listOf(row), source.recordingRows(thread))
+            assertTrue(next.source.recordingRows(thread).isEmpty())
+            selected = opening
+            assertFalse(session.committed(recording))
+            assertFalse(publish(Event.Stop(owner, 1, 6000)))
+            assertTrue(session.query(Query("bell")).isEmpty())
+        }
+    }
+
+    @Test fun replacingTheOpeningOnFinalStopConfirmationCannotUnlockPlayback() {
+        val next = Host()
+        with(Host()) {
+            assertTrue(publish(Event.Row(owner, 0, 2, at, row, "first")))
+            val hit = session.query(Query("bell")).single()
+            var reads = 0
+            onConfirm = { if (++reads == 2) selected = next.opening }
+            assertFalse(publish(Event.Stop(owner, 1, 6000)))
+            assertEquals(2, reads)
+            assertNull(session.playback(hit))
+            selected = opening
+            assertFalse(session.committed(recording))
+            assertFalse(session.narration(thread, 3, at, "Outside"))
+            assertNull(session.playback(hit))
+            assertTrue(next.publish(Event.Row(next.owner, 0, 2, at, row, "fresh")))
+            assertTrue(next.publish(Event.Stop(next.owner, 1, 7000)))
+            val fresh = next.session.query(Query("bell")).single()
+            assertEquals("fresh", next.session.playback(fresh)?.rows?.single()?.messageId)
         }
     }
 

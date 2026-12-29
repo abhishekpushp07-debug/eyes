@@ -111,6 +111,8 @@ internal class RecordingIndex {
             }
         }
         if (!accepted || selected() !== opening || opening.confirmed() !== event) return false
+        // The final confirmation can switch openings while returning the original event.
+        if (selected() !== opening) return false
         return when (event) {
             is Event.Stop -> finish(event.lengthMs)
             is Event.Row -> {

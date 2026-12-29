@@ -93,3 +93,15 @@ Replace the question with a fresh object under the same ID and restore the secon
 the original first message was submitted. The copy offers save only. The last tick still points
 at the second message. Run verify.sh above for this isolated JVM route. The synthetic stop
 callback stands in for performed dispatch. Existing prerequisites and holds remain open.
+
+## Selection during final confirmation
+
+After delivering a row or a stop, recheck the selected opening on both
+sides of the confirmation read. The reader can switch to an equal-looking
+opening and still return the original event. Keep the old publisher
+retired in that case. The selector can already have changed. Discard both
+projections and rebuild from confirmed history. Never retry from a save.
+
+Run verify.sh as above. RecordingIndexTest switches openings during the
+second read for a row and a stop. Neither a new search hit nor a finished
+destination is published. An independent opening still records normally.
