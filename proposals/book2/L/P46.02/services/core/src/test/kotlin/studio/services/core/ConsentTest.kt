@@ -337,6 +337,58 @@ object ConsentTest {
             val next = AppConsentStore(ConsentSettings(saved) { saved = it }, { 1 }, { 9 }) { waiting.remove(it) }
             check(waiting.isEmpty() && Purpose.entries.all { next.state(it) == Declined })
         }
+        case {
+            val shared = ConsentDecision(Granted(1, 9))
+            val disk = ConsentSnapshot(shared, shared)
+            fun load() = ConsentSettings(disk) { error("unexpected settings write") }
+            val settings = load()
+            fun open(source: ConsentSettings) = AppConsentStore(source, { 1 }, { 9 }) { error("unexpected purge") }
+            val first = open(settings)
+            val second = open(settings)
+            check(first.state(Usage) !== first.state(Diagnostics))
+            val restarted = open(load())
+            for (purpose in Purpose.entries) {
+                check(first.state(purpose) !== restarted.state(purpose))
+                check(first.state(purpose) === second.state(purpose))
+            }
+            val original = Purpose.entries.map(first::state)
+            second.invalidatePendingWork() // Profile replacement with identical settings.
+            val replacement = Purpose.entries.map(first::state)
+            first.invalidatePendingWork() // Deletion starts and completes before the old callback resumes.
+            for (purpose in Purpose.entries) {
+                val before = original[purpose.ordinal]
+                val during = replacement[purpose.ordinal]
+                val after = second.state(purpose)
+                check(before == shared.state && before == during && during == after)
+                check(before !== during && during !== after && before !== after)
+                check(first.state(purpose) === after)
+            }
+        }
+        for (purpose in Purpose.entries) case {
+            val other = if (purpose == Usage) Diagnostics else Usage
+            val authority = ConsentSettings()
+            var busy = true
+            val app = AppConsentStore(authority, { 1 }, { 9 }) {
+                if (busy) error("busy")
+            }
+            app.recordChoices(true, true, adult = true)
+            val original = app.state(purpose)
+            val unaffected = app.state(other)
+            check(runCatching { app.decline(purpose) }.exceptionOrNull()?.message == "busy")
+            check(app.state(other) === unaffected)
+            app.invalidatePendingWork()
+            check(authority.snapshot[purpose] == ConsentDecision(Declined, pendingClear = true))
+            check(runCatching { app.grant(purpose, true) }.exceptionOrNull()?.message == "busy")
+            busy = false
+            val active = app.state(other)
+            app.grant(purpose, true)
+            check(app.state(purpose) == original && app.state(purpose) !== original)
+            check(app.state(other) === active)
+            app.answerMinor()
+            app.invalidatePendingWork()
+            app.grant(purpose, true)
+            check(app.minor && Purpose.entries.all { app.state(it) == Declined })
+        }
         println("ConsentTest passed $cases cases")
     }
 }

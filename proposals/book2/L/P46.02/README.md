@@ -18,6 +18,20 @@ becomes visible only after a successful write. Usage requires an adult statement
 explicit under-18 answer calls answerMinor() and records both declines and the permanent
 lock together. Bump the words version on any widening. The next read invalidates the grant.
 
+On that writer, call `appConsentStore.invalidatePendingWork()` before replacing a profile
+or starting P46.20 deletion, even if the same profile immediately returns or deletion
+completes in one call. Capture the purpose's `Granted` object when starting work and
+require `store.state(purpose) === captured` again before using the result. Equality of
+day and wording cannot detect a withdrawal followed by a same-day grant. The hook gives
+both grants fresh references for all clients of the same ConsentSettings. It preserves
+the app-wide answers, minor lock and outstanding purges without writing to storage.
+Opening a fresh ConsentSettings also detaches restored grant references.
+
+The host still has to wire these calls, retire old clients and views, pause producers
+and sends while deletion is pending, and manage queued bytes separately. The hook
+cannot cancel an admitted post or order a late upload against a remote deletion.
+P44.21's CloudSave and AchievementUnlock confer no telemetry permission.
+
 For one fresh, validated two-switch answer call recordChoices(usage, diagnostics, adult)
 once. Send explicit under-18 answers to answerMinor instead. Both switches off writes
 both restrictions together before either purge. A mixed answer withdraws and purges
@@ -52,3 +66,5 @@ A fresh store applies it before admission, repeats idempotent purges and removes
 marker only after both the queue and the main setting are safe. Retry startup after
 any failure. If neither store can record the withdrawal, no restart guarantee is possible.
 The JVM cases simulate each store recovering first and a failed marker retirement.
+They also check identity across shared clients, a restored snapshot with aliased grants,
+profile replacement, deletion, an interrupted purge and same-day regrant for each purpose.

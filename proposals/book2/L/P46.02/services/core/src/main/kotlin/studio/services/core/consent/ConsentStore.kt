@@ -69,6 +69,19 @@ class ConsentSettings(
     internal var snapshot = pending?.applyTo(initial) ?: initial
         private set
 
+    init {
+        // A restored setting may reuse objects from another writer or even across purposes.
+        invalidatePendingWork()
+    }
+
+    internal fun invalidatePendingWork() {
+        fun refresh(decision: ConsentDecision): ConsentDecision {
+            val grant = decision.state as? Granted ?: return decision
+            return decision.copy(state = grant.copy())
+        }
+        snapshot = snapshot.copy(usage = refresh(snapshot.usage), diagnostics = refresh(snapshot.diagnostics))
+    }
+
     internal fun commit(next: ConsentSnapshot) {
         replace(next)
         if (pending != null && !next.usage.pendingClear && !next.diagnostics.pendingClear) {
@@ -108,6 +121,9 @@ class AppConsentStore(
     }
 
     val minor get() = settings.snapshot.minor
+
+    /** Before profile replacement or deletion, retire captured grants while keeping app-wide choices. */
+    fun invalidatePendingWork() = settings.invalidatePendingWork()
 
     override fun state(purpose: Purpose): ConsentState {
         val current = settings.snapshot[purpose].state
