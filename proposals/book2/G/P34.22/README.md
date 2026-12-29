@@ -5,15 +5,15 @@ Hamcrest Core 1.3. JVM 17, warnings as errors. BASE contains P26.08, P26.23, P32
 P32.06 and P32.08. The sibling drafts supply P32.11, P32.22, P34.01, P34.03, P34.05 and P34.08. If all folders
 are together, omit BASE.
 
-For all seventeen host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
+For all twenty-one host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
 drafts. DATES defaults to WORK/P34.08 and supplies DaySearch and SearchTimeFilter. SEARCH is
 the surfaces/src/main/kotlin/studio/surfaces/search folder at technical reference
 5318a2bce38e7d2a08aaed51390d89613e977155. The fixture directory is JVM-only. Exclude it
 entirely from Android. Its recording stand-ins cover the Compose state cell, lifecycle callbacks,
-layout, modifiers, Studio kit, session frames, SearchResults and the ordinary four-argument
-ConversationSearch. Tests execute the new six-argument overload, NotebookDayResults,
-SearchTimeFilter, both SearchState instances and SearchSurface. They manually run wheel, lazy
-item, click and disposal callbacks. No Compose compiler, accessibility service, automatic
+layout, modifiers, Studio kit, session frames, FilterChip, SearchResults and the ordinary four-argument
+ConversationSearch. Tests execute the seven-argument overload, NotebookDayResults,
+SearchTimeFilter, both SearchState instances and SearchSurface. They manually run frame effects,
+wheel, lazy item, click and disposal callbacks. No Compose compiler, accessibility service, automatic
 recomposition or visual measurements run in this check.
 
 Use one ForensicsA11y per attempt with the live preview identity, localized labels and ordinary
@@ -42,17 +42,21 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   the mounted board's Finder and refresh after a result, refusal or visibility change.
 - Create one NotebookDays per visit with the same SearchSurface as SearchResults, the live
   SearchTimeFilter and its DaySearch. Supply only the current frame's revealed hits, localized
-  headings and ordinary eligible DayAction handlers. Use ConversationSearch(page, scope, actions,
-  input, days) with the trailing controls slot. Wire the any-year chip to page.useAnyYear(days)
-  to retire the conversation query and one-day query before the first wheel press. The controls
+  headings and ordinary eligible DayAction handlers. Include page.anyYearChip(localizedLabel, days)
+  in SearchActions.chips. Rebuild it for each ordinary frame and on return from the wheels.
+  A fresh press retires both the conversation query and the one-day query before the first wheel
+  press. Use ConversationSearch(page, scope, actions, input, days, readRevealed) with the trailing
+  controls slot. The controls
   receive revealed months, days for a month, a day/month selection callback and a return-to-window
   callback taking the current time in milliseconds. Call select even for invalid pairs.
-  Call days.replace with a reader of the currently revealed fields on every frame or visibility
-  change in this mode, including while minimized. A new frame hides the entire date slot until
-  its own replacement arrives. This keeps a fresh composition from granting access to old rows.
-  Replacement publishes
-  an empty panel before invoking the reader and reselects the date if visible. A nested replacement
-  takes precedence. Call refresh after an action or refusal if still on the same visible preview.
+  Supply a synchronous reader of the given SessionState's revealed hits in append order.
+  The post-composition effect reads on entry and frame changes, including while minimized.
+  A hidden frame or history clears the projection without reading it. On return even the same
+  frame needs a new read. For a grant change within an unchanged visible frame, explicitly call
+  days.replace with a current reader. An unbound frame has no accessible wheels or rows.
+  Each replacement publishes an empty panel before the read, discards a superseded result
+  and reselects the date if visible. A nested replacement takes precedence.
+  Call refresh after an action or refusal if still on the same visible preview.
   The spent page clears unless a synchronous refresh has already replaced it.
   Provide a fresh preview identity on return. The restore control restores navigation and
   reselects the last displayed date against current fields. Discard the binding on a slot,
@@ -71,7 +75,7 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   during binding discards the panel.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
-Synthetic JVM calls only. The Android caller still needs to adopt the overload and supply real
-wheels and revealed field callbacks. The actual mini, Android compilation, TalkBack, both themes,
+Synthetic JVM calls only. The Android caller still needs to adopt the overload, install the chip
+and supply real wheels and the revealed field producer. The actual mini, Android compilation, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,
 owner GO and the approved P26.01 baseline.

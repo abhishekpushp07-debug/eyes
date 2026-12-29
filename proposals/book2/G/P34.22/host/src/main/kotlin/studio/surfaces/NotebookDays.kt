@@ -1,6 +1,7 @@
 package studio.surfaces
 
 import androidx.compose.runtime.mutableStateOf
+import studio.engine.session.SessionState
 import studio.surfaces.search.DaySearch
 import studio.surfaces.search.SearchResults
 import studio.surfaces.search.SearchSurface
@@ -38,21 +39,22 @@ internal class NotebookDays<T : Any>(
 ) {
     private var wheels: Pair<Int, Int>? = null
     private var visit: SearchResults? = null
-    private var revealedFrame: Any? = null
+    private var revealedFrame: SessionState? = null
     private var committed = emptyList<CaseA11y.DayGroup<T>>()
     private val visible = mutableStateOf(NotebookPanel(emptyList()) { false })
     val panel get() = visible.value
     val anyYear get() = filter.window == null
-    val minimized get() = surface.minimized
-    val months get() = search.months
-    fun days(month: Int) = search.days(month)
+    val minimized get() = surface.minimized || visit?.minimized == true
+    val months get() = if (stale()) emptyList() else search.months
+    fun days(month: Int) = if (stale()) emptyList() else search.days(month)
 
     fun boundTo(page: SearchResults) = visit === page && page.frames.value === revealedFrame
-    private fun stale() = visit?.let { !boundTo(it) || !it.visible(it.frames.value) || it.reading != null } == true
+    private fun readable() = visit?.let { it.visible(it.frames.value) && it.reading == null } != false
+    private fun stale() = visit?.let { !boundTo(it) || !readable() } == true
 
     fun enter(page: SearchResults) {
         visit = page
-        revealedFrame = page.frames.value
+        revealedFrame = null
         filter.useAnyYear()
         wheels = null
         show(emptyList())
@@ -83,13 +85,13 @@ internal class NotebookDays<T : Any>(
     }
 
     fun select(day: Int, month: Int) {
-        if (surface.minimized || filter.window != null || stale()) return
+        if (minimized || filter.window != null || stale()) return
         val selection = day to month
         wheels = selection
         committed = emptyList()
         val shown = filter.selectDate(day, month)
         if (wheels !== selection) return
-        if (shown !== search.displayed || surface.minimized || filter.window != null) return show(emptyList())
+        if (shown !== search.displayed || minimized || filter.window != null || stale()) return show(emptyList())
         val sections = host.daySearch(search, dayOnly, year)
         val rows = host.dayPanel(sections, day, month) { row ->
             eligible(row).map { action ->
@@ -110,19 +112,32 @@ internal class NotebookDays<T : Any>(
         if (wheels === selection) show(rows)
     }
 
+    /** After composition, reconcile just this visit. Hidden frames retire both wheels without a read. */
+    fun sync(
+        page: SearchResults,
+        frame: SessionState,
+        shown: NotebookPanel,
+        readRevealed: (SessionState) -> List<DaySearch.Hit<T>>,
+    ) {
+        if (!anyYear || visit !== page || page.frames.value !== frame || panel !== shown) return
+        if (revealedFrame !== frame.takeIf { readable() }) replace { readRevealed(frame) }
+    }
+
     /** Withdraw visible and spoken results before the first read, including a rollback to no fields. */
     fun replace(readRevealed: () -> List<DaySearch.Hit<T>>): Boolean {
-        if (filter.window != null) return false
-        val frame = visit?.frames?.value
+        if (!anyYear) return false
+        val page = visit
+        val frame = page?.frames?.value
+        fun current() = anyYear && visit === page && page?.frames?.value === frame && readable()
         val installed = search.replace {
+            revealedFrame = null
             show(emptyList())
-            readRevealed()
+            if (current()) readRevealed().takeIf { current() }.orEmpty() else emptyList()
         }
-        if (installed) {
-            revealedFrame = frame
-            refresh()
-        }
-        return installed
+        if (!installed || !current()) return false
+        revealedFrame = frame
+        refresh()
+        return true
     }
 
     fun refresh() {

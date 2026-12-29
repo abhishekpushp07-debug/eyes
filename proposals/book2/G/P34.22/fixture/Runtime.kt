@@ -7,6 +7,9 @@ class State<T>(var value: T)
 fun <T> mutableStateOf(value: T) = State(value)
 fun <T> State<T>.collectAsState() = this
 
+val effects = mutableListOf<() -> Unit>()
+fun SideEffect(effect: () -> Unit) { effects.add(effect) }
+
 class Effect {
     lateinit var dispose: () -> Unit
     fun onDispose(block: () -> Unit) { dispose = block }

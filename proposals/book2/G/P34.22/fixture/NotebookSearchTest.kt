@@ -1,9 +1,11 @@
 package studio.surfaces
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.effects
 import androidx.compose.runtime.release
 import org.junit.Assert.*
 import org.junit.Test
+import studio.engine.session.SessionState
 import studio.surfaces.search.*
 import studio.ui.kit.components.column
 import studio.ui.kit.components.controls
@@ -36,23 +38,41 @@ internal class NotebookSearchTest {
         )
     }
     private var draws = 0
+    private val reads = mutableListOf<SessionState>()
+    private var revealed: () -> List<DaySearch.Hit<Long>> = { hits }
     private lateinit var choices: (Int) -> List<Int>
     private lateinit var select: (Int, Int) -> Unit
     private lateinit var leave: (Long) -> Unit
 
-    private fun render() {
+    private fun read(frame: SessionState): List<DaySearch.Hit<Long>> {
+        assertSame(page.frames.value, frame)
+        assertTrue(page.visible(frame))
+        assertNull(page.reading)
+        assertTrue(days.months.isEmpty())
+        assertEquals(0, days.panel.size)
+        reads.add(frame)
+        return revealed()
+    }
+
+    private fun chip() = page.anyYearChip("Any year", days)
+
+    private fun render(commit: Boolean = true) {
+        check(effects.isEmpty())
         controls.clear()
-        ConversationSearch(page, SearchScope(), SearchActions(), input, days) { months, daysIn, pick, window ->
+        ConversationSearch(page, SearchScope(), SearchActions(), input, days, ::read) { months, daysIn, pick, window ->
             draws++
             assertEquals(search.months, months)
             choices = daysIn
             select = pick
             leave = window
         }
+        if (commit && effects.isNotEmpty()) effects.removeAt(0)()
     }
 
     private fun enter() {
-        page.useAnyYear(days)
+        chip().open()
+        render()
+        assertTrue(controls.isEmpty())
         render()
         assertEquals(listOf(9), choices(4))
         assertTrue(choices(5).isEmpty())
@@ -117,8 +137,9 @@ internal class NotebookSearchTest {
         val old = column
         val dispose = release
         old.render(1)
-        page.frames.value = Any()
-        render()
+        page.frames.value = SessionState()
+        revealed = { hits.take(1) }
+        render(commit = false)
         assertTrue(controls.isEmpty())
         assertEquals(2, draws)
         assertEquals(0, days.panel.size)
@@ -126,7 +147,7 @@ internal class NotebookSearchTest {
         old.clicks.first()()
         assertEquals(4, old.labels.size)
         assertTrue(choices(4).isEmpty())
-        assertTrue(days.replace { hits.take(1) })
+        effects.removeAt(0)()
         select(1, 1)
         leave(5)
         dispose()
@@ -140,7 +161,7 @@ internal class NotebookSearchTest {
 
     @Test fun historyAndClosedScreensNeverAcquireAResultSlot() {
         page.reading = Any()
-        page.useAnyYear(days)
+        chip().open()
         assertFalse(days.anyYear)
         page.reading = null
         enter()
@@ -155,5 +176,92 @@ internal class NotebookSearchTest {
         assertEquals(1, page.ordinary)
         column.render(1)
         assertTrue(column.labels.isEmpty())
+        assertEquals(1, reads.size)
+    }
+
+    @Test fun oldChipsAndEffectsCannotReenterAfterAFrameOrModeChange() {
+        val old = chip()
+        assertEquals("Any year", old.label)
+        assertFalse(old.selected)
+        page.frames.value = SessionState()
+        old.open()
+        assertFalse(days.anyYear)
+        val current = chip()
+        current.open()
+        render(commit = false)
+        val delayed = effects.removeAt(0)
+        page.frames.value = SessionState()
+        delayed()
+        assertTrue(reads.isEmpty())
+        render()
+        render(commit = false)
+        leave(20)
+        current.open()
+        effects.removeAt(0)()
+        render()
+        assertFalse(days.anyYear)
+        assertEquals(1, page.ordinary)
+        assertEquals(listOf(page.frames.value), reads)
+    }
+
+    @Test fun minimizedVisitRefreshesWithoutPublishingUntilRestored() {
+        enter()
+        val original = page.frames.value
+        controls.single().second()
+        page.frames.value = SessionState()
+        revealed = { hits.take(1) }
+        render()
+        assertEquals(0, days.panel.size)
+        render()
+        assertEquals("Restore", controls.single().first)
+        controls.single().second()
+        render()
+        assertEquals(listOf("year", "field"), column.types)
+        column.render(0)
+        assertEquals(listOf("heading 2021"), column.labels)
+        assertEquals(listOf(original, page.frames.value), reads)
+        assertTrue(opened.isEmpty() && pins.isEmpty())
+    }
+
+    @Test fun hiddenFrameAndHistoryRetireWheelsEvenWhenTheSameFrameReturns() {
+        enter()
+        val original = page.frames.value
+        val earlier = choices
+        page.frames.value = SessionState(playing = false)
+        render()
+        assertTrue(search.months.isEmpty())
+        page.frames.value = original
+        revealed = { emptyList() }
+        render()
+        render()
+        assertTrue(column.types.isEmpty())
+        assertTrue(choices(4).isEmpty())
+        page.reading = Any()
+        render()
+        page.reading = null
+        revealed = { hits.take(1) }
+        render()
+        render()
+        assertEquals(listOf("year", "field"), column.types)
+        assertEquals(List(3) { original }, reads)
+        assertTrue(earlier(4).isEmpty())
+    }
+
+    @Test fun frameChangedInsideReadCannotInstallItsWheelsOrHeadings() {
+        enter()
+        page.frames.value = SessionState()
+        revealed = {
+            page.frames.value = SessionState()
+            hits
+        }
+        render()
+        assertTrue(search.months.isEmpty())
+        assertTrue(search.displayed.isEmpty())
+        revealed = { hits.takeLast(1) }
+        render()
+        render()
+        column.render(0)
+        assertEquals(listOf("heading 2020"), column.labels)
+        assertEquals(3, reads.size)
     }
 }
