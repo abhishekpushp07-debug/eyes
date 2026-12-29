@@ -34,7 +34,7 @@ internal object Desk {
     private val cast = sample().first.cast
     val player = cast.contacts.first { it.kind == ContactKind.ME }.id
     private val officer = cast.contacts.first { it.kind != ContactKind.ME }.id
-    private val room = OpContext.InThread(cast.threads.first().id)
+    val room = OpContext.InThread(cast.threads.first().id)
 
     val form =
         Statement(

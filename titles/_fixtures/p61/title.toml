@@ -1,0 +1,40 @@
+id = "p61"
+name = "Only You"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "Your brother needs eighty and a head start. You tell two friends, each of them only you."
+[[seasons]]
+id = "s1"
+name = "Three Boats"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="Only You"},
+  {id="e2", number=2, file="e2.story", name="Bag 31"},
+  {id="e3", number=3, file="e3.story", name="A Quiet Night"},
+]
+
+[vocab]
+me = "ME"
+tools = { CLOCK="clock" }
+unknownToken = "unsure"
+appNames = ["Talk", "Files"]
+replyPrompts = ["Reply"]
+saidWords = ["you", "your", "is", "how", "have", "don't"]
+actionWords = ["write", "send", "tell", "ask", "leave"]
+
+[[apps]]
+id = "talk"
+kind = "chat"
+label = "Talk"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+
+# What is said at a door stands in no conversation, so nobody reads it.
+[[eventPatterns]]
+kind = "scene.open"
+pattern = '^\d{2}:\d{2} · (?:At Bea.s door|At Ivo.s door) · .+$'
+
+[phone]
+owner = "Ines"

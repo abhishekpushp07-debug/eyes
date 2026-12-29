@@ -24,5 +24,5 @@ internal class ChatPlayback(
         frame.playback == playback && frame.status == SessionStatus.PLAYING &&
             frame.view.revealed == frame.director.revealed
 
-    private fun project(frame: SessionState): DirectorState = if (owns(frame)) frame.director else hidden
+    fun project(frame: SessionState): DirectorState = if (owns(frame)) frame.director else hidden
 }
