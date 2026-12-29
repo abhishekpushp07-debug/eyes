@@ -45,7 +45,7 @@ internal class PlayingTimeTest {
                     clock.advance(rest(given.size).roundToLong())
                     Move(plan.beats[given.size].input, MoveKind.SEND)
                 }
-            val player = LiveSession(clock.director, plan.title, plan.pack, clock::advance, before = plan.before)
+            val player = LiveSession(clock.director, plan.title, plan.pack, clock::advance, carry = plan.before)
             assertEquals(Stop.ENDED, player.run(patient, Rng(1)).stop)
             clock.nowMs + rest(plan.beats.size)
         }
