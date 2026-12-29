@@ -2,9 +2,11 @@ package studio.apps.chat
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import studio.apps.chat.live.DeadlineStrip
 import studio.apps.chat.live.DeadlineSlot
 import studio.apps.chat.live.DeadlineStrip.Site
@@ -124,11 +126,11 @@ internal class DeadlineStripTest {
         val wait = slot.replace(1, 0, 1000, 1000, StoryInstant(405))
         val run = Any()
         wait.anchor(0, 1000, run)
-        val header = assertNotNull(slot.present(wait, 1, 0, Site.HEADER))
+        val header = assertNotNull(slot.route(wait)?.present(1, 0, Site.HEADER))
         assertEquals("06:45", header.titleLabel)
         lateinit var bar: DeadlineSlot.Surface
         header.draw(false, {
-            bar = assertNotNull(slot.present(wait, 1, 0, Site.QUESTION_BAR))
+            bar = assertNotNull(slot.route(wait)?.present(1, 0, Site.QUESTION_BAR))
             250L
         }) { _, _, _ -> error("queued header") }
         assertNull(header.titleLabel)
@@ -146,20 +148,83 @@ internal class DeadlineStripTest {
     @Test fun stalePublicationAndDisposalCannotClearAReclaimedVisit() {
         val slot = DeadlineSlot()
         val old = slot.replace(1, 0, 1000, 1000, StoryInstant(405))
-        val stale = assertNotNull(slot.present(old, 1, 0, Site.HEADER))
+        val stale = assertNotNull(slot.route(old)?.present(1, 0, Site.HEADER))
+        val delayed = assertNotNull(slot.route(old))
         val wait = slot.replace(1, 0, 1000, 500, StoryInstant(405))
-        val first = assertNotNull(slot.present(wait, 1, 0, Site.HEADER))
-        val current = assertNotNull(slot.present(wait, 1, 0, Site.HEADER))
-        assertNull(slot.present(old, 1, null, Site.HEADER))
-        assertNull(slot.present(old, 1, 0, Site.QUESTION_BAR))
+        val first = assertNotNull(slot.route(wait)?.present(1, 0, Site.HEADER))
+        val current = assertNotNull(slot.route(wait)?.present(1, 0, Site.HEADER))
+        assertNull(slot.route(old))
+        assertNull(delayed.present(1, null, Site.HEADER))
+        assertNull(delayed.present(1, 0, Site.QUESTION_BAR))
         stale.dispose()
         first.dispose()
         assertNull(stale.titleLabel)
         assertNull(first.titleLabel)
         assertEquals("06:45", current.titleLabel)
-        assertNull(slot.present(wait, 2, 0, Site.HEADER))
+        assertFalse(current.isCurrent(old))
+        assertTrue(current.isCurrent(wait))
+        assertNull(slot.route(wait)?.present(2, 0, Site.HEADER))
         assertNull(current.titleLabel)
-        assertNull(slot.present(wait, 1, 1, Site.HEADER))
+        assertNull(slot.route(wait)?.present(1, 1, Site.HEADER))
         assertSame(wait, slot.visible(1, 0))
+    }
+
+    @Test fun delayedSameWaitRoutesCannotReplaceOrClearANewerHeader() {
+        val slot = DeadlineSlot()
+        val wait = slot.replace(1, 0, 1000, 1000, StoryInstant(405))
+        val bar = assertNotNull(slot.route(wait))
+        val hidden = assertNotNull(slot.route(wait))
+        val route = assertNotNull(slot.route(wait))
+        val header = assertNotNull(route.present(1, 0, Site.HEADER))
+        assertNull(bar.present(1, 0, Site.QUESTION_BAR))
+        assertNull(hidden.present(1, null, Site.HEADER))
+        assertNull(route.present(1, 0, Site.QUESTION_BAR))
+        bar.dispose()
+        assertTrue(header.isCurrent(wait))
+        assertEquals("06:45", header.titleLabel)
+        header.dispose()
+        assertFalse(header.isCurrent(wait))
+        assertNull(route.present(1, 0, Site.HEADER))
+    }
+
+    @Test fun aHiddenOrCancelledRouteCannotReopenThePreviousMount() {
+        val slot = DeadlineSlot()
+        val wait = slot.replace(1, 0, 1000, 1000, StoryInstant(405))
+        val header = assertNotNull(slot.route(wait)?.present(1, 0, Site.HEADER))
+        val hidden = assertNotNull(slot.route(wait))
+        assertFalse(header.isCurrent(wait))
+        assertNull(header.titleLabel)
+        header.draw(false, { error("navigating") }) { _, _, _ -> error("navigating") }
+        assertNull(hidden.present(1, null, Site.HEADER))
+        assertNull(hidden.present(1, 0, Site.HEADER))
+        val cancelled = assertNotNull(slot.route(wait))
+        cancelled.dispose()
+        assertNull(cancelled.present(1, 0, Site.HEADER))
+        val bar = assertNotNull(slot.route(wait)?.present(1, 0, Site.QUESTION_BAR))
+        assertFalse(bar.isCurrent(wait))
+        assertSame(wait, slot.visible(1, 0))
+    }
+
+    @Test fun directRetirementDetachesBeforeExitAndAllowsReentrantReplacement() {
+        val slot = DeadlineSlot()
+        val wait = slot.replace(1, 0, 1000, 1000, StoryInstant(405))
+        val header = assertNotNull(slot.route(wait)?.present(1, 0, Site.HEADER))
+        wait.anchor(0, 1000, Any())
+        header.draw(false, {
+            wait.retire {
+                assertFalse(wait.live)
+                assertFalse(header.isCurrent(wait))
+                assertNull(slot.visible(1, 0))
+                assertNull(slot.route(wait))
+                slot.replace(1, 0, 1000, 500, StoryInstant(405))
+            }
+            500L
+        }) { _, _, _ -> error("retired") }
+        val next = assertNotNull(slot.visible(1, 0))
+        val pending = assertNotNull(slot.route(next))
+        slot.close(wait) { error("double exit") }
+        next.retire()
+        assertNull(pending.present(1, 0, Site.HEADER))
+        assertNull(slot.visible(1, 0))
     }
 }

@@ -7,6 +7,7 @@ internal class DeadlineSlot {
     private var occurrence = 0L
     private var interaction = 0
     private var current: DeadlineStrip? = null
+    private var route: Route? = null
     private var surface: Surface? = null
 
     /** Called only on authoritative owner change, including a restore of the same visit. */
@@ -17,8 +18,11 @@ internal class DeadlineSlot {
         remainingMs: Long,
         closesAt: StoryInstant?,
     ): DeadlineStrip {
-        val next = DeadlineStrip(totalMs, remainingMs, closesAt)
-        surface = null
+        val next = DeadlineStrip(totalMs, remainingMs, closesAt) {
+            route = null
+            surface = null
+            current = null
+        }
         current?.retire()
         this.occurrence = occurrence
         this.interaction = interaction
@@ -30,21 +34,39 @@ internal class DeadlineSlot {
     fun visible(occurrence: Long, interaction: Int?): DeadlineStrip? =
         if (occurrence == this.occurrence && interaction == this.interaction) current else null
 
-    /** Publish one route per mount. A hidden or mismatched route unmounts only its own source. */
-    fun present(
-        expected: DeadlineStrip,
-        occurrence: Long,
-        interaction: Int?,
-        site: DeadlineStrip.Site,
-    ): Surface? {
+    /** Capture on authoritative navigation, before queuing any view work for this route. */
+    fun route(expected: DeadlineStrip): Route? {
         if (current !== expected) return null
-        surface = visible(occurrence, interaction)?.let { Surface(it, site) }
-        return surface
+        surface = null
+        return Route().also { route = it }
+    }
+
+    inner class Route {
+        /** Only the newest route may publish, once. Hidden or mismatched questions stay hidden. */
+        fun present(occurrence: Long, interaction: Int?, site: DeadlineStrip.Site): Surface? {
+            if (route !== this || surface != null) return null
+            val strip = visible(occurrence, interaction)
+            if (strip == null) {
+                dispose()
+                return null
+            }
+            return Surface(strip, site).also { surface = it }
+        }
+
+        fun dispose() {
+            if (route !== this) return
+            route = null
+            surface = null
+        }
     }
 
     inner class Surface(private val strip: DeadlineStrip, private val site: DeadlineStrip.Site) {
+        /** Only the question's own header may expose reply actions. */
+        fun isCurrent(expected: DeadlineStrip): Boolean =
+            surface === this && strip === expected && strip.live && site == DeadlineStrip.Site.HEADER
+
         val titleLabel: String?
-            get() = if (surface === this && site == DeadlineStrip.Site.HEADER) strip.titleLabel else null
+            get() = if (isCurrent(strip)) strip.titleLabel else null
 
         fun draw(
             reduceMotion: Boolean,
@@ -59,16 +81,13 @@ internal class DeadlineSlot {
         }
 
         fun dispose() {
-            if (surface === this) surface = null
+            if (surface === this) route?.dispose()
         }
     }
 
     /** Capture the view at registration. A delayed close cannot retire a replacement. */
     fun close(expected: DeadlineStrip, exit: () -> Unit = {}) {
-        if (current !== expected) return
-        surface = null
-        current = null
-        expected.retire(exit)
+        if (current === expected) expected.retire(exit)
     }
 }
 
@@ -77,10 +96,12 @@ internal class DeadlineStrip(
     private val totalMs: Long,
     remainingMs: Long,
     closesAt: StoryInstant?,
+    private var detach: (() -> Unit)? = null,
 ) {
     enum class Site { HEADER, QUESTION_BAR }
 
-    private var live = true
+    var live = true
+        private set
     private var run: Any? = null
     private var origin = Long.MIN_VALUE
     private var budget = remainingMs
@@ -144,6 +165,8 @@ internal class DeadlineStrip(
         if (!live) return
         live = false
         run = null
+        detach?.invoke()
+        detach = null
         onExit()
     }
 }

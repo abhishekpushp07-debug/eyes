@@ -71,11 +71,14 @@ internal class DeadlineStripBindingTest {
             closeIfFinished()
         }
 
-        fun bar(locked: Boolean): DeadlineSlot.Surface? {
-            val view = mounted ?: return null
+        fun queueBar(locked: Boolean): () -> DeadlineSlot.Surface? {
+            val route = mounted?.let(slot::route)
+            val occurrence = current.occurrence
             val interaction = QuestionBar.visible("?", "clock", locked)?.let { current.wait?.interaction }
-            return slot.present(view, current.occurrence, interaction, Site.QUESTION_BAR)
+            return { route?.present(occurrence, interaction, Site.QUESTION_BAR) }
         }
+
+        fun bar(locked: Boolean) = queueBar(locked)()
 
         fun removeSource() {
             mounted?.let { slot.close(it) }
@@ -282,6 +285,44 @@ internal class DeadlineStripBindingTest {
         assertNull(wait.titleLabel)
         assertNull(host.strip)
         assertTrue(host.inputs.isEmpty())
+        assertEquals(0, host.exits)
+    }
+
+    @Test fun outOfOrderLockAndUnlockPublicationsCannotReviveOrHideTheTravellingBar() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val run = assertNotNull(host.timer?.run)
+        val oldUnlock = host.queueBar(false)
+        assertNull(host.bar(true))
+        assertNull(oldUnlock())
+        val oldLock = host.queueBar(true)
+        val bar = assertNotNull(host.bar(false))
+        assertNull(oldLock())
+        assertEquals(listOf(Site.QUESTION_BAR to 0.5f), buildList {
+            bar.draw(false, { 20_000 }) { site, line, _ -> add(site to line) }
+        })
+        assertSame(run, host.timer?.run)
+        host.checkpoint(32_000, run)
+        assertEquals(listOf("tick"), host.haptics)
+        host.checkpoint(40_000, run)
+        assertEquals(due to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun sourceDisposalDropsQueuedRoutesAndTicksWithoutASecondExit() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val run = assertNotNull(host.timer?.run)
+        val wait = assertNotNull(host.strip)
+        val pending = host.queueBar(false)
+        wait.retire()
+        assertNull(host.strip)
+        assertNull(pending())
+        assertNull(host.bar(false))
+        host.checkpoint(32_000, run)
+        assertTrue(host.haptics.isEmpty())
+        host.checkpoint(40_000, run)
+        assertEquals(due to Input.Timeout(0), host.inputs.single())
         assertEquals(0, host.exits)
     }
 }
