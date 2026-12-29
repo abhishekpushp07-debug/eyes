@@ -205,10 +205,15 @@ public data class EpisodePack private constructor(
     public fun withInfoPages(pages: Collection<InfoPage>): EpisodePack =
         copy(header = header.copy(contentHash = ""), infoPages = pages.frozenList())
 
-    public fun withTables(tables: Map<String, JsonObject>): EpisodePack =
+    /** [pictures] stand with everything that changes only what is seen, outside the hash that protects saved games. */
+    public fun withTables(
+        tables: Map<String, JsonObject>,
+        pictures: Map<String, JsonObject> = emptyMap(),
+    ): EpisodePack =
         copy(
             header = header.copy(contentHash = ""),
             formatMinor = requiredMinor(interactions, tables),
+            direction = (direction + pictures).frozenMap(),
             tables = tables.filled(),
         )
 
