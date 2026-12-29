@@ -18,6 +18,7 @@ import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
 import studio.engine.files.editRow
+import studio.engine.files.editRows
 import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
 import studio.engine.query.calls
@@ -140,6 +141,13 @@ public class TitleSession(
         row: LogRowTarget,
         saved: Boolean,
     ): Boolean = setFilePin(frame, saved) { frame.editRow(it, row, saved) }
+
+    /** Several rows in one act and one frame: all of them, or none when one is refused or the places do not suffice. */
+    public suspend fun setRowPins(
+        frame: SessionState,
+        rows: PersistentList<LogRowTarget>,
+        saved: Boolean,
+    ): Boolean = setFilePin(frame, saved) { frame.editRows(it, rows, saved) }
 
     private suspend fun setFilePin(
         frame: SessionState,

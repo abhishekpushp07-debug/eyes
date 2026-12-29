@@ -3131,6 +3131,7 @@ public final class studio/engine/session/TitleSession {
 	public final fun setInfoPin (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/InfoTarget;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setLinePin (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/Target$Line;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setRowPin (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/LogRowTarget;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setRowPins (Lstudio/engine/session/SessionState;Lkotlinx/collections/immutable/PersistentList;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setTimePolicy (Lstudio/engine/director/TimePolicy;)V
 	public final fun transcriptShown (Lstudio/engine/session/SessionState;Lstudio/engine/world/Item$Bubble;Ljava/lang/String;)Z
 	public final fun widgetVisible (I)Lkotlinx/coroutines/flow/Flow;
