@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -29,9 +30,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import kotlinx.collections.immutable.PersistentList
+import studio.script.model.LexKeys
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.words.P62Words
@@ -186,32 +190,57 @@ private fun room(
     )
 }
 
+/** One of the recordings that can be laid beside this one. It was the answer once and was [wrong]: that stays to be seen. */
+@Immutable
+internal data class RoomChoice(
+    val name: String,
+    val wrong: Boolean = false,
+)
+
 /** The other recordings by their names, for as long as there is a choice. */
 @Composable
 internal fun roomNames(
-    names: PersistentList<String>,
+    names: PersistentList<RoomChoice>,
     chosen: Int?,
     choose: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (names.size == NEXT && chosen != null) return
-    val colors = Studio.colors
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Studio.dimens.space16),
         Arrangement.spacedBy(Studio.dimens.space8),
     ) {
-        names.forEachIndexed { at, name ->
-            val face = if (at == chosen) Modifier.background(colors.surface3, Studio.shapes.pill) else Modifier
-            Pressable(
-                { choose(at) },
-                Modifier
-                    .semantics { selected = at == chosen }
-                    .then(face)
-                    .border(Studio.dimens.outline, colors.outline, Studio.shapes.pill),
-            ) {
-                Text(name, Modifier.padding(Studio.dimens.space16, Studio.dimens.space8), Studio.type.label)
-            }
+        names.forEachIndexed { at, name -> roomName(name, at == chosen) { choose(at) } }
+    }
+}
+
+@Composable
+private fun roomName(
+    room: RoomChoice,
+    chosen: Boolean,
+    choose: () -> Unit,
+) {
+    val colors = Studio.colors
+    val tried = Studio.lexicon.text(LexKeys.DECISION_TRIED)
+    val face = if (chosen) Modifier.background(colors.surface3, Studio.shapes.pill) else Modifier
+    val style =
+        if (room.wrong) {
+            Studio.type.label.copy(
+                textDecoration = TextDecoration.LineThrough,
+            )
+        } else {
+            Studio.type.label
         }
+    Pressable(
+        choose,
+        Modifier
+            .semantics {
+                selected = chosen
+                if (room.wrong) stateDescription = tried
+            }.then(face)
+            .border(Studio.dimens.outline, colors.outline, Studio.shapes.pill),
+    ) {
+        Text(room.name, Modifier.padding(Studio.dimens.space16, Studio.dimens.space8), style)
     }
 }
 

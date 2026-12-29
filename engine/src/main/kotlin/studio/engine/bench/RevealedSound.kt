@@ -3,6 +3,7 @@ package studio.engine.bench
 import studio.engine.director.RevealedWorld
 import studio.engine.files.RevealedFiles
 import studio.engine.query.FIRST_ARGUMENT_ROW
+import studio.engine.query.shownName
 import studio.engine.query.visiblePins
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -27,12 +28,21 @@ internal fun TitleSession.revealedSound(frame: SessionState): SoundTable? {
 }
 
 /** What messages carried, each once, the earliest first. An old chat holds only text. */
-internal fun RevealedWorld.broughtFiles(): Set<AssetId> =
+internal fun RevealedWorld.broughtFiles(): Set<AssetId> = carriers().flatMapTo(linkedSetOf()) { it.carried() }
+
+/** Who sent [note] first, under the name that the phone shows for them, and when. */
+internal fun RevealedWorld.sent(note: AssetId): Bench.Sent? {
+    val row = carriers().firstOrNull { note in it.carried() } ?: return null
+    return raw.cast.shownName(row.from)?.let { Bench.Sent(it, row.at) }
+}
+
+private fun RevealedWorld.carriers(): List<Item.Bubble> =
     raw.cast.threads
         .flatMap { items(OpContext.InThread(it.id)) }
-        .filter { it is Item.Bubble && it.body is Body.Media }
+        .filterIsInstance<Item.Bubble>()
         .sortedBy { it.seq }
-        .flatMapTo(linkedSetOf()) { ((it as Item.Bubble).body as Body.Media).assets }
+
+private fun Item.Bubble.carried(): List<AssetId> = (body as? Body.Media)?.assets.orEmpty()
 
 /** A kind of source that is missing here never shows its hour. */
 private fun SessionState.shows(

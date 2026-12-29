@@ -11,9 +11,11 @@ import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.bench.Bench
 import studio.engine.bench.Bench.Mix
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundTable
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,13 +65,25 @@ internal class MarkTest {
         desk.reel.follow(4_000L)
         desk.pin()
         val before = listOf(desk.hands, desk.reel.placeMs, desk.mark.pinMs, audio.placeMs)
-        desk.missed()
+        desk.missed(Bench.moment(bench.note, 4_000L))
         assertEquals(before, listOf(desk.hands, desk.reel.placeMs, desk.mark.pinMs, audio.placeMs))
         assertTrue(desk.mark.hollow && desk.mark.answersAt(4_000L))
         desk.nudge(1)
         assertFalse(desk.mark.hollow, "another place was never wrong")
         desk.nudge(-1)
         assertTrue(desk.mark.hollow)
+    }
+
+    @Test
+    fun anHourThatWasWrongLeavesThePinAlone() {
+        desk.reel.follow(4_000L)
+        desk.pin()
+        desk.lay(knownHours.first())
+        val clock = checkNotNull(desk.clock)
+        desk.missed(clock.answer)
+        assertEquals(false to clock, desk.mark.hollow to desk.clock)
+        desk.lay(knownHours.first())
+        assertNull(desk.clock, "the same slip again takes it back")
     }
 
     @Test
@@ -158,16 +172,18 @@ internal class MarkTest {
     @Test
     fun aRecordingIsFoundAgainAsItWasLeft() {
         val memory = BenchMemory()
-        assertNull(memory.desk(bench.note) { emptyList() }, "nobody has sent it yet")
-        val first = checkNotNull(memory.desk(bench.note) { listOf(bench) })
+        assertNull(memory.desk(bench.note), "nobody has sent it yet")
+        memory.shown(SoundTable(listOf(bench), knownHours))
+        val first = checkNotNull(memory.desk(bench.note))
         first.open { _, at -> QuietAudio(at) }
         first.set(Hands().toggled(LayerKind.VOICE))
         first.reel.follow(15_000L)
         first.pin()
         first.goRound()
         first.close()
-        val again = memory.desk(bench.note) { error("shown once is shown") }
+        val again = memory.desk(bench.note)
         assertSame(first, again)
+        assertEquals(knownHours, memory.shown(null).hours, "a locked phone takes nothing away")
         assertEquals(
             listOf<Any?>(0f, 15_000L, 15_000L, false),
             with(first) {

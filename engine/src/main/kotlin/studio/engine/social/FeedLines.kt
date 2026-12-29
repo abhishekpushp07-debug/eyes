@@ -1,0 +1,62 @@
+package studio.engine.social
+
+import studio.engine.director.RevealedWorld
+import studio.engine.session.SessionState
+import studio.engine.world.PlayerPin
+import studio.kernel.AppId
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
+import studio.script.model.story.EditTable
+import studio.script.model.story.SocialTable
+import studio.script.model.story.StoryLine
+
+/** Reads the pages of [app] out of the episodes that were played and out of the running one, up to its last revealed line. */
+internal fun SessionState.feedSource(
+    app: AppId,
+    past: Social.Past,
+): FeedSource {
+    val views = past.episodes + view
+    val packs = views.mapNotNull { it.pack }
+    // Every episode begins with the seeds of the title. They are the same rows, so only the running one brings them.
+    val lines = views.flatMap { it.lines(app, from = if (it === view) Int.MIN_VALUE else FIRST_LIVE) }
+    return FeedSource(
+        lines =
+            lines
+                .worded(
+                    packs.flatMap {
+                        EditTable.TABLE
+                            .of(it)
+                            ?.edit
+                            .orEmpty()
+                    },
+                    view.raw.cast,
+                ).seedsFirst(),
+        tables = packs.mapNotNull(SocialTable.TABLE::of),
+        minute = view.storyClock,
+        kept = view.raw.inventory.playerPins,
+    )
+}
+
+private fun RevealedWorld.lines(
+    app: AppId,
+    from: Int,
+): List<FeedLine> {
+    val key = raw.episode
+    return raw.cast
+        .pages(app)
+        .flatMap { page ->
+            items(OpContext.InThread(page.id)).filter { it.seq >= from }.map { item ->
+                val op = pcOf(item.seq)?.let { StoryLine(key.season, key.episode, it) }
+                FeedLine(PlayerPin(page.id, item.seq, key.episode), op, item)
+            }
+        }.sortedBy { it.place.seq }
+}
+
+internal fun Cast.pages(app: AppId): List<ThreadDef> = threads.filter { it.kind == ThreadKind.APP && it.host == app }
+
+private fun List<FeedLine>.seedsFirst() = sortedBy { if (it.place.seq < FIRST_LIVE) BEFORE else it.place.episode }
+
+internal const val FIRST_LIVE = 1
+private const val BEFORE = 0

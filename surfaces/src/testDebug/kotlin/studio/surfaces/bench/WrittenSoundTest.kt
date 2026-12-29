@@ -35,11 +35,12 @@ internal class WrittenSoundTest {
         ).also { check(it.valid()) }
 
     @Test
-    fun eachOfTheSixReasonsIsEnough() {
+    fun eachReasonIsEnough() {
         assertFalse(WordReasons().shown)
         val given =
             listOf(
                 WordReasons(titleSilent = true),
+                WordReasons(broken = true),
                 WordReasons(phone = PhoneSays(silent = true)),
                 WordReasons(phone = PhoneSays(reader = true)),
             )
@@ -58,6 +59,7 @@ internal class WrittenSoundTest {
         assertFalse(WordReasons(phone = PhoneSays(captions = true), readsNotes = true, asked = false).shown)
         for (reason in listOf(
             WordReasons(titleSilent = true),
+            WordReasons(broken = true),
             WordReasons(phone = PhoneSays(silent = true)),
             WordReasons(phone = PhoneSays(reader = true)),
         )) {

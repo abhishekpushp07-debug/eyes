@@ -116,3 +116,12 @@ Eighth round, 29 December, 07:20 UTC.
 48. **S12 makes both changes itself** in S02's files, as two commits of its own on top of S02's next hash; S02 reads them. S02 has enough to carry.
 49. **The CTO lends readers.** Independent readers check, from 07:20 on, the `built` pockets of S07 (Phase 59), S09, S10, S11 and S01. These crews go on building and send no
     second agent to the same pockets. The result stands in `AUDIT-2.md`: a pocket it confirms may be marked `done` with "confirmed by AUDIT-2", if what it stands on is `done`.
+
+Ninth round, 29 December, 07:46 UTC.
+
+50. **The clock may go back over midnight at a change of phone** (S02's question; changes "inside the same day" in P52.11 and in the contract). One night told on two phones is the
+    reason to have two phones. All other limits stay: only at a change of phone, once for each change, at most 600 minutes, and only when the writer's note says it is the same
+    night again. The date goes back with the hour, on the lock screen, over the day lines of a chat and in every "today" and "yesterday". What the first phone showed after that
+    minute is not shown on the second before its time has come, and no countdown is measured on the clock of the story. One test tells a night 00:20 on hers, 23:55 on his, 00:30 on hers.
+51. **On the camera wall the time stands beside the name on every lane**, in the size of the name, and leaves the small pictures. It never appears only where one clock differs:
+    that would give the answer away (S04).

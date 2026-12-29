@@ -21,11 +21,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.bench.Bench
 import studio.kernel.AssetId
 import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundHour
+import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -47,40 +52,51 @@ public class BenchWords(
 @Stable
 public class BenchPhone(
     internal val sounds: @Composable () -> BenchSounds,
+    internal val rooms: @Composable () -> RoomSounds,
     internal val pictures: BenchPictures,
     internal val titleSilent: @Composable () -> Boolean,
     internal val words: @Composable () -> BenchWords,
 )
 
-/** What stays while the episode is played: every recording as it was left. */
+/** What stays while the episode is played: every recording as it was left, and what was shown and asked. */
 @Stable
 internal class BenchMemory {
     private val desks = mutableMapOf<AssetId, BenchDesk>()
+    private val rooms = mutableMapOf<AssetId, RoomsDesk>()
+    private val forms = mutableMapOf<Int, Bench.Form>()
+    private var shown = SoundTable(emptyList(), emptyList())
 
-    /** [shown] is asked only for a recording that was never on the bench. What was shown once stays shown. */
-    fun desk(
-        note: AssetId,
-        shown: () -> List<SoundBench>,
-    ): BenchDesk? = desks[note] ?: shown().firstOrNull { it.note == note }?.let(::BenchDesk)?.also { desks[note] = it }
+    /** A locked or paused phone shows nothing new and takes nothing away. */
+    fun shown(now: SoundTable?): SoundTable = (now ?: shown).also { shown = it }
+
+    fun desk(note: AssetId): BenchDesk? =
+        desks[note] ?: shown.benches
+            .firstOrNull { it.note == note }
+            ?.let(::BenchDesk)
+            ?.also { desks[note] = it }
+
+    fun rooms(here: BenchDesk): RoomsDesk = rooms.getOrPut(here.bench.note) { RoomsDesk(here) }
+
+    fun beside(here: BenchDesk): List<BenchDesk> = here.bench.beside(shown.benches).mapNotNull { desk(it.note) }
+
+    /** A question keeps its kind of answer, whatever the frame says while it is on its way. */
+    fun form(
+        question: Int,
+        now: Bench.Form?,
+    ): Bench.Form? = forms[question] ?: now?.also { forms[question] = it }
 }
-
-/** What a question adds to the bench: something [over] the strip, a [rail] below the map as wide as it, and the [bar] that answers. */
-@Immutable
-internal class BenchForm(
-    val over: @Composable () -> Unit = {},
-    val rail: @Composable () -> Unit = {},
-    val bar: @Composable () -> Unit,
-)
 
 /**
  * The bench: the recording above, what sounds in it below, and everything a thumb moves at the bottom, where it never shifts.
- * The question itself stands in the bar of the phone.
+ * The question itself stands in the bar of the phone, and [bar] answers it. Known [hours] can be laid on any recording at any
+ * time: a player may date one that nobody asks about.
  */
 @Composable
 internal fun benchScreen(
     desk: BenchDesk,
     phone: BenchPhone,
-    form: BenchForm,
+    hours: PersistentList<SoundHour>,
+    bar: @Composable () -> Unit,
 ) {
     val sounds = phone.sounds()
     DisposableEffect(desk, sounds) {
@@ -89,7 +105,7 @@ internal fun benchScreen(
     }
     LaunchedEffect(desk.audio) { desk.audio?.let { desk.follow(it) } }
     val words = phone.words()
-    val reasons = rememberWordReasons(phone.titleSilent(), words)
+    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.run == BenchRun.BROKEN)
     val scene = rememberScene(desk, phone.pictures)
     val hands = { desk.hands }
     val kinds =
@@ -103,18 +119,19 @@ internal fun benchScreen(
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         recording(Modifier.weight(WHOLE), {
             strip(scene, desk.reel, hands, Modifier.fillMaxSize()) { desk.mark }
-            form.over()
+            laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
         }) { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) }
         Row(side.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             playKey(desk)
             Column(Modifier.weight(WHOLE)) {
                 stripMap(scene, desk.reel, hands) { desk.mark }
-                form.rail()
+                if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs)
             }
             wordsSwitch(reasons, { words.ask(!reasons.shown) })
         }
+        hourRail(hours, desk.clock, desk::lay, Modifier.padding(top = Studio.dimens.space8))
         faders(kinds, hands, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
-        Column(side.padding(bottom = Studio.dimens.space12)) { form.bar() }
+        Column(side.padding(bottom = Studio.dimens.space12)) { bar() }
     }
 }
 
@@ -141,13 +158,14 @@ private fun recording(
 }
 
 @Composable
-private fun rememberScene(
+internal fun rememberScene(
     desk: BenchDesk,
     pictures: BenchPictures,
+    bench: SoundBench = desk.bench,
 ): StripScene {
-    val inks = rememberInks(desk.bench, desk.reel, pictures)
+    val inks = rememberInks(bench, desk.reel, pictures)
     val colors = Studio.colors
-    return remember(inks, colors) { StripScene(desk.bench, inks, colors.surface1, colors.outline) }
+    return remember(inks, colors) { StripScene(bench, inks, colors.surface1, colors.outline) }
 }
 
 /** Read apart from the screen: while the strip runs only these words are written anew, and only when they change. */
@@ -160,7 +178,7 @@ private fun sounding(
     val page by remember(desk) {
         derivedStateOf { desk.bench.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
     }
-    val aloud = desk.run != BenchRun.RUNS || reasons.titleSilent || reasons.phone.silent
+    val aloud = desk.run != BenchRun.RUNS || reasons.unheard
     writtenSound(desk.bench, page, aloud, modifier)
 }
 
@@ -173,4 +191,12 @@ private fun playKey(desk: BenchDesk) {
     }
 }
 
-private const val LEAST = 112
+/** The running time stands above the picture, and nothing is laid on it. */
+@Composable
+private fun figuresHigh() =
+    with(LocalDensity.current) {
+        Studio.type.label.lineHeight
+            .toDp()
+    }
+
+private const val LEAST = 64
