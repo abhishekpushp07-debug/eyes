@@ -211,3 +211,65 @@ test("nearest-five ties round up independently and excessive public documents ar
   assert.deepEqual(docs![0].decisions[1], [5, 100])
   assert.equal(large.choiceDocuments(() => ({ snapshot: large.snapshot, distinctAtLeast: 80, optionCount: 256 })), null)
 })
+
+test("publication compares the original store version atomically across adapters, including replay", async () => {
+  let live = new Map(rows)
+  const storage: Objects = {
+    async put(d, key, raw) {
+      live = new Map(live).set(d + "/" + key, raw)
+      return true
+    },
+    async remove(keys) {
+      live = new Map(live)
+      for (const key of keys) live.delete(day + "/" + key)
+    }
+  }
+  const entered = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  const published: unknown[] = []
+  function adapter() {
+    return dailySnapshots(storage, async () => {
+      const original = live
+      return {
+        rows: original,
+        async publishIfCurrent(documents) {
+          entered.resolve()
+          await resume.promise
+          // One indivisible compare and write in this in-memory store.
+          if (live !== original) return false
+          published.push(documents)
+          return true
+        }
+      }
+    })
+  }
+  const reader = adapter()
+  const writer = adapter()
+  const first = (await reader.prepare(day))!
+  const attest = () => ({ snapshot: first.snapshot, distinctAtLeast: 50, optionCount: 3 })
+  const attempt = first.publish(attest)
+  await entered.promise
+  const deletion = () => collect(new Request("https://collector.invalid/delete", {
+    method: "POST", body: JSON.stringify({ ids: [id(49)] })
+  }), writer.objects)
+  assert.equal((await deletion()).status, 204)
+  resume.resolve()
+  assert.equal(await attempt, false)
+  assert.equal(live.size, 49)
+  const reduced = (await reader.prepare(day))!
+  assert.equal(await reduced.publish(() => assert.fail("49 votes")), false)
+  await writer.objects.put(day, id(49), rows[49][1])
+  assert.equal(await first.publish(attest), false)
+  const fresh = (await reader.prepare(day))!
+  assert.equal(await fresh.publish(attest), false)
+  assert.deepEqual(published, [])
+  assert.equal(await fresh.publish(() => ({ ...attest(), snapshot: fresh.snapshot })), true)
+  assert.equal((await deletion()).status, 204)
+  assert.equal(await fresh.publish(() => ({ ...attest(), snapshot: fresh.snapshot })), false)
+  assert.deepEqual(published, [[{ ...base, titleVersion: 2, decisions: { 1: [40, 60, 0] } }]])
+})
+
+test("a plain listing may preview shares but cannot publish", async () => {
+  const preview = await fixtureDay()
+  assert.equal(await preview.publish(() => assert.fail("no atomic storage")), false)
+})

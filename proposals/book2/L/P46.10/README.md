@@ -66,3 +66,21 @@ P46.09 and its dependencies, trusted day and storage, late arrivals and durable 
 a daily scheduler, an approved contribution rule, publication and the 30-day raw-object
 lifecycle remain open. P25.25, the approved P26.01 start, P42.25 GO and owner holds
 still apply. No service, real report, deployment or acceptance is involved.
+
+## Simulating an atomic publication
+
+Run the tests above with the pattern `publication|plain listing`. Treat
+`choiceDocuments` as a private preview. It can be stale across adapters.
+Only `prepared.publish(attest)` can request publication. Plain listings always
+return false from publish. A capable store returns `{ rows, publishIfCurrent }`
+from a consistent read. The method is bound to that read and day. In one storage
+transaction it must compare the original version covering all contributing rows
+and replace that day's documents only if unchanged. Any intervening write,
+including a delete followed by identical bytes, must invalidate that version.
+A second read followed by an unconditional write is unsafe. On false, discard
+and prepare again. On a storage exception reconcile the outcome before retrying.
+
+The two-adapter fixture pauses at commit, deletes vote 50, then resumes. No
+new document is published. An aggregate already published before deletion is
+not recalled. This simulation supplies neither a real transactional backend
+nor protection against a late first delivery after deletion.

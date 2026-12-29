@@ -92,8 +92,14 @@ function choiceDocument(totals: Episode, snapshot: symbol, attest: Attest) {
   return JSON.stringify(document).length <= 32768 ? document : null
 }
 
+type StoreSnapshot = {
+  rows: Rows
+  // Storage must compare the version captured with rows and replace the day's documents atomically.
+  publishIfCurrent(documents: NonNullable<ReturnType<typeof choiceDocument>>[]): Promise<boolean>
+}
+
 // One collector instance. A delete carries no day, so invalidate all snapshots before any mutation.
-export function dailySnapshots(storage: Objects, list: (day: number) => Promise<Rows>) {
+export function dailySnapshots(storage: Objects, list: (day: number) => Promise<Rows | StoreSnapshot>) {
   let revision = Symbol()
   let pending = 0
   async function mutate<T>(change: () => Promise<T>) {
@@ -113,22 +119,31 @@ export function dailySnapshots(storage: Objects, list: (day: number) => Promise<
     if (pending || !uint(day)) return null
     const start = revision
     let totals: Episode[] | null
+    let store: StoreSnapshot | undefined
     try {
-      const rows = await list(day)
+      const listing = await list(day)
+      if ("rows" in listing) store = listing
       if (revision !== start) return null
-      totals = foldDay(day, rows)
+      totals = foldDay(day, "rows" in listing ? listing.rows : listing)
     } catch {
       return null
     }
     if (!totals || revision !== start) return null
     const snapshot = Symbol()
+    const counts = totals
+    function choiceDocuments(attest?: Attest) {
+      if (!attest || revision !== start) return null
+      const docs = counts.map(t => choiceDocument(t, snapshot, attest)).filter(d => d !== null)
+      return docs.length && revision === start ? docs : null
+    }
     return {
       snapshot,
-      privateCounts: () => revision === start ? structuredClone(totals) : null,
-      choiceDocuments(attest?: Attest) {
-        if (!attest || revision !== start) return null
-        const docs = totals.map(t => choiceDocument(t, snapshot, attest)).filter(d => d !== null)
-        return docs.length && revision === start ? docs : null
+      privateCounts: () => revision === start ? structuredClone(counts) : null,
+      choiceDocuments,
+      async publish(attest?: Attest) {
+        if (!store) return false
+        const docs = choiceDocuments(attest)
+        return docs ? store.publishIfCurrent(docs) : false
       }
     }
   }
