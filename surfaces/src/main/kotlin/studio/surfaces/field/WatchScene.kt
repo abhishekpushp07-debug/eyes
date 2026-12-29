@@ -3,46 +3,30 @@ package studio.surfaces.field
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.script.model.story.FieldBrief
+import studio.script.model.story.RadioCall
 import studio.script.model.words.P65Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
@@ -52,13 +36,20 @@ import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.ColorTokens
 
+/** What a hand feels when it keeps a picture, and where no clock runs the way to the [next] moment. */
+internal class Hands(
+    val next: (() -> Unit)? = null,
+    val feel: (Roll.Reply) -> Unit = {},
+)
+
 /** A dark frame, the place in it, the clock of the story in the corner. Most of the time nothing happens. */
 @Composable
 internal fun watchScene(
     watch: Watch,
     prompt: String,
     stills: Stills,
-    feel: (Roll.Reply) -> Unit,
+    calls: List<RadioCall> = emptyList(),
+    hands: Hands = Hands(),
 ) {
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Text(prompt, Modifier.padding(Studio.dimens.space16), Studio.type.body)
@@ -66,7 +57,27 @@ internal fun watchScene(
             finder(watch, stills)
         }
         rollStrip(watch, stills)
-        if (watch.asking) enough(watch) else controls(watch, feel)
+        when {
+            watch.given != null -> afterWatch(calls, hands.next)
+            watch.asking -> enough(watch)
+            else -> controls(watch, hands)
+        }
+    }
+}
+
+/** What is said about his pictures, where the buttons were. Without a clock he goes when he has read it. */
+@Composable
+internal fun afterWatch(
+    calls: List<RadioCall>,
+    next: (() -> Unit)?,
+) {
+    if (calls.isEmpty()) return
+    Column(
+        Modifier.fillMaxWidth().padding(Studio.dimens.space16),
+        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+    ) {
+        callStrip(calls)
+        if (next != null) PrimaryButton(Studio.lexicon.text(P65Words.ON), next, Modifier.fillMaxWidth())
     }
 }
 
@@ -163,35 +174,45 @@ private fun stamp(text: String) {
 @Composable
 private fun controls(
     watch: Watch,
-    feel: (Roll.Reply) -> Unit,
+    hands: Hands,
 ) {
     Column(Modifier.fillMaxWidth().padding(Studio.dimens.space12), horizontalAlignment = Alignment.CenterHorizontally) {
-        val type = Studio.type.label
-        Text(
-            reply(watch),
-            Modifier.liveRegion(polite = true),
-            remember(type) { type.copy(textAlign = TextAlign.Center) },
-            Studio.colors.onSurfaceMedium,
-        )
+        replyLine(watch)
         Row(
             Modifier.fillMaxWidth().padding(top = Studio.dimens.space8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.weight(FULL))
+            Box(Modifier.weight(FULL).padding(end = Studio.dimens.space8), Alignment.Center) {
+                hands.next?.takeUnless { watch.over }?.let { QuietButton(Studio.lexicon.text(P65Words.WATCH), it) }
+            }
             shutter(watch.roll.left > NONE) {
-                watch.press()?.let(feel)
+                watch.press()?.let(hands.feel)
             }
             Box(Modifier.weight(FULL).padding(start = Studio.dimens.space8), Alignment.Center) { layDown(watch) }
         }
     }
 }
 
-/** With a full roll, or when nothing more comes, this is the one step that is left. Then it looks like it. */
 @Composable
-private fun layDown(watch: Watch) {
+internal fun replyLine(watch: Watch) {
+    val type = Studio.type.label
+    Text(
+        reply(watch),
+        Modifier.liveRegion(polite = true),
+        remember(type) { type.copy(textAlign = TextAlign.Center) },
+        Studio.colors.onSurfaceMedium,
+    )
+}
+
+/** Where it is the one step that is left it looks like it. */
+@Composable
+internal fun layDown(
+    watch: Watch,
+    modifier: Modifier = Modifier,
+) {
     val label = Studio.lexicon.text(P65Words.DOWN)
     val ask = { watch.ask(open = true) }
-    if (watch.over || watch.roll.left <= NONE) PrimaryButton(label, ask) else QuietButton(label, ask)
+    if (watch.ending) PrimaryButton(label, ask, modifier) else QuietButton(label, ask, modifier)
 }
 
 @Composable
@@ -207,51 +228,9 @@ private fun reply(watch: Watch): String {
     }
 }
 
-/** It works when the finger comes down and not when it goes up: the picture he saw is the picture he gets. */
-@Composable
-private fun shutter(
-    ready: Boolean,
-    press: () -> Unit,
-) {
-    val label = Studio.lexicon.text(P65Words.KEEP)
-    val latest by rememberUpdatedState(press)
-    var held by remember { mutableStateOf(false) }
-    val ink = if (ready) Studio.colors.onSurfaceHigh else Studio.colors.onSurfaceLow
-    Spacer(
-        Modifier
-            .size(SHUTTER.dp)
-            .semantics {
-                role = Role.Button
-                contentDescription = label
-                onClick {
-                    latest()
-                    true
-                }
-            }.pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown().consume()
-                    held = true
-                    latest()
-                    waitForUpOrCancellation()
-                    held = false
-                }
-            }.drawBehind { button(ink, held) },
-    )
-}
-
-private fun DrawScope.button(
-    ink: Color,
-    held: Boolean,
-) {
-    val ring = RING.dp.toPx()
-    val radius = size.minDimension / HALF - ring
-    drawCircle(ink, radius, style = Stroke(ring))
-    drawCircle(ink, (radius - ring * HALF) * if (held) PRESSED else FULL)
-}
-
 /** The one question before the roll counts. */
 @Composable
-private fun enough(watch: Watch) {
+internal fun enough(watch: Watch) {
     val words = Studio.lexicon
     val question = words.text(if (watch.roll.kept.isEmpty()) P65Words.NOTHING else P65Words.ENOUGH)
     Column(
@@ -267,11 +246,7 @@ private fun enough(watch: Watch) {
 private const val FULL = 1f
 private const val NONE = 0
 private const val ONE = 1
-private const val HALF = 2f
 private const val CORNER = 0.36f
 private const val SHAPE = 1.5f
 private const val SHADE = 0.72f
 private const val PATIENCE = 1_200L
-private const val SHUTTER = 76
-private const val RING = 3
-private const val PRESSED = 0.86f

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import studio.engine.query.Field
 import studio.script.model.scene.FloorPlan
 import studio.script.model.scene.PlanPoint
@@ -22,35 +23,57 @@ import studio.script.model.story.FieldRun.Event
 import studio.script.model.words.P65Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
+import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 
 /** The minute after which nothing happens any more. */
 internal val Field.Run.end: Int get() = moments.maxOfOrNull { it.step.minute } ?: NONE
 
-/** What the order sets off, seen from above. Now he can only watch. Whoever shows it lets the clock run. */
+/**
+ * What the order sets off, seen from above. Now he can only watch. Whoever shows it lets the clock run, or puts the
+ * [next] moment into his hand.
+ */
 @Composable
 internal fun runStage(
     draft: RaidDraft,
     run: Field.Run,
     plan: FloorPlan?,
+    next: (() -> Unit)? = null,
 ) {
     val clock = draft.clock
     val steps = remember(run) { run.moments.map { it.step } }
+    val calls = remember(run) { run.calls() }
     val seen = steps.filter { it.minute <= clock.minute }
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        if (plan != null) runPlan(draft, plan, seen, Modifier.weight(PLAN).fillMaxWidth())
-        lately(seen, draft.brief, Modifier.weight(LINES).fillMaxWidth())
-        runBar(clock, more = clock.minute < run.end)
+        // Large letters need the room more than the drawing does.
+        val room = Modifier.weight(PLAN / LocalDensity.current.fontScale).fillMaxWidth()
+        if (plan != null) runPlan(draft, plan, seen, draft.voices.now(calls)?.sign, room)
+        Column(
+            Modifier
+                .weight(LINES)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(Studio.dimens.space16),
+            verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+        ) {
+            lately(seen, draft.brief)
+            callStrip(calls.take(draft.voices.said))
+        }
+        runBar(clock, more = clock.minute < run.end, next)
     }
 }
 
-/** The house again. A mark walks its way in the minutes it needs, and stands beside its door when it is there. */
+/**
+ * The house again. A mark walks its way in the minutes it needs, and stands beside its door when it is there. The one
+ * that [speaks] is lit: the voice comes from where it stands.
+ */
 @Composable
 private fun runPlan(
     draft: RaidDraft,
     plan: FloorPlan,
     seen: List<FieldRun.Step>,
+    speaks: String?,
     modifier: Modifier,
 ) {
     val clock = draft.clock
@@ -66,7 +89,8 @@ private fun runPlan(
             plan.door(door)?.let { plate(Plate(name, lines, loud = here.isNotEmpty()), Modifier.at(it)) }
         }
         for (way in ways) {
-            callSign(way.unit, chosen = false, Modifier.at { way.at(clock.minute + if (still) START else clock.part) })
+            val spot = Modifier.at { way.at(clock.minute + if (still) START else clock.part) }
+            callSign(way.unit, chosen = way.unit.sign == speaks, spot)
         }
     }
 }
@@ -86,31 +110,22 @@ private class Way(
     fun at(minute: Float): PlanPoint = points.along(if (minutes <= NONE) FULL else minute / minutes, before)
 }
 
-/** The last minute in which something happened, and under it the one before. The first is read out. */
+/** The last minute in which something happened. It is read out, and the doors on the plan keep what was before. */
 @Composable
 private fun lately(
     seen: List<FieldRun.Step>,
     brief: FieldBrief.Raid,
-    modifier: Modifier,
 ) {
-    val words = Studio.lexicon
-    val minutes = seen.groupBy { it.minute }.values.map { words.minute(it, brief) }
-    Column(
-        modifier.verticalScroll(rememberScrollState()).padding(Studio.dimens.space16),
-        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
-    ) {
-        Text(minutes.lastOrNull().orEmpty(), Modifier.liveRegion(polite = true), Studio.type.body)
-        minutes.dropLast(ONE).lastOrNull()?.let {
-            Text(it, style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)
-        }
-    }
+    val now = seen.filter { it.minute == seen.last().minute }
+    val color = Studio.colors.accent
+    Text(Studio.lexicon.minute(now, brief), Modifier.liveRegion(polite = true), Studio.type.label, color)
 }
 
-/** Faster is of use only while there is [more] to come. */
 @Composable
-private fun runBar(
+internal fun runBar(
     clock: RunClock,
     more: Boolean,
+    next: (() -> Unit)?,
 ) {
     val words = Studio.lexicon
     Row(
@@ -118,7 +133,11 @@ private fun runBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(words.minutes(clock.minute), Modifier.weight(FULL), Studio.type.title)
-        QuietButton(words.text(P65Words.FASTER), clock::hurry, enabled = more && !clock.fast)
+        if (next == null) {
+            QuietButton(words.text(P65Words.FASTER), clock::hurry, enabled = more && !clock.fast)
+        } else {
+            PrimaryButton(words.text(P65Words.ON), next)
+        }
     }
 }
 
@@ -128,6 +147,5 @@ private const val LINES = 1f
 private const val FULL = 1f
 private const val START = 0f
 private const val NONE = 0
-private const val ONE = 1
 private const val TWO = 2
 private const val BEFORE = 12

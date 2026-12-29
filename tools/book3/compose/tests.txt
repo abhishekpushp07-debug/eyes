@@ -54,7 +54,9 @@
 :surfaces studio/surfaces/field/RaidSceneTest.kt
 :surfaces studio/surfaces/field/RaidShotsTest.kt
 :surfaces studio/surfaces/field/RunShotsTest.kt
+:surfaces studio/surfaces/field/CallShotsTest.kt
 :surfaces studio/surfaces/field/GateSample.kt
 :surfaces studio/surfaces/field/WatchSceneTest.kt
 :surfaces studio/surfaces/field/WatchShotsTest.kt
 :surfaces studio/surfaces/field/FieldPlayTest.kt
+:surfaces studio/surfaces/field/WordsShotsTest.kt

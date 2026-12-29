@@ -15,7 +15,6 @@ import studio.script.model.story.Order
 import studio.script.model.words.P65Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.ToolStorage
-import studio.surfaces.activate
 import studio.surfaces.clickable
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
@@ -32,7 +31,9 @@ import kotlin.test.assertTrue
 internal class RunStageTest {
     private val words = Words.of("en")
     private val orders = listOf(HouseSample.late, HouseSample.clean, HouseSample.costly)
-    private val evening = fieldEvening(HouseSample.scene, *orders.toTypedArray())
+
+    /** Nobody speaks, so each minute lasts as long as the clock says. */
+    private val evening = fieldEvening(HouseSample.scene.copy(calls = emptyList()), *orders.toTypedArray())
 
     /** What the story got, where it stands now, and what was seen on the way. */
     private data class Told(
@@ -45,11 +46,11 @@ internal class RunStageTest {
     @Test
     fun whoeverClosesTheAppComesBackToHisOrderAndSeesItAgain() {
         for (order in orders) {
-            val straight = told { send(it, order) }
+            val straight = told { it.send(this, order) }
             assertEquals(listOf<Target>(order.target()) to 1, straight.sent to straight.inputs)
             val storage = ToolStorage()
             evening.play(storage) { phone ->
-                send(phone, order)
+                phone.send(this, order)
                 advance(MINUTE * 2)
                 assertEquals(words.minutes(2), minute())
                 assertTrue(phone.sent.isEmpty())
@@ -59,7 +60,7 @@ internal class RunStageTest {
                     phone.settle(this)
                     assertEquals(order, Field.view(phone.run.state)?.order)
                     assertEquals(words.minutes(0), minute())
-                    assertTrue(nodes().none { it.clickable && it.label != words.text(P65Words.FASTER) })
+                    assertTrue(nodes().none { it.clickable && !it.choosesForm && it.label != words.text(P65Words.FASTER) })
                 }
             assertEquals(straight, again)
         }
@@ -67,10 +68,10 @@ internal class RunStageTest {
 
     @Test
     fun fasterChangesNoStep() {
-        val calm = told { send(it, HouseSample.late) }
+        val calm = told { it.send(this, HouseSample.late) }
         val quick =
             told(looks = FEW) {
-                send(it, HouseSample.late)
+                it.send(this, HouseSample.late)
                 pick(words.text(P65Words.FASTER))
             }
         assertEquals(calm, quick)
@@ -100,7 +101,7 @@ internal class RunStageTest {
     @Test
     fun aLookIntoAChatStopsTheRunWhereItIs() =
         evening.play { phone ->
-            send(phone, HouseSample.late)
+            phone.send(this, HouseSample.late)
             advance(MINUTE * 2)
             phone.open = false
             nodes()
@@ -114,7 +115,7 @@ internal class RunStageTest {
         for (still in listOf(true, false)) {
             val draft = HouseSample.sent(HouseSample.late)
             spokenScreen({
-                LaunchedEffect(draft) { draft.clock.run(HouseSample.run(HouseSample.late).end) }
+                LaunchedEffect(draft) { draft.clock.run(last = 6) {} }
                 StudioTheme(dark = false, reduceMotion = still) {
                     fieldDesk { runStage(draft, HouseSample.run(HouseSample.late), HouseSample.plan) }
                 }
@@ -160,28 +161,13 @@ internal class RunStageTest {
 
     private fun Told.minutes() = seen.map { it.lineSequence().first() }.distinct()
 
-    /** He sends each unit to its door and says yes when he is asked once more. */
-    private fun SpokenScreen.send(
-        phone: FieldPhone,
-        order: Order,
-    ) {
-        for (move in order.moves) {
-            nodes().first { it.clickable && it.label == HouseSample.unit(move.what).sign }.activate()
-            val door = HouseSample.brief.doors.getValue(move.at)
-            nodes().first { it.clickable && it.label.startsWith(door) }.activate()
-        }
-        pick(words.text(P65Words.ORDER))
-        pick(words.text(P65Words.SEND))
-        phone.settle(this)
-    }
-
     private fun SpokenScreen.minute(): String = checkNotNull(look()).lineSequence().first()
 
     /** The minute, and under it what a screen reader says by itself. Null once the run has left the screen. */
     private fun SpokenScreen.look(): String? {
         val nodes = nodes()
         val minute = nodes.map { it.label }.singleOrNull { label -> (0..9).any { label == words.minutes(it) } }
-        return minute?.let { "$it\n${nodes.single { SemanticsProperties.LiveRegion in it.config }.label}" }
+        return minute?.let { "$it\n${nodes.first { SemanticsProperties.LiveRegion in it.config }.label}" }
     }
 
     private fun SpokenScreen.place(sign: String) = nodes().single { it.label == sign }.boundsInRoot

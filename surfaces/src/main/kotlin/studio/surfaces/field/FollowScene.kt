@@ -62,6 +62,11 @@ internal fun followScene(
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
         ) {
             seen(walk)
+            callStrip(
+                walk.view.run
+                    .calls()
+                    .take(walk.voices.said),
+            )
             walk.corner?.let { ways(walk, it) }
         }
         onward(walk)

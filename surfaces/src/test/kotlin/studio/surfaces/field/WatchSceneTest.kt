@@ -123,6 +123,8 @@ internal class WatchSceneTest {
         val line = WatchLine(close, null, SECOND)
         assertEquals(listOf(0, 0, 30, 30, 60), listOf(0L, 3_999L, 4_000L, 7_999L, 8_000L).map { line.at(it)?.frame })
         assertEquals("00:08", line.clock(close.last()))
+        val late = WatchLine(listOf(FieldBrief.Sight(300, "Moment"), FieldBrief.Sight(600, "Moment")), null, SECOND)
+        assertEquals(listOf(0L, 20_000L), listOf(late.next(-1), late.next(0)))
     }
 
     private fun play(
@@ -130,7 +132,7 @@ internal class WatchSceneTest {
         play: SpokenScreen.(Watch) -> Unit,
     ) = spokenScreen({
         LaunchedEffect(watch) { watch.run() }
-        fieldDesk { watchScene(watch, "Who comes?", GateSample.stills, felt::add) }
+        fieldDesk { watchScene(watch, "Who comes?", GateSample.stills, hands = Hands(feel = felt::add)) }
     }) { play(watch) }
 
     private fun SpokenScreen.press() {

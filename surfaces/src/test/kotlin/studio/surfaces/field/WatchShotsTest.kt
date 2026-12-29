@@ -33,7 +33,7 @@ internal class WatchShotsTest {
     private fun shot(
         name: String,
         watch: Watch,
-    ) = fieldShots(name) { watchScene(watch, PROMPT, GateSample.stills) {} }
+    ) = fieldShots(name) { watchScene(watch, PROMPT, GateSample.stills) }
 
     private companion object {
         const val PROMPT = "Watch the gate. Bring back the picture that shows who has a key."

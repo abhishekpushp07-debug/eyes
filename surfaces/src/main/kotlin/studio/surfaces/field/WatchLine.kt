@@ -9,8 +9,9 @@ import studio.kernel.StoryInstant
 import studio.script.model.story.FieldBrief
 
 /**
- * Without a film the stills stand on one line of time: each stays until the next one comes, the last one for good. The
- * next one waits until this one has stood for four seconds, for a hand needs them.
+ * Without a film the stills stand on one line of time: the first is there from the beginning, each stays until the next
+ * one comes, and the last one for good. The next one waits until this one has stood for four seconds, for a hand needs
+ * them.
  */
 @Immutable
 internal class WatchLine(
@@ -25,7 +26,7 @@ internal class WatchLine(
         buildMap {
             var free = START
             for (sight in this@WatchLine.sights) {
-                val at = maxOf(free, (sight.frame * SECOND + fps - ONE) / fps)
+                val at = if (isEmpty()) START else maxOf(free, (sight.frame * SECOND + fps - ONE) / fps)
                 put(sight.frame, at)
                 free = at + LEAST
             }
@@ -34,8 +35,13 @@ internal class WatchLine(
     /** After this nothing new comes. The camera stands until he lays it down. */
     val durationMs: Long = this.sights.lastOrNull()?.let { opens.getValue(it.frame) + REST } ?: START
 
-    fun at(elapsedMs: Long): FieldBrief.Sight? =
-        sights.lastOrNull { opens.getValue(it.frame) <= elapsedMs } ?: sights.firstOrNull()
+    /** All that was on the screen up to this moment. */
+    fun seen(elapsedMs: Long): List<FieldBrief.Sight> = sights.filter { opens.getValue(it.frame) <= elapsedMs }
+
+    fun at(elapsedMs: Long): FieldBrief.Sight? = sights.lastOrNull { opens.getValue(it.frame) <= elapsedMs }
+
+    /** When something new comes, or when nothing new comes any more. */
+    fun next(elapsedMs: Long): Long = opens.values.filter { it > elapsedMs }.minOrNull() ?: durationMs
 
     fun of(frame: Int): FieldBrief.Sight? = sights.firstOrNull { it.frame == frame }
 

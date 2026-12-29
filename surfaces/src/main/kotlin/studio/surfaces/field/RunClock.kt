@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /** The minutes after an order. They pass by themselves: he can let them pass faster, never stop them or turn them back. */
 @Stable
@@ -31,27 +33,41 @@ internal class RunClock(
         fast = true
     }
 
-    /** Up to the [last] minute. Whoever comes back to the page goes on where he left it. */
-    suspend fun run(last: Int) {
-        var before = withFrameMillis { it }
+    /** Without a clock: to this [minute], or to the end when none is left. */
+    fun next(minute: Int?) {
+        part = NONE
+        if (minute == null) over = true else this.minute = minute
+    }
+
+    /**
+     * Up to the [last] minute. In each of them [say] is what there is to say: the next one waits for it, however
+     * fast he goes. Whoever comes back to the page goes on where he left it.
+     */
+    suspend fun run(
+        last: Int,
+        say: suspend (Int) -> Unit,
+    ) {
         while (!over) {
-            withFrameMillis { now ->
-                pass((now - before).coerceAtMost(LONGEST), last)
-                before = now
+            coroutineScope {
+                launch { say(minute) }
+                whileSeen { ms -> walk(ms, end = minute >= last) }
+            }
+            if (minute >= last) {
+                over = true
+            } else {
+                part = NONE
+                minute++
             }
         }
     }
 
-    /** The end is never hurried: it is what he sent them for. */
-    private fun pass(
+    /** True while the minute lasts. The end is never hurried: it is what he sent them for. */
+    private fun walk(
         ms: Long,
-        last: Int,
-    ) {
-        val end = minute >= last
-        part += ms * (if (fast && !end) QUICK else PLAIN) / MINUTE
-        if (part < FULL) return
-        part = NONE
-        if (end) over = true else minute++
+        end: Boolean,
+    ): Boolean {
+        part = (part + ms * (if (fast && !end) QUICK else PLAIN) / MINUTE).coerceAtMost(FULL)
+        return part < FULL
     }
 
     private companion object {
@@ -63,8 +79,31 @@ internal class RunClock(
 
         /** A minute of the story in milliseconds. */
         const val MINUTE = 3_000f
-
-        /** A phone that was away gives back one long step. */
-        const val LONGEST = 100L
     }
 }
+
+/** Calls [step] with the milliseconds since the last picture until it says no. Nothing passes while nobody can see it. */
+internal suspend fun whileSeen(step: (Long) -> Boolean) {
+    var before = withFrameMillis { it }
+    var more = true
+    while (more) {
+        withFrameMillis { now ->
+            more = step((now - before).coerceAtMost(LONGEST))
+            before = now
+        }
+    }
+}
+
+/** So long something stands on the screen. */
+internal suspend fun stay(ms: Long) {
+    var left = ms
+    whileSeen { gone ->
+        left -= gone
+        left > NOTHING
+    }
+}
+
+private const val NOTHING = 0L
+
+/** A phone that was away gives back one long step. */
+private const val LONGEST = 100L

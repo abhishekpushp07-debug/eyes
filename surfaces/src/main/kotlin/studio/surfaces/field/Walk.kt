@@ -31,6 +31,9 @@ internal class Walk(
         private set
     override val order: Order get() = view.order
 
+    /** What was said at the corners behind him is not said again. */
+    override val voices: Voices = Voices(first.run.calls().size)
+
     val plan: String = (first.brief as FieldBrief.Follow).plan
     private val corners by derivedStateOf { (view.brief as FieldBrief.Follow).corners }
 
