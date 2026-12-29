@@ -229,6 +229,31 @@ class ClipAnswerTest {
         }
     }
 
+    @Test fun replacementDuringPresentationRetiresTheVisitBeforeCancellationReturns() {
+        val question = ClipQuestion(clip, ClipForm.MOMENT)
+        lateinit var old: ClipAnswer
+        lateinit var live: ClipAnswer
+        val retiredAtCancel = mutableListOf<Boolean>()
+        old = question.enter {
+            retiredAtCancel += old.retired
+            if (retiredAtCancel.size == 1) {
+                live = question.enter {}
+                live.present(viewer.drawFrame(), viewer.playbackState.value)
+            }
+        }
+        fake.loseDecoder()
+        old.at(13)
+        assertEquals(listOf(false, true), retiredAtCancel)
+        assertTrue(old.retired)
+        assertFalse(live.retired)
+        assertNull(old.preview)
+        assertEquals(25, fake.stillFrame())
+        val shown = assertNotNull(live.preview)
+        assertFalse(old.confirmed(shown, sent::add))
+        assertTrue(live.confirmed(shown, sent::add))
+        assertEquals(Moment(id, 13), sent.single())
+    }
+
     @Test fun retiredFrameAndGestureCallbacksCannotChangeTheNextVisit() {
         val question = ClipQuestion(clip, ClipForm.STRETCH)
         val old = question.enter { cancels++ }

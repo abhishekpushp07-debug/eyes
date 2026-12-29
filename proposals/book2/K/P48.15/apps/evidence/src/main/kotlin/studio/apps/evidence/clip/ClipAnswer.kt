@@ -44,9 +44,11 @@ internal class ClipAnswer(
     private val strip = FilmStrip(clip)
     private var saved = initial
     internal val committed: StretchHandles get() = saved
-    private var retired = false
     private var dragging: Handle? = null
 
+    // A replacement can retire this visit inside the call that is building its controls.
+    internal var retired = false
+        private set
     var ring: Ring? = null
         private set
     var preview: ClipPreview? = null
