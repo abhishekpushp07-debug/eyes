@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +58,8 @@ internal fun installedQuestion(
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
     val tool = installation.toolLabel(kind, options)
     val dismiss = { if (prompt != null) seen.value += prompt.index }
+    // The glass has asked for the code. No card asks for it again on the phone that it opened.
+    if (shut) SideEffect(dismiss)
     val open = { selected: String ->
         if (prompt != null) {
             dismiss()

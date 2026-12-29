@@ -56,7 +56,7 @@ public fun examinedPhone(
     phone: @Composable () -> Unit,
 ) {
     val visits = remember(session, title) { session.examinations(title) }
-    val visit by visits.collectAsState(session.examination(session.state.value, title))
+    val visit by visits.collectAsState(remember(visits) { session.examinationNow(title) })
     val gate =
         remember(session, visit?.exam, visit?.since) {
             if (visit == null) null else ExamGate { session.intent(Intent.Look(session.state.value.playback, it)) }
@@ -132,6 +132,15 @@ private fun phoneTaken(
     LaunchedEffect(session, gate, gate.refused) {
         if (!gate.refused) delay(MOMENT_MS)
         session.state.collect { session.endExamination(it, title) }
+    }
+}
+
+/** For the first frame, which must not draw a shut phone open. An overtaken state is no answer, so it asks again. */
+private fun TitleSession.examinationNow(title: TitlePack): Examination? {
+    while (true) {
+        val frame = state.value
+        val visit = examination(frame, title)
+        if (state.value === frame) return visit
     }
 }
 

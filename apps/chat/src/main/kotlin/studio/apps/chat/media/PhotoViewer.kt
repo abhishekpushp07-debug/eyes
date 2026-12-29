@@ -37,6 +37,7 @@ import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.media.PictureSheetState
 import studio.ui.phone.media.activeRegions
 import studio.ui.phone.media.photoGestures
+import studio.ui.phone.media.pictureSheet
 import studio.ui.phone.media.viewerTransform
 import studio.ui.phone.plugin.evidenceViewer
 
@@ -54,9 +55,9 @@ internal data class ViewerDetails(
 internal data class ViewerActions(
     val close: () -> Unit,
     val save: () -> Unit,
-    val tap: (Offset) -> Unit = {},
     val onRegionTap: ((String) -> Unit)? = null,
     val readInfo: () -> Unit = {},
+    val sheet: ViewerSheet = { state, modifier -> pictureSheet(state, modifier) },
 )
 
 private const val CHOICES_HEIGHT = 180
@@ -119,7 +120,7 @@ private fun viewerFooter(
     actions: ViewerActions,
 ) {
     if (info != null) {
-        viewerInfo(info, bottom)
+        viewerInfo(info, actions.sheet, bottom)
     } else {
         val panel = bottom.safeBottom().heightIn(max = CHOICES_HEIGHT.dp)
         regionChoices(comparison.regions, actions.onRegionTap, panel)
@@ -162,7 +163,7 @@ internal class ViewerComparison(
     val regions = picture?.activeRegions(actions.onRegionTap != null).orEmpty().toPersistentList()
     val tap: (Offset) -> Unit =
         if (actions.onRegionTap == null) {
-            actions.tap
+            {}
         } else {
             regionTapHandler(state, density, regions, actions.onRegionTap)
         }

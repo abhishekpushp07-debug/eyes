@@ -141,9 +141,11 @@ private fun TitleSession.submitInput(
     input: Input?,
     outcome: MountedOutcome,
 ) {
-    when (input) {
-        null -> outcome.post(false)
-        is Input.Choose, is Input.Submit -> playMounted(current, input, outcome::reveal) { outcome.post(false) }
+    // Behind a pad the phone opens first. Otherwise the player sees its glass once more.
+    val leaves = input is Input.Choose || (input is Input.Submit && current.interaction?.tool != UNLOCK)
+    when {
+        input == null -> outcome.post(false)
+        leaves -> playMounted(current, input, outcome::reveal) { outcome.post(false) }
         else -> playFrom(current, input) { accepted, _ -> outcome.post(accepted) }
     }
 }

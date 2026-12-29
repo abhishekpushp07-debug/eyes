@@ -2,7 +2,15 @@ package studio.ui.phone.examine
 
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import studio.engine.phone.Phones
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
@@ -50,6 +58,25 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shellNodes
+import kotlin.test.assertTrue
+
+/** What a screen reader says of it. */
+internal fun SemanticsNode.spoken(): List<String> =
+    config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+        config
+            .getOrNull(SemanticsProperties.Text)
+            .orEmpty()
+            .map { it.text }
+
+internal fun SemanticsNode.press() = assertTrue(checkNotNull(config[SemanticsActions.OnClick].action)())
+
+/** The glass itself, not the tape and not the question above it. */
+internal fun ComposeView.touchGlass() =
+    shellNodes()
+        .filter { node -> SemanticsActions.OnClick in node.config }
+        .last { node -> node.spoken().none { "Item 4" in it || it == ShutSample.QUESTION } }
+        .press()
 
 /** A phone in a bag that nobody has opened yet. In the bag it got a message, and behind its glass lie all the apps. */
 @Suppress("MagicNumber") // Story minutes and places in a small program.
@@ -57,6 +84,8 @@ internal class ShutSample(
     follow: Boolean = false,
     minutes: Int = 16,
 ) {
+    /** Whose pages were ever put together, seen or not. */
+    val composed = mutableListOf<String>()
     private val spare = PhoneId("spare")
     private val photos = AppDef(AppId("photos"), "photos", "Photos")
     private val program =
@@ -117,7 +146,7 @@ internal class ShutSample(
     fun phone(time: VirtualDirector<TitleSession, SessionState>): PhoneInstallation {
         val apps =
             title.manifest.apps
-                .map { Page(it.kind) }
+                .map { Page(it.kind, time.director, composed) }
                 .distinctBy { it.kind }
         return PhoneInstallation(
             time.director,
@@ -135,8 +164,11 @@ internal class ShutSample(
         override fun close() = Unit
     }
 
+    /** It listens to the story by itself like every real page, and says whose phone it draws. */
     private class Page(
         override val kind: String,
+        private val session: TitleSession,
+        private val composed: MutableList<String>,
     ) : AppPlugin {
         override val defaultIcon = Icons.Image
         override val labelKey = kind
@@ -145,7 +177,17 @@ internal class ShutSample(
         override fun Screen(
             route: AppRoute,
             host: AppPluginHost,
-        ) = Text("$INSIDE $kind ${route.thread?.value.orEmpty()}")
+        ) {
+            val frame by session.state.collectAsState()
+            val phone =
+                Phones
+                    .inHand(frame)
+                    ?.phone
+                    ?.value
+                    .orEmpty()
+            composed += phone
+            Text("$INSIDE $kind ${route.thread?.value.orEmpty()} of $phone")
+        }
 
         override fun badge(state: SessionState) = 0
     }
