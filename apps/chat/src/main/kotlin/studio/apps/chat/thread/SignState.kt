@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.transformLatest
 internal const val SIGN_AFTER_MS = 240L
 
 private const val APART = "  "
+private const val CLOSER = " "
 
 /**
  * What stands under the name. [shown] is one text for both words, so neither can be larger or brighter than the other.
@@ -24,11 +25,11 @@ internal data class PresenceLine(
     val announced: String = "",
     val short: String? = null,
 ) {
-    /** The wording that fits beside each other. Without one, each word gets a line of its own. */
+    /** The wording that fits beside each other, closer together before the header grows. Else each word has its own line. */
     fun beside(
         room: Int,
         widthOf: (String) -> Int,
-    ): String? = listOfNotNull(shown, short).firstOrNull { widthOf(it) <= room }
+    ): String? = listOfNotNull(shown, short, short?.replace(APART, CLOSER)).firstOrNull { widthOf(it) <= room }
 }
 
 /**

@@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.bind.invalid
+import studio.script.compiler.lower.LedgerLowering
 import studio.script.compiler.lower.Written
 import studio.script.model.ir.FileContent
 import studio.script.model.story.Held
@@ -54,7 +55,6 @@ internal class LedgerReading(
         for ((name, rows) in listOf("told" to value.told, "acts" to value.acts)) {
             rows.forEachIndexed { index, row ->
                 if (row.fact !in known) fault("$name[$index].fact", "There is no [[fact]] '${row.fact}'")
-                if (row.who.isEmpty()) fault("$name[$index].who", "Name somebody")
             }
         }
         val papers = value.paper.mapIndexedNotNull { index, row -> paper("paper[$index]", row) }
@@ -115,22 +115,28 @@ internal class LedgerReading(
 
 /** Finds the faults of the ledger, and puts into every episode what a pack may know of it. */
 internal object LedgerBooks : SeasonCheck, TableMaker {
-    override fun check(input: SeasonInput): List<Problem> = read(input)?.problemsOrEmpty().orEmpty()
+    override fun check(input: SeasonInput): List<Problem> {
+        val book = input.books.of(LedgerBook.TABLE) ?: return emptyList()
+        val faults = LedgerReading(input, book).read().problemsOrEmpty()
+        if (faults.isNotEmpty()) return faults
+        val lines = LedgerLines(input, book)
+        return lines.problems.ifEmpty { KnowledgeCheck(lines).check() }
+    }
 
     override fun make(
         input: SeasonInput,
         into: MadeTables,
     ) {
-        val rows = read(input)?.getOrNull() ?: return
+        val book = input.books.of(LedgerBook.TABLE) ?: return
+        val rows = LedgerReading(input, book).read().getOrNull() ?: return
+        val told = LedgerLowering(LedgerLines(input, book)).rows()
         for (episode in input.episodes.map { it.pack.header.episode }) {
             val labels =
                 rows.papers.filter { it.episode <= episode }.mapNotNull { row ->
                     row.paper.pin?.let { Label(it, row.paper.file) }
                 }
-            if (labels.isNotEmpty()) into.put(episode, LedgerTable.TABLE, LedgerTable(labels = labels.distinct()))
+            val table = LedgerTable(told[episode].orEmpty(), labels.distinct())
+            if (table != LedgerTable()) into.put(episode, LedgerTable.TABLE, table)
         }
     }
-
-    private fun read(input: SeasonInput): Outcome<LedgerRows>? =
-        input.books.of(LedgerBook.TABLE)?.let { LedgerReading(input, it).read() }
 }

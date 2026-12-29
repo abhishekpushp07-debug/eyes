@@ -34,10 +34,12 @@ A register is its own ledger: change a line on the paper and the gap moves with 
 | `fact` | `acts` | The lines in which somebody acts on it. The check refuses one who could not know it yet. |
 | `told` | `fact` | The fact. |
 | `told` | `at` | The line at which it happened. |
-| `told` | `who` | Who heard it. |
+| `told` | `option` | If the line is a question: the first words of the answer that tells it. |
+| `told` | `who` | Who heard it. Leave it out for an answer: then it is everybody who can read it. |
 | `acts` | `fact` | The fact. |
 | `acts` | `at` | The line at which it shows. |
-| `acts` | `who` | Who acts. |
+| `acts` | `option` | If the line is a question: the first words of the answer. |
+| `acts` | `who` | Who acts. Leave it out if he says it himself in that line. |
 | `paper` | `file` | Its id in `files.toml`. It must be a register. |
 | `paper` | `thing` | The thing that went from hand to hand. Either this or `place`. |
 | `paper` | `place` | The place somebody watched. |

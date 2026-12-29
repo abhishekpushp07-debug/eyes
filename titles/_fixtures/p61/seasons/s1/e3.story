@@ -25,7 +25,14 @@
 % IF UNHEARD+IVO_PAID | Only she reads it
 @ Bea
 21:08 ME: Joss sleeps in the brick kiln tonight. I'm taking him bread at one.
-21:09 Bea: Poor thing. Do you want the rolls?
+% END
+% IF UNHEARD+IVO_PAID+NAMED | She was never asked anything
+@ Bea
+21:09 Bea: Poor thing. I have rolls, if he eats rolls.
+% END
+% IF UNHEARD+IVO_PAID+MISNAMED | She was asked yesterday
+@ Bea
+21:09 Bea: Is that true, or are you counting us again?
 % END
 % IF HEARD+IVO_PAID | He reads it when Ivo does
 @ Ivo
@@ -35,7 +42,14 @@
 % IF UNHEARD+BEA_PAID | Only Ivo reads it
 @ Ivo
 21:08 ME: Joss sleeps in the brick kiln tonight. I'm taking him bread at one.
+% END
+% IF UNHEARD+BEA_PAID+NAMED | He was never asked anything
+@ Ivo
 21:09 Ivo: Tell him not to look up. It's the bats.
+% END
+% IF UNHEARD+BEA_PAID+MISNAMED | He was asked yesterday
+@ Ivo
+21:09 Ivo: Is that true, or are you checking?
 % END
 * 23:15 · You are at home · you switch off the light and sit down beside it
 % IF HEARD | Somebody took you at your word
@@ -58,7 +72,7 @@
 - [x] 04.00 to 05.00 => You write "Holm" on the envelope. {LOST}
 % END
 % IF UNHEARD | One of these lines is a lie
-? CLOCK · Which of these hours was empty?
+? CLOCK · Which hour did he choose?
 - [x] 01.00 to 02.00 => You write "Skarn" on the envelope. {LOST}
 - [x] 02.00 to 03.00 => You write "Vik" on the envelope. {LOST}
 - [ok] 04.00 to 05.00 => You write "Holm" on the envelope. {FOLLOWED}
