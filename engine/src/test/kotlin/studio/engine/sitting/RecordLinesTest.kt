@@ -63,7 +63,7 @@ internal class RecordLinesTest {
                 chair to "Sit down.",
                 nell to "I am here.",
                 chair to "Did you lock the door?",
-                nell to "I closed at six.",
+                nell to "I closed at six. I always do.",
                 nell to "Voice note 0:12",
                 chair to "We rise.",
             )
