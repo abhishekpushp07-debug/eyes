@@ -8,6 +8,7 @@ import studio.engine.save.SaveFile
 import studio.kernel.TitleId
 import studio.platform.net.Connectivity
 import studio.platform.net.Link
+import studio.services.core.cloud.Absence
 import studio.services.core.cloud.CloudMeta
 import studio.services.core.cloud.CloudOffer
 import studio.services.core.cloud.CloudOffers
@@ -36,11 +37,12 @@ internal class SyncCoordinator(
     private val compare: suspend (Selection, SaveFile) -> Evidence,
 ) {
     /** Retain on the serialized title writer. Replacing the host retires its predecessor immediately. */
-    class Window(val title: TitleId) {
+    class Window(val title: TitleId, val journal: ReceiptJournal? = null) {
         internal var owner = Any()
         internal var busy = false
         internal var lastAttempt: Long? = null
         internal var failedAt: Long? = null
+        internal val receipts = mutableMapOf<PlayerRef, Selection>()
     }
 
     class Evidence(val replay: CloudVerify.Replay, val edition: String?, val order: Order?)
@@ -55,6 +57,7 @@ internal class SyncCoordinator(
         val title: TitleId,
         val edition: String,
         val local: Local?,
+        val clientKey: Any = client,
     )
 
     /** Only committed, active-slot revisions. Never pass a set-aside or uncertain copy here. */
@@ -64,6 +67,7 @@ internal class SyncCoordinator(
         val edition: String,
         val meta: CloudMeta,
         bytes: ByteArray,
+        val revision: Long? = null,
     ) {
         // A later observation can invalidate a review, never the fact that this revision was confirmed.
         internal var confirmed = false
@@ -81,6 +85,7 @@ internal class SyncCoordinator(
 
     private fun confirm(selection: Selection, local: Local) {
         local.confirmed = true
+        if (window.journal == null) window.receipts[local.player] = selection
         quiet = selection
     }
 
@@ -109,6 +114,8 @@ internal class SyncCoordinator(
             currentCoroutineContext().ensureActive()
             val original = selected() ?: return null
             val local = original.local
+            val journal = window.journal
+            if (journal != null && !journal.restore(window, elapsedMs())) return null
             val writing = moment == Moment.EpisodeEnd || moment == Moment.Background
             if (original.title != title || original.edition.isBlank() || tooSoon(window.failedAt)) return null
             if (local != null && local.player !== original.player) return null
@@ -121,18 +128,28 @@ internal class SyncCoordinator(
                 (identity.state.value as? IdentityState.SignedIn)?.player === original.player
 
             if (!current()) return null
+            val commit = if (journal != null && local != null) journal.commit(original) ?: return null else null
             val result = original.client.offer(title)
             currentCoroutineContext().ensureActive()
             if (!current()) return null
             if (result !is Success) {
                 window.failedAt = elapsedMs()
+                journal?.save(window)
                 return null
             }
             val offer = result.value
             fun eligible(): Boolean = current() && offer.title == title && offer.isCurrent()
             if (!eligible()) return null
             val remote = offer.meta
-            if (remote == null && local?.confirmed == true) return null
+            if (remote == null && local != null) {
+                if (local.confirmed || offer.absence == Absence.Unknown) return null
+                if (commit == null && offer.absence == Absence.Deleted) {
+                    val saved = window.receipts[local.player] ?: return null
+                    if (saved.clientKey !== original.clientKey || saved.edition != original.edition) return null
+                    val floor = saved.local?.revision ?: return null
+                    if (floor <= 0 || (local.revision ?: 0) <= floor) return null
+                }
+            }
             quiet = null
             if (local == null) return if (remote == null) null else Review(original, offer, SaveDecision.Nothing)
             val order = if (remote == null) null else inspect(original, offer, ::eligible)
@@ -140,18 +157,25 @@ internal class SyncCoordinator(
             if (!eligible()) return null
             if (remote != null && order == null) {
                 window.failedAt = elapsedMs()
+                journal?.save(window)
                 return null
             }
             val decision = SavePolicy.decide(local.meta, Success(remote), order, sessionOpen(), consent(original))
             when (decision) {
-                SaveDecision.Nothing -> if (order == Order.Same) confirm(original, local)
+                SaveDecision.Nothing -> if (order == Order.Same) {
+                    journal?.save(window, commit)
+                    confirm(original, local)
+                }
                 SaveDecision.TakeCloud, is SaveDecision.Ask -> return Review(original, offer, decision)
                 SaveDecision.Upload -> {
                     if (!writing || !eligible() || tooSoon(window.lastAttempt)) return null
+                    if (commit != null && !journal!!.permits(commit, offer.absence == Absence.Deleted)) return null
                     window.lastAttempt = elapsedMs()
+                    if (journal?.save(window, commit, pending = true) == false) return null
                     val context = currentCoroutineContext()
                     var pending = true
                     var submitted = false
+                    var rejected = false
                     val dispatch = object : UploadDispatch {
                         override fun <T : Any> submit(send: () -> T): T? {
                             if (!pending) return null
@@ -166,6 +190,7 @@ internal class SyncCoordinator(
                     try {
                         val uploaded = offer.upload(local.bytes(), local.meta, dispatch)
                         val confirmed = submitted && uploaded is Success
+                        rejected = uploaded == studio.services.core.cloud.CloudResult.Failure.Quota
                         if (confirmed) local.confirmed = true
                         currentCoroutineContext().ensureActive()
                         if (!confirmed) window.failedAt = elapsedMs()
@@ -174,6 +199,9 @@ internal class SyncCoordinator(
                         pending = false
                         // A lost response may already have committed. Never retry immediately.
                         window.lastAttempt = elapsedMs()
+                        if (submitted && !rejected && journal == null) window.receipts[local.player] = original
+                        if ((!submitted || rejected) && commit != null) journal!!.rejected(commit)
+                        journal?.save(window)
                     }
                 }
             }

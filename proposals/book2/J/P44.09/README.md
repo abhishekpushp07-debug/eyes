@@ -57,22 +57,48 @@ triggers an unguarded retry. The coordinator confirms a revision only when
 the gate submitted and the adapter returned success. A later receipt still
 belongs to the original committed revision if the host changes meanwhile.
 
+## Reopening the title writer
+
+Pass a ReceiptJournal to Window on every process start. Provision it once
+with initialize() on a genuinely new installation. Never initialize over
+missing history. Use one private, non-backed-up file per title and one
+serialized writer off the UI thread. Replace a Window only after its writer
+has terminated. Reconstruct a fresh selection, client, grant and verified
+Local. Obtain consent afresh from the settings authority.
+
+The synchronous resolver must match the active player, exact client,
+edition and committed slot before returning a Commit. Use stable random
+install-private aliases for the profile and logical client. Never store
+PlayerRef, platform identifiers or display names. A transient replacement
+may inherit an alias only from trusted local records. Return null on doubt.
+Commit numbers strictly increase across editions and resets for each pair.
+Never derive them from an episode, time or account name. The tests use a
+synthetic sequence with one commit per episode.
+
+Before preparation, persist the candidate revision and cadence by syncing
+a temporary file and moving it atomically. Unknown outcomes retain the
+floor. A known rejection before submission or a definitive quota failure
+restores the old floor. The next attempt still waits a minute. After an
+interrupted attempt or backwards clock, wait at least a minute from
+reopening. A matching replay also records confirmation. A fresh lookup
+can still produce reviews but only a newer revision may send. A deleted
+slot additionally requires earlier evidence for this profile and client.
+An unknown absence, invalid binding, missing or damaged file, or failed
+write blocks sending. The checksum detects accidental corruption only.
+
+The no-journal constructor supports single-process fixtures only. A fresh
+Window then refuses a deleted slot. A surviving Window requires a higher
+positive Local.revision for the same player, clientKey and edition. The
+key defaults to the exact client. Only a trusted replacement may use the
+same logical key. Never use the no-journal constructor for recovery.
+
 ## Open before activation
 
-A newly empty remote can be an intentional deletion. P44.05 normally permits
-upload to an empty slot. Here a previously confirmed unchanged revision stays
-quiet for the same player even after a fresh lookup or renewed selection.
-Keep the same Local object for the lifetime of that committed revision,
-including across re-selection, profile switches and simulated cold hosts.
-The Local is bound to its exact player. A late success confirms only the
-original Local, even after the owner changes. Intervening observations
-cannot erase confirmation.
-A new committed revision is eligible at a later natural moment. Test deletion
-through P44.13 across both installations in P44.20. The offer cannot distinguish
-deletion from first use after loss of in-memory confirmation. Durable receipts,
-account changes and process recovery still need a coordinated deletion policy.
-
-Durable throttling, actual lifecycle callbacks, verification and same-edition
-evidence, retention, presentation, P44.08 conditional operations, the
-P44.21 build scan and real module graph remain open. A live adapter must
-enforce the same submission boundary and reconcile unknown outcomes.
+Trusted alias and revision allocation, process lifecycle and file ownership,
+power-loss and rollback protection, actual replay and edition evidence,
+retention, presentation, P44.08 conditional operations and absence evidence,
+the P44.21 build scan and real module graph remain open. Reconcile ambiguous
+results with the real provider before enabling sync. The fake test copies
+the write-ahead record after submission and reconstructs local coordinator
+state. It makes no Android process-death claim. Keep P44.13 and P44.20 open
+for the full deletion flow across installations.

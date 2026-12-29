@@ -1,5 +1,11 @@
 package studio.app
 
+import java.io.File
+import java.util.UUID
+import studio.app.cloud.SaveScope
+import studio.app.cloud.ReceiptJournal
+import studio.app.cloud.Commit
+
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -75,12 +81,12 @@ class SyncCoordinatorTest {
 
     private fun local(n: Int, edition: String = "1", owner: TitleId = title, profile: PlayerRef = player): Local {
         val bytes = fixture("demo|$n")
-        return Local(profile, owner, edition, CloudMeta(n, 1f, 5L, 0L, "test", bytes.size), bytes)
+        return Local(profile, owner, edition, CloudMeta(n, 1f, 5L, 0L, "test", bytes.size), bytes, n.toLong())
     }
 
-    private fun select(local: Local?) = Selection(player, observed, outbound, title, "1", local)
+    private fun select(local: Local?) = Selection(player, observed, outbound, title, "1", local, store)
     private var active = select(local(1))
-    private val window = SyncCoordinator.Window(title)
+    private var window = SyncCoordinator.Window(title)
     private var edition = "1"
     private var replay = Replay.Matches
     private var refused: ByteArray? = null
@@ -346,15 +352,15 @@ class SyncCoordinatorTest {
         val next = coordinator(host, client)
         host.identity.publish(signed)
         val original = active.local
-        active = Selection(player, client, gate(host, client), title, "1", local(2))
+        active = Selection(player, client, gate(host, client), title, "1", local(2), store)
         now = 59_999
         next.on(Moment.Background)
         assertEquals(0, client.uploadAttempts)
         now++
-        active = Selection(player, client, gate(host, client), title, "1", original)
+        active = Selection(player, client, gate(host, client), title, "1", original, store)
         next.on(Moment.Background)
         assertEquals(0, client.uploadAttempts)
-        active = Selection(player, client, gate(host, client), title, "1", local(2))
+        active = Selection(player, client, gate(host, client), title, "1", local(2), store)
         sync.on(Moment.Background)
         assertEquals(0, client.uploadAttempts)
         next.on(Moment.Background)
@@ -465,5 +471,102 @@ class SyncCoordinatorTest {
         sync.on(Moment.Background)
         assertEquals(2, outbound.count(CloudSave))
         assertEquals(active.local!!.meta, (cloud.peek(title) as Success).value)
+    }
+
+    private val scope = SaveScope(UUID.randomUUID(), UUID.randomUUID())
+    private val file = File(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString())
+    private fun journal(target: File = file, binding: SaveScope = scope) = ReceiptJournal(target, title) {
+        if (it.player === player && it.client === observed) Commit(binding, it.local!!.revision!!) else null
+    }
+
+    private fun reopen(book: ReceiptJournal = journal(), episode: Int = 1): SyncCoordinator {
+        window = SyncCoordinator.Window(title, book)
+        active = select(local(episode))
+        return coordinator(phone, cloud)
+    }
+
+    @Test fun lostReceiptAndPeerDeletionSurviveReconstruction() = runBlocking {
+        assertTrue(journal().initialize())
+        val crash = File(file.parentFile, file.name + ".pending")
+        afterCommit = { file.copyTo(crash) }
+        reopen().on(Moment.Background)
+        val peer = FakeCloud.Phone(signed).connect(store)
+        assertTrue(peer.delete(title) is Success)
+        now = 75_000
+        val recovered = reopen(journal(crash))
+        recovered.on(Moment.Start)
+        active = select(local(2))
+        now += 59_999
+        recovered.on(Moment.Background)
+        now++
+        active = select(local(1))
+        recovered.on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+        assertNull((peer.peek(title) as Success).value)
+        afterCommit = {}
+        active = select(local(2))
+        recovered.on(Moment.EpisodeEnd)
+        assertEquals(2, cloud.uploadAttempts)
+    }
+
+    @Test fun sameProofSurvivesColdReplacementAndUnknownBindingsStayQuiet() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(1)
+        proof = Order.Same
+        reopen().on(Moment.Start)
+        assertTrue(peer.delete(title) is Success)
+        reopen().on(Moment.Background)
+        reopen(journal(binding = scope.copy(client = UUID.randomUUID())), 2).on(Moment.Background)
+        reopen(journal(binding = scope.copy(profile = UUID.randomUUID())), 2).on(Moment.Background)
+        assertEquals(0, cloud.uploadAttempts)
+        reopen(episode = 2).on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+    }
+
+    @Test fun denialAndQuotaSurviveWindowChangesWithoutConfirming() = runBlocking {
+        val book = journal()
+        assertTrue(book.initialize())
+        allowed = false
+        now = 123_000
+        reopen(book).on(Moment.Background)
+        allowed = true
+        now = 10
+        val next = reopen(book)
+        next.on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+        now += 60_000
+        cloud.enqueue { null }
+        cloud.enqueue { Failure.Quota }
+        next.on(Moment.Background)
+        reopen().on(Moment.Background)
+        assertEquals(2, cloud.uploadAttempts)
+        now += 60_000
+        reopen().on(Moment.Background)
+        assertEquals(3, cloud.uploadAttempts)
+        assertEquals(2, outbound.count(CloudSave))
+    }
+
+    @Test fun missingOrCorruptReceiptsDoNotBecomeFirstUse() = runBlocking {
+        reopen().on(Moment.Background)
+        assertTrue(journal().initialize())
+        file.writeBytes(file.readBytes().apply { this[10] = (this[10].toInt() xor 1).toByte() })
+        reopen().on(Moment.Background)
+        assertEquals(0, reads)
+        assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun memoryFallbackRequiresPriorClientAndNewerCommit() = runBlocking {
+        active = select(local(2))
+        sync.on(Moment.Background)
+        assertTrue(cloud.delete(title) is Success)
+        now += 60_000
+        active = select(local(1))
+        sync.on(Moment.Background)
+        active = Selection(player, observed, outbound, title, "1", local(3))
+        sync.on(Moment.Background)
+        active = select(local(3))
+        window = SyncCoordinator.Window(title)
+        coordinator(phone, cloud).on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
     }
 }
