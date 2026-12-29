@@ -22,6 +22,7 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
     private var recover: (() -> Unit)? = null
     private var attached = true
     private var probing = false
+    private var reattached = false
     private var changing = false
 
     /** Bind once per outgoing request. Keep this exact listener alive through cancellation and the final fade. */
@@ -55,11 +56,16 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
 
     /** On reattachment, recover lost callbacks only from the request that owns this cut. */
     fun setAttached(value: Boolean) {
+        val returning = value && !attached
         attached = value
+        if (probing && returning) reattached = true
         if (!value || probing) return
         probing = true
+        reattached = false
         try {
             recover?.invoke()
+            // A surface may be replaced inside status. Coalesce once without polling a flapping host.
+            if (reattached && attached) recover?.invoke()
         } finally {
             probing = false
             applyIfSilent()

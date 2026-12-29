@@ -484,6 +484,28 @@ class AuthoringLoopTest {
         assertEquals(2, probes)
     }
 
+    @Test fun inlineReattachmentRecoversTheDrainLostByTheDepartingSurface() {
+        val owner = debugOwner()
+        var probes = 0
+        var cuts = 0
+        val report = owner.bindOutput({
+            check(++probes <= 2)
+            owner.setAttached(false)
+            owner.setAttached(true)
+            assertNull(owner.redraw)
+            if (probes == 1) throw java.io.IOException("old surface gone")
+            setOf(DRAINED)
+        }) { cuts++ }
+        assertNotNull(install(prepareCopy(original.replace("one", "two"))))
+        owner.changed("generation")
+        report(TERMINAL)
+        owner.setAttached(false)
+        owner.setAttached(true)
+        assertEquals(2, probes)
+        assertEquals(1, cuts)
+        assertEquals("two", assertNotNull(owner.redraw).history)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }
