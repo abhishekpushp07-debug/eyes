@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.script.model.story.TypeHabits
+import studio.script.model.story.WrittenLetters
 import studio.ui.kit.Studio
 
 /** The words of the page that show the habit best, or null when the page never comes to it. */
@@ -33,22 +34,22 @@ public fun TypedPaper.cut(trait: String): String? {
         }
 
         TypeHabits.AFTER_STOP -> {
-            written.firstNotNullOfOrNull { SENTENCES.find(it)?.value }
+            written.firstNotNullOfOrNull(String::roundTheStop)
         }
 
         TypeHabits.LEADING -> {
-            written.take(ROWS).joinToString("\n") { it.trim().take(SHORT) }.takeIf {
+            written.take(ROWS).joinToString("\n") { it.trim().letters(SHORT) }.takeIf {
                 written.size >
                     ONE
             }
         }
 
         TypeHabits.NUMBERS -> {
-            first.take(SHORT).takeIf { habits.numbers != null }
+            first.letters(SHORT).takeIf { habits.numbers != null }
         }
 
         else -> {
-            first.take(SHORT)
+            first.letters(SHORT)
         }
     }
 }
@@ -56,8 +57,25 @@ public fun TypedPaper.cut(trait: String): String? {
 /** A long word tells more than a short one: the letter has neighbours that stand straight. */
 private fun List<String>.word(letter: String?): String? {
     if (letter == null) return null
-    val words = flatMap { it.split(' ') }.map { word -> word.trim { !it.isLetterOrDigit() } }.filter { letter in it }
-    return words.firstOrNull { it.length in SHORTEST..SHORT } ?: words.maxByOrNull(String::length)
+    val words = flatMap { it.split(' ') }.map(String::bare).filter { letter in it }
+    return words.firstOrNull { WrittenLetters.of(it).size in SHORTEST..SHORT } ?: words.maxByOrNull(String::length)
+}
+
+/** The word without the marks around it. A vowel sign at its end is no mark. */
+private fun String.bare(): String =
+    WrittenLetters
+        .of(this)
+        .dropWhile { !it.first().isLetterOrDigit() }
+        .dropLastWhile { !it.first().isLetterOrDigit() }
+        .joinToString("")
+
+private fun String.letters(count: Int): String = WrittenLetters.of(this).take(count).joinToString("")
+
+/** The end of one sentence and the beginning of the next. */
+private fun String.roundTheStop(): String? {
+    val room = MachineText().places(TypeHabits.AFTER_STOP, this).firstOrNull() ?: return null
+    val before = WrittenLetters.of(take(room.min).substringAfterLast(' ')).takeLast(BESIDE.inc())
+    return before.joinToString("") + " " + drop(room.max).substringBefore(' ').letters(BESIDE)
 }
 
 /** One habit cut out of the page and held close. Cuts of two pages have the same scale and can be laid side by side. */
@@ -111,4 +129,4 @@ private const val SIDE = 8
 
 /** A margin is judged from the edge of the paper, so more of the page has to be seen. */
 private const val SMALL = 11
-private val SENTENCES = Regex("\\S{1,8}[.!?।] \\S{1,8}")
+private const val BESIDE = 8
