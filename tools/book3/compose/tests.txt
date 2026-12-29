@@ -20,3 +20,6 @@
 :apps:photos studio/apps/photos/PhotoRowsTest.kt
 :apps:photos studio/apps/photos/VisitTest.kt
 :ui:phone studio/ui/phone/examine/ExamStripShotsTest.kt
+:surfaces studio/surfaces/HearingWords.kt
+:surfaces studio/surfaces/RecordPageShotsTest.kt
+:surfaces studio/surfaces/RecordPageTest.kt
