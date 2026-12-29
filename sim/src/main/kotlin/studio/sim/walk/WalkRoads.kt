@@ -40,9 +40,13 @@ public class Cover internal constructor(
 
 public object WalkRoads {
     private const val RUNS = 400
+    private const val TRIES = 20
     private const val MOST = 12
 
-    /** Each time the road that takes most of what is still untaken, out of the best, the worst and [runs] random players. */
+    /**
+     * Out of the best, the worst and [runs] random players, and of those who set out for what was left, each time the road
+     * that takes most of what is still untaken.
+     */
     public fun of(
         title: TitlePack,
         pack: EpisodePack,
@@ -50,9 +54,24 @@ public object WalkRoads {
         runs: Int = RUNS,
     ): Cover {
         val places = Places(title, pack)
-        val players = listOf(Road.Best, Road.WrongFirst) + List(runs) { Road.Seeded(it.toLong()) }
-        val taken = players.associateWith { places.taken(it.play(title, pack, before)) }
+        val taken = players(runs).associateWithTo(mutableMapOf()) { places.taken(it.play(title, pack, before)) }
         val left = places.all.toMutableSet()
+        taken.values.forEach(left::removeAll)
+        for (road in places.all.asSequence().flatMap(::ways)) {
+            if (road.goal !in left || road.goal.follows(left) || !road.steering(title, pack, before).open) continue
+            val takes = places.taken(road.play(title, pack, before))
+            if (left.removeAll(takes)) taken[road] = takes
+        }
+        return fewest(places.all, taken)
+    }
+
+    private fun ways(goal: Place): List<Road.Toward> = List(TRIES) { Road.Toward(goal, it.toLong()) }
+
+    private fun fewest(
+        all: Set<Place>,
+        taken: Map<Road, Set<Place>>,
+    ): Cover {
+        val left = all.toMutableSet()
         val roads = mutableListOf<Road>()
         while (left.isNotEmpty() && roads.size < MOST) {
             val (road, takes) = taken.maxBy { (_, takes) -> takes.count(left::contains) }
@@ -70,6 +89,10 @@ public object WalkRoads {
             is Place.Ending -> false
         }
 }
+
+/** The best, the one who is wrong first, and [runs] random players. */
+internal fun players(runs: Int): List<Road> =
+    listOf(Road.Best, Road.WrongFirst) + List(runs) { Road.Seeded(it.toLong()) }
 
 /** All that an episode holds to be taken, and what one run of it took. */
 private class Places(

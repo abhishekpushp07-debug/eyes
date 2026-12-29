@@ -6,10 +6,15 @@ import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.EndingId
 import studio.kernel.FlagId
+import studio.kernel.PinId
 import studio.kernel.Rng
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PinDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import studio.script.model.story.EndingTable
 import studio.sim.CompiledInputs
 import studio.sim.OptionKey
@@ -92,6 +97,63 @@ internal class WalkRoadsTest {
         val cover = WalkRoads.of(title, sample.evening(2, listOf(stayOrGo), Op.Ask(0)), runs = 40)
         assertEquals(2, cover.roads.size)
         assertEquals(listOf<Place>(Place.Ending(2)), cover.untaken)
+    }
+
+    /** Eight right answers in a row, a pin that lies behind them and a word that must never have been said. */
+    @Test
+    fun `what the dice would find once in twenty thousand evenings is found on purpose`() {
+        val key = PinId("P01")
+        val stone = PinId("P02")
+        val asks =
+            List(8) { sample.reply(OptionDef("Yes", flags = setOf(FlagId("F$it"))), OptionDef("No"), OptionDef("Why")) }
+        val slip = sample.reply(OptionDef("Say it", flags = setOf(FlagId("SAID"))), OptionDef("Say nothing"))
+        val proof =
+            InteractionDef(
+                Presentation.PROOF,
+                null,
+                Resolution.COMMIT,
+                "Show me",
+                null,
+                listOf(OptionDef("The key", pins = setOf(key)), OptionDef("A stone", pins = setOf(stone))),
+            )
+        val all = List(8) { "F$it" }.joinToString("+")
+        val guard = 3 + 9
+        val pack =
+            sample.evening(
+                1,
+                asks + slip + proof,
+                Op.Grant(stone),
+                *Array(9) { Op.Ask(it) },
+                Op.JumpUnless(sample.only("$all-SAID"), guard + 3),
+                Op.Grant(key),
+                sample.says("Take the key"),
+                Op.Ask(9),
+                pins = listOf(PinDef(key, "Key", "A key"), PinDef(stone, "Stone", "A stone")),
+            )
+        val table =
+            EndingTable(
+                1,
+                listOf(EndingTable.Ending(EndingId("out"), "Out", listOf(EndingTable.Row(sample.only(all))))),
+            )
+        val title = sample.title(EndingTable.TABLE.name to EndingTable.TABLE.encode(table))
+        assertEquals(emptyList(), WalkRoads.of(title, pack, runs = 40).untaken)
+        val road = Road.Toward(Place.Answer(guard + 3, 0), 0)
+        assertEquals(WalkPlan.of(title, pack, road).beats, WalkPlan.of(title, pack, road).beats)
+    }
+
+    /** One wrong proof too many and nobody asks for the third. */
+    @Test
+    fun `a wrong answer that needs a patience nobody has lost is found by answering right before`() {
+        val inputs = sample.practice().single { it.title.manifest.id.value == "big" }
+        val pack = inputs.episodes.first()
+        val last =
+            pack.ops.indexOfLast {
+                (it as? Op.Ask)?.let { ask -> pack.interactions[ask.interaction].present } ==
+                    Presentation.PROOF
+            }
+        val road = Road.Toward(Place.Answer(last, 1), 0)
+        val question = (pack.ops[last] as Op.Ask).interaction
+        assertTrue(OptionKey(question, 1) in WalkPlan.of(inputs.title, pack, road).picks)
     }
 
     @Test
