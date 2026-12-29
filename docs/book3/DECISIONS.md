@@ -55,3 +55,36 @@ Fourth round, 29 December, 06:25 UTC.
 25. **A time limit is measured alone, never raised.** `PackBudgetTest` runs once more on a quiet computer; the limit of 15 ms stays.
 26. **dl.google.com is open, the Android platform is 37.2.** `machine.sh` on `book3/joined` installs it. `pending-build` is no longer a resting place: whoever has
     such a row gives it its real check next. The whole joined app compiled at 6a03d2e3a but for one missing import in `Gallery.kt`.
+
+Fifth round, 29 December, 06:50 UTC. Two independent readers went through all work orders, one as the player, one as a cheap phone. Their points are decided here.
+
+27. **Check in batches.** 97 pockets are `built`, 20 `done`: checking is now the slowest step. One agent who built none of them takes all `built` pockets of the
+    crew into one checkout, breaks one rule for each pocket, and runs the named tests once: every one must turn red. Then he puts the lines back and runs once
+    more: all green. Two runs for ten pockets instead of thirty. A break that stays green is a missing test: write it. Over five `built`, checking comes first.
+28. **The player's twelve sentences** are in `PLAYER.md` and accepted. S03, S04, S06, S08, S10, S11, S12, S13 and S15 copy theirs into their work orders.
+29. **One name for a film**, the one S01 has built and tested: `assets/clip/e<N>/<name>.mp4` and `<name>.large.mp4`; poster and strip lie as pictures under
+    `assets/img/e<N>/`. S04 changes `intake.py`, S13 its weights and samples. S01 makes a file under `assets/` that fits no road an error with its path, never silence.
+    One shared test takes a drawn film through intake, compiler and media gate.
+30. **One table of sizes**, `MediaLimits.kt` (S13); S01's `AssetLimits` and P75.06 read it. The law is the season: everything that is installed weighs at most 8 MiB an
+    episode on average, over is an error. One episode alone may reach 16 MiB, its small films 8. Large films are never in the installation: they are weighed apart,
+    and a release refuses them until a way to deliver them exists.
+31. **Films and recordings lie uncompressed in the app.** They are stored under a digest without an ending, so a rule for `.mp4` does nothing. S11 turns compression off
+    for all title assets and adds a release check that reads the archive entry of one clip and one recording.
+32. **A sealed file is opened in pieces.** S05 makes version 2 of `SealedPack` now, before any tester build exists: pieces of 64 KiB, each with its own tag, the number of
+    the piece and the mark of the last one authenticated (the known STREAM construction over AES-GCM), and a reader that opens at a place in the middle. Test: 100 KB
+    from the middle of 24 MiB with less than 1 MiB of memory; a swapped, missing or cut piece is refused. P57.02 goes back to `built`. S04 tests its films sealed too.
+33. **Help for S02.** S13 takes P52.19 and P52.20 as soon as its check round is through; S02 writes three lines for each about what is fixed. P52.21, the keypad phone, comes
+    last of all: the first season has none.
+34. **Every pocket names its test file**, whole path, in the form of `POCKET.md`. Phases 51, 52, 54 and 56 lack it almost everywhere. S01, S02 and S04 mend their orders before
+    building on. S11 lets `pockets.py --check` fail on a phase with a JVM or SIM check without a file, and runs it at every join.
+35. **Phase 75 reads, it does not walk again.** It takes the JSON of the owners: missing files (S04), weights and plain form (S13), endings (S15). The pockets freed by that take the
+    limits of P75.07, which come now and not at the end: memory, decoders and battery for each new screen on a phone with 4 GB.
+36. **One voice at a time has one owner**: S04's `TitleSound.lease`. S10 gives up `VoicePath`; S04 adds that a film or a note never silences a call, with a test.
+    **One search in a paper**: S09's `Finds` and its strip. S06 keeps from P58.21 the test with 2,000 messages.
+37. **The pack budget is measured on a full title.** S01 puts the fixture `big` into `PackBudgetTest` with every table that is joined and prints the bytes of each.
+38. **S06 publishes the harness of Phase 66 first**, as a type with one fixture, so that S13 builds none of its own for P69.12.
+39. **S15's repair of `p.sh` is on joined.** After every join one small test runs through `p.sh` and `g.sh` in a fresh checkout before the push.
+40. **An episode carries only what it or an earlier one can show** (found by S05, seen in `LoweringPack.kt`: every pack holds the pins of the whole season). S01 changes
+    it at the source, with a test on a title of three episodes: the pack of the first holds no word of a later pin. This changes the bytes of existing packs once, on
+    purpose; saves and replays of existing titles must still open. The same question goes to every new table of Book 3: a table of a title may not carry words of an
+    episode that is not open yet. Until then `studioc seal` goes on emptying them for testers.
