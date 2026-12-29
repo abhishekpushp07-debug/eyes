@@ -1,3 +1,6 @@
 id,status,commit,date,checks,notes
-P62.01,pending-check,:/^P62.01:,2026-12-29,"JVM#1=SoundBenchTest 4 of 4; layer and side from the channel; 10 of 10 damaged benches refused; bench and hour survive the pack",Waits for its second reader. API dump changes in :script:model.
-P62.02,pending-check,:/^P62.02:,2026-12-29,"JVM#1=SoundTableTest 3 of 3; round trip; 5 kinds of damage each leave the other two benches; 4 empty shapes","Reads Map<String, JsonObject>, so EpisodePack.tables plugs in without code. Not run: the pack without a table keeps its bytes (needs S02's field)."
+P62.01,built,:/^P62.01:,2026-12-29,"JVM#1=SoundBenchTest 4 of 4; layer and side from the channel; 10 of 10 damaged benches refused; bench and hour survive the pack",Joined in round one. Waits for its second reader.
+P62.02,built,:/^P62.02:,2026-12-29,"JVM#1=SoundTableTest 3 of 3; round trip; 5 kinds of damage each leave the other two benches; 4 empty shapes",Not run: a pack without a table keeps its bytes.
+P62.03,done,:/^P62.03:,2026-12-29,"JVM#1=HearingTest 5 of 5; 27 cases on both edges of every limit; a smudge gives no hint","Second agent: clean merge green, 5 breaks tried, 4 noticed, the fifth changes no result."
+P62.11,pending-build,:/^P62.11:,2026-12-29,"JVM#1=LayerMixTest 10 of 10; 1 s of four channels in 2.3 ms; 0 allocations a frame; 30000 clicks in ten minutes each in its own frame",Ran in a plain Kotlin build over the real files. The module :media itself was not compiled here. Second agent agreed.
+P62.12,pending-build,:/^P62.12:,2026-12-29,"JVM#1=BenchTapeTest 12 of 12 and BenchPlayerTest 10 of 10; 3000 random commands without a click",As P62.11. Second agent found one missing case: a call while the finger drags.
