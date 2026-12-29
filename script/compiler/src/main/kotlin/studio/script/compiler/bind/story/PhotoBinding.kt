@@ -7,6 +7,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.check.SeasonCheck
 import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.RowFault
@@ -24,10 +25,25 @@ internal object PhotoCheck : SeasonCheck {
             val table = written.value
             val faults =
                 table.albums.faults(ALBUM) { input.phones.fault(it.phone) } +
-                    table.photos.faults(PHOTO) { photo -> input.phones.fault(photo.phone) ?: photo.fault(messages) } +
+                    table.photos.faults(PHOTO) { photo ->
+                        input.phones.fault(photo.phone) ?: photo.fault(messages) ?: input.arrival(episode, photo)
+                    } +
                     table.faults()
             written.problems(faults, ProblemCode.BIND_ALBUM_INVALID)
         }
+    }
+
+    /** Nobody throws away what is still to come. */
+    private fun SeasonInput.arrival(
+        episode: LoweredEpisode,
+        photo: Photo,
+    ): String? {
+        val line = photo.after?.let(episode.sources.refs::get) ?: return null
+        val at = tree.resolved.times[line]
+        val deleted = photo.deleted
+        if (at == null || deleted == null || deleted >= at) return null
+        val added = "line ${line.line} adds it at ${at.clock} on ${at.date}"
+        return "deleted is ${deleted.clock} on ${deleted.date}, but $added"
     }
 
     private fun SeasonInput.messages(): List<Sent> =

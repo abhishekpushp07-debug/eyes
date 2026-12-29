@@ -97,6 +97,14 @@ class PhotoTableTest {
         assertEquals("album = \"old\" is not there, add an [[album]] with that id", fault(frame.copy(album = "old")))
         assertEquals("burst = \"run\" has one frame, add another or leave the key out", fault(frame))
         assertNull(fault(frame, frame.copy(asset = AssetId("run-2"))))
+        val pair = frame.copy(asset = AssetId("run-2"))
+        val drawn = "burst holds photos of one camera, and this is a screenshot"
+        assertEquals(drawn, fault(frame, pair.copy(kind = Photo.Kind.SCREENSHOT)))
+        assertEquals("burst must be one line of text", fault(frame.copy(burst = ""), pair.copy(burst = "")))
+        assertEquals(
+            "at must point to a line of this episode",
+            fault(frame.copy(burst = null, at = StoryLine(SeasonId("s1"), 1, -1))),
+        )
         val apart = gate.copy(asset = AssetId("run-2"), burst = "run")
         assertEquals("burst = \"run\" lies in two albums or phones", fault(frame, apart))
         val spare = PhotoTable.Album("spare", "Spare", PhoneId("spare"))
@@ -126,7 +134,10 @@ class PhotoTableTest {
         val copy = gate.copy(phone = PhoneId("spare"), album = null)
         val other = "gate says something else in another row, a copy that lost or changed its facts needs its own file"
         assertEquals(other, fault(copy.copy(edited = null)))
-        val rows = PhotoTable(listOf(trips), listOf(gate, copy.copy(made = null, edited = null))).faults()
-        assertEquals(listOf(1 to other), rows.map { it.row to it.text })
+        for (says in listOf(copy.copy(made = null, edited = null), copy.copy(made = noon + 1))) {
+            val rows = PhotoTable(listOf(trips), listOf(gate, says)).faults()
+            assertEquals(listOf(1 to other), rows.map { it.row to it.text }, "The first row speaks for the file")
+        }
+        assertNull(fault(copy.copy(asset = AssetId("forwarded"), made = null, edited = null)), "Nothing recorded")
     }
 }

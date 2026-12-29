@@ -21,6 +21,7 @@ private const val ALBUM = "album"
 private const val PHOTO = "photo"
 private const val KEEP_DAYS = 30
 private const val ONE = 1
+private const val FIRST_LINE = 0
 private const val LAST_DAY = 0L
 private const val DAY = 1_440L
 private const val OWN_FILE = "a copy that lost or changed its facts needs its own file"
@@ -153,6 +154,7 @@ public data class PhotoTable private constructor(
     private fun Photo.placeFault(homes: Map<String, Album>): String? {
         val home = album?.let { homes[it] ?: return "album = \"$it\" is not there, add an [[album]] with that id" }
         return when {
+            after?.let { it < FIRST_LINE } == true -> "at must point to a line of this episode"
             home != null && home.phone != phone -> "album \"$album\" is on phone ${home.phone}, but $asset is on $phone"
             else -> null
         }
@@ -169,6 +171,8 @@ public data class PhotoTable private constructor(
     private fun Photo.burstFault(frames: List<Photo>?): String? =
         when {
             frames == null -> null
+            burst?.isLine() == false -> "burst must be one line of text"
+            kind != Photo.Kind.PHOTO -> "burst holds photos of one camera, and this is a ${kind.name.lowercase()}"
             frames.size == ONE -> "burst = \"$burst\" has one frame, add another or leave the key out"
             frames.any { it.phone != phone || it.album != album } -> "burst = \"$burst\" lies in two albums or phones"
             else -> null

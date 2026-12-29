@@ -39,6 +39,7 @@ import studio.script.model.story.ExamTable
 import studio.script.model.story.LockDef
 import studio.script.model.story.LockPad
 import studio.script.model.story.LockTable
+import studio.script.model.story.StoryLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -73,7 +74,14 @@ internal class ExamMovesTest {
                 OptionDef("Four times one", result = ChoiceResult.WRONG, targets = listOf(Target.Text("1111"))),
                 OptionDef("Give it back", result = ChoiceResult.WRONG),
             )
-        val lock = LockDef("glass", LockPad(LockPad.Kind.DIGITS, 4, emptyList()), 4, LockDef.Door.Phone(phone), 2)
+        val lock =
+            LockDef(
+                "glass",
+                LockPad(LockPad.Kind.DIGITS, 4, emptyList()),
+                4,
+                LockDef.Door.Phone(phone),
+                StoryLine(SeasonId("s1"), 1, 2),
+            )
         val question = InteractionDef(Presentation.TOOL, "unlock", Resolution.COMMIT, "What opens it?", null, reasons)
         val ops =
             listOf(

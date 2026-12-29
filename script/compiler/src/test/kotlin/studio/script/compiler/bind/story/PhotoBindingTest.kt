@@ -64,7 +64,7 @@ class PhotoBindingTest {
         assertEquals("Look at the wall.", assertIs<Body.Text>(said.body).text)
         assertEquals(listOf("trips", "found"), listOf(photo.album, photo.phone.value))
         assertEquals(Photo.Kind.SCREENSHOT, photo.kind)
-        assertEquals("9 May 2031 11:30", photo.deleted?.let { "${it.date} ${it.clock}" })
+        assertEquals("9 May 2031 11:58", photo.deleted?.let { "${it.date} ${it.clock}" })
         val facts = PictureFacts(photo.made, null, "Rear camera", "North Gate", false)
         assertEquals("10:00", facts.made?.clock?.format())
         assertEquals(mapOf(photo.asset to facts), table.facts)
@@ -99,6 +99,24 @@ class PhotoBindingTest {
         assertEquals("deleted = 9 May 2031 09:00 is before made = 9 May 2031 10:00", refusal(early))
         val days = compile(photo, top = "keepDays = 0\n").errors.single()
         assertEquals(1 to "keepDays = 0 must be 1 or more", days.ref?.line to days.message)
+    }
+
+    @Test
+    fun `nobody throws away what is still to come`() {
+        val row = "phone = \"found\"\nat = 'message(nell, 12.00, \"Just\")'\ndeleted = \"9 May 2031, "
+        assertEquals(
+            "deleted is 11:59 on 9 May 2031, but line 5 adds it at 12:00 on 9 May 2031",
+            refusal(row + "11.59\""),
+        )
+        assertEquals(
+            "12:00",
+            table("[[photo]]\nasset = \"gate\"\n${row}12.00\"")
+                .photos
+                .single()
+                .deleted
+                ?.clock
+                ?.format(),
+        )
     }
 
     @Test
@@ -163,7 +181,7 @@ made = "9 May 2031, 10.00"
 place = "North Gate"
 device = "Rear camera"
 edited = false
-deleted = "9 May 2031, 11.30"
+deleted = "9 May 2031, 11.58"
 [[photo]]
 asset = "gate"
 phone = "mine"

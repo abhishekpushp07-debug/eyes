@@ -17,7 +17,6 @@ private const val PAPER = 2
 private const val PICTURE = 1
 private const val FREE = 0
 private const val EXAM = "exam"
-private const val ONE = 1
 
 /**
  * Story minutes that the first look at a thing takes. Looking again is free. Always written into the pack: a later
@@ -52,7 +51,7 @@ public data class Exam(
 ) {
     internal fun fault(): String? =
         when {
-            minutes != null && minutes < ONE -> "minutes = $minutes must be 1 or more, or left out for no limit"
+            minutes != null && minutes !in VISIT -> "minutes = $minutes must be 1 to 1440, or left out for no limit"
             minOf(cost.chat, cost.paper, cost.picture) < FREE -> "chat, paper and picture must be 0 or more"
             note?.isLine() == false -> "note must be one line of text"
             else -> null

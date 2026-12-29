@@ -18,6 +18,7 @@ import studio.script.model.ir.Target
 
 private const val LOCK = "lock"
 private const val ONE = 1
+private const val FIRST_LINE = 0
 
 /** The glass of a lock: how many keys it wants, and where fingers have been. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -84,9 +85,22 @@ public data class LockPad private constructor(
         return when {
             again != null -> "marks holds dot $again twice, but a finger passes each dot once"
             marks.size < length -> "marks holds ${marks.size} dots, name all $length of the pattern or none"
+            marks.none { drawable(listOf(it)) } -> "no finger draws marks = $marks, it would cross ${crossed()} too"
             else -> null
         }
     }
+
+    /** Whether a finger that came this way can still reach every other mark without a dot that shines not. */
+    private fun drawable(way: List<Int>): Boolean =
+        way.size == marks.size || (marks - way.toSet()).any { drawn(way + it) && drawable(way + it) }
+
+    private fun crossed(): String =
+        marks
+            .flatMap { from -> marks.mapNotNull { between(from, it) } }
+            .distinct()
+            .minus(marks.toSet())
+            .sorted()
+            .joinToString(" or ")
 
     public companion object {
         public const val SHORTEST: Int = 4
@@ -149,10 +163,19 @@ public data class LockDef(
     internal fun fault(): String? =
         when {
             !id.isLine() -> "id must be one line of text"
-            minutes < ONE -> "minutes = $minutes makes a guess free, a wrong try must take 1 or more"
+            minutes !in VISIT -> "minutes = $minutes must be 1 to 1440, so that a guess is neither free nor the end"
+            ask < FIRST_LINE -> "at must point to a question of this episode"
+            !before.isNamed() -> "before must name its folder or album in one line of text"
             else -> pad.fault()
         }
 }
+
+private fun LockDef.Door.isNamed(): Boolean =
+    when (this) {
+        is LockDef.Door.Phone -> true
+        is LockDef.Door.Folder -> id.isLine()
+        is LockDef.Door.Album -> id.isLine()
+    }
 
 /** The locks of one episode. Table `lock` of its pack. */
 @Serializable

@@ -68,7 +68,14 @@ class LockDefTest {
 
     @Test
     fun `each fault is named with the number that was found`() {
-        assertEquals("minutes = 0 makes a guess free, a wrong try must take 1 or more", fault { copy(minutes = 0) })
+        for (minutes in listOf(0, 1_441)) {
+            val text = "minutes = $minutes must be 1 to 1440, so that a guess is neither free nor the end"
+            assertEquals(text, fault { copy(minutes = minutes) })
+        }
+        assertEquals("at must point to a question of this episode", fault { copy(at = line(-1)) })
+        for (door in listOf(LockDef.Door.Folder(""), LockDef.Door.Album("a\nb"))) {
+            assertEquals("before must name its folder or album in one line of text", fault { copy(before = door) })
+        }
         assertEquals("length = 3 must be 4 to 9", fault { glass(DIGITS, 3) })
         assertEquals("marks holds 5 keys for a code of 4", fault { glass(DIGITS, 4, 1, 2, 3, 4, 5) })
         assertEquals("marks holds 10, but the keys of a digits lock are 0 to 9", fault { glass(DIGITS, 4, 10) })
@@ -78,6 +85,20 @@ class LockDefTest {
         assertEquals(twice, fault { glass(PATTERN, 4, 1, 2, 2, 3) })
         assertEquals("marks holds 3 dots, name all 4 of the pattern or none", fault { glass(PATTERN, 4, 1, 2, 3) })
         assertNull(fault { glass(DIGITS, 4, 1, 1, 2) })
+    }
+
+    /** Among the 382 sets of four and more dots, 14 have no way that keeps off the dots without a mark. */
+    @Test
+    fun `marks that no finger can draw are refused with the dots in between`() {
+        fun fault(marks: List<Int>) = fault { copy(pad = LockPad(PATTERN, marks.size, marks)) }
+        assertEquals("no finger draws marks = [2, 3, 7, 9], it would cross 5 or 6 or 8 too", fault(listOf(2, 3, 7, 9)))
+        assertEquals(
+            "no finger draws marks = [1, 3, 7, 9], it would cross 2 or 4 or 5 or 6 or 8 too",
+            fault(listOf(1, 3, 7, 9)),
+        )
+        assertNull(fault(listOf(1, 2, 3, 9)), "9 2 1 3 crosses 2 again, which is marked")
+        val sets = (0 until 512).map { bits -> (1..9).filter { bits shr (it - 1) and 1 == 1 } }.filter { it.size >= 4 }
+        assertEquals(382 to 14, sets.size to sets.count { fault(it) != null })
     }
 
     @Test

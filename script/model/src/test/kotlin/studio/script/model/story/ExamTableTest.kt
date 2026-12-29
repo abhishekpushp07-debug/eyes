@@ -45,7 +45,11 @@ class ExamTableTest {
         val row = exam.copy(phone = PhoneId("spare"))
         assertNull(fault(row))
         assertNull(fault(row.copy(cost = LookCost(picture = 0))))
-        assertEquals("minutes = 0 must be 1 or more, or left out for no limit", fault(row.copy(minutes = 0)))
+        for (minutes in listOf(0, 1_441)) {
+            val text = "minutes = $minutes must be 1 to 1440, or left out for no limit"
+            assertEquals(text, fault(row.copy(minutes = minutes)))
+        }
+        assertNull(fault(row.copy(minutes = 1_440)))
         assertEquals("chat, paper and picture must be 0 or more", fault(row.copy(cost = LookCost(paper = -1))))
         assertEquals("note must be one line of text", fault(row.copy(note = "two\nlines")))
         assertEquals("phone found has an examination already, keep one row", fault(exam))

@@ -14,6 +14,7 @@ import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -47,6 +48,7 @@ import studio.script.model.story.PhoneTurns
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.StoryEvents
+import studio.script.model.story.StoryLine
 
 /** Two phones. The spare one lies on the table from nine until it is asked for again, and a lock may stand before it. */
 @Suppress("MagicNumber") // Minutes and codes are written where the story of the sample is told.
@@ -158,7 +160,14 @@ internal object ExamSample {
     fun lock(
         before: LockDef.Door = LockDef.Door.Phone(spare),
         minutes: Int = 4,
-    ): LockDef = LockDef("glass", LockPad(LockPad.Kind.DIGITS, 4, emptyList()), minutes, before, ASK)
+    ): LockDef =
+        LockDef(
+            "glass",
+            LockPad(LockPad.Kind.DIGITS, 4, emptyList()),
+            minutes,
+            before,
+            StoryLine(SeasonId("s1"), 1, ASK),
+        )
 
     fun open(episode: EpisodePack): SessionClock =
         (title to episode).sessionClock().also {
