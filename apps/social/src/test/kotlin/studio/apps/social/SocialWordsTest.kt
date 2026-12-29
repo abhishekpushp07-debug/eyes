@@ -20,6 +20,8 @@ import studio.kernel.AssetId
 import studio.script.model.Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
@@ -33,6 +35,13 @@ internal class SocialWordsTest {
         assertEquals("Story by Ann. 59 min left.", words.spoken(card(59)))
         assertEquals("Story by Ann. 1 min left.", words.spoken(card(1)))
         assertEquals("Ann’s story ended at 08:10.", words.spoken(card(0, seen = true)))
+    }
+
+    @Test
+    fun onlyAStoryThatWillBeLostHasALastHour() {
+        assertTrue(StoryLife(40, 1_440, "08:10").last)
+        assertFalse(StoryLife(40, 1_440, "08:10", kept = true).last)
+        assertFalse(StoryLife(0, 1_440, "08:10").last)
     }
 
     @Test
