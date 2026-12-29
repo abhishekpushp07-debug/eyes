@@ -1,7 +1,7 @@
 // The Compose modules on a computer without Android: Compose for the desktop from Maven Central, same packages, same Skia.
 // A result here is called "desk". It never stands for the Android build.
 pluginManagement {
-    includeBuild("../pure/logic")
+    includeBuild("../../../build-logic")
     repositories { mavenCentral() }
     val kotlin = Regex("kotlin = \"(.+)\"").find(file("../../../gradle/libs.versions.toml").readText())!!.groupValues[1]
     plugins { id("org.jetbrains.kotlin.plugin.compose") version kotlin }
