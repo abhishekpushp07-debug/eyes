@@ -24,6 +24,21 @@ The P20.18 request gate blocks reentrant dispatch. Each accepted tap consumes on
 zero-based ordinal. A rejection leaves it available for retry. A change of option
 eligibility invalidates old callbacks, including when eligibility later returns.
 
+For presenter replacement, pass the P40.20 prompt as the opaque prompt
+argument when constructing the original ladder. Call
+`restore(prompt, interaction, occurrence)` on the current ladder. Success
+retires every old callback and transfers the original immutable steps and
+accepted ordinal to one new ladder. A mismatched identity, a changed number
+or a request still in flight leaves the owner unchanged. A bound ladder
+requires this occurrence's P40.07 hintSteps to agree with its accepted prefix.
+A mismatch hides the sheet and invalidates old requests. Recheck the current
+option policy on every render. No accepted step is sent again on restoration.
+
+Close the ladder when its prompt retires. Pass a fresh prompt on each new
+player, story reset or different occurrence. Equal local numbers never grant
+a transfer. An unbound ladder remains usable for a single presentation only.
+The six restored prefixes exercise both written steps, kind, place and options.
+
 The local ShapeHint represents the model values a host can expose after P40.08
 filters its candidates. Pass null for a decision and omit an unresolved place.
 Only P40.09 kind and place words enter the UI. A malformed count suppresses

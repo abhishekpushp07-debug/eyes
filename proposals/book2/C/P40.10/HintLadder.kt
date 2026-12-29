@@ -23,28 +23,39 @@ internal data class HintTaken(val interaction: Int, val occurrence: Long, val or
 internal data class HintPage(val current: HintStep?, val remaining: Int, val request: (() -> Unit)?)
 
 /** Keep one ladder per open occurrence on the UI thread. Only a positive engine receipt advances it. */
-internal class HintLadder(
+internal class HintLadder private constructor(
     val interaction: Int,
     private val occurrence: Long,
-    written: List<String>,
-    shape: ShapeHint?,
+    private val steps: List<HintStep>,
+    private val decision: Boolean,
     private val hasBoundTargets: Boolean,
     private val title: ToolFallback,
-    private val override: ToolFallback? = null,
+    private val override: ToolFallback?,
+    private val prompt: Any?,
+    private var accepted: Int,
 ) {
-    private val decision = shape == null
-    private val steps = buildList {
-        // P40.08 supplies no shape for a decision, even if stale written hints were attached.
-        if (shape != null) {
+    constructor(
+        interaction: Int,
+        occurrence: Long,
+        written: List<String>,
+        shape: ShapeHint?,
+        hasBoundTargets: Boolean,
+        title: ToolFallback,
+        override: ToolFallback? = null,
+        prompt: Any? = null,
+    ) : this(
+        interaction, occurrence, buildList {
+            // Decisions have no shape even if stale written hints were attached.
+            if (shape == null) return@buildList
             for (text in written) add(HintStep.Written(text))
             val valid = if (shape.kind == KindWord.Group) (shape.count ?: 0) >= 2 else shape.count == null
             if (!valid) return@buildList
             add(HintStep.Kind(shape.copy(place = null)))
             val place = shape.place
             if (place != null && place.name.isNotBlank() && place.appName.isNotBlank()) add(HintStep.Place(shape))
-        }
-    }
-    private var accepted = 0
+        }, shape == null, hasBoundTargets, title, override, prompt, 0
+    )
+
     private var gate = RequestGate(1)
     private var closed = false
     private var offered = false
@@ -54,8 +65,22 @@ internal class HintLadder(
         closed = true
     }
 
+    fun acceptsPrompt(candidate: Any) = !closed && (prompt == null || candidate === prompt)
+
+    /** Transfer the exact accepted prefix to one replacement presenter for this prompt. */
+    fun restore(prompt: Any, interaction: Int, occurrence: Long): HintLadder? {
+        if (closed || !gate.canRequest || prompt !== this.prompt) return null
+        if (interaction != this.interaction || occurrence != this.occurrence) return null
+        close()
+        return HintLadder(interaction, occurrence, steps, decision, hasBoundTargets, title, override, prompt, accepted)
+    }
+
     fun page(facts: StuckFacts, send: (HintTaken) -> Boolean): HintPage? {
         if (closed) return null
+        if (prompt != null && facts.hintSteps != accepted) {
+            revision++
+            return null
+        }
         // Only an unbound tool needs the Level 0 bypass. Decisions obey their title policy.
         val options = showOptions(decision || hasBoundTargets, facts.misses, facts.waitingMs, title, override)
         if (offered != options) {

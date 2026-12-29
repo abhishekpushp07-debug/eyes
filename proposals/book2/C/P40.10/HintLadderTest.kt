@@ -26,7 +26,47 @@ internal fun HintLadder.view(
     send: (HintTaken) -> Boolean = { true },
 ) = sheet(facts, GuidanceTable(3), words, labels, send)
 
+private fun restoredSteps() {
+    val prompt = Any()
+    val events = mutableListOf<HintTaken>()
+    var ladder = HintLadder(9, 13, listOf("W0", "W1"), group, true, ToolFallback.AfterMisses(1), prompt = prompt)
+    fun page() = checkNotNull(ladder.page(baseFacts.copy(misses = 1, hintSteps = events.size)) {
+        check(ladder.restore(prompt, 9, 13) == null)
+        events.add(it)
+    })
+    fun restore() {
+        val old = ladder
+        val before = page()
+        check(old.restore(Any(), 9, 13) == null)
+        check(old.restore(prompt, 8, 13) == null)
+        check(old.restore(prompt, 9, 14) == null)
+        ladder = checkNotNull(old.restore(prompt, 9, 13))
+        check(old.restore(prompt, 9, 13) == null && old.view() == null)
+        before.request?.invoke()
+        val after = page()
+        check(before.current == after.current && before.remaining == after.remaining)
+    }
+    restore()
+    val stale = checkNotNull(page().request)
+    check(ladder.view(baseFacts.copy(hintSteps = 1)) == null)
+    stale()
+    check(events.isEmpty())
+    val expected = listOf(HintType.Written, HintType.Written, HintType.Kind, HintType.Place, HintType.Options)
+    for ((ordinal, kind) in expected.withIndex()) {
+        val tap = checkNotNull(page().request)
+        tap()
+        restore()
+        tap()
+        check(events.size == ordinal + 1 && events.last() == HintTaken(9, 13, ordinal, kind))
+    }
+    check(ladder.view(baseFacts.copy(hintSteps = 5)) == null)
+    check(page().current == HintStep.Options && page().request == null)
+    ladder.close()
+    check(ladder.restore(prompt, 9, 13) == null)
+}
+
 fun main() {
+    restoredSteps()
     val source = mutableListOf("  W0", "W1\n")
     val ladder = HintLadder(9, 12L, source, group, true, ToolFallback.Always)
     source.clear()
@@ -101,5 +141,5 @@ fun main() {
     late()
     next()
     check(retry.view() == null)
-    println("P40.10 PASS 5 taps, 5 ordered events, 3/2/1/0 alternatives, stale and rejected actions, fallback")
+    println("P40.10 PASS 5 ordered taps, 6 prefix restores, foreign and stale actions, 3/2/1/0 alternatives, fallback")
 }
