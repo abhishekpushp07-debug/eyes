@@ -235,6 +235,7 @@ internal class ChaptersTest {
                     val day = runBlocking { history.firstDay() }
                     val book = Book(seasons.title, chapters, file.season.results.map { it.carry }, day)
                     assertEquals(SIX, book.chapters.size)
+                    assertTrue(book.caseFile().people.isNotEmpty())
                 }.inWholeMilliseconds
             }
         System.out.appendLine("$SIX chapters: first ${times.first()} ms, best ${times.min()} ms")
