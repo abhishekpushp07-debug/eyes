@@ -10,7 +10,8 @@ import studio.script.model.FrozenListSerializer
 import studio.script.model.PhoneIdSerializer
 import studio.script.model.frozenList
 
-private const val CHEAPEST_TRY = 1
+private const val LOCK = "lock"
+private const val ONE = 1
 
 /** The glass of a lock: how many keys it wants, and where fingers have been. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -59,24 +60,24 @@ public data class LockPad private constructor(
             dot !in before && (crossed == null || crossed in before)
         }
 
-    public fun fault(): String? {
+    internal fun fault(): String? {
         val bad = marks.firstOrNull { it !in kind.keys }
         val named = kind.name.lowercase()
         return when {
-            length !in SHORTEST..LONGEST -> "length must be $SHORTEST to $LONGEST, not $length"
-            bad != null -> "marks holds $bad, but the keys of $named are ${kind.keys.first} to ${kind.keys.last}"
+            length !in SHORTEST..LONGEST -> "length = $length must be $SHORTEST to $LONGEST"
+            bad != null -> "marks holds $bad, but the keys of a $named lock are ${kind.keys.first} to ${kind.keys.last}"
             marks.size > length -> "marks holds ${marks.size} keys for a code of $length"
-            marks != marks.sorted() -> "marks must ascend: their order would tell the order of the code"
+            marks != marks.sorted() -> "marks must ascend, their order would tell the order of the code"
             kind == Kind.PATTERN && marks.isNotEmpty() -> patternFault()
             else -> null
         }
     }
 
     private fun patternFault(): String? {
-        val again = marks.twice { it }
+        val again = marks.firstOrNull { dot -> marks.count { it == dot } > ONE }
         return when {
-            again != null -> "marks names dot $again twice, but a finger passes each dot once"
-            marks.size < length -> "marks must name all $length dots of the pattern or none, not ${marks.size}"
+            again != null -> "marks holds dot $again twice, but a finger passes each dot once"
+            marks.size < length -> "marks holds ${marks.size} dots, name all $length of the pattern or none"
             else -> null
         }
     }
@@ -139,10 +140,10 @@ public data class LockDef(
         ) : Door
     }
 
-    public fun fault(): String? =
+    internal fun fault(): String? =
         when {
             !id.isLine() -> "id must be one line of text"
-            minutes < CHEAPEST_TRY -> "minutes must be 1 or more, not $minutes: a free guess is no lock"
+            minutes < ONE -> "minutes = $minutes makes a guess free, a wrong try must take 1 or more"
             else -> pad.fault()
         }
 }
@@ -159,13 +160,13 @@ public data class LockTable private constructor(
     /** The lock that the question at this operation asks about. */
     public fun at(ask: Int): LockDef? = locks.firstOrNull { it.ask == ask }
 
-    public fun fault(): String? =
-        locks.firstNotNullOfOrNull(LockDef::fault)
-            ?: locks.twice(LockDef::id)?.let { "two locks are called $it" }
-            ?: locks.twice(LockDef::before)?.let { "two locks stand before $it" }
-            ?: locks.twice(LockDef::ask)?.let { "one question asks about two locks" }
+    public fun faults(): List<RowFault> =
+        locks.faults(LOCK, LockDef::fault) +
+            locks.repeated(LOCK, LockDef::id) { "id = \"${it.id}\" is taken, give each lock its own" } +
+            locks.repeated(LOCK, LockDef::before) { "another lock already stands there, one thing has one lock" } +
+            locks.repeated(LOCK, LockDef::ask) { "another lock already asks this question" }
 
     public companion object {
-        public val TABLE: StoryTable<LockTable> = soundTable("lock", serializer(), LockTable::fault)
+        public val TABLE: StoryTable<LockTable> = soundTable(LOCK, serializer(), LockTable::faults)
     }
 }

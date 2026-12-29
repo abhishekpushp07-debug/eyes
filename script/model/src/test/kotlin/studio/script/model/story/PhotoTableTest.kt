@@ -30,14 +30,16 @@ class PhotoTableTest {
         albums: List<PhotoTable.Album> = listOf(trips),
     ): String? {
         val table = PhotoTable(albums, listOf(gate, note, *more), facts)
-        return table.fault()?.also { assertNull(read(table)) }
+        val found = table.faults().map(RowFault::text).distinct()
+        if (found.isNotEmpty()) assertNull(read(table))
+        return found.singleOrNull()
     }
 
     private fun read(table: PhotoTable) = PhotoTable.TABLE.decode(json(table))
 
     @Test
     fun `galleries survive the wire`() {
-        assertNull(table.fault())
+        assertEquals(emptyList(), table.faults())
         assertEquals(table, read(table))
         assertEquals(30, table.keepDays)
     }
@@ -69,7 +71,8 @@ class PhotoTableTest {
         assertEquals(week, read(week))
         assertEquals(Shelf.Bin(0), week.shelf(note, noon + 7 * 1_440))
         assertEquals(Shelf.Gone, week.shelf(note, noon + 8 * 1_440))
-        assertEquals("keepDays must be 1 or more, not 0", PhotoTable(emptyList(), emptyList(), emptyMap(), 0).fault())
+        val never = PhotoTable(emptyList(), emptyList(), emptyMap(), 0)
+        assertEquals("keepDays = 0 must be 1 or more", never.faults().single().text)
     }
 
     @Test
@@ -86,30 +89,42 @@ class PhotoTableTest {
     @Test
     fun `each fault is named`() {
         val frame = Photo(AssetId("run-1"), phone, burst = "run")
-        assertEquals("gate lies twice on phone found", fault(gate.copy(album = null)))
+        assertEquals("gate is on phone found already", fault(gate.copy()))
         assertNull(fault(gate.copy(phone = PhoneId("spare"), album = null)))
-        assertEquals("run-1 names album old, which is not there", fault(frame.copy(album = "old")))
-        assertEquals("burst run has one frame, it needs 2 or more", fault(frame))
+        assertEquals("album = \"old\" is not there, add an [[album]] with that id", fault(frame.copy(album = "old")))
+        assertEquals("burst = \"run\" has one frame, add another or leave the key out", fault(frame))
         assertNull(fault(frame, frame.copy(asset = AssetId("run-2"))))
-        assertEquals("burst run lies in two places", fault(frame, gate.copy(asset = AssetId("run-2"), burst = "run")))
+        val apart = gate.copy(asset = AssetId("run-2"), burst = "run")
+        assertEquals("burst = \"run\" lies in two albums or phones", fault(frame, apart))
         val spare = PhotoTable.Album("spare", "Spare", PhoneId("spare"))
         val both = listOf(trips, spare)
-        assertEquals("album spare holds no photo", fault(albums = both))
+        assertEquals("no photo says album = \"spare\", add one or leave the album out", fault(albums = both))
         val astray = frame.copy(album = "spare", burst = null)
-        assertEquals("run-1 is on phone found, but album spare is on spare", fault(astray, albums = both))
-        assertEquals("two albums are called trips", fault(albums = listOf(trips, trips)))
+        assertEquals("album \"spare\" is on phone spare, but run-1 is on found", fault(astray, albums = both))
+        assertEquals("id = \"trips\" is taken, give each album its own", fault(albums = listOf(trips, trips)))
         val nameless = listOf(trips.copy(name = " "))
-        assertEquals("album trips needs an id and a name, one line each", fault(albums = nameless))
+        assertEquals("id and name must each be one line of text", fault(albums = nameless))
+    }
+
+    @Test
+    fun `every bad row is reported at once and by its number`() {
+        val lost = gate.copy(asset = AssetId("lost"), album = "old")
+        val alone = note.copy(asset = AssetId("alone"), burst = "run")
+        val rows = PhotoTable(listOf(trips), listOf(gate, lost, note, alone), facts).faults()
+        assertEquals(listOf("photo" to 1, "photo" to 3), rows.map { it.table to it.row })
     }
 
     @Test
     fun `a picture is made, then sent, then thrown away`() {
-        fun fault(facts: PictureFacts) = PhotoTable(emptyList(), listOf(note), mapOf(note.asset to facts)).fault()
+        fun fault(says: PictureFacts): String? {
+            val table = PhotoTable(emptyList(), listOf(note), mapOf(note.asset to says))
+            return table.faults().singleOrNull()?.text
+        }
         assertNull(fault(PictureFacts(made = noon, sent = noon)))
-        val late = "made (9 May 2031 12:01) is later than sent (9 May 2031 12:00)"
-        assertEquals("note: $late", fault(PictureFacts(made = noon + 1, sent = noon)))
-        val early = "note was deleted (9 May 2031 12:00) before it was made (9 May 2031 12:01)"
+        val late = "made = 9 May 2031 12:01 is later than sent, 9 May 2031 12:00"
+        assertEquals(late, fault(PictureFacts(made = noon + 1, sent = noon)))
+        val early = "deleted = 9 May 2031 12:00 is before made = 9 May 2031 12:01"
         assertEquals(early, fault(PictureFacts(made = noon + 1)))
-        assertEquals("note: say at least one fact, and device and place in one line of text", fault(PictureFacts()))
+        assertEquals("device and place must each be one line of text", fault(PictureFacts(place = " ")))
     }
 }

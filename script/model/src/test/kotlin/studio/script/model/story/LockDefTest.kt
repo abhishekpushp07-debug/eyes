@@ -24,12 +24,12 @@ class LockDefTest {
 
     private fun read(table: JsonObject) = LockTable.TABLE.decode(table)
 
-    private fun fault(change: LockDef.() -> LockDef) = LockTable(listOf(lock.change())).fault()
+    private fun fault(change: LockDef.() -> LockDef) = LockTable(listOf(lock.change())).faults().singleOrNull()?.text
 
     @Test
     fun `locks survive the wire and are found by their question`() {
         val table = LockTable(listOf(lock, drawer, lock.copy(id = "box", before = LockDef.Door.Album("old"), ask = 40)))
-        assertNull(table.fault())
+        assertEquals(emptyList(), table.faults())
         assertEquals(table, read(json(table)))
         assertEquals(drawer, table.at(30))
         assertNull(table.at(31))
@@ -54,18 +54,26 @@ class LockDefTest {
 
     @Test
     fun `each fault is named with the number that was found`() {
-        assertEquals("minutes must be 1 or more, not 0: a free guess is no lock", fault { copy(minutes = 0) })
-        assertEquals("length must be 4 to 9, not 3", fault { copy(pad = LockPad(DIGITS, 3, emptyList())) })
-        assertEquals("marks holds 5 keys for a code of 4", fault { copy(pad = LockPad(DIGITS, 4, (1..5).toList())) })
-        assertEquals("marks holds 10, but the keys of digits are 0 to 9", fault { glass(DIGITS, 4, 10) })
-        assertEquals("marks holds 0, but the keys of pattern are 1 to 9", fault { glass(PATTERN, 4, 0, 1, 2, 3) })
-        val twice = "marks names dot 2 twice, but a finger passes each dot once"
+        assertEquals("minutes = 0 makes a guess free, a wrong try must take 1 or more", fault { copy(minutes = 0) })
+        assertEquals("length = 3 must be 4 to 9", fault { glass(DIGITS, 3) })
+        assertEquals("marks holds 5 keys for a code of 4", fault { glass(DIGITS, 4, 1, 2, 3, 4, 5) })
+        assertEquals("marks holds 10, but the keys of a digits lock are 0 to 9", fault { glass(DIGITS, 4, 10) })
+        val zero = "marks holds 0, but the keys of a pattern lock are 1 to 9"
+        assertEquals(zero, fault { glass(PATTERN, 4, 0, 1, 2, 3) })
+        val twice = "marks holds dot 2 twice, but a finger passes each dot once"
         assertEquals(twice, fault { glass(PATTERN, 4, 1, 2, 2, 3) })
-        assertEquals("marks must name all 4 dots of the pattern or none, not 3", fault { glass(PATTERN, 4, 1, 2, 3) })
+        assertEquals("marks holds 3 dots, name all 4 of the pattern or none", fault { glass(PATTERN, 4, 1, 2, 3) })
         assertNull(fault { glass(DIGITS, 4, 1, 1, 2) })
-        assertEquals("two locks are called glass", LockTable(listOf(lock, drawer.copy(id = "glass"))).fault())
-        assertEquals("one question asks about two locks", LockTable(listOf(lock, drawer.copy(ask = 12))).fault())
-        assertNotNull(LockTable(listOf(lock, drawer.copy(before = phone))).fault())
+    }
+
+    @Test
+    fun `the later of two rows that say the same is at fault`() {
+        fun faults(second: LockDef) = LockTable(listOf(lock, second)).faults()
+        val taken = RowFault("lock", 1, "id = \"glass\" is taken, give each lock its own")
+        assertEquals(listOf(taken), faults(drawer.copy(id = "glass")))
+        assertEquals("another lock already asks this question", faults(drawer.copy(ask = 12)).single().text)
+        val there = "another lock already stands there, one thing has one lock"
+        assertEquals(there, faults(drawer.copy(before = phone)).single().text)
     }
 
     private fun LockDef.glass(

@@ -15,7 +15,8 @@ private const val CHAT = 3
 private const val PAPER = 2
 private const val PICTURE = 1
 private const val FREE = 0
-private const val SHORTEST_PURSE = 1
+private const val EXAM = "exam"
+private const val ONE = 1
 
 /**
  * Story minutes that the first look at a thing takes. Looking again is free. Always written into the pack: a later
@@ -45,9 +46,9 @@ public data class Exam(
     @EncodeDefault(NEVER)
     val custodian: ContactId? = null,
 ) {
-    public fun fault(): String? =
+    internal fun fault(): String? =
         when {
-            minutes != null && minutes < SHORTEST_PURSE -> "minutes must be 1 or more, or left out, not $minutes"
+            minutes != null && minutes < ONE -> "minutes = $minutes must be 1 or more, or left out for no limit"
             minOf(cost.chat, cost.paper, cost.picture) < FREE -> "chat, paper and picture must be 0 or more"
             note?.isLine() == false -> "note must be one line of text"
             else -> null
@@ -66,11 +67,11 @@ public data class ExamTable private constructor(
     /** Null: this phone is in the player's hand as his own, or as nobody's business. */
     public fun of(phone: PhoneId): Exam? = exams.firstOrNull { it.phone == phone }
 
-    public fun fault(): String? =
-        exams.firstNotNullOfOrNull(Exam::fault)
-            ?: exams.twice(Exam::phone)?.let { "phone $it has two examinations" }
+    public fun faults(): List<RowFault> =
+        exams.faults(EXAM, Exam::fault) +
+            exams.repeated(EXAM, Exam::phone) { "phone ${it.phone} has an examination already, keep one row" }
 
     public companion object {
-        public val TABLE: StoryTable<ExamTable> = soundTable("exam", serializer(), ExamTable::fault)
+        public val TABLE: StoryTable<ExamTable> = soundTable(EXAM, serializer(), ExamTable::faults)
     }
 }
