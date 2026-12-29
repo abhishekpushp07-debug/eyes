@@ -79,3 +79,9 @@ Use Definition.producers to bind a test to the nonempty set of exact Gradle task
 paths required by the build. All must report that class unambiguously. Without
 a binding, variants may repeat a unique module and class as before. The build
 must supply the variant inventory independently of the reports.
+
+Keep registered task instances and their path accessors available through the
+terminal callback. TestEvents checks their original paths again before reading
+inputs and immediately before applying the result. A late change or failed
+accessor retires that invocation. These observations require the same checkout
+owner throughout. They cannot detect an external edit that was already undone.

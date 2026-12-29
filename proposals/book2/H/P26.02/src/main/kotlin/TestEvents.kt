@@ -9,11 +9,18 @@ internal class TestEvents<T : Any, D : Any>(
     private val suite: (D) -> String?,
     private val name: (D) -> String,
 ) : AutoCloseable {
-    private val reports = TaskReports(owner, inventory.map { (task, tests) ->
+    private val registered = inventory.map { (task, tests) ->
         val id = path(task)
         require(id.startsWith(':') && id.drop(1).split(':').all { it.isNotBlank() && it == it.trim() })
-        ProducerSwitch.Producer(id, task, tests.map { (cls, leaf) -> reportId(cls, leaf) })
-    }, scratch)
+        task to ProducerSwitch.Producer(id, task, tests.map { (cls, leaf) -> reportId(cls, leaf) })
+    }
+    private val reports = TaskReports(owner, registered.map { it.second }, scratch)
+
+    private fun checkPaths() {
+        for ((task, producer) in registered) {
+            require(path(task) == producer.path) { "Producer changed after completion: ${producer.path}" }
+        }
+    }
 
     private inline fun <R> event(task: T, block: (String) -> R): R = try {
         block(path(task))
@@ -40,7 +47,13 @@ internal class TestEvents<T : Any, D : Any>(
         success: Boolean,
         inputs: () -> ProducerSwitch.Inputs,
         effect: (List<LedgerEligibility.Row>) -> Unit,
-    ) = reports.complete(success, inputs, effect)
+    ) = reports.complete(success, {
+        checkPaths()
+        inputs()
+    }) { rows ->
+        checkPaths()
+        effect(rows)
+    }
 
     override fun close() = reports.close()
 }
