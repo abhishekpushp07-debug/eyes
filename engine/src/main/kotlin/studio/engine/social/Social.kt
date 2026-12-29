@@ -105,14 +105,14 @@ public object Social {
             .mapNotNullTo(sortedSetOf()) { (it.part as? Moment)?.frame }
             .toPersistentSet()
 
-    /** The clip of a reel with its frames and its words. Null when no episode has brought it. */
+    /** The [clip] of a reel or a broadcast with its frames and its words. Null when no episode has brought it. */
     public fun film(
         frame: SessionState,
         past: Past,
-        reel: Reel,
+        clip: AssetId,
     ): FilmDef? =
         (listOf(frame.view) + past.episodes).firstNotNullOfOrNull {
-            it.pack?.let(FilmTable.TABLE::of)?.get(reel.clip)
+            it.pack?.let(FilmTable.TABLE::of)?.get(clip)
         }
 
     /** The broadcast that runs on [app], or has just ended. */
@@ -225,13 +225,15 @@ public object Social {
 
     /**
      * [name] is the page people write on, empty while nobody has written. [said] are their lines, the oldest first, the player's own too.
-     * [endedAt] stands as long as the player is told that it is over.
+     * [endedAt] stands as long as the player is told that it is over. [clip] is the picture while it runs.
      */
+    @Suppress("LongParameterList")
     public data class RoomView(
         val state: StreamState = StreamState.None,
         val name: String = "",
         val endedAt: StoryInstant? = null,
         val said: PersistentList<Line> = persistentListOf(),
+        val clip: AssetId? = null,
     )
 
     /** [followers] at the minute of the feed. Null when the writer counts none. */

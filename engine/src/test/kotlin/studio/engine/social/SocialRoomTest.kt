@@ -15,6 +15,7 @@ import studio.engine.world.Inventory
 import studio.engine.world.PlayerPin
 import studio.engine.world.World
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PlaceId
 import studio.kernel.SeasonId
@@ -82,6 +83,7 @@ internal class SocialRoomTest {
             effects = listOf(StreamCue(pc(4), StreamEffect.LightsDown)),
             end = pc(6),
             counts = listOf(StreamCount(pc(2), viewers = 61), StreamCount(pc(4), viewers = 90)),
+            clip = AssetId("window"),
         )
     private val pack =
         pack(1, ops).let {
@@ -127,6 +129,13 @@ internal class SocialRoomTest {
         assertEquals(beats, assertIs<StreamState.Live>(told.state).caption.toList())
         assertNull(told.endedAt)
     }
+
+    @Test
+    fun itsPictureIsThereFromTheFirstLineToTheLast() =
+        assertEquals(
+            listOf(null, AssetId("window"), AssetId("window"), null, null),
+            listOf(1, 2, 5, 6, 8).map { room(it).clip },
+        )
 
     @Test
     fun theEndIsToldWithItsMinuteAndThenTheRoomIsEmpty() {

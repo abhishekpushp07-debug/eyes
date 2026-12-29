@@ -39,6 +39,7 @@ internal fun SessionState.room(app: AppId): Social.RoomView {
         name = name.orEmpty(),
         endedAt = on.end?.storyTime.takeIf { on.state is StreamState.Ended },
         said = said.map { source.shown(it, it.item as Item.Bubble) }.toPersistentList(),
+        clip = on.stream.clip.takeIf { on.state is StreamState.Live },
     )
 }
 

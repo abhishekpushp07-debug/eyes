@@ -133,9 +133,9 @@ internal class SocialFrameTest {
     fun theClipOfLastNightStillRunsThisMorning() {
         val now = frame(played(morning))
         val past = Social.Past(listOf(played(evening)))
-        assertEquals(films.films.single(), Social.film(now, past, reel))
-        assertNull(Social.film(now, Social.Past.None, reel))
-        assertNull(Social.film(now, past, reel.copy(clip = AssetId("other"))))
+        assertEquals(films.films.single(), Social.film(now, past, room))
+        assertNull(Social.film(now, Social.Past.None, room))
+        assertNull(Social.film(now, past, AssetId("other")))
         assertEquals(Input.SavePin(pond, 1, watch, episode = 1), Social.keep(now, now.visit(past), 42))
     }
 

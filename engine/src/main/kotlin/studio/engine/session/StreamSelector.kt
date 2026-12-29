@@ -43,6 +43,7 @@ internal fun SessionState.stream(
 
 /** The same with its first and its last line, for whoever shows what was said in between. */
 internal class Broadcast(
+    val stream: StreamDef,
     val state: StreamState,
     val open: Item,
     val end: Item?,
@@ -66,7 +67,7 @@ internal fun SessionState.broadcast(
             end != null || status == SessionStatus.EPISODE_ENDED -> StreamState.Ended(stream.open)
             else -> stream.live(lines, arriving(line))
         }
-    return Broadcast(state, open, end)
+    return Broadcast(stream, state, open, end)
 }
 
 /** Every revealed line, wherever it stands. */

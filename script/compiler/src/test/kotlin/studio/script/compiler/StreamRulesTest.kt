@@ -1,5 +1,6 @@
 package studio.script.compiler
 
+import studio.kernel.AssetId
 import studio.script.model.StreamEffect
 import studio.script.model.StreamTable
 import kotlin.test.Test
@@ -46,6 +47,32 @@ internal class StreamRulesTest {
             },
         )
         assertEquals(StreamEffect.LightsDown, stream.effects.single().show)
+    }
+
+    /** The phone gets the name of the film and the film itself. */
+    @Test
+    fun aBroadcastMayHaveAFilm() {
+        val rows = "[[stream]]\napp = \"beam\"\nopen = 'event(\"23:10 · Beam · Ines is live\")'\nclip = \"window\"\n"
+        val title = FeedTitle(Evening(ROOM, rows))
+        assertEquals(emptyList(), title.faults)
+        val pack =
+            title.season.episodes
+                .single()
+                .pack
+        assertEquals(
+            AssetId("window"),
+            StreamTable.TABLE
+                .of(pack)
+                ?.stream
+                ?.single()
+                ?.clip,
+        )
+        assertEquals(
+            "clip",
+            pack.header.assetRefs
+                .find { it.id == "window" }
+                ?.kind,
+        )
     }
 
     @Test
