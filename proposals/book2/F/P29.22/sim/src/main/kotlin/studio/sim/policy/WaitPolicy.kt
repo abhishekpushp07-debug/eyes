@@ -4,10 +4,14 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.world.Status
+import studio.engine.world.World
+import studio.kernel.Outcome
 import studio.kernel.Rng
 import studio.script.model.Vocab
 import studio.script.model.ir.EpisodePack
+import studio.sim.Bot
 import studio.sim.CampaignReport
+import studio.sim.ExecutionCounts
 import studio.sim.FirstRight
 import studio.sim.Move
 import studio.sim.MoveKind
@@ -46,6 +50,41 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
 
     fun expiry(input: Input): Expiry.Deadline? =
         if (input is Input.Timeout) requireNotNull(byIndex[input.interaction]) else null
+
+    /** Start at Vm.run. The host supplies the earliest running (interaction, remainingMs) and Vm::apply. */
+    fun play(
+        initial: Step,
+        policy: Policy<Input>,
+        rng: Rng,
+        timer: (Step) -> Pair<Int, Long>?,
+        vocab: Vocab? = null,
+        budget: Int = Bot.DEFAULT_BUDGET,
+        advance: (EpisodePack, World, Input) -> Outcome<Step>,
+    ): RunTrace<World, Input> {
+        val bot = Bot<Step, Input>(
+            terminal = { step ->
+                when {
+                    step.block == Block.Ended && step.world.status == Status.ENDED -> Stop.ENDED
+                    step.block == Block.Ended || step.block == Block.Faulted -> Stop.FAULTED
+                    step.world.status != Status.RUNNING -> Stop.FAULTED
+                    else -> null
+                }
+            },
+            valid = { step, seed ->
+                val active = timer(step)
+                if (active == null) VmMoves.valid(pack, step, seed, vocab)
+                else valid(step, seed, active.first, active.second, vocab)
+            },
+            apply = { step, input, ops ->
+                val next = advance(pack, step.world, input).getOrNull()
+                next?.takeUnless { it.world == step.world }?.also { it.visited.forEach(ops::set) }
+            },
+        )
+        val run = bot.play(initial, policy, rng, budget)
+        initial.visited.forEach(run.ops::set)
+        val execution = ExecutionCounts(run.ops, run.picks, run.counts)
+        return RunTrace(run.journal, run.world.world, execution, run.stop)
+    }
 
     /** The director supplies the earliest running timer. Never resurrect a closed prompt at zero. */
     fun valid(
@@ -143,7 +182,11 @@ internal class WaitCampaign<I : Any>(domains: List<Set<Expiry>>, expiry: (Int, I
     }
 
     fun report(campaign: CampaignReport<I>): List<Episode> {
-        check(campaign.failures.isEmpty()) { "${campaign.failures.size} unfinished runs" }
+        check(campaign.failures.isEmpty()) {
+            val first = campaign.failures.first()
+            "Unfinished runs=${campaign.failures.size}, first ${first.stop} in episode ${first.episode}, " +
+                "run ${first.run}, seed ${first.seed}"
+        }
         check(contiguous) { "Missing or duplicated campaign observation" }
         check(episodes.isNotEmpty() && campaign.stops.size == episodes.size)
         val runs = seen.first()

@@ -14,11 +14,15 @@ sed -e '/^package /,$!d' -e '/^private object BankValues/,$d' \
 cat > "$out/Model.kt" <<'KOTLIN'
 package studio.script.model
 class Vocab(val unknownToken: String?)
+class Cast
+class ProofRules
+class MeterDef
 fun <T> Collection<T>.frozenList() = toList()
 KOTLIN
 cat > "$out/Pack.kt" <<'KOTLIN'
 package studio.script.model.ir
 class ClaimId
+sealed interface OpContext { data object InScene : OpContext }
 sealed interface Op { class JumpUnless : Op }
 class EpisodePack(
     val interactions: List<InteractionDef>,
@@ -26,36 +30,36 @@ class EpisodePack(
     val ops: List<Op> = emptyList(),
 )
 KOTLIN
-cat > "$out/World.kt" <<'KOTLIN'
-package studio.engine.world
-import studio.kernel.PinId
-import studio.kernel.ThreadId
-enum class Status { RUNNING, ENDED, FAULTED }
-class PlayerPin(val episode: Int, val thread: ThreadId, val seq: Int, val evidenceId: PinId)
-class Inventory(val pins: Map<PinId, Unit> = emptyMap(), val playerPins: Set<PlayerPin> = emptySet())
-class Attempt(val tried: Set<Int> = emptySet(), val pins: List<PinId> = emptyList())
-class Pending(
-    val interaction: Int?,
-    val optional: Set<Int> = emptySet(),
-    val offers: Map<PinId, Unit> = emptyMap(),
-    val attempts: Map<Int, Attempt> = emptyMap(),
-) {
-    fun attempt(index: Int) = attempts[index] ?: Attempt()
+# Use the repository's Step, World and Pending shapes. Isolate the data declarations from startup,
+# serializers and execution. The harness uses read-only Kotlin collections in place of persistent ones.
+world="$root/engine/src/main/kotlin/studio/engine/world"
+dataTypes() {
+    sed -e '/^import kotlinx/d' -e '/^import studio.engine.save/d' -e '/^import .*pack.TitlePack/d' \
+        -e '/^import .*ContactKind/d' -e '/^import .*Lexicons/d' -e '/@Serializable/d' \
+        -e 's/PersistentList/List/g' -e 's/PersistentMap/Map/g' -e 's/PersistentSet/Set/g' \
+        -e 's/persistentListOf/listOf/g' -e 's/persistentMapOf/mapOf/g' -e 's/persistentSetOf/setOf/g'
 }
-class EpisodeKey(val episode: Int = 1)
-class World(val pending: Pending, val status: Status = Status.RUNNING) {
-    val episode = EpisodeKey()
-    val inventory = Inventory()
-}
+sed -n '/^package /,/^    internal val lastGood: World?/p' "$world/World.kt" | dataTypes > "$out/World.kt"
+cat >> "$out/World.kt" <<'KOTLIN'
+)
+class Item
+class InteractionRecord
+class Replay
+internal fun <K, V> Map<K, V>.putting(k: K, v: V) = this + (k to v)
 KOTLIN
+dataTypes < "$world/Pending.kt" > "$out/Pending.kt"
 cat > "$out/Step.kt" <<'KOTLIN'
 package studio.engine.vm
+import studio.engine.world.PlayerPin
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.script.model.ir.Target
-class Step(val world: World, val block: Block)
+class Emit
+val PlayerPin.evidenceId: PinId get() = error("No saved evidence")
 fun World.firstMessageSequence(target: Target.Message): Int? = error("No message targets")
 KOTLIN
-sed -n '/^public sealed interface Block {/,/^}/p' "$vm/Vm.kt" >> "$out/Step.kt"
+sed -n '/^public sealed interface Block {/,/^public object Vm {/ { /^public object Vm {/!p; }' "$vm/Vm.kt" |
+    dataTypes >> "$out/Step.kt"
 cat > "$out/Query.kt" <<'KOTLIN'
 package studio.engine.query
 import studio.engine.world.World

@@ -13,19 +13,29 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.world.Attempt
+import studio.engine.world.EpisodeKey
+import studio.engine.world.Inventory
 import studio.engine.world.Pending
+import studio.engine.world.Stats
 import studio.engine.world.Status
 import studio.engine.world.World
+import studio.kernel.ContactId
+import studio.kernel.Outcome
 import studio.kernel.Rng
+import studio.kernel.SeasonId
+import studio.kernel.SourceRef
 import studio.kernel.StoryInstant
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.ProofRules
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
-import studio.sim.Bot
 import studio.sim.Campaign
 import studio.sim.Coverage
+import studio.sim.FailedRun
 import studio.sim.OptionKey
 import studio.sim.Policy
 import studio.sim.PolicyMix
@@ -51,7 +61,25 @@ internal class WaitBindingTest {
         InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "", null, listOf(OptionDef("0"), OptionDef("1")))
     })
     private val deadlines = VmDeadlines(pack, sites)
-    private val step = Step(World(Pending(0)), Block.NeedsChoice(0))
+    private val start = World(
+        episode = EpisodeKey(TitleId("test"), SeasonId("test"), 1),
+        cast = Cast(),
+        player = ContactId("me"),
+        proof = ProofRules(),
+        lexicon = emptyMap(),
+        showActions = false,
+        meterDefs = emptyMap(),
+        flags = emptySet(),
+        meters = emptyMap(),
+        inventory = Inventory(),
+        threads = emptyMap(),
+        patience = emptyMap(),
+        cards = emptySet(),
+        counters = Stats(),
+        rng = Rng(8),
+        pending = Pending(0),
+    )
+    private val step = Step(start, emptyList(), Block.NeedsChoice(0), listOf(0, 2))
     private val timeout = Input.Timeout(0)
     private val manual = Input.Choose(0, 0)
 
@@ -76,45 +104,53 @@ internal class WaitBindingTest {
         policy: Policy<Input>,
         seed: Rng,
         bindings: VmDeadlines = deadlines,
-    ) = Bot<Boolean, Input>(
-        terminal = { done -> if (done) Stop.ENDED else null },
-        valid = { _, rng ->
+    ) = bindings.play(
+        step, policy, seed,
+        timer = {
             val timer = checkNotNull(store.current.wait)
-            bindings.valid(step, rng, timer.interaction, timer.remainingMs)
+            timer.interaction to timer.remainingMs
         },
-        apply = { _, input, _ ->
-            val save = store.current
-            val timer = checkNotNull(DeadlineTimer.restore(save, store))
-            val now = 3_600_000L
-            timer.lifecycle(now, emptySet())
-            if (input is Input.Choose) {
-                timer.choose(now, timer.run, input.option)
-            } else {
-                check(input == timeout)
-                timer.tick(now + checkNotNull(save.wait).remainingMs, timer.run)
-            }
-            true.takeIf { store.accepted.singleOrNull() == input }
-        },
-    ).play(false, policy, seed)
+    ) { episode, world, input ->
+        check(episode === pack && world === start)
+        val save = store.current
+        val timer = checkNotNull(DeadlineTimer.restore(save, store))
+        val now = 3_600_000L
+        timer.lifecycle(now, emptySet())
+        if (input is Input.Choose) {
+            timer.choose(now, timer.run, input.option)
+        } else {
+            check(input == timeout)
+            timer.tick(now + checkNotNull(save.wait).remainingMs, timer.run)
+        }
+        if (store.accepted.singleOrNull() == input) {
+            val end = world.copy(status = Status.ENDED, pending = Pending())
+            Outcome.Ok(Step(end, emptyList(), Block.Ended, listOf(3)))
+        } else {
+            Outcome.Err(emptyList())
+        }
+    }
 
     @Test fun vmMovesAndCoverageSeparateTimeoutFromManualZeroAndListAnUnvisitedDeadline() {
         val outcomes = WaitCampaign(listOf(sites), deadlines::expiry)
         val keys = pack.interactions.flatMapIndexed { index, question ->
             question.options.indices.map { OptionKey(index, it) }
         }.toSet()
-        val coverage = Coverage(emptyList(), emptySet(), keys, emptySet())
-        val campaign = Campaign<Boolean, Input>(1, { run, episode, trace ->
+        val sources = List(4) { SourceRef("test", it + 1) }
+        val coverage = Coverage(sources, emptySet(), keys, emptySet())
+        val campaign = Campaign<World, Input>(1, { run, episode, trace ->
             outcomes.observe(run, episode, trace)
             coverage.record(trace.ops, trace.picks, emptySet())
         }) { _, _, _, policy, rng -> play(Store(), policy, rng) }
         val mix = PolicyMix<Input> { _, _ -> WaitPolicy(40, expiry = deadlines::expiry) }
         val result = campaign.run(200, 31, mix, 2).report
         val report = outcomes.report(result).single()
+        check(result.ops.single().stream().toArray().toList() == listOf(0, 2, 3))
         val timed = report.hits.getValue(site)
         check(timed in 1..199 && report.hits.getValue(skip) == 0 && report.missedDeadlines == listOf(1))
         check(result.stops.single() == mapOf(Stop.ENDED to 200))
         check(result.visits.single() == mapOf(OptionKey(0, 0) to 200))
         val reached = coverage.report()
+        check(reached.executed == 3 && reached.total == 4 && reached.unreachable.single().lines == 2..2)
         check(!reached.full && reached.options == keys.associateWith { if (it == OptionKey(0, 0)) 200 else 0 })
         println("VmMoves seed=31 runs=200 timeout=$timed manual=${200 - timed} missed=${report.missedDeadlines}")
     }
@@ -125,7 +161,7 @@ internal class WaitBindingTest {
         val outcomes = WaitCampaign<Input>(listOf(sites, setOf(second))) { episode, input ->
             bindings[episode - 1].expiry(input)
         }
-        val campaign = Campaign<Boolean, Input>(2, outcomes::observe) { _, episode, _, _, rng ->
+        val campaign = Campaign<World, Input>(2, outcomes::observe) { _, episode, _, _, rng ->
             val active = bindings[episode - 1]
             play(Store(), WaitPolicy(100, expiry = active::expiry), rng, active)
         }
@@ -139,25 +175,25 @@ internal class WaitBindingTest {
 
     @Test fun vmMovesPreservePhysicalIndicesAndKeepTimedSkipsUnkeyed() {
         val rng = Rng(2)
-        val pending = Pending(1, attempts = mapOf(1 to Attempt(setOf(0))))
-        val open = Step(World(pending), Block.NeedsChoice(1))
+        val pending = Pending(1, attempts = mapOf(1 to Attempt(tried = setOf(0))))
+        val open = step.copy(world = start.copy(pending = pending), block = Block.NeedsChoice(1))
         val actions = VmMoves.valid(pack, open, rng)
         check(actions.single().input == Input.Choose(1, 1))
         val active = deadlines.valid(open, rng, 1, 1)
         check(active.drop(1) == actions && active.last().key == OptionKey(1, 1))
         val due = deadlines.valid(open, rng, 1, 0).single()
         check(due == active.first() && due.input == Input.Timeout(1) && due.key == null)
-        val optional = Step(World(Pending(null, optional = setOf(1))), Block.NeedsSend)
+        val optional = step.copy(world = start.copy(pending = Pending(optional = setOf(1))), block = Block.NeedsSend)
         check(deadlines.valid(optional, rng, 1, 1).last().input == Input.Send)
     }
 
     @Test fun aSavedZeroCannotReopenAClosedOrMismatchedQuestion() {
         val closed = listOf(
-            Step(World(Pending(null)), Block.NeedsChoice(0)),
-            Step(step.world, Block.NeedsChoice(1)),
-            Step(step.world, Block.Ended),
-            Step(step.world, Block.Faulted),
-            Step(World(Pending(0), Status.ENDED), Block.NeedsChoice(0)),
+            step.copy(world = start.copy(pending = Pending())),
+            step.copy(block = Block.NeedsChoice(1)),
+            step.copy(block = Block.Ended),
+            step.copy(block = Block.Faulted),
+            step.copy(world = start.copy(status = Status.ENDED)),
         )
         for (stale in closed) {
             assertThrows(IllegalArgumentException::class.java) { deadlines.valid(stale, Rng(2), 0, 0) }
@@ -199,6 +235,82 @@ internal class WaitBindingTest {
         check(retried.stop == Stop.ENDED && retried.journal == listOf(timeout))
         check(store.accepted == retried.journal && retried.picks == mapOf(OptionKey(0, 0) to 1))
         check(DeadlineTimer.restore(store.current, store) == null)
+    }
+
+    @Test fun timeoutToADeadEndRetainsItsJournalSeedAndStopWhileTheNextSeasonFinishes() {
+        val outcomes = WaitCampaign(listOf(sites), deadlines::expiry)
+        val saved = mutableListOf<FailedRun<Input>>()
+        val campaign = Campaign<World, Input>(1, outcomes::observe) { run, _, _, policy, rng ->
+            deadlines.play(step, policy, rng, { if (it === step) 0 to 0L else null }) { _, world, input ->
+                check(input == timeout)
+                if (run == 0) {
+                    val stuck = Pending(1, attempts = mapOf(1 to Attempt(tried = setOf(0, 1))))
+                    Outcome.Ok(Step(world.copy(pending = stuck), emptyList(), Block.NeedsChoice(1), listOf(4)))
+                } else {
+                    val end = world.copy(status = Status.ENDED, pending = Pending())
+                    Outcome.Ok(Step(end, emptyList(), Block.Ended, listOf(5)))
+                }
+            }
+        }
+        val result = campaign.run(2, 31, threads = 2, saveFirst = saved::add).report
+        val failure = result.failures.single()
+        check(saved.single() == failure && failure.journal == listOf(timeout))
+        check(failure.run == 0 && failure.episode == 1 && failure.stop == Stop.SOFT_LOCK)
+        check(result.stops.single() == mapOf(Stop.SOFT_LOCK to 1, Stop.ENDED to 1))
+        check(result.ops.single().stream().toArray().toList() == listOf(0, 2, 4, 5))
+        val error = assertThrows(IllegalStateException::class.java) { outcomes.report(result) }
+        check(error.message == "Unfinished runs=1, first SOFT_LOCK in episode 1, run 0, seed ${failure.seed}")
+    }
+
+    @Test fun staleOrRejectedTransitionsCannotCreditAnExpiryOrAVisitedOperation() {
+        val policy = WaitPolicy(100, expiry = deadlines::expiry)
+        val stale = step.copy(visited = listOf(99))
+        val copied = stale.copy(world = start.copy())
+        for (rejected in listOf(Outcome.Err(emptyList()), Outcome.Ok(stale), Outcome.Ok(copied))) {
+            val trace = deadlines.play(step, policy, Rng(1), { 0 to 0L }) { _, _, _ -> rejected }
+            check(trace.stop == Stop.FAULTED && trace.world === start)
+            check(trace.journal.isEmpty() && trace.picks.isEmpty())
+            check(trace.ops.stream().toArray().toList() == listOf(0, 2))
+        }
+    }
+
+    @Test fun anUntimedStepCanLeadToADeadlineThenReturnItsFinalWorld() {
+        val open = Step(start.copy(pending = Pending()), emptyList(), Block.NeedsSend)
+        val end = open.world.copy(status = Status.ENDED)
+        val policy = WaitPolicy(100, expiry = deadlines::expiry)
+        val trace = deadlines.play(open, policy, Rng(1), { if (it === step) 0 to 1L else null }) { _, world, input ->
+            when (input) {
+                Input.Send -> {
+                    check(world === open.world)
+                    Outcome.Ok(step)
+                }
+                timeout -> {
+                    check(world === start)
+                    Outcome.Ok(Step(end, emptyList(), Block.Ended))
+                }
+                else -> error("Unexpected move")
+            }
+        }
+        check(trace.stop == Stop.ENDED && trace.world === end && trace.journal == listOf(Input.Send, timeout))
+        check(trace.ops.stream().toArray().toList() == listOf(0, 2))
+    }
+
+    @Test fun faultsAndBudgetExhaustionRemainUnfinishedEvenAfterAnAcceptedTimeout() {
+        val policy = WaitPolicy(100, expiry = deadlines::expiry)
+        for (stop in listOf(Stop.FAULTED, Stop.BUDGET)) {
+            val trace = deadlines.play(step, policy, Rng(1), { 0 to 0L }, budget = 1) { _, world, _ ->
+                val next = if (stop == Stop.BUDGET) {
+                    step.copy(world = world.copy(seq = 1))
+                } else {
+                    step.copy(world = world.copy(status = Status.FAULTED), block = Block.Faulted)
+                }
+                Outcome.Ok(next)
+            }
+            check(trace.stop == stop && trace.journal == listOf(timeout))
+            val coverage = WaitCoverage(sites, deadlines::expiry)
+            coverage.record(trace)
+            assertThrows(IllegalStateException::class.java) { coverage.report() }
+        }
     }
 
     private fun elapse(site: Expiry) {
