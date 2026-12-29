@@ -58,29 +58,30 @@ public class BenchPhone(
     internal val words: @Composable () -> BenchWords,
 )
 
-/** What stays while the episode is played: every recording as it was left, and what was shown and asked. */
+/** What stays while the episode is played: every recording as it was left, and what was shown and asked. One for each playback. */
 @Stable
-internal class BenchMemory {
+public class BenchMemory {
     private val desks = mutableMapOf<AssetId, BenchDesk>()
     private val rooms = mutableMapOf<AssetId, RoomsDesk>()
     private val forms = mutableMapOf<Int, Bench.Form>()
     private var shown = SoundTable(emptyList(), emptyList())
 
     /** A locked or paused phone shows nothing new and takes nothing away. */
-    fun shown(now: SoundTable?): SoundTable = (now ?: shown).also { shown = it }
+    internal fun shown(now: SoundTable?): SoundTable = (now ?: shown).also { shown = it }
 
-    fun desk(note: AssetId): BenchDesk? =
+    internal fun desk(note: AssetId): BenchDesk? =
         desks[note] ?: shown.benches
             .firstOrNull { it.note == note }
             ?.let(::BenchDesk)
             ?.also { desks[note] = it }
 
-    fun rooms(here: BenchDesk): RoomsDesk = rooms.getOrPut(here.bench.note) { RoomsDesk(here) }
+    internal fun rooms(here: BenchDesk): RoomsDesk = rooms.getOrPut(here.bench.note) { RoomsDesk(here) }
 
-    fun beside(here: BenchDesk): List<BenchDesk> = here.bench.beside(shown.benches).mapNotNull { desk(it.note) }
+    internal fun beside(here: BenchDesk): List<BenchDesk> =
+        here.bench.beside(shown.benches).mapNotNull { desk(it.note) }
 
     /** A question keeps its kind of answer, whatever the frame says while it is on its way. */
-    fun form(
+    internal fun form(
         question: Int,
         now: Bench.Form?,
     ): Bench.Form? = forms[question] ?: now?.also { forms[question] = it }

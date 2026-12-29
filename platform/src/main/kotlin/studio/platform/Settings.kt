@@ -34,6 +34,8 @@ public data class Settings(
     val objects3d: Boolean = true,
     /** Sounds that a title lets the player take apart stand there in words too, or not. Null: he never said. */
     val soundWords: Boolean? = null,
+    /** The player knows how a voice note is pulled open. */
+    val knowsPull: Boolean = false,
 ) {
     init {
         require(interfaceVolume in MUTED..FULL && voiceVolume in MUTED..FULL && ambienceVolume in MUTED..FULL)
@@ -54,6 +56,7 @@ public data class Settings(
             put("reduceMotion", reduceMotion)
             put("textSizeStep", textSizeStep)
             put("quality", quality.name)
+            put("knowsPull", knowsPull)
             soundWords?.let { put("soundWords", it) }
             lastTitle?.let { put("lastTitle", it.value) }
         }
@@ -68,6 +71,7 @@ internal fun JsonObject.settings(): Settings =
         lightHaptics = optionalFlag("lightHaptics", false),
         objects3d = optionalFlag("objects3d", true),
         soundWords = get("soundWords")?.let { requireNotNull(it.jsonPrimitive.booleanOrNull) },
+        knowsPull = optionalFlag("knowsPull", false),
         interfaceVolume = value("interfaceVolume").float,
         voiceVolume = value("voiceVolume").float,
         ambienceVolume = value("ambienceVolume").float,

@@ -35,6 +35,8 @@ internal class BenchVoice(
 
     override fun pause() = player.pause()
 
+    override fun shadow(atMs: Long) = player.shadow(atMs)
+
     override fun seek(toMs: Long) = player.seek(toMs)
 
     override fun round(span: LongRange?) = player.round(span)

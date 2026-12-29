@@ -10,14 +10,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.StoryClock
+import studio.script.model.Words
 import studio.script.model.story.SoundClock
+import studio.script.model.words.P62Words
+import studio.ui.kit.Studio
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** One dp is one pixel, 360 wide: the strip ends at 200, the map at 248, the slips begin below 280. */
@@ -75,6 +81,30 @@ internal class HourRailTest {
         val near = reached(0.4f, 90f, 0f, 360f, 32f)
         val far = reached(0.4f, 90f, 360f, 360f, 32f)
         assertTrue(near == 1f && far == 0f, "$near $far")
+    }
+
+    /** As wide as the map is on a phone of 360 dp, between the play key and "Aa". */
+    @Test
+    fun theTwoTimesNeverLieOverEachOther() {
+        val seen = mutableListOf<Boolean>()
+        for (language in listOf("en", "hi", "hi-Latn")) {
+            for (letters in listOf(1f, 1.3f, 1.5f, 2f)) {
+                fingerScreen({
+                    val began = Words.of(language).text(P62Words.BEGAN, "time" to "16:19")
+                    val measurer = rememberTextMeasurer()
+                    val style = Studio.type.label
+                    val size = Density(1f, letters)
+                    val (first, last) = listOf(began, "16:20").map { measurer.measure(it, style, density = size) }
+                    val ends = Ends(first, last, 232f, 8f)
+                    assertTrue(ends.margin + first.size.width <= 232f, "$began at $letters")
+                    val between = ends.lastPx - ends.margin - first.size.width
+                    if (ends.last != null) assertTrue(between >= 8f, "$began at $letters")
+                    if (letters == 1f) assertNotNull(ends.last)
+                    seen += ends.last == null
+                }) {}
+            }
+        }
+        assertTrue(true in seen, "at 200 % there is no room for both")
     }
 
     private fun bench(play: FingerScreen.() -> Unit) =

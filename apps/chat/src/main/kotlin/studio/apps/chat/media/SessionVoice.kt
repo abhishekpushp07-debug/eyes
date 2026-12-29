@@ -24,12 +24,18 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.ui.phone.plugin.AudioServices
+import studio.ui.phone.plugin.AudioSlot
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.VoicePlayback
 import studio.ui.phone.plugin.VoiceTarget
 
 /** Voice defaults follow the live app preference without recreating the playback or its player. */
 public val LocalVoiceMuted: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+
+/** What a title lays around the wave of a voice note, such as a handle to open it by. Without one a note looks as it always did. */
+public typealias VoiceFrame = @Composable (VoiceTarget, AudioSlot, wave: @Composable () -> Unit) -> Unit
+
+public val LocalVoiceFrame: ProvidableCompositionLocal<VoiceFrame?> = compositionLocalOf { null }
 
 internal fun SessionPhoneHost<*, *, AudioServices>.sessionVoice(
     owner: TitleSession,
@@ -167,6 +173,7 @@ internal class SessionVoice(
                         if (status.selected) audio.speed(target, it.value())
                     }
                 },
+                frame = LocalVoiceFrame.current?.let { frame -> { wave -> frame(target, audio, wave) } },
             )
         voiceBubbleView(note, head, actions, modifier, transcript)
     }

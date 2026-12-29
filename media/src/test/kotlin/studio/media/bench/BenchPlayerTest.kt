@@ -213,6 +213,26 @@ class BenchPlayerTest {
     }
 
     @Test
+    fun aShadowIsNotHeardUntilItSpeaksWhereItIs() {
+        player.open(sound)
+        player.shadow(2_000)
+        assertFalse(sounds(1_000))
+        assertTrue(slot.free, "Nobody else falls silent for it")
+        assertEquals(ClipPhase.PAUSED to 3_000L - FakeTransport.LAG * 20, phase to player.positionMs)
+        player.play()
+        assertTrue(!slot.free && tape.run(20).all { it != 0 }, "The next piece is heard, with no hole and no edge")
+        assertEquals(ClipPhase.PLAYING to 3_020L - FakeTransport.LAG * 20, phase to player.positionMs)
+        player.shadow(9_000)
+        assertTrue(sounds() && player.positionMs < 4_000, "Who speaks is no shadow")
+        for (stop in listOf(player::pause, player::rest)) {
+            player.open(sound)
+            player.shadow(500)
+            stop()
+            assertFalse(tape.tape.order.sounding, "It ends with its page like any other sound")
+        }
+    }
+
+    @Test
     fun theVolumeOfTheTitleReachesTheBench() {
         player.open(sound)
         assertEquals(0f, tape.gain, "Nothing may leave before it was asked for")

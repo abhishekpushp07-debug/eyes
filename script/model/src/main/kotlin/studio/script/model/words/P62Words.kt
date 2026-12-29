@@ -5,6 +5,8 @@ import studio.script.model.story.SoundSide
 
 /** Audio instruments: layers, splices, the room. Owner S08. */
 public object P62Words {
+    public const val APART: String = "sound.apart"
+    public const val PULL: String = "sound.apart.pull"
     public const val PLACE: String = "sound.place"
     public const val PLACE_SECONDS: String = "sound.place.seconds"
     public const val PLACE_MINUTES: String = "sound.place.minutes"
@@ -46,6 +48,8 @@ public object P62Words {
     internal val words =
         PhaseWords(
             "sound.",
+            APART to Line("Awaazein alag karke suno", "आवाज़ें अलग करके सुनो", "Hear its sounds apart"),
+            PULL to Line("Neeche kheencho", "नीचे खींचो", "Pull down"),
             PLACE to Line("Recording mein kahan", "रिकॉर्डिंग में कहाँ", "Place in the recording"),
             // A place and not a length: so one, many and 23.4 need no form of their own.
             PLACE_SECONDS to Line("Second {seconds}", "सेकंड {seconds}", "Second {seconds}"),
