@@ -42,7 +42,7 @@ FAILED: 10 passed, 1 failed, 1 waiting.
 - home: 6000 of 10000 robot seasons
 - away: 3999 of 10000 robot seasons
 - late: 1 of 10000 robot seasons
-- the heaviest is episode 1 with 8.0 MB, all together 16.0 MB
+- the heaviest is episode 1 with 10.0 MB installed, 4.0 MB of it films, all together 16.0 MB
 
 ## Debts
 
@@ -65,6 +65,11 @@ class SeasonReportTest(unittest.TestCase):
         self.assertLess(text.index("## Waits"), text.index("## Failed"))
         self.assertLess(text.index("## Failed"), text.index("## Passed"))
         self.assertNotIn("## Waits", page())
+
+    def test_what_is_yellow_is_read_although_it_has_passed(self):
+        text = page(media=report({**NUMBERS["media"], "films_small_bytes_1": 6_400_000}))
+        self.assertIn("- light enough, and a plain form for everything\n  media: yellow, episode 1 has 6400000 of 8000000 bytes in small films\n", text)
+        self.assertTrue(text.split("\n")[2].startswith("PASSED: 12 passed"))
 
     def test_no_line_is_longer_than_140(self):
         long = {**fault("clip", "x" * 90), "id": "y" * 90}

@@ -12,13 +12,14 @@ from season_reports import FAILED, PASSED, WAITING
 
 BUILD = gate.reports.Build("p75", "3f9a01c2d4e5" + "0" * 52, "5b470c502aaa" + "0" * 28, 2, 4)
 FOUND = {
-    "seasons": 10000, "stuck": 0, "episode_bytes": 24e6, "episode_mean_bytes": 8e6, "season_bytes": 100e6,
+    "seasons": 10000, "stuck": 0, "episode_mean_bytes": 8e6, "episode_bytes": 12e6, "films_small_bytes": 8e6, "films_large_bytes": 24e6,
     "cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "languages": 3, "strangers": 3, "panel_people": 30, "panel_ended": 20,
 }
 PHONE = {"cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "memory_mb": 200, "battery": 0}
 NUMBERS = {
     "missing": {}, "endings": {}, "phone-plain": {}, "readers": {}, "strangers": {},
-    "media": {"episode_bytes_1": 8e6, "episode_bytes_2": 8e6},
+    "media": {"limit_episode_bytes": 12e6, "limit_films_small_bytes": 8e6, "limit_films_large_bytes": 24e6,
+              "episode_bytes_1": 6e6, "films_small_bytes_1": 4e6, "films_large_bytes_1": 9e6, "episode_bytes_2": 6e6, "films_small_bytes_2": 0, "films_large_bytes_2": 0},
     "campaign": {"seasons": 10000, "stuck": 0, "ending:home": 6000, "ending:away": 3999, "ending:late": 1},
     "phone-floor": PHONE, "phone-middle": PHONE, "phone-reference": PHONE,
     "panel": {"players": 30, "ended": 20, "playing": 0},
@@ -57,7 +58,8 @@ class SeasonGateTest(unittest.TestCase):
 
     def test_each_of_the_five_faults_is_named(self):
         self.only("campaign", FAILED, "no robot reached late", 1, campaign=report({**NUMBERS["campaign"], "ending:late": 0}))
-        self.only("media", FAILED, "episode 2 has 24000001 bytes", 1, media=report({"episode_bytes_1": 0, "episode_bytes_2": 24_000_001}))
+        self.only("media", FAILED, "episode 2 has 12000001 bytes without its films", 1, media=report({**NUMBERS["media"], "episode_bytes_1": 0, "episode_bytes_2": 12_000_001}))
+        self.only("media", FAILED, "episode 1 has 8000001 bytes in small films", 1, media=report({**NUMBERS["media"], "films_small_bytes_1": 8_000_001}))
         self.only("missing", FAILED, "episode 2, picture cart: placeholder", 1, missing=report({}, [fault("picture", "placeholder")]))
         self.only("media", FAILED, "clip cart: no_plain_form", 1, media=report(NUMBERS["media"], [fault("clip", "no_plain_form")]))
         self.only("phone-floor", WAITING, "not written yet", 2, phone_floor=None)
@@ -81,7 +83,8 @@ class SeasonGateTest(unittest.TestCase):
             key = name.replace("-", "_")
             self.only(name, WAITING, f"{name}: has seen {seen} {wanted}", 2, **{key: report(NUMBERS[name], seen=seen)})
             self.assertEqual(0, gate.code(self.run_gate(**{key: report(NUMBERS[name], seen=seen + 1)})))
-        self.only("media", WAITING, "of 2 episodes these have a weight: 1", 2, media=report({"episode_bytes_1": 8e6}))
+        less = {name: size for name, size in NUMBERS["media"].items() if name != "films_small_bytes_2"}
+        self.only("media", WAITING, "of 2 episodes these have a weight in small films: 1", 2, media=report(less))
 
     def test_an_ending_that_the_robots_do_not_name_is_lost(self):
         less = {key: number for key, number in NUMBERS["campaign"].items() if key != "ending:late"}
