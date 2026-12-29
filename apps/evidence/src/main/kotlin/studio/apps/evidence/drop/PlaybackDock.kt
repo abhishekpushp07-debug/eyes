@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.apps.evidence.board.key
 import studio.apps.evidence.picker.EvidenceRecents
+import studio.apps.evidence.picker.covers
 import studio.apps.evidence.picker.handle
 import studio.engine.query.NotebookReader
 import studio.engine.query.Pins
@@ -82,7 +83,7 @@ public class PlaybackDock(
             for (id in pins.held) {
                 if (personal.isEmpty()) break
                 val source = selectors.pinOrigin(id) ?: continue
-                personal.removeAll { it.thread == source.thread && it.seq == source.seq }
+                personal.removeAll { it.covers(source.thread, source.seq) }
             }
             DockItems(pins, other.size + pins.held.size + personal.size, other)
         }

@@ -41,7 +41,7 @@ internal class GateRestartTest {
     @Test
     fun restartKeepsTheOriginalDeadlineEvenAfterUnlock() {
         val gate = Gate(DEADLINE, "Scheduled")
-        val ops = listOf(Op.Enter(first), Op.Sys(SysEvent("message")), Op.Ask(CHOICE))
+        val ops = listOf(Op.Enter(first), Op.Sys(SysEvent("ledger.open")), Op.Ask(CHOICE))
         session(ops, gate).use { v ->
             val session = v.director
             v.advance(BEFORE_RESTART)

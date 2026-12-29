@@ -16,12 +16,13 @@ public class TargetBinding(
         val block = choice.block
         val tool = block["tool"] ?: anchors.tree.vocab.toolFor(choice.item.prompt)
         if (tool == "compare" && block["form"] == null) return Outcome.Ok(emptyMap())
-        val parsed = collectTargets(choice, tool)
+        val cases = GroundsBinding(choice) { scope.target(it, block.ref) }
+        val parsed = if (tool == "case") cases.resolve() else collectTargets(choice, tool)
         val results = parsed.getOrNull() ?: return parsed
         val issue =
             when (tool) {
                 "compare" -> block.checkComparison(results, file, anchors)
-                "cross" -> block.checkArgument(results, anchors)
+                "case", "cross" -> block.checkArgument(results, anchors)
                 else -> null
             }
         return if (issue == null) Outcome.Ok(results) else Outcome.Err(listOf(issue))
@@ -44,7 +45,7 @@ public class TargetBinding(
                     }
                     val target =
                         scope.target(raw.trim(), block.ref)
-                            ?: return Outcome.Err(listOf(invalid(block.ref, "Unknown or malformed target $raw")))
+                            ?: return Outcome.Err(listOf(invalid(block.ref, scope.advice(raw))))
                     val prior = assigned.put(target, index)
                     if (prior != null && prior != index) {
                         val problem =

@@ -2,15 +2,16 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import studio.engine.director.RevealedWorld
 import studio.engine.query.NotebookPage
 import studio.engine.query.signedPage
 import studio.engine.vm.Replayer
+import studio.engine.vm.StoryRows
 import studio.engine.vm.history
 import studio.engine.world.EpisodeKey
-import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
@@ -20,11 +21,15 @@ import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
 /** [seq] is season-wide. The original [item] retains its local sequence for quotes and pin sources. */
+@OptIn(ExperimentalVersionOverloading::class)
 public data class HistoryItem(
     val seq: Int,
     val episode: Int,
     val item: Item,
     val history: Boolean,
+    /** The operation in the pack of [episode], for the tables that name it. Seeds and lines of an answer have none. */
+    @IntroducedAt("1.1")
+    val op: Int? = null,
 )
 
 /** Only opened threads get row lists. Each completed episode is replayed once, on the first request. */
@@ -50,7 +55,9 @@ internal class History(
             if (key.episode <= season.results.size) return@withLock earlier
             val current = view.items(OpContext.InThread(id))
             if (current.isEmpty()) return@withLock earlier
-            earlier.addingAll(current.map { HistoryItem(priorCount + it.seq, key.episode, it, view.ended) })
+            earlier.addingAll(
+                current.map { HistoryItem(priorCount + it.seq, key.episode, it, view.ended, view.pcOf(it.seq)) },
+            )
         }
 
     /** Return only episodes strictly before the active playback. A restart may revisit an older key. */
@@ -65,6 +72,16 @@ internal class History(
                 if (index.inc() < key.episode) pages.addAll(episodes[index].pages)
             }
             pages.build()
+        }
+
+    /** The same episodes at their end, oldest first. One whose pack is gone or no longer fits is left out. */
+    suspend fun episodes(
+        key: EpisodeKey,
+        season: SeasonState,
+    ): PersistentList<RevealedWorld> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()
         }
 
     private suspend fun update(
@@ -82,7 +99,7 @@ internal class History(
             val pack = load(episode)
             val transcript = pack?.let { replay(it, episode, season) } ?: EMPTY
             episodes.add(transcript)
-            priorCount += transcript.count
+            priorCount += transcript.end?.revealed ?: NONE
         }
         cached = season
         rows.clear()
@@ -92,10 +109,11 @@ internal class History(
         val items = persistentListOf<HistoryItem>().builder()
         var offset = NONE
         for ((index, episode) in episodes.withIndex()) {
-            episode.threads[id].orEmpty().mapTo(items) {
-                HistoryItem(offset + it.seq, index.inc(), it, history = true)
+            val end = episode.end ?: continue
+            end.items(OpContext.InThread(id)).mapTo(items) {
+                HistoryItem(offset + it.seq, index.inc(), it, history = true, op = end.pcOf(it.seq))
             }
-            offset += episode.count
+            offset += end.revealed
         }
         return items.build()
     }
@@ -109,37 +127,24 @@ internal class History(
         val result = season.results[key.episode.dec()]
         val start = World.start(title, pack, season.carryFor(key.episode), result.replay.seed)
         if (start.episode != key) return null
-        val journal = journal(pack, result) ?: return null
-        val world = Replayer.history(pack, start, journal) ?: return null
+        val journal = ReplayCodes(title, pack, result).journalOrNull() ?: return null
+        val story = StoryRows.Builder()
+        val world = Replayer.history(pack, start, journal, story) ?: return null
         if (world.result?.attempts != result.attempts) return null
         val pages =
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        return Transcript(world.seq, world.threads.mapValues { it.value.items }, pages)
-    }
-
-    private fun journal(
-        pack: EpisodePack,
-        result: EpisodeResult,
-    ) = try {
-        ReplayCodes(title, pack, result).journal()
-    } catch (_: IndexOutOfBoundsException) {
-        null
-    } catch (_: NoSuchElementException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
+        return Transcript(RevealedWorld(world, world.seq, pack, story.build()), pages)
     }
 
     private data class Transcript(
-        val count: Int,
-        val threads: Map<ThreadId, PersistentList<Item>>,
+        val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
     )
 
     private companion object {
         const val NONE = 0
-        val EMPTY = Transcript(NONE, emptyMap())
+        val EMPTY = Transcript(null)
     }
 }

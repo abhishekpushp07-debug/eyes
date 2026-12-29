@@ -1,45 +1,26 @@
 package studio.script.model
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AppId
-import studio.script.model.ir.Op
-import studio.script.model.ir.StreamCue
-import studio.script.model.ir.StreamCueKind
-import studio.script.model.ir.StreamEffect
+import studio.kernel.SeasonId
+import studio.script.model.story.StoryLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
 class StreamsModelTest {
-    private val ops = List(7) { Op.Hold(1) }
-    private val stream =
-        StreamDef(
-            "gala",
-            AppId("pond"),
-            StreamCueKind.entries.mapIndexed { index, kind ->
-                StreamCue(index, kind, StreamEffect.LightsDown.takeIf { kind == StreamCueKind.Effect })
-            },
-        )
+    private fun at(pc: Int) = StoryLine(SeasonId("winter"), 1, pc)
 
     @Test
-    fun aBroadcastOfSixCuesComesBackEqual() {
-        assertEquals(listOf(stream), StreamDef.read(StreamDef.table(listOf(stream))).getOrNull())
-        assertTrue(stream.problems(ops).isEmpty())
-        assertEquals(emptyList(), StreamDef.read(null).getOrNull())
-    }
-
-    @Test
-    fun aCueThatCannotStandIsRefused() {
-        fun only(cues: List<StreamCue>) =
-            stream
-                .copy(cues = cues)
-                .problems(ops)
-                .single()
-                .message
-        assertTrue("outside the episode" in only(stream.cues + StreamCue(7, StreamCueKind.Caption)))
-        assertTrue("open once" in only(stream.cues.drop(1)))
-        assertTrue("open once" in only(stream.cues + StreamCue(6, StreamCueKind.Open)))
-        assertTrue("runs backwards" in only(stream.cues + StreamCue(2, StreamCueKind.Caption)))
-        assertTrue("an effect cue names" in only(stream.cues + StreamCue(6, StreamCueKind.Effect)))
+    fun aBroadcastComesBackEqualAndItsEffectsHaveTheNamesAWriterTypes() {
+        val shown = StreamEffect.entries.mapIndexed { index, effect -> StreamCue(at(index + 3), effect) }
+        val table = StreamTable(listOf(StreamDef(AppId("pond"), at(1), listOf(at(2), at(4)), shown, at(9))))
+        val raw = StreamTable.TABLE.encode(table)
+        assertEquals(table, StreamTable.TABLE.decode(raw))
+        for (name in listOf("lights-down", "white-out", "cut")) assertTrue("\"$name\"" in raw.toString())
+        assertNull(StreamTable.TABLE.decode(JsonObject(mapOf("stream" to JsonPrimitive(1)))))
     }
 }

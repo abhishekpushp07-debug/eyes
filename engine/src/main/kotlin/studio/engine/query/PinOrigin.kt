@@ -9,8 +9,10 @@ import studio.engine.vm.sourceThread
 import studio.engine.world.Item
 import studio.engine.world.PinState
 import studio.engine.world.PlayerPin
+import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.ir.AssetRef
@@ -64,6 +66,12 @@ internal fun SessionState.sourceLabel(id: ThreadId): String? {
             }
         }
     return if (anonymous) ANONYMOUS else thread.title
+}
+
+/** The name that his phone shows for somebody. The writer's name of an unknown number stays in the cast. */
+internal fun Cast.shownName(id: ContactId): String? {
+    val contact = contacts.firstOrNull { it.id == id } ?: return null
+    return if (contact.kind == ContactKind.UNKNOWN_NUMBER) ANONYMOUS else contact.name
 }
 
 private const val ANONYMOUS = "••••"

@@ -62,7 +62,8 @@ internal class CoachReceiptTest {
         assertEquals(next.copy(player = ViewState.Player(coached = persistentListOf(KIND))), updated)
         val marked = state.copy(viewState = updated)
         assertSame(updated, marked.withCoachSeen(receipt))
-        val restarted = marked.advance(screen, world, pack, restart = true, accepted = false)
+        val start = RevealedWorld(world, screen.revealed, pack)
+        val restarted = marked.advance(screen, start, restart = true, accepted = false)
         assertEquals(ViewState(player = ViewState.Player(coached = persistentListOf(KIND))), restarted.viewState)
         assertSame(restarted.viewState, restarted.withCoachSeen(receipt))
     }
