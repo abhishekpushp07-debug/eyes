@@ -10,6 +10,7 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.ui.phone.examine.UNLOCK
 
 /**
  * Pass the originating view to the session so it can reject an obsolete request.
@@ -100,7 +101,9 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeRecei
     ui: CoroutineScope,
     complete: (Boolean) -> Unit,
 ): MountedOutcome {
-    val target = if (result is SurfaceResult.Choose || result is SurfaceResult.Submit) frame.decisionContext else null
+    val answered = result is SurfaceResult.Choose || result is SurfaceResult.Submit
+    // A code is said to nobody. Whoever opens a phone stands on its home and has not opened a conversation.
+    val target = frame.decisionContext.takeIf { answered && frame.interaction?.tool != UNLOCK }
     return MountedOutcome(ui) { accepted ->
         complete(accepted)
         if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)
