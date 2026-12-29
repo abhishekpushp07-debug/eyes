@@ -158,6 +158,21 @@ object ForgetRequestTest {
         open().trigger()
         check(calls.size == 4 && calls.drop(1).all { it == setOf(many.last()) })
         check(!open().pending && file.data.isEmpty())
-        println("ForgetRequestTest PASS exact ids, offline, withdrawal, recreation, retry, expiry, chunk recovery")
+        calls.clear()
+        add(Usage, 1, sent = true)
+        add(Diagnostics, 2, sent = true)
+        duringReply = {
+            queue.forget(setOf(id(1)))
+            add(Usage, 1, sent = true)
+        }
+        open().request()
+        check(!open().pending && calls.single() == setOf(id(1), id(2)))
+        check(queue.remembered() == listOf(id(1)))
+        duringReply = {}
+        open().trigger()
+        check(calls.size == 1)
+        open().request()
+        check(calls.last() == setOf(id(1)) && !open().pending && file.data.isEmpty())
+        println("ForgetRequestTest PASS exact ids, offline, withdrawal, recreation, retry, expiry, chunks, late reply")
     }
 }

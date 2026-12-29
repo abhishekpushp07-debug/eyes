@@ -63,16 +63,18 @@ class ForgetRequest(
         try {
             settings.beforePurge()
             queue.clearPending()
-            val requested = queue.remembered().toMutableSet()
-            while (requested.isNotEmpty()) {
-                if (!online()) return
-                // Another chunk can cross a retention boundary. Exclude late arrivals from this request.
-                val ids = queue.remembered().asSequence().filter { it in requested }.take(MAX_IDS).toSet()
-                if (ids.isEmpty()) break
-                if (!delete(ids.toSet())) return
-                queue.forget(ids)
-                requested.removeAll(ids)
+            val complete = queue.withDeletionSelection { requested ->
+                while (requested.isNotEmpty()) {
+                    if (!online()) return@withDeletionSelection false
+                    // Recheck expiry and identity before submission and identity again after the reply.
+                    val ids = queue.remembered().asSequence().filter { it in requested }.take(MAX_IDS).toSet()
+                    if (ids.isEmpty()) break
+                    if (!delete(ids.toSet())) return@withDeletionSelection false
+                    queue.forget(ids.intersect(requested))
+                }
+                true
             }
+            if (!complete) return
             queue.clearPending()
             settings.deletionPending = false
         } finally {
