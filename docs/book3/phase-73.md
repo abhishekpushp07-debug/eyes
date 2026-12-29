@@ -170,6 +170,12 @@ The last thing he looked at stays until he lets go of it: a paper until he lays 
 offered. After three seconds, or at a touch, the credits begin. No line says "The End", none names the ending. A screen that goes dark and says nothing is a crash to
 somebody who cannot see it: the screen reader says once that the screen is dark and that the names follow.
 
+**Decided** (new crew, 29 December). *The writer's last line stays his.* The line behind `!` comes on the lock as on every evening, held as long, but no "Continue" stands under it: the lock goes dark by itself.
+*Where it lives:* `sessionEnding`, the one place that already knows the end of an evening. It asks `SessionState.afterwards(creditsSeen)`; a title without a table never sees any of this and keeps its pictures.
+*Killed in the dark:* the evening is over in the save, so he comes back into the dark at once and not into the lock again. *The reader:* the dark is one node over the whole screen with one sentence ("The screen is dark. The names
+follow."), polite when it appears. Nothing is remembered about it: whoever comes back after a restart cannot know where he is, and must be able to find the sentence. This replaces "not again after a restart".
+*Touch:* none counts while it grows dark; after that every touch, key and the reader's double tap begins the names. Back does nothing in the dark and never leaves the title by accident.
+
 Done when:
 - [JVM] an open paper, a playing clip and an open place each hold the dark back; a call, a battery warning or a notification of the story cannot come in; killed in the dark he comes back into the dark; the screen reader is told once and not again after a restart
 - [SHOT] the four last scenes of the fixture, the dark, reduced motion, the longest captions in Hindi at font 1.5 on 360 dp
@@ -212,6 +218,9 @@ Files:
 
 After the credits the phone lies there dark. Two seconds, then one short vibration and one message on the lock, with a new date. He may take it, or put the phone away; then the title in the library carries nothing but a small dot, and the message is still there next week. No button names an epilogue.
 
+**Decided** (new crew, 29 December). *The library must not tell it first:* "Continue" with the epilogue's name would give the surprise away, so the title page says nothing of an episode behind `after` while he is `CREDITS` or `WAITING`; the small dot is all.
+*Killed inside the epilogue* he opens there; killed on the lock he finds the message lying there, without a second vibration.
+
 Done when:
 - [JVM] it arrives once, also after a restart; the date on the lock is the epilogue's; leaving and coming back keeps it; [SHOT] the lock on two endings, the dot in the library, reduced motion
 
@@ -253,6 +262,10 @@ Files:
 
 In the hand of the title: its colours, its type, its last wallpaper very dark behind them, like the list of contacts of a phone that has been handed in. The name large, the part small above it, the rights line smallest. One moving layer, no blur, nothing laid out while it moves. For the screen reader it is a plain list with
 headings and does not move, and with reduced motion everybody has this still list at once. The same screen opens from the settings page of the title, where it stands still.
+
+**Decided** (new crew, 29 December). *Mounted, or not built (94):* the test plays `p73` through the app's own phone from the last lock to the last name. *Seen* is one intent that sets `Player.creditsSeen`; it is sent when the roll
+ends or is skipped to its end, never when it begins, so whoever is killed in the names gets them again from where they stood (`shareAt`, `rememberSaveable`) or from the first. *Two titles:* the names come from the pack that has just ended and
+from nowhere else; the test opens two titles one after the other. After the names `WAITING` and `OVER` lead back to the title until P73.11 stands.
 
 Done when:
 - [SHOT] first lines, a section change, the very long name, font 1.5 in Hindi, the still list of reduced motion, light title and dark title; [JVM] the reader's order equals the file's; [DEV] 70 seconds without a dropped frame
