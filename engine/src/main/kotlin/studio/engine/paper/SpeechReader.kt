@@ -77,12 +77,9 @@ private class Delivery(
     val asks = speech.breaths.mapNotNull(pack::question)
     private val now = frame.interaction?.index?.takeIf { it in asks }
 
-    /** His own answer is his at once, before the room has said a word. */
+    /** His own answer is his at once, before the room has said a word. What the room pushed back he has said all the same. */
     private val said: List<Pair<Int, Answered>> =
-        asks.mapNotNull { ask ->
-            val answer = frame.answers(ask).lastOrNull()?.takeIf { it.seq <= frame.view.revealed.inc() }
-            answer?.let { ask to it }
-        }
+        asks.flatMap { ask -> frame.answers(ask).filter { it.seq <= frame.view.revealed.inc() }.map { ask to it } }
     private val room: Proceedings? by lazy {
         val first = speech.breaths.first().pc
         frame.proceedings(first..speech.breaths.last().pc, pack.asks())
@@ -90,7 +87,7 @@ private class Delivery(
 
     fun card(): SpeechReader.Card? {
         if (now == null && said.isEmpty()) return null
-        if (said.lastOrNull()?.first == asks.last() || room?.left == true) return null
+        if (now == null && (said.lastOrNull()?.first == asks.last() || room?.left == true)) return null
         val words = said.map { (ask, answer) -> label(ask, answer) }
         val offered = (said.map { it.first } + listOfNotNull(now)).flatMap(::points)
         return SpeechReader.Card(
