@@ -17,8 +17,13 @@ alone loses intermediate occurrences. Supply lexicon words and one ordered polit
 outside the floating layer. Bind a single merged window button and clear it when hidden.
 Use the selected story-minute boundary and formatted end from the director's clock.
 
-Supply the effective presentation length once per prompt and only the decision labels.
-Map the pass action to the existing untimed row or a deliberate timeout request.
+Use fuseAt for a semantics action. Bind only the decision labels. Capture the
+selected director host, item and reader setting. Pass prompt(now, item).initialMs
+for the original announcement, resample prompt(at, item)?.ageMs on activation
+and call choose(at, item, option) at the same instant. Null requests the timeout
+branch even when cues remain. Keep letPass for advancing an untimed cue group.
+The synthetic return case checks both pass modes, option zero and an expiry tie.
+Use fuse for a physical touch with its separate down age.
 Advance the selected deadline before each press. Return null on expiry or stale input.
 Use Press.allowed at touch-down too. Rebind on reader changes and discard old gestures.
 Route through the single host confirmation owner. Return false while arming, refresh
@@ -27,4 +32,4 @@ the labels, and return true only on terminal acceptance. Dismiss rows on outside
 Only the combined tests access the other proposals' internals. The 24 plans cover 12
 states per theme for PhoneSmall at 1.3. The tray reserves a synthetic 144 dp below the
 usable chat. Actual font layout, Android SHOTs, polite delivery, durable restore,
-timed pass integration, real controls and device checks remain open.
+product host wiring, real controls and device checks remain open.

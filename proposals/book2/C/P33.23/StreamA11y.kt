@@ -79,6 +79,23 @@ internal class StreamA11y(
             rows = emptyList()
         }
 
+        /** Read the selected prompt and commit at the same instant, even across a deadline. */
+        fun fuseAt(
+            occurrence: Long,
+            durationMs: Long,
+            options: List<String>,
+            reader: Boolean,
+            nowMs: () -> Long,
+            ageAt: (Long) -> Long?,
+            submit: (Long, Int?) -> Boolean,
+        ): List<Button> {
+            var at = 0L
+            return fuse(occurrence, durationMs, options, {
+                at = nowMs()
+                ageAt(at)?.let { Press(reader, it) }
+            }) { submit(at, it) }
+        }
+
         /** Pass only decision labels. A null selection requests the same exit as deliberate expiry. */
         fun fuse(
             occurrence: Long,

@@ -149,8 +149,54 @@ private fun oldInputsAndFreshOccurrences() {
         "Until 01:02", "Last minute"))
 }
 
+private fun directorActionsOnReturn() {
+    val run = RealtimeRun(120_000, StoryInstant(62), listOf(Cue(1, 2_000)))
+    val heard = mutableListOf<String>()
+    val visit = visit(heard)
+    var now = 0L
+    var owner = checkNotNull(run.restore(run.checkpoint(), now))
+    var host = visit.attach()
+    fun bind(id: Int): List<Button> {
+        val selected = owner
+        val prompt = checkNotNull(selected.prompt(now, id))
+        return host.fuseAt(id.toLong(), prompt.initialMs, listOf("Zero", "One"), true, { now },
+            { selected.prompt(it, id)?.ageMs }) { at, option -> selected.choose(at, id, option) }
+    }
+    check(owner.open(now, 7, 8_000, 2))
+    val old = bind(7)
+    check(owner.change(600, Rate.DoubleTime))
+    val cp = checkNotNull(owner.pause(1_199))
+    host.pause()
+    now = 800_000
+    owner = checkNotNull(run.restore(cp, now))
+    host = visit.attach()
+    val rows = bind(7)
+    check(!old.click("One") && !rows.click("Zero"))
+    now++
+    check(rows.click("Let the moment pass") && !rows.click("Zero"))
+    check(run.journal() == listOf(Decision(7, 1_200, null)))
+    check(owner.change(now, Rate.Untimed) && owner.open(now, 8, 8_000, 2))
+    val untimed = bind(8)
+    now += 1_200
+    check(untimed.click("Let the moment pass") && run.journal().last() == Decision(8, 2_400, null))
+    check(run.journal().none { it is Reveal })
+    check(owner.open(now, 9, 8_000, 2))
+    val zero = bind(9)
+    now += 1_200
+    check(zero.click("Zero") && run.journal().last() == Decision(9, 3_600, 0))
+    check(owner.change(now, Rate.Standard) && owner.open(now, 10, 1_200, 2))
+    val due = bind(10)
+    now += 1_200
+    check(!due.click("One") && !due.click("Let the moment pass"))
+    check(run.journal().takeLast(2) == listOf(Reveal(1, 4_700, false, false), Decision(10, 4_800, null)))
+    check(run.history() == listOf(Edit(0, Rate.Standard), Edit(600, Rate.DoubleTime),
+        Edit(1_200, Rate.Untimed), Edit(3_600, Rate.Standard)))
+    check(heard == listOf("Length 8000", "Length 8000", "Length 8000", "Length 1200"))
+}
+
 fun main() {
+    directorActionsOnReturn()
     miniEvening()
     oldInputsAndFreshOccurrences()
-    println("P33.23 JVM 2/2 synthetic scenarios, 3 caption occurrences, 3 effects, 5 rate entries, 600/1200 ms")
+    println("P33.23 JVM 3/3 synthetic scenarios, 3 caption occurrences, 3 effects, 5 rate entries, 600/1200 ms")
 }
