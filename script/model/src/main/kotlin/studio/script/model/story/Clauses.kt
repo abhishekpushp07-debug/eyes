@@ -31,19 +31,20 @@ public data class Clause(
 /** What the paper itself insists on before it can be signed. [why] is the sentence the player reads when it does not hold. */
 @Serializable
 public sealed interface ClauseRule {
+    public val says: String
     public val why: String
 
     @Serializable
     @SerialName("needs")
     public data class Needs(
-        val says: String,
+        override val says: String,
         override val why: String,
     ) : ClauseRule
 
     @Serializable
     @SerialName("bars")
     public data class Bars(
-        val says: String,
+        override val says: String,
         override val why: String,
     ) : ClauseRule
 }
