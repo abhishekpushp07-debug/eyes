@@ -8,6 +8,7 @@ import studio.script.compiler.bind.story.PhoneStory
 import studio.script.compiler.bind.story.Showings
 import studio.script.compiler.bind.story.examRows
 import studio.script.compiler.bind.story.fault
+import studio.script.compiler.bind.story.lockRows
 import studio.script.compiler.bind.story.phones
 import studio.script.compiler.bind.story.problem
 import studio.script.compiler.bind.story.problems
@@ -18,6 +19,7 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.story.Exam
+import studio.script.model.story.LockDef.Door
 
 /** Somebody else's phone on the table: nothing the story asks there may be impossible, and nothing may wait for ever. */
 internal object ExamCheck : SeasonCheck {
@@ -26,7 +28,21 @@ internal object ExamCheck : SeasonCheck {
         return showings.stories.flatMap { (episode, story) ->
             // A row that is wrong would make every line of its visit look wrong too.
             ExamRows(input, showings, story).problems().ifEmpty {
-                VisitedLines(story, input.source.player).problems() + input.lonely(episode, story)
+                VisitedLines(story, input.source.player).problems() + input.lonely(episode, story) + story.open()
+            }
+        }
+    }
+
+    /** Only an examined phone has a glass before it. Any other lies open while a question asks for its code. */
+    private fun PhoneStory.open(): List<Problem> {
+        val written = episode.tables.of(lockRows) ?: return emptyList()
+        return locks.mapIndexedNotNull { row, lock ->
+            val phone = (lock.before as? Door.Phone)?.id?.takeIf { it == hand(lock.ask)?.phone }
+            val text = "phone $phone stands open for want of an [[exam]], add one with phone = \"$phone\""
+            if (phone == null || exam(lock.ask) != null) {
+                null
+            } else {
+                written.problem(lockRows.name, row, text, BIND_TABLE_INVALID)
             }
         }
     }
