@@ -19,6 +19,7 @@ val uses = mapOf(
     ":ui:phone" to listOf(":ui:kit", ":engine"),
     ":surfaces" to listOf(":ui:kit", ":ui:phone", ":engine", ":render:fx"),
     ":render:fx" to listOf(":ui:kit"),
+    ":apps:files" to listOf(":ui:kit", ":ui:phone", ":engine", ":render:fx"),
 )
 
 dependencies {

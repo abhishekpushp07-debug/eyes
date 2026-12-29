@@ -65,6 +65,14 @@ class Bitmap(val image: BufferedImage) {
 
     companion object {
         @JvmStatic fun createBitmap(width: Int, height: Int, config: Config) = Bitmap(BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB))
+        @JvmStatic fun createBitmap(from: Bitmap, x: Int, y: Int, width: Int, height: Int) = Bitmap(from.image.getSubimage(x, y, width, height))
+    }
+
+    val width: Int get() = image.width
+    val height: Int get() = image.height
+    fun copy(config: Config, mutable: Boolean): Bitmap = this
+    fun getPixels(to: IntArray, offset: Int, stride: Int, x: Int, y: Int, width: Int, height: Int) {
+        image.getRGB(x, y, width, height, to, offset, stride)
     }
 }
 
