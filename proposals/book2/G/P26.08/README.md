@@ -31,27 +31,38 @@ host's message, pin, row and file targets. The host maps the two answer variants
 - Submit returns false only for a definite refusal. If the call throws, reconcile the write with the
   host before replacing the attempt.
 
-## Reopening an unfinished chip edit
+## File-backed picker experiment
 
-For process recovery, supply a Journal backed by the same sole writer. Bind each live child handle
-to its attempt and a positive edit number never reused in that attempt. Persist checkpoint(child)
-atomically with the reservation before dispatch. Retain the original key order, edit kind and item.
-Only the writer can persist a terminal result. Keep the reservation until the board acknowledges
-that exact child. Acknowledge must be safe to retry. A failed acknowledgement leaves Find locked
-and a retry through reconcile(child) does not apply the chip or record the receipt twice.
+Use PickerJournal(path, attempt, sizes) on a single serialized test host with one existing private
+directory per run. Pass a distinct attempt identity and file for each question occurrence. Use
+stable, opaque string keys. The binary format uses modified UTF strings up to 65,535 encoded bytes.
+Close the old owner before reopening. Keep the lock file in place across handoffs.
 
-On cold start, the writer verifies its stored image, retires old handles and rebinds only the
-outstanding child. Call restore(saved, child) on a fresh board for the same question before installing
-its current provider and mounting a reader. Reject a failed restore and keep the writer held.
-Call reconcile(child) to recover a recorded result. An unknown outcome waits for the exact terminal
-callback. Neither query the evidence nor redispatch the edit to guess the result. After settlement,
-rebuild and require a new Find press. A departed attempt can drain its own writer without restoring UI.
+1. Install the source on journal.board and mount ReadingA11y. On a confirmed picker press, call
+   beginUse with the current request. The callback checks eligibility synchronously, then returns
+   a fresh, never-reused child object. Keep the callback free of writes. Immediate add and attach
+   are disabled here. A second check rejects an intervening edit, remount or provider change.
+2. Dispatch only a child returned by beginUse or beginRemove. Before returning it, the writer saves
+   the attempt, next edit number, ordered chip keys, edit kind and key together. It syncs a temporary
+   file and atomically replaces the image in the same directory. A failed reservation closes the
+   owner and returns no dispatchable child. Reopen from the last complete image.
+3. Deliver the exact terminal result to board.receive. To simulate losing the UI callback, call
+   journal.receipt first and close. The stored result alone keeps Find locked. A failed receipt
+   write leaves the chip unchanged. A failed acknowledgement leaves the child reserved. Retry
+   board.reconcile with that exact child to finish acknowledgement without applying the edit twice.
+4. On reopen, journal.outstanding identifies the newly bound handle for a pending edit. Use
+   board.checkpoint(child).id to match its durable attempt and edit number to the writer. Never
+   redispatch or infer an outcome. Call board.reconcile to recover an existing receipt, otherwise
+   wait for the matching outcome. After acknowledgement the image retains the settled chips and
+   last edit number. Rebuild the reading, then require a new Find press. Never replay input.
 
-To reproduce, run the four cold tests in GatherBoardTest. They write a synthetic pre-edit image to
-a temporary file, reopen with a fresh child, reject foreign identities and early acknowledgement,
-replace the source, and recover both outcomes for a removal and an attachment. Check zero provider
-reads before the fresh reading, then one for the reading and one for the press.
+PickerJournalTest exercises both outcomes for each edit across three reopens, old and parent handles,
+failed writes, malformed or foreign images and overlapping ownership. It counts zero evidence reads
+until rebuilding and one more on the fresh press. GatherBoardTest retains the earlier synthetic cases.
 
-The bridge to the shared target model, persistence, navigation, rendering and PhoneSmall four-slot
-screenshot with three filled remain open. The fixture uses a local binary round trip and a simulated
-writer. Production journal storage, atomicity, process death, Android and TalkBack remain unverified.
+This JVM experiment uses blocking file I/O and an advisory lock on a filesystem supporting atomic
+replacement. It does not exercise Android process death, power loss, a production transaction with
+the external writer, or persistence of final answer submission. The host must retire a completed
+attempt. P34.10 still uses its in-memory writer. Shared target mapping, actual picker and navigation
+wiring, rendering, the PhoneSmall four-slot screenshot with three filled and TalkBack remain open.
+P25.25, owner GO, immutable approved P26.01 and downstream chapter holds remain in effect.

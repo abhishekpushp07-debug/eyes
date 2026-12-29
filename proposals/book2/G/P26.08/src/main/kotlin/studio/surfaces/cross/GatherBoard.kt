@@ -1,7 +1,11 @@
 package studio.surfaces.cross
 
 /** One UI-thread instance per question attempt. T is a stable, immutable evidence key. */
-internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer? = null) {
+internal class GatherBoard<T : Any>(
+    sizes: Set<Int>,
+    private val writer: Writer? = null,
+    initial: List<T> = emptyList(),
+) {
     sealed interface Answer<out T>
     data class SetOf<T>(val items: Set<T>) : Answer<T>
     data object Nothing : Answer<kotlin.Nothing>
@@ -23,13 +27,20 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer?
         fun terminal(child: Any): Boolean?
     }
 
+    /** Installation must finish before a picker or removal can return a dispatchable child. */
+    interface StoredJournal : Journal {
+        fun activate(child: Any)
+    }
+
     data class Identity(val attempt: String, val number: Long)
     data class Checkpoint<T>(val id: Identity, val chips: List<T>, val item: T, val removal: Boolean)
     private class Edit<T>(val child: Any, val item: T, var applied: Boolean? = null)
 
     val capacity = sizes.maxOrNull() ?: 0
     private val allowsEmpty = 0 in sizes
-    private val selected = linkedSetOf<T>()
+    private val selected = initial.toCollection(linkedSetOf()).also {
+        require(it.size == initial.size && it.size <= capacity)
+    }
     val chips: List<T> get() = selected.toList()
     var revision = 0L
         private set
@@ -118,16 +129,17 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer?
     }
 
     fun add(item: T): Boolean {
-        if (pending != null) return false
+        if (writer is StoredJournal || pending != null) return false
         selected.add(available(item) ?: return false)
         changed()
         return true
     }
 
-    fun offers(request: Request, item: T): Boolean = pending === request && available(item) != null
+    fun offers(request: Request, item: T): Boolean =
+        writer !is StoredJournal && pending === request && available(item) != null
 
     fun attach(request: Request, item: T, mounted: () -> Boolean = { true }): Boolean {
-        if (pending !== request) return false
+        if (writer is StoredJournal || pending !== request) return false
         val key = available(item) ?: return false
         if (!mounted() || pending !== request) return false
         selected.add(key)
@@ -148,17 +160,24 @@ internal class GatherBoard<T : Any>(sizes: Set<Int>, private val writer: Writer?
             key = available(item)
             key != null && mounted() && pending === request
         } ?: return null
-        edit = Edit(child, key ?: return null)
-        changed()
-        return child
+        // A stored reservation starts here. The picker may have changed the visit during its check.
+        if (writer is StoredJournal) {
+            if (child is Request || child is Removal || !mounted() || pending !== request || !editable) return null
+        }
+        return activate(child, key ?: return null)
     }
 
     fun beginRemove(item: T): Removal? {
         if (!editable || item !in selected) return null
         val child = Removal()
         if (writer?.reserve(child) == false) return null
+        return activate(child, item)
+    }
+
+    private fun <C : Any> activate(child: C, item: T): C {
         edit = Edit(child, item)
         changed()
+        (writer as? StoredJournal)?.activate(child)
         return child
     }
 
