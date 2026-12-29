@@ -50,10 +50,11 @@ sed -n -e '/^package /p' -e '/^import studio.engine.world.\(Item\|World\)$/p' -e
 echo '}' >> "$out/Revealed.kt"
 sed -e '/^import kotlinx.collections.immutable.PersistentList/d' -e 's/PersistentList/List/g' \
     "$engine/director/StoryClockView.kt" > "$out/StoryClockView.kt"
+source "$here/vm-fixture.sh"
 cp=$(printf '%s:' "$LIB"/*.jar)
 cp="$cp$SERIAL"
-java -XX:ActiveProcessorCount=2 -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+java -XX:ActiveProcessorCount=2 -Xmx450m -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
     -Werror -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out/classes" \
     "$root"/kernel/src/main/kotlin/studio/kernel/{StoryTime,Ids,Outcome,Problem,SourceRef}.kt \
-    "$model"/{IdSerializers,FrozenCollections}.kt "$out"/*.kt "$here/src" "$here/engine/src"
-java -cp "$out/classes:$cp" org.junit.runner.JUnitCore studio.engine.DeadlineTest studio.engine.DeadlineClockTest
+    "$model"/{IdSerializers,FrozenCollections}.kt "$out"/*.kt "$here/src" "$here/engine/src" "$here/check"
+java -XX:ActiveProcessorCount=2 -Xmx450m -cp "$out/classes:$cp" org.junit.runner.JUnitCore studio.engine.DeadlineTest studio.engine.DeadlineClockTest studio.engine.DeadlineReplayTest

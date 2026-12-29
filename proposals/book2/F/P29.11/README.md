@@ -12,14 +12,24 @@ The store must compare the full expected save and atomically replace it together
 
 ## Evidence and limits
 
-The selected JVM tests exercise the profile, pauses, restore, deliberate pass, duplicate ownership, failed checkpoints, lost replies and the choice boundary. The store is an in-memory test implementation. Production persistence, the real VM transaction and routing, profile loading, Android lifecycle and UI actions remain open.
+The selected JVM tests exercise the profile, pauses, restore, deliberate pass, duplicate ownership, failed checkpoints, lost replies and the choice boundary. The store is an in-memory test implementation. Production persistence, full VM integration, profile loading, Android lifecycle and UI actions remain open.
 
 ## Visible story clock draft
 
-With the same jars, Kotlin Test and its JUnit adapter, also set SERIAL to the absolute path to kotlinx-serialization-core-jvm-1.10.0.jar. Run `LIB="$LIB" SERIAL="$SERIAL" bash proposals/book2/F/P29.11/clock-check.sh` at the repository root. This exercises both suites. The original timer-only check still works without the additional engine files.
+With the same jars, Kotlin Test and its JUnit adapter, also set SERIAL to the absolute path to kotlinx-serialization-core-jvm-1.10.0.jar. Run `LIB="$LIB" SERIAL="$SERIAL" bash proposals/book2/F/P29.11/clock-check.sh` at the repository root. This exercises all three suites. The original timer-only check still works without the additional engine files.
 
 Call `RevealedWorld.openDeadline` for a validated blocking question at full reveal. A seconds-only fuse also works on an untimed world. A story close needs a visible live minute. The later of that minute and the VM clock accounts for a prior timeout with no intervening timed item. A past close is rejected. Equality starts due, even with a seconds override. Restore an existing occurrence from the store instead of starting another wait.
 
 For a non-null input, the store first checks the occurrence, revision, authoritative world and reveal cursor. Pass the expected wait, proposed minute and input to `beforeDeadlineInput` on that view. Reject a null result. Use the returned world as the VM step's input. Only an accepted step may publish the resulting world, journal entry and cleared wait in one transaction. Never publish the candidate separately. A story timeout advances the candidate clock. A real-time fuse or ordinary choice leaves it intact. No option is inferred from Timeout.
 
-The check retains the pinned story clock scan, prefix search, dated bubble handling, cast constructors and selected VM declarations. The fixture reduces world and item types, substitutes read-only collections for persistent ones and omits validation and wire handling. It checks a prepared VM input world using synthetic steps. Full VM routing, journal replay, persistence, visibility in the phone clock and lifecycle integration remain open.
+The check retains the pinned story clock scan, prefix search, dated bubble handling, cast constructors and selected VM declarations. The fixture reduces world and item types, substitutes read-only collections for persistent ones and omits validation and wire handling. The original clock tests check a prepared VM input world.
+
+## Replay at a saved deadline
+
+Inside the single writer's transaction, call `applyDeadline` with the authoritative pre-input save, pack, journal, proposed minute and input. Commit the returned step and journal with the cleared wait only on success. A rejected VM input, ignored action or fault returns null. The journal keeps the submitted Timeout even if the VM resolves it to option zero. A manual choice of zero remains Choose.
+
+To restore one transition, obtain the trusted pre-input checkpoint including its occurrence, revision, remaining wait, world, reveal cursor, journal prefix and position. Verify the same episode, compiled bindings and pack. Call `replayDeadline` on that view with the recorded journal and the independently known occurrence and position. It checks the prefix and reads exactly the next input. A Timeout uses the checkpoint's closing minute. A seconds-only fuse leaves the clock untouched. Use the returned prefix for subsequent replay. Never append to the recorded journal during restore.
+
+The caller must authenticate and pair those checkpoint fields. An input alone cannot recover a lost story deadline or identify a repeated visit. This proposal adds no save format or durable checkpoint. The pinned VM still expects a positive integer deadline in the compiled direction. Binding a story close to that representation remains open.
+
+Run the same `clock-check.sh` command above. The standalone fixture uses the pinned VM apply and recorded-input paths, selected acceptance arms, open and timeout logic and journal append. The check directory supplies a synthetic pack, numeric fields, execution effects, choice validation, result tracking and drive boundary. It omits JSON parsing and substitutes identity for the journal reference conversion used by other inputs. Keep those files out of production sources. Replay from episode start, the full VM, persistence, phone clock display and lifecycle integration remain open.
