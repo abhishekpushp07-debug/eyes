@@ -40,8 +40,9 @@ fi
 cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
 java=(java -Xmx300m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:-UsePerfData)
 compiler=("${java[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17)
+if [[ $# -ge 4 ]]; then cp="$cp:$lib/kotlinx-coroutines-core-jvm-1.11.0.jar"; fi
 if [[ $# -ge 6 ]]; then
-    cp="$cp:$serialization:$lib/kotlinx-coroutines-core-jvm-1.11.0.jar"
+    cp="$cp:$serialization"
     patch -s --fuzz=0 -o "$out/SessionSearch.kt" "$engine/SessionSearch.kt" < producer/SessionSearch.patch
     kotlin=("$pinned"/kernel/src/main/kotlin/studio/kernel/{StoryTime,SourceRef,Problem,Outcome,Ids,Fold}.kt
         "$pinned/engine/src/main/kotlin/studio/engine/search/SearchIndex.kt"

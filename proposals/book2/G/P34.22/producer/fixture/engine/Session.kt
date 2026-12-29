@@ -13,8 +13,8 @@ class SessionState(
     val view: RevealedWorld = RevealedWorld(),
     val director: Director = Director(),
     val playback: Long = 1L,
+    val episode: Episode = Episode(1),
 ) {
-    val episode = Episode(1)
     val status = if (playing) SessionStatus.PLAYING else SessionStatus.CLOSED
 }
 
@@ -25,7 +25,8 @@ class Frame(var value: SessionState)
 class TitleSession(val state: Frame, var visible: RevealedFiles?) {
     internal val shownTranscripts = Receipts()
     internal fun fileProjection(frame: SessionState) = visible.takeIf { state.value === frame }
-    fun history(thread: ThreadId): List<HistoryItem> = error("no history")
+    var earlier: suspend (ThreadId) -> List<HistoryItem> = { error("no history") }
+    suspend fun history(thread: ThreadId): List<HistoryItem> = earlier(thread)
     fun show(context: studio.engine.world.Ctx, item: Item.Bubble, text: String) {
         val receipt = checkNotNull(DisplayedText.transcript(context, item)?.shownAs(text))
         shownTranscripts.entries = shownTranscripts.entries + (item.seq to receipt)

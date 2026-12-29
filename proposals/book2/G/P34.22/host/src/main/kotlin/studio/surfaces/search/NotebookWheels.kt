@@ -28,7 +28,7 @@ internal fun <T : Any> NotebookSearch(
     actions: (FilterChip) -> SearchActions,
     input: TextFieldState,
     days: NotebookDays<T>,
-    readRevealed: (SessionState) -> NotebookFields<T>,
+    readRevealed: suspend (SessionState) -> NotebookFields<T>,
     labels: NotebookDateLabels,
     nowMs: () -> Long,
 ) {

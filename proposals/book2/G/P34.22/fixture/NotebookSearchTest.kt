@@ -5,6 +5,10 @@ import androidx.compose.runtime.effects
 import androidx.compose.runtime.release
 import androidx.compose.runtime.wheelKeys
 import androidx.compose.ui.viewinterop.wheels
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import studio.engine.session.SessionState
@@ -386,5 +390,44 @@ internal class NotebookSearchTest {
         assertEquals(listOf("Month ?", "Day ?"), wheels.map { it.displayedValues.single() })
         assertTrue(column.types.isEmpty())
         assertTrue(pins.isEmpty() && opened.isEmpty())
+    }
+
+    @Test fun aSuspendedReadCannotInstallAfterCancellationOrReplaceANewVisitOnTheSameFrame() = runBlocking {
+        enter()
+        val old = column
+        old.render(1)
+        for (cancel in listOf(true, false)) {
+            page.frames.value = SessionState()
+            val started = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            val pending = launch {
+                days.sync(page, page.frames.value, days.panel) {
+                    started.complete(Unit)
+                    resume.await()
+                    NotebookFields(hits)
+                }
+            }
+            started.await()
+            assertTrue(days.months.isEmpty())
+            assertTrue(search.months.isEmpty())
+            assertEquals(0, days.panel.size)
+            old.clicks.first()()
+            assertTrue(opened.isEmpty())
+            if (cancel) {
+                pending.cancelAndJoin()
+            } else {
+                days.leave(0)
+                chip().open()
+                revealed = { hits.take(1) }
+                render()
+                resume.complete(Unit)
+                pending.join()
+                days.select(9, 4)
+                render()
+                column.render(0)
+                assertEquals(listOf("heading 2021"), column.labels)
+                assertEquals(2, days.panel.size)
+            }
+        }
     }
 }

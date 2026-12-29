@@ -8,13 +8,15 @@ are together, omit BASE.
 For the host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
 drafts. DATES defaults to WORK/P34.08 and supplies DaySearch and SearchTimeFilter. SEARCH is
 the surfaces/src/main/kotlin/studio/surfaces/search folder at technical reference
-5318a2bce38e7d2a08aaed51390d89613e977155. The fixture directory is JVM-only. Exclude it
+5318a2bce38e7d2a08aaed51390d89613e977155. Include the existing coroutines core 1.11.0 in LIB.
+The fixture directory is JVM-only. Exclude it
 entirely from Android. Its recording stand-ins cover the Compose state cell, lifecycle callbacks,
 layout, modifiers, AndroidView, NumberPicker, Studio kit, session frames, FilterChip, SearchResults
 and the ordinary four-argument ConversationSearch. Tests execute NotebookSearch, its wheels,
 the seven-argument overload, NotebookDayResults,
 SearchTimeFilter, both SearchState instances and SearchSurface. They manually run frame effects,
-wheel, lazy item, click and disposal callbacks. No Compose compiler, accessibility service, automatic
+wheel, lazy item, click and disposal callbacks. The fixture runs each effect in runBlocking.
+The worker uses the actual coroutine dispatcher. No Compose compiler, accessibility service, automatic
 recomposition or visual measurements run in this check.
 
 Append DATES PINNED ENGINE_SEARCH SERIALIZATION after SEARCH to include the producer checks.
@@ -23,7 +25,8 @@ SessionSearch.kt, EarlierMessages.kt and DisplayedText.kt from the same pinned r
 Use the existing serialization core 1.10.0 and coroutines core 1.11.0. The check applies
 producer/SessionSearch.patch only to a temporary copy and compiles engine and surfaces separately.
 Exclude both fixture directories from Android. The producer fixture substitutes the session,
-file grants, transcript receipt store, items and pack. Ordinary queries and history fail on use.
+file grants, transcript receipt store, items, history source and pack. EarlierMessages filters
+the synthetic history records. Ordinary queries fail on use.
 
 Use one ForensicsA11y per attempt with the live preview identity, localized labels and ordinary
 announcement callback. Follow its cancel and depart rules, including external tab or focus changes.
@@ -65,14 +68,21 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   saving so previous picker indices cannot select values in a new range.
   For chat fields, bind PhoneNotebook to one PhoneDates(session, title, tokens) per playback
   and a localized source label. Its engine reader uses ordinary chat and archive eligibility,
-  pre-folded text, captions, document names and exact renderer transcript receipts. The session
-  publication, file grant and receipt identities must still match at paint and activation.
+  original text before folding, captions, document names and exact renderer transcript receipts.
+  It prepends the ordinary earlier-episode projection for non-archive threads. Only earlier
+  bubbles from completed episodes participate. PhoneField.shown carries the search field.
+  If PhoneField.earlier is present, route that exact history item through ordinary history
+  navigation and eligibility. A live address may have the same thread and sequence.
+  The session publication, file grant and receipt identities must still match at paint and activation.
   Recompose on each grant change. Other producers supply NotebookFields with append-ordered
   hits and a validity check for the captured grants.
-  The post-composition effect reads on entry and frame changes, including while minimized.
+  A LaunchedEffect reads on entry and frame changes, including while minimized.
+  PhoneNotebook dispatches history, chat filtering, date recognition and sorting to Dispatchers.Default.
+  Label formatting, hit expansion, grouping and publication stay on the UI thread.
+  A cancelled read or a late return to a replaced panel cannot publish.
   A hidden frame or history clears the projection without reading it. On return even the same
   frame needs a new read. An unbound frame has no accessible wheels or rows.
-  Each replacement publishes an empty panel before the read, discards a superseded result
+  Each replacement retires the old panel before the read, discards a superseded result
   and reselects the date if visible. A nested replacement takes precedence.
   Call refresh after an action or refusal if still on the same visible preview.
   The spent page clears unless a synchronous refresh has already replaced it.
@@ -94,8 +104,8 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
 Synthetic JVM calls only. The application still needs to adopt PhoneNotebook, supply localized
-labels and ordinary actions, and integrate history, pins, paper lines and info rows. Verify
-off-thread projection and incremental costs before adoption. The JVM recorders
+labels and ordinary actions, wire actual history storage and navigation, and integrate pins,
+paper lines and info rows. Measure replay, incremental and UI costs before adoption. The JVM recorders
 exercise wheel configuration and callbacks only. Native gestures, focus, view reuse, the
 actual mini, Android compilation, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,

@@ -1,5 +1,8 @@
 package androidx.compose.runtime
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.runBlocking
+
 annotation class Immutable
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.TYPE)
 annotation class Composable
@@ -8,7 +11,9 @@ fun <T> mutableStateOf(value: T) = State(value)
 fun <T> State<T>.collectAsState() = this
 
 val effects = mutableListOf<() -> Unit>()
-fun SideEffect(effect: () -> Unit) { effects.add(effect) }
+fun LaunchedEffect(vararg keys: Any?, block: suspend CoroutineScope.() -> Unit) {
+    effects.add { runBlocking(block = block) }
+}
 
 class Effect {
     lateinit var dispose: () -> Unit

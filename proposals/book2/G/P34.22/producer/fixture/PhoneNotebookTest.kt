@@ -3,6 +3,7 @@ package studio.surfaces
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.effects
 import androidx.compose.ui.viewinterop.wheels
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import studio.engine.director.*
@@ -53,7 +54,7 @@ internal class PhoneNotebookTest {
         listOf(CaseA11y.DayAction("Open", used::add))
     }
     private val labels = NotebookDateLabels("Any year", "Window", { "M $it" }, { "D $it" })
-    private var label: (PhoneField) -> String = { it.source.name }
+    private var label: (PhoneField) -> String = { it.shown.source.name }
 
     private fun draw() {
         wheels.clear()
@@ -82,14 +83,14 @@ internal class PhoneNotebookTest {
             column.labels.filter { it.startsWith("heading") })
         assertEquals(4, column.clicks.size)
         column.clicks[1]()
-        assertEquals(4L, used.single().seq)
-        assertEquals(OpContext.InThread(chat), used.single().context)
-        assertEquals("9 M 2020", used.single().text)
+        assertEquals(4L, used.single().shown.seq)
+        assertEquals(OpContext.InThread(chat), used.single().shown.context)
+        assertEquals("9 M 2020", used.single().shown.text)
     }
 
     @Test fun transcriptNeedsMatchingSourceAndContextAndOnlyTheAcknowledgedWordsAreScanned() {
         session.show(OpContext.InThread(old), note, "22/7/2009")
-        assertEquals(listOf(1L, 2L, 4L, 5L), dates.read(frame).fields.map { it.seq })
+        assertEquals(listOf(1L, 2L, 4L, 5L), runBlocking { dates.read(frame) }.fields.map { it.shown.seq })
         session.show(OpContext.InThread(chat), Item.Bubble(2, note.body), "22/7/2009")
         enter()
         assertEquals(listOf(4), days.months)
@@ -98,7 +99,8 @@ internal class PhoneNotebookTest {
         draw()
         draw()
         assertEquals(listOf(4, 7), days.months)
-        assertEquals("22/7/2009", dates.read(frame).fields.single { it.keys.first().month == 7 }.text)
+        val page = runBlocking { dates.read(frame) }
+        assertEquals("22/7/2009", page.fields.single { it.shown.keys.first().month == 7 }.shown.text)
     }
 
     @Test fun replacingTheFileGrantOnTheSameFrameRetiresRowsAndCallbacksBeforeRecomposition() {
@@ -134,7 +136,7 @@ internal class PhoneNotebookTest {
     }
 
     @Test fun lockedPausedGatedClosedReplacedAndRestartedFramesYieldNothing() {
-        val page = dates.read(frame)
+        val page = runBlocking { dates.read(frame) }
         val hidden = listOf(
             SessionState(false, frame.view),
             SessionState(view = frame.view, director = Director(locked = true)),
@@ -145,8 +147,67 @@ internal class PhoneNotebookTest {
         for (next in hidden) {
             session.state.value = next
             assertFalse(page.current())
-            assertTrue(dates.read(frame).fields.isEmpty())
-            assertTrue(dates.read(next).fields.isEmpty())
+            assertTrue(runBlocking { dates.read(frame) }.fields.isEmpty())
+            assertTrue(runBlocking { dates.read(next) }.fields.isEmpty())
         }
+    }
+
+    private fun thirdEpisode() {
+        val next = SessionState(view = frame.view, episode = Episode(3))
+        page.frames.value = next
+        session.state.value = next
+    }
+
+    @Test fun earlierRowsShareOneHeadingWithLiveRowsButKeepTheirOwnAddressAndOnlyScanOnTheWorker() {
+        thirdEpisode()
+        val ui = Thread.currentThread()
+        val past = HistoryItem(true, 1, Item.Bubble(1, Body.Media("9/4/2019", "3/8/2010")), 1)
+        val other = Item.Bubble(3, Body.Text("5/11/2016"))
+        var calls = 0
+        session.earlier = { thread ->
+            assertNotSame(ui, Thread.currentThread())
+            assertEquals(chat, thread)
+            calls++
+            listOf(
+                past, HistoryItem(true, 2, Item.Bubble(3, Body.Text("7/2/2015")), 2),
+                HistoryItem(false, 1, other, 3), HistoryItem(true, 0, other, 4),
+                HistoryItem(true, 3, other, 5), HistoryItem(true, 4, other, 6),
+                HistoryItem(true, 1, Item.Bubble(0, other.body), 7), HistoryItem(true, 1, Item.Pill(1), 8),
+            )
+        }
+        label = {
+            assertSame(ui, Thread.currentThread())
+            if (it.earlier != null) "Earlier" else "Live"
+        }
+        enter()
+        assertEquals(listOf(2, 4), days.months)
+        days.select(9, 4)
+        draw()
+        column.types.indices.forEach(column.render)
+        assertEquals(1, calls)
+        assertEquals(1, column.labels.count { it == "heading 2019" })
+        assertEquals(listOf("label Live", "label Earlier"), column.labels.filter { it.startsWith("label") }.take(2))
+        column.clicks[1]()
+        assertSame(past, used.single().earlier)
+        assertEquals(1L, used.single().shown.seq)
+        days.refresh()
+        draw()
+        column.render(1)
+        column.clicks.single()()
+        assertNull(used.last().earlier)
+        assertEquals(1L, used.last().shown.seq)
+    }
+
+    @Test fun aGrantLostDuringEarlierReplayDiscardsBothEarlierAndLiveFieldsBeforeLocalization() {
+        thirdEpisode()
+        session.earlier = {
+            session.visible = null
+            listOf(HistoryItem(true, 1, Item.Bubble(1, Body.Text("1/2/2010")), 1))
+        }
+        label = { error("revoked") }
+        enter()
+        assertTrue(days.months.isEmpty())
+        assertTrue(search.months.isEmpty())
+        assertEquals(0, days.panel.size)
     }
 }

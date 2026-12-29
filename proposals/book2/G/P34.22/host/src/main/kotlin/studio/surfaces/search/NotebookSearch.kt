@@ -3,7 +3,7 @@ package studio.surfaces.search
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import studio.engine.session.SessionState
 import studio.script.model.LexKeys
@@ -35,7 +35,7 @@ internal fun <T : Any> ConversationSearch(
     actions: SearchActions,
     input: TextFieldState,
     days: NotebookDays<T>,
-    readRevealed: (SessionState) -> NotebookFields<T>,
+    readRevealed: suspend (SessionState) -> NotebookFields<T>,
     controls: @Composable (
         months: List<Int>,
         daysIn: (Int) -> List<Int>,
@@ -45,7 +45,12 @@ internal fun <T : Any> ConversationSearch(
 ) {
     val panel = days.panel
     val frame = page.frames.collectAsState().value
-    if (days.anyYear) SideEffect { days.sync(page, frame, panel, readRevealed) }
+    if (days.anyYear) {
+        val readable = page.visible(frame) && page.reading == null
+        LaunchedEffect(days, page, panel, frame, readable, days.boundTo(page)) {
+            days.sync(page, frame, panel, readRevealed)
+        }
+    }
     if (!days.anyYear || page.reading != null) {
         ConversationSearch(page, scope, actions, input)
         return

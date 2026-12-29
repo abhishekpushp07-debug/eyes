@@ -1,6 +1,8 @@
 package studio.surfaces
 
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import studio.engine.session.SessionState
 import studio.surfaces.search.DaySearch
 import studio.surfaces.search.SearchResults
@@ -122,16 +124,24 @@ internal class NotebookDays<T : Any>(
     }
 
     /** After composition, reconcile just this visit. Hidden frames retire both wheels without a read. */
-    fun sync(
+    suspend fun sync(
         page: SearchResults,
         frame: SessionState,
         shown: NotebookPanel,
-        readRevealed: (SessionState) -> NotebookFields<T>,
+        readRevealed: suspend (SessionState) -> NotebookFields<T>,
     ) {
-        if (!anyYear || visit !== page || page.frames.value !== frame || panel !== shown) return
-        if (revealedFrame !== frame.takeIf { readable() } || grant?.invoke() == false) {
-            publish { readRevealed(frame) }
-        }
+        fun live() = anyYear && visit === page && page.frames.value === frame && panel === shown
+        if (!live()) return
+        if (revealedFrame === frame.takeIf { readable() } && grant?.invoke() != false) return
+        // Keep the effect's key stable during suspension. No prior panel or wheel remains usable.
+        grant = null
+        revealedFrame = null
+        committed = emptyList()
+        search.replace { emptyList() }
+        if (!readable()) return
+        val fields = readRevealed(frame)
+        currentCoroutineContext().ensureActive()
+        if (live() && readable()) publish { fields }
     }
 
     /** Withdraw visible and spoken results before the first read, including a rollback to no fields. */
