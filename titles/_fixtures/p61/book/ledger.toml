@@ -1,0 +1,108 @@
+# Two hours for one meeting. Which friend has which is the player's choice, and so is the friend who is read.
+[[fact]]
+id = "meeting"
+is = "When Joss comes to the weighbridge"
+told = [
+  'e1 message(bea, 18:20, "Half past six")',
+  'e1 message(ivo, 18:24, "Tomorrow at the weighbridge")',
+  'e1 message(ivo, 18:20, "Half past six")',
+  'e1 message(bea, 18:24, "Tomorrow at the weighbridge")',
+]
+acts = [
+  "e1 message(odell, 21:47, \"I'm an early riser\")",
+  'e1 message(odell, 21:48, "I shall let you both")',
+  'e1 message(odell, 21:47, "I shall let you both")',
+  "e1 message(odell, 21:48, \"I'm an early riser\")",
+]
+
+# He goes to look. That he was there, only the one who waited can say.
+[[acts]]
+fact = "meeting"
+at = "e2 message(bea, \"There's a man here\")"
+who = ["odell"]
+[[acts]]
+fact = "meeting"
+at = 'e2 message(ivo, "There was a man here")'
+who = ["odell"]
+
+# The lie. It costs nothing to write and shows who reads.
+[[fact]]
+id = "kiln"
+is = "Joss sleeps in the brick kiln"
+false = true
+told = [
+  'e3 message(bea, 21:05, "Joss sleeps")',
+  'e3 message(ivo, 21:05, "Joss sleeps")',
+  'e3 message(bea, 21:08, "Joss sleeps")',
+  'e3 message(ivo, 21:08, "Joss sleeps")',
+]
+acts = ['e3 message(odell, "There is nobody in this kiln")']
+
+[[fact]]
+id = "coat"
+is = "The coat with the gloves in its pockets hangs in Odell's window"
+told = ['e1 message(joss, "Mine. Odell has the coat")', "e2 message(harm, \"My brother's coat\")"]
+acts = ['e2 message(harm, "Grey wool. The left one")']
+
+# Said at a door. Who was there stands nowhere on the phone.
+[[fact]]
+id = "window"
+is = "Odell reads along on the phone that brought the eighty"
+acts = ['e3 message(bea, "Can I throw him out")', 'e3 message(ivo, "Can I throw him out")']
+[[told]]
+fact = "window"
+at = 'e1 event("She wants to throw him out")'
+who = ["bea"]
+[[told]]
+fact = "window"
+at = 'e1 event("His thumb is already")'
+who = ["ivo"]
+[[told]]
+fact = "window"
+at = 'e2 event("You tell her what stands")'
+who = ["bea"]
+[[told]]
+fact = "window"
+at = 'e2 event("You tell him what stands")'
+who = ["ivo"]
+
+[[paper]]
+file = "bag-31"
+thing = "bag 31"
+who = 1
+until = 2
+pin = "P01"
+
+# Pell signs every hour, also the one in which he was somewhere better.
+[[paper]]
+file = "gate-book"
+place = "the harbour gate"
+by = "pell"
+covers = 60
+forged = [4]
+against = ['e3 message(odell, "There is nobody in this kiln")']
+given = "HEARD"
+[[paper]]
+file = "gate-book"
+place = "the harbour gate"
+by = "pell"
+covers = 60
+forged = [7]
+against = ["e3 message(harm, \"I can't sleep\")"]
+given = "UNHEARD"
+
+# His sentence is one of hers, word for word. She wrote it to one of the two.
+[[leak]]
+at = "e1 Those are your words"
+fact = "meeting"
+came = [
+  "e1 message(odell, 21:47, \"I'm an early riser\")",
+  'e1 message(odell, 21:48, "I shall let you both")',
+]
+[[leak]]
+at = "e1 You wrote that to one person"
+fact = "meeting"
+came = [
+  'e1 message(odell, 21:47, "I shall let you both")',
+  "e1 message(odell, 21:48, \"I'm an early riser\")",
+]

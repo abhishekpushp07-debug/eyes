@@ -68,10 +68,16 @@ public object Papers {
         public val held: Sheet,
         public val others: List<Sheet> = emptyList(),
         public val words: List<Pair<ClaimId, String>> = emptyList(),
-        private val owed: Int = ONE_PLACE,
+        private val owed: Map<ClaimId, Int> = emptyMap(),
     ) {
-        /** Fewer places than any answer holds are not an answer yet, and so they are no miss either. */
-        public fun enough(count: Int): Boolean = count >= owed
+        /**
+         * Fewer places than an answer holds are not an answer yet, and so they are no miss either. Each verdict owes its own number:
+         * to say one hand can take more than to say two. A verdict that nobody wrote owes the least of all.
+         */
+        public fun enough(
+            count: Int,
+            said: ClaimId?,
+        ): Boolean = count >= (owed[said] ?: owed.values.minOrNull() ?: ONE_PLACE)
     }
 
     /**
@@ -178,12 +184,14 @@ private fun EpisodePack.right(question: Int): List<Target> =
         .flatMap { it.targets }
         .map { (it as? Target.Against)?.target ?: it }
 
-private fun EpisodePack.owed(question: Int): Int =
+private fun EpisodePack.owed(question: Int): Map<ClaimId, Int> =
     interactions[question]
         .options
         .flatMap { it.targets }
-        .mapNotNull { ((it as? Target.Against)?.target ?: it) as? SetOf }
-        .minOfOrNull(SetOf::enough) ?: ONE_PLACE
+        .filterIsInstance<Target.Against>()
+        .mapNotNull { against -> (against.target as? SetOf)?.let { against.claim to it.enough } }
+        .groupingBy { it.first }
+        .fold(Int.MAX_VALUE) { least, (_, enough) -> minOf(least, enough) }
 
 private fun JsonObject.word(key: String): String? = (get(key) as? JsonPrimitive)?.content?.takeIf(String::isNotBlank)
 

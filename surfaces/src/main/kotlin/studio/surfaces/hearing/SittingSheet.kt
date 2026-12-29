@@ -5,6 +5,7 @@ import studio.engine.paper.WrittenPaper
 import studio.engine.sitting.SittingView
 import studio.kernel.ContactId
 import studio.script.model.Cast
+import studio.script.model.ContactKind
 import studio.script.model.story.Sitting
 import studio.surfaces.clockLabel
 
@@ -12,7 +13,18 @@ import studio.surfaces.clockLabel
 internal fun SittingView.sheet(cast: Cast): RecordSheet {
     val ours = seats.filter { it.side == Sitting.Side.OURS }.map { it.who }
     val rows = record.lines.mapIndexed { at, line -> line.row(at + ONE, cast, line.by in ours) }
-    return RecordSheet(name, rows.toPersistentList())
+    return RecordSheet(name, rows.toPersistentList(), asked(cast))
+}
+
+/** Somebody whose name is still a secret has none on the line. Then it is the other side's if a number has a seat there. */
+private fun SittingView.asked(cast: Cast): Int? {
+    val against = seats.filter { it.side == Sitting.Side.THEIRS || it.side == Sitting.Side.WITNESS }.map { it.who }
+    val hidden = cast.contacts.any { it.kind == ContactKind.UNKNOWN_NUMBER && it.id in against }
+    val at =
+        record.lines.indexOfLast { line ->
+            line.mark == null && (line.by in against || (hidden && line.by == null && line.called != null))
+        }
+    return if (at < NONE) null else at + ONE
 }
 
 /** The room of a sitting. In an interrogation nobody sits at a bench. */
@@ -32,13 +44,14 @@ private fun WrittenPaper.Line.row(
 ): RecordRow =
     RecordRow(
         number = number,
-        who = by?.let(cast::nameOf).orEmpty(),
+        who = called ?: by?.let(cast::nameOf).orEmpty(),
         words = text,
         time = at?.clock?.format().orEmpty(),
         stamp = mark.orEmpty(),
         struck = struck,
         ours = ours,
-        spokenMs = minOf(text.length * LETTER_MS, LONGEST_MS),
+        // Nobody speaks the line of a paper: it is there, and the stamp falls on it.
+        spokenMs = if (mark == null) minOf(text.length * LETTER_MS, LONGEST_MS) else AT_ONCE,
     )
 
 /** As in the chats: a number he does not know stays a number. */

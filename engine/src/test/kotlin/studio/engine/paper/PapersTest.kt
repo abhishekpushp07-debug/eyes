@@ -177,16 +177,21 @@ internal class PapersTest {
         }
 
     @Test
-    fun tooFewPlacesAreNoAnswerYet() {
+    fun eachVerdictOwesItsOwnNumberOfPlaces() {
         val places = listOf("tail", "bar", "dot", "gap").map { Target.Hotspot(AssetId("second"), it) }.toSet()
         val answers =
             listOf(Target.Against(ClaimId("same"), SetOf(places, 3)), Target.Against(ClaimId("apart"), SetOf(places)))
         val asking = PaperDesk(mapOf("first" to hand("a"), "second" to hand("b")), answers)
         asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
             val question = assertNotNull(question(frame))
-            assertEquals(listOf(false, true, true), listOf(2, 3, 4).map(question::enough))
+            val counts = listOf(2, 3, 4)
+            val owed =
+                listOf("same", "apart", "unwritten").map { word ->
+                    counts.map { question.enough(it, ClaimId(word)) }
+                }
+            assertEquals(listOf(listOf(false, true, true), listOf(false, false, true), listOf(false, true, true)), owed)
         }
-        asked("light dented") { assertTrue(assertNotNull(question(it)).enough(1)) }
+        asked("light dented") { assertTrue(assertNotNull(question(it)).enough(1, null)) }
     }
 
     @Test
