@@ -1,7 +1,7 @@
 package studio.apps.chat.skin
 
-/** A projection from the cast. Existing player identity stays with the host. */
-internal enum class SenderKind { PERSON, SERVICE, UNKNOWN }
+/** Keep the player and system identities distinct. Only SERVICE opts in. */
+internal enum class SenderKind { ME, PERSON, SYSTEM, UNKNOWN, SERVICE }
 
 internal data class Sender(
     val id: String,
@@ -9,10 +9,13 @@ internal data class Sender(
     val kind: SenderKind = SenderKind.PERSON,
 )
 
-/** Only direct threads have a peer. Group identity comes from the cast, never from a message. */
+/** Project only messenger threads. Group size never determines the thread kind. */
+internal enum class SenderThreadKind { CHAT, GROUP, SMS, UNKNOWN_NUMBER }
+
 internal data class SenderThread(
     val id: String,
-    val directPeer: String? = null,
+    val kind: SenderThreadKind,
+    val members: List<String> = emptyList(),
 )
 
 internal data class Speech(
@@ -22,6 +25,7 @@ internal data class Speech(
 
 internal enum class SenderIssue {
     INVALID_CONTACT,
+    SEMANTIC_CAST_ME,
     INVALID_THREAD,
     INVALID_SERVICE_NAME,
     SEMANTIC_SERVICE_IN_GROUP,
@@ -117,28 +121,43 @@ internal fun loadSenders(
         }
     }
 
-    val conversations = mutableMapOf<String, SenderThread>()
-    val serviceNames = mutableMapOf<String, String?>()
-    for (thread in threads) {
-        if (thread.id.isBlank() || conversations.put(thread.id, thread) != null) {
-            return SenderLoad.Rejected(SenderIssue.INVALID_THREAD, null, thread.id)
+    if (cast.values.count { it.kind == SenderKind.ME } != 1) {
+        return SenderLoad.Rejected(SenderIssue.SEMANTIC_CAST_ME, null, null)
+    }
+
+    val peers = mutableMapOf<String, Sender?>()
+    val groups = mutableSetOf<String>()
+    for ((id, kind, members) in threads) {
+        if (id.isBlank() || id in peers) return SenderLoad.Rejected(SenderIssue.INVALID_THREAD, null, id)
+        val group = kind == SenderThreadKind.GROUP
+        if (group) groups += id
+        var peer: Sender? = null
+        for (member in members) {
+            val contact = cast[member] ?: return SenderLoad.Rejected(SenderIssue.INVALID_CONTACT, member, id)
+            if (group || contact.kind == SenderKind.ME) continue
+            if (peer != null && peer.id != member &&
+                (contact.kind == SenderKind.SERVICE || peer.kind == SenderKind.SERVICE)
+            ) {
+                return SenderLoad.Rejected(SenderIssue.INVALID_THREAD, null, id)
+            }
+            peer = contact
         }
-        serviceNames[thread.id] = null
-        val peer = thread.directPeer ?: continue
-        val sender = cast[peer] ?: return SenderLoad.Rejected(SenderIssue.INVALID_CONTACT, peer, thread.id)
-        if (sender.kind == SenderKind.SERVICE) serviceNames[thread.id] = sender.name
+        peers[id] = peer?.takeIf { it.kind == SenderKind.SERVICE }
     }
 
     for (history in listOf(seeds, scripted)) {
         for ((thread, speaker) in history) {
             val sender = cast[speaker] ?: return SenderLoad.Rejected(SenderIssue.INVALID_CONTACT, speaker, thread)
-            val room = conversations[thread] ?: return SenderLoad.Rejected(SenderIssue.INVALID_THREAD, speaker, thread)
-            if (sender.kind != SenderKind.SERVICE) continue
-            if (room.directPeer == null) {
+            if (thread !in peers) return SenderLoad.Rejected(SenderIssue.INVALID_THREAD, speaker, thread)
+            if (sender.kind == SenderKind.SERVICE && thread in groups) {
                 return SenderLoad.Rejected(SenderIssue.SEMANTIC_SERVICE_IN_GROUP, speaker, thread)
             }
-            if (room.directPeer != speaker) return SenderLoad.Rejected(SenderIssue.INVALID_THREAD, speaker, thread)
+            val service = peers[thread]
+            if (sender.kind == SenderKind.ME) continue
+            if ((service != null || sender.kind == SenderKind.SERVICE) && service?.id != speaker) {
+                return SenderLoad.Rejected(SenderIssue.INVALID_THREAD, speaker, thread)
+            }
         }
     }
-    return SenderLoad.Ready(serviceNames)
+    return SenderLoad.Ready(peers.mapValues { (_, service) -> service?.name })
 }

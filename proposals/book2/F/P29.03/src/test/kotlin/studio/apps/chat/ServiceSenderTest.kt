@@ -12,21 +12,23 @@ import studio.apps.chat.skin.SenderIssue
 import studio.apps.chat.skin.SenderKind
 import studio.apps.chat.skin.SenderLoad
 import studio.apps.chat.skin.SenderThread
+import studio.apps.chat.skin.SenderThreadKind
 import studio.apps.chat.skin.ServiceSender
 import studio.apps.chat.skin.Speech
 import studio.apps.chat.skin.loadSenders
 
 internal class ServiceSenderTest {
+    private val player = Sender("me", "Self", SenderKind.ME)
     private val service = Sender("a", "A100", SenderKind.SERVICE)
     private val person = Sender("p", "A100")
     private val unknown = Sender("u", "U7", SenderKind.UNKNOWN)
-    private val contacts = listOf(service, person, unknown)
+    private val contacts = listOf(service, person, unknown, player)
     private val threads =
         listOf(
-            SenderThread("inbox", "a"),
-            SenderThread("direct", "p"),
-            SenderThread("number", "u"),
-            SenderThread("group"),
+            SenderThread("inbox", SenderThreadKind.SMS, listOf("me", "a")),
+            SenderThread("direct", SenderThreadKind.CHAT, listOf("me", "p")),
+            SenderThread("number", SenderThreadKind.UNKNOWN_NUMBER, listOf("me", "u")),
+            SenderThread("group", SenderThreadKind.GROUP, listOf("me", "p")),
         )
 
     @Test
@@ -92,7 +94,7 @@ internal class ServiceSenderTest {
     @Test
     fun twoServicesAndOnePersonRemainDistinctEvenWithIdenticalDisplayNames() {
         val second = Sender("b", "B29", SenderKind.SERVICE)
-        val rooms = threads + SenderThread("other", "b")
+        val rooms = threads + SenderThread("other", SenderThreadKind.SMS, listOf("me", "b"))
         val seeds = listOf(Speech("other", "b"), Speech("inbox", "a"), Speech("direct", "p"))
         val ready = loadSenders(contacts + second, rooms, seeds, emptyList()) as SenderLoad.Ready
         var lookups = 0
@@ -111,7 +113,7 @@ internal class ServiceSenderTest {
     fun ordinaryTitlesNeverNeedAServiceLexiconEntry() {
         val rooms = threads.filterNot { it.id == "inbox" }
         val seeds = listOf(Speech("group", "p"), Speech("number", "u"))
-        val ready = loadSenders(listOf(person, unknown), rooms, seeds, emptyList()) as SenderLoad.Ready
+        val ready = loadSenders(listOf(person, unknown, player), rooms, seeds, emptyList()) as SenderLoad.Ready
         for (room in rooms) assertNull(ready.service(room.id) { error("unnecessary lookup") })
     }
 
@@ -122,6 +124,56 @@ internal class ServiceSenderTest {
         val issue = SenderLoad.Rejected(SenderIssue.SEMANTIC_SERVICE_IN_GROUP, "a", "group")
         assertEquals(issue, loadSenders(contacts, threads, invalid, valid))
         assertEquals(issue, loadSenders(contacts, threads, valid, invalid))
+    }
+
+    @Test
+    fun groupWithOnlyAServicePeerIsStillAGroupAndSilentMembershipIsAllowed() {
+        val group = SenderThread("g", SenderThreadKind.GROUP, listOf("a", "me"))
+        val silent = listOf(Speech("g", "me"))
+        val ready = loadSenders(contacts, listOf(group), silent, emptyList()) as SenderLoad.Ready
+        assertNull(ready.service("g") { error("group mistaken for direct service") })
+        val speech = listOf(Speech("g", "a"))
+        val issue = SenderLoad.Rejected(SenderIssue.SEMANTIC_SERVICE_IN_GROUP, "a", "g")
+        assertEquals(issue, loadSenders(contacts, listOf(group), speech, silent))
+        assertEquals(issue, loadSenders(contacts, listOf(group), silent, speech))
+    }
+
+    @Test
+    fun directServiceBindingUsesMemberIdentityInEitherOrderAndKeepsThePlayer() {
+        val rows = listOf(Speech("s", "me"), Speech("s", "a"))
+        for (members in listOf(listOf("a"), listOf("a", "me"), listOf("me", "a"))) {
+            val rooms = listOf(SenderThread("s", SenderThreadKind.SMS, members))
+            val ready = loadSenders(contacts, rooms, rows, emptyList()) as SenderLoad.Ready
+            assertEquals("A100", ready.service("s") { "fixture" }?.name)
+            val other = listOf(Speech("s", "p"))
+            val issue = SenderLoad.Rejected(SenderIssue.INVALID_THREAD, "p", "s")
+            assertEquals(issue, loadSenders(contacts, rooms, other, rows))
+            assertEquals(issue, loadSenders(contacts, rooms, rows, other))
+        }
+    }
+
+    @Test
+    fun mixedPeersNeverTurnAServiceIntoAnOrdinaryDirectThreadEvenWithoutHistory() {
+        val issue = SenderLoad.Rejected(SenderIssue.INVALID_THREAD, null, "s")
+        for (members in listOf(listOf("p", "me", "a"), listOf("a", "p"), listOf("u", "a"))) {
+            val rooms = listOf(SenderThread("s", SenderThreadKind.CHAT, members))
+            assertEquals(issue, loadSenders(contacts, rooms, emptyList(), emptyList()))
+        }
+        val empty = listOf(SenderThread("s", SenderThreadKind.SMS))
+        val mismatch = SenderLoad.Rejected(SenderIssue.INVALID_THREAD, "a", "s")
+        assertEquals(mismatch, loadSenders(contacts, empty, listOf(Speech("s", "a")), emptyList()))
+    }
+
+    @Test
+    fun systemIsNeverAssumedToBeAServiceAndExactlyOnePlayerIsRequired() {
+        val system = Sender("sys", "SYS1", SenderKind.SYSTEM)
+        val rooms = listOf(SenderThread("s", SenderThreadKind.SMS, listOf("sys", "me")))
+        val ready = loadSenders(contacts + system, rooms, listOf(Speech("s", "sys")), emptyList()) as SenderLoad.Ready
+        assertNull(ready.service("s") { error("system mistaken for service") })
+        val issue = SenderLoad.Rejected(SenderIssue.SEMANTIC_CAST_ME, null, null)
+        for (cast in listOf(contacts - player, contacts + player.copy(id = "extra"))) {
+            assertEquals(issue, loadSenders(cast, threads, emptyList(), emptyList()))
+        }
     }
 
     @Test
@@ -136,7 +188,7 @@ internal class ServiceSenderTest {
         val badThread = SenderLoad.Rejected(SenderIssue.INVALID_THREAD, null, "group")
         val changed = contacts + service.copy(kind = SenderKind.PERSON)
         assertEquals(badContact, loadSenders(changed, threads, emptyList(), emptyList()))
-        val replaced = threads + SenderThread("group", "a")
+        val replaced = threads + SenderThread("group", SenderThreadKind.CHAT, listOf("me", "a"))
         assertEquals(badThread, loadSenders(contacts, replaced, emptyList(), emptyList()))
         assertEquals(
             SenderLoad.Rejected(SenderIssue.INVALID_CONTACT, "missing", "group"),
@@ -146,9 +198,10 @@ internal class ServiceSenderTest {
             SenderLoad.Rejected(SenderIssue.INVALID_THREAD, "a", "missing"),
             loadSenders(contacts, threads, emptyList(), listOf(Speech("missing", "a"))),
         )
+        val missingPeer = SenderThread("inbox", SenderThreadKind.SMS, listOf("me", "missing"))
         assertEquals(
             SenderLoad.Rejected(SenderIssue.INVALID_CONTACT, "missing", "inbox"),
-            loadSenders(contacts, listOf(SenderThread("inbox", "missing")), emptyList(), emptyList()),
+            loadSenders(contacts, listOf(missingPeer), emptyList(), emptyList()),
         )
     }
 

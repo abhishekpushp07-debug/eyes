@@ -4,7 +4,15 @@ P29.03 is an isolated Kotlin draft. Service classification comes from declared c
 
 Bind the current thread through one `SenderHost` per conversation surface. Use its returned actions for compose, call and contact taps. A service binding carries the notice and glyph with all three actions absent. An undeclared thread or a missing or multiline service notice returns no binding, so clear the view. Rebinding or calling `clear()` on disposal revokes earlier actions.
 
-SenderKind is a projection. The real cast loader, the existing player identity, thread and navigation adapters, localized notice and Android list screenshot remain to be integrated and checked.
+## Cast boundary
+
+This draft projects validated, resolved data from technical reference `5318a2bce38e7d2a08aaed51390d89613e977155`.
+
+- In `script/model`, Cast.kt requires exactly one ME. Pass ME, PERSON and SYSTEM through unchanged. Project UNKNOWN_NUMBER to UNKNOWN. The pin lacks SERVICE. Only an explicit new SERVICE declaration can select that kind. Never infer it from SYSTEM, a name, an avatar or message text.
+- From Threads.kt use the declared kind and member IDs. CHAT, SMS and UNKNOWN_NUMBER are direct, matching SpeakerResolver. GROUP remains a group even with only one other member. APP and ARCHIVE are outside this messenger projection. Keep all member IDs, including ME when present.
+- Resolve seed authors through SeedBinding and scripted speakers through SpeakerResolver before passing their IDs. Include every messenger message. A service may be a silent group member. Its speech in a group always fails validation. A direct service must be the sole distinct non-player peer. This also prevents a different sender from writing into that service thread. Ordinary threads without member declarations stay ordinary.
+
+The example IDs and duplicate display labels in the tests probe the projection only. Cast.validate() still owns name and alias uniqueness. No model enum, pack format, loader, navigation or Android integration has changed. The real declaration and diagnostics, localized notice, group member actions and Android list screenshot remain open. Preserve CAST-01 and the existing asset fallback.
 
 ## Reproduce the isolated JVM check
 
