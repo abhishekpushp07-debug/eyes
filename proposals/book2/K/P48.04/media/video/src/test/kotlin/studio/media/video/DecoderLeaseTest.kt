@@ -626,4 +626,33 @@ class DecoderLeaseTest {
         assertTrue(host.voice && host.screen)
         fresh.close()
     }
+
+    @Test
+    fun refusalSurvivesEitherFailedPostAcquisitionRead() {
+        for (failAt in 1..2) {
+            val images = Pictures().apply { resident = 0 }
+            val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+            val p = MediaVideoEngine(owner, clock).open(clip)
+            p.attach(Surface())
+            p.seekTo(27)
+            val before = host.attempts
+            host.available = false
+            var reads = 0
+            images.unreadable = { host.attempts > before && ++reads == failAt }
+            assertFailsWith<IllegalArgumentException> { p.play() }
+            assertEquals(PlaybackState.Paused(27), p.state.value)
+            assertEquals(24, clock.stillFrame())
+            assertFalse(host.voice || host.screen)
+            images.unreadable = { false }
+            host.available = true
+            p.play()
+            now += 500
+            assertEquals(39, p.frame())
+            assertEquals(48, clock.stillFrame())
+            assertEquals(before + 1, host.attempts)
+            assertTrue(host.screen && !host.voice)
+            p.close()
+            assertEquals(0L, owner.bytes())
+        }
+    }
 }

@@ -49,20 +49,27 @@ internal class DecoderLease(
         return open().also { owner = it }
     }
 
-    fun acquire(clip: ClipRef, frame: Int, picture: Int = frame): Boolean {
-        if (held) return true
+    fun acquire(clip: ClipRef, frame: Int, picture: Int, onRefused: () -> Unit) {
+        if (held) return
         val growth = decoderBytes + if (pinned) 0L else pictureBytes
-        budget.tryGrow(this, growth) {
-            held = host.acquire(clip, frame)
-            if (held) {
-                pinned = true
-                if (frame != picture) pendingReplay = frame to picture
-                // Until both post-growth reads succeed, only cleanup may use this decoder.
-                releasePending = true
+        var refused = false
+        try {
+            val admitted = budget.tryGrow(this, growth) {
+                held = host.acquire(clip, frame)
+                refused = !held
+                if (held) {
+                    pinned = true
+                    if (frame != picture) pendingReplay = frame to picture
+                    // Until both post-growth reads succeed, only cleanup may use this decoder.
+                    releasePending = true
+                }
             }
+            if (!admitted) refused = true
+            releasePending = false
+        } finally {
+            // Preserve a known refusal even when accounting fails. Notify outside the budget.
+            if (refused) onRefused()
         }
-        releasePending = false
-        return held
     }
 
     fun takeVoice(): Boolean {

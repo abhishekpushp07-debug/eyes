@@ -13,6 +13,12 @@ If the host grants a decoder but a post-acquisition read fails, keep the decoder
 and picture charged. The clip remains silent at the saved frame. On recovery,
 return that decoder before a move or another play. A new play needs fresh
 admission and focus. Critical pressure can settle the charge while silent.
+A host refusal commits the viewer to silent stills even if either post-acquisition
+read fails. The lease invokes the refusal callback after leaving the budget.
+The error still reaches the owner. Repair the pool before resuming. The next
+explicit play keeps the timeline and skips decoder admission. An unreadable
+pool before the host responds gives no evidence of refusal. Pair this internal
+lease change with P48.19 StillsPlayback. P48.03 public signatures are unchanged.
 Close retires the surface, clock, voice and window flag before sampling. A failed
 decoder or final picture refund leaves the visit closed to playback. Its owner can
 retry close directly or by opening a replacement. Pressure may return the decoder

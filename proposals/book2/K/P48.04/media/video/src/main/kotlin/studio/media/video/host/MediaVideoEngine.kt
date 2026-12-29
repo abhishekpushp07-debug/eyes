@@ -41,7 +41,7 @@ internal class MediaVideoEngine(
             val at = frame()
             if (watching) return
             val start = if (state.value == PlaybackState.Ended) 0 else at
-            if (!stills && !lease.acquire(clip, start, at)) {
+            if (!stills) lease.acquire(clip, start, at) {
                 timeline.loseDecoder()
                 stills = true
             }
