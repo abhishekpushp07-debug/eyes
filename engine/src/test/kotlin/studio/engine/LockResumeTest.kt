@@ -31,7 +31,7 @@ internal class LockResumeTest {
                 .first()
                 .id,
         )
-    private val message = Op.Sys(SysEvent("message"))
+    private val message = Op.Sys(SysEvent("ledger.open"))
     private val ops = listOf(Op.Enter(chat), message, Op.Lock("Break", false), message, Op.Lock("Final", true))
 
     @Test

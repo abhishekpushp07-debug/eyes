@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import studio.engine.director.RevealedWorld
+import studio.engine.director.silent
 import studio.engine.query.NotebookPage
 import studio.engine.query.signedPage
 import studio.engine.vm.Replayer
@@ -116,7 +117,8 @@ internal class History(
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        return Transcript(world.seq, world.threads.mapValues { it.value.items }, pages)
+        val rows = world.threads.mapValues { (_, thread) -> thread.items.removingAll { it.silent } }
+        return Transcript(world.seq, rows, pages)
     }
 
     private fun journal(
