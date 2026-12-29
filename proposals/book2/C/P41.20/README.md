@@ -20,6 +20,18 @@ supplying both current levels together. Schedule the next check
 after nextCheckMs, or wait for a release if it is null and still visible.
 An overdue banner disappears on release. Closing a lifetime retires its timer.
 
+When replacing the display host for the same item on the same monotonic
+clock, call `active.rebind(PatientTransients(newPhone), nowMs)`. This
+queries the new port with the original base interval. A longer recommendation
+extends the original interval. A shorter one cannot take time away. The new
+timer inherits focus and contact. Reconcile both together with `update`
+when the new surface reports them. Never call a retention callback again.
+A stale sample leaves the old timer intact. A retired or expired timer
+cannot be transferred. Both cases return null, so check the old timer's
+`visible` flag before discarding it. Schedule only the returned lifetime.
+Close on a new item or a change of owner, including a new armed controller.
+This transfer does not restore timers after process death.
+
 P41.12 HoldTwin already owns its fuse timeout. Use the phone recommendation
 there directly. For an already armed P32.11 final control without a timer,
 supply only the owner's cancellation action to armedTimeout. Close that lifetime
@@ -32,3 +44,11 @@ conversation retention, Compose dispatch, owner bindings and device tests remain
 
 The optional host/PatientBindings.kt factory preserves the earlier phone port
 call when the host can see P41.03. Keep the phone module free of that dependency.
+Test it with the existing coroutines JVM jar.
+
+```sh
+kotlinc PatientTransients.kt host/*.kt ../P41.03/SystemComfort.kt \
+  ../P41.02/SettingsV2.kt ../P41.02/SettingsMigration.kt \
+  -classpath "$COROUTINES" -include-runtime -d /tmp/patient-host.jar
+java -cp "/tmp/patient-host.jar:$COROUTINES" studio.ui.phone.PatientBindingsTestKt
+```

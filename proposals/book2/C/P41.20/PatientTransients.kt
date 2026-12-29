@@ -4,6 +4,7 @@ package studio.ui.phone.notify
 class PatientTransients(private val recommendedTimeoutMs: (Int) -> Int) {
     class Lifetime internal constructor(
         private val startMs: Long,
+        private val baseMs: Int,
         private val durationMs: Int,
         private val banner: Boolean,
         private val expire: () -> Unit,
@@ -19,6 +20,17 @@ class PatientTransients(private val recommendedTimeoutMs: (Int) -> Int) {
         fun tick(nowMs: Long) = update(nowMs, hasFocus, hasContact)
         fun focus(nowMs: Long, focused: Boolean) = update(nowMs, focused, hasContact)
         fun contact(nowMs: Long, touching: Boolean) = update(nowMs, hasFocus, touching)
+
+        /** Same presentation and state owner, new display host. Preserve time already granted and both holds. */
+        fun rebind(host: PatientTransients, nowMs: Long): Lifetime? {
+            if (!visible || nowMs < lastMs) return null
+            val duration = maxOf(durationMs, host.recommendedTimeoutMs(baseMs))
+            if (!visible || nowMs < lastMs) return null
+            close()
+            val next = Lifetime(startMs, baseMs, duration, banner, expire)
+            next.update(nowMs, hasFocus, hasContact)
+            return next.takeIf { it.visible }
+        }
 
         /** Full snapshot. Use tick, focus and contact when events arrive separately. */
         fun update(nowMs: Long, focused: Boolean = false, touching: Boolean = false) {
@@ -42,7 +54,7 @@ class PatientTransients(private val recommendedTimeoutMs: (Int) -> Int) {
 
     private fun lifetime(startMs: Long, baseMs: Int, banner: Boolean, expire: () -> Unit): Lifetime {
         require(startMs >= 0 && baseMs > 0)
-        return Lifetime(startMs, maxOf(baseMs, recommendedTimeoutMs(baseMs)), banner, expire)
+        return Lifetime(startMs, baseMs, maxOf(baseMs, recommendedTimeoutMs(baseMs)), banner, expire)
     }
 
     fun <T : Any> banner(item: T, startMs: Long, baseMs: Int, keepInShade: (T) -> Unit) =
