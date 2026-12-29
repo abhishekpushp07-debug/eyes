@@ -27,7 +27,7 @@ tests=(studio.surfaces.CaseA11yTest)
 if [[ $# -ge 4 ]]; then
     sources+=("$search"/{TimeSearch,SearchState,SearchSurface}.kt fixture
         "$dates/host/src/main/kotlin/studio/surfaces/search/SearchTimeFilter.kt" host/src)
-    tests+=(studio.surfaces.DayPanelTest studio.surfaces.NotebookDayResultsTest)
+    tests+=(studio.surfaces.DayPanelTest studio.surfaces.NotebookDayResultsTest studio.surfaces.NotebookSearchTest)
 fi
 cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
 java=(java -Xmx300m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:-UsePerfData)

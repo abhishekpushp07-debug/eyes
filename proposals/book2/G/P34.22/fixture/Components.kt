@@ -9,9 +9,19 @@ class ColumnCalls(val types: List<String>, val render: (Int) -> Unit) {
 }
 
 lateinit var column: ColumnCalls
+val controls = mutableListOf<Pair<String, () -> Unit>>()
+private var painting = false
+
 fun StudioLazyColumn(count: Int, key: (Int) -> String, contentType: (Int) -> String, itemContent: (Int) -> Unit) {
     check(List(count, key).distinct().size == count)
-    column = ColumnCalls(List(count, contentType), itemContent)
+    column = ColumnCalls(List(count, contentType)) {
+        painting = true
+        try {
+            itemContent(it)
+        } finally {
+            painting = false
+        }
+    }
 }
 
 fun Text(value: String, modifier: Modifier = Modifier, style: String) {
@@ -19,6 +29,10 @@ fun Text(value: String, modifier: Modifier = Modifier, style: String) {
 }
 
 fun QuietButton(label: String, onClick: () -> Unit) {
+    if (!painting) {
+        controls.add(label to onClick)
+        return
+    }
     column.labels.add("button $label")
     column.clicks.add(onClick)
 }

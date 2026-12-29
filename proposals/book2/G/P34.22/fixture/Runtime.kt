@@ -1,9 +1,11 @@
 package androidx.compose.runtime
 
 annotation class Immutable
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.TYPE)
 annotation class Composable
 class State<T>(var value: T)
 fun <T> mutableStateOf(value: T) = State(value)
+fun <T> State<T>.collectAsState() = this
 
 class Effect {
     lateinit var dispose: () -> Unit

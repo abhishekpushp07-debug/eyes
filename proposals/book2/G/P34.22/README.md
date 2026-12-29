@@ -5,14 +5,16 @@ Hamcrest Core 1.3. JVM 17, warnings as errors. BASE contains P26.08, P26.23, P32
 P32.06 and P32.08. The sibling drafts supply P32.11, P32.22, P34.01, P34.03, P34.05 and P34.08. If all folders
 are together, omit BASE.
 
-For all thirteen host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
+For all seventeen host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
 drafts. DATES defaults to WORK/P34.08 and supplies DaySearch and SearchTimeFilter. SEARCH is
 the surfaces/src/main/kotlin/studio/surfaces/search folder at technical reference
 5318a2bce38e7d2a08aaed51390d89613e977155. The fixture directory is JVM-only. Exclude it
 entirely from Android. Its recording stand-ins cover the Compose state cell, lifecycle callbacks,
-layout, heading modifier and Studio kit calls. The tests invoke the real NotebookDayResults
-function and manually run item, click and disposal callbacks. No Compose compiler, accessibility
-service, automatic recomposition or visual measurements run in this check.
+layout, modifiers, Studio kit, session frames, SearchResults and the ordinary four-argument
+ConversationSearch. Tests execute the new six-argument overload, NotebookDayResults,
+SearchTimeFilter, both SearchState instances and SearchSurface. They manually run wheel, lazy
+item, click and disposal callbacks. No Compose compiler, accessibility service, automatic
+recomposition or visual measurements run in this check.
 
 Use one ForensicsA11y per attempt with the live preview identity, localized labels and ordinary
 announcement callback. Follow its cancel and depart rules, including external tab or focus changes.
@@ -38,22 +40,29 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the
   original ticket to the writer. Only its terminal receipt may settle that ticket. Keep Find with
   the mounted board's Finder and refresh after a result, refusal or visibility change.
-- In any-year mode create one NotebookDays per visit with the live SearchSurface, SearchTimeFilter
-  and its DaySearch. Supply localized headings and the ordinary eligible DayAction handlers.
-  Call select on every wheel change, including invalid pairs. Call replace with a reader of the
-  currently revealed fields on every visibility change, including while minimized. It publishes
+- Create one NotebookDays per visit with the same SearchSurface as SearchResults, the live
+  SearchTimeFilter and its DaySearch. Supply only the current frame's revealed hits, localized
+  headings and ordinary eligible DayAction handlers. Use ConversationSearch(page, scope, actions,
+  input, days) with the trailing controls slot. Wire the any-year chip to page.useAnyYear(days)
+  to retire the conversation query and one-day query before the first wheel press. The controls
+  receive revealed months, days for a month, a day/month selection callback and a return-to-window
+  callback taking the current time in milliseconds. Call select even for invalid pairs.
+  Call days.replace with a reader of the currently revealed fields on every frame or visibility
+  change in this mode, including while minimized. A new frame hides the entire date slot until
+  its own replacement arrives. This keeps a fresh composition from granting access to old rows.
+  Replacement publishes
   an empty panel before invoking the reader and reselects the date if visible. A nested replacement
   takes precedence. Call refresh after an action or refusal if still on the same visible preview.
   The spent page clears unless a synchronous refresh has already replaced it.
-  On return give the reader a fresh preview identity and call NotebookDays.restore. This restores
-  SearchSurface and reselects the last displayed date against the current fields. Discard the
-  binding on a slot, branch, mode or locale change. Never replay a previous activation.
-  Use NotebookDayResults(days) as the only result list in this mode. Mount it once per visit,
-  outside the ordinary ConversationSearch query effect, recent list and count announcement.
-  NotebookDays.panel is now observable state. The column scopes position keys to one panel,
-  reads each item lazily and uses native heading semantics for the year or day-only text.
-  Do not also call Heading.speak there. Distinct fields with identical labels and text keep
-  independent buttons. Disposal and stale refusals withdraw only the captured panel.
+  Provide a fresh preview identity on return. The restore control restores navigation and
+  reselects the last displayed date against current fields. Discard the binding on a slot,
+  branch, mode or locale change. Never replay a previous activation.
+  Only the ordinary screen runs the query effect, recent list and count announcement.
+  In date mode the overload mounts NotebookDayResults alone below the controls. Observable
+  panel state scopes position keys to one publication. Each native year or day-only heading
+  stands alone. Do not also call Heading.speak there. Each field has a traversal group with
+  separate buttons even when labels and text match. Disposal and stale refusals withdraw
+  only the captured panel.
   Rebuild with fresh eligibility on return. Never keep a raw group as a UI callback.
   Use the shared row actions for open, answer and pin. DaySection.action checks the preview and
   routes the original group and row. Keep eligibility and confirmation with the ordinary host.
@@ -62,7 +71,7 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   during binding discards the panel.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
-Synthetic JVM calls only. Mounting the slot in the live P34.08 filter, real wheels and revealed
-field callbacks, actual mini, Android compilation, TalkBack, both themes,
+Synthetic JVM calls only. The Android caller still needs to adopt the overload and supply real
+wheels and revealed field callbacks. The actual mini, Android compilation, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,
 owner GO and the approved P26.01 baseline.
