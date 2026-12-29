@@ -74,7 +74,7 @@ class BatchSender(
             return
         }
         lastAttempt = ready.elapsedMillis
-        when (post(body) ?: 0) {
+        when (queue.withPost { post(body) } ?: 0) {
             in 200..299 -> queue.finishUsage(selection, accepted = true)
             400 -> {
                 queue.finishUsage(selection, accepted = false)

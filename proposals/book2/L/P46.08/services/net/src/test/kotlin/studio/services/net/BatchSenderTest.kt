@@ -6,6 +6,8 @@ import studio.services.core.consent.Purpose.Diagnostics
 import studio.services.core.consent.Purpose.Usage
 import studio.services.core.telemetry.BatchId
 import studio.services.core.telemetry.BatchQueue
+import studio.services.core.telemetry.ForgetRequest
+import studio.services.core.telemetry.JournaledForgetSettings
 import studio.services.core.telemetry.QueueFile
 import studio.services.net.telemetry.BatchSender
 import studio.services.net.telemetry.SendWindow
@@ -24,7 +26,8 @@ object BatchSenderTest {
         var duringPost: () -> Unit = {}
         var daysDuringPost = 0
         val bodies = mutableListOf<Int>()
-        val queue = BatchQueue(object : QueueFile {
+        val settings = JournaledForgetSettings({ false }) {}
+        val queue = settings.queue(object : QueueFile {
             private var data = byteArrayOf()
             override fun read() = data.copyOf()
             override fun replace(bytes: ByteArray) { data = bytes.copyOf() }
@@ -264,6 +267,22 @@ object BatchSenderTest {
                 else check(queue.body(replacement, id(1))?.single() == 2.toByte())
             }
         }
-        println("BatchSenderTest PASS 24 trials including withdrawal, deletion and replacement during post")
+        for (reply in listOf(204, 400, 500, null)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            status = reply
+            val removed = mutableListOf<Set<BatchId>>()
+            val deletion = ForgetRequest(queue, settings, { true }) { removed.add(it) }
+            duringPost = {
+                deletion.request()
+                check(deletion.pending && removed.isEmpty())
+            }
+            sender.trigger()
+            check(bodies == listOf(1) && deletion.pending)
+            repeat(2) { deletion.trigger() }
+            if (reply == 400) check(removed.isEmpty()) else check(removed.single() == setOf(id(1)))
+            check(!deletion.pending && queue.pending(Usage).isEmpty() && queue.remembered().isEmpty())
+        }
+        println("BatchSenderTest PASS 28 trials including withdrawal, deletion and replacement during post")
     }
 }

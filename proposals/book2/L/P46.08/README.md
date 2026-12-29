@@ -15,7 +15,7 @@ compiler() {
 }
 compiler -classpath "$JARS/kotlin-stdlib-2.5.0.jar" "$p"/P46.04/fixtures \
   "$p"/P46.{02,04,05,06}/services/core/src/main "$p"/P46.06/services/core/src/test \
-  "$p"/P46.08/services/net/src -d "$out/both.jar"
+  "$p"/P46.20/services/core/src/main "$p"/P46.08/services/net/src -d "$out/both.jar"
 java -cp "$out/both.jar:$JARS/*" studio.services.core.BatchQueueTest
 java -cp "$out/both.jar:$JARS/*" studio.services.net.BatchSenderTest
 ```
@@ -24,7 +24,7 @@ One app-scoped sender uses the same writer as consent and the queue. At each ope
 it selects a queue entry and the current grant by reference. ConsentStore must return a stable object per grant
 and replace it on re-grant even when both grants have identical values. Only one immediate callback may
 proceed. Nested triggers, repeated callbacks and callbacks after return or failure cannot send. Final
-admission checks conditions and the same grant before resolving the ID. The 24 trials use synthetic
+admission checks conditions and the same grant before resolving the ID. The 28 trials use synthetic
 bytes and a fake port. Nothing connects or schedules work. Supply monotonic milliseconds and the
 current deletion flag. Five minutes separate
 attempts. Temporary failures double that interval up to an hour, plus zero to thirty seconds of jitter.
@@ -56,3 +56,7 @@ leaves a deletion reference even if a later withdrawal erases the queued bytes. 
 first-attempt 400 retires the reference. Repeated delivery still requires collector
 idempotence. A crash before dispatch may leave a harmless reference to an absent object.
 The adapter must serialize transport and deletion, including late remote writes.
+
+Run the synchronous post inside P46.06 `withPost`. This lets P46.20 purge pending
+bodies immediately while keeping deletion pending through a late reply. The test
+uses P46.20 to verify deletion after a 204, 400, 500 or timeout.
