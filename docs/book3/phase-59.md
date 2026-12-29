@@ -162,7 +162,7 @@ The same numbers write the picture (webp, 1,200 px, at most 90 KB) and the `[[pa
 hands must look like two people and not like one font leaned over. A README says how a real scan takes the same road.
 
 Done when:
-- [SIM] test_hand.py: the slant measured in the finished picture is the declared one within 3 degrees for both hands; every place holds ink; two runs are equal byte for byte
+- [TOOL] test_hand.py: the slant measured in the finished picture is the declared one within 3 degrees for both hands; every place holds ink; two runs are equal byte for byte
 
 ## P59.08 [U] tools: What the page above left behind
 
@@ -176,7 +176,7 @@ through Skia. Every declared side of every dent is measured: the contrast in its
 undeclared side at most 1.2 times.
 
 Done when:
-- [SIM] test_relief.py: declared sides pass and undeclared sides stay flat; a dent that does not show is refused with its id; overhead the dents cannot be told from bare paper
+- [TOOL] test_relief.py: declared sides pass and undeclared sides stay flat; a dent that does not show is refused with its id; overhead the dents cannot be told from bare paper
 
 ## P59.09 [U] :render:fx: A lamp that lies flat
 
