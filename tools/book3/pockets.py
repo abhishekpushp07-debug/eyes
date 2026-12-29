@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""The index of Book 3: reads docs/book3/phase-NN.md, checks the orders, writes docs/book3/pockets.json.
+
+    pockets.py           the keeper of the join, on book3/joined: check and write
+    pockets.py --check   everybody: write nothing, exit 1 when an order is wrong or the index is stale
+"""
+import json
+import re
+import subprocess
+import sys
+from collections import Counter
+from graphlib import CycleError, TopologicalSorter
+from itertools import combinations
+from pathlib import Path
+
+BASE = "ebf49261a"  # Book 3 opened here. A path that this commit does not hold is a new file.
+WHOLE, MOST_FILES = 25, 4
+KINDS = ("JVM", "SHOT", "SIM", "BUILD", "DOC", "DEV", "LIVE", "STORY")
+ID = r"P\d\d\.\d\d"
+HEAD = re.compile(rf"## ({ID}) \[([US])\] (:?[a-z0-9-]+(?::[a-z0-9-]+)*): (\S.*)")
+DEPS = re.compile(rf"Depends on: (nothing|{ID}(?:, {ID})*)")
+
+
+def parse(path, name):
+    """The pockets of one phase file, and what is malformed in it as `file:line: message`."""
+    pockets, wrong, seen = [], [], set()
+    phase, pocket, part, code, before = int(path.stem[-2:]), None, None, False, ""
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        def bad(text):
+            wrong.append(f"{name}:{number}: {text}")
+
+        line = line.rstrip()
+        if line.startswith("```"):
+            code = not code
+        elif code:
+            continue
+        elif line.startswith("## "):
+            pocket = part = None
+            head = HEAD.fullmatch(line)
+            if head:
+                key, tier, module, title = head.groups()
+                if int(key[1:3]) != phase or not 1 <= int(key[4:]) <= WHOLE or key in seen:
+                    bad(f"{key} is here twice, or is no number of phase {phase}")
+                seen.add(key)
+                pocket = {"id": key, "phase": phase, "title": title, "tier": tier, "module": module,
+                          "deps": [], "files": [], "tests": [], "checks": []}
+                pockets.append(pocket)
+            elif re.match(r"## P?\d", line):
+                bad("a pocket begins `## P52.07 [U] :module: Title`, with U or S")
+        elif pocket is None:
+            continue
+        elif line.startswith("Depends on"):
+            deps = DEPS.fullmatch(line)
+            if deps:
+                pocket["deps"] = re.findall(ID, line)
+            else:
+                bad("write `Depends on: P52.03, P52.05` or `Depends on: nothing`")
+        elif line in ("Files:", "Done when:"):
+            part = line
+        elif part == "Files:" and line.startswith("- "):
+            file = re.fullmatch(r"- `([^`\s]+)`", line)
+            if file:
+                pocket["files"].append(file[1])
+            else:
+                bad("a file is one line: - `path/from/the/root`")
+        elif part == "Done when:" and line.startswith("- "):
+            check = re.fullmatch(r"- \[(\w+)\] (\S.*)", line)
+            if check and check[1] in KINDS:
+                pocket["checks"].append({"kind": check[1], "text": check[2]})
+            else:
+                bad(f"a check is `- [KIND] text`, KIND one of {' '.join(KINDS)}")
+        elif part == "Done when:" and line and before and pocket["checks"]:
+            pocket["checks"][-1]["text"] += " " + line.strip()
+        elif line:
+            part = None
+        before = line
+    for pocket in pockets:
+        pocket["tests"] = sorted(set(re.findall(r"(\w+Test)\.kt", " ".join(pocket["files"]))))
+    return pockets, wrong
+
+
+def ancestors(pockets):
+    """Everything each pocket stands on, directly or not. Raises CycleError."""
+    deps = {p["id"]: p["deps"] for p in pockets}
+    under = {}
+    for key in TopologicalSorter(deps).static_order():
+        direct = deps.get(key, ())
+        under[key] = set(direct).union(*(under[d] for d in direct))
+    return under
+
+
+def review(pockets, older, base):
+    """(errors, warnings) between pockets. A phase still being written only warns, until it has 25 pockets."""
+    errors, warnings = [], []
+    count = Counter(p["phase"] for p in pockets)
+    ids = {p["id"] for p in pockets} | set(older)
+
+    def say(text, *phases):
+        (errors if all(count[n] == WHOLE for n in phases) else warnings).append(text)
+
+    for phase, size in sorted(count.items()):
+        if size != WHOLE:
+            warnings.append(f"phase {phase} has {size} of {WHOLE} pockets")
+    for p in pockets:
+        key, phase = p["id"], p["phase"]
+        for dep in p["deps"]:
+            target, part = int(dep[1:3]), int(dep[4:])
+            if dep in ids:
+                continue
+            if 26 <= target <= 50 and 1 <= part <= WHOLE:
+                warnings.append(f"{key} needs {dep} of Book 2, which is not in this tree: it cannot be done before that"
+                                " joins. Runs it without? Then name it under Stands on")
+            elif 51 <= target <= 75 and 1 <= part <= WHOLE and count[target] != WHOLE:
+                warnings.append(f"{key} needs {dep}, which phase {target} has not written yet")
+            else:
+                say(f"{key} needs {dep}, which does not exist", phase)
+        if len(p["files"]) > MOST_FILES:
+            say(f"{key} has {len(p['files'])} files, at most {MOST_FILES}", phase)
+        if not p["checks"]:
+            say(f"{key} has no check", phase)
+    try:
+        under = ancestors(pockets)
+    except CycleError as cycle:
+        return errors + ["a circle of pockets: " + " -> ".join(cycle.args[1])], warnings
+    makers = {}
+    for p in pockets:
+        for file in dict.fromkeys(p["files"]):
+            if base is not None and file not in base:
+                makers.setdefault(file, []).append(p)
+    for file, claims in sorted(makers.items()):
+        for a, b in combinations(claims, 2):
+            if a["id"] not in under[b["id"]] and b["id"] not in under[a["id"]]:
+                say(f"{a['id']} and {b['id']} both make {file}: let one depend on the other, or cut the file",
+                    a["phase"], b["phase"])
+    return errors, warnings
+
+
+def base_files(root):
+    listing = subprocess.run(["git", "ls-tree", "-rz", "--name-only", BASE], cwd=root, capture_output=True, text=True)
+    return set(listing.stdout.split("\0")) if listing.returncode == 0 else None
+
+
+def run(root, check):
+    folder = root / "docs/book3"
+    pockets, errors = [], []
+    for path in sorted(folder.glob("phase-[0-9][0-9].md")):
+        found, wrong = parse(path, path.relative_to(root).as_posix())
+        pockets += found
+        errors += wrong
+    pockets.sort(key=lambda p: p["id"])
+    older = [p["id"] for index in sorted(root.glob("docs/book[12]/pockets.json"))
+             for p in json.loads(index.read_text(encoding="utf-8"))]
+    base = base_files(root)
+    more, warnings = review(pockets, older, base)
+    errors += more
+    if base is None:
+        warnings.append(f"commit {BASE} is not in this clone: files made twice were not looked for")
+    index = folder / "pockets.json"
+    text = json.dumps(pockets, ensure_ascii=False, indent=1) + "\n"
+    if not errors and not check:
+        index.write_text(text, encoding="utf-8")
+    elif check and (not index.is_file() or index.read_text(encoding="utf-8") != text):
+        errors.append("docs/book3/pockets.json is stale. On a crew branch that is right: only the keeper writes it")
+    for level, lines in (("warning", warnings), ("ERROR", errors)):
+        for line in lines:
+            print(f"{level}: {line}")
+    print(f"{len(pockets)} pockets, {len(warnings)} warnings, {len(errors)} errors")
+    return int(bool(errors))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] not in ([], ["--check"]):
+        sys.exit(__doc__)
+    sys.exit(run(Path(__file__).resolve().parents[2], bool(sys.argv[1:])))

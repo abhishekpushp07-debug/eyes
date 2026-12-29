@@ -23,6 +23,13 @@ A failure makes the gate exit with an error. The summary gives the task path and
 | `ledgerCheck` | Each completed pocket has its required passing test results and prerequisites. |
 | `simTitles` | The simulation task accepts every selected title. |
 
+`ledgerCheck` reads `docs/ledger.csv` and one ledger for each crew of Book 3, `docs/book3/ledger/sNN.csv`, against every
+`docs/book*/pockets.json`. A crew's ledger holds only the phases of that crew. An open mark needs an open check: `pending-device`
+a `DEV`, `pending-live` a `LIVE`, `pending-story` a `STORY`. A `done` pocket may stand on these and on `pending-build`,
+never on one that is blocked, waiting or missing. Book 1 keeps its four marks.
+The keeper of the join writes Book 3's index with `python3 tools/book3/pockets.py`. Everybody may read what is wrong with a
+work order with `--check`; until a phase has 25 pockets most rules only warn.
+
 The plan labels stages without registered tasks as skipped. Use `./gradlew koverHtmlReport` for the
 merged JVM and Android report in `build/reports/kover/html/index.html`.
 
