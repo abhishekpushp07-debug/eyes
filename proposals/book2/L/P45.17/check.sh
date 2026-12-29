@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${D:?set D to D P39.02}" "${J:?set J to J39 proposals/book2/J}" "${JARS:?set JARS to existing jars}"
+: "${D:?set D to D P39.02}" "${J:?set J to J40 proposals/book2/J}" "${JARS:?set JARS to existing jars}"
 build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 cp="$JARS/kotlin-stdlib-2.5.0.jar:$JARS/kotlinx-coroutines-core-jvm-1.11.0.jar"
