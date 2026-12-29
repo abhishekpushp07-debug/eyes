@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.director.DirectorState
-import studio.engine.director.SpanState
 import studio.engine.director.TimePolicy
 import studio.engine.session.TitleSession
 import studio.ui.kit.Studio
@@ -39,15 +38,15 @@ private const val HALF = 0.5f
 private const val HALF_TURN = 180f
 
 /** The stretch that keeps real time now. At the player's own pace no minute runs. */
-internal val DirectorState.minutes: SpanState?
+internal val DirectorState.minutes: TimePolicy.Span?
     get() = span?.takeIf { timePolicy != TimePolicy.Untimed && it.totalMs > NO_TIME && it.storyMinutes > NONE }
 
-private val SpanState.storyMinutes: Int get() = startsAt?.let { (endsAt - it).toInt() } ?: NONE
+private val TimePolicy.Span.storyMinutes: Int get() = startsAt?.let { (endsAt - it).toInt() } ?: NONE
 
-internal val LocalStretch: ProvidableCompositionLocal<SpanState?> = compositionLocalOf { null }
+internal val LocalStretch: ProvidableCompositionLocal<TimePolicy.Span?> = compositionLocalOf { null }
 
 @Composable
-internal fun TitleSession.stretch(): State<SpanState?> {
+internal fun TitleSession.stretch(): State<TimePolicy.Span?> {
     val updates = remember(this) { state.map { it.director.minutes }.distinctUntilChanged() }
     return updates.collectAsState(state.value.director.minutes)
 }
@@ -55,14 +54,14 @@ internal fun TitleSession.stretch(): State<SpanState?> {
 /** While the phone keeps real time, a ring goes around its clock once in every story minute. */
 @Composable
 public fun MinuteRing(
-    span: SpanState?,
+    span: TimePolicy.Span?,
     content: @Composable () -> Unit,
 ) {
     Box(if (span == null) Modifier else Modifier.padding(end = AROUND.dp).goesAround(span)) { content() }
 }
 
 @Composable
-private fun Modifier.goesAround(span: SpanState): Modifier {
+private fun Modifier.goesAround(span: TimePolicy.Span): Modifier {
     val perMinute = if (Studio.reduceMotion) TENTHS else PER_MINUTE
     val steps = span.storyMinutes * perMinute
     val left = rememberStepsLeft(span.running, steps)

@@ -10,7 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.delay
-import studio.engine.director.SpanState
+import studio.engine.director.TimePolicy
 
 private const val SPENT = 0
 private const val NO_TIME = 0L
@@ -38,10 +38,10 @@ internal data class Burning(
     }
 }
 
-internal val SpanState.running: Burning get() = Burning(totalMs, remainingMs, untilMs)
+internal val TimePolicy.Span.running: Burning get() = Burning(totalMs, remainingMs, untilMs)
 
 /** What is left of the stretch at this moment of [LocalMonotonicMs]. */
-public fun SpanState.leftMs(now: Long): Long = running.leftMs(now)
+public fun TimePolicy.Span.leftMs(now: Long): Long = running.leftMs(now)
 
 /**
  * What is left of [time], in [steps] of the same length. For the draw phase: nothing is composed while it runs, and a frame
