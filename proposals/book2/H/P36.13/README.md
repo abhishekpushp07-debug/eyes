@@ -15,10 +15,14 @@ still requires text. Length counts original Unicode code points up to 240.
 Use `writingBrief` only in the build folder. It keeps the source descriptions
 verbatim for all missing entries, including optional decorative uses. Never
 substitute descriptions for alt or forward the brief or answer labels to a pack.
+Call `validator.writeBrief(buildDir, result)` with that same language's result
+and a trusted, private build directory per project. Open the returned offline
+HTML file under alt-briefs. Each successful write replaces that language's list,
+even when empty. If atomic replacement fails, discard the previous report.
 The prefix and length diagnostic names remain provisional.
 
 These synthetic checks leave compiler registration, binding and locale resolution,
-brief emission and pack exclusion open. P36.03, P06.17 and P19.23 still need
+brief registration and pack exclusion open. P36.03, P06.17 and P19.23 still need
 integration verification. No release, title or owner approval is inferred.
 
 ## Reproduce from the proposal root with JDK 21 and existing jars in LIB

@@ -1,5 +1,9 @@
 package studio.script.compiler.check
 
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.text.Normalizer
 import java.util.Locale
 
@@ -77,6 +81,34 @@ internal class AltText(
         }
         return Result(errors, brief)
     }
+
+    /** A private build output per language, including an empty list after the last correction. */
+    fun writeBrief(buildDir: Path, result: Result): Path {
+        val tag = language.toLanguageTag()
+        val directory = Files.createDirectories(buildDir.resolve("alt-briefs"))
+        val target = directory.resolve("missing-$tag.html")
+        val pending = Files.createTempFile(directory, "brief-", ".tmp")
+        try {
+            Files.newBufferedWriter(pending).use { out ->
+                out.appendLine("""<!doctype html><meta charset="utf-8"><title>Missing alt · $tag</title>""")
+                out.appendLine("<style>td{white-space:pre-wrap;overflow-wrap:anywhere}</style>")
+                out.appendLine("<table><caption>Missing alt · $tag · ${result.writingBrief.size}</caption>")
+                out.appendLine("<tr><th>Image</th><th>Alt</th><th>Script description</th></tr>")
+                for (entry in result.writingBrief) {
+                    val status = if (entry.required) "Required" else "Optional"
+                    out.append("<tr><td>").append(entry.imageId.html()).append("</td>")
+                    out.append("<td>").append(status).append("</td><td>")
+                    out.append(entry.description.orEmpty().html()).appendLine("</td></tr>")
+                }
+                out.appendLine("</table>")
+            }
+            return Files.move(pending, target, ATOMIC_MOVE, REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(pending)
+        }
+    }
+
+    private fun String.html() = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     private fun String.hasOpening(phrase: String): Boolean =
         startsWith(phrase) && (!requiresWordBoundary || length == phrase.length ||

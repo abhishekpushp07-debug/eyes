@@ -1,5 +1,6 @@
 package studio.script.compiler
 
+import java.nio.file.Files
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -17,6 +18,33 @@ class AltTextTest {
     private val image = Image("a", Kind.OTHER, description = "  fixture A  ")
 
     private fun check(vararg images: Image) = validator.check(images.asList(), release = true)
+
+    @Test
+    fun privateBriefEscapesDescriptionsKeepsRepeatedUsesAndClearsStaleRowsPerLanguage() {
+        val root = Files.createTempDirectory("brief")
+        try {
+            val source = image.copy(id = "<a>", description = "  &\n</td><script>",
+                regions = listOf(Region("r", "private label", "private option")))
+            val result = check(source, source.copy(kind = Kind.AVATAR, decorative = true), image.copy(alt = "ok"))
+            val path = validator.writeBrief(root, result)
+            val html = Files.readString(path)
+            assertTrue(html.contains("Missing alt · en · 2"))
+            val rows = html.lines().filter { it.startsWith("<tr><td>") }
+            assertEquals(listOf("Required", "Optional").map {
+                "<tr><td>&lt;a&gt;</td><td>$it</td><td>  &amp;"
+            }, rows)
+            assertTrue(html.contains("\n&lt;/td&gt;&lt;script&gt;</td>"))
+            assertTrue("private" !in html && "<script>" !in html)
+            val second = AltText(Locale.FRENCH, "x", "y")
+            val other = second.writeBrief(root, second.check(listOf(image), false))
+            assertEquals(path, validator.writeBrief(root, check(image.copy(alt = "ok"))))
+            assertTrue("<tr><td>" !in Files.readString(path))
+            assertTrue(Files.readString(other).contains("Missing alt · fr · 1"))
+            Files.list(path.parent).use { assertEquals(2L, it.count()) }
+        } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
 
     @Test
     fun releaseFailsOnOneMissingAltEvenWhenTheScriptHasADescription() {
