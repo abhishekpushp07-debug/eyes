@@ -298,7 +298,7 @@ their minutes. They wait unread, in order, at their own minutes; what the owner 
 
 Contract:
 ```kotlin
-public data class Meanwhile(val rows: Int, val conversations: List<Waiting>)
+public data class Meanwhile(val rows: Int, val conversations: PersistentList<Waiting>)
 ```
 Done when:
 - [JVM] three messages that came while the phone lay away are unread, in their order, at their minutes; the visible clock never shows one of them

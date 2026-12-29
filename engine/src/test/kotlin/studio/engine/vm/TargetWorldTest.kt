@@ -208,17 +208,8 @@ internal class TargetWorldTest {
         val span = SpanTarget(at, at + 12)
         assertTrue(span.matches(span))
         assertTrue(span.matches(SpanTarget(at, at + 12, "ash")), "in whose lane is not asked")
-        for (near in listOf(
-            SpanTarget(at, at + 19),
-            SpanTarget(at + 1, at + 12),
-            SpanTarget(at, at),
-            SpanTarget(
-                at - 7,
-                at + 12,
-            ),
-        )) {
-            assertFalse(span.matches(near), "$near")
-        }
+        val near = listOf(at to at + 19, at + 1 to at + 12, at to at, at + -7 to at + 12)
+        for ((from, to) in near) assertFalse(span.matches(SpanTarget(from, to)), "$from to $to")
         val point = SpanTarget(at, at)
         assertTrue(point.matches(point))
         assertFalse(point.matches(SpanTarget(at, at + 1)))
