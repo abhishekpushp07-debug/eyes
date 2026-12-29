@@ -1,0 +1,125 @@
+package studio.surfaces
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.script.model.story.Sitting.Side
+import studio.surfaces.hearing.RecordPen
+import studio.surfaces.hearing.RecordSheet
+import studio.surfaces.hearing.RoomPlan
+import studio.surfaces.hearing.RoomSeat
+import studio.surfaces.hearing.recordPage
+import studio.surfaces.hearing.room
+import studio.ui.testkit.Shot
+import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.matrix
+import kotlin.test.assertEquals
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class RoomShotsTest {
+    @Test
+    fun aHearingWithFourSeats() = shoot("room-hearing") { above(hearing) }
+
+    @Test
+    fun aHearingBeforeAPicture() = shoot("room-hearing-still") { above(hearing) { still() } }
+
+    @Test
+    fun anInterrogation() = shoot("room-table") { above(interrogation) }
+
+    @Test
+    fun anInterrogationBeforeAPicture() = shoot("room-table-still") { above(interrogation) { still() } }
+
+    @Test
+    fun theRoomIsHeardAsOneSentence() {
+        val heard = mutableListOf<String>()
+        for (words in HearingWords.entries) {
+            spokenScreen({ hearingDesk(words) { room(hearing, folded = false) } }) {
+                heard += nodes().map { it.description }.filter(String::isNotEmpty)
+            }
+        }
+        val expected =
+            listOf(
+                "Peeth par Kit. Abhi Nell ki baat. Theo ki baari hai.",
+                "पीठ पर Kit। अभी Nell की बात। Theo की बारी है।",
+                "Kit presides. Nell speaks. It is Theo's turn.",
+            )
+        assertEquals(expected, heard)
+    }
+
+    @Test
+    fun nobodyPresidesOverATableAndHisOwnTurnIsHis() {
+        val english = HearingWords.ENGLISH.lexicon
+        assertEquals("Nell speaks. It is your turn.", interrogation.spoken(english))
+        assertEquals("", RoomPlan(persistentListOf()).spoken(english))
+    }
+
+    private fun shoot(
+        name: String,
+        content: @Composable () -> Unit,
+    ) {
+        val sizes = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall)
+        Shot.matrix(name, scales = listOf(NORMAL, ShotConfig.ACCESSIBLE_FONT), devices = sizes) { content() }
+    }
+
+    private companion object {
+        const val NORMAL = 1f
+    }
+}
+
+@Composable
+private fun above(
+    plan: RoomPlan,
+    still: (@Composable () -> Unit)? = null,
+) = hearingDesk {
+    Column {
+        room(plan, folded = false, still = still)
+        val sheet = remember { RecordSheet(TITLE, persistentListOf(lines.first())) }
+        recordPage(
+            sheet,
+            remember { RecordPen(lines.first().number) },
+            null,
+            {},
+            Modifier.fillMaxSize().padding(start = EDGE.dp, end = EDGE.dp),
+        )
+    }
+}
+
+/** Any picture will do: a wall, a window and a floor. */
+@Composable
+private fun still() =
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.LightGray, Color.Gray, Color.DarkGray))))
+
+private val hearing =
+    RoomPlan(
+        persistentListOf(
+            RoomSeat("kit", "Kit", Side.BENCH),
+            RoomSeat("theo", "Theo", Side.THEIRS, floor = true),
+            RoomSeat("nell", "Nell", Side.WITNESS, speaks = true),
+            RoomSeat("ada", "Ada", Side.OURS),
+        ),
+    )
+
+private val interrogation =
+    RoomPlan(
+        persistentListOf(
+            RoomSeat("ada", "Ada", Side.OURS, floor = true),
+            RoomSeat("nell", "Nell", Side.THEIRS, speaks = true),
+        ),
+        across = true,
+    )
+
+private const val EDGE = 8

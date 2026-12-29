@@ -143,7 +143,7 @@ internal class RecordPen(
 
 internal const val AT_ONCE = 0L
 internal const val ONE = 1
-private const val NONE = 0
+internal const val NONE = 0
 private const val ALL = Int.MAX_VALUE
 private const val FINISHED = Long.MAX_VALUE
 private const val LETTER = 2L
