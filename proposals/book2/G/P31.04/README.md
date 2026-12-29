@@ -11,3 +11,20 @@ when the description contains no quotation marks. Extra vocabulary is checked in
 The parser expects decoded, non-nested quotes. The real compiler adapter, release gate and mini pack
 remain unverified. All test inputs are synthetic.
 Use double quotation marks for passages containing possessive apostrophes after a plural noun. Single quotes there are ambiguous.
+
+## Check resolved document bindings
+
+Run `bash binding.sh LIB CORE BASE` from this folder, with P31.02 and P31.03 adjacent.
+Use the compiler directory and serialization jar from P31.02 and reference
+`5318a2bce38e7d2a08aaed51390d89613e977155`. An optional fourth argument supplies the
+compiler tree of that same revision separately.
+
+Call BindingFile.transcription with one episode, the template declarations, previously bound
+legacy documents indexed by id, and the release flag. A document's pin associates it with
+the corresponding episode description. Preserve existing file references and reject conflicting
+or ambiguous assignments. Structural errors return Outcome.Err. On success inspect Table.failed
+for release differences and report the rows to the compiler only.
+
+The test uses the temporary P31.03 BindingFile patch and positioned table fixtures, plus the
+reference Fold. The caller must supply the complete episode vocabulary and trusted legacy
+bindings. Runtime Tomlj, title parsing, the mini pack and release gate are still open.
