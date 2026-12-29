@@ -6811,14 +6811,17 @@ public final class studio/script/model/story/FieldBrief$Unit$Companion {
 
 public final class studio/script/model/story/FieldBrief$Watch : studio/script/model/story/FieldBrief {
 	public static final field Companion Lstudio/script/model/story/FieldBrief$Watch$Companion;
-	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-otUj3t8 ()Ljava/lang/String;
 	public final fun component2 ()I
 	public final fun component3 ()Ljava/util/List;
-	public final fun copy-nK7Qr8U (Ljava/lang/String;ILjava/util/List;)Lstudio/script/model/story/FieldBrief$Watch;
-	public static synthetic fun copy-nK7Qr8U$default (Lstudio/script/model/story/FieldBrief$Watch;Ljava/lang/String;ILjava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/FieldBrief$Watch;
+	public final fun component4 ()I
+	public final fun copy-F3yxKCc (Ljava/lang/String;ILjava/util/List;I)Lstudio/script/model/story/FieldBrief$Watch;
+	public static synthetic fun copy-F3yxKCc$default (Lstudio/script/model/story/FieldBrief$Watch;Ljava/lang/String;ILjava/util/List;IILjava/lang/Object;)Lstudio/script/model/story/FieldBrief$Watch;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getClip-otUj3t8 ()Ljava/lang/String;
+	public final fun getFps ()I
 	public final fun getShots ()I
 	public final fun getSights ()Ljava/util/List;
 	public fun hashCode ()I
