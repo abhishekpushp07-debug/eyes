@@ -154,6 +154,36 @@ internal class BenchPluginTest {
             }
         }
 
+    /** What the question about the cut had turned down is the very thing that the one about the hour asks for. */
+    @Test
+    fun aNewQuestionBeginsWithTheWholeRecordingAndTheSameOneAsItWasLeft() =
+        ToolSession("p62").use { phone ->
+            val memory = BenchMemory()
+            val plugin = plugin(phone, Card(), memory)
+            val left = Hands(voice = 0f, behind = 0f)
+            phone.ask(plugin, Bench.moment(porch, 5_600L)) { mark(5.6f, "Second 5.6") }
+            val page: @Composable () -> Unit = { benchWords { plugin.Surface(phone.request(plugin), Sent()) } }
+            spokenScreen(page) {
+                nodes()
+                checkNotNull(memory.desk(stair)).set(left)
+                mark(2f, "Second 2")
+            }
+            val desk = checkNotNull(memory.desk(stair))
+            phone.ask(plugin, Bench.moment(stair, 6_400L)) {
+                assertEquals(left, desk.hands, "asked again after a wrong answer")
+                mark(6.4f, "Second 6.4")
+            }
+            phone.ask(plugin, Bench.side(attic, SoundSide.LEFT)) {
+                progress("Turn your head", -100f)
+                key("From the left")
+            }
+            spokenScreen(page) {
+                nodes()
+                assertEquals(Hands(), desk.hands)
+                assertEquals(6_400L to 6_400L, desk.reel.placeMs to desk.mark.pinMs)
+            }
+        }
+
     @Test
     fun whatTheBenchCannotCarryIsAskedOnTheCard() {
         val note = BenchFixture.bench

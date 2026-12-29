@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
@@ -47,6 +50,7 @@ import studio.script.model.story.SoundSide
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.MotionTokens
 
 /** Only a voice that was recorded on two channels has sides to turn to. */
@@ -58,16 +62,21 @@ internal fun SoundBench.carries(form: Bench.Form): Boolean = form != Bench.Form.
 /**
  * A head seen from above. A finger anywhere on the bar turns it, and the voice of that side comes near while the other goes
  * away: in the ear, in the picture and in the words. The [key] stands on the side to which the head looks. While it looks ahead
- * there is none. Left is left in every language.
+ * there is none, and whoever has never turned a head reads there that he can. Left is left in every language.
  */
 @Composable
 internal fun turnBar(
     hands: () -> Hands,
     set: (Hands) -> Unit,
+    coach: PullCoach = PullCoach.Over,
     key: @Composable (side: SoundSide, here: Boolean) -> Unit = { _, _ -> },
 ) {
     val now by rememberUpdatedState(hands)
-    val turn = rememberTurning({ now() }, set)
+    val turned = { next: Hands ->
+        if (next.turn != FIRST) coach.known()
+        set(next)
+    }
+    val turn = rememberTurning({ now() }, turned)
     val looks by remember { derivedStateOf { now().looks } }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
@@ -84,11 +93,35 @@ internal fun turnBar(
                 if (side == SoundSide.MIDDLE) {
                     head({ now() }, turn)
                 } else {
-                    Box(Modifier.weight(WHOLE).onlyIf(looks == side)) { key(side, looks == side) }
+                    Box(Modifier.weight(WHOLE), Alignment.CenterEnd) {
+                        Box(Modifier.onlyIf(looks == side)) { key(side, looks == side) }
+                        if (side == SoundSide.LEFT) saysItTurns(coach.due) { now() }
+                    }
                 }
             }
         }
     }
+}
+
+/**
+ * In the empty place of a key, right beside the head: a press on the words turns it too, for the whole bar does. They take their
+ * height as long as this page is open, so nothing moves when they go. The reader hears the same from the head itself.
+ */
+@Composable
+private fun saysItTurns(
+    due: Boolean,
+    hands: () -> Hands,
+) {
+    if (!remember { due }) return
+    Text(
+        Studio.lexicon.text(P62Words.TURN),
+        Modifier
+            .clearAndSetSemantics {}
+            .graphicsLayer { alpha = if (due && hands().turn == FIRST) WHOLE else ORIGIN }
+            .padding(end = Studio.dimens.space8),
+        Studio.type.label.copy(textAlign = TextAlign.End),
+        Studio.colors.onSurfaceMedium,
+    )
 }
 
 /** A key that is not there still takes its height, so that nothing above it moves when it comes. */

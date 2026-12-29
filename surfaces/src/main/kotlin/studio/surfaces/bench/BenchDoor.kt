@@ -64,6 +64,8 @@ public class BenchDoor(
     private val benches = SoundTable.of(pack).benches.associateBy { it.note.value }
     private var opened: OpenNote? by mutableStateOf(null)
     private var first: AssetRef? by mutableStateOf(null)
+    private val playing =
+        with(session.state.value) { "${episode.title.value}/${episode.season.value}/${episode.episode}/$playback" }
 
     /** Around the [wave] of a voice note. A note without a bench keeps its wave and gets nothing else. */
     @Composable
@@ -84,7 +86,7 @@ public class BenchDoor(
         }
         val once = coach()
         val open = {
-            if (once.due) once.shown()
+            once.known()
             open(PlayingNote(target, slot, status))
         }
         noteHandle(PullCoach(once.due && first === target.asset, once.shown), open, wave)
@@ -102,6 +104,7 @@ public class BenchDoor(
     /** The phone, and the opened note over all of it. */
     @Composable
     public fun Around(content: @Composable () -> Unit) {
+        memory.keep(playing)
         Box(Modifier.fillMaxSize()) {
             Box(if (opened == null) Modifier else Modifier.clearAndSetSemantics { }) { content() }
             opened?.let { key(it) { openNote(it) } }
@@ -127,8 +130,8 @@ public class BenchDoor(
         Column(comesDown().semantics { paneTitle = name }.safeTop().safeBottom()) {
             noteBar(name, leave)
             Box(Modifier.weight(WHOLE)) {
-                benchScreen(now.desk, shared, remember(hours) { hours.toPersistentList() }) {
-                    if (now.desk.bench.turns) turnBar({ now.desk.hands }, now.desk::set)
+                benchScreen(now.desk, shared, remember(hours) { hours.toPersistentList() }) { words ->
+                    if (now.desk.bench.turns) turnBar({ now.desk.hands }, now.desk::set, words.head)
                 }
             }
         }

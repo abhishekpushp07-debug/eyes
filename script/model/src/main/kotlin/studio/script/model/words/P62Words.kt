@@ -16,6 +16,8 @@ public object P62Words {
     public const val LEVEL: String = "sound.level"
     public const val MUTE: String = "sound.level.off"
     public const val BRING_BACK: String = "sound.level.back"
+    public const val AS_SENT: String = "sound.whole"
+    public const val SLIDE: String = "sound.level.slide"
     public const val LEFT: String = "sound.side.left"
     public const val MIDDLE: String = "sound.side.middle"
     public const val RIGHT: String = "sound.side.right"
@@ -70,6 +72,9 @@ public object P62Words {
             LEVEL to Line("{level} percent", "{level} प्रतिशत", "{level} percent"),
             MUTE to Line("Band karo", "बंद करो", "Turn off"),
             BRING_BACK to Line("Wapas lao", "वापस लाओ", "Bring back"),
+            AS_SENT to
+                Line("Jaisi aayi thi, waisi karo", "जैसी आई थी, वैसी करो", "Put it back as it was sent"),
+            SLIDE to Line("Baayein khiskao", "बाएँ खिसकाओ", "Slide left"),
             LEFT to Line("baayein", "बाएँ", "left"),
             MIDDLE to Line("beech mein", "बीच में", "middle"),
             RIGHT to Line("daayein", "दाएँ", "right"),

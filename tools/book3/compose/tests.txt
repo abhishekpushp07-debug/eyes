@@ -52,6 +52,9 @@
 :surfaces studio/surfaces/bench/NextSoundTest.kt
 :surfaces studio/surfaces/bench/SpokenBenchTest.kt
 :surfaces studio/surfaces/bench/LongRecordingTest.kt
+:surfaces studio/surfaces/bench/AsSentTest.kt
+:surfaces studio/surfaces/bench/ShownOnceTest.kt
+:surfaces studio/surfaces/bench/BenchKeptTest.kt
 :surfaces studio/surfaces/field/FieldShots.kt
 :surfaces studio/surfaces/field/StreetSample.kt
 :surfaces studio/surfaces/field/FollowSceneTest.kt

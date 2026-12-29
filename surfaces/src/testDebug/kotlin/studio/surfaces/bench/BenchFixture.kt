@@ -87,6 +87,7 @@ internal object BenchFixture {
         rooms: RoomSounds = RoomSounds { _, _, _, _ -> QuietTurns() },
         wish: Boolean? = true,
         silent: Boolean = false,
+        coach: PullCoach = PullCoach.Over,
     ): BenchPhone =
         BenchPhone(
             { sounds },
@@ -95,7 +96,7 @@ internal object BenchFixture {
             { silent },
             {
                 var asked by remember { mutableStateOf(wish) }
-                BenchWords(asked, false) { asked = it }
+                BenchWords(asked, false, coach, coach) { asked = it }
             },
         )
 

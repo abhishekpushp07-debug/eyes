@@ -72,6 +72,7 @@ public class BenchPlugin(
             if (form == Bench.Form.ROOMS) {
                 roomsPage(memory.rooms(desk), others, phone, { Bench.sent(frame, it) }, answer)
             } else {
+                memory.begin(question.index, desk)
                 askedBench(desk, phone, form, table, answer)
             }
         }
@@ -90,9 +91,9 @@ internal fun askedBench(
     val hours = remember(table) { table.hours.toPersistentList() }
     // The head belongs to the question about a side. Without it nothing could bring a turned one back.
     LaunchedEffect(desk, form) { if (form != Bench.Form.SIDE) desk.set(desk.hands.turned(Hands.NONE)) }
-    benchScreen(desk, phone, hours, form == Bench.Form.CLOCK) {
+    benchScreen(desk, phone, hours, form == Bench.Form.CLOCK) { words ->
         when (form) {
-            Bench.Form.SIDE -> askedSide(desk, answer)
+            Bench.Form.SIDE -> askedSide(desk, words.head, answer)
             Bench.Form.CLOCK -> clockBar(desk, answer)
             else -> markBar(desk, { answer(Bench.moment(desk.bench.note, it)) })
         }
@@ -103,8 +104,9 @@ internal fun askedBench(
 @Composable
 internal fun askedSide(
     desk: BenchDesk,
+    coach: PullCoach = PullCoach.Over,
     answer: (Target) -> Unit,
-) = turnBar({ desk.hands }, desk::set) { side, here -> sideKey(desk, side, here, answer) }
+) = turnBar({ desk.hands }, desk::set, coach) { side, here -> sideKey(desk, side, here, answer) }
 
 @Composable
 private fun sideKey(

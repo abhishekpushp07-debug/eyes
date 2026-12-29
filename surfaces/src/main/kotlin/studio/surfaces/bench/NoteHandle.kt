@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import studio.script.model.words.P62Words
 import studio.surfaces.coach.CoachHint
@@ -40,15 +42,26 @@ import studio.surfaces.coach.Gesture
 import studio.surfaces.coach.showGestureCoach
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
-/** Whether the pull has still to be shown, and what is done once it was: it is shown to a player once, for all titles. */
-@Immutable
+/** Whether something has still to be shown, and what is done once it was: it is shown to a player once, for all titles. */
+@Stable
 public class PullCoach(
     internal val due: Boolean,
     internal val shown: () -> Unit,
-)
+) {
+    private var told = false
+
+    /** He has done it himself, or has seen it. A hand says so with every step, and it is kept once. */
+    internal fun known() {
+        if (!due || told) return
+        told = true
+        shown()
+    }
+
+    internal companion object {
+        val Over: PullCoach = PullCoach(false) {}
+    }
+}
 
 /**
  * A small handle on the wave of a note that has a bench. A pull down on it opens the note. Taps and strokes across the wave
