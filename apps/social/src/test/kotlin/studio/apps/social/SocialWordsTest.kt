@@ -1,24 +1,30 @@
 package studio.apps.social
 
 import studio.apps.social.feed.Change
+import studio.apps.social.feed.NoteFace
 import studio.apps.social.feed.Person
+import studio.apps.social.feed.Picture
 import studio.apps.social.feed.PostFace
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.SmallPrint
 import studio.apps.social.feed.Stamp
+import studio.apps.social.feed.clip
 import studio.apps.social.feed.counts
+import studio.apps.social.feed.newer
 import studio.apps.social.feed.spoken
 import studio.apps.social.story.StoryCard
 import studio.apps.social.story.StoryLife
 import studio.apps.social.story.spoken
 import studio.apps.social.story.under
+import studio.kernel.AssetId
+import studio.script.model.Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
 internal class SocialWordsTest {
-    private val words = SocialWords(SampleWords.lexicon(SampleWords.english))
+    private val words = SocialWords(Words.of(ENGLISH))
 
     @Test
     fun aStorySaysHowLongItStaysAndAnEmptyRingWhenItEnded() {
@@ -26,7 +32,7 @@ internal class SocialWordsTest {
         assertEquals("Story by Ann, seen. 1 hour left.", words.spoken(card(60, seen = true)))
         assertEquals("Story by Ann. 59 min left.", words.spoken(card(59)))
         assertEquals("Story by Ann. 1 min left.", words.spoken(card(1)))
-        assertEquals("Ann’s story ended at 08.10.", words.spoken(card(0, seen = true)))
+        assertEquals("Ann’s story ended at 08:10.", words.spoken(card(0, seen = true)))
     }
 
     @Test
@@ -47,17 +53,29 @@ internal class SocialWordsTest {
 
     @Test
     fun aPostIsReadInTheOrderOfTheEye() {
-        val post = PostFace("a", Stamp("", "23.47"), Person("ann", "Ann"), Said("At home."))
-        assertEquals("Ann, 23.47. At home.", words.spoken(post))
-        val edited = post.copy(print = SmallPrint(12, 3, edited = Change("23.52")))
-        assertEquals("Ann, 23.47. At home. 12 likes. 3 comments. Edited at 23.52", words.spoken(edited))
-        val gone = post.copy(said = Said(""), print = SmallPrint(gone = Change("00.14", "Friday")))
-        assertEquals("Ann, 23.47. Taken down at 00.14 · Friday", words.spoken(gone))
+        val post = PostFace("a", Stamp("", "23:47"), Person("ann", "Ann"), Said("At home."))
+        assertEquals("Ann, 23:47. At home.", words.spoken(post))
+        val edited = post.copy(print = SmallPrint(12, 3, edited = Change("23:52")))
+        assertEquals("Ann, 23:47. At home. 12 likes. 3 comments. Edited at 23:52", words.spoken(edited))
+        val gone = post.copy(said = Said(""), print = SmallPrint(gone = Change("00:14", "Friday")))
+        assertEquals("Ann, 23:47. Taken down at 00:14 · Friday", words.spoken(gone))
+    }
+
+    @Test
+    fun whatNobodyKnowsIsNotSaid() {
+        assertEquals("Clip · 0:14", words.clip("0:14"))
+        assertEquals("Clip", words.clip(""))
+        assertEquals("2 newer posts", words.newer(2))
+        assertEquals("Something newer", words.newer(0))
+        assertEquals("Picture", words.spoken(Picture(AssetId("a"), 1f, "")))
+        val note = NoteFace("n", Stamp("", "09:00"), "Ann made her page private.")
+        assertEquals("09:00. Ann made her page private.", words.spoken(note))
+        assertEquals("Ann made her page private.", words.spoken(note.copy(stamp = Stamp("", ""))))
     }
 
     private fun card(
         left: Int,
         seen: Boolean = false,
         kept: Boolean = false,
-    ) = StoryCard("a", "Ann", StoryLife(left, 1440, "08.10", seen, kept))
+    ) = StoryCard("a", "Ann", StoryLife(left, 1440, "08:10", seen, kept))
 }

@@ -1,0 +1,53 @@
+package studio.apps.social
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import studio.apps.social.feed.Signed
+import studio.script.model.words.P63Words
+import studio.ui.kit.Studio
+import studio.ui.kit.a11y.heading
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Pressable
+import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
+import studio.ui.phone.shell.reportPhoneHeader
+
+private const val FULL = 1f
+private const val SINGLE = 1
+
+/** The way back, and whose page it is. The bar of every page that lies over the feed. */
+@Composable
+internal fun PageBar(
+    words: SocialWords,
+    leave: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val size = Studio.dimens
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .reportPhoneHeader()
+            .padding(start = size.space4, end = size.space16, top = size.space8, bottom = size.space8),
+        Arrangement.spacedBy(size.space8),
+        Alignment.CenterVertically,
+    ) {
+        Pressable(leave, description = words[P63Words.BACK]) { Icon(Icons.Back, null, tint = Studio.colors.accent) }
+        content()
+    }
+}
+
+/** The name first, then its minute, on one line of letters. */
+@Composable
+internal fun RowScope.SignedLine(by: Signed) {
+    Row(Modifier.weight(FULL), Arrangement.spacedBy(Studio.dimens.space8)) {
+        val name = Modifier.weight(FULL, fill = false).alignByBaseline().heading()
+        Text(by.from.name, name, Studio.type.header, maxLines = SINGLE)
+        Text(by.minute, Modifier.alignByBaseline(), Studio.type.mono, Studio.colors.onSurfaceMedium, SINGLE)
+    }
+}

@@ -1,0 +1,161 @@
+package studio.apps.social.comments
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.social.ENGLISH
+import studio.apps.social.HINDI
+import studio.apps.social.SocialHost
+import studio.apps.social.SocialSamples
+import studio.apps.social.SocialWords
+import studio.apps.social.node
+import studio.apps.social.onScreen
+import studio.apps.social.press
+import studio.apps.social.said
+import studio.apps.social.spokenIn
+import studio.apps.social.tree
+import studio.script.model.Words
+import studio.ui.kit.StudioTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class SmallPrintTest {
+    private val kept = mutableListOf<String>()
+
+    @Test
+    fun sixStatesHaveSixLabelsInThreeLanguages() {
+        val said = PostSamples.WORDS
+        assertEquals(
+            listOf(
+                "Ben, 23:49. $said",
+                "Ben, 23:49. $said Edited at 23:52",
+                "Ben, 23:49. Taken down at 00:14 · Today",
+                "Ben, 23:49. $said Kept",
+                "Ben, 23:49. $said Edited at 23:52. Kept",
+                "Ben, 23:49. $said Taken down at 00:14 · Today. Kept",
+            ),
+            labels(ENGLISH),
+        )
+        assertEquals(
+            listOf(
+                "Ben, 23:49। $said",
+                "Ben, 23:49। $said 23:52 पर बदला गया",
+                "Ben, 23:49। 00:14 · Today पर हटाया गया",
+                "Ben, 23:49। $said रखा हुआ",
+                "Ben, 23:49। $said 23:52 पर बदला गया। रखा हुआ",
+                "Ben, 23:49। $said 00:14 · Today पर हटाया गया। रखा हुआ",
+            ),
+            labels(HINDI),
+        )
+        assertEquals(
+            listOf(
+                "Ben, 23:49. $said",
+                "Ben, 23:49. $said 23:52 par badla gaya",
+                "Ben, 23:49. 00:14 · Today par hataya gaya",
+                "Ben, 23:49. $said Rakha hua",
+                "Ben, 23:49. $said 23:52 par badla gaya. Rakha hua",
+                "Ben, 23:49. $said 00:14 · Today par hataya gaya. Rakha hua",
+            ),
+            labels(HINGLISH),
+        )
+    }
+
+    @Test
+    fun whatWasTakenDownIsInNoNodeUnlessItIsKept() {
+        opened(persistentListOf(PostSamples.states[GONE])) {
+            assertTrue(tree().any { "Taken down" in it })
+            assertFalse(tree().any { PostSamples.WORDS in it })
+        }
+        opened(persistentListOf(PostSamples.states[GONE_KEPT])) {
+            assertTrue(tree().any { PostSamples.WORDS in it })
+        }
+    }
+
+    @Test
+    fun aLongPressKeepsAndAScreenReaderFindsTheSameByName() =
+        opened(persistentListOf(PostSamples.plain, PostSamples.states[GONE])) {
+            val comment = node("Ben, 23:49. ${PostSamples.WORDS}")
+            val long = checkNotNull(comment.config.getOrNull(SemanticsActions.OnLongClick))
+            assertEquals("Keep", long.label)
+            assertTrue(checkNotNull(long.action)())
+            val named = comment.actions().single { it.label == "Keep" }
+            assertTrue(named.action())
+            assertEquals(listOf("plain", "plain"), kept)
+            val gone = node("Ben, 23:49. Taken down at 00:14 · Today")
+            assertNull(gone.config.getOrNull(SemanticsActions.OnClick))
+            assertNull(gone.config.getOrNull(SemanticsActions.OnLongClick))
+            assertTrue(gone.actions().isEmpty())
+        }
+
+    @Test
+    fun aTouchOpensTheWordsBeforeAndTheWordToKeep() =
+        opened(persistentListOf(PostSamples.states[EDITED])) {
+            val spoken = "Ben, 23:49. ${PostSamples.WORDS} Edited at 23:52"
+            val post = listOf("Keep")
+            assertEquals(post, said().filter { it == "Keep" })
+            assertFalse(PostSamples.BEFORE in said())
+            press(spoken)
+            advance(SETTLE)
+            assertTrue(PostSamples.BEFORE in said())
+            assertEquals(post + "Keep", said().filter { it == "Keep" })
+            press(spoken)
+            advance(SETTLE)
+            assertFalse(PostSamples.BEFORE in said())
+        }
+
+    @Test
+    fun thePostItselfOpensItsWordsBeforeAndCanBeKept() =
+        opened(persistentListOf()) {
+            val old = "Home the whole evening."
+            assertFalse(old in said())
+            press("Edited at 23:52. Before 23:52")
+            advance(SETTLE)
+            assertTrue(old in said())
+            press("Keep")
+            assertEquals(listOf("tea"), kept)
+            assertTrue("Nobody commented." in said())
+        }
+
+    private fun labels(language: String): List<String> {
+        val words = SocialWords(Words.of(language))
+        return PostSamples.states.map(words::spoken)
+    }
+
+    private fun SemanticsNode.actions() = config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+
+    private fun opened(
+        comments: PersistentList<CommentFace>,
+        block: SocialHost.() -> Unit,
+    ) {
+        val post = PostSamples.post.copy(said = PostSamples.post.said.copy(picture = null))
+        val acts = PostActs({ kept += it }, {}, {})
+        onScreen({
+            StudioTheme {
+                spokenIn(ENGLISH) {
+                    PostScreen(PostPage(post, comments, Take.KEEP), acts, { a, m -> SocialSamples.Painted(a, m) })
+                }
+            }
+        }) {
+            advance(SETTLE)
+            block()
+        }
+    }
+
+    private companion object {
+        const val HINGLISH = "hi-Latn"
+        const val EDITED = 1
+        const val GONE = 2
+        const val GONE_KEPT = 5
+        const val SETTLE = 320L
+    }
+}

@@ -1,0 +1,35 @@
+# One voice, and far behind it something long that passes.
+length = 16.0
+seed = 621
+
+[[voice]]
+kind = "babble"
+at = 0.6
+for = 6.2
+hz = 118
+level = -20
+
+[[voice]]
+kind = "babble"
+at = 8.4
+for = 6.8
+hz = 118
+level = -20
+
+[[room]]
+kind = "room"
+tones = [[50, -40], [100, -43], [150, -49], [300, -54]]
+noise = -62
+
+[[behind]]
+kind = "horn"
+at = 3.0
+for = 3.0
+hz = 330
+level = -31
+
+[[behind]]
+kind = "wheels"
+at = 5.6
+for = 5.0
+level = -33

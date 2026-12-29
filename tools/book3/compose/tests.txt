@@ -1,0 +1,15 @@
+# Test files of the real modules that also run on the desktop:  :module path/of/the/Test.kt
+:surfaces studio/surfaces/CrossShotsTest.kt
+:surfaces studio/surfaces/ArgumentSample.kt
+:surfaces studio/surfaces/HearingWords.kt
+:surfaces studio/surfaces/RecordPageShotsTest.kt
+:surfaces studio/surfaces/RecordPageTest.kt
+:surfaces studio/surfaces/bench/BenchFixture.kt
+:surfaces studio/surfaces/bench/BenchFrames.kt
+:surfaces studio/surfaces/bench/BenchShotsTest.kt
+:surfaces studio/surfaces/bench/BenchFingerTest.kt
+:surfaces studio/surfaces/bench/StripTest.kt
+:surfaces studio/surfaces/bench/FadersTest.kt
+:surfaces studio/surfaces/bench/WrittenSoundTest.kt
+:surfaces studio/surfaces/bench/HourRailTest.kt
+:surfaces studio/surfaces/bench/HourFrames.kt

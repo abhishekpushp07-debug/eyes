@@ -1,0 +1,43 @@
+id = "big"
+name = "The Long Shift"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A made-up day as long as the longest chapter. For tests and measurements only."
+[[seasons]]
+id = "s1"
+name = "One Day"
+episodes = [{ id = "e1", number = 1, file = "e1.story", name = "Stock Day" }]
+
+[vocab]
+me = "ME"
+tools = { CLOCK = "clock", DIFF = "compare", FIND = "search", CROSS = "cross" }
+appNames = ["Files"]
+quotedSpeech = true
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chat"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Papers"
+
+[[meters]]
+id = "trust"
+up = "M+"
+down = "M-"
+start = 0
+min = -3
+max = 3
+[phone]
+owner = "Olin"
