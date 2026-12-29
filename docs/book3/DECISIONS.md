@@ -167,3 +167,10 @@ Twelfth round, 29 December, 08:34 UTC.
     therefore goes **into** `Graphemes`, not beside it: a consonant after a virama belongs to the letter before it. S07 makes it as one commit in `:kernel`, with a table of words as the
     test, run once more on real Android. Recorded runs and samples that hold no Devanagari may not change by a byte; those that do are named in the commit.
 63. **S07 carries its one line in `CompareBinding.kt` itself**: `in PaperTable.FORMS -> null`, above the `else`. S01 reads it with the join.
+64. **A mend gives way where the second reader corrected it** (AUDIT-2, "Second reader"). S10/1: hold the clock only after more than `RETURN_AFTER_MS`, and let `DismissRecap` free it even when no
+    page is shown, or the story stands still for ever. S09/4: refuse only `SavePin`, letting go must always work. S09/5: the season check is enough, the keys stay as they are.
+    S10/2: before the first title uses calls, because the id is part of a save. S01/3: the draft has to make the hard questions and be red before S01/1 and S01/2 are mended.
+65. **`built` carries no `done`** (decision 23) and the ledger check says so for every phase above 50. The rows that stand on such ground today: P51.02, P54.02, P57.04, P57.08, P70.02, P70.03,
+    P70.08. The crews check the ground first (P57.02, P57.06, P54.01, P70.01, P51.01) and only set the rows back if it does not hold. S11 switches the check on when these are through.
+66. **Each crew mends its own work orders for the index**: `python3 tools/book3/pockets.py` names 156 faults, mostly a check that names no test file by its whole path. After that S11 writes
+    `docs/book3/pockets.json`, reads `phase-63-forms.md` too, and the ledger check is worth something.
