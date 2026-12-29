@@ -77,6 +77,13 @@ internal class LabelPageTest {
         )
     }
 
+    @Test
+    fun whoeverSignsWithAnotherNameOfHisIsNoLessAStranger() {
+        val people = watchCast.contacts.map { if (it.id == RASK) Contact(RASK, "Somebody", listOf("Rask")) else it }
+        val page = assertNotNull(Ledgers.page(story(cast = Cast(people, watchCast.threads)).frame(), paper()))
+        assertEquals(listOf("Front desk", null, "Rask was here"), page.lines[1].words())
+    }
+
     /** Rask has no conversation with him. He opens the door. */
     @Test
     fun whoeverStoodBeforeHimHasAName() {
