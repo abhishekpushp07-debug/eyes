@@ -151,6 +151,17 @@ public value class PlaceId(
 }
 
 @JvmInline
+public value class PhoneId(
+    public val value: String,
+) {
+    override fun toString(): String = value
+
+    public companion object {
+        public fun of(raw: String): Outcome<PhoneId> = id(raw, raw.isSlug(), ::PhoneId)
+    }
+}
+
+@JvmInline
 public value class FactId(
     public val value: String,
 ) {
@@ -158,5 +169,16 @@ public value class FactId(
 
     public companion object {
         public fun of(raw: String): Outcome<FactId> = id(raw, raw.isSlug(), ::FactId)
+    }
+}
+
+@JvmInline
+public value class EndingId(
+    public val value: String,
+) {
+    override fun toString(): String = value
+
+    public companion object {
+        public fun of(raw: String): Outcome<EndingId> = id(raw, raw.isSlug(), ::EndingId)
     }
 }
