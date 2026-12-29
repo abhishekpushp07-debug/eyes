@@ -6,10 +6,10 @@ P70.04,done,7bf8ddbd5,2026-12-29,"JVM RecordMarksTest green; built by A, checked
 P70.05,done,b8a4ba16a,2026-12-29,"JVM SittingReaderTest 8 green; built by A, checked by the lead with 3 breaks, all caught","an answer after the sitting cannot turn its outcome"
 P70.06,built,8f9f73a23,2026-12-29,"JVM TenderTest green; built by A, checked by the lead with 3 breaks, 2 caught",the third (an old frame) wants a test; A writes it
 P70.07,done,455cdf954,2026-12-29,"JVM CustodyClockTest 5 green; built by A, checked by the lead with 1 break, caught",story minutes only; no real time runs in it
-P70.08,built,02af71a55,2026-12-29,"JVM SittingBindingTest and BindingsReferenceTest green on S01's registry; built by B, 2 breaks of the first form caught",the new form wants its check
-P70.09,built,1173834be,2026-12-29,JVM ChainTargetsTest 6 green in the run of its builder,wants a second agent
+P70.08,done,02af71a55,2026-12-29,"JVM SittingBindingTest 5 and BindingsReferenceTest green on S01's registry; built by B, checked by the lead with 5 breaks around it, all caught",the work order says now what was built
+P70.09,built,1173834be,2026-12-29,"JVM ChainTargetsTest 6 green; built by B, checked by the lead with 3 breaks, all caught","not connected: TargetBinding calls it when joined is merged; until then no script can use it"
 P70.10,built,02af71a55,2026-12-29,"JVM SittingCheckTest green; built by B, checked by the lead with 5 breaks, 2 caught","3 rules of MoveRules want a test; B writes them"
-P70.11,built,08983aba8,2026-12-29,titles/_fixtures/p70 parses,compiles as a title when the sittings row is in
+P70.11,built,08983aba8,2026-12-29,"JVM PracticeHearingTest 2 green: the four outcomes are the rulings the player reads","its SIM checks (played to the end, every option reached) come with P70.12"
 P70.13,pending-build,494027731,2026-12-29,"9 tests and 28 pictures green in look.sh; the real Android build is being run now",one drawing lane is not the real build
 P70.14,pending-build,f629455c5,2026-12-29,"tests and 32 pictures green in look.sh, looked at by the lead","figures get a second pass; the real Android build is being run"
 P71.01,built,7eeecf7ee,2026-12-29,JVM CompositionTest 9 green,wants a second agent
