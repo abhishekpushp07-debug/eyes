@@ -13,6 +13,10 @@ public object P63Words {
     public const val FIND_PREVIOUS: String = "social.find.previous"
     public const val FIND_CLOSE: String = "social.find.close"
     public const val SEARCH: String = "social.search"
+    public const val SEARCH_FOUND: String = "social.search.found"
+    public const val STORY: String = "social.story"
+    public const val COMMENT: String = "social.comment"
+    public const val COMMENT_TO: String = "social.comment.to"
     public const val BACK: String = "social.back"
     public const val JOIN: String = "social.join"
     public const val FEED_EMPTY: String = "social.feed.empty"
@@ -114,6 +118,10 @@ public object P63Words {
             FIND_PREVIOUS to Line("Pichhli jagah", "पिछली जगह", "Previous place"),
             FIND_CLOSE to Line("Dhoondna band karo", "ढूँढना बंद करो", "Close the search"),
             SEARCH to Line("Dhoondo", "ढूँढो", "Search"),
+            SEARCH_FOUND to Line("Mila: {count}", "मिला: {count}", "Found: {count}"),
+            STORY to Line("Story", "स्टोरी", "Story"),
+            COMMENT to Line("Comment", "कमेंट", "Comment"),
+            COMMENT_TO to Line("{name} ko comment", "{name} को कमेंट", "Comment to {name}"),
             BACK to Line("Wapas", "वापस", "Back"),
             JOIN to Line("{left} · {right}", "{left} · {right}", "{left} · {right}"),
             FEED_EMPTY to

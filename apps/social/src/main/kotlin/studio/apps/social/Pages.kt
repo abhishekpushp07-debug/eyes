@@ -12,11 +12,14 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.coroutines.withContext
 import studio.apps.social.comments.PostActs
 import studio.apps.social.comments.PostScreen
 import studio.apps.social.feed.Faces
 import studio.apps.social.feed.FeedActs
 import studio.apps.social.feed.FeedScreen
+import studio.apps.social.find.FindAt
+import studio.apps.social.find.FindFace
 import studio.apps.social.profile.PersonActs
 import studio.apps.social.profile.ProfileScreen
 import studio.apps.social.reel.ReelActs
@@ -34,14 +37,17 @@ import studio.kernel.ContactId
 import studio.media.video.api.VideoEngine
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 private const val FEED = "feed"
 
-/** What draws the pictures, and the one player of the phone. Without it a reel goes by its stills. */
+/** What draws the pictures, the one player of the phone, without which a reel goes by its stills, and where a search may take its time. */
 @Immutable
 internal class Show(
     val picture: PictureSlot,
     val video: VideoEngine? = null,
+    val background: CoroutineContext = EmptyCoroutineContext,
 )
 
 /** Everything the pages of one minute of the story are drawn from. */
@@ -63,6 +69,15 @@ internal class Desk(
             frame.viewState.player.watched::contains,
         )
     val pages = PageFaces(faces, feed) { Social.keep(frame, it) != null }
+
+    private val search by lazy { Social.search(frame, feed) }
+
+    /** Away from the screen: a letter brings up to everything that was ever posted. */
+    suspend fun find(typed: String): FindFace =
+        withContext(show.background) {
+            val found = if (typed.isBlank()) null else search.find(typed).map(pages::found).toPersistentList()
+            FindFace(typed, found)
+        }
 
     /** What a link names, if the story has come so far. Everything else leads to the feed. */
     fun link(): Place? {
@@ -102,6 +117,7 @@ internal fun Pages(desk: Desk) {
     val way = rememberSaveable(saver = Way.Keeper) { Way(listOfNotNull(desk.link())) }
     val left = rememberSaveableStateHolder()
     var story by remember { mutableStateOf<String?>(null) }
+    val found = remember { mutableStateOf(FindFace()) }
     val here = way.here
     val leave = {
         here?.let { left.removeState(it.key) }
@@ -114,6 +130,7 @@ internal fun Pages(desk: Desk) {
             Kind.PERSON -> PersonAt(desk, here.id, way, leave)
             Kind.STORY -> StoryAt(desk, here.id, { story = it }, leave)
             Kind.REEL -> ReelAt(desk, here, way, leave)
+            Kind.SEARCH -> FindAt(desk, way, found, leave)
         }
     }
 }
@@ -132,6 +149,7 @@ private fun FeedAt(
                 open = { way.go(desk.pages.open(it)) },
                 page = { way.go(Place(Kind.PERSON, it)) },
                 story = { way.go(Place(Kind.STORY, it)) },
+                search = { way.go(Place(Kind.SEARCH, "")) },
                 returned = returned,
             )
         }
@@ -166,7 +184,7 @@ private fun PersonAt(
             val who = ContactId(id)
             desk.pages.person(who, Social.account(desk.frame, desk.route.app, desk.past, who))
         }
-    val acts = PersonActs({ way.go(desk.pages.open(it)) }, { desk.pages.shelved(it)?.let(way::go) }, leave)
+    val acts = PersonActs({ way.go(desk.pages.open(it)) }, { desk.pages.leads(it)?.let(way::go) }, leave)
     ProfileScreen(page, acts, desk.show.picture)
 }
 
@@ -202,7 +220,7 @@ private fun StoryAt(
     val stories = remember(desk, first) { desk.pages.stories(first) }
     val shown =
         remember(desk, stories) {
-            stories.map { desk.faces.story(it, Social.keep(desk.frame, it.line) != null) }.toPersistentList()
+            stories.map(desk.pages::story).toPersistentList()
         }
     val acts =
         StoryActs(
@@ -210,7 +228,7 @@ private fun StoryAt(
                 look(it)
                 desk.host.intent(Intent.Watch(desk.frame.playback, it))
             },
-            keep = { id -> desk.keep(stories.find { it.id == id }?.line) },
+            keep = { id -> desk.keep(stories.find { it.id == id }?.line ?: desk.pages.line(id)) },
             leave = leave,
         )
     StoryScreen(shown, first, acts, desk.show.picture)

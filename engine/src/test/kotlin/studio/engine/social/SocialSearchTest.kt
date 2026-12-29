@@ -99,6 +99,17 @@ internal class SocialSearchTest {
         assertEquals(listOf("Home by ten"), search(7, late, 6).said("home"), "kept as it stands is one thing")
     }
 
+    /** What he kept and what stands now lie in one list, and a line without a clock is where it was said. */
+    @Test
+    fun whatIsFoundStandsInTheOrderOfTheFeed() {
+        val said = listOf(day(1, 20), null, day(1, 21), day(1, 22), null)
+        val lines = said.mapIndexed { n, clock -> line(n.inc(), clock, "gate $n") }
+        val table =
+            SocialTable(story = listOf(Story("up", pc(2), minutes = 600)), comment = listOf(Comment(pc(3), "up")))
+        val feed = source(lines, day(1, 23), table, kept = setOf(PlayerPin(pond, 2, 1))).feed()
+        assertEquals((4 downTo 0).map { "gate $it" }, SocialSearch(feed, cast).said("gate"))
+    }
+
     @Test
     fun aWriterATagAndTheWordsOfAReelAreWaysToo() {
         val all = search(5)
@@ -107,6 +118,7 @@ internal class SocialSearchTest {
         assertEquals(listOf("rain"), all.find("wind").map { it.id })
         assertEquals(listOf("Which gate?", "Take the gate"), all.said("bo"))
         assertEquals(listOf("No comment"), all.said("no"), "found by two of its texts, shown once")
+        assertEquals(listOf("Take the gate"), all.said("bo take"), "a name and a word of one line")
         assertEquals(emptyList(), all.find(" "))
     }
 
