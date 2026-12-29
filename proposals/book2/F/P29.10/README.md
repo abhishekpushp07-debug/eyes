@@ -9,3 +9,17 @@ For a same-day close use `deadline = "06:00"`, optional `seconds = 7` to fix the
 For `onTimeout = "none"` validate each reachable incoming flag set separately. Pass the complete lowered program, absolute ask index, interaction table, current story instant and the next timed main-line instant if any. The walk keeps pre-existing flags, skips waits and context changes, follows forward jumps and requires an executable continuation. Null means no option. Index zero selects the first option.
 
 This draft accepts decoded fields. Source parsing, enumeration of incoming states, pack output, legacy marker migration and chapter verification remain open.
+
+## Resolved source clocks
+
+Call `DeadlineBinding.bindResolved` after lowering with the original episode, successful
+`TimeResolver` map, the same event classifier, the resolved operations and parallel source refs,
+the interaction table and a reachable incoming flag set. The source of an Enter can also identify
+an Ask. Exactly one Ask must match. The choice inherits its resolved instant. Only the first
+later authored main-line clock sets the upper bound, including a classified missed call.
+Archive dates, untimed rows and conditional clocks do not shorten that window.
+The action window's `InteractionDef.closesAt` is an operation position, never a clock.
+
+The focused test also compiles the pinned AST, EpisodeClock and classifier overload of
+TimeResolver with EventDef and EventKinds. Synthetic input supplies the classifier and lowered
+operations. The full lowerer, default event grammar and pack output are outside this check.

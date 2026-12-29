@@ -9,7 +9,14 @@ import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.Outcome
 import studio.kernel.SourceRef
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.compiler.ast.EpisodeAst
+import studio.script.compiler.ast.Item
+import studio.script.compiler.resolve.TimeResolver
+import studio.script.compiler.sem.EventDef
+import studio.script.compiler.sem.EventKinds
+import studio.script.model.ir.OpContext
 import studio.script.compiler.bind.DeadlineBinding
 import studio.script.compiler.bind.DeadlineFields
 import studio.script.model.ir.ChoiceResult
@@ -99,5 +106,52 @@ internal class DeadlineBindingTest {
         }
         reject(bind(DeadlineFields(8, "Exit", 4)))
         reject(bind(fields.copy(seconds = 0)))
+    }
+
+    private val prompt = Item.Choice("Pick", emptyList(), ref)
+    private val intro = Item.Message("05:40", "A", "Start", false, ref.copy(line = 44))
+    private val close = Item.Notif("06:00 · End", ref.copy(line = 50))
+    private val ops = listOf(Op.Enter(OpContext.InScene), Op.Ask(0), end)
+    private val sources = listOf(ref, ref, close.ref)
+
+    private fun resolved(
+        items: List<Item>,
+        input: DeadlineFields = fields,
+        refs: List<SourceRef> = sources,
+        program: List<Op> = ops,
+        omit: SourceRef? = null,
+    ): Outcome<DeadlineBinding> {
+        val episode = EpisodeAst(1, "", StoryDate(1970, 1, 2), "", items)
+        val classify = { text: String ->
+            if (text == "call") EventDef(EventKinds.CALL_MISSED, mapOf("at" to "05:59"), null) else null
+        }
+        val times = assertNotNull(TimeResolver.resolve(episode, classify).getOrNull())
+        val choice = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Pick", null, options)
+        return DeadlineBinding.bindResolved(input, ref, episode, times.filterKeys { it != omit }, classify,
+            program, refs, listOf(choice), emptySet())
+    }
+
+    @Test fun inheritedTimesAndBranchClocksAreNotMainLineBounds() {
+        val items = listOf(intro, prompt, Item.Note("note", false, ref.copy(line = 46)),
+            Item.BranchOpen(assertNotNull(FlagExpr.parse("A").getOrNull()), "", ref.copy(line = 47)),
+            intro.copy(time = "05:41", ref = ref.copy(line = 48)), Item.BranchClose(ref.copy(line = 49)), close)
+        assertEquals(DeadlineBinding(now + 20L, null, 2), resolved(items).getOrNull())
+        reject(resolved(items, fields.copy(deadline = "06:01")), "BIND_DEADLINE_LATE")
+    }
+
+    @Test fun classifiedClockCountsButArchiveDateDoesNot() {
+        val items = listOf(intro, prompt, intro.copy(time = "1 Jan 1970", ref = ref.copy(line = 46)))
+        assertNotNull(resolved(items).getOrNull())
+        reject(resolved(items + Item.Event("call", ref.copy(line = 47))), "BIND_DEADLINE_LATE")
+    }
+
+    @Test fun missingTimesOrAmbiguousAskCannotDisableValidation() {
+        val items = listOf(intro, prompt, close)
+        reject(resolved(items, omit = ref))
+        reject(resolved(items, omit = close.ref))
+        reject(resolved(items, refs = sources.drop(1)))
+        reject(resolved(items, program = listOf(Op.Ask(0), Op.Ask(0), end)))
+        reject(resolved(items + prompt))
+        reject(resolved(items + Item.BranchClose(ref.copy(line = 51))))
     }
 }
