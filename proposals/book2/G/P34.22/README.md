@@ -5,7 +5,7 @@ Hamcrest Core 1.3. JVM 17, warnings as errors. BASE contains P26.08, P26.23, P32
 P32.06 and P32.08. The sibling drafts supply P32.11, P32.22, P34.01, P34.03, P34.05 and P34.08. If all folders
 are together, omit BASE.
 
-For the two host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
+For all five host checks run `bash check.sh LIB BASE WORK SEARCH [DATES]`. WORK holds the sibling
 drafts. DATES defaults to WORK/P34.08 and supplies DaySearch and SearchTimeFilter. SEARCH is
 the surfaces/src/main/kotlin/studio/surfaces/search folder at technical reference
 5318a2bce38e7d2a08aaed51390d89613e977155. Only the Compose Immutable marker is stubbed for the JVM.
@@ -34,10 +34,14 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the
   original ticket to the writer. Only its terminal receipt may settle that ticket. Keep Find with
   the mounted board's Finder and refresh after a result, refusal or visibility change.
-- After SearchTimeFilter.selectDate commits, call daySearch with the same DaySearch, localized
-  day-only label and year formatter. Capture the returned sections with the displayed wheels.
-  Use dayPanel on that snapshot and supply the eligible DayAction labels and ordinary handlers
-  for each row. Render the same DayGroup rows for touch and speech. Mark section.heading as a
+- In any-year mode create one NotebookDays per visit with the live SearchSurface, SearchTimeFilter
+  and its DaySearch. Supply localized headings and the ordinary eligible DayAction handlers.
+  Call select on every wheel change, including invalid pairs. Refresh with select after each
+  action or visibility change while visible. While minimized, refresh the revealed fields first.
+  On return give the reader a fresh preview identity and call NotebookDays.restore. This restores
+  SearchSurface and reselects the last displayed date against the current fields. Discard the
+  binding on a slot, branch, mode or locale change. Never replay a previous activation.
+  Render NotebookDays.groups for touch and speech. Mark section.heading as a
   heading before its rows. If the host supplies speech on focus, call section.speakHeading once.
   Use the shared row actions for open, answer and pin. DaySection.action checks the preview and
   routes the original group and row. Keep eligibility and confirmation with the ordinary host.
@@ -45,8 +49,7 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   paint and clear both views on an empty result. Replacing the preview retires the old actions
   even when the same groups remain. Bind only a complete page in display order. Any replacement
   during binding discards the panel.
-  Refresh on date, visibility, preview or locale changes. Entering search cancels the previous
-  spoken confirmation. It never settles a return or starts Find.
+  Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
 Synthetic JVM semantics only. Production P34.08 UI and notebook wiring, actual mini, Android, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,

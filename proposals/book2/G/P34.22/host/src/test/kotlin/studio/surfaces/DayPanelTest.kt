@@ -30,17 +30,84 @@ internal class DayPanelTest {
     })
 
     private fun commit() = host.daySearch(search, "Day only") { "Year $it" }
+    private fun actions(row: DaySearch.Row<Pair<String, Long>>) = buildList {
+        add(DayAction<Pair<String, Long>>("Open") { (context, seq) ->
+            surface.open(context, seq)
+            true
+        })
+        if (row === first) add(DayAction("Answer", answers::add))
+        add(DayAction("Pin", pins::add))
+    }
     private fun render(sections: List<CaseA11y.DaySection<Pair<String, Long>>>) =
-        host.dayPanel(sections, 7, 2) { row ->
-            buildList {
-                add(DayAction("Open") { (context, seq) ->
-                    surface.open(context, seq)
-                    true
-                })
-                if (row === first) add(DayAction("Answer", answers::add))
-                add(DayAction("Pin", pins::add))
+        host.dayPanel(sections, 7, 2, ::actions)
+
+    @Test fun restoreRebindsOnlyTheCommittedWheelsToTheNewRevealedRows() {
+        val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions)
+        filter.useAnyYear()
+        page.select(7, 2)
+        val before = page.groups.single()
+        assertTrue(before.rows.first().actions.first().perform())
+        assertTrue(page.groups.isEmpty())
+        page.select(8, 2)
+        assertTrue(search.replace {
+            listOf(DaySearch.Hit(7, 2, 2022, first), DaySearch.Hit(8, 2, 2023, second))
+        })
+        preview = Any()
+        page.restore()
+        val after = page.groups.single()
+        assertSame(search.displayed.single(), after.section.group)
+        assertFalse(before.section.speakHeading())
+        assertTrue(after.section.speakHeading())
+        assertEquals(listOf("Year 2022"), speech)
+        assertTrue(after.rows.single().actions.last().perform())
+        assertEquals(listOf(second.target), jumps)
+        assertEquals(listOf(first.target), pins)
+        assertTrue(page.groups.isEmpty())
+    }
+
+    @Test fun restoringAfterEmptyRollbackRetiresBothViewsAndNeverReplaysTheJump() {
+        val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions)
+        filter.useAnyYear()
+        page.select(7, 2)
+        val before = page.groups.single()
+        assertTrue(before.rows.last().actions.first().perform())
+        assertTrue(search.replace { emptyList() })
+        preview = Any()
+        page.restore()
+        assertFalse(surface.minimized)
+        assertTrue(page.groups.isEmpty())
+        assertFalse(before.section.speakHeading())
+        assertFalse(before.rows.last().actions.last().perform())
+        assertEquals(listOf(first.target), jumps)
+        assertTrue(pins.isEmpty() && speech.isEmpty())
+    }
+
+    @Test fun nestedSelectionOfSameDateWinsAndStopsFormattingRolledBackYears() {
+        val formatted = mutableListOf<Int>()
+        assertTrue(search.replace { hits + DaySearch.Hit(7, 2, 2025, first) })
+        filter.useAnyYear()
+        lateinit var page: NotebookDays<Pair<String, Long>>
+        page = NotebookDays(host, surface, filter, search, "Day only", { year ->
+            formatted.add(year)
+            if (year == 2021) {
+                assertTrue(search.replace { listOf(DaySearch.Hit(7, 2, null, first)) })
+                page.select(7, 2)
             }
-        }
+            "Year $year"
+        }, ::actions)
+        page.select(7, 2)
+        assertEquals(listOf(2021), formatted)
+        val fresh = page.groups.single()
+        assertEquals("Day only", fresh.section.heading)
+        assertTrue(search.replace {
+            assertTrue(page.groups.isEmpty())
+            emptyList()
+        })
+        assertTrue(page.groups.isEmpty())
+        assertFalse(fresh.section.speakHeading())
+        assertFalse(fresh.rows.single().actions.first().perform())
+        assertTrue(jumps.isEmpty())
+    }
 
     @Test fun wheelRowsShareTheHeadingLabelsAndExactOpenAnswerAndPinActions() {
         filter.useAnyYear()

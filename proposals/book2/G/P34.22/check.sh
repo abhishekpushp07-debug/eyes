@@ -27,7 +27,7 @@ tests=(studio.surfaces.CaseA11yTest)
 if [[ $# -ge 4 ]]; then
     printf '%s\n' 'package androidx.compose.runtime' 'annotation class Immutable' > "$out/Immutable.kt"
     sources+=("$search"/{TimeSearch,SearchState,SearchSurface}.kt "$out/Immutable.kt"
-        "$dates/host/src/main/kotlin/studio/surfaces/search/SearchTimeFilter.kt" host/src/test/kotlin)
+        "$dates/host/src/main/kotlin/studio/surfaces/search/SearchTimeFilter.kt" host/src)
     tests+=(studio.surfaces.DayPanelTest)
 fi
 cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"

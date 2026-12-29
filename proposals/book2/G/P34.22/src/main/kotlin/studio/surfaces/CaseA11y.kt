@@ -207,8 +207,10 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         if (groups.isEmpty()) return emptyList()
         val page = reader.Page(groups) { search.displayed === groups }
         fun live() = page.observe { true }
-        if (!live()) return emptyList()
-        val sections = groups.map { DaySection(it.year?.let(year) ?: dayOnly, it, search, page) }
+        val sections = groups.map {
+            if (!live()) return emptyList()
+            DaySection(it.year?.let(year) ?: dayOnly, it, search, page)
+        }
         return if (live()) sections else emptyList()
     }
 }
