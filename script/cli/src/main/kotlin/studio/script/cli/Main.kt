@@ -43,6 +43,7 @@ private fun runCompiler(
         output.appendLine(
             "Usage: studioc <check|compile|stats|art-brief|voice-brief|writing-brief|needs|explain|doctor> <title|code>",
         )
+        output.appendLine("Usage: studioc branches <title> [--words]")
         output.appendLine("Usage: studioc scan-bundle <file>")
         output.appendLine("Usage: studioc diff <old-title-dir> <new-title-dir>")
         output.appendLine("Usage: studioc story check --loose <folder> [--report <file>]")

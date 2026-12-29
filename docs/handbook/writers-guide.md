@@ -57,6 +57,7 @@ studioc doctor mini
 studioc sim mini --runs 8 --seed 1
 studioc writing-brief mini
 studioc needs mini
+studioc branches mini --words
 studioc explain PARSE_LINE
 ```
 
