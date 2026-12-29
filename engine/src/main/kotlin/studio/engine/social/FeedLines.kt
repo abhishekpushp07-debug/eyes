@@ -4,6 +4,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.engine.world.PlayerPin
 import studio.kernel.AppId
+import studio.kernel.StoryInstant
 import studio.script.model.Cast
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
@@ -35,10 +36,14 @@ internal fun SessionState.feedSource(
                     view.raw.cast,
                 ),
         tables = packs.mapNotNull(SocialTable.TABLE::of),
-        minute = view.storyClock,
+        minute = minute(past),
         kept = view.raw.inventory.playerPins,
     )
 }
+
+/** The hour of an episode that has not said a word yet is the one it opens with, or else that of the last line played. */
+private fun SessionState.minute(past: Social.Past): StoryInstant? =
+    view.storyClock ?: view.openingMinute ?: past.episodes.asReversed().firstNotNullOfOrNull { it.storyClock }
 
 /** What the feeds of all apps took away by themselves. The phone's own search must not find it either. */
 internal fun SessionState.goneLines(past: Social.Past): Set<PlayerPin> {
