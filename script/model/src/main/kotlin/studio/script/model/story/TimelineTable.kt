@@ -94,6 +94,6 @@ public data class TimelineTable(
     public companion object {
         private const val SHORTEST = 5
         private const val NONE = 0
-        public val TABLE: StoryTable<TimelineTable> = StoryTable("timeline", serializer())
+        public val TABLE: StoryTable<TimelineTable> = StoryTable("timeline", serializer(), picture = true)
     }
 }
