@@ -3,10 +3,13 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.ContactId
 import studio.kernel.FactId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
 import studio.script.model.story.LedgerTable
@@ -36,6 +39,24 @@ public object Ledgers {
         val words: String,
     )
 
+    /** The sentence that came back to him, and who said it. Null for [from] and [on] when it was at a door. */
+    public data class Came(
+        val from: ContactId?,
+        val on: ThreadId?,
+        val seq: Int,
+        val words: String,
+    )
+
+    /** Whose copy was it? Nothing here says which of his messages fits, or whom he told. */
+    public data class Leak(
+        val question: Int,
+        val came: Came,
+        /** His own messages about the same thing, to lay the sentence on. */
+        val mine: PersistentList<Version>,
+        /** The people he knows, when the question asks for one of them. Empty when it asks for a message. */
+        val faces: PersistentList<ContactId>,
+    )
+
     public fun known(
         frame: SessionState,
         who: ContactId,
@@ -46,6 +67,31 @@ public object Ledgers {
         frame: SessionState,
         fact: FactId,
     ): PersistentList<Version> = frame.ledger()?.versions(fact) ?: persistentListOf()
+
+    /** Null while nobody asks. It stays the same while he walks through his conversations to look things up. */
+    public fun leak(frame: SessionState): Leak? = frame.leak()
+
+    /** "These are my words." [miss] hears of a message that is no answer at all. */
+    public fun name(
+        owner: TitleSession,
+        frame: SessionState,
+        mine: Version,
+        miss: (SessionState) -> Unit,
+    ): Boolean {
+        val asked = frame.leak()?.takeIf { mine in it.mine } ?: return false
+        return owner.submitAnswer(frame, Input.Submit(asked.question, mine.on, mine.seq), miss)
+    }
+
+    /** "It was you." [miss] hears of somebody who is no answer at all. */
+    public fun name(
+        owner: TitleSession,
+        frame: SessionState,
+        face: ContactId,
+        miss: (SessionState) -> Unit,
+    ): Boolean {
+        val asked = frame.leak()?.takeIf { face in it.faces } ?: return false
+        return owner.submitAnswer(frame, Input.Submit(asked.question, ContactTarget(face)), miss)
+    }
 
     /** The paper that hangs on a thing he keeps, once he can open it. [files] is the directory he sees. */
     public fun label(
