@@ -1,0 +1,78 @@
+package studio.app.dev
+
+/** One serialized rehearsal session. A redraw has no save, completion or dispatch authority. */
+internal object HotReload {
+    data class Edition(val episodeKey: String, val contentHash: String, val structureHash: String)
+    data class Row(val anchor: String, val line: Int, val words: String)
+    data class Frame<W>(val world: W, val hash: Long, val rows: List<Row>, val shown: Int = rows.size) {
+        val line get() = rows.getOrNull((shown - 1).coerceAtLeast(0))?.line
+    }
+
+    data class Entry<I>(val site: String, val input: I, val result: String)
+    data class Accepted<W>(val site: String, val result: String, val frame: Frame<W>)
+    data class Active<W, I>(val edition: Edition, val journal: List<Entry<I>>, val frame: Frame<W>)
+    data class Redraw<W, I, H>(val active: Active<W, I>, val history: H, val notice: String)
+
+    // Bind start to the saved carry and seed. Rebuild finished views independently from saved compact replays.
+    class Pack<W, I, H>(
+        val edition: Edition,
+        val start: () -> Frame<W>?,
+        val advance: (W, I) -> Accepted<W>?,
+        val history: () -> H?,
+    )
+
+    /** Select before reading. Load only the observer's checked, immutable occurrence and discard stale work. */
+    fun <P : Any, W, I, H : Any> changed(
+        accepted: P,
+        selected: () -> P?,
+        old: Active<W, I>,
+        load: (P) -> Pack<W, I, H>?,
+    ): Redraw<W, I, H>? {
+        if (selected() !== accepted) return null
+        val pack = load(accepted) ?: return null
+        val next = pack.edition
+        if (next.episodeKey != old.edition.episodeKey || next.contentHash.isBlank()) return null
+        val same = next.contentHash == old.edition.contentHash
+        val compatible = same || next.structureHash.isNotBlank() && next.structureHash == old.edition.structureHash
+        var frame = pack.start() ?: return null
+        var kept = 0
+        for (entry in old.journal) {
+            val trial = pack.advance(frame.world, entry.input) ?: break
+            // A still-legal index may now select a different question or give a different result.
+            if (trial.site != entry.site || trial.result != entry.result) break
+            frame = trial.frame
+            kept++
+        }
+        if (compatible && kept < old.journal.size) return null
+        val reason = when {
+            kept == 0 && old.journal.isNotEmpty() -> "Restarted from carry"
+            kept < old.journal.size -> "Stopped before input ${kept + 1}"
+            else -> {
+                if (compatible && frame.hash != old.frame.hash) return null
+                // Map the reveal cursor by stable source occurrence, never by a reused sequence number.
+                val shown = old.frame.shown
+                if (shown !in 0..old.frame.rows.size) return null
+                if (shown == 0) {
+                    frame = frame.copy(shown = 0)
+                } else {
+                    val anchor = old.frame.rows[shown - 1].anchor
+                    if (anchor.isBlank() || old.frame.rows.count { it.anchor == anchor } != 1) return null
+                    val index = frame.rows.indexOfFirst { it.anchor == anchor }
+                    if (index != frame.rows.indexOfLast { it.anchor == anchor }) return null
+                    if (index >= 0) frame = frame.copy(shown = index + 1)
+                    else if (compatible) return null
+                }
+                when {
+                    same -> "Replayed"
+                    compatible -> "Updated wording"
+                    else -> "Replayed $kept inputs"
+                }
+            }
+        }
+        val line = frame.line ?: return null
+        if (line <= 0 || frame.shown !in 0..frame.rows.size || selected() !== accepted) return null
+        val history = pack.history() ?: return null
+        if (selected() !== accepted) return null
+        return Redraw(Active(next, old.journal.take(kept), frame), history, "$reason at line $line.")
+    }
+}

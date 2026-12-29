@@ -1,0 +1,27 @@
+# P49.08 · Hot reload
+
+Run `bash K/P49.08/run.sh lib build-reload` from the checkpoint root or
+`bash proposals/book2/K/P49.08/run.sh lib build-reload` from the checkout root.
+Use a fresh output path, JDK 17+ and existing Kotlin 2.5.0 and JUnit 4.13.2 jars.
+The rehearsal code is in app/src/debug instead of shared main. Wire the test only in debug.
+
+Call changed under one session writer with the exact accepted P49.07 occurrence. Select
+before any reads. Consume only immutable checked bytes, retire the occurrence on any
+change or disappearance and never reuse it. Apply a returned redraw immediately under
+that same selection. On null keep the last good display. A marker grants no save or
+dispatch authority. Keep independent recovery and receiver decisions separate.
+
+Use immutable journal entries, worlds and rows. Supply the full title, season and episode key.
+Start from the saved carry and seed. Each trial is pure, returning null for an input rejection.
+Check the exact prompt occurrence and outcome including attempts. Provide a mapped frame
+at the next input boundary and a unique stable occurrence per row, independent of sequence
+numbers. A deleted cursor on structural change falls back to the replay boundary. A matching
+header with a failed replay or changed world hash withholds the redraw. Refresh finished
+views separately per P35.08, using full fits, prior fits or closed stubs without changing
+stored results. Keep any proposed cache changes private until the redraw is accepted.
+
+Synthetic JVM only. The debug fitting prefix does not change P10.09 release restart policy.
+Actual pack validation, engine replay, saved director and bookmark queues, history cache,
+source maps, actor wiring, Android variant exclusion and device latency remain open.
+Retain P49.07, P10.09, P35.08, P25.25, Book 1 GO, approved immutable P26.01, P42.25 GO,
+CAST-01 and 2D fallback. No formal acceptance.
