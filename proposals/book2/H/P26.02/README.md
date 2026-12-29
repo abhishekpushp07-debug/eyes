@@ -30,7 +30,7 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest
+java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibilityTest GradleReportsTest TaskReportsTest ProducerBindingTest
 ```
 
 Use TaskReports for default Gradle XML. Supply a private build scratch parent.
@@ -49,3 +49,10 @@ TaskReports admits a leaf under the checkout lock before recording its descripto
 An edit, cancellation, unknown case or second start for the same task and case
 rejects the callback immediately. The checkout can still change after admission,
 so completion and consumption must also pass the existing checks.
+
+Pass the module and all declared test classes from each parsed definition.
+A credited row must resolve each declared test to one module and fully
+qualified class among the drained producers. Qualify duplicate short names.
+Variants of one module may share a class. For repository checks a class
+provided by multiple modules is ambiguous. Use absolute Gradle task paths
+and reportId for every leaf. The caller still owns full inventory discovery.

@@ -34,6 +34,7 @@ internal class ProducerSwitch : AutoCloseable {
     }
 
     inner class Invocation internal constructor(tasks: List<Producer>) {
+        private val suites = mutableSetOf<Pair<String, String>>()
         private val waiting = IdentityHashMap<Any, Slot>()
 
         init {
@@ -87,6 +88,13 @@ internal class ProducerSwitch : AutoCloseable {
                 val missing = slot.expected.toMutableSet()
                 for (leaf in leaves) if (!leaf.passed || !missing.remove(leaf.caseId)) return@event false
                 if (missing.isNotEmpty()) return@event false
+                val module = path.substringBeforeLast(':').ifEmpty { ":" }
+                for (leaf in leaves) {
+                    val id = leaf.caseId
+                    val size = id.substringBefore(':').toIntOrNull() ?: continue
+                    val body = id.substringAfter(':', "")
+                    if (size in 1 until body.length) suites.add(module to body.take(size))
+                }
                 waiting.remove(task)
                 true
             }
@@ -103,7 +111,7 @@ internal class ProducerSwitch : AutoCloseable {
             val inputs = readInputs()
             val rows = inputs.rows.toList()
             require(rows.isNotEmpty()) { "Missing ledger rows" }
-            LedgerEligibility.validate(inputs.books, rows)
+            LedgerEligibility.validate(inputs.books, rows, suites)
             localEffect(rows)
             true
         }

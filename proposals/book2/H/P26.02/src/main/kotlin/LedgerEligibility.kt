@@ -1,6 +1,12 @@
 /** Structural check after parsing, in addition to the gate's report and evidence checks. */
 internal object LedgerEligibility {
-    class Definition(val id: String, val kinds: Set<String>, val dependencies: List<String> = emptyList())
+    class Definition(
+        val id: String,
+        val kinds: Set<String>,
+        val dependencies: List<String> = emptyList(),
+        val module: String = "repo",
+        val tests: List<String> = emptyList(),
+    )
     data class Row(val id: String, val status: String, val proof: String = "")
 
     private val checks = setOf("BUILD", "DOC", "SIM", "JVM", "SHOT", "DEV", "LIVE")
@@ -10,10 +16,17 @@ internal object LedgerEligibility {
             """trace|perfetto-trace|gz|xlsx|wav|ogg|m4a)(?![\p{L}\p{N}\p{M}\p{Cf}_/\\-]|\.+[\p{L}\p{N}\p{M}\p{Cf}_])""",
     )
 
-    fun validate(books: Iterable<List<Definition>>, rows: List<Row>) {
+    fun validate(
+        books: Iterable<List<Definition>>,
+        rows: List<Row>,
+        suites: Set<Pair<String, String>> = emptySet(),
+    ) {
         val known = mutableMapOf<String, Definition>()
         for (book in books) for (item in book) {
             require(item.id.isNotBlank() && known.put(item.id, item) == null) { "${item.id}: invalid or duplicate ID" }
+            require(item.module.isNotBlank() && item.module == item.module.trim() &&
+                (':' !in item.module || item.module.startsWith(':'))
+            ) { "${item.id}: invalid module" }
             require(item.kinds.isNotEmpty() && checks.containsAll(item.kinds)) { "${item.id}: invalid checks" }
         }
         val seen = mutableSetOf<String>()
@@ -30,6 +43,13 @@ internal object LedgerEligibility {
                     val kind = requireNotNull(pending[status]) { "$id: unknown status" }
                     require(kind in item.kinds) { "$id: $status requires a $kind check" }
                 }
+            }
+            for (test in item.tests) {
+                val matches = suites.count { (module, name) ->
+                    (!item.module.startsWith(':') || item.module == module) &&
+                        (name == test || name.substringAfterLast('.') == test)
+                }
+                require(matches == 1) { "$id: expected one producer module and class for $test in ${item.module}" }
             }
             credited.add(id)
         }
