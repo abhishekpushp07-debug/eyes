@@ -1,0 +1,12 @@
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+index 5b0428873..4d424e567 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+@@ -95,6 +95,7 @@ internal class SeasonRules(
+         private val rules =
+             listOf<SeasonCheck>(
+                 // 51
++                FairPlay,
+                 // 52
+                 // 53
+                 // 54

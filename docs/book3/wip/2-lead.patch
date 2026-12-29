@@ -1,0 +1,1471 @@
+diff --git a/docs/bindings/README.md b/docs/bindings/README.md
+index 390d98fe6..d3e9867ff 100644
+--- a/docs/bindings/README.md
++++ b/docs/bindings/README.md
+@@ -51,6 +51,7 @@ Unknown keys with the nearest right one, missing keys, wrong kinds of value; eve
+ | For | He types |
+ |---|---|
+ | a line of the script | `'message(anna, 14.05, "Where")'`, `"pin(P07)"`, `'event("Call")'`, or the first words of a question |
++| one of several phones | nothing: `anna` is her conversation on the phone the line stands on. `ravi-anna` names one phone, and is needed only where two could be meant |
+ | the same in `book/<name>.toml` | the episode in front, `"e2 pin(P07)"`; with several seasons `"s2 e1 pin(P07)"` |
+ | an answer | as in a question's options: `'message(anna, 14.05, "Where")'`, `"hotspot(yard, gate)"` |
+ | a moment | `"28 Feb 2028, 23.49"` |
+diff --git a/kernel/src/main/kotlin/studio/kernel/Problem.kt b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+index 6734db3bb..9fb344456 100644
+--- a/kernel/src/main/kotlin/studio/kernel/Problem.kt
++++ b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+@@ -180,6 +180,15 @@ public enum class ProblemCode {
+     STORY_ENDING_UNREACHED,
+     BIND_CHANNEL_INVALID,
+     STORY_LEAK_UNFAIR,
++    STORY_CHAPTER_UNNAMED,
++    STORY_CHAPTER_NUMBER,
++    STORY_CHAPTER_TWICE,
++    STORY_CHAPTER_GAP,
++    STORY_CHAPTER_SEALED,
++    STORY_SEAL_BROKEN,
++    STORY_NAME_ALIKE,
++    STORY_PHONE_OWNER,
++    STORY_TITLE_OPEN,
+ }
+ 
+ public enum class Severity {
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt b/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
+new file mode 100644
+index 000000000..7a2f1148c
+--- /dev/null
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
+@@ -0,0 +1,127 @@
++package studio.script.cli.story
++
++import studio.kernel.Outcome
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import java.nio.file.Files
++import java.nio.file.LinkOption.NOFOLLOW_LINKS
++import java.nio.file.Path
++import kotlin.io.path.extension
++import kotlin.io.path.listDirectoryEntries
++import kotlin.io.path.name
++import kotlin.io.path.nameWithoutExtension
++import kotlin.io.path.readBytes
++
++/** A chapter of the writer's folder, under the number its own first line gives it. */
++internal data class ChapterFile(
++    val number: Int,
++    val file: Path,
++) {
++    val name: String get() = "e$number.txt"
++}
++
++/** Finds the chapters however they are called. What a file is called may be a word of the story, so nobody repeats it. */
++internal object ChapterFiles {
++    private val scripts = setOf("txt", "story")
++    private val header = Regex("""= EP ([0-9]{1,3})(?![0-9]).*""")
++    private val numbered =
++        listOf(
++            Regex("""(?<![a-z])(?:episode|chapter|ep|ch|e)[ _.-]*0*([0-9]{1,3})(?![0-9])""", RegexOption.IGNORE_CASE),
++            Regex("""^0*([0-9]{1,3})(?![0-9])"""),
++        )
++
++    /** All of them in order, or a question for each thing that is not clear. [known] are the chapters the title has already. */
++    fun find(
++        folder: Path,
++        known: Set<Int> = emptySet(),
++    ): Outcome<List<ChapterFile>> {
++        val papers = files(folder).map { Paper(it, it.header(), it.numberInName()) }
++        // A file with neither a number nor a first line of its own is a note of the writer, and none of our business.
++        val chapters = papers.filter { it.said != null || it.called != null }
++        val questions = chapters.mapNotNull(::unclear) + twice(chapters) + gaps(chapters, known)
++        if (questions.isNotEmpty()) return Outcome.Err(questions)
++        return Outcome.Ok(chapters.mapNotNull { it.chapter() }.sortedBy { it.number })
++    }
++
++    private class Paper(
++        val file: Path,
++        val said: Int?,
++        val called: Int?,
++    ) {
++        val number: Int? get() = said ?: called
++
++        val shown: String get() = called?.let { "the file called $it" } ?: "a file without a number in its name"
++
++        fun chapter(): ChapterFile? = said?.let { ChapterFile(it, file) }
++    }
++
++    private fun unclear(paper: Paper): Problem? =
++        when (paper.said) {
++            null -> {
++                val message = "Its first line should be '= EP ${paper.called} | name | date | what happens'"
++                question(ProblemCode.STORY_CHAPTER_UNNAMED, paper.shown, message)
++            }
++
++            paper.called ?: paper.said -> {
++                null
++            }
++
++            else -> {
++                val message = "Its first line says that it is chapter ${paper.said}. Which of the two is right?"
++                question(ProblemCode.STORY_CHAPTER_NUMBER, paper.shown, message)
++            }
++        }
++
++    private fun twice(chapters: List<Paper>): List<Problem> =
++        chapters.filter { it.said != null }.groupBy { it.said }.filterValues { it.size > ONE }.map { (number, same) ->
++            val message = "${same.size} files say that they are chapter $number. Which one is it?"
++            question(ProblemCode.STORY_CHAPTER_TWICE, same.map { it.shown }.sorted().joinToString(" and "), message)
++        }
++
++    private fun gaps(
++        chapters: List<Paper>,
++        known: Set<Int>,
++    ): List<Problem> {
++        val there = known + chapters.flatMap { listOfNotNull(it.said, it.called) }
++        return ((ONE..(there.maxOrNull() ?: ONE)) - there).map {
++            question(ProblemCode.STORY_CHAPTER_GAP, "the folder", "Chapter $it is not there. Is it still to come?")
++        }
++    }
++
++    /** Beside each other, or each in a folder of its own name as the drafts lie: `e01/e01.txt`. */
++    private fun files(folder: Path): List<Path> =
++        folder.listDirectoryEntries().sorted().mapNotNull { entry ->
++            when {
++                entry.name.startsWith('.') -> null
++                Files.isRegularFile(entry, NOFOLLOW_LINKS) -> entry.takeIf { it.extension.lowercase() in scripts }
++                Files.isDirectory(entry, NOFOLLOW_LINKS) -> entry.resolve("${entry.name}.txt").takeIf { it.isPlain() }
++                else -> null
++            }
++        }
++
++    private fun Path.isPlain() = Files.isRegularFile(this, NOFOLLOW_LINKS)
++
++    private fun Path.header(): Int? {
++        val first =
++            readBytes()
++                .decodeToString()
++                .removePrefix("\uFEFF")
++                .lineSequence()
++                .firstOrNull { it.isNotBlank() }
++        return first?.let(header::matchEntire)?.number()
++    }
++
++    private fun Path.numberInName(): Int? = numbered.firstNotNullOfOrNull { it.find(nameWithoutExtension) }?.number()
++
++    private fun MatchResult.number() = groupValues.last().toInt()
++
++    private const val ONE = 1
++
++    private fun question(
++        code: ProblemCode,
++        file: String,
++        message: String,
++    ) = Problem(code, Severity.ERROR, message, SourceRef(file, ONE))
++}
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/People.kt b/script/cli/src/main/kotlin/studio/script/cli/story/People.kt
+new file mode 100644
+index 000000000..8ffa5a49e
+--- /dev/null
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/People.kt
+@@ -0,0 +1,136 @@
++package studio.script.cli.story
++
++import studio.kernel.Fold
++import studio.kernel.ThreadKind
++import studio.script.compiler.resolve.SeasonEpisode
++import studio.script.compiler.sem.Item
++import studio.script.compiler.sem.StoryNote
++import studio.script.model.AppDef
++import studio.script.model.Cast
++import studio.script.model.Problem
++import studio.script.model.ProblemCode
++import studio.script.model.Severity
++import studio.script.model.SourceRef
++import studio.script.model.ThreadName
++import studio.script.model.ThreadNames
++import studio.script.model.Vocab
++import studio.script.model.lettersApart
++
++/** A name of the chapters, and the line where it stands first. */
++internal data class Named(
++    val name: String,
++    val ref: SourceRef,
++)
++
++/** From here on the player holds the phone of [who]. */
++internal data class PhoneTurn(
++    val who: String,
++    val ref: SourceRef,
++)
++
++/** One conversation as it is written, and who writes in it. */
++internal class Heading(
++    val written: String,
++    val form: ThreadName,
++    val ref: SourceRef,
++    val senders: Set<String>,
++) {
++    val direct: Boolean get() = form.kind in setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER)
++}
++
++/** Who writes, on whose phone and in which conversation, as the chapters say it. What a [cast] knows already is no question. */
++internal class People(
++    chapters: List<SeasonEpisode>,
++    private val vocab: Vocab,
++    private val cast: Cast = Cast(emptyList()),
++) {
++    private val items = chapters.sortedBy { it.number }.flatMap { it.ast?.items.orEmpty() }
++
++    val turns: List<PhoneTurn> =
++        chapters
++            .sortedBy { it.number }
++            .flatMap { it.story.notes<StoryNote.Phone>() }
++            .map { PhoneTurn(it.note.who, it.note.ref) }
++
++    /** Everybody who holds a phone, in the order in which the player meets the phones. */
++    val owners: List<String> = turns.map { it.who }.distinct()
++
++    val headings: List<Heading> = conversations()
++
++    private val senders: List<Named> =
++        items.filterIsInstance<Item.Message>().filter { it.who != vocab.me }.map { Named(it.who, it.ref) }.distinctBy { it.name }
++
++    /** With somebody nobody has heard yet: whose chat it is, and whose phone. */
++    val all: List<Named> =
++        (senders + silent() + turns.map { Named(it.who, it.ref) }).distinctBy { it.name }
++
++    val fresh: List<Named> get() = all.filter { cast.resolve(it.name) == null }
++
++    fun questions(): List<Problem> = alike() + ownerless()
++
++    /** Two names of one person look alike. Two people can look alike too, so only the writer knows. */
++    private fun alike(): List<Problem> {
++        val known = cast.contacts.map { Named(it.name, SourceRef(CAST, FIRST)) }
++        return fresh.mapNotNull { new ->
++            val other = (known + all.takeWhile { it != new }).firstOrNull { it.name.isLike(new.name) } ?: return@mapNotNull null
++            val place = other.ref.takeIf { it.file != CAST }?.let { "in ${it.file}, line ${it.line}" } ?: "in cast.toml"
++            question(ProblemCode.STORY_NAME_ALIKE, "This name is almost the one $place. Is it the same person?", new.ref)
++        }
++    }
++
++    /** The phone of somebody who never writes and to whom nobody writes is most likely a slip of the pen. */
++    private fun ownerless(): List<Problem> {
++        val there = senders.map { it.name } + headings.flatMap { it.people } + cast.contacts.map { it.name }
++        return turns
++            .distinctBy { it.who }
++            .filter { turn -> cast.resolve(turn.who) == null && there.none { it == turn.who || it.isLike(turn.who) } }
++            .map {
++                val message = "Nobody of this name writes or gets a message. Is the name of the phone spelled right?"
++                question(ProblemCode.STORY_PHONE_OWNER, message, it.ref)
++            }
++    }
++
++    /** Somebody has a chat of their own and never answers in it. */
++    private fun silent(): List<Named> =
++        headings
++            .filter { it.direct && it.senders.isEmpty() && it.written !in apps }
++            .map { Named(it.form.title, it.ref) }
++
++    private fun conversations(): List<Heading> {
++        val writes = linkedMapOf<String, Pair<SourceRef, MutableSet<String>>>()
++        var here: MutableSet<String>? = null
++        for (item in items) {
++            if (item is Item.ThreadSwitch) here = writes.getOrPut(item.name.trim()) { item.ref to linkedSetOf() }.second
++            if (item is Item.Message && item.who != vocab.me) here?.add(item.who)
++        }
++        return writes.map { (written, found) ->
++            Heading(written, ThreadNames.classify(written, vocab).value, found.first, found.second)
++        }
++    }
++
++    private val Heading.people get() = if (direct) listOf(form.title) else emptyList()
++
++    private fun question(
++        code: ProblemCode,
++        message: String,
++        ref: SourceRef,
++    ) = Problem(code, Severity.WARNING, message, ref)
++
++    companion object {
++        private const val CAST = "cast.toml"
++        private const val FIRST = 1
++        private const val SHORT = 4
++        private const val LONG = 8
++
++        /** The labels of the phone's own apps are no people. */
++        val apps: Set<String> = AppDef.defaults.map { it.label }.toSet()
++
++        /** The same word written otherwise, a letter or two off, or the first of two names. Guard 1 and Guard 2 are two people. */
++        fun String.isLike(other: String): Boolean {
++            val (one, two) = listOf(Fold.normalize(this), Fold.normalize(other)).sortedBy { it.length }
++            if (one.filter(Char::isDigit) != two.filter(Char::isDigit)) return false
++            val slips = if (one.length < SHORT) 0 else if (one.length < LONG) 1 else 2
++            return one == two || two.startsWith("$one ") || lettersApart(one, two) <= slips
++        }
++    }
++}
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/Seal.kt b/script/cli/src/main/kotlin/studio/script/cli/story/Seal.kt
+new file mode 100644
+index 000000000..fd022b703
+--- /dev/null
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/Seal.kt
+@@ -0,0 +1,163 @@
++package studio.script.cli.story
++
++import studio.kernel.Hash
++import studio.kernel.Outcome
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import java.io.IOException
++import java.nio.file.Files
++import java.nio.file.LinkOption.NOFOLLOW_LINKS
++import java.nio.file.Path
++import java.nio.file.StandardCopyOption.ATOMIC_MOVE
++import java.nio.file.StandardOpenOption.CREATE
++import java.nio.file.StandardOpenOption.SYNC
++import java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
++import java.nio.file.StandardOpenOption.WRITE
++import kotlin.io.path.ExperimentalPathApi
++import kotlin.io.path.copyToRecursively
++import kotlin.io.path.createDirectories
++import kotlin.io.path.deleteRecursively
++import kotlin.io.path.exists
++import kotlin.io.path.listDirectoryEntries
++import kotlin.io.path.moveTo
++import kotlin.io.path.name
++import kotlin.io.path.readBytes
++import kotlin.io.path.readLines
++
++/** The chapters a season holds, each with the sum of its bytes. */
++internal data class Sealed(
++    val sums: Map<String, String>,
++)
++
++/**
++ * Takes chapters in byte for byte and knows ever after whether one was touched. The new season is made complete beside the
++ * old one and then takes its place, so whatever goes wrong the writer has the old state or the new one.
++ */
++@OptIn(ExperimentalPathApi::class)
++internal object Seal {
++    const val SUMS: String = "SHA256SUMS"
++    private val row = Regex("""([0-9a-f]{64}) [ *](e[0-9]+\.(?:txt|story))""")
++    private val chapter = Regex("""e([0-9]+)\.(?:txt|story)""")
++
++    /** A chapter that is sealed already changes only when its number is in [replace]. */
++    fun take(
++        chapters: List<ChapterFile>,
++        into: Path,
++        replace: Set<Int> = emptySet(),
++    ): Outcome<Sealed> =
++        try {
++            settle(into)
++            val given = chapters.associate { it.name to it.file.bytes() }
++            val held =
++                chapters.filter {
++                    it.number !in replace &&
++                        differs(into.resolve(it.name), given.getValue(it.name))
++                }
++            val faults = broken(into) + held.map(::isSealed)
++            if (faults.isEmpty()) Outcome.Ok(write(given, into)) else Outcome.Err(faults)
++        } catch (_: IOException) {
++            into.beside(NEW).deleteRecursively()
++            val message = "The chapters could not be copied. Nothing has changed."
++            Outcome.Err(listOf(Problem(ProblemCode.IO_PACK_WRITE, Severity.ERROR, message)))
++        }
++
++    /** What no longer is as the writer gave it. A season that never took a sealed chapter has nothing to say. */
++    fun broken(season: Path): List<Problem> {
++        val list = season.resolve(SUMS)
++        if (!list.isPlain()) return emptyList()
++        val lines = list.readLines()
++        val sums = lines.mapNotNull { row.matchEntire(it)?.destructured }.associate { (sum, name) -> name to sum }
++        val unread =
++            lines.withIndex().filterNot { row.matches(it.value) }.map { (index) ->
++                fault(SUMS, "This line is no sum of a chapter", index.inc())
++            }
++        val changed =
++            sums.mapNotNull { (name, sum) ->
++                val file = season.resolve(name)
++                when {
++                    !file.isPlain() -> fault(name, "This chapter is gone")
++                    file.sum() != sum -> fault(name, "This chapter was changed after it was sealed")
++                    else -> null
++                }
++            }
++        val strange =
++            season.chapters().filter { it.name !in sums }.map {
++                fault(
++                    it.name,
++                    "This chapter was never sealed",
++                )
++            }
++        return unread + changed + strange
++    }
++
++    private fun write(
++        given: Map<String, ByteArray>,
++        into: Path,
++    ): Sealed {
++        val made = into.beside(NEW).createDirectories()
++        if (into.exists()) into.copyToRecursively(made, followLinks = false, overwrite = true)
++        for ((name, bytes) in given) made.resolve(name).put(bytes)
++        val sums = made.chapters().associate { it.name to it.sum() }
++        made.resolve(SUMS).put(sums.entries.joinToString("") { (name, sum) -> "$sum  $name\n" }.encodeToByteArray())
++        for ((name, bytes) in given) {
++            if (differs(made.resolve(name), bytes)) throw IOException("The disk gave back something else")
++        }
++        if (into.exists()) into.moveTo(into.beside(OLD), ATOMIC_MOVE)
++        made.moveTo(into, ATOMIC_MOVE)
++        into.beside(OLD).deleteRecursively()
++        return Sealed(sums)
++    }
++
++    /** Ends what a power cut left between the two moves. While the old season stood in its place, the new one may be half made. */
++    private fun settle(season: Path) {
++        val (made, old) = season.beside(NEW) to season.beside(OLD)
++        if (!season.exists() && old.exists()) (if (made.exists()) made else old).moveTo(season, ATOMIC_MOVE)
++        made.deleteRecursively()
++        old.deleteRecursively()
++    }
++
++    private fun isSealed(chapter: ChapterFile): Problem {
++        val message = "Another version of this chapter is sealed. Say --replace e${chapter.number} to take the new one"
++        return Problem(ProblemCode.STORY_CHAPTER_SEALED, Severity.ERROR, message, SourceRef(chapter.name, FIRST))
++    }
++
++    private fun fault(
++        name: String,
++        message: String,
++        line: Int = FIRST,
++    ) = Problem(ProblemCode.STORY_SEAL_BROKEN, Severity.ERROR, message, SourceRef(name, line))
++
++    private fun Path.beside(ending: String): Path = resolveSibling(".$name$ending")
++
++    private fun Path.chapters(): List<Path> =
++        listDirectoryEntries()
++            .filter { chapter.matches(it.name) }
++            .sortedBy {
++                chapter
++                    .matchEntire(it.name)
++                    ?.groupValues
++                    ?.last()
++                    ?.toBigInteger()
++            }
++
++    private fun differs(
++        file: Path,
++        bytes: ByteArray,
++    ): Boolean = file.exists() && !file.readBytes().contentEquals(bytes)
++
++    private fun Path.sum(): String = Hash.sha256(readBytes()).hex
++
++    private fun Path.isPlain(): Boolean = Files.isRegularFile(this, NOFOLLOW_LINKS)
++
++    private fun Path.bytes(): ByteArray = Files.newInputStream(this, NOFOLLOW_LINKS).use { it.readBytes() }
++
++    private fun Path.put(bytes: ByteArray) {
++        Files.write(this, bytes, CREATE, WRITE, TRUNCATE_EXISTING, SYNC)
++    }
++
++    private const val NEW = ".seal-new"
++    private const val OLD = ".seal-old"
++    private const val FIRST = 1
++}
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/Skeleton.kt b/script/cli/src/main/kotlin/studio/script/cli/story/Skeleton.kt
+new file mode 100644
+index 000000000..61c9e492a
+--- /dev/null
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/Skeleton.kt
+@@ -0,0 +1,213 @@
++package studio.script.cli.story
++
++import kotlinx.serialization.json.JsonPrimitive
++import studio.kernel.Slug
++import studio.kernel.ThreadKind
++import studio.kernel.TitleId
++import studio.script.compiler.TitleSource
++import studio.script.compiler.resolve.SeasonEpisode
++import studio.script.compiler.sem.Item
++import studio.script.model.Cast
++import studio.script.model.Problem
++import studio.script.model.ProblemCode
++import studio.script.model.Severity
++import studio.script.model.SourceRef
++import studio.script.model.Vocab
++import kotlin.io.path.exists
++import kotlin.io.path.readText
++
++/** All chapters of the title as the check reads them, new and old, with the words that open a tool. */
++internal class LooseSeason(
++    val chapters: List<SeasonEpisode>,
++    val vocab: Vocab,
++)
++
++/**
++ * What a title needs beside its chapters, made from what the chapters say: every file by its path in the title.
++ * Rows are only ever added at the end, so nothing the writer typed is touched. What only the writer knows ends in `# ?`.
++ */
++internal object Skeleton {
++    fun of(
++        season: LooseSeason,
++        id: TitleId,
++    ): Map<String, String> {
++        val people = People(season.chapters, season.vocab)
++        val head =
++            mapOf(
++                TITLE to season.head(id),
++                CAST to "$HEAD\n${me(people)}",
++                PHONES to "$HEAD\n",
++            )
++        return Rows(season, people, SEASON, Names(listOf(ME))).added().mapValues { (path, rows) ->
++            head[path].orEmpty() + rows
++        }
++    }
++
++    /** Only the files that change, whole. A second run over the same chapters gives none. */
++    fun missing(
++        title: TitleSource,
++        season: LooseSeason,
++    ): Map<String, String> {
++        val written = title.manifest.seasons
++        val people = People(season.chapters, title.manifest.vocab, title.cast)
++        val names =
++            Names(
++                title.cast.contacts.map { it.id.value },
++                title.cast.threads.map { it.id.value },
++                written.last().episodes.map { it.number },
++                title.book["phones"]?.let { file -> owned.findAll(file.readText()).map { it.groupValues.last() }.toSet() }.orEmpty(),
++            )
++        val folder = title.titleDir
++        return Rows(season, people, written.last().id.value, names, title.cast)
++            .added()
++            .filter { (path, rows) -> rows.isNotEmpty() && !(path.endsWith(BINDINGS) && folder.resolve(path).exists()) }
++            .mapValues { (path, rows) ->
++                val old = folder.resolve(path).takeIf { it.exists() }?.readText() ?: "$HEAD\n"
++                (if (old.endsWith("\n")) old else old + "\n") + rows
++            }
++    }
++
++    /** A line of these files that still ends in `# ?` waits for the writer. */
++    fun questions(files: Map<String, String>): List<Problem> =
++        files.flatMap { (path, text) ->
++            text.lines().mapIndexedNotNull { index, line ->
++                val ask = line.substringAfter(OPEN, "").trim().ifEmpty { return@mapIndexedNotNull null }
++                Problem(ProblemCode.STORY_TITLE_OPEN, Severity.WARNING, ask, SourceRef(path, index + 1))
++            }
++        }
++
++    private fun LooseSeason.head(id: TitleId): String {
++        val name = id.value.split('-').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
++        val words = vocab.tools.entries.map { (word, tool) -> "${word.key()} = ${tool.text()}" }
++        val opened = chapters.flatMap { it.ast?.items.orEmpty() }.filterIsInstance<Item.ThreadSwitch>().map { it.name.trim() }
++        val apps = People.apps.filter { it in opened }
++        return listOfNotNull(
++            HEAD,
++            "id = ${id.value.text()}",
++            "name = ${name.text()} $OPEN What is the story called?",
++            "version = 1",
++            "engineApi = 1",
++            "locale = \"en\" $OPEN Which language is it in? \"hi-Latn-IN\" is Hindi in Latin letters.",
++            "blurb = \"\" $OPEN One line for the shelf that gives nothing away.",
++            "",
++            "[vocab]",
++            "quotedSpeech = ${vocab.quotedSpeech}",
++            apps.takeIf { it.isNotEmpty() }?.let { "appNames = [${it.joinToString { app -> app.text() }}]" },
++            words.takeIf { it.isNotEmpty() }?.let { "tools = { ${it.joinToString()} }" },
++            if (chapters.any { it.countsTrust() }) METER else null,
++            "",
++            "[[seasons]]",
++            "id = ${SEASON.text()}",
++            "name = \"Season 1\"",
++            "",
++        ).joinToString("\n")
++    }
++
++    /** On several phones ME is whoever holds one. On a single phone the player is somebody. */
++    private fun me(people: People): String {
++        val ask = if (people.owners.isEmpty()) " $OPEN Whose phone is it?" else ""
++        return row("contacts", "id = \"$ME\"", "name = \"ME\"$ask", "kind = \"ME\"", "aliases = [\"ME\"]").trimStart()
++    }
++
++    private fun SeasonEpisode.countsTrust() =
++        ast?.items.orEmpty().filterIsInstance<Item.Choice>().any { ask -> ask.options.any { TRUST.any(it.tokens::contains) } }
++
++    /** What the title has already, so that no id is given twice. */
++    private class Names(
++        val contacts: List<String>,
++        val threads: List<String> = emptyList(),
++        val episodes: List<Int> = emptyList(),
++        val phones: Set<String> = emptySet(),
++    )
++
++    private class Rows(
++        private val season: LooseSeason,
++        private val people: People,
++        private val folder: String,
++        private val taken: Names,
++        private val cast: Cast = Cast(emptyList()),
++    ) {
++        private val new = season.chapters.filter { it.number !in taken.episodes }.sortedBy { it.number }
++        private val ids = named(people.fresh.map { it.name }, taken.contacts)
++
++        fun added(): Map<String, String> =
++            mapOf(
++                TITLE to new.joinToString("", transform = ::episode),
++                CAST to people.fresh.joinToString("") { contact(it.name) } + threads(),
++                PHONES to people.owners.map(::id).distinct().filterNot { it in taken.phones }.joinToString("", transform = ::phone),
++            ).filterNot { (path, rows) -> path == PHONES && rows.isEmpty() } +
++                new.associate { "seasons/$folder/e${it.number}$BINDINGS" to "# $BINDING" }
++
++        private fun episode(chapter: SeasonEpisode): String {
++            val number = chapter.number
++            val name = chapter.ast?.title.orEmpty()
++            return row("seasons.episodes", "id = \"e$number\"", "number = $number", "file = \"e$number.txt\"", "name = ${name.text()}")
++        }
++
++        private fun contact(name: String): String {
++            val kind = if (name.startsWith("+")) "UNKNOWN_NUMBER" else "PERSON"
++            return row("contacts", "id = ${ids.getValue(name).text()}", "name = ${name.text()}", "kind = \"$kind\"")
++        }
++
++        private fun threads(): String {
++            val open = people.headings.filter { it.written !in People.apps && cast.thread(it.written) == null }
++            val given = named(open.map { it.written }, taken.threads)
++            return open.joinToString("") { heading ->
++                val direct = heading.direct && (heading.form.title in ids || cast.resolve(heading.form.title) != null)
++                val others = if (direct) listOf(heading.form.title) else heading.senders.toList()
++                val members = listOf(ME) + others.map(::id)
++                val host = if (heading.form.kind in setOf(ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER)) "messages" else "chat"
++                row(
++                    "threads",
++                    "id = ${given.getValue(heading.written).text()}",
++                    "written = ${heading.written.text()}",
++                    "title = ${heading.form.title.text()}",
++                    "kind = \"${heading.form.kind}\"",
++                    "host = \"$host\"",
++                    "members = [${members.distinct().joinToString { it.text() }}]",
++                )
++            }
++        }
++
++        private fun phone(owner: String) = row("phone", "id = ${owner.replace("-", "").text()}", "owner = ${owner.text()}")
++
++        private fun id(name: String): String = cast.resolve(name)?.id?.value ?: ids.getValue(name)
++    }
++
++    /** An id for each name, with a number behind it when two would be the same. */
++    private fun named(
++        names: List<String>,
++        taken: List<String>,
++    ): Map<String, String> {
++        val used = taken.toMutableSet()
++        return names.associateWith { name ->
++            val slug = Slug.of(name)
++            generateSequence(2) { it + 1 }.map { "$slug-$it" }.let { sequenceOf(slug) + it }.first(used::add)
++        }
++    }
++
++    private fun row(
++        table: String,
++        vararg fields: String,
++    ) = "\n[[$table]]\n${fields.joinToString("\n")}\n"
++
++    private val owned = Regex("""(?m)^\s*owner\s*=\s*"([^"]+)"""")
++    private val bare = Regex("[A-Za-z0-9_-]+")
++
++    private fun String.key() = if (bare.matches(this)) this else text()
++
++    /** What JSON writes between quotes, TOML reads as the same text. */
++    private fun String.text() = JsonPrimitive(this).toString()
++
++    private const val TITLE = "title.toml"
++    private const val CAST = "cast.toml"
++    private const val PHONES = "book/phones.toml"
++    private const val BINDINGS = ".bind.toml"
++    private const val SEASON = "s1"
++    private const val ME = "me"
++    private val TRUST = listOf("M+", "M-")
++    private const val OPEN = "# ?"
++    private const val HEAD = "# Made from the chapters. All of it is yours to change: the studio only adds rows at the end."
++    private const val BINDING = "Answers and pictures of this chapter. How to write them stands in docs/bindings/README.md.\n"
++    private const val METER = "\n[[meters]]\nid = \"trust\"\nup = \"M+\"\ndown = \"M-\"\nstart = 0\nmin = -3\nmax = 3"
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt
+new file mode 100644
+index 000000000..1594bf1df
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt
+@@ -0,0 +1,97 @@
++package studio.script.cli
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Outcome
++import studio.kernel.ProblemCode
++import studio.kernel.ProblemCode.STORY_CHAPTER_GAP
++import studio.kernel.ProblemCode.STORY_CHAPTER_NUMBER
++import studio.kernel.ProblemCode.STORY_CHAPTER_TWICE
++import studio.kernel.ProblemCode.STORY_CHAPTER_UNNAMED
++import studio.script.cli.story.ChapterFile
++import studio.script.cli.story.ChapterFiles
++import java.nio.file.Path
++import kotlin.io.path.createDirectories
++import kotlin.io.path.name
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertIs
++import kotlin.test.assertTrue
++
++@Suppress("MagicNumber")
++class ChapterFilesTest {
++    @get:Rule val temporary = TemporaryFolder()
++
++    private fun folder(vararg files: Pair<String, String>): Path {
++        val root = temporary.newFolder().toPath()
++        for ((name, text) in files) {
++            val file = root.resolve(name)
++            file.parent.createDirectories()
++            file.writeText(text)
++        }
++        return root
++    }
++
++    private fun chapter(number: Int) = "= EP $number | Name | 1 Jan 2030 | Somebody waits.\n* 10:00 · A door.\n"
++
++    private fun questions(
++        folder: Path,
++        known: Set<Int> = emptySet(),
++    ) = assertIs<Outcome.Err>(ChapterFiles.find(folder, known)).problems
++
++    private fun codes(vararg files: Pair<String, String>): List<ProblemCode> = questions(folder(*files)).map { it.code }
++
++    @Test
++    fun theFirstLineSaysWhichChapterItIsWhateverTheFileIsCalled() {
++        val folder =
++            folder(
++                "Chapter 5.txt" to chapter(5),
++                "e04.txt" to "\uFEFF" + chapter(4).replace("\n", "\r\n"),
++                "03 - The gate.TXT" to chapter(3),
++                "e02/e02.txt" to chapter(2),
++                "the first one, final.txt" to "\n" + chapter(1),
++                "People.txt" to "Everybody I need\n",
++                "e02/contacts.txt" to "Somebody\n",
++                ".e6.txt.swp" to "x",
++                "2029.md" to "x",
++            )
++        val found = assertIs<Outcome.Ok<List<ChapterFile>>>(ChapterFiles.find(folder)).value
++        assertEquals((1..5).toList(), found.map { it.number })
++        assertEquals("the first one, final.txt", found.first().file.name)
++        assertEquals("e1.txt", found.first().name)
++    }
++
++    @Test
++    fun whatIsNotClearIsAskedAndNothingIsHandedOut() {
++        val one = "1.txt" to chapter(1)
++        assertEquals(listOf(STORY_CHAPTER_TWICE), codes(one, "one more.txt" to chapter(1)))
++        assertEquals(listOf(STORY_CHAPTER_GAP, STORY_CHAPTER_GAP), codes(one, "4.txt" to chapter(4)))
++        assertEquals(listOf(STORY_CHAPTER_NUMBER), codes(one, "3.txt" to chapter(2), "x.txt" to chapter(3)).take(1))
++        assertEquals(listOf(STORY_CHAPTER_UNNAMED), codes(one, "Chapter 2.txt" to "A door. EP 2\n"))
++        assertEquals(listOf(STORY_CHAPTER_GAP), codes("People.txt" to "Everybody\n"))
++    }
++
++    @Test
++    fun aChapterThatTheTitleHasAlreadyIsNoGap() {
++        val folder = folder("e3.txt" to chapter(3))
++        assertIs<Outcome.Ok<*>>(ChapterFiles.find(folder, setOf(1, 2)))
++        assertEquals(listOf(STORY_CHAPTER_GAP), questions(folder, setOf(1)).map { it.code })
++    }
++
++    @Test
++    fun aQuestionRepeatsNoWordOfAFileNameOrOfAChapter() {
++        val asked =
++            questions(
++                folder(
++                    "01 - The killer.txt" to "The killer enters.\n",
++                    "02 - The killer.txt" to chapter(7),
++                    "The killer.txt" to chapter(7),
++                ),
++            )
++        val named = asked.joinToString { it.ref?.file.orEmpty() }
++        assertTrue("called 1" in named && "called 2" in named && "without a number" in named, named)
++        assertFalse(asked.any { "killer" in "$it" || "Somebody" in "$it" })
++    }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/IntakeTest.kt b/script/cli/src/test/kotlin/studio/script/cli/IntakeTest.kt
+index 05c5e138b..1c6711ae6 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/IntakeTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/IntakeTest.kt
+@@ -183,7 +183,7 @@ internal class IntakeTest {
+             episode: Int,
+             fragment: String,
+         ) = "[[clues]]\nepisode = $episode\nfragment = \"$fragment\"\nlabel = \"Okapi\"\n"
+-        Files.writeString(folder.resolve("clues.toml"), clue(1, "Gate par ruk") + clue(1, "Quagga") + clue(7, "Zebu"))
++        Files.writeString(folder.resolve("clues.toml"), clue(1, "Gate") + clue(1, "Quagga") + clue(7, "Zebu"))
+         Files.writeString(folder.resolve("rules.toml"), "[[rules]]\ntype = \"require-text\"\nliteral = \"Dugong\"\n")
+         val rules =
+             facts()
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/SealTest.kt b/script/cli/src/test/kotlin/studio/script/cli/SealTest.kt
+new file mode 100644
+index 000000000..1837471b6
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/SealTest.kt
+@@ -0,0 +1,179 @@
++package studio.script.cli
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Hash
++import studio.kernel.Outcome
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.script.cli.story.ChapterFile
++import studio.script.cli.story.Seal
++import studio.script.cli.story.Sealed
++import java.nio.file.Path
++import kotlin.io.path.createDirectories
++import kotlin.io.path.exists
++import kotlin.io.path.listDirectoryEntries
++import kotlin.io.path.moveTo
++import kotlin.io.path.name
++import kotlin.io.path.readBytes
++import kotlin.io.path.readText
++import kotlin.io.path.writeBytes
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertContentEquals
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertIs
++import kotlin.test.assertTrue
++
++@Suppress("MagicNumber")
++class SealTest {
++    @get:Rule val temporary = TemporaryFolder()
++    private val drafts: Path by lazy { temporary.newFolder("drafts").toPath() }
++    private val season: Path by lazy { temporary.newFolder("title").toPath().resolve("s1") }
++
++    private fun chapter(
++        number: Int,
++        bytes: ByteArray,
++    ): ChapterFile = ChapterFile(number, drafts.resolve("draft $number.txt").also { it.writeBytes(bytes) })
++
++    private fun chapter(
++        number: Int,
++        text: String,
++    ) = chapter(number, text.encodeToByteArray())
++
++    private fun take(
++        vararg chapters: ChapterFile,
++        replace: Set<Int> = emptySet(),
++    ): Map<String, String> = assertIs<Outcome.Ok<Sealed>>(Seal.take(chapters.toList(), season, replace)).value.sums
++
++    private fun refused(vararg chapters: ChapterFile): List<Problem> =
++        assertIs<Outcome.Err>(Seal.take(chapters.toList(), season)).problems
++
++    /** Every file of the title with its bytes, leftovers included. */
++    private fun state(): Map<String, String> =
++        season.parent
++            .toFile()
++            .walk()
++            .filter { it.isFile }
++            .associate { it.relativeTo(season.parent.toFile()).path to Hash.sha256(it.readBytes()).hex }
++
++    @Test
++    fun everyByteArrivesAsItWasWritten() {
++        val odd =
++            listOf(
++                "one\r\ntwo\r\n".encodeToByteArray(),
++                "\uFEFFwith a mark".encodeToByteArray(),
++                "no last line".encodeToByteArray(),
++                "मेरे पिता ₹500\n".encodeToByteArray(),
++                byteArrayOf(0, -1, -2, 13, 10, 0),
++                byteArrayOf(),
++            )
++        val sums = take(*odd.mapIndexed { index, bytes -> chapter(index + 1, bytes) }.toTypedArray())
++        odd.forEachIndexed {
++            index,
++            bytes,
++            ->
++            assertContentEquals(bytes, season.resolve("e${index + 1}.txt").readBytes())
++        }
++        val list = sums.entries.joinToString("") { (name, sum) -> "$sum  $name\n" }
++        assertEquals(list, season.resolve(Seal.SUMS).readText())
++        assertEquals(Hash.sha256(odd[3]).hex, sums["e4.txt"])
++        assertEquals(emptyList(), Seal.broken(season))
++        assertEquals(listOf("s1"), season.parent.listDirectoryEntries().map { it.name })
++    }
++
++    @Test
++    fun oneByteIsNamedByItsFileAndNeverByItsWords() {
++        take(chapter(1, "The gate"), chapter(2, "The key"))
++        season.resolve("e2.txt").writeText("The kez")
++        val fault = Seal.broken(season).single()
++        assertEquals(ProblemCode.STORY_SEAL_BROKEN to "e2.txt", fault.code to fault.ref?.file)
++        assertFalse("The k" in fault.message)
++        assertEquals(listOf(fault), refused(chapter(3, "New")))
++        assertFalse(season.resolve("e3.txt").exists())
++    }
++
++    @Test
++    fun aLostChapterAStrangeOneAndADamagedListAreNamed() {
++        take(chapter(1, "a"), chapter(2, "b"))
++        season.resolve("e2.txt").moveTo(season.resolve("e3.txt"))
++        season.resolve(Seal.SUMS).let { it.writeText(it.readText() + "../e9.txt\n") }
++        assertEquals(setOf("e2.txt", "e3.txt", Seal.SUMS), Seal.broken(season).mapNotNull { it.ref?.file }.toSet())
++    }
++
++    @Test
++    fun aNewChapterLeavesWhatTheWriterTypedBesideTheOldOnes() {
++        take(chapter(1, "a"))
++        season.resolve("e1.bind.toml").writeText("mine")
++        season
++            .resolve("notes")
++            .createDirectories()
++            .resolve("n.md")
++            .writeText("mine too")
++        val before = state()
++        take(chapter(1, "a"))
++        assertEquals(before, state())
++        take(chapter(10, "j"), chapter(2, "b"))
++        assertEquals(before - "s1/${Seal.SUMS}", state().filterKeys { it in before && it != "s1/${Seal.SUMS}" })
++        val names =
++            season
++                .resolve(Seal.SUMS)
++                .readText()
++                .lines()
++                .dropLast(1)
++                .map { it.substringAfter("  ") }
++        assertEquals(listOf("e1.txt", "e2.txt", "e10.txt"), names)
++    }
++
++    @Test
++    fun aSealedChapterIsReplacedOnlyWhenHeSaysSo() {
++        take(chapter(1, "old"), chapter(2, "b"))
++        val before = state()
++        val fault = refused(chapter(1, "new"), chapter(3, "c")).single()
++        assertEquals(ProblemCode.STORY_CHAPTER_SEALED to "e1.txt", fault.code to fault.ref?.file)
++        assertEquals(before, state())
++        take(chapter(1, "new"), chapter(3, "c"), replace = setOf(1))
++        assertEquals("new", season.resolve("e1.txt").readText())
++        assertEquals(emptyList(), Seal.broken(season))
++    }
++
++    /** The list cannot be written, because something else stands in its place. By then the chapters are copied. */
++    @Test
++    fun aCopyThatFailsHalfWayLeavesEverythingAsItWas() {
++        season
++            .resolve(Seal.SUMS)
++            .createDirectories()
++            .resolve("x")
++            .writeText("x")
++        season.resolve("e1.bind.toml").writeText("mine")
++        val before = state()
++        assertEquals(ProblemCode.IO_PACK_WRITE, refused(chapter(1, "a")).single().code)
++        assertEquals(before, state())
++        assertEquals(ProblemCode.IO_PACK_WRITE, refused(ChapterFile(1, drafts.resolve("gone.txt"))).single().code)
++        assertEquals(before, state())
++    }
++
++    @Test
++    fun aPowerCutLeavesTheOldSeasonOrTheNewOne() {
++        val (made, old) = listOf("new", "old").map { season.resolveSibling(".s1.seal-$it") }
++        take(chapter(1, "a"))
++        made.createDirectories().resolve("e1.txt").writeText("half")
++        take(chapter(1, "a"))
++        assertEquals("a", season.resolve("e1.txt").readText())
++        assertFalse(made.exists())
++
++        // Between the two moves: the old season is out of the way, the new one is whole.
++        val whole = temporary.newFolder().toPath().resolve("s1")
++        assertIs<Outcome.Ok<*>>(Seal.take(listOf(chapter(1, "a"), chapter(2, "b")), whole))
++        season.moveTo(old)
++        whole.moveTo(made)
++        take(chapter(3, "c"))
++        assertTrue(listOf("e1.txt", "e2.txt", "e3.txt").all { season.resolve(it).exists() })
++        assertEquals(listOf("s1"), season.parent.listDirectoryEntries().map { it.name })
++
++        season.moveTo(old)
++        take(chapter(3, "c"))
++        assertEquals(emptyList(), Seal.broken(season))
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Anchors.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Anchors.kt
+index 0a7acdb9b..e6c305bfc 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Anchors.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Anchors.kt
+@@ -7,6 +7,7 @@ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.kernel.StoryClock
++import studio.kernel.ThreadId
+ import studio.script.compiler.ast.Item
+ import studio.script.compiler.resolve.Context
+ import studio.script.compiler.resolve.SeasonEpisode
+@@ -52,10 +53,9 @@ public class Anchors internal constructor(
+ 
+             is AnchorRef.Message -> {
+                 find<Item.Message>(anchor.textStart, ref) {
+-                    val thread = tree.resolved.contexts[it.ref] as? Context.InThread
+                     val clock = anchor.time?.let { time -> StoryClock.parse(time).getOrNull()?.format() }
+                     it.text.takeIf { _ ->
+-                        thread?.id?.value == anchor.thread &&
++                        isIn(anchor.thread, it.ref) &&
+                             (anchor.time == null || clock == it.time)
+                     }
+                 }
+@@ -66,11 +66,23 @@ public class Anchors internal constructor(
+         val scope = block["thread"]
+         val start = block["at"] ?: return Outcome.Err(listOf(invalid(block.ref, "Missing choice anchor")))
+         return find<Item.Choice>(start, block.ref, nth = block["nth"]?.toIntOrNull()) { choice ->
+-            val thread = tree.resolved.contexts[choice.ref] as? Context.InThread
+-            choice.prompt.takeIf { scope == null || thread?.id?.value == scope }
++            choice.prompt.takeIf { scope == null || isIn(scope, choice.ref) }
+         }
+     }
+ 
++    internal fun thread(ref: SourceRef): ThreadId? = (tree.resolved.contexts[ref] as? Context.InThread)?.id
++
++    private fun isIn(
++        name: String,
++        ref: SourceRef,
++    ): Boolean = thread(ref)?.let { it in threads(name) } == true
++
++    /** The writer says `nora` on every phone. In a title of several phones each has a conversation with her, `tess-nora`. */
++    internal fun threads(name: String): List<ThreadId> =
++        tree.resolved.threads.threads.values
++            .filter { it.id.value == name || it.id.value == "${it.written.substringBefore('/', "")}-$name" }
++            .map { it.id }
++
+     internal fun at(
+         value: String,
+         ref: SourceRef,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/PhoneTargets.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/PhoneTargets.kt
+index 33c8e4960..322fd5589 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/PhoneTargets.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/PhoneTargets.kt
+@@ -45,7 +45,9 @@ internal object PhoneTargets {
+         val bubbles = call.scope.bubbles(message).map(Fold::normalize)
+         // A mark such as [2 photos] or [forwarded] is no word of the bubble, so an answer that held it could never be given.
+         val words = if (bubbles.any { typed in it }) typed else bubbles.last()
+-        return Target.Message(ThreadId(call.arg.substringBefore(',').trim()), words)
++        return call.scope.anchors
++            .thread(message.ref)
++            ?.let { Target.Message(it, words) }
+     }
+ 
+     /** The words the player can mark in the message that [raw] names. */
+@@ -93,10 +95,11 @@ internal object PhoneTargets {
+ 
+     fun info(call: TargetCall): Target? = infoTarget(call.scope.file, call.arg)
+ 
+-    fun thread(call: TargetCall): Target? {
+-        val known = call.scope.anchors.tree.resolved.threads.threads
+-        return ThreadId(call.arg).takeIf { it in known }?.let(Target::Thread)
+-    }
++    fun thread(call: TargetCall): Target? =
++        call.scope.anchors
++            .threads(call.arg)
++            .singleOrNull()
++            ?.let(Target::Thread)
+ 
+     fun app(call: TargetCall): Target? = AppId(call.arg).takeIf { it in call.scope.apps }?.let(Target::App)
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
+index 78ffba2e1..44fa7786d 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
+@@ -9,6 +9,7 @@ import studio.script.model.nearestKey
+ 
+ private const val TOP = 0
+ private const val MAX_DEPTH = 16
++private const val ONE = 1
+ 
+ /** One form of answer: what a writer reads when he misses it, and how it is read. Null for words it cannot use. */
+ internal class TargetHead(
+@@ -78,6 +79,8 @@ internal class TargetScope(
+         if (later != null) {
+             return "${later.key.value} is first found in episode ${later.value.episode}, nobody can show it here"
+         }
++        val phones = anchors.threads(raw.removePrefix("thread(").removeSuffix(")"))
++        if (phones.size > ONE) return "Several phones have this conversation. Say which: ${phones.joinToString()}"
+         val word = raw.substringBefore('(').trim()
+         val head = TargetHeads.all[word]
+         if (head != null) return "Unknown or malformed target $raw. Such an answer looks like ${head.example}"
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
+index 7c6bee9ea..84f5d769c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
+@@ -105,7 +105,10 @@ private class LoweringRun(
+                 index++
+             }
+         }
+-        if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
++        return if (problems.any { it.severity == Severity.ERROR }) Outcome.Err(problems) else finish()
++    }
++
++    private fun finish(): Outcome<LoweredEpisode> {
+         val timeline =
+             PackTimeline(
+                 branches.resolve(ops),
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt
+index 902d6865d..714e6ecf3 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt
+@@ -30,51 +30,95 @@ internal class RoadStates(
+         interactions: List<InteractionDef>,
+         seen: (Int, Reach) -> Unit,
+     ) {
+-        val waiting = mutableMapOf<Int, Set<Int>>()
+-        val ends = mutableSetOf<Int>()
+-        val loose = mutableListOf<InteractionDef>()
+-        var here = states
+-        for ((pc, op) in ops.withIndex()) {
++        val walk = Walk(interactions, seen)
++        ops.forEachIndexed(walk::step)
++        states = walk.end()
++    }
++
++    /** One episode from its first instruction to its last, along all roads at once. */
++    private inner class Walk(
++        private val interactions: List<InteractionDef>,
++        private val seen: (Int, Reach) -> Unit,
++    ) {
++        private var here = states
++        private var ends = emptySet<Int>()
++        private val waiting = mutableMapOf<Int, Set<Int>>()
++        private val loose = mutableListOf<Loose>()
++        private var next = watched.size
++
++        fun step(
++            pc: Int,
++            op: Op,
++        ) {
++            close(pc)
+             here = here + waiting.remove(pc).orEmpty()
+-            loose.retainAll { it.waitsAt(pc) }
+             when (op) {
+-                is Op.Ask -> {
+-                    val def = interactions[op.interaction]
+-                    if (def.resolve == Resolution.OPTIONAL) loose.add(def)
+-                    here = here.after(def)
+-                }
+-
+-                is Op.JumpUnless -> {
+-                    // An open question can still be answered on the way here.
+-                    here = loose.fold(here) { now, def -> now.after(def) }
+-                    val holds = here.filterTo(mutableSetOf()) { op.expr.allows(it, true) }
+-                    val fails = here.filterTo(mutableSetOf()) { op.expr.allows(it, false) }
+-                    seen(pc, Reach(holds.isNotEmpty(), fails.isNotEmpty()))
+-                    waiting[op.to] = waiting[op.to].orEmpty() + fails
+-                    here = holds
+-                }
+-
+-                is Op.Jump -> {
+-                    waiting[op.to] = waiting[op.to].orEmpty() + here
+-                    here = emptySet()
+-                }
+-
+-                is Op.Lock -> {
+-                    if (op.endsEpisode) {
+-                        ends += here
+-                        here = emptySet()
+-                    }
+-                }
+-
+-                else -> {
+-                    continue
+-                }
++                is Op.Ask -> ask(interactions[op.interaction])
++                is Op.JumpUnless -> split(pc, op)
++                is Op.Jump -> leave(op.to, here.late())
++                is Op.Lock -> if (op.endsEpisode) ends = ends + here.late().also { here = emptySet() }
++                else -> return
++            }
++        }
++
++        /** Until its last moment a question can be answered. */
++        private fun close(pc: Int) {
++            val closing = loose.filter { it.def.closesAt.let { end -> end != null && end <= pc } }
++            if (closing.isEmpty()) return
++            val bits = closing.fold(NONE) { all, one -> all or one.bit }
++            here = here.late().mapTo(mutableSetOf()) { it and bits.inv() }
++            loose.removeAll(closing)
++        }
++
++        private fun Set<Int>.late(): Set<Int> = loose.fold(this) { now, open -> now + now.answering(open) }
++
++        private fun ask(def: InteractionDef) {
++            if (def.resolve != Resolution.OPTIONAL) {
++                here = here.after(def)
++            } else if (def.options.any { it.bits() != NONE }) {
++                val open = Loose(def, if (next < BITS) ONE shl next++ else NONE)
++                loose.add(open)
++                here = here.mapTo(mutableSetOf()) { it or open.bit }
+             }
+         }
+-        states = loose.fold(ends + here + waiting.values.flatten()) { now, def -> now.after(def) }
++
++        private fun split(
++            pc: Int,
++            op: Op.JumpUnless,
++        ) {
++            here = here.late()
++            val holds = here.filterTo(mutableSetOf()) { op.expr.allows(it, true) }
++            here = here.filterTo(mutableSetOf()) { op.expr.allows(it, false) }
++            seen(pc, Reach(holds.isNotEmpty(), here.isNotEmpty()))
++            leave(op.to, here)
++            here = holds
++        }
++
++        private fun leave(
++            to: Int,
++            states: Set<Int>,
++        ) {
++            waiting[to] = waiting[to].orEmpty() + states
++            here = emptySet()
++        }
++
++        fun end(): Set<Int> {
++            val flags = (ONE shl watched.size).dec()
++            return (ends + (here + waiting.values.flatten()).late()).mapTo(mutableSetOf()) { it and flags }
++        }
+     }
+ 
+-    private fun InteractionDef.waitsAt(pc: Int): Boolean = pc < (closesAt ?: return true)
++    /** A question that stays open while the story goes on. Its [bit] stands above the flags while it is asked and unanswered. */
++    private class Loose(
++        val def: InteractionDef,
++        val bit: Int,
++    )
++
++    /** Only who has passed the question can answer it, and only once. */
++    private fun Set<Int>.answering(open: Loose): Set<Int> =
++        filter { it and open.bit == open.bit }.flatMapTo(mutableSetOf()) { state ->
++            open.def.options.map { (state or it.bits()) and open.bit.inv() }
++        }
+ 
+     private fun Set<Int>.after(def: InteractionDef): Set<Int> {
+         val proof = def.present == Presentation.PROOF
+@@ -84,11 +128,13 @@ internal class RoadStates(
+         // A mistake that may be made again leaves its flags, in any number and order.
+         val before = if (again) wrong.fold(this) { now, option -> now + now.with(option) } else this
+         val answered = settles.flatMapTo(mutableSetOf()) { before.with(it) }
+-        return if (proof || settles.isEmpty() || def.resolve == Resolution.OPTIONAL) answered + before else answered
++        return if (proof || settles.isEmpty()) answered + before else answered
+     }
+ 
++    private fun OptionDef.bits(): Int = flags.fold(NONE) { bits, flag -> bits or flag.bit() }
++
+     private fun Set<Int>.with(option: OptionDef): Set<Int> {
+-        val set = option.flags.fold(NONE) { bits, flag -> bits or flag.bit() }
++        val set = option.bits()
+         return if (set == NONE) this else mapTo(mutableSetOf()) { it or set }
+     }
+ 
+@@ -106,5 +152,6 @@ internal class RoadStates(
+     private companion object {
+         const val NONE = 0
+         const val ONE = 1
++        const val BITS = 31
+     }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BigFixtureTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BigFixtureTest.kt
+index e111aecc1..7e7e7118d 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BigFixtureTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BigFixtureTest.kt
+@@ -1,13 +1,18 @@
+ package studio.script.compiler
+ 
+ import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.kernel.ThreadId
+ import studio.script.compiler.ast.Item
++import studio.script.compiler.bind.Anchors
+ import studio.script.compiler.bind.Binder
++import studio.script.compiler.bind.TargetScope
+ import studio.script.compiler.resolve.Media
+ import studio.script.compiler.sem.StoryNote
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
+ import studio.testkit.Fixtures
+ import java.io.File
+ import java.nio.file.Files
+@@ -15,9 +20,12 @@ import kotlin.io.path.ExperimentalPathApi
+ import kotlin.io.path.deleteRecursively
+ import kotlin.io.path.readBytes
+ import kotlin.test.Test
++import kotlin.test.assertContains
+ import kotlin.test.assertContentEquals
+ import kotlin.test.assertEquals
++import kotlin.test.assertIs
+ import kotlin.test.assertNotNull
++import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
+ /** The made-up episode that is as large as the largest chapter. Its size is the promise other phases measure on. */
+@@ -40,6 +48,22 @@ internal class BigFixtureTest {
+         assertEquals(emptyList(), tree.problems.filter { it.severity == Severity.ERROR })
+     }
+ 
++    /** Three phones, and on each of them a conversation with Nora. The writer calls it by her name. */
++    @Test
++    fun aConversationKeepsItsPlainNameOnEveryPhone() {
++        val scope = TargetScope(Anchors(tree, episode), bindingFile(""), tree.apps)
++
++        fun read(raw: String) = scope.target(raw, SourceRef("a.toml", FIRST))
++        val words = "\"List 8 was finished before the van came.\""
++        val answer = assertIs<Target.Message>(read("message(nora, 06:46, $words)"))
++        assertEquals("tess-nora", answer.thread.value)
++        assertEquals(answer, read("message(tess-nora, 06:46, $words)"))
++        assertNull(read("message(olin-nora, 06:46, $words)"))
++        assertNull(read("thread(nora)"))
++        assertContains(scope.advice("thread(nora)"), "tess-nora")
++        assertEquals(Target.Thread(ThreadId("tess-nora")), read("thread(tess-nora)"))
++    }
++
+     @Test
+     fun everyKindOfNoteAndQuestionIsInIt() {
+         val kinds = episode.story.placed.mapTo(mutableSetOf<Class<*>>()) { it.note.javaClass }
+@@ -86,6 +110,7 @@ internal class BigFixtureTest {
+         const val FIRST_PHONE = 1
+         const val ENDINGS = 1
+         const val GOOD = 0
++        const val FIRST = 1
+         const val CHANGES = 14
+     }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt
+index a6c03de67..622841275 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt
+@@ -82,11 +82,11 @@ internal class BranchMapTest {
+             [[endings]]
+             id = "gone"
+             name = "Gone"
+-            whenAny = ["LEFT", "KEPT-OPEN"]
++            whenAny = [{ flags = "LEFT" }, { flags = "KEPT-OPEN" }]
+             [[endings]]
+             id = "stayed"
+             name = "Stayed"
+-            whenAny = ["-LEFT"]
++            whenAny = [{ flags = "-LEFT" }]
+             """.trimIndent(),
+         )
+         val source = assertNotNull(ManifestReader.read(root).getOrNull())
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PapersInPackTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PapersInPackTest.kt
+index 41fe9da92..51266ac1d 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PapersInPackTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PapersInPackTest.kt
+@@ -72,7 +72,7 @@ internal class PapersInPackTest {
+     @Test
+     fun aProofIsAnsweredByItsPaperAndNotByItsPlaceInTheList() {
+         val episodes = season(mini()).episodes.map { it.pack }
+-        val proofs = episodes.flatMap { it.interactions }.filter { it.presentation == Presentation.PROOF }
++        val proofs = episodes.flatMap { it.interactions }.filter { it.present == Presentation.PROOF }
+         val options = proofs.flatMap { it.options }.filter { it.pins.isNotEmpty() }
+         assertTrue(options.isNotEmpty())
+         for (option in options) assertEquals(option.pins.map { Target.Pin(it) }, option.targets)
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StoryTablesOddTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StoryTablesOddTest.kt
+index aaa747382..f8bad9764 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/StoryTablesOddTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StoryTablesOddTest.kt
+@@ -59,6 +59,17 @@ internal object SlugSerializer : KSerializer<AssetId> {
+         AssetId.of(decoder.decodeString()).getOrNull() ?: throw SerializationException("Invalid AssetId")
+ }
+ 
++internal object MomentSerializer : KSerializer<StoryInstant> {
++    override val descriptor = PrimitiveSerialDescriptor("studio.kernel.StoryInstant", PrimitiveKind.LONG)
++
++    override fun serialize(
++        encoder: Encoder,
++        value: StoryInstant,
++    ) = encoder.encodeLong(value.epochMinute)
++
++    override fun deserialize(decoder: Decoder): StoryInstant = StoryInstant(decoder.decodeLong())
++}
++
+ @Serializable
+ @Suppress("LongParameterList")
+ internal data class Crate(
+@@ -74,7 +85,7 @@ internal data class Crate(
+     @Serializable(SlugSerializer::class) val art: AssetId? = null,
+     val inner: List<Crate> = emptyList(),
+     val size: Int = 1,
+-    val since: StoryInstant? = null,
++    @Serializable(MomentSerializer::class) val since: StoryInstant? = null,
+ ) {
+     init {
+         require(size > EMPTY) { "A crate is never empty" }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt
+index 2eb881639..3e756c385 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt
+@@ -134,7 +134,7 @@ class TargetHeadsTest {
+     }
+ 
+     @Test
+-    fun aNearMissStandsAtTheLineOfItsQuestion() {
++    fun aNearMissStandsAtTheLineOfItsAnswer() {
+         val source = storySource("_fixtures/mini")
+         val lines = Files.readAllLines(source.titleDir.resolve("seasons/s1/e1.bind.toml"))
+         val rows = lines.indices.filter { lines[it].startsWith("targets = ") }
+@@ -143,8 +143,8 @@ class TargetHeadsTest {
+             val text = lines.toMutableList().also { it[row] = "targets = [\"tme(23:58,23:58)\"]" }.joinToString("\n")
+             val bound = Binder.apply(storyTree(source), mapOf(1 to bindingFile(text)))
+             val problem = bound.problems.single { "tme(" in it.message }
+-            val question = lines.take(row).indexOfLast { it == "[[choice]]" }
+-            assertEquals(question.inc(), problem.ref?.line)
++            val answer = lines.take(row).indexOfLast { it.startsWith("[[choice.") }
++            assertEquals(answer.inc(), problem.ref?.line)
+         }
+     }
+ }
+diff --git a/script/model/src/main/kotlin/studio/script/model/NearestKey.kt b/script/model/src/main/kotlin/studio/script/model/NearestKey.kt
+index a8c949963..e98344513 100644
+--- a/script/model/src/main/kotlin/studio/script/model/NearestKey.kt
++++ b/script/model/src/main/kotlin/studio/script/model/NearestKey.kt
+@@ -9,10 +9,11 @@ public fun nearestKey(
+     options: Collection<String>,
+ ): String? {
+     val query = key.lowercase()
+-    return options.minWithOrNull(compareBy<String> { distance(query, it.lowercase()) }.thenBy { it })
++    return options.minWithOrNull(compareBy<String> { lettersApart(query, it.lowercase()) }.thenBy { it })
+ }
+ 
+-private fun distance(
++/** How many letters to change, add or take out until one word is the other. */
++public fun lettersApart(
+     query: String,
+     candidate: String,
+ ): Int {
+diff --git a/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt b/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
+index dc02e29f1..8ba0f1ee0 100644
+--- a/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
++++ b/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
+@@ -40,16 +40,15 @@ internal class BranchRoadsTest {
+         assertTrue(closed > 100, "too few closed roads to prove anything: $closed")
+     }
+ 
+-    /** An open question may be answered later, so the map may call too much open here, and never too much closed. */
++    /** An open question may be answered later, and once. */
+     @Test
+-    fun noRoadBehindAnOptionalQuestionIsCalledClosed() {
++    fun behindOptionalQuestionsTheOpenRoadsAreExactlyThoseTheEngineFindsToo() {
+         var late = 0
+         repeat(300) { seed ->
+             val dice = Dice(Rng(seed.toLong()))
+             val season = LocalPacks.mini.map { Draft(dice, it, optional = true).episode() }
+             val map = BranchMap.of(season)
+-            val open = map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key)
+-            assertEquals(emptySet(), played(season) - open, "seed $seed")
++            assertEquals(played(season), map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key), "seed $seed")
+             late += season.sumOf { it.pack.interactions.count { ask -> ask.closesAt != null } }
+         }
+         assertTrue(late > 100, "too few open questions to prove anything: $late")
