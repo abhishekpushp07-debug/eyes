@@ -11,6 +11,7 @@ import studio.engine.search.Query
 import studio.engine.search.RecordingIndex
 import studio.engine.search.SearchField
 import studio.engine.search.SearchFilters
+import studio.engine.session.RecorderSelector
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -23,6 +24,81 @@ class RecordingIndexTest {
     private val index = RecordingIndex()
     private val take = index.start(thread, "Room")
     private val row = RecordingRow(5_200, speaker, "Silver bell", false)
+
+    @Test fun liveSearchOnlyIndexesTheNewSelectorOrdinalOnce() {
+        val source = RecorderSelector()
+        val session = RecordingIndex()
+        assertNull(session.startLive { source })
+        val owner = requireNotNull(source.start(thread, "Room"))
+        val recording = requireNotNull(session.startLive { source })
+        assertTrue(source.speaking(owner, speaker))
+        assertFalse(session.reveal(recording, 1, at, row, "preview"))
+        assertFalse(session.committed(recording, 0, 1, at))
+        assertTrue(session.query(Query("bell")).isEmpty())
+        assertTrue(source.reveal(owner, 3, row))
+        assertTrue(session.committed(recording, 0, 3, at, "first"))
+        assertFalse(session.committed(recording, 0, 4, at, "again"))
+        assertFalse(session.committed(recording, 1, 4, at, "again"))
+        assertFalse(session.stop(recording, 6000))
+        assertTrue(source.reveal(owner, 5, row))
+        assertFalse(session.committed(recording, 0, 6, at, "stale"))
+        assertFalse(session.committed(recording, 1, 3, at, "reused"))
+        assertTrue(session.committed(recording, 1, 5, at + 1, "second"))
+        assertEquals(3L, session.query(Query("bell", at, at)).single().hit.entry.location.seq)
+        assertTrue(source.stop(owner))
+        assertTrue(session.stop(recording, 6000))
+        assertFalse(session.stop(recording, 6000))
+        assertTrue(session.narration(thread, 6, at, "Silver coin"))
+        assertNull(session.query(Query("coin")).single().speech)
+    }
+
+    @Test fun anEqualReplacementRetiresTheOpeningAcrossBothCopies() {
+        val first = RecorderSelector()
+        val next = RecorderSelector()
+        var selected = first
+        val session = RecordingIndex()
+        val a = requireNotNull(first.start(thread, "Room"))
+        val b = requireNotNull(next.start(thread, "Room"))
+        val recording = requireNotNull(session.startLive { selected })
+        assertTrue(first.reveal(a, 1, row))
+        assertTrue(next.reveal(b, 1, row))
+        for (copy in listOf(next, first)) {
+            selected = copy
+            assertFalse(session.committed(recording, 0, 1, at, "one"))
+        }
+        assertTrue(first.stop(a))
+        assertFalse(session.stop(recording, 6000))
+        assertTrue(session.query(Query("bell")).isEmpty())
+    }
+
+    @Test fun restartingAnEmptySelectorRequiresFreshOpeningAuthority() {
+        val source = RecorderSelector()
+        val session = RecordingIndex()
+        val old = requireNotNull(source.start(thread, "Room"))
+        var current = old
+        val recording = requireNotNull(session.startLive { source.takeIf { current === old } })
+        assertTrue(source.stop(old))
+        current = requireNotNull(source.start(thread, "Room"))
+        assertTrue(source.reveal(current, 1, row))
+        assertFalse(session.committed(recording, 0, 1, at, "stale"))
+        assertTrue(source.stop(current))
+        assertFalse(session.stop(recording, 6000))
+        assertTrue(session.query(Query("bell")).isEmpty())
+    }
+
+    @Test fun aMissedCommitCannotReassignMetadataOrOpenPartialPlayback() {
+        val source = RecorderSelector()
+        val session = RecordingIndex()
+        val owner = requireNotNull(source.start(thread, "Room"))
+        val recording = requireNotNull(session.startLive { source })
+        assertTrue(source.reveal(owner, 1, row))
+        assertTrue(source.reveal(owner, 2, row))
+        assertFalse(session.committed(recording, 0, 2, at, "second"))
+        assertFalse(session.committed(recording, 1, 2, at, "second"))
+        assertTrue(source.stop(owner))
+        assertFalse(session.stop(recording, 6000))
+        assertTrue(session.query(Query("bell")).isEmpty())
+    }
 
     @Test fun revealedWordsHaveTheOriginalPositionAndMessagePayload() {
         assertTrue(index.query(Query("silver")).isEmpty())
@@ -186,4 +262,31 @@ fun syntheticSearch(): (String) -> studio.engine.search.RecordingDestination {
     check(index.reveal(take, 9, at, RecordingRow(250, ContactId("b"), "Green", false), "last"))
     check(index.stop(take, 600))
     return { word -> checkNotNull(index.playback(index.query(Query(word)).single())) }
+}
+
+// Consumer tests read committed snapshots through this synthetic host, never the mutable selector.
+class LiveSearchFixture {
+    val thread = ThreadId("studio")
+    private val at = StoryInstant(21)
+    private val selector = RecorderSelector()
+    private val opening = checkNotNull(selector.start(thread, "Studio"))
+    private val index = RecordingIndex()
+    private val take = checkNotNull(index.startLive { selector })
+    private val row = RecordingRow(250, ContactId("guest"), "Blue", false)
+    val rows get() = selector.recordingRows(thread)
+    val state get() = selector.recorder as studio.engine.session.RecorderState.Live
+
+    fun append(seq: Long, marker: Boolean = false) {
+        if (marker) check(selector.notice(opening, seq, ThreadId("other"), 250))
+        else check(selector.reveal(opening, seq, row))
+        check(index.committed(take, rows.lastIndex, seq, at, "id-$seq"))
+    }
+
+    fun hits() = index.query(Query("blue")).map { it.hit.entry.location.seq }.sorted()
+
+    fun stop(): List<studio.engine.search.RecordingDestination> {
+        check(selector.stop(opening))
+        check(index.stop(take, 600))
+        return index.query(Query("blue")).map { checkNotNull(index.playback(it)) }.sortedBy { it.selectedRow }
+    }
 }

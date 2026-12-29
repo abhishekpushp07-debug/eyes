@@ -42,3 +42,24 @@ bash proposals/book2/D/P27.17/verify.sh
 
 Only in-memory, silent playback requests are tested. Durable recovery, real submissions, UI,
 SHOT and title checks remain open. Keep CAST-01, LOG_ROW, 2D fallback and all existing holds.
+
+## Live selector and search
+
+On the serialized writer, call startLive just after the P27.05 start succeeds and before its
+first row. Its pure callback resolves the same independently authorized opening, including its
+confirmed stop, or returns null. A change of selector retires this projection. The director
+owns the opening and metadata, outside both views. Revoke an empty take too if its selector is
+reused. Never derive authority from a thread, place, restored screen or speech preview.
+
+Call committed once per selector append, before the next append, with the zero-based ordinal,
+sequence, story instant and message ID from that same confirmed event. The selector supplies
+the exact row. Include markers in the ordinal. Search runs during focus loss independently of
+announcements. After selector stop call index stop before opening another take. Discard and
+rebuild from confirmed history on a missed append, selection change or uncertain result.
+Plain start and reveal are for replay of trusted history only.
+
+The JVM repro sends one line, repeats its delivery with a higher sequence, then commits an
+identical second line. Only the two committed rows are searchable. The separate recorder
+compile uses P27.12, P27.13, P27.16 and P27.23 with the engine fixture. It also checks a marker,
+two reader presentations after focus loss and a shared question claim. Full session wiring,
+durability and all existing holds remain open.

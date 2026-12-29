@@ -6,10 +6,13 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import studio.apps.recorder.live.LiveRecording
+import studio.apps.recorder.live.StopControl
 import studio.apps.recorder.play.RecordingView
 import studio.apps.recorder.play.RecordingView.Action
 import studio.apps.recorder.play.RecordingView.Request
 import studio.apps.recorder.play.SearchPlayback
+import studio.engine.LiveSearchFixture
 import studio.engine.syntheticSearch
 import studio.kernel.ThreadId
 
@@ -20,6 +23,39 @@ class SearchPlaybackTest {
     private val question = RecordingView.Question("q")
     private var selected = hit
     private val owner = SearchPlayback("one", hit, { selected }, { question }, requests::add)
+
+    @Test fun liveReaderAndSearchAgreeOnTiedRowsAcrossFocusLossAndTwoCopies() {
+        val host = LiveSearchFixture()
+        var frame: LiveRecording.Frame? = null
+        val route = LiveRecording(host.thread, { frame }) { error("no hand") }
+        val heard = mutableListOf<RecorderA11y.Announcement>()
+        val reader = RecorderA11y(route, { "Guest" }, "Stop", { 0L }, heard::add)
+        fun present() {
+            frame = route.Frame(host.state, host.rows, StopControl.Hand.INERT, 0L)
+            assertNotNull(reader.present())
+        }
+        host.append(3)
+        present()
+        frame = null
+        host.append(5, marker = true)
+        host.append(8)
+        assertNull(reader.present())
+        assertEquals(listOf(3L, 8L), host.hits())
+        assertEquals(1, heard.size)
+        repeat(2) { present() }
+        assertEquals(List<RecorderA11y.Announcement>(2) { RecorderA11y.PoliteLine("Guest", "Blue") }, heard)
+        frame = null
+        val matches = host.stop()
+        assertEquals(listOf(0, 2), matches.map { it.selectedRow })
+        assertEquals(listOf("id-3", null, "id-8"), matches.first().rows.map { it.messageId })
+        for (hit in matches) {
+            val screens = SearchPlayback("live-${hit.selectedRow}", hit, { hit }, { question }, requests::add)
+            val view = assertNotNull(screens.replace())
+            assertNull(view.longPress(1))
+            assertNotNull(view.longPress(hit.selectedRow)).choose(Action.ANSWER)
+        }
+        assertEquals<Request>(Request.Answer("q", RecordingView.MessageTarget(host.thread, "id-3")), requests.single())
+    }
 
     @Test fun sameTickHighlightsLastButOffersTheExactHitForEvidenceAndAnswers() {
         val view = assertNotNull(owner.replace())
