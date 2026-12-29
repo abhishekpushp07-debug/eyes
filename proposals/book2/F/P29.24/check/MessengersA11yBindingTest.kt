@@ -52,11 +52,19 @@ internal class MessengersA11yBindingTest {
         val initialHeader = header(options)
         val actions get() = checkNotNull(view.actions)
 
-        fun present(site: Site): DeadlineSlot.Surface = checkNotNull(
-            slot.route(view.strip)?.present(current.occurrence, current.wait?.interaction, site),
-        )
+        fun queue(site: Site, locked: Boolean = false): () -> DeadlineSlot.Surface? {
+            val route = checkNotNull(slot.route(view.strip))
+            val occurrence = current.occurrence
+            val interaction = if (locked) null else current.wait?.interaction
+            return { route.present(occurrence, interaction, site) }
+        }
 
-        fun header(rows: List<OptionView>) = present(Site.HEADER).also { view.publishOptions(it, rows) }
+        fun present(site: Site) = checkNotNull(queue(site)()).also { view.announceProgress() }
+
+        fun header(rows: List<OptionView>) = checkNotNull(queue(Site.HEADER)()).also {
+            view.publishOptions(it, rows)
+            view.announceProgress()
+        }
 
         override fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean {
             if (expected != current || refuse(input)) return false
@@ -328,6 +336,83 @@ internal class MessengersA11yBindingTest {
         assertEquals(listOf("tick"), host.ticks)
         host.tick(25_000)
         assertEquals(at to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun lockRevokesPendingTransfersAndConsumesHiddenRemindersAndTicks() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val original = host.actions
+        val late = host.queue(Site.QUESTION_BAR)
+        host.tick(12_500)
+        val lock = host.queue(Site.HEADER, locked = true)
+        assertNull(late())
+        assertNull(lock())
+        assertFalse(original.letTimePass.invoke())
+        assertNull(host.view.actions)
+        host.tick(20_000)
+        host.header(emptyList())
+        host.tick(20_000)
+        assertEquals(listOf("Closes at 08:15"), host.heard)
+        assertTrue(host.ticks.isEmpty())
+        host.tick(22_500)
+        assertEquals(listOf("tick"), host.ticks)
+        assertTrue(host.actions.letTimePass.invoke())
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun aFreshOpeningWaitsForTheFirstVisibleSurfaceButRestoreStaysSilent() {
+        for (site in Site.entries) {
+            for (restored in listOf(false, true)) {
+                val host = Host(fresh, restored)
+                assertNull(host.queue(site, locked = true)())
+                host.lifecycle(0)
+                host.tick(12_500)
+                assertTrue(host.heard.isEmpty())
+                host.present(site)
+                host.view.announceProgress()
+                host.tick(20_000)
+                val expected = if (restored) listOf("Fifth") else listOf("Closes at 08:15", "Fifth")
+                assertEquals(expected, host.heard)
+                assertEquals(listOf("tick"), host.ticks)
+                host.tick(25_000)
+                assertEquals(at to Input.Timeout(0), host.inputs.single())
+                assertEquals(1, host.exits)
+            }
+        }
+    }
+
+    @Test fun lockingDuringDelayedSpeechWithdrawsTheSecondReminderAndTick() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val old = host.actions
+        host.onSpeech = { if (it == "Half") assertNull(host.queue(Site.QUESTION_BAR, locked = true)()) }
+        host.tick(20_000)
+        assertFalse(old.options.first().invoke())
+        host.present(Site.QUESTION_BAR)
+        host.tick(20_000)
+        assertEquals(listOf("Closes at 08:15", "Half"), host.heard)
+        assertTrue(host.ticks.isEmpty())
+        host.tick(22_500)
+        assertEquals(listOf("tick"), host.ticks)
+        host.tick(25_000)
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun returningFromTheBarDuringDelayedSpeechTransfersOnlyTheRemainingReminder() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val old = host.actions
+        host.present(Site.QUESTION_BAR)
+        host.onSpeech = { if (it == "Half") host.header(listOf(OptionView(0, "Current", false))) }
+        host.tick(20_000)
+        assertEquals(listOf("Closes at 08:15", "Half", "Fifth"), host.heard)
+        assertEquals(listOf("tick"), host.ticks)
+        assertFalse(old.letTimePass.invoke())
+        assertTrue(host.actions.options.single().invoke())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
         assertEquals(1, host.exits)
     }
 

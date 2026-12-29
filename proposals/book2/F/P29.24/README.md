@@ -6,7 +6,7 @@ Use one P29.12 `DeadlineSlot` per serial playback host. After claiming a reveale
 supplies localized words using the displayed closing time or a timed-question phrase for a
 seconds-only wait. Keep the existing skip action separate. Option zero is an ordinary choice.
 
-On navigation or a change in projected rows, including tried state, capture `slot.route(binding.strip)`
+On navigation, lock, unlock or a change in projected rows, including tried state, capture `slot.route(binding.strip)`
 immediately. This revokes prior gestures before queued work starts. Call the captured route's
 `present` once with the routed occurrence, visible interaction and site. Supply a null interaction
 when locked or hidden. Dispose a cancelled route or unmounted surface. Never ask for a fresh route
@@ -22,7 +22,15 @@ and tick boundaries. Changes during pause take effect on the next active run.
 
 On the serial owner thread, call `anchor` with the latest remaining time and run after entry, pause and resume. Supply a null run while paused. Feed committed progress at half, one fifth and one tenth remaining to `checkpoint`. Use its returned tick once. Draw has no side effects.
 
-Opening, half and last fifth share one speech cursor across both surfaces. A fresh wait announces the closing time on its first active frame, even when the clock has advanced. It skips reminders already reached on that first frame. Restore with the same slot and set `restored` to suppress elapsed announcements, including the opening. Replacing the strip silently retires the former source even when restoring the same occurrence. On teardown call `retire()` without an exit.
+After mounting either surface and publishing any header rows, call `binding.announceProgress()`.
+Opening, half and last fifth share one speech cursor. A fresh wait announces its closing time on
+the first visible active frame, even if the clock has advanced. It skips reminders already reached
+on that frame. While locked, between mounts or after disposal, continue feeding committed progress.
+The binding silently consumes reminders and ticks crossed while hidden. A lock during speech also
+withdraws any further reminder and tick from that checkpoint. Surface visibility never pauses
+the timer on its own. Restore with the same slot and set `restored` to suppress elapsed announcements,
+including the opening. Replacing the strip silently retires the former source even when restoring
+the same occurrence. On teardown call `retire()` without an exit.
 
 Deliver each action synchronously to the current owner with the captured run. Return the result of `choose` or `letTimePass`. Natural expiry belongs to the timer. If the owner stops with a pending wait, anchor it suspended until lifecycle retry. Retire with the standard exit once the owner clears the wait. A synchronous publication or lifecycle callback cannot submit a nested decision. Acceptance disables replacement gestures too. A refused choice can be retried through the current surface. A refused timeout at zero leaves no actions. Passing adds no haptic or separate return cue.
 

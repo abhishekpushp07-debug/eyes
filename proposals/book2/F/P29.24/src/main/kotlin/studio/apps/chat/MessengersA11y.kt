@@ -142,12 +142,15 @@ internal class MessengersA11y(
             }
         }
 
-        private fun progress() {
+        /** Also call after mounting either surface if the run started before presentation. */
+        fun announceProgress() {
             val current = run ?: return
+            // Defer a fresh opening. Consume missed reminders silently while hidden.
+            if (question.next == 0 && !slot.isPresented(strip)) return
             // Navigation during a delayed announcement may replace the actions between two reminders.
             do {
                 val view = question
-                view.progress(remaining) { if (strip.live) announce(it) }
+                view.progress(remaining) { if (slot.isPresented(strip)) announce(it) }
             } while (strip.live && current === run && view !== question)
         }
 
@@ -162,7 +165,7 @@ internal class MessengersA11y(
                 run = current
             }
             strip.anchor(nowMs, remainingMs, current)
-            progress()
+            announceProgress()
         }
 
         /** Called on committed progress, never from draw. Speech may synchronously end the wait. */
@@ -175,9 +178,9 @@ internal class MessengersA11y(
                 run = null
                 question.live = false
             } else {
-                progress()
+                announceProgress()
             }
-            return tick.takeIf { strip.live && capturedRun === run && question.live }
+            return tick.takeIf { slot.isPresented(strip) && capturedRun === run && question.live }
         }
 
         fun retire(onExit: () -> Unit = {}) {
