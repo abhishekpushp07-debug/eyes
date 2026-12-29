@@ -90,13 +90,13 @@ internal class MissingTest {
     @Test
     fun filesOfOneThingShareOneRecord() {
         val dir = createTempDirectory()
-        val folder = Files.createDirectories(dir.resolve("assets/video/e1"))
+        val folder = Files.createDirectories(dir.resolve("assets/clip/e1"))
         folder.resolve("yard.asset.toml").writeText("licence = \"CC0\"\nstand_in = true\n")
         folder.resolve("gate.asset.toml").writeText("licence = \n")
         val records = Missing.records(dir)
-        assertEquals(AssetRecord("CC0", standIn = true), records(file("assets/video/e1/yard.small.mp4", "clip")))
-        assertNull(records(file("assets/video/e1/gate.small.mp4", "clip")), "a broken record is no record")
-        assertNull(records(file("assets/video/e1/roof.strip.webp", "image")))
+        assertEquals(AssetRecord("CC0", standIn = true), records(file("assets/clip/e1/yard.mp4", "clip")))
+        assertNull(records(file("assets/clip/e1/gate.large.mp4", "clip")), "a broken record is no record")
+        assertNull(records(file("assets/img/e1/roof.strip.webp", "image")))
     }
 
     /** The small fixture with a photo nobody described, a voice note with its words and one without. */

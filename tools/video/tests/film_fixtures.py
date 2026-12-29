@@ -47,13 +47,13 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work:
-        plain = Path(work) / "plain.mp4"
+        plain = Path(work) / "source.mp4"
         ffmpeg("-f", "lavfi", "-i", "color=gray:s=960x540:r=15:d=1", "-f", "lavfi", "-i", "sine=d=1", plain)
         intake.intake(Namespace(
-            source=plain, id="plain", out=Path(work), kind="clip", source_kind="composed", by="tests",
+            source=plain, id="plain", out=Path(work), kind="clip", episode=1, source_kind="composed", by="tests",
             licence="own work", tool=None, consent=None, date="2026-01-01", mute=False))
-        for size in intake.SIZES:
-            (out / f"plain.{size}.mp4").write_bytes((Path(work) / f"plain.{size}.mp4").read_bytes())
+        for film in Path(work).glob("assets/clip/e1/*.mp4"):
+            (out / film.name).write_bytes(film.read_bytes())
         for name, words in FILMS.items():
             ffmpeg(*words, "-map_metadata", -1, "-fflags", "+bitexact", out / f"{name}.mp4")
         # Cut without coding again: the first frames are still in the file, and a list of edits hides them.

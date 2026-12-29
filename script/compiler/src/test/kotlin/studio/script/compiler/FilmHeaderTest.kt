@@ -27,7 +27,7 @@ import java.nio.ByteBuffer
 /** The films are real files of ffmpeg, and facts.tsv is what ffprobe says of them: tools/video/tests/film_fixtures.py. */
 @Suppress("MagicNumber") // Frame counts, offsets and sizes of the films beside this test.
 internal class FilmHeaderTest {
-    private val names = listOf("broadcast", "cut", "other", "plain.large", "plain.small", "uneven", "wild")
+    private val names = listOf("broadcast", "cut", "other", "plain.large", "plain", "uneven", "wild")
 
     @Test
     fun readsWhatAnotherProgramReadsInTheSameFiles() {
@@ -40,13 +40,13 @@ internal class FilmHeaderTest {
                     .joinToString("\t")
             }
         assertEquals(told, read)
-        assertEquals(1.0, header("plain.small").time.seconds, 0.0)
+        assertEquals(1.0, header("plain").time.seconds, 0.0)
         assertEquals(listOf(77, null, 100), listOf("cut", "other", "wild").map { header(it).picture.profile })
     }
 
     @Test
     fun bothSizesOfAFilmFromTheHouseToolPass() {
-        val small = film("plain.small")
+        val small = film("plain")
         val large = film("plain.large")
         assertEquals(emptyList<FilmFault>(), small.faults(FilmSize.SMALL))
         assertEquals(emptyList<FilmFault>(), large.faults(FilmSize.LARGE))
@@ -63,13 +63,13 @@ internal class FilmHeaderTest {
                 "cut" to listOf(BIND_FILM_CUT, side),
                 "other" to listOf(BIND_FILM_CODEC, side),
                 "plain.large" to emptyList(),
-                "plain.small" to listOf(side),
+                "plain" to listOf(side),
                 "uneven" to listOf(BIND_FILM_RATE, side),
                 "wild" to listOf(BIND_FILM_CODEC, BIND_FILM_KEYS, BIND_FILM_ORDER, side),
             )
         assertEquals(expected, found)
         assertEquals(listOf(BIND_FILM_BROKEN), readFilm(ByteArray(0)).faults(FilmSize.SMALL))
-        assertEquals(BIND_FILM_PAIR, samePictures(film("plain.small"), film("cut")))
+        assertEquals(BIND_FILM_PAIR, samePictures(film("plain"), film("cut")))
     }
 
     @Test
@@ -79,7 +79,7 @@ internal class FilmHeaderTest {
             keyDistance: Int,
             kind: FilmKind,
         ): List<FilmFault> {
-            val plain = header("plain.small")
+            val plain = header("plain")
             val time = plain.time.copy(seconds = seconds, keyDistance = keyDistance)
             return FilmReading.Film(plain.copy(time = time)).faults(FilmSize.SMALL, kind)
         }
@@ -92,7 +92,7 @@ internal class FilmHeaderTest {
 
     @Test
     fun longAndOpenBoxSizesReadTheSame() {
-        val bytes = resource("plain.small.mp4")
+        val bytes = resource("plain.mp4")
         val at = bytes.indexOf("mdat") - 4
         val size = ByteBuffer.wrap(bytes).getInt(at)
         assertEquals(bytes.size, at + size)
@@ -115,7 +115,7 @@ internal class FilmHeaderTest {
             offset: Int,
             value: Int,
         ): Boolean {
-            val bytes = resource("plain.small.mp4")
+            val bytes = resource("plain.mp4")
             val at = bytes.indexOf("elst") + offset
             return (readFilm(bytes.also { ByteBuffer.wrap(it).putInt(at, value) }) as FilmReading.Film).header.whole
         }
@@ -151,7 +151,7 @@ internal class FilmHeaderTest {
             listOf("stsz" to 8, "stsz" to 12, "stts" to 8, "stss" to 8, "stsd" to 8, "stbl" to -4, "moov" to -4)
         for ((box, offset) in places) {
             for (value in listOf(Int.MAX_VALUE, -1, Int.MIN_VALUE)) {
-                val bytes = resource("plain.small.mp4")
+                val bytes = resource("plain.mp4")
                 ByteBuffer.wrap(bytes).putInt(bytes.indexOf(box) + offset, value)
                 assertTrue("$box $offset $value", readFilm(bytes) is FilmReading.Broken)
             }
