@@ -1,6 +1,7 @@
 package studio.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +20,11 @@ import studio.render.scene3d.host.ThermalGuard
 /** Synthetic JVM rehearsal. The test host supplies navigation, touch coordinates and frame boundaries. */
 @RunWith(Parameterized::class)
 class ObjectsUiTest(private val question: Question, private val mode: Mode) {
-    enum class Mode { LIVE, STILLS, FAULT, LAST_BYTE, DENIED, GROW_TO_LIMIT, GROW_OVER_LIMIT }
+    enum class Mode(val failedRead: (() -> Long?)? = null) {
+        LIVE, STILLS, FAULT, LAST_BYTE, DENIED, GROW_TO_LIMIT, GROW_OVER_LIMIT,
+        MISSING({ null }), NEGATIVE({ -1L }), THROWING({ error("shared counter unavailable") }),
+        OUT_OF_MEMORY({ throw OutOfMemoryError("shared counter") }),
+    }
     enum class Question(internal val side: Side, val x: Int, val answer: Pair<String, String>) {
         STATE(Side.Upper, 20, "a" to "h1"),
         LIGHT(Side.Upper, 50, "a" to "h2"),
@@ -43,8 +48,9 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         else -> 0L
     }
     private val loads = mutableListOf<Side>()
+    private var readShared: () -> Long? = { shared }
     private val slots = ObjectPair.BufferViewer(
-        { shared }, { _, _ -> ObjectPair.Growth(32, 8) },
+        { readShared() }, { _, _ -> ObjectPair.Growth(32, 8) },
     ) { side, _, data, tmp ->
         assertEquals(32, data.size)
         assertEquals(8, tmp.size)
@@ -192,11 +198,16 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         // The pair can retire its own rig during a refresh. Retire the wipe before picking either layer.
         if (frames.none { it.live }) upper.useStills()
         val frame = checkNotNull(upper.frame())
-        val live = admitted && mode != Mode.FAULT && mode != Mode.GROW_OVER_LIMIT
+        val live = admitted && mode != Mode.FAULT && mode != Mode.GROW_OVER_LIMIT && mode.failedRead == null
         assertEquals(List(2) { live }, frames.map { it.live })
         assertEquals(live, frame.shown.still == null)
-        val bytes = if (live) 32L else 0L
-        assertEquals(ObjectPair.Usage(shared, bytes, bytes), slots.measure())
+        if (mode.failedRead == null) {
+            val bytes = if (live) 32L else 0L
+            assertEquals(ObjectPair.Usage(shared, bytes, bytes), slots.measure())
+        } else {
+            // A missing total cannot prove release. Inspect both slots before the first pick.
+            for (side in Side.entries) assertNull(slots.pixels(side))
+        }
         if (!live) {
             assertEquals(listOf("a-side", "b-side"), frames.map { it.still })
         }
@@ -247,18 +258,22 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
                     shared += if (mode == Mode.GROW_TO_LIMIT) 8L else 9L
                     assertEquals(ObjectPair.Usage(shared, 32, 32), slots.measure())
                 }
-                else -> Unit
+                else -> mode.failedRead?.let { failure ->
+                    assertEquals(ObjectPair.Usage(shared, 32, 32), slots.measure())
+                    readShared = failure
+                }
             }
             assertTrue(answers.isEmpty())
             drawAndDispatch()
             assertEquals(listOf(question.answer), answers)
             assertTrue(pending.isEmpty())
             shared = baseline.shared
+            readShared = { shared }
             val recovered = pair.frames(100.0)
             assertEquals(before.map { it.pose }, recovered.map { it.pose })
             upper.release(commit = true)
             assertEquals("s1", upper.frame()!!.shown.pose.state)
-            if (mode == Mode.GROW_OVER_LIMIT) {
+            if (mode == Mode.GROW_OVER_LIMIT || mode.failedRead != null) {
                 assertEquals(listOf("a-side", "b-side"), recovered.map { it.still })
                 assertEquals("a-side", upper.frame()!!.shown.still)
                 assertEquals(baseline, slots.measure())

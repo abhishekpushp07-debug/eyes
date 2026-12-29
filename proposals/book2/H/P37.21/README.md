@@ -1,7 +1,7 @@
 # Objects through the interface
 
 P37.21 is a synthetic JVM draft for `:app`. ObjectsUiTest runs three questions
-in seven modes for 21 cases. Compile the internal drafts together for this check only.
+in eleven modes for 33 cases. Compile the internal drafts together for this check only.
 
 The test host drags the P37.06 handle to 90° azimuth and 8° elevation, saves
 the pose and reloads it into a fresh strip. The lower object starts with a
@@ -29,6 +29,15 @@ first case stays live at 109,999,999 bytes. In the second, the pair detects
 the wipe to stills before dispatch. Require the first hit to answer before
 its repeat, with no reload when shared usage returns to baseline. These are
 synthetic counters. They exercise recovery after a breach, not peak prevention.
+
+The last four modes interrupt the shared byte counter after both slots open
+and all three taps queue. The counter returns null, returns −1 or throws
+an IllegalStateException or OutOfMemoryError. These faults are injected
+without exhausting the heap. On the next draw both slots must be empty before
+the first pick. Inspect their pixel arrays directly while the counter is down.
+The queued hit must still answer exactly once. Restore the counter after
+dispatch and check that the pair and wipe stay on stills with the same poses,
+no additional loads and usage back at baseline before closing.
 
 Real controls, app input delivery and fault callbacks, frame timing, mini title,
 engine hashes and full accounting remain open. Preserve CAST-01, level zero,
