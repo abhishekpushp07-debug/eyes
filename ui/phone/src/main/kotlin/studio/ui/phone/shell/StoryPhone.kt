@@ -24,8 +24,10 @@ import studio.ui.kit.Studio
 import studio.ui.kit.layout.toEdges
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
+import studio.ui.phone.lock.LocalRoad
 import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.continueLabel
+import studio.ui.phone.lock.road
 import studio.ui.phone.lock.sessionEnding
 import studio.ui.phone.notify.AlertContents
 import studio.ui.phone.notify.NoticeTheme
@@ -39,6 +41,7 @@ import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
+import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.scene.withDirector
 
 private const val FULL = 1f
@@ -78,7 +81,8 @@ public fun StoryPhone(
             surfaces.phoneSlots(theme, notices, minute) { route ->
                 desktop.desktop(route, { travel }) { wallpaper(image, palette, WallpaperLayer.Home) }
             }
-        CompositionLocalProvider(LocalHistoryPlace provides history) {
+        val road = remember { session.road(title, (mount.host.services as? PhotoServices)?.images) }
+        CompositionLocalProvider(LocalHistoryPlace provides history, LocalRoad provides road) {
             installedFrame(surfaces, image, palette, { signal(it) }) {
                 surfaces.installedPages(slots, notices, theme, overrides, minute)
             }
