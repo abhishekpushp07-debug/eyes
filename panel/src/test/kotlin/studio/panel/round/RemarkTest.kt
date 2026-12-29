@@ -1,0 +1,139 @@
+package studio.panel.round
+
+import org.junit.Test
+import studio.panel.GroupCounts
+import studio.panel.PanelDay
+import studio.panel.PanelFact
+import studio.panel.PanelLine
+import studio.panel.PanelRecord
+import studio.panel.PanelReply
+import studio.panel.PanelWords
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private const val EDITION = 77
+private const val NONE = 0
+private const val FIRST = 1
+private const val SECOND = 2
+private const val LAMP = 18
+private const val PHOTO = 40
+private const val DOOR = 52
+private const val FEW = 4
+
+private fun place(line: Int) = RemarkPlace(PanelLine(FIRST, FIRST, line, EDITION), line + FIRST, "23:50")
+
+private fun players(
+    all: Int,
+    lost: Int,
+) = GroupCounts.over(List(all) { if (it < lost) setOf<PanelFact>(PanelFact.Loss.ANY) else emptySet() })
+
+class RemarkTest {
+    private val phase = PhaseOf(LAMP, Hands.BOTH)
+    private val counted = assertNotNull(RemarkGround.of(players(DOOR, LAMP)))
+    private var file = ""
+    private val remarks get() = Remarks.read(file)
+
+    private fun make(
+        line: Int,
+        round: Int = FIRST,
+    ): Int {
+        file += assertNotNull(remarks.make(round, place(line), phase, counted))
+        return remarks.all.last().number
+    }
+
+    private fun step(
+        remark: Int,
+        state: RemarkState,
+        round: Int = FIRST,
+        said: String? = "$state in round $round",
+    ): Boolean {
+        val line = remarks.step(remark, RemarkStep(state, round, said))
+        file += line.orEmpty()
+        return line != null
+    }
+
+    @Test
+    fun everyOrderThatMakesSenseAndNoneThatDoesNot() {
+        val allowed =
+            RemarkState.entries.flatMap { from ->
+                RemarkState.entries
+                    .filter { to ->
+                        file = ""
+                        val remark = make(LAMP)
+                        if (from != RemarkState.OPEN) assertTrue(step(remark, from))
+                        step(remark, to).also { assertEquals(if (it) to else from, remarks.all.single().state) }
+                    }.map { "$from $it" }
+            }
+        assertEquals(
+            "OPEN CHANGED, OPEN KEPT, OPEN NOT_UNDERSTOOD, CHANGED OPEN, KEPT OPEN, NOT_UNDERSTOOD OPEN",
+            allowed.joinToString(),
+        )
+    }
+
+    @Test
+    fun nothingIsClosedWithoutASentenceAndNoRoundIsGoneBackTo() {
+        val remark = make(LAMP, SECOND)
+        for (state in RemarkState.entries) {
+            for (said in listOf(null, "", " ")) assertTrue(!step(remark, state, SECOND, said), "$state with '$said'")
+        }
+        assertTrue(!step(remark, RemarkState.KEPT, FIRST))
+        assertTrue(!step(remark.inc(), RemarkState.KEPT, SECOND), "there is no such remark")
+        assertNull(remarks.make(NONE, place(LAMP), phase, counted))
+        assertTrue(step(remark, RemarkState.KEPT, SECOND))
+        assertTrue(step(remark, RemarkState.OPEN, SECOND, said = null), "opened again it needs no sentence")
+    }
+
+    @Test
+    fun aRemarkStandsOnFivePlayersOrOnATickedSentence() {
+        assertNull(RemarkGround.of(players(FEW, FEW)))
+        assertNull(RemarkGround.of(players(LAMP, lost = NONE)))
+        val words = PanelWords(place(LAMP).at, PanelDay(LAMP), "Who is he?")
+        assertNull(RemarkGround.of(words))
+        assertNull(RemarkGround.of(words.copy(text = " ", ticked = true)))
+        val ground = assertIs<RemarkGround.Words>(RemarkGround.of(words.copy(ticked = true)))
+        file = assertNotNull(remarks.make(FIRST, place(LAMP), phase, ground))
+        assertEquals(ground, remarks.all.single().ground)
+        assertTrue("Who" !in file, "his sentence stays in his own file and goes with it")
+
+        make(PHOTO)
+        file = file.replace("\"players\":$DOOR", "\"players\":$FEW")
+        assertEquals(listOf(place(LAMP)), remarks.all.map { it.place }, "a changed file makes none either")
+        assertEquals(FIRST, remarks.unread.size)
+    }
+
+    @Test
+    fun theClosedOnesOfARoundAreExactlyTheRepliesOfTheNextBuild() {
+        val (lamp, photo, door) = listOf(LAMP, PHOTO, DOOR).map { make(it) }
+        assertEquals(emptyList(), remarks.replies(FIRST))
+        step(lamp, RemarkState.CHANGED)
+        step(photo, RemarkState.KEPT)
+        step(photo, RemarkState.OPEN, SECOND)
+        step(door, RemarkState.NOT_UNDERSTOOD, SECOND)
+        make(LAMP, SECOND)
+
+        val first = remarks.replies(FIRST)
+        assertEquals(listOf(LAMP, PHOTO), first.map { it.at.line })
+        assertEquals("KEPT in round 1", first.last().text)
+        val second = remarks.replies(SECOND)
+        assertEquals(remarks.all.filter { it.state != RemarkState.OPEN }.map { it.place.at }, second.map { it.at })
+        assertEquals(listOf("CHANGED in round 1", "NOT_UNDERSTOOD in round 2"), second.map { it.text })
+
+        val lost = PanelRecord.Lost(place(LAMP).at.copy(line = place(LAMP).until), PanelDay(LAMP))
+        assertEquals(first.take(FIRST), PanelReply.read(PanelReply.write(first)).filter { it.answers(lost) })
+    }
+
+    @Test
+    fun aDamagedLineCostsOnlyItselfAndIsNamed() {
+        val lamp = make(LAMP)
+        file += "\n{\"kind\":\"made\",\"remark\":2,\"rou"
+        val photo = make(PHOTO)
+        assertTrue(step(lamp, RemarkState.CHANGED) && step(photo, RemarkState.KEPT))
+        assertEquals(listOf(RemarkState.CHANGED, RemarkState.KEPT), remarks.all.map { it.state })
+        assertEquals("line 3", "line ${remarks.unread.single()}")
+        file += "\n" + file.lines().first(String::isNotEmpty)
+        assertEquals(SECOND, remarks.all.size, "one number is one remark")
+    }
+}
