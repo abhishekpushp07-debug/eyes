@@ -1,4 +1,4 @@
-base 4f9dab50ebde6bfb123eae2b5e61fda27e521d3c (the question sheet, lead)
+base fb0f429fd2842595800747e5d58371540d91dc15 (the question sheet, lead)
 diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
 index 56742563..9ebdeed3 100644
 --- a/app/src/main/kotlin/studio/app/PluginWiring.kt
@@ -902,10 +902,10 @@ index 937dc339..f5d43e87 100644
  }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
 new file mode 100644
-index 00000000..3ad49d84
+index 00000000..e04877f8
 --- /dev/null
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,215 @@
 +package studio.ui.phone
 +
 +import android.accessibilityservice.AccessibilityServiceInfo
@@ -1057,6 +1057,7 @@ index 00000000..3ad49d84
 +            val installed = PhoneInstallation(time.director, story.title, plugins, time.clock) { Services }
 +            time.advanceUntilIdle()
 +            time.director.intent(Intent.Unlock())
++            time.director.intent(Intent.Focus(NoticePlayback.chat))
 +            time.advanceUntilIdle()
 +            withShell(
 +                { StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) } },

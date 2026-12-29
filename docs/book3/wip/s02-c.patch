@@ -282,7 +282,7 @@ index c961e3af..8c1fb0f1 100644
      }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt
 new file mode 100644
-index 00000000..14d69e87
+index 00000000..4d1f5e9c
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt
 @@ -0,0 +1,121 @@
@@ -343,8 +343,8 @@ index 00000000..14d69e87
 +            val end = question.until ?: return@mapNotNull null
 +            if (ref.line in piece == end.line in piece) return@mapNotNull null
 +            val message =
-+                "This question stays open until line ${end.line}, over the edge of a piece that he may read first or later. " +
-+                    "Close it before that edge."
++                "This question stays open until line ${end.line}, over the edge of a piece that he may read " +
++                    "first or later. Close it before that edge."
 +            fault(ProblemCode.STORY_PHONE_ORDER, message, ref)
 +        }
 +
