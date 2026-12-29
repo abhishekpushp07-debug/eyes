@@ -7,15 +7,20 @@ Use one visible PaperPin board per content revision and size. Render each source
 and fan them in binding order. Return Art with that fan and the same miniatures keyed by file.
 Return null on a partial render to allow retry. PaperPin caches every non-null image, so a malformed
 set of keys hides the card and detail until the board is replaced. Draw the fan with stackSize and
-the exact script caption. Rebuild StackPin on restore even when reusing a cached board.
-Capture the displayed Detail for each action and invoke open or pin on the current StackPin.
-Each visit issues fresh details bound to the resolved file, page and line.
+the exact script caption. Retain one StackPin.Panel per displayed stack slot on the UI thread.
+Call panel.clear() before reading a replacement or leaving. Pass the same panel to each
+StackPin on restore even when reusing a cached board. The default panel is for a fixed visit.
+Capture the displayed Detail for open and pin. Each visit issues fresh details bound to
+the resolved file, page and line. Even callbacks addressed to the old receiver are retired.
 
 Use one Picker per question and projection and invoke choose on the current instance. Filter the
-stack before offering it and recheck each target at dispatch. Retire old instances when replaced.
+stack before offering it. Supply the live eligibility check to Picker and call dismiss on close.
+A replacement picker retires the previous one. After eligibility, choose rechecks the exact
+panel, picker and choice before dispatch. P20.09 still owns single-tap confirmation.
 Only an expanded picker accepting files offers its individual papers. Keep whole pin and file
 targets distinct even for identical ids. Offer exhibits as separate file targets in source order,
-deduplicating shared files across stacks in the host. Preserve the existing Find and return rules.
+deduplicating shared files across stacks in the host. Keep Find with the board owner. Refuse it
+before lookup during removal. Both terminal outcomes require a fresh press with no replay.
 
 A writer-provided fresh id and the selected paper's exact anchor create a line pin request.
 The existing writer owns uniqueness, persistence and settlement. An early acknowledgement never

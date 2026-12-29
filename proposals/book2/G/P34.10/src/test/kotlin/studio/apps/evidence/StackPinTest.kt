@@ -99,6 +99,67 @@ internal class StackPinTest {
         assertTrue(restored.pin(shown, "p") { it == Pin("p", listOf(anchor), Origin.LINE) })
     }
 
+    @Test fun retainedPanelRejectsLateClosuresOnTheOriginalStackAndPicker() {
+        val panel = Panel()
+        val first = StackPin(board, "a", "X", panel)
+        val old = first.details()!![1].first
+        val picker = first.Picker(true, true) { error("stale lookup") }
+        picker.expanded = true
+        val restored = StackPin(board, "a", "X", panel)
+        val current = restored.details()!![1].first
+        assertEquals(old, current)
+        assertNull(first.details())
+        assertFalse(first.open(old) { error("stale file") })
+        assertFalse(first.pin(old, "p") { error("stale line") })
+        assertFalse(picker.choose(picker.whole!!) { error("stale pin") })
+        assertFalse(picker.choose(picker.files.last()) { error("stale file") })
+        assertTrue(restored.pin(current, "p") { it == Pin("p", listOf(Target("b", 1, 2)), Origin.LINE) })
+        val live = restored.Picker(true, true)
+        assertTrue(live.choose(live.whole!!) { it == Whole("a") })
+        panel.clear()
+        assertFalse(restored.open(current) { error("closed") })
+        assertFalse(live.choose(live.whole) { error("closed") })
+    }
+
+    @Test fun questionReplacementAndDismissalRetireTheWholeChoiceEvenDuringEligibility() {
+        lateinit var next: StackPin<String>.Picker
+        val before = stack.Picker(true, true) {
+            next = stack.Picker(true, true)
+            true
+        }
+        assertFalse(before.choose(before.whole!!) { error("question changed") })
+        before.dismiss()
+        assertFalse(before.choose(before.whole) { error("retired") })
+        assertTrue(next.choose(next.whole!!) { it == Whole("a") })
+        next.dismiss()
+        assertFalse(next.choose(next.whole!!) { error("closed") })
+    }
+
+    @Test fun liveChecksCannotReplayASelectionOrReopenTheSameFile() {
+        lateinit var picker: StackPin<String>.Picker
+        picker = stack.Picker(true, true) {
+            assertFalse(picker.choose(it) { error("nested choice") })
+            if (it is File) {
+                picker.expanded = false
+                picker.expanded = true
+            }
+            it is File
+        }
+        picker.expanded = true
+        assertFalse(picker.choose(picker.files.last()) { error("old expansion") })
+        assertFalse(picker.choose(picker.whole!!) { error("ineligible") })
+    }
+
+    @Test fun replacementDuringImageRenderingCannotPublishTheRetiredDetails() {
+        val panel = Panel()
+        val first = StackPin(stackBoard {
+            panel.clear()
+            Art("fan", mapOf("a" to "A", "b" to "B", "c" to "C"))
+        }, "a", "X", panel)
+        assertNull(first.details())
+        assertNull(first.card())
+    }
+
     @Test fun retryAfterMissingImageCachesFanAndMiniaturesTogether() {
         var renders = 0
         val images = mutableMapOf("a" to "A", "b" to "B", "c" to "C")
