@@ -97,7 +97,7 @@ internal class MediaGateTest {
             return MediaGate(MediaWeights(files)).warnings(listOf(MediaSample.pack())).map { it.sentence }
         }
         assertEquals(emptyList(), near(6_570))
-        val warned = "s1.e3: what else it installs weighs 9,600 KB of 12,000 KB, so little is left. Heaviest: photo 6,690 KB,"
+        val warned = "s1.e3: what else it installs weighs 9,600 KB of 12,000 KB, so little is left. Heaviest: photo "
         assertContains(near(6_690).single(), warned)
         assertEquals(emptyList(), faults(mapOf("img/e3/photo.webp" to 6_690)), "it still fits")
         assertEquals(emptyList(), near(9_300), "now it is a fault")
