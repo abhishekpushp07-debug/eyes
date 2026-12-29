@@ -1,4 +1,6 @@
-base 532d413d0ab4552d3dc2308c5baa601a44adae1d (P64.09: The silence on the line, said without a title's word)
+base 532d413d0ab4552d3dc2308c5baa601a44adae1d
+commit 14f6f16e5 WIP P64.06, P64.10: Two tests that have not been seen green
+
 diff --git a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt b/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
 index 220b91cad..4a95ec3af 100644
 --- a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
