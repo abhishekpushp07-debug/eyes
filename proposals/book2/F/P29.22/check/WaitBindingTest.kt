@@ -612,6 +612,69 @@ internal class WaitBindingTest {
         }
     }
 
+    @Test fun aRefusedFirstMoveCannotRestartWithAnotherSeedEvenWithAnEmptyJournal() {
+        val store = VmStore(twoAsks(0))
+        val seed = Rng(31)
+        store.refuse = true
+        val refused = store.begin(WaitPolicy(0, expiry = store.active::expiry), seed, budget = 2)
+        check(refused.refused === store.saved.step && refused.trace.journal.isEmpty() && store.staged == 1)
+        val restored = store.restart()
+        val saved = restored.saved
+        assertThrows(IllegalArgumentException::class.java) {
+            restored.resume(refused, WaitPolicy(0, expiry = restored.active::expiry), seed.nextLong().second)
+        }
+        check(restored.saved === saved && restored.staged == 0)
+    }
+
+    @Test fun committingARefusedFirstMoveBeforeASecondRefusalConsumesExactlyOneDrawAndMove() {
+        for (first in listOf(manual, timeout)) for (option in listOf(0, 1, null)) {
+            val episode = twoAsks(option)
+            val seed = Rng(31)
+            val journal = listOf(first, secondTimeout)
+            val draws = mutableListOf<Rng>()
+            val twin = VmStore(episode).begin(Policy { moves, history, draw ->
+                draws += draw
+                moves.single { it.input == journal[history.size] }
+            }, seed, budget = 2).trace
+            check(twin.stop == Stop.ENDED && draws.size == 2 && draws[0] != draws[1])
+            var store = VmStore(episode)
+            var reject: Input? = first
+            val policy = Policy<Input> { moves, history, draw ->
+                check(history == store.saved.journal && history == journal.take(history.size))
+                check(draw == draws[history.size])
+                val input = journal[history.size]
+                store.refuse = input == reject
+                moves.single { it.input == input }
+            }
+            val empty = store.begin(policy, seed, budget = 2)
+            check(empty.trace.stop == Stop.FAULTED && empty.refused === store.saved.step && store.staged == 1)
+            check(empty.trace.journal.isEmpty() && empty.trace.picks.isEmpty() && empty.trace.counts.isEmpty())
+            check(store.current.wait?.remainingMs == if (first == timeout) 0L else 7_000L)
+            store = store.restart()
+            reject = secondTimeout
+            val prefix = store.resume(empty, policy, seed)
+            val trace = prefix.trace
+            check(trace.stop == Stop.FAULTED && prefix.refused === store.saved.step && store.staged == 2)
+            check(trace.journal == listOf(first) && trace.journal == store.saved.journal && prefix.budget == 2)
+            check(trace.world.stats.inputs == 1 && trace.world.flags == setOf(prefixFlag))
+            check(trace.picks == mapOf(OptionKey(0, 0) to 1) && trace.counts == mapOf(MoveKind.CHOOSE to 1))
+            check(trace.ops.stream().toArray().toList() == listOf(0, 1) && !empty.trace.ops[1])
+            check(store.current.wait == DeadlineState(1, 11_000, 0, secondClose))
+            store = store.restart()
+            val saved = store.saved
+            assertThrows(IllegalArgumentException::class.java) {
+                store.resume(prefix, WaitPolicy(0, expiry = store.active::expiry), seed.nextLong().second)
+            }
+            check(store.saved === saved && store.staged == 0)
+            reject = null
+            val done = store.resume(prefix, policy, seed).trace
+            check(done.stop == Stop.ENDED && done.journal == journal && store.saved.journal == journal)
+            check(store.staged == 1 && store.current.wait == null && done.world.stats.inputs == 2)
+            check(done.picks == twin.picks && done.counts == twin.counts && done.ops == twin.ops && !trace.ops[2])
+            checkEnding(done.world, twin.world)
+        }
+    }
+
     @Test fun repeatedRefusalsKeepTheOriginalLimitWhenResumeOmitsTheBudget() {
         val pair = twoAsks(1)
         val episode = EpisodePack(

@@ -46,8 +46,10 @@ Its clock callback restores the recorded story time before each Timeout. Replay 
 publication or cue side effects. A host that already restored the full Step can use it directly.
 
 Pass that Step, journal, previous StoredRun, policy and original episode seed to `resume`.
-It compares the complete Step, including block, emits and visits, and checks the journal and
-budget before offering a move. The host claims exactly the revision it offered.
+Each StoredRun retains the original episode seed. A different seed, including an already advanced
+cursor, is rejected before offering a timer or drawing a move, even with an empty journal.
+Resume also compares the complete Step, including block, emits and visits, and checks the journal
+and budget before offering a move. The host claims exactly the revision it offered.
 Fresh runs use the bot's default limit unless given a budget. Each StoredRun keeps the total
 input limit. A retry inherits it and may lower it as far as the committed journal length.
 After a refusal the same policy draw and committed prefix remain available for the next retry.
@@ -146,6 +148,13 @@ the store refuses the second expiry four times. Each restart copies the journal 
 without an explicit budget. The second expiry commits once and the third question stays open
 at the budget stop. Another check lowers the limit on retry and rejects a later increase
 before drawing a move or claiming the timer.
+
+A two-question restore check refuses the first input, accepts it on retry, then refuses the
+second expiry in the same retry. Only the accepted input consumes a draw and a budget slot.
+Reconstruction preserves the exact one-input prefix and both policy draws match an uninterrupted
+run. The final commit reaches the same ending under the original two-input limit. The check covers
+manual and timed zero followed by marked zero, marked one or a legacy skip. Substituting an
+advanced seed at either refusal leaves the stored revision and journal untouched.
 
 Production pack loading and lowering, world startup, real queries, session clock persistence, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.
