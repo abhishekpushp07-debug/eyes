@@ -249,8 +249,9 @@ Files:
 
 Builder C.
 
-Dull names. Four cameras, one of them four minutes fast, one hole of five minutes, one man followed through three of them, one film with a moment, a
-stretch and a thing, two takes in which one object moved, a proof won with the kept hole, and a wrong answer for each that the story goes on from.
+Dull names. Four cameras, one of them four minutes fast, one hole of four minutes, one man followed through three of them, one film with a moment, a
+stretch and a thing, two takes in which one object moved, a proof won with the kept hole, and a wrong answer for each that the story goes on from. The hole
+is as long as the clock is fast: a longer one shows before he has set the clock, and P54.10 refuses it.
 
 Done when:
 - [SIM] P54FixtureTest: the robot takes every option, misses each question three times and takes the list: 0 stuck, same hash twice

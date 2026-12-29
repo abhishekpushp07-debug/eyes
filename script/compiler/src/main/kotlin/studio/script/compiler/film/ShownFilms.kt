@@ -6,6 +6,8 @@ import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 
+private const val NOWHERE = -1
+
 /** Where the player meets the films of an episode, and what somebody would miss who cannot see or hear them. */
 internal class ShownFilms(
     private val episode: LoweredEpisode,
@@ -27,13 +29,18 @@ internal class ShownFilms(
     /** The opening film comes before the first line. */
     fun opens(file: String): Boolean = byFile[file]?.opening == true
 
-    /** The first line of the script that shows the film. Null when only the binding names it. */
-    fun line(file: String): SourceRef? = byFile[file]?.let { shows(it.id) }
+    /** The first line of the script that shows the film, or hands over the wall it is on. Null when none does. */
+    fun line(file: String): SourceRef? {
+        val film = byFile[file]?.id
+        val message = film?.let(::shows)
+        val wall = episode.walls().firstOrNull { wall -> wall.files().any { it == film || it.value == file } }
+        return episode.sources.refs.getOrNull(message ?: wall?.at?.pc ?: NOWHERE)
+    }
 
-    private fun shows(film: AssetId): SourceRef? =
-        episode.sources.refs.getOrNull(
-            episode.pack.ops.indexOfFirst { film in ((it as? Op.Say)?.body as? Body.Media)?.assets.orEmpty() },
-        )
+    private fun shows(film: AssetId): Int? =
+        episode.pack.ops
+            .indexOfFirst { film in ((it as? Op.Say)?.body as? Body.Media)?.assets.orEmpty() }
+            .takeUnless { it == NOWHERE }
 
     fun silent(
         film: String,

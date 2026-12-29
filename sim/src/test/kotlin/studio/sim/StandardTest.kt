@@ -1,11 +1,15 @@
 package studio.sim
 
 import org.junit.Test
+import studio.script.compiler.emit.AssetFacts
+import studio.script.compiler.emit.AssetFile
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.story.EpisodeStandard
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -68,7 +72,45 @@ internal class StandardTest {
                 listOf(emptyList(), emptyList()),
             )
         assertTrue(report.late)
+        assertFalse(
+            StandardReport(EpisodeStandard(first = 45), emptyList(), emptyList()).late,
+            "a title without episodes",
+        )
         assertTrue("does not reach its end" in report.lines.first() && "Episode 2: 16.0 s" in report.lines.last())
+    }
+
+    /** Five minutes without a line or an answer. Two long lines are not yet that. */
+    @Test
+    fun whatStandsStillOrBreaksHasNoNumbers() {
+        fun ways(vararg ops: Op) =
+            SessionClock(mini.title, pack.with(pack.ops.take(2) + ops)).use { EpisodeWalk(it).ways() }
+
+        fun rain(beats: Int) = Op.Narrate(List(beats) { "The rain goes on and nobody at the desk looks up." })
+        val end = Op.Lock("Done", true)
+        assertTrue(assertNotNull(ways(rain(90), rain(90), end)).ms > 300_000)
+        assertNull(ways(rain(200), end))
+        assertNull(ways(rain(1)))
+    }
+
+    /** Hands are not named, no more than five lines are, and what comes after the last question may be the longest. */
+    @Test
+    fun theDearestLinesAreNamedAndNoHand() {
+        val lines = List(7) { Wait("line $it", it, it, 0, it * 1_000L) }
+        val way = Way(lines + Wait("a tap", stood = 60_000))
+        assertEquals(listOf(6, 5, 4, 3, 2), way.dearest.map { it.seq })
+        assertEquals(way, EpisodeWays(listOf(Way(lines)), way).quiet)
+    }
+
+    /** A title is weighed by the files its episode names: another episode's do not count, nor a sound of the same name. */
+    @Test
+    fun onlyWhatAnEpisodeShowsIsCounted() {
+        val refs = listOf("image", "clip", "voice", "cue", "bench").map { AssetRef("slip", it, false) }
+        val shown = pack.withAssets(false, refs)
+        val files =
+            listOf("image" to "slip", "clip" to "slip", "clip" to "slip.large", "view" to "slip", "image" to "gate")
+                .mapIndexed { at, (kind, id) -> AssetFile("assets/$kind/$id.bin", kind, 1L shl at, "", AssetFacts()) }
+        val numbers = shown.numbers(EpisodeWays(emptyList(), Way(emptyList())), files)
+        assertEquals(Triple(3, 2, 3L), Triple(numbers.sounds, numbers.pictures, numbers.bytes))
     }
 
     @Test

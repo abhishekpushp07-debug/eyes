@@ -8,6 +8,7 @@ import studio.script.compiler.bind.story.photoRows
 import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.film.FilmRows
+import studio.script.compiler.film.WallRows
 import studio.script.compiler.paper.writtenPapers
 import studio.script.compiler.read.TomlSource
 import studio.script.model.StreamTable
@@ -86,6 +87,7 @@ internal class StoryTables(
                 // 53
                 // 54
                 WriterTable(FilmRows.TABLE, packed = false),
+                WriterTable(WallRows.TABLE, packed = false),
                 // 57
                 // 58
                 WriterTable(photoRows),

@@ -26,6 +26,8 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a moment of a film | `moment(yard, 12.4)` | In seconds. Half a second beside it counts too, or what a last number says: `moment(yard, 12.4, 0.8)`. |
 | a stretch of a film | `stretch(yard, 12, 15.5)` | In seconds. Each end may be half a second off, or what a last number says. |
 | a thing in a film | `thing(yard, door)` | For as long as it is in the picture. |
+| a camera of a wall | `camera(depot-wall, gate)` | By its `id` in the `[[wall]]` of this file. Several in a `sequence` are the way somebody went. |
+| the minutes no camera saw | `span("07 Oct 2031, 17.08", "07 Oct 2031, 17.12", depot-wall)` | The wall is the lane. |
 | the same in a clip or recording that has no `[[film]]` in this file | `moment(clip, 310, 4)` `stretch(clip, 310, 420, 4)` `thing(clip, door, 310, 420)` | Counted in frames, and without a last number it is exactly that frame. |
 | who stands where in a scene outside | `order(gate: one, yard: two)` | Place and unit, as the `[[field]]` block of the question names them. |
 | a place in a recording | `heard(attic, 8.2, 0.5)` | In seconds. The last number may go: half a second beside it counts too. For the tool `bench`, see `bench.md`. |

@@ -66,12 +66,16 @@ internal class EpisodeWalk(
         idle = START
     }
 
-    /** What was waited belongs to what stood there meanwhile, not to the line that came after it. */
+    /** What was waited belongs to what stood there meanwhile: not to the line that came after it, and not to a hand. */
     private fun settle() {
         if (stood == START) return
-        val last =
-            waits.removeLastOrNull() ?: Wait(if (asked.isEmpty()) "before the first line" else "after his answer")
-        waits += last.copy(stood = last.stood + stood)
+        val nothing = if (asked.isEmpty()) "before the first line" else "after his answer"
+        val at = waits.indexOfLast { it.seq != null || it.what == nothing }
+        if (at < NONE) {
+            waits += Wait(nothing, stood = stood)
+        } else {
+            waits[at] = waits[at].let { it.copy(stood = it.stood + stood) }
+        }
         stood = START
     }
 
@@ -126,7 +130,6 @@ internal class EpisodeWalk(
         what: String,
         act: () -> Unit,
     ) {
-        settle()
         clock.advance(HAND)
         idle += HAND
         waits += Wait(what, stood = HAND)

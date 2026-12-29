@@ -7,8 +7,6 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.compiler.assets.FilmKind
 import studio.script.compiler.bind.invalid
-import studio.script.compiler.check.MadeTables
-import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Written
 import studio.script.model.ir.ChoiceResult
@@ -118,26 +116,11 @@ internal class FilmBinding(
             .filter { it.result == ChoiceResult.RIGHT }
             .map { it.label }
 
+    /** A question about a wall opens every film on it. */
     private fun opens(pc: Int): List<String> {
         val name = episode.pack.direction["choice.$pc"]?.get("artifact") as? JsonPrimitive
-        return FilmArtifact.of(name?.content)?.ids.orEmpty()
-    }
-}
-
-/** Phase 54's line in the lists of the season. */
-internal object Films {
-    fun check(input: SeasonInput): List<Problem> = input.films().flatMap { (_, films) -> films.problems() }
-
-    fun make(
-        input: SeasonInput,
-        into: MadeTables,
-    ) = input.films().forEach { (episode, films) -> into.put(episode, FilmTable.TABLE, films.table) }
-
-    private fun SeasonInput.films(): List<Pair<Int, FilmBinding>> {
-        val shelf = FilmShelf(source.titleDir)
-        return episodes.mapNotNull { episode ->
-            val rows = episode.tables.of(FilmRows.TABLE)?.takeIf { it.value.film.isNotEmpty() }
-            rows?.let { episode.pack.header.episode to FilmBinding(episode, it, shelf) }
-        }
+        val ids = FilmArtifact.of(name?.content)?.ids.orEmpty()
+        val walls = episode.walls().filter { it.id in ids }
+        return if (walls.isEmpty()) ids else walls.flatMap { it.files() }.map { it.value }
     }
 }
