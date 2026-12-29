@@ -28,7 +28,7 @@ P69.06,done,d57bfbac2,2026-12-29,JVM SecondLookTest 7,"rules broken by a second 
 P69.07,done,1d481c3c8,2026-12-29,JVM SecondYesTest 8,"two rules broken by a second agent, both red, then green"
 P69.08,done,a9263026b,2026-12-29,JVM SameStoryTest 4 (200 walks and 200 saves),"two rules broken by a second agent, both red, then green; one needed a line more"
 P69.11,built,dc7fab822,2026-12-29,SIM ThroughEpisodeTest 3 CartStoryTest (10000 seasons before and after),"nothing unfinished in either; nobody else has broken it"
-P69.13,open,3212832b7,2026-12-29,SIM FairMediaTest 4 JVM MediaGateTest 12,"two rules broken by a second agent, both red, then green; rooms, objects and films by message are built, moments wait for the targets of S02"
+P69.13,built,5961272af,2026-12-29,SIM FairMediaTest 7 JVM MediaGateTest 12,"two rules broken by a second agent, both red, then green; the third, a film on the other phone, is not broken by a second agent yet"
 P69.16,done,4f55a5f10,2026-12-29,JVM MediaReportTest 5 EmitterTest,"two rules broken by a second agent, both red, then green; its command comes from S01"
 P52.19,built,f1c44f15b,2026-12-29,JVM PhoneNamesTest 4 PhonesTest 4,"two rules broken by a second agent, one stayed green: test written; the app shows it after one line of S02 in PlayPhone.kt"
 P68.21,built,7eac30837,2026-12-29,JVM PlaceBarTest 3 PlacePluginTest 8 OpenPlaceTest LargeLettersTest PlaceAnswerTest TapeTest CarriedLengthTest; SHOT place-sheet 6 pictures,"eight rules broken by the lead, four stayed green: four tests written, broken again, all red; pictures approved; a kept reading ends with the page until S02 gives the pins of the player a body"

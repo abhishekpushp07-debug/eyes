@@ -175,7 +175,7 @@ looks whether every road leads past the message. Both speak through the gate of 
 
 A right moment needs a line of the film's text that begins inside it (`MediaMoments.kt`), because who cannot see goes from line to line.
 
-Open until phones in turn are joined: a film that lies on another phone.
+In a story with several phones a film is in hand only on the phone whose chat shows it. What is pinned is in hand on each of them.
 - [SIM] a road round the message, a thing nobody shows and an earlier episode; [JVM] two labels alike, a film without words, a moment without its line
 
 ## P69.14 [S] :sim: Carried on over twelve episodes
