@@ -23,55 +23,68 @@ internal class CallFilm(
 ) {
     private val playing = MutableStateFlow<ClipSequence?>(null)
     private var face: Piece? = null
-    private var speaking: ClipRef? = null
+
+    // The last piece in the row. Whatever stands before it on the screen has to end first.
+    private var last: Piece? = null
+    private var reached: Int? = null
 
     /** What the surface shows. Null: the still. A new value only at the first piece, after a fault, or when the player hurried. */
     val screen: StateFlow<ClipSequence?> = playing.asStateFlow()
 
-    /** The story has reached [pc]. */
+    /** The story has reached [pc]. A restored call reaches the place of [CallReel.face] first. */
     fun reach(pc: Int) {
         val piece = reel.at(pc) ?: return
-        if (piece.loop) wait(piece) else speak(piece)
+        val film = running()
+        if (pc == reached && film != null) return
+        reached = pc
+        if (!piece.loop) {
+            speak(piece)
+        } else {
+            // While she speaks this face is already queued behind her words.
+            if (film == null || piece != last) play(piece)
+            face = piece
+        }
     }
 
     fun close() {
         playing.value?.close()
         playing.value = null
+        last = null
     }
 
-    private fun wait(piece: Piece) {
-        // While she speaks this face is already queued behind her words.
-        val queued = piece == face
-        face = piece
-        if (!queued) play(piece)
-    }
+    private fun running(): ClipSequence? = playing.value?.takeIf { it.state.value !is PlaybackState.Failed }
+
+    /** A clip without a length cannot be played, and would take the one before it along. */
+    private fun clip(piece: Piece): ClipRef? = clips(piece.clip)?.takeIf { it.clock != null }
 
     private fun speak(piece: Piece) {
         play(piece)
-        face = reel.ahead(reel.lines(piece).lastOrNull() ?: piece.at).singleOrNull { it.loop } ?: face
-        val waiting = face?.let { clips(it.clip) } ?: return
-        playing.value?.next(waiting, loop = true)
+        val behind = reel.behind(piece)
+        // What follows her words by itself needs no face before it: a face stays for a whole pass.
+        val waiting = if (behind.isEmpty()) face ?: reel.face(piece.at) else behind.singleOrNull()?.takeIf { it.loop }
+        val clip = waiting?.let(::clip) ?: return
+        running()?.next(clip, loop = true) ?: return
+        face = waiting
+        last = waiting
     }
 
+    /** A face never cuts her off. Her words cut everything that would keep them waiting. */
     private fun play(piece: Piece) {
-        val clip = clips(piece.clip) ?: return close()
-        val now = playing.value?.takeIf { it.state.value !is PlaybackState.Failed }
-        if (now == null || stillSpeaking(now)) cut(clip, piece.loop) else now.next(clip, piece.loop)
-        speaking = clip.takeUnless { piece.loop }
+        val clip = clip(piece) ?: return close()
+        val now = running()
+        if (now == null || (!piece.loop && hurried(now))) {
+            playing.value = engine.sequence(clip, piece.loop).also { it.play() }
+        } else {
+            now.next(clip, piece.loop)
+        }
+        last = piece
     }
 
-    private fun stillSpeaking(now: ClipSequence): Boolean {
+    private fun hurried(now: ClipSequence): Boolean {
         // The frame first: asking for it is what brings the name of the piece up to date.
         val frame = now.frame()
-        val clip = speaking?.takeIf { it.assetId == now.current.value } ?: return false
-        return (clip.frameCount - frame) * SECOND > NEARLY_OVER * clip.fps
-    }
-
-    private fun cut(
-        clip: ClipRef,
-        loop: Boolean,
-    ) {
-        playing.value = engine.sequence(clip, loop).also { it.play() }
+        val shown = clips(now.current.value) ?: return false
+        return shown.assetId != last?.clip || (shown.frameCount - frame) * SECOND > NEARLY_OVER * shown.fps
     }
 
     private companion object {

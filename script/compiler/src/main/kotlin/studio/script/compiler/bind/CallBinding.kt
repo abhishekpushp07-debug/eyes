@@ -35,7 +35,8 @@ internal fun InteractionBinding.onThePhone(problems: MutableList<Problem>): Inte
     val issue = issue(roles, rings)
     if (issue != null) {
         problems.add(issue)
-        return this
+        // One message for one mistake: a clock that is refused here is not looked at again.
+        return copy(block = BindingBlock(JsonObject(block.data - "deadline"), block.ref))
     }
     val fields = block.data + (ROLE to JsonArray(roles.filterNotNull().map { JsonPrimitive(it.written) }))
     return copy(block = BindingBlock(JsonObject(if (rings == null) fields else fields + ringing(rings)), block.ref))

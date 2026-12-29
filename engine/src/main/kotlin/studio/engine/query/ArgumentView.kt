@@ -13,6 +13,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.ToolKinds
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
@@ -23,7 +24,9 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 
 public typealias ArgumentView = InteractionView.ArgumentView
 
@@ -38,7 +41,7 @@ internal fun SessionState.visibleArgumentView(
 ): ArgumentView? {
     val prompt = request.takeIf { interaction == it && acceptsArgument(it) } ?: return null
     val pack = view.pack ?: return null
-    val compare = prompt.tool == "compare"
+    val compare = prompt.tool == COMPARE
     val fields = pack.publicFields(prompt.index, compare) ?: return null
     val images = if (compare) pack.comparisonImages(fields) else emptyMap()
     val placeholders =
@@ -68,18 +71,18 @@ private fun EpisodePack.publicFields(
 
 private fun SessionState.acceptsArgument(prompt: InteractionView): Boolean =
     status == SessionStatus.PLAYING && director.mode == DirectorMode.IDLE && !director.locked &&
-        director.gate == null && prompt.present == Presentation.TOOL && prompt.tool in TOOLS
+        director.gate == null && prompt.present == Presentation.TOOL && prompt.tool in ToolKinds.argued
 
 private fun EpisodePack.slotCounts(index: Int): Set<Int> =
     interactions[index]
         .options
         .flatMap { option ->
-            option.targets.mapNotNull { target ->
-                val item = (target as? Target.Against)?.target ?: target
-                when (item) {
-                    is Target.Pick -> null
-                    is Target.Sequence -> item.items.size
-                    else -> SINGLE
+            option.targets.flatMap { target ->
+                when (val item = (target as? Target.Against)?.target ?: target) {
+                    is Target.Pick -> emptyList()
+                    is Target.Sequence -> listOf(item.items.size)
+                    is SetOf -> (item.enough..item.items.size).toList()
+                    else -> listOf(SINGLE)
                 }
             }
         }.toSet()
@@ -138,12 +141,12 @@ private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String
         Target.Pin(id) to (title ?: id.value)
     }
 
-private val TOOLS = setOf("compare", "cross")
+private const val COMPARE = "compare"
 private const val SINGLE = 1
 private val PUBLIC_FIELDS = setOf("form", "earlier", "later", "tapOn", "claim", "reference", "kinds", "missLimit")
 
 /** A hidden transcript is not a label or fragment that the player may collect. */
-private fun Item.Bubble.visibleFragment(): String {
+internal fun Item.Bubble.visibleFragment(): String {
     val transcript = (body as? Body.Media)?.transcript
     val description = searchableText()
     return if (transcript == null) description else description.removeSuffix(" $transcript")
@@ -156,7 +159,7 @@ internal fun TitleSession.visibleArgumentMessage(
     seq: Int,
 ): Target.Message? {
     val prompt = frame.interaction ?: return null
-    if (state.value !== frame || prompt.tool != "cross" || !frame.acceptsArgument(prompt)) return null
+    if (state.value !== frame || !prompt.roams || !frame.acceptsArgument(prompt)) return null
     val rows = frame.view.lasting(thread)
     val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
     val fragment =
@@ -175,6 +178,9 @@ internal fun TitleSession.visibleArgumentMessage(
 
 internal const val FIRST_ARGUMENT_ROW = 0
 
+/** A comparison answers on its own papers. Every other argument hands in pieces, each checked at the press. */
+internal val InteractionView.handsInPieces: Boolean get() = tool in ToolKinds.argued && tool != COMPARE
+
 /** A claim, its shape and each attached item must still be visible at the explicit board press. */
 internal fun TitleSession.visibleCrossSubmission(
     frame: SessionState,
@@ -182,7 +188,7 @@ internal fun TitleSession.visibleCrossSubmission(
 ): Boolean {
     if (input.saved || input.seq != null || input.episode != null) return false
     val prompt = frame.interaction ?: return false
-    if (prompt.tool != "cross" || prompt.index != input.interaction) return false
+    if (!prompt.handsInPieces || prompt.index != input.interaction) return false
     val board = argumentView(frame, prompt) ?: return false
     val items = board.submittedItems(input.target) ?: return false
     if (items.size !in board.lengths) return false
@@ -195,13 +201,17 @@ private fun TitleSession.containsSources(
     items: List<Target>,
 ): Boolean {
     val sources = board.evidence.mapTo(mutableSetOf()) { it.first }
-    if (items.all(sources::contains)) return state.value === frame
+    if (items.all { it.liesIn(sources) }) return state.value === frame
     for (file in argumentFiles(frame)) {
         sources.add(Target.File(file.file.id))
         file.passages.mapTo(sources) { it.first }
     }
-    return state.value === frame && items.all { it in sources }
+    return state.value === frame && items.all { it.liesIn(sources) }
 }
+
+/** A phrase or a panel is as visible as the thing it belongs to. */
+private fun Target.liesIn(sources: Set<Target>): Boolean =
+    this in sources || parts().let { inside -> inside.isNotEmpty() && inside.all { it.liesIn(sources) } }
 
 private fun ArgumentView.submittedItems(answer: Target): List<Target>? {
     val claims = fields["claim"] as? JsonArray
@@ -213,6 +223,9 @@ private fun ArgumentView.submittedItems(answer: Target): List<Target>? {
             if (claims.none { (it as? JsonObject)?.get("id") == JsonPrimitive(choice.claim.value) }) return null
             choice.target
         }
-    if (target !is Target.Sequence) return listOf(target)
-    return target.items.takeUnless { target.openTail || it.size <= SINGLE }
+    return when (target) {
+        is SetOf -> target.items.toList()
+        is Target.Sequence -> target.items.takeUnless { target.openTail || it.size <= SINGLE }
+        else -> listOf(target)
+    }
 }

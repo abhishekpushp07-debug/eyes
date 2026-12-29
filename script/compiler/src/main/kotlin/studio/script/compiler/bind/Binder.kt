@@ -22,6 +22,7 @@ public data class Overrides(
     val banks: Map<Int, List<String>> = emptyMap(),
     val models: Map<SourceRef, BoundModel> = emptyMap(),
     val sounds: JsonObject? = null,
+    val file: BindingFile? = null,
 ) {
     internal val options: Map<SourceRef, OptionBinding> =
         buildMap {
@@ -37,6 +38,12 @@ public object Binder {
     public fun read(
         source: TitleSource,
         tree: SeasonTree,
+    ): Outcome<Map<Int, BindingFile>> = read(source, tree, StoryTables.all)
+
+    private fun read(
+        source: TitleSource,
+        tree: SeasonTree,
+        tables: StoryTables,
     ): Outcome<Map<Int, BindingFile>> {
         val files = mutableMapOf<Int, BindingFile>()
         val problems = mutableListOf<Problem>()
@@ -56,7 +63,7 @@ public object Binder {
                     Problem(ProblemCode.BIND_INVALID, Severity.WARNING, "No episode uses this binding file", ref),
                 )
             } else if (owner.first == tree.season.id) {
-                val result = BindingFile.read(path)
+                val result = BindingFile.read(path, tables)
                 result.getOrNull()?.let { files[owner.second] = it }
                 problems.addAll(result.problemsOrEmpty())
             }
@@ -73,8 +80,14 @@ public object Binder {
     public fun bind(
         source: TitleSource,
         tree: SeasonTree,
+    ): SeasonTree = bind(source, tree, StoryTables.all)
+
+    internal fun bind(
+        source: TitleSource,
+        tree: SeasonTree,
+        tables: StoryTables,
     ): SeasonTree {
-        val result = read(source, tree)
+        val result = read(source, tree, tables)
         val checked = tree.copy(problems = tree.problems + result.problemsOrEmpty())
         val files = result.getOrNull() ?: return checked
         val audio =
@@ -171,7 +184,7 @@ private class EpisodeBinder(
         val checked = targets(choices.values, documents)
         val models = models(pins, assets)
         val calls = checked.choices.mapValues { (_, choice) -> choice.onThePhone(problems) }
-        val data = Overrides(calls, checked.targets, pins, art, stages, documents, banks, models)
+        val data = Overrides(calls, checked.targets, pins, art, stages, documents, banks, models, file = file)
         problems.addAll(data.comparisons())
         return data
     }

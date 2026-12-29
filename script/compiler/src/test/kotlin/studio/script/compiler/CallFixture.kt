@@ -96,6 +96,14 @@ kind = "CHAT"
 title = "Ravi"
 host = "chat"
 members = ["asha", "ravi"]
+
+[[threads]]
+id = "purana"
+written = "ARCHIVE · Ravi purana"
+kind = "ARCHIVE"
+title = "Ravi purana"
+host = "chat"
+members = ["asha", "ravi"]
 """
     }
 }
