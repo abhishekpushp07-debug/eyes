@@ -13,12 +13,13 @@ import studio.apps.evidence.`object`.ObjectPair.Side
 import studio.apps.evidence.`object`.StateSwitch
 import studio.platform.device.ThermalSignal.Level
 import studio.render.scene3d.api.ViewPose
+import studio.render.scene3d.host.LightHandle
 import studio.render.scene3d.host.ThermalGuard
 
 /** Synthetic JVM rehearsal. The test host supplies navigation, touch coordinates and frame boundaries. */
 @RunWith(Parameterized::class)
 class ObjectsUiTest(private val question: Question, private val mode: Mode) {
-    enum class Mode { LIVE, STILLS, FAULT, DENIED }
+    enum class Mode { LIVE, STILLS, FAULT, LAST_BYTE, DENIED }
     enum class Question(internal val side: Side, val x: Int, val answer: Pair<String, String>) {
         STATE(Side.Upper, 20, "a" to "h1"),
         LIGHT(Side.Upper, 50, "a" to "h2"),
@@ -32,14 +33,23 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
     }
 
     private val front = ViewPose(0f, 0f, 1f, "s0", 0f, 40f)
-    private val kept = front.copy(state = "s1", yaw = 60f, lightAzimuth = 20f, lightElevation = 5f)
-    // A second 32-byte slot plus 8 bytes of staging reaches the excluded 110 MB boundary.
-    private val shared = if (mode == Mode.DENIED) 110_000_000L - 72 else 0L
-    private val slots = ObjectPair.BufferViewer({ shared }, { _, _ -> ObjectPair.Growth(32, 8) }) { _, _, _, _ ->
-        loads++
-        true
+    private val flat = front.copy(state = "s1", yaw = 60f)
+    private val kept = flat.copy(lightAzimuth = 90f, lightElevation = 8f)
+    private val admitted = mode != Mode.STILLS && mode != Mode.DENIED
+    // The peak includes the first slot, the second slot and its staging buffer.
+    private val shared = when (mode) {
+        Mode.LAST_BYTE -> 109_999_999L - 72
+        Mode.DENIED -> 110_000_000L - 72
+        else -> 0L
     }
-    private var loads = 0
+    private val loads = mutableListOf<Side>()
+    private val slots = ObjectPair.BufferViewer(
+        { shared }, { _, _ -> ObjectPair.Growth(32, 8) },
+    ) { side, _, data, tmp ->
+        assertEquals(32, data.size)
+        assertEquals(8, tmp.size)
+        loads.add(side)
+    }
     private var level = Level.NORMAL
     private val guard = ThermalGuard { level }
     private data class Tap(val side: Side, val x: Int)
@@ -53,6 +63,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         id, 1.0, pose, listOf(
             ObjectPair.Still("$id-old", kept.copy(state = "s0")),
             ObjectPair.Still("$id-front", front.copy(state = "s1")),
+            ObjectPair.Still("$id-flat", flat),
             ObjectPair.Still("$id-side", kept),
         ), 32L,
     )
@@ -80,16 +91,29 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         override fun releaseRenderer() = pair.useStills()
     }
 
-    private fun open() {
+    private fun strip() = KeptViews(1, mapOf("s0" to 1, "s1" to 2), "full")
+
+    private fun savedViews(): ByteArray {
+        val handle = checkNotNull(LightHandle.create(true, "Key", 0.0, 40.0) {})
+        assertTrue(handle.press(true))
+        handle.drag(0.04, 0.0)
+        handle.release()
+        val prior = strip()
+        check(prior.keep(1, handle.key.pose(flat)) == null)
+        check(prior.keep(1, front) == null)
+        return prior.save(1)
+    }
+
+    private fun prepare() {
+        val saved = savedViews()
         val card = checkNotNull(ObjectPinCard({ it }, host).bind("a", listOf(
             ObjectPinCard.State("s0", listOf("a-start")),
-            ObjectPinCard.State("s1", listOf("a-front", "a-side")),
+            ObjectPinCard.State("s1", listOf("a-front", "a-flat", "a-side")),
         )))
         card.open()
-        assertEquals(0, loads)
-        val strip = KeptViews(1, mapOf("s0" to 1, "s1" to 2), "full")
-        check(strip.keep(1, kept) == null)
-        check(strip.keep(1, front) == null)
+        assertTrue(loads.isEmpty())
+        val strip = strip()
+        assertTrue(strip.load(1, saved))
         var pose = front
         if (mode == Mode.STILLS) {
             val stills = item("a", front).stills.map { KeptViews.Still(it.id, it.pose) }
@@ -103,10 +127,29 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             StateSwitch.State(id, id, stills.map { StateSwitch.Still(it.id, it.pose) })
         }
         upper = StateSwitch(a.asset, states, pose, mode != Mode.STILLS)
-        pair = ObjectPair(a, item("b", pose), ObjectPair.Tier.Reference, slots)
+        pair = ObjectPair(a, item("b", flat), ObjectPair.Tier.Reference, slots)
+    }
+
+    private fun open() {
         view()
+        val bytes = if (admitted) 32L else 0L
+        assertEquals(ObjectPair.Usage(shared, bytes, bytes), slots.measure())
+        val restored = pair.frames(100.0)
+        assertEquals(listOf(kept, kept), restored.map { it.pose })
+        if (restored.all { it.live }) {
+            val pose = restored.first().pose
+            var changes = 0
+            val handle = checkNotNull(LightHandle.create(
+                true, "Key", pose.lightAzimuth.toDouble(), pose.lightElevation.toDouble(),
+            ) { changes++ })
+            assertTrue(handle.press(true))
+            handle.drag(0.0, 0.0) // A centre drag keeps the restored azimuth.
+            handle.release()
+            assertEquals(1, changes)
+            val changed = handle.key.pose(pose)
+            pair.light(changed.lightAzimuth, changed.lightElevation)
+        }
         pair.orbit(Side.Upper, -15f, 0f)
-        pair.light(30f, 6f)
         assertTrue(upper.updatePose(pair.frames(100.0).first().pose))
         if (question == Question.STATE) {
             assertTrue(upper.select("s0"))
@@ -147,7 +190,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
     private fun drawAndDispatch() {
         val frames = pair.frames(100.0)
         val frame = checkNotNull(upper.frame())
-        val live = mode == Mode.LIVE
+        val live = admitted && mode != Mode.FAULT
         assertEquals(List(2) { live }, frames.map { it.live })
         assertEquals(live, frame.shown.still == null)
         if (!live) {
@@ -182,12 +225,12 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
 
     @Test fun queuedTapSurvivesTheNextSafeFrame() {
         val baseline = slots.measure()
-        open()
+        prepare()
         try {
+            open()
             val before = pair.frames(100.0)
-            val admitted = mode == Mode.LIVE || mode == Mode.FAULT
             assertEquals(List(2) { admitted }, before.map { it.live })
-            val turned = kept.copy(yaw = 45f, lightAzimuth = 30f, lightElevation = 6f)
+            val turned = kept.copy(yaw = 45f, lightElevation = if (admitted) 5f else 8f)
             assertEquals(listOf(turned, turned), before.map { it.pose })
             if (!admitted) assertEquals(baseline, slots.measure())
             // At the divider, x=50 must miss on the old layer even though it hits h2 on the new one.
@@ -208,9 +251,9 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         }
         assertTrue(pair.frames(100.0).isEmpty())
         assertEquals(when (mode) {
-            Mode.STILLS -> 0
-            Mode.DENIED -> 1
-            else -> 2
+            Mode.STILLS -> emptyList()
+            Mode.DENIED -> listOf(Side.Upper)
+            else -> Side.entries
         }, loads)
         assertEquals(baseline, slots.measure())
     }
