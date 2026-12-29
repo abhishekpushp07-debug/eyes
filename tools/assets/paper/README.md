@@ -6,6 +6,7 @@ It needs Python 3.13, numpy, Pillow and skia-python. It uses no font and no netw
 ```sh
 python3 tools/assets/paper/hand.py tools/assets/paper/p59.toml titles/_fixtures/p59/assets
 python3 tools/assets/paper/relief.py tools/assets/paper/p59.toml titles/_fixtures/p59/assets
+python3 tools/assets/paper/layers.py tools/assets/paper/p59.toml titles/_fixtures/p59/assets
 python3 -m unittest discover -s tools/assets/paper
 ```
 
@@ -44,9 +45,21 @@ them. It writes the sheet, `<sheet>-heights.webp` (512 px wide, kept bit for bit
 In the height picture lighter stands higher, and only differences count. Red, green and blue are the heights that a lamp on the left, above and
 on the right finds. Real grooves would show from every side a little; the channels make a side that is not named stay flat.
 
-Every dent is measured in the finished stills, and once more through the shader where a lamp begins to count as low (0.7 from the
+Every dent is measured in the finished stills, and once more through the shader where a lamp begins to count as low (0.6 from the
 middle): light and shadow in its place must be 1.6 times as lively as the bare paper beside it from a named side, at most 1.2 times from
 any other. A dent that fails is refused with its id. If it hides, write larger, press harder (`weight`) or choose figures with curves: a
 straight stroke that points at the lamp disappears, on real paper too.
 
 A height picture of a real sheet is grey. It may be used as it is, and `sides` is then what the measurement finds.
+
+## What lies in the paper
+
+`layers.py` takes a `[[held]]` sheet and draws each `[[held.layer]]` as a picture of the same size: words in a hand, or a wheel as a paper mill
+bends it out of wire. It writes the sheet, `<sheet>-<layer>.webp` (at most 30 KB) and one `[[paper.layer]]` block for each.
+
+Nothing of a layer is on the sheet itself. The phone lays it on while the lamp behind the page gets stronger, `from` where it is still hidden
+to `clear`. A `watermark` and a `rubbed-out` line are thinner paper and let light through: light on black, laid on with screen. A
+`second-ink` and the `back` hold light: dark on white, laid on with multiply. A picture of a real sheet takes the same road: photograph it once
+from the front and once against a window, and keep only what the second one adds.
+
+A layer may lie under another, but their places must not overlap, or a finger cannot say which one it means.

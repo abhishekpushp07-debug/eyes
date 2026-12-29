@@ -39,6 +39,7 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerAction
+import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.ComparisonPaper
 
@@ -107,6 +108,20 @@ internal fun PaperDesk.paperTable(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 internal fun answerPlace(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().heightIn(min = ANSWER.dp), Arrangement.Bottom, content = content)
+}
+
+/** The chosen place as the answer, for as long as the light still shows it. Until the lamp moves, [start] says what the hands can do. */
+@Composable
+internal fun PaperDesk.answerWith(
+    id: String?,
+    text: String?,
+    start: String?,
+) = answerPlace {
+    val lex = Studio.lexicon
+    val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    if (start != null) BasicText(lex.text(start), style = body)
+    if (id == null || text == null) return@answerPlace
+    answerBar(text, lex.text(P59Words.USE_PLACE), body) { submit(Target.Hotspot(question.held.file, id)) }
 }
 
 /** What can be laid on the table, side by side. No paper looks better than another here. */

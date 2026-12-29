@@ -14,3 +14,7 @@ rights. No third-party licence applies.
 | `img/e1/pad-left.webp` | Studio | `pad.webp` lit by the project's own shader |
 | `img/e1/pad-top.webp` | Studio | `pad.webp` lit by the project's own shader |
 | `img/e1/pad-right.webp` | Studio | `pad.webp` lit by the project's own shader |
+| `img/e1/slip.webp` | Studio | `tools/assets/paper/layers.py`, hand "first" |
+| `img/e1/slip-wheel.webp` | Studio | `tools/assets/paper/layers.py`, the project's own wheel |
+| `img/e1/slip-note.webp` | Studio | `tools/assets/paper/layers.py`, hand "second" |
+| `img/e1/slip-line.webp` | Studio | `tools/assets/paper/layers.py`, hand "disguised" |

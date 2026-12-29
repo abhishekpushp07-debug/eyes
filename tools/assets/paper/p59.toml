@@ -127,3 +127,51 @@ seed = 6
 left = 420
 top = 930
 sides = ["left", "right"]
+
+# A receipt that says more with a lamp behind it. What a layer writes is not on the page at all, but in a picture of its own.
+[[held]]
+file = "img/e1/slip.webp"
+hand = "first"
+change = { size = 58, weight = 5.6 }
+seed = 71
+height = 1500
+left = 130
+top = 330
+pitch = 180
+lines = ["Paid at the gate", "for two bags"]
+
+[[held.layer]]
+id = "wheel"
+kind = "watermark"
+text = "a wheel with six spokes"
+wheel = 200
+left = 860
+top = 1190
+from = 0
+clear = 50
+
+[[held.layer]]
+id = "note"
+kind = "second-ink"
+text = "and one more by night"
+write = "and one more by night"
+hand = "second"
+change = { size = 50, weight = 6.5 }
+seed = 3
+left = 150
+top = 690
+from = 35
+clear = 80
+
+[[held.layer]]
+id = "line"
+kind = "rubbed-out"
+text = "Take it back on Tuesday"
+write = "Take it back on Tuesday"
+hand = "disguised"
+change = { size = 46, weight = 7 }
+seed = 9
+left = 150
+top = 890
+from = 65
+clear = 95

@@ -19,14 +19,15 @@ internal class FoldOpening(
 @Stable
 internal class FoldTable(
     val sheet: FoldedSheet,
-    private val opened: FoldOpening = FoldOpening(),
+    opened: FoldOpening = FoldOpening(),
+    laid: PaperSize? = null,
 ) {
     var pose by mutableStateOf(opened.pose)
         private set
-    var envelope by mutableStateOf<PaperSize?>(null)
+    var envelope by mutableStateOf(laid)
         private set
     private val turns = sheet.creases.associateWith { Animatable(if (it in opened.pose.turned) OVER else OPEN) }
-    private val slide = Animatable(OUT)
+    private val slide = Animatable(if (opened.pushed) stop() else OUT)
 
     val slot: PacketSlot? get() = envelope?.let { sheet.slot(pose, it) }
 
@@ -39,10 +40,9 @@ internal class FoldTable(
     fun turn(crease: Crease): Float = turns.getValue(crease).value
 
     suspend fun lay(next: PaperSize) {
+        if (next == envelope) return
         slide.snapTo(OUT)
-        val first = envelope == null
         envelope = next
-        if (first && opened.pushed) slide.snapTo(stop())
     }
 
     suspend fun fold(

@@ -30,6 +30,8 @@ internal fun CompareKit.paperForm(scene: CompareScene) {
 
 private val forms: Map<String, @Composable PaperDesk.() -> Unit> =
     mapOf(
+        "light" to { lightSurface() },
+        "layers" to { layerSurface() },
         "bars" to { barSurface() },
         "machine" to { machineSurface() },
         "fit" to { fitSurface() },

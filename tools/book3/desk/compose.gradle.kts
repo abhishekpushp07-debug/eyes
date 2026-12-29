@@ -12,12 +12,12 @@ apply(from = desk.resolve("compose-deps.gradle.kts"))
 /** What stands on Android's own keyboard, shader or window. A twin with the same names in twins/ takes its place where others call it. */
 val left = mapOf(
     ":ui:phone" to listOf("**/shell/ImeSupport.kt"),
-    ":render:fx" to listOf("**/watch/WindowFrames.kt", "**/rate/**", "**/fault/**", "**/depth/Parallax.kt", "**/grade/TensionGrade.kt", "**/FxRegistry.kt", "**/FxLocal.kt"),
+    ":render:fx" to listOf("**/watch/WindowFrames.kt", "**/rate/**", "**/fault/**", "**/depth/Parallax.kt", "**/relief/Relief.kt", "**/grade/TensionGrade.kt", "**/FxRegistry.kt", "**/FxLocal.kt"),
 )
 
 val uses = mapOf(
     ":ui:phone" to listOf(":ui:kit", ":engine"),
-    ":surfaces" to listOf(":ui:kit", ":ui:phone", ":engine"),
+    ":surfaces" to listOf(":ui:kit", ":ui:phone", ":engine", ":render:fx"),
     ":render:fx" to listOf(":ui:kit"),
 )
 

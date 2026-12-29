@@ -67,4 +67,32 @@ internal class PaperReaderTest {
             val places = setOf("leading", "after-stop").map { Target.Hotspot(AssetId("second"), it) }
             assertEquals(listOf(Target.Against(ClaimId("same"), SetOf(places.toSet()))), sent)
         }
+
+    @Test
+    fun aLowLampNamesWhatWasPressedIntoThePage() =
+        PaperPlay.of(PaperSample.pressed) {
+            assertTrue(says("Draw a finger across the page"))
+            assertFalse(says("3864"))
+            press("Low lamp on the left")
+            assertFalse(says("Draw a finger across the page"))
+            press("Pressed into the paper: No 3864")
+            pick("Use this place")
+            assertEquals(listOf(Target.Hotspot(AssetId("pad"), "number")), sent)
+        }
+
+    @Test
+    fun theLightBehindNamesWhatLiesInThePaper() =
+        PaperPlay.of(PaperSample.lit) {
+            assertTrue(says("Turn up the light"))
+            assertFalse(says("Tuesday"))
+            slide("Light behind the page", BRIGHT)
+            assertFalse(says("Turn up the light"))
+            press("Rubbed out: Take it back on Tuesday")
+            pick("Use this place")
+            assertEquals(listOf(Target.Hotspot(AssetId("slip"), "line")), sent)
+        }
+
+    private companion object {
+        const val BRIGHT = 100f
+    }
 }

@@ -52,10 +52,11 @@ class HandTest(unittest.TestCase):
             for feature in features:
                 self.assertGreaterEqual(len(feature["places"]), 3)
                 for place in feature["places"]:
-                    x, y = place["x"] * grey.shape[1], place["y"] * grey.shape[0]
-                    cut = grey[int(y) : int(y + place["height"] * grey.shape[0]), int(x) : int(x + place["width"] * grey.shape[1])]
+                    left, top, wide, high = place
+                    x, y = left * grey.shape[1], top * grey.shape[0]
+                    cut = grey[int(y) : int(y + high * grey.shape[0]), int(x) : int(x + wide * grey.shape[1])]
                     with self.subTest(record["file"], trait=feature["id"], place=place):
-                        self.assertLessEqual(max(place["x"] + place["width"], place["y"] + place["height"]), 1)
+                        self.assertLessEqual(max(left + wide, top + high), 1)
                         self.assertGreater((cut < 150).mean(), 0.02)
 
     def test_two_runs_are_equal_and_small(self):
