@@ -1,13 +1,4 @@
-@file:UseSerializers(
-    SavedCardId::class,
-    SavedContactId::class,
-    SavedFlagId::class,
-    SavedMeterId::class,
-    SavedPinId::class,
-    SavedSeasonId::class,
-    SavedThreadId::class,
-    SavedTitleId::class,
-)
+@file:UseSerializers(SavedSeasonId::class, SavedTitleId::class)
 
 package studio.engine.world
 
@@ -16,26 +7,14 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import studio.engine.save.SavedCardId
-import studio.engine.save.SavedContactId
-import studio.engine.save.SavedFlagId
-import studio.engine.save.SavedList
-import studio.engine.save.SavedMap
-import studio.engine.save.SavedMeterId
-import studio.engine.save.SavedPinId
 import studio.engine.save.SavedSeasonId
-import studio.engine.save.SavedSet
-import studio.engine.save.SavedThreadId
 import studio.engine.save.SavedTitleId
-import studio.kernel.CardId
 import studio.kernel.ContactId
 import studio.kernel.FlagId
 import studio.kernel.MeterId
-import studio.kernel.PinId
 import studio.kernel.PlaceId
 import studio.kernel.ProblemCode
 import studio.kernel.Rng
@@ -48,7 +27,6 @@ import studio.script.model.ContactKind
 import studio.script.model.Lexicons
 import studio.script.model.MeterDef
 import studio.script.model.ProofRules
-import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
@@ -62,24 +40,6 @@ public data class EpisodeKey(
     val title: TitleId,
     val season: SeasonId,
     val episode: Int,
-)
-
-@ConsistentCopyVisibility
-public data class Cursor internal constructor(
-    val pc: Int = 0,
-    internal val frame: OutcomeFrame? = null,
-)
-
-internal data class OutcomeFrame(
-    val interaction: Int,
-    val option: Int,
-    val index: Int = 0,
-)
-
-@Serializable
-public data class CardKey(
-    val series: CardId,
-    val n: Int,
 )
 
 /** Bank indices in blank order. Only the aggregate score is disclosed. */
@@ -96,103 +56,6 @@ public data class EngineFault(
     val opIndex: Int,
     val message: String,
 )
-
-@OptIn(ExperimentalVersionOverloading::class)
-public data class PinOffer(
-    val source: String? = null,
-    val until: Int? = null,
-    @IntroducedAt("1.1")
-    val context: Ctx = OpContext.InScene,
-)
-
-@Serializable
-internal data class PinUse(
-    val interaction: Int,
-    @get:JvmSynthetic internal val result: ChoiceResult,
-    val episode: Int,
-) {
-    override fun toString(): String = "PinUse(interaction=$interaction, episode=$episode)"
-}
-
-@Serializable
-public data class PlayerPin(
-    val thread: ThreadId,
-    val seq: Int,
-    val episode: Int,
-)
-
-@Serializable
-@ConsistentCopyVisibility
-public data class PinState internal constructor(
-    val grantedSeq: Int,
-    val source: String? = null,
-    @Serializable(with = SavedList::class)
-    internal val usedIn: PersistentList<PinUse> = persistentListOf(),
-)
-
-@Serializable
-public data class Inventory(
-    @Serializable(with = SavedMap::class)
-    val pins: PersistentMap<PinId, PinState> = persistentMapOf(),
-    @Serializable(with = SavedSet::class)
-    val playerPins: PersistentSet<PlayerPin> = persistentSetOf(),
-) {
-    public operator fun contains(pin: PinId): Boolean = pin in pins
-}
-
-public data class ThreadState(
-    val items: PersistentList<Item> = persistentListOf(),
-    val members: PersistentSet<ContactId> = persistentSetOf(),
-    val online: PersistentSet<ContactId> = persistentSetOf(),
-    val lastSeen: PersistentMap<ContactId, StoryInstant> = persistentMapOf(),
-)
-
-@Suppress("LongParameterList")
-@Serializable
-public data class Stats(
-    val inputs: Int = 0,
-    val sends: Int = 0,
-    val choices: Int = 0,
-    val wrong: Int = 0,
-    val proofsRight: Int = 0,
-    val proofsPartial: Int = 0,
-    val proofsWrong: Int = 0,
-    val unlistedPins: Int = 0,
-    val toolMisses: Int = 0,
-    val hints: Int = 0,
-    val pinsHeld: Int = 0,
-    @Serializable(with = SavedMap::class)
-    val attempts: PersistentMap<Int, Int> = persistentMapOf(),
-)
-
-@Suppress("LongParameterList")
-@Serializable
-public data class Carry(
-    @Serializable(with = SavedSet::class)
-    val flags: PersistentSet<FlagId> = persistentSetOf(),
-    val inventory: Inventory = Inventory(),
-    @Serializable(with = SavedMap::class)
-    val meters: PersistentMap<MeterId, Int> = persistentMapOf(),
-    @Serializable(with = SavedSet::class)
-    val cards: PersistentSet<CardKey> = persistentSetOf(),
-    val counters: Stats = Stats(),
-    @Serializable(with = SavedMap::class)
-    val patience: PersistentMap<ContactId, Int> = persistentMapOf(),
-)
-
-@Serializable
-@Suppress("LongParameterList")
-public data class EpisodeResult(
-    val carry: Carry,
-    val stats: Stats,
-    @Serializable(with = SavedList::class)
-    val attempts: PersistentList<InteractionRecord> = persistentListOf(),
-    val playSeconds: Long = 0L,
-    val journalHash: Long = 0L,
-    val replay: Replay = Replay(),
-) {
-    public val flags: PersistentSet<FlagId> get() = carry.flags
-}
 
 /** The compiled cast and rules are immutable episode constants. Mutable builders never escape start. */
 @ConsistentCopyVisibility
