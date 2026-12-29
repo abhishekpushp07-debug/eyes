@@ -1,9 +1,10 @@
 package studio.surfaces.bench
 
+import studio.engine.bench.Mix
 import studio.script.model.story.LayerKind
 import kotlin.math.roundToInt
 
-/** What the player's hands have set on one recording. Only his hands change it: a wrong answer leaves all of it alone. */
+/** What the player's hands have set on one recording. Only these hands change it: a wrong answer leaves all of it alone. */
 internal data class Hands(
     val voice: Float = FULL,
     val room: Float = FULL,
@@ -38,6 +39,9 @@ internal data class Hands(
     ): Hands = moved(kind, (level / STEP).roundToInt().coerceIn(FIRST, STEPS) * STEP)
 
     fun toggled(kind: LayerKind): Hands = moved(kind, if (level(kind) > NONE) NONE else former[kind] ?: FULL)
+
+    /** The same for the ear, with the head turned by [turn]. */
+    fun mix(turn: Int = FIRST): Mix = Mix(voice.roundToInt(), room.roundToInt(), behind.roundToInt(), turn)
 
     /** How much of its own light a layer has. */
     fun ink(kind: LayerKind): Float = level(kind) / FULL

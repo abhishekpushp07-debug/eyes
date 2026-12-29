@@ -36,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import studio.kernel.Lexicon
+import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import kotlin.math.roundToLong
 
@@ -215,7 +216,7 @@ private fun Modifier.place(
 ): Modifier {
     val tenths by remember(reel) { derivedStateOf { reel.placeMs / TENTH_MS } }
     return semantics {
-        contentDescription = words.text(BenchWords.PLACE)
+        contentDescription = words.text(P62Words.PLACE)
         stateDescription = words.spokenPlace(tenths * TENTH_MS)
         val seconds = lengthMs / SECOND_MS
         progressBarRangeInfo =

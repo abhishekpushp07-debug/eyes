@@ -1,6 +1,8 @@
 package studio.surfaces.bench
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +33,12 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "words-clear" to { fadersFrame(Hands(voice = 0f), words = true) },
         "words-pause" to { fadersFrame(Hands(), words = true, placeMs = 21_000L) },
         "words-two-sides" to { twoSidesFrame() },
+        "words-switch" to {
+            Row(Modifier.padding(Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space16)) {
+                wordsSwitch(WordReasons(), {})
+                wordsSwitch(WordReasons(asked = true), {})
+            }
+        },
     )
 
 @Composable
@@ -60,8 +68,8 @@ private fun fadersFrame(
     Column(Modifier.fillMaxSize()) {
         strip(scene, reel, { hands }, Modifier.fillMaxWidth().weight(1f))
         if (words) {
-            val page = BenchFixture.bench.page(reel.placeMs, false, BenchFixture.ear(hands))
-            writtenSound(BenchFixture.bench, page, true, Modifier.padding(horizontal = Studio.dimens.space16))
+            val page = BenchFixture.bench.page(reel.placeMs, false, hands.mix())
+            writtenSound(BenchFixture.bench, page, true, Modifier.padding(Studio.dimens.space16, Studio.dimens.space8))
         }
         stripMap(scene, reel, { hands })
         faders(LayerKind.entries.toPersistentList(), { hands }, { hands = it }, Modifier.padding(Studio.dimens.space16))

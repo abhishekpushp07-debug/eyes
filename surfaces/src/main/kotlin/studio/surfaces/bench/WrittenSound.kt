@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -43,6 +44,7 @@ import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundMark
 import studio.script.model.story.SoundSide
+import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
@@ -61,6 +63,8 @@ internal fun writtenSound(
     modifier: Modifier = Modifier,
 ) {
     val words = Studio.lexicon
+    val opening = remember { Opening() }
+    SideEffect { opening.over = true }
     val high =
         with(LocalDensity.current) {
             Studio.type.body.lineHeight
@@ -78,16 +82,21 @@ internal fun writtenSound(
         ) {
             val lanes = remember(bench, page) { page.plain.groupBy { bench.layer(it)?.kind } }
             Column {
-                lane(lanes[null].orEmpty(), bench)
-                lane(lanes[LayerKind.VOICE].orEmpty(), bench)
+                lane(lanes[null].orEmpty(), bench, opening)
+                lane(lanes[LayerKind.VOICE].orEmpty(), bench, opening)
             }
-            lane(lanes[LayerKind.ROOM].orEmpty(), bench)
+            lane(lanes[LayerKind.ROOM].orEmpty(), bench, opening)
             Column {
-                lane(lanes[LayerKind.BEHIND].orEmpty(), bench)
+                lane(lanes[LayerKind.BEHIND].orEmpty(), bench, opening)
                 somethingBehind(page.something)
             }
         }
     }
+}
+
+/** Words stand up when something uncovers them. What can be heard as the bench opens is no discovery and stands already. */
+private class Opening {
+    var over = false
 }
 
 /** Top, middle and ground. A line that comes or goes on one of them leaves the others where they are, as long as there is room. */
@@ -109,6 +118,7 @@ private object Storeys : Arrangement.Vertical {
 private fun lane(
     marks: List<SoundMark>,
     bench: SoundBench,
+    opening: Opening,
 ) {
     val lead = marks.firstOrNull()?.let(bench::side)
     val place =
@@ -122,7 +132,7 @@ private fun lane(
         for (mark in marks) {
             key(mark.id) {
                 val light = bench.layer(mark)?.let { layerLight(it.kind) } ?: Studio.colors.onSurfaceMedium
-                sound(mark.text, bench.side(mark), light, Modifier.weight(WHOLE, fill = false))
+                sound(mark.text, bench.side(mark), light, opening, Modifier.weight(WHOLE, fill = false))
             }
         }
     }
@@ -134,9 +144,10 @@ private fun sound(
     text: String,
     side: SoundSide,
     light: Color,
+    opening: Opening,
     modifier: Modifier,
 ) {
-    val still = Studio.reduceMotion
+    val still = Studio.reduceMotion || !opening.over
     val rise = remember { Animatable(if (still) WHOLE else ORIGIN) }
     LaunchedEffect(rise) { rise.animateTo(WHOLE, MotionTokens.timed(RISE_MS)) }
     val style = Studio.type.body
@@ -183,7 +194,7 @@ private fun somethingBehind(there: Boolean) {
         ) { Brush.horizontalGradient(listOf(body.copy(alpha = ORIGIN), body, body, body.copy(alpha = ORIGIN))) }
     val style = Studio.type.body
     Text(
-        Studio.lexicon.text(BenchWords.SOMETHING),
+        Studio.lexicon.text(P62Words.SOMETHING),
         Modifier
             .layout { measurable, limits ->
                 val bar = measurable.measure(limits)
@@ -212,7 +223,7 @@ internal fun wordsSwitch(
     Pressable(
         toggle,
         modifier.then(face).semantics { selected = reasons.asked },
-        description = Studio.lexicon.text(BenchWords.WORDS),
+        description = Studio.lexicon.text(P62Words.WRITTEN),
     ) {
         Text("Aa", style = Studio.type.label, color = Studio.colors.accent)
     }

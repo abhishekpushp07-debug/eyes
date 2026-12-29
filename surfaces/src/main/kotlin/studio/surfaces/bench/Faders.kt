@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import studio.script.model.story.LayerKind
+import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Text
@@ -99,7 +100,7 @@ private fun fader(
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            Studio.lexicon.text(BenchWords.layer(kind)),
+            Studio.lexicon.text(P62Words.of(kind)),
             Modifier.padding(horizontal = Studio.dimens.space16),
             Studio.type.label,
             if (gone) Studio.colors.onSurfaceLow else Studio.colors.onSurfaceHigh,
@@ -133,15 +134,15 @@ private fun Modifier.spoken(
     val words = Studio.lexicon
     val level by remember(kind, hands) { derivedStateOf { hands().level(kind).roundToInt() } }
     return semantics {
-        contentDescription = words.text(BenchWords.layer(kind))
-        stateDescription = words.text(BenchWords.LEVEL, "level" to level.toString())
+        contentDescription = words.text(P62Words.of(kind))
+        stateDescription = words.text(P62Words.LEVEL, "level" to level.toString())
         progressBarRangeInfo =
             ProgressBarRangeInfo(level.toFloat(), Hands.NONE..Hands.FULL, Hands.STEPS - NEXT)
         setProgress { to ->
             if (to.isFinite()) set(hands().stepped(kind, to))
             to.isFinite()
         }
-        onClick(words.text(if (level > FIRST) BenchWords.MUTE else BenchWords.BRING_BACK)) {
+        onClick(words.text(if (level > FIRST) P62Words.MUTE else P62Words.BRING_BACK)) {
             set(hands().toggled(kind))
             true
         }

@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import studio.kernel.AssetId
-import studio.script.model.Lexicons
+import studio.script.model.Words
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundLayer
@@ -66,18 +66,6 @@ internal object BenchFixture {
         )
     }
 
-    /** Near enough to the rule of the engine for a picture: a voice over half its height hides what is behind it. */
-    fun ear(hands: Hands): Ear =
-        { mark, atMs ->
-            val kind = bench.layer(mark)?.kind
-            val spoken = hands.voice > 50f && bench.stretches().any { atMs in it.fromMs until it.toMs }
-            when {
-                kind != null && hands.level(kind) < 20f -> Caught.SILENT
-                kind != LayerKind.VOICE && spoken -> Caught.SMUDGE
-                else -> Caught.CLEAR
-            }
-        }
-
     private fun Column.voice(at: Float) {
         val loud = abs(sin(at * 9)) * (0.55f + 0.4f * sin(at * 2.3f)) + 0.08f
         wave(loud)
@@ -133,6 +121,9 @@ internal fun benchScene(): StripScene {
 }
 
 @Composable
-internal fun benchWords(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalStudioLexicon provides BenchWords.under(Lexicons.defaults), content = content)
+internal fun benchWords(
+    language: String = "en",
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalStudioLexicon provides remember(language) { Words.of(language) }, content = content)
 }

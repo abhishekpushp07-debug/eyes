@@ -1,11 +1,13 @@
 package studio.surfaces.bench
 
+import studio.engine.bench.Mix
 import studio.kernel.AssetId
-import studio.kernel.Lexicon
+import studio.script.model.Words
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundLayer
 import studio.script.model.story.SoundMark
+import studio.script.model.words.P62Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -13,7 +15,6 @@ import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
 internal class WrittenSoundTest {
-    private val words = BenchWords.under(Lexicon(emptyMap()))
     private val tone = SoundMark("tone", 1_000L, 2_000L, "A long high tone, far away", 3)
     private val knock = SoundMark("knock", 3_000L, 3_100L, "A knock", 3)
     private val hum = SoundMark("hum", 1_000L, 4_000L, "A hum", 2)
@@ -43,58 +44,66 @@ internal class WrittenSoundTest {
 
     @Test
     fun aSmudgeTellsNothingButThatItIsThere() {
-        val covered: Ear = { mark, _ -> if (mark.channel in 2..3) Caught.SMUDGE else Caught.SILENT }
-        val pages = listOf(1_200L, 2_500L, 3_050L).map { bench.page(it, false, covered) }
-        assertEquals(
-            setOf(Page(emptyList(), something = true)),
-            pages.toSet(),
-            "two sounds, one sound, a long or a short one",
-        )
-        assertEquals("Something behind the voice", pages.map { words.spoken(bench, it) }.toSet().single())
-        val none = bench.page(6_000L, false, covered)
-        assertEquals("No sound here", words.spoken(bench, none))
+        val covered = listOf(1_600L, 2_500L, 3_050L).map { bench.page(it, false, Mix()) }
+        val same = Page(listOf(all, left, right), something = true)
+        assertEquals(setOf(same), covered.toSet(), "two sounds, one sound, a long or a short one")
+        val muted = Mix(room = 0, behind = 0)
+        assertEquals(Page(listOf(all, left, right)), bench.page(1_600L, false, muted), "a muted layer is no secret")
+        for (language in languages) {
+            val lines = Words.of(language).spoken(bench, same).lines()
+            assertEquals(4, lines.size)
+            assertEquals(Words.of(language).text(P62Words.SOMETHING), lines.last())
+        }
     }
 
     @Test
     fun whenTheVoiceGoesTheWordsOfWhatWasBehindItStandThere() {
-        fun page(voice: Float) =
-            bench.page(1_600L, false) { mark, _ ->
-                when {
-                    bench.layer(mark)?.kind == LayerKind.VOICE -> if (voice < 20) Caught.SILENT else Caught.CLEAR
-                    mark.channel == null || voice <= 50 -> Caught.CLEAR
-                    else -> Caught.SMUDGE
-                }
-            }
+        fun page(voice: Int) = bench.page(1_600L, false, Mix(voice = voice))
         assertEquals(
             Page(listOf(all, left, right), something = true),
-            page(100f),
+            page(51),
             "whole recording, then left before right",
         )
-        assertEquals(Page(listOf(all, left, right, hum, tone)), page(50f))
-        assertEquals(Page(listOf(all, hum, tone)), page(0f))
+        assertEquals(Page(listOf(all, left, right, hum, tone)), page(50))
+        assertEquals(Page(listOf(all, hum, tone)), page(0))
+        val words = Words.of("en")
         assertEquals(
             "Two people talk\nVoice, left: I am late\nVoice, right: Again?\nSomething behind the voice",
-            words.spoken(bench, page(100f)),
+            words.spoken(bench, page(100)),
         )
-        assertEquals("Two people talk\nRoom: A hum\nBehind: A long high tone, far away", words.spoken(bench, page(0f)))
+        assertEquals("Two people talk\nRoom: A hum\nBehind: A long high tone, far away", words.spoken(bench, page(0)))
+    }
+
+    @Test
+    fun theReaderHasAWordForEverythingInThreeLanguages() {
+        for (language in languages) {
+            val words = Words.of(language)
+            val said = listOf(Page(), Page(listOf(left, hum, tone), something = true)).map { words.spoken(bench, it) }
+            val places = listOf(0L, 9_500L, 83_400L).map(words::spokenPlace)
+            for (line in said + places) assertFalse('<' in line || '{' in line, "$language: $line")
+        }
+        assertEquals("1 minutes 23.4 seconds", Words.of("en").spokenPlace(83_400L))
     }
 
     @Test
     fun aRunningStripLeavesShortSoundsTimeToBeReadAndARestingOneIsExact() {
-        val clear: Ear = { mark, _ -> if (mark.channel == 3) Caught.CLEAR else Caught.SILENT }
-        assertEquals(listOf(knock), bench.page(3_200L, true, clear).plain)
-        assertEquals(emptyList(), bench.page(3_200L, false, clear).plain)
-        assertEquals(emptyList(), bench.page(3_400L, true, clear).plain, "seven signs are read by then")
-        assertEquals(listOf(tone), bench.page(2_200L, true, clear).plain)
-        val hidden: Ear = { _, _ -> Caught.SMUDGE }
-        assertEquals(Page(something = false), bench.page(9_000L, true, hidden), "a hidden sound leaves nothing behind")
+        val alone = Mix(voice = 0, room = 0)
+        assertEquals(listOf(all, knock), bench.page(3_200L, true, alone).plain)
+        assertEquals(listOf(all), bench.page(3_200L, false, alone).plain)
+        assertEquals(listOf(all), bench.page(3_400L, true, alone).plain, "seven signs are read by then")
+        assertEquals(listOf(all, tone), bench.page(2_200L, true, alone).plain)
+        val hidden = bench.page(3_200L, true, Mix(room = 0))
+        assertEquals(Page(listOf(all, left, right)), hidden, "a hidden sound leaves nothing behind")
     }
 
     @Test
     fun aNewSoundTakesThePlaceOfTheOneBefore() {
         val next = SoundMark("next", 3_150L, 5_000L, "Steps", 3)
         val more = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, bench.marks + next)
-        val clear: Ear = { mark, _ -> if (mark.channel == 3) Caught.CLEAR else Caught.SILENT }
-        assertEquals(listOf(next), more.page(3_200L, true, clear).plain)
+        assertEquals(listOf(all, next), more.page(3_200L, true, Mix(voice = 0, room = 0)).plain)
+    }
+
+    private companion object {
+        val languages = listOf("hi-Latn", "hi", "en")
     }
 }
