@@ -1,10 +1,6 @@
 # S03 · asks in full (the short form stands in s03.md)
 
 
-## S02 · `Problem.kt`: four names
-`STORY_WATCHER_QUOTE`, `STORY_WATCH_UNFAIR`, `BIND_WATCH`, `BIND_CHANNEL`.
-Until they are there my checks raise STORY_RULE_FAILED and BIND_INVALID from one place: `script/compiler/.../check/WatchCodes.kt`, four lines.
-
 ## S01 · the hook for a table that is written once for a season and stored per episode
 Our file is `book/watch.toml`, one for the title. One row spans several episodes, and `over = "app:chat"` needs the threads of the whole season.
 So a hook that sees one episode at a time is not enough. What fits (names are yours):
@@ -53,12 +49,6 @@ late belongs to the moment it was given, not to the op of its question. So `pcOf
 `Watch` is called on every recomposition. Decoding a JsonObject each time is out of the question, and a cache per crew is five caches. Please:
 `public fun <T : Any> EpisodePack.table(name: String, form: KSerializer<T>): T?`, memoized inside the pack instance (a private transient map; not in equality, not encoded).
 
-## S02 · one line in `VisibleToolOptions.visibleMessage` (P61.13, tried on 2026-12-29, 7 tests green with it)
-A question of tool `leak` that asks for a MESSAGE has an empty list of answers: `visibleMessage` knows only the board of the argument tools. A question that asks for a person (p61) is not touched.
-After `val prompt = frame.interaction ?: return null`: `if (prompt.tool == "leak") return frame.leak()?.messages?.firstOrNull(message::matches)`
-Then in LeakAnswerTest.theKindIsKnownInEveryPlace: `play(ask(messages)) { frame -> assertEquals(listOf(0, 1), director.localToolOptions(frame, 9, 0).map { it.index }) }`
-Until then nobody may bind `[[leak]]` answers to messages: without the sheet such a question cannot be answered (law 3).
-
 ## S01 · `ClockBinding.file` and `ClockArtifact.contains` (P61.14): a register that goes over midnight
 Every row gets the date of the file, so `time(23:00,00:00)` on a book with the rows 22:00, 23:00, 00:00, 01:00 is refused ("Check the clock artifact, its rows and time span"). PaperLines (P61.07) and the engine (GapAnswer.kt) both read: an hour that goes backwards is the next day. The same three lines here, in `file`:
 ```kotlin
@@ -103,3 +93,24 @@ private fun ledger(source: TitleSource): List<Problem> {
 }
 ```
 The page is private text. It belongs under `build/reports/titles`, never beside a pack, and `PrivateLines` should know the name `ledger-*.md`.
+
+## S02 · `ui/phone/.../shell/SurfaceDrawing.kt`: one statement (P53.20)
+In `InstalledSurfaces.dialog`, before the last two lines. A request with the words of the app is drawn by `AskedPermission.kt` (ours);
+every other dialog stays as it is. Nothing else in your file was touched. If you move `dialog`, take the statement with you:
+
+    interaction.permission(permission, name)?.let { asked ->
+        return askedPermission(asked, choose) { installedAppIcon(mount.host, app?.icon, fallback, Studio.colors.accent) }
+    }
+
+## S02 · `apps/chat/.../MessengerScreen.kt`: two frames and one move (P53.19, P53.21)
+No owner in section 5, but P52.19 works there. `watcherPages(host) { ... }` stands around the conversation, `devicesEntry(host) { ... }`
+around the list. With them the file had 301 lines, so `messengerListHeader` stands in `list/ListHeader.kt` now, word for word, plus `listMenu()`.
+
+## S02 · `ui/phone/.../shell/InstalledQuestion.kt`: three lines (P53.15, P53.16)
+No owner in section 5, but it stands beside your files. A question with `tool = "channel"` that was asked in a conversation lies in its composer, so there
+the phone shows neither the bar nor the introduction. Elsewhere the bar stays. Outside a conversation the sheet comes by itself. The rules are in
+`ChannelQuestion.kt` (ours): `inComposer`, `toIntroduce`, `channelName`. Every other tool behaves as before.
+
+## S01 and S06 · the paper of last week is empty (found by P61.18, checked in the code)
+The rows of a register lie only in the pack of its own episode (`direction["log.<id>"]`, `LogTable.of`: "One of an earlier episode has no rows here"). In the next episode the file still stands in his directory, but it opens empty, and the label is gone from the bag although he still has the bag. The player reads that as "they have wiped it".
+Proposal: lowering also copies every register that is visible in a later episode into that episode, under a name that says where it comes from: `log.<season>.<episode>.<id>`. `LogTable.of`, `GapAnswer.kt` and `Ledgers.page` then ask by the file's origin, one line each. Until then ours refuse another episode on purpose, so nothing false is shown.

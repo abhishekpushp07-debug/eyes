@@ -194,7 +194,7 @@ Done when:
 
 ## P61.11 [U] :engine: The paper that hangs on it
 
-Depends on: P61.02
+Depends on: P61.02, P61.09
 
 Files:
 - `engine/src/main/kotlin/studio/engine/query/Ledgers.kt`
@@ -266,11 +266,7 @@ Done when:
 Depends on: P61.10, P61.13
 
 Files:
-- `surfaces/src/main/kotlin/studio/surfaces/leak/LeakPlugin.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/leak/LeakState.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/leak/LeakSheet.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/leak/StripBoard.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/leak/StripTravel.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/leak/` (LeakPlugin, LeakState, LeakSheet, StripBoard, StripTravel)
 - `surfaces/src/test/kotlin/studio/surfaces/leak/LeakStateTest.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/leak/LeakSheetTest.kt`
 
@@ -300,10 +296,14 @@ Depends on: P61.11, P61.14
 Files:
 - `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt`
 - `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/LabelState.kt`
+- `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/Scrawl.kt`
+- `engine/src/main/kotlin/studio/engine/query/LabelPage.kt`
+- `engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt`
 - `apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt`
 
 The label is a log of the title's file directory that names its thing, so level 0 and the search know it already. A thing kept as evidence carries it as a printed form: "handed over by, taken by, day, minute", one ruled line for each hand, filled in as handwriting. It turns up under the thing in its detail when the first of its lines is known. While a question asks for it, the space between two lines can be pressed (48 dp, whatever the font).
 Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch. No line is red, none is empty on purpose. A name the player has not met is a signature he cannot read yet.
+The lines come from `Ledgers.page`: a whole cell that names a stranger holds no words, only a number that is the same wherever that stranger signed this page, so the name never reaches the screen and the scrawl is known again.
 
 Done when:
 - [JVM] CustodyLabelTest: rows, press between, marks, semantics "between 06:10 and 09:40"; [SHOT] two, four, nine lines, font 1.5
@@ -328,7 +328,7 @@ Depends on: P61.14
 Files:
 - `apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt`
 - `apps/files/src/test/kotlin/studio/apps/files/NightBookTest.kt`
-- `ui/kit/src/main/kotlin/studio/ui/kit/components/PaperLines.kt`, `PaperBracket.kt`, `Tick.kt` (for the label of P61.18 too)
+- `ui/kit/src/main/kotlin/studio/ui/kit/components/PaperLines.kt`, with PaperBracket and Tick beside it (for the label of P61.18 too)
 
 A register that a person kept by hand (`[[log]]` with `form = "book"`): ruled page, one hand, the round, the initials, a page for each night, noon to noon, under each other so that the space over a page turn can be pressed too. The hour nobody walked is an ordinary distance between two lines, as it is in a real book: the page shows what was written and not what was not. Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch.
 Lists of cameras keep the printed form.
@@ -381,11 +381,12 @@ Depends on: all before
 
 Files:
 - `docs/book3/phase-61-walk.md`
+- `app/src/test/kotlin/studio/app/book3/P61WalkTest.kt`
 
 Somebody who built none of it plays the three episodes from the first line, writes down when he understood each puzzle, by which thing on the phone, and where it felt like homework. Every point becomes a fault of its pocket or a line in the report.
 
 Done when:
-- [SIM] the walk is recorded as a journal and replays to the same hash; [DEV] the same walk on a phone
+- [JVM] P61WalkTest: the walk through the real interface is recorded as a journal and replays to the same hash; [DEV] the same walk on a phone
 
 ## P61.25 [S] docs: Phase 61 gate
 
