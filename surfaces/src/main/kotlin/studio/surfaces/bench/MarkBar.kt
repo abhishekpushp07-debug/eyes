@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -79,12 +80,7 @@ internal fun markBar(
     modifier: Modifier = Modifier,
 ) {
     val answers by remember(desk) { derivedStateOf { desk.mark.answersAt(desk.reel.placeMs) } }
-    // A double tap must not set a pin and answer with it in one go.
-    val meant by produceState(false, answers) {
-        value = false
-        delay(MEANT_MS)
-        value = true
-    }
+    val meant by rememberMeant(answers)
     val pin = desk.mark.pinMs
     val words = Studio.lexicon
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -107,6 +103,36 @@ internal fun markBar(
             }
             if (pin != null && desk.run != BenchRun.BROKEN) roundKey(desk)
         }
+    }
+}
+
+/** A double tap must not bring a key under the finger and answer with it in one go. */
+@Composable
+internal fun rememberMeant(shown: Any?): State<Boolean> =
+    produceState(false, shown) {
+        value = false
+        delay(MEANT_MS)
+        value = true
+    }
+
+/** After a miss the key steps back like the hollow pin, and still answers. */
+@Composable
+internal fun answerKey(
+    label: String,
+    wrong: Boolean,
+    shown: Any = label,
+    press: () -> Unit,
+) {
+    val meant by rememberMeant(shown)
+    val act = { if (meant) press() }
+    if (wrong) {
+        SecondaryButton(
+            label,
+            act,
+            Modifier.fillMaxWidth(),
+        )
+    } else {
+        PrimaryButton(label, act, Modifier.fillMaxWidth())
     }
 }
 

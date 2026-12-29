@@ -37,6 +37,11 @@ public object P62Words {
     public const val EARLIER: String = "sound.mark.earlier"
     public const val LATER: String = "sound.mark.later"
     public const val ROUND: String = "sound.mark.round"
+    public const val TURN: String = "sound.turn"
+    public const val AHEAD: String = "sound.turn.ahead"
+    public const val HALFWAY: String = "sound.turn.half"
+    public const val FROM_LEFT: String = "sound.turn.from.left"
+    public const val FROM_RIGHT: String = "sound.turn.from.right"
 
     internal val words =
         PhaseWords(
@@ -84,6 +89,11 @@ public object P62Words {
             EARLIER to Line("Thoda pehle", "थोड़ा पहले", "A little earlier"),
             LATER to Line("Thoda baad", "थोड़ा बाद", "A little later"),
             ROUND to Line("Baar baar suno", "बार-बार सुनो", "Round and round"),
+            TURN to Line("Sir ghumao", "सिर घुमाओ", "Turn your head"),
+            AHEAD to Line("Seedha saamne", "सीधा सामने", "Straight ahead"),
+            HALFWAY to Line("Aadha {side}", "आधा {side}", "Halfway {side}"),
+            FROM_LEFT to Line("Baayein se", "बाएँ से", "From the left"),
+            FROM_RIGHT to Line("Daayein se", "दाएँ से", "From the right"),
         )
 
     public fun of(layer: LayerKind): String =

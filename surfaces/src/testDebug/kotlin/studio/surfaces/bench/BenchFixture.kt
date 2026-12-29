@@ -143,6 +143,8 @@ internal class QuietAudio(
     override var now: BenchRun by run::value
         private set
     val told = mutableListOf<String>()
+    var mix = Mix()
+        private set
 
     override fun play() {
         if (now != BenchRun.BROKEN) now = BenchRun.RUNS
@@ -170,6 +172,7 @@ internal class QuietAudio(
     }
 
     override fun hear(mix: Mix) {
+        this.mix = mix
         told += "voice ${mix.voice}"
     }
 
