@@ -1,7 +1,7 @@
 package studio.apps.calls
 
 import kotlin.test.*
-import studio.apps.calls.RealInterruptions.Key
+import studio.apps.calls.RealInterruptions.*
 import studio.apps.calls.log.CallLogScreen
 import studio.apps.calls.log.CallLogScreen.Glyph
 import studio.apps.calls.screen.*
@@ -10,6 +10,7 @@ import studio.engine.query.Kind
 import studio.engine.session.CallFact.Open
 import studio.engine.session.CallFact.Resolve
 import studio.engine.session.CallSelector
+import studio.media.call.*
 import studio.script.compiler.bind.CallChoiceBinding.Option
 import studio.script.compiler.bind.CallChoiceBinding.Ring
 import studio.script.compiler.bind.CallChoiceBinding.bind
@@ -180,5 +181,129 @@ internal class BoundRepliesTest {
         })
         assertNull(host.save)
         assertNull(authorize())
+    }
+
+    private val indexed = key.copy(directReply = true)
+
+    @Test fun freshWriterCannotBypassTheJournalForAnIndexedRecovery() {
+        assertNull(CallReplies.authorize(host, indexed, { indexed }) { _, _ -> expected })
+        assertNull(host.save)
+        assertTrue(requests.isEmpty())
+    }
+
+    private inner class Recovery : ReplyJournal {
+        val start = Save(open, selected.call, null, 0)
+        val saved = start.copy(activeMs = 3500)
+        var receipt = Receipt(indexed, start)
+        var current: Line? = expected
+        var atSpend = {}
+        var now = 0L
+        val mixes = mutableListOf<CallMix>()
+        val audio = CallAudio(VoicePath(), mixes::add)
+        val incoming = CallOccurrence(true, "tone").also { assertTrue(audio.select(it)) }
+        val stops = mutableListOf<Boolean>()
+
+        override fun selected() = receipt
+        override fun original(key: Key, option: Int) = expected
+        override fun resolve(key: Key, option: Int) = current
+        override fun replace(previous: Receipt, next: Receipt): Boolean {
+            if (previous != receipt) return false
+            assertEquals(previous.revision + 1, next.revision)
+            receipt = next
+            if (next.status == Status.Spent) {
+                assertEquals(listOf(true, true), stops)
+                assertEquals(CallMix(), mixes.last())
+                assertTrue(requests.isEmpty())
+                atSpend()
+            }
+            return true
+        }
+
+        fun restore(frame: Save) = RealInterruptions(selected, {
+            if (it == null) audio.pause(incoming).also(stops::add) else audio.resumeRing(incoming)
+        }) { id, input ->
+            assertEquals(open.id, id)
+            assertEquals(Status.Spent, receipt.status)
+            assertEquals(CallMix(), mixes.last())
+            requests.add(input)
+        }.recover(indexed, frame, this) { now }
+
+        fun openSheet(): Visit.DirectSheet {
+            val first = assertNotNull(restore(start))
+            assertTrue(first.gain())
+            now = 3500
+            first.loss()
+            assertEquals(Receipt(indexed, saved, 3), receipt)
+            now = 0
+            val visit = assertNotNull(restore(saved.copy()))
+            assertTrue(visit.gain())
+            now = 5499
+            val sheet = assertNotNull(visit.openReply())
+            assertEquals(8999L, receipt.frame.activeMs)
+            assertEquals(label, sheet.text)
+            val ring = CallMix(cueLoop = "tone", ringHaptic = true)
+            assertEquals(listOf(ring, CallMix(), ring), mixes)
+            return sheet
+        }
+
+        fun checkRetired(sheet: Visit.DirectSheet) {
+            assertNull(sheet.text)
+            sheet.choose()
+            sheet.cancel()
+            for (copy in listOf(saved, receipt.frame)) assertNull(restore(copy.copy()))
+            assertEquals(2, stops.size)
+        }
+    }
+
+    @Test fun changedMappingInsideSpentWriteCannotReleaseEitherMessage() {
+        for (other in mismatches() + null) with(Recovery()) {
+            val sheet = openSheet()
+            atSpend = { current = other }
+            sheet.choose()
+            assertEquals(other, current)
+            assertEquals(Receipt(indexed, saved.copy(activeMs = 8999), 6, Status.Spent), receipt)
+            current = expected
+            checkRetired(sheet)
+            assertTrue(requests.isEmpty())
+            assertEquals(pending.entries, selected.callLog().entries)
+        }
+    }
+
+    @Test fun stableTerminalMappingReleasesOneOriginalOptionAfterSilence() = with(Recovery()) {
+        val sheet = openSheet()
+        sheet.choose()
+        checkRetired(sheet)
+        assertEquals(listOf<Input>(Input.Choose("2")), requests)
+        assertEquals(listOf(true, false, true, false), mixes.map { it.ringHaptic })
+    }
+
+    @Test fun delayedConfirmationAfterRestartReleasesOnlyTheOriginalTimeout() = with(Recovery()) {
+        val sheet = openSheet()
+        now += 138
+        atSpend = { current = null }
+        sheet.choose()
+        checkRetired(sheet)
+        assertEquals(Receipt(indexed, saved.copy(activeMs = 9000), 6, Status.Spent), receipt)
+        assertEquals(listOf<Input>(Input.Timeout), requests)
+    }
+
+    @Test fun rejectedSilenceLeavesActiveReceiptAndReplacementRinging() {
+        for (tie in listOf(false, true)) with(Recovery()) {
+            val sheet = openSheet()
+            val active = receipt
+            val next = CallOccurrence(true, "next")
+            assertTrue(audio.select(next))
+            assertTrue(audio.resumeRing(next))
+            if (tie) now++
+            sheet.choose()
+            checkRetired(sheet)
+            assertEquals(listOf(true, false), stops)
+            assertEquals(Status.Active, active.status)
+            assertEquals(active, receipt)
+            assertTrue(requests.isEmpty())
+            assertEquals(CallMix(cueLoop = "next", ringHaptic = true), mixes.last())
+            assertTrue(audio.pause(next))
+            assertEquals(CallMix(), mixes.last())
+        }
     }
 }

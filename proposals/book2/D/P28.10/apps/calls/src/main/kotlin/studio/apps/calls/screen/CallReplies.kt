@@ -28,7 +28,8 @@ internal class CallReplies private constructor(
             selected: () -> Key?,
             resolve: (Key, Int) -> Line?,
         ): CallReplies? {
-            if (key.occurrence <= 0 || selected() != key) return null
+            // A journal-bound reply must claim and spend its own receipt via recover, even on a fresh host.
+            if (key.directReply || key.occurrence <= 0 || selected() != key) return null
             val choice = key.offer as? Offer.Choice ?: return null
             val message = choice.message?.toIntOrNull() ?: return null
             val timeout = key.onTimeout ?: return null
