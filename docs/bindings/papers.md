@@ -83,8 +83,11 @@ A bar has one `█` for each letter as it is read: a vowel sign stays with its c
 ## What the compiler refuses
 
 - A sheet on a file that is no page or picture of the episode, and an answer that does not lie on the table of its question (`BIND_PAPER_UNKNOWN`).
-- A limit of the table above, two traits that differ but look alike, a letter that is nowhere on the page of its machine, a folded sheet that goes
+- A limit of the table above, two traits that differ but look alike, one value with two looks, one id for two things on a sheet, a dent that names a
+  side twice, a letter that is nowhere on the page of its machine, a folded sheet that goes
   into no envelope (`BIND_PAPER_INVALID`).
 - A torn piece on which a stranger closes, or nearly (`STORY_PAPER_FALSE_FIT`).
 - A proof with fewer than two places or with fewer traits than it asks for, one that any machine would give, and a machine known by a letter that the
   other page does not have (`STORY_PAPER_NO_GROUND`).
+- A question that can be asked before its papers are there: `earlier`, `later`, and for a fit at least one right piece. The table opens only with them.
+  A question that may stay open can wait for a paper that comes on every road before it closes (`STORY_PAPER_NO_GROUND`).

@@ -23,7 +23,8 @@ internal class PaperTableTest {
     private fun trait(
         id: String,
         value: String,
-    ) = PaperFeature(id, "The $id", "A plain description", value, listOf(box))
+        place: PaperBox = box,
+    ) = PaperFeature(id, "The $id", "A plain description", value, listOf(place))
 
     @Test
     fun aFullSheetSurvivesTheTableAndComparesOnlyWhatBothSheetsShow() {
@@ -78,6 +79,53 @@ internal class PaperTableTest {
             )
         assertEquals(setOf(first), PaperTable.read(table.jsonObject).keys)
         assertEquals(emptyMap(), PaperTable.read(null))
+    }
+
+    @Test
+    fun everyLimitKeepsItsSheetOutOfTheTable() {
+        fun lit(
+            from: Int,
+            clear: Int,
+        ) = PaperSheet(
+            layers =
+                PaperLayers(
+                    listOf(PaperLayer("ink", PaperLayer.Kind.SECOND_INK, first, "Paid", box, from, clear)),
+                ),
+        )
+        val stills = PaperLight.entries.associateWith { AssetId("lit") }
+        val unlit = PaperRelief(AssetId("dents"), stills, listOf(PaperDent("sum", "Forty", box, emptyList())))
+        val machines =
+            listOf(
+                TypeHabits(margin = 1),
+                TypeHabits(margin = 31),
+                TypeHabits(leading = 99),
+                TypeHabits(leading = 251),
+                TypeHabits(afterStop = 0),
+                TypeHabits(afterStop = 4),
+                TypeHabits(numbers = "1-"),
+                TypeHabits(worn = "."),
+            )
+        val outside = listOf(PaperBox(-0.1, 0.0, 0.5, 0.5), PaperBox(0.6, 0.0, 0.5, 0.5), PaperBox(0.0, 0.0, 0.0, 0.5))
+        val broken =
+            listOf(lit(60, 60), lit(70, 60), lit(0, 101), lit(-1, 60)).map { PaperSheet.Part.LAYERS to it } +
+                machines.map { PaperSheet.Part.MACHINE to PaperSheet(machine = it) } +
+                outside.map { PaperSheet.Part.FEATURES to PaperSheet(features = listOf(trait("tail", "loop", it))) } +
+                listOf(PaperSize(19, 100), PaperSize(100, 1_201)).map { PaperSheet.Part.SIZE to PaperSheet(it) } +
+                (PaperSheet.Part.RELIEF to PaperSheet(relief = unlit))
+        for ((part, sheet) in broken) {
+            assertEquals(part, sheet.fault(), "$sheet")
+            // It can be read, and still nothing of it reaches a game.
+            val record = Json.encodeToJsonElement(PaperSheet.serializer(), sheet)
+            assertEquals(sheet, PaperTable.sheet(record.jsonObject))
+            assertEquals(emptyMap(), PaperTable.read(JsonObject(mapOf("first" to record))))
+        }
+        for (sheet in listOf(
+            lit(0, 100),
+            PaperSheet(PaperSize(20, 1_200)),
+            PaperSheet(machine = TypeHabits(2, 250, 3)),
+        )) {
+            assertNull(sheet.fault(), "$sheet")
+        }
     }
 
     @Test

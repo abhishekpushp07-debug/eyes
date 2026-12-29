@@ -1,6 +1,7 @@
 package studio.engine.paper
 
 import kotlinx.serialization.json.JsonArray
+import studio.engine.query.localToolOptions
 import studio.engine.query.visiblePaperTarget
 import studio.kernel.AssetId
 import studio.script.model.ir.ClaimId
@@ -94,6 +95,16 @@ internal class PaperTargetsTest {
         asked(listOf("hand", "first", "second")) { _, old -> assertEquals(false, old(same)) }
     }
 
+    /** The list hands in the places he could have found himself, and never one that is not on the paper. */
+    @Test
+    fun theLateListOffersWhatLiesOnTheTable() {
+        val stray = Target.Against(ClaimId("apart"), SetOf(setOf(place("second", "nowhere")), 1))
+        val asking = PaperDesk(sheets, listOf(same), pages, wrong = listOf(stray))
+        val fields = listOf("form" to "hand", "earlier" to "first", "later" to "second", "optionDelayMs" to 5)
+        val offered = asking.ask(*fields.toTypedArray()) { frame -> localToolOptions(frame, 0, 5L).map { it.label } }
+        assertEquals(listOf("A"), offered)
+    }
+
     private fun assertSeen(
         question: List<String>,
         vararg answers: Target,
@@ -111,7 +122,12 @@ internal class PaperTargetsTest {
     ) {
         val words = JsonArray(listOf(PaperDesk.claim("one", "Seven")))
         val fields: List<Pair<String, Any>> = listOf("form", "earlier", "later").zip(question) + ("claim" to words)
-        val answer = if (question.first() in setOf("hand", "machine")) same else place("any", "place")
+        val answer =
+            when (question.first()) {
+                "hand", "machine" -> same
+                "fit" -> Target.File(AssetId("lower"))
+                else -> place("any", "place")
+            }
         PaperDesk(sheets, listOf(answer), pages).ask(*fields.toTypedArray()) { frame ->
             val prompt = assertNotNull(frame.interaction)
             check({ visiblePaperTarget(frame, prompt, it) }, { visiblePaperTarget(frame.copy(), prompt, it) })

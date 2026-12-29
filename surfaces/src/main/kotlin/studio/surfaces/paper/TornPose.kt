@@ -40,7 +40,7 @@ internal class TornFit(
         lean: Float = TornPose.NONE,
     ): TornPose {
         val turned = (pose.lean + lean).coerceIn(-STEEPEST, STEEPEST)
-        return clear(TornPose((pose.slip + slip).coerceIn(-FARTHEST, FARTHEST), pose.away + away, turned))
+        return clear(TornPose((pose.slip + slip).coerceIn(-ASIDE, ASIDE), pose.away + away, turned))
     }
 
     /**
@@ -63,12 +63,7 @@ internal class TornFit(
         val straight = abs(pose.lean) <= STRAIGHT
         val best =
             if (straight) {
-                SEATS
-                    .map {
-                        pose.copy(
-                            lean = it,
-                        )
-                    }.minBy { touch(it)?.gap ?: Double.MAX_VALUE }
+                SEATS.map { pose.copy(lean = it) }.minBy { touch(it)?.gap ?: Double.MAX_VALUE }
             } else {
                 pose
             }
@@ -79,7 +74,7 @@ internal class TornFit(
     fun laid(): TornPose = released(clear(TornPose.CLOSED), FARTHEST)
 
     /** A piece can be named as soon as it lies against the held one, whether it fits or not. */
-    fun lies(pose: TornPose): Boolean = pose.away - rest(pose) <= TOUCHING
+    fun lies(pose: TornPose): Boolean = touch(pose)?.let { pose.away - it.rest <= TOUCHING } == true
 
     fun closed(pose: TornPose): Boolean = halves && pose == TornPose.CLOSED
 
@@ -94,9 +89,11 @@ internal class TornFit(
         return TornLight.entries[part.indexOf(part.max()).inc()]
     }
 
-    private fun clear(pose: TornPose): TornPose = pose.copy(away = pose.away.coerceIn(rest(pose), FARTHEST))
+    /** Deep teeth and a steep turn may keep a piece farther away than a hand would lay it. */
+    private fun clear(pose: TornPose): TornPose =
+        if (closed(pose)) pose else pose.copy(away = maxOf(rest(pose), minOf(pose.away, FARTHEST)))
 
-    private fun rest(pose: TornPose): Float = touch(pose)?.rest?.toFloat() ?: -FARTHEST
+    private fun rest(pose: TornPose): Float = touch(pose)?.rest?.toFloat() ?: TornPose.NONE
 
     private fun touch(pose: TornPose) = held.touch(loose, pose.slip.toDouble(), pose.lean.toDouble())
 
@@ -104,6 +101,9 @@ internal class TornFit(
         const val STEEPEST = 45f
         const val STRAIGHT = 25f
         const val FARTHEST = 0.6f
+
+        /** Not half a length: beyond that too little of one tear lies before the other to stop it. */
+        const val ASIDE = 0.49f
         const val TOUCHING = 0.002f
         const val PARTS = 3
         const val HALF_DEGREES = 12

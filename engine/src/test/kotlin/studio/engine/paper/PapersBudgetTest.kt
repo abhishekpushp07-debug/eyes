@@ -39,7 +39,7 @@ internal class PapersBudgetTest {
                 desk.ask(*question) { frame ->
                     val prompt = assertNotNull(frame.interaction)
                     val pack = assertNotNull(frame.view.pack)
-                    val fresh = EpisodePack(pack.header, pack.ops, pack.interactions, tables = pack.tables)
+                    val fresh = EpisodePack(pack.header, pack.ops, pack.interactions, direction = pack.direction)
                     val mark = TimeSource.Monotonic.markNow()
                     assertEquals(names.size, PAPERS.of(fresh)?.size)
                     val asked = Papers.question(this, frame, prompt)
