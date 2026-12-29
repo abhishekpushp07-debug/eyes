@@ -3,17 +3,21 @@
 Isolated JVM proposal. Inputs are synthetic numeric projections of a finished episode and its pack.
 The test uses a skipped question and out-of-order answers. Question ordinals count from one.
 Option ordinals count from zero. A null decision key means no decision. A negative legacy skip,
-an unknown key or an ambiguous mapping rejects the batch. No prompt or option label enters the mapper.
+an unknown key, a repeated question or an ambiguous mapping rejects the batch.
+The projection expects one final answer per question. Retries contribute to misses. A replay
+can produce a new finished episode, never evidence of another distinct player. No prompt or option label enters the mapper.
 Seconds are bucketed at 5, 15, 30, 60, 120, 300 and 900. Misses saturate at three.
 Language values and these cutoffs are proposals pending schema approval.
 
+Run from the directory containing the pockets with KC set to the local Kotlin distribution.
+
 ```sh
-a=proposals/book2/L/P46.04
-b=proposals/book2/L/P46.05
+a=P46.04
+b=P46.05
 mkdir -p build/l3
-kotlinc "$a"/fixtures/*.kt "$a"/services/core/src/main/kotlin "$b"/services/core/src/main/kotlin \
+"$KC/bin/kotlinc" "$a"/fixtures/*.kt "$a"/services/core/src/main/kotlin "$b"/services/core/src/main/kotlin \
   "$b"/services/core/src/test/kotlin -d build/l3/05.jar
-kotlin -cp build/l3/05.jar studio.services.core.EventMapperTest
+java -cp "build/l3/05.jar:$KC/lib/kotlin-stdlib.jar" studio.services.core.EventMapperTest
 ```
 
 P08.23, P35.11, P40.14, P46.04 and existing holds remain open. The real engine projection and bound mini

@@ -66,7 +66,9 @@ class EventMapper(
         val index = record.questions.withIndex().associateBy { it.value.key }
         if (index.size != record.questions.size) return null
         val events = mutableListOf<Event>(EpisodeBegan(title, ep))
+        val answered = mutableSetOf<Int>()
         for (answer in record.answers) {
+            if (!answered.add(answer.key)) return null
             val (i, question) = index[answer.key] ?: return null
             if (answer.misses < 0 || answer.hintSteps !in 0..15 || answer.seconds < 0) return null
             events += QuestionAnswered(

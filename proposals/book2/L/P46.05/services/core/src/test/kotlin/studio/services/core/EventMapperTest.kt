@@ -37,6 +37,7 @@ object EventMapperTest {
         check(map(rate = 0.5f) == null && draws == 1 && ids == 1L)
         check(map(mini.copy(answers = listOf(answers.first().copy(decisionKey = -1)))) == null)
         check(map(mini.copy(questions = questions + questions.first())) == null)
+        check(map(mini.copy(answers = answers + answers.first().copy(decisionKey = null))) == null)
         check(map(day = 41)?.id != batch.id && draws == 2 && ids == 2L)
         println("EventMapperTest PASS 1 synthetic mini, 2 answers, 2 decisions, 7 events, 2 daily draws")
     }
