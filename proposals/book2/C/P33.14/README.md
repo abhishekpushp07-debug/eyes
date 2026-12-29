@@ -31,8 +31,8 @@ When replacing the controller, the lifecycle writer calls replace with fresh
 miss and submit callbacks for the selected host. Keep documentOf pure and
 independent of the host. This transfers the selection and any close prompt
 once, invalidates the old page, and requires a new bind and a fresh hold.
-A closed, transferred or submitting controller returns null. A page-only
-change with unchanged writers still uses bind.
+A closed, transferred or submitting controller returns null. To replace the
+foreground host with unchanged writers use bind.
 
 Keep one director throughout a timed visit. Pause it with the paper.
 Restore its checkpoint after the recap, resume notice and heading. Then
@@ -46,9 +46,17 @@ BASE at the technical reference 5318a2b and CORE at the existing kotlinx
 serialization core jar. Compile together for the internal controls and sealed targets.
 
 The directory owner keeps one PaperEntry per AssetId on the UI thread.
-Use entry.openPaper for script options and page.answerScan(entry, lines, image,
-development) for each scan. Call entry.publish(document) before replacing that
-file, even when the contents compare equal. Call entry.publish(null) on removal.
+Use entry.openPaper for script options. Call page.answerScan(entry, lines,
+image, development) once on attaching each visible scan, including the
+text fallback. Reuse the viewer across frames. Even for identical lines,
+attaching a new viewer revokes the previous dispatcher and renews the
+bar for the same selection or close prompt. Capture the new bar for a
+fresh hold or two presses. An invalid scan leaves the current viewer live.
+On actual dismissal always call page.pause(), even when the next scan
+is unavailable. Bind again on return.
+
+Call entry.publish(document) before replacing the file, even when the
+contents compare equal. Call entry.publish(null) on removal.
 This revokes the original and replacement controllers, including any pending
 hold or close prompt. Open a fresh question view against the new transcript
 with no selection. Keep the same director and consume its exact receipt once
@@ -70,10 +78,11 @@ java -cp "/tmp/paper-scan.jar:$CORE" studio.surfaces.PaperScanTestKt
 ```
 
 The linked test maps the scan's original line number to Target.Line using
-the directory AssetId. A same-number LogRowTarget is a miss. Sixteen cases
+the directory AssetId. A same-number LogRowTarget is a miss. Thirty-two cases
 cover Line and Nothing, immediate and paused host transfer, a 399/400 ms
 hold and two-press reader input. Eight republish the same file while armed.
-They check elapsed time and speed history, stale callbacks, a fresh selection
-and exactly one receipt. Removal followed by reinstatement also revokes input.
+Sixteen turn the page after a speed change. In eight of those, the new
+confirmation lands exactly at expiry. Only the timeout receipt survives.
+Each case checks one receipt. Removal and reinstatement also revoke input.
 The mini title, tool policy, lexicon, module integration and Android
 lifecycle remain open.

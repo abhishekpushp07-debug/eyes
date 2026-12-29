@@ -62,7 +62,16 @@ class PaperAnswer<T : Any> private constructor(
             get() = if (open) field else null
             private set
 
-        internal val edition get() = publication
+        private var scan: Any? = null
+
+        /** A new viewer of the same edition keeps the answer, never the gesture. */
+        internal fun attachScan(source: Publication, viewer: Any) {
+            if (!open || active !== this || submitting || source !== publication) return
+            scan = viewer
+            bar = currentBar()
+        }
+
+        internal fun acceptsScan(viewer: Any) = scan === viewer && acceptingDocument != null
 
         private fun currentBar(): Bar<T>? {
             val target = if (asking) nothing else selected ?: return null
@@ -114,6 +123,7 @@ class PaperAnswer<T : Any> private constructor(
 
         fun pause() {
             if (active === this) active = null
+            scan = null
             bar = null
         }
     }

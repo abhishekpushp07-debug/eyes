@@ -39,9 +39,13 @@ internal fun PaperEntry.openPaper(
 internal fun PaperAnswer<Target>.Page.answerScan(
     entry: PaperEntry, shown: ScanLines, image: String?, development: Boolean
 ): ScanPage = ScanPage(shown, image, development, object : LineActions {
+    init {
+        val source = entry.edition
+        if (source != null && source.document === shown.fallback) attachScan(source, this)
+    }
+
     override fun available(target: LineTarget): Set<LineAction> =
-        if (acceptingDocument == entry.file.value && edition === entry.edition &&
-            shown.fallback === entry.edition?.document && shown.lookup(target) != null)
+        if (acceptsScan(this) && shown.lookup(target) != null)
             setOf(LineAction.ANSWER) else emptySet()
 
     override fun dispatch(target: LineTarget, action: LineAction) =
