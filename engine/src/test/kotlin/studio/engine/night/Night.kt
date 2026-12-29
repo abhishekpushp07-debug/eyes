@@ -103,7 +103,12 @@ internal class Night(
     fun board() = timelines.board(session, session.state.value)
 
     /** What the list of last resort is made of. */
-    fun reach() = timelines.board(session, frame, all = true).entries.map { it.text }
+    fun reach() =
+        timelines
+            .board(session, frame, all = true)
+            .entries
+            .filter { it.source is Target.Message }
+            .map { it.text }
 
     fun lines(): String {
         val board = board()

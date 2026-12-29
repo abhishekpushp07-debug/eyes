@@ -23,10 +23,16 @@ internal fun Playback.rehydrate(step: Step) {
     require(current.revealed <= world.seq)
     val places = calls.book.Places(step)
     val view = RevealedWorld(world, current.revealed, pack)
+    // A change of phone is silent, so no arrival stands for it.
+    val changes = ArrayDeque(world.hands.map { it.since }.filter { it <= current.revealed && view.changeAt(it) != null })
     for (event in view.arrivals()) {
+        if (changes.firstOrNull()?.let { it < event.item.seq } == true) {
+            changes.removeAll { it < event.item.seq }
+            calls.layDown()
+        }
         if (world.cameAway(event.item.seq)) settle(event.context, event.item) else replay(event, places)
-        if (view.changeAt(event.item.seq) != null) calls.layDown()
     }
+    if (changes.isNotEmpty()) calls.layDown()
     previous = world.lastChange(current.revealed)?.takeIf { it.seq > (previous?.seq ?: START) } ?: previous
     current.scene?.let { scene ->
         val beat = scene.partialBeats.lastOrNull()

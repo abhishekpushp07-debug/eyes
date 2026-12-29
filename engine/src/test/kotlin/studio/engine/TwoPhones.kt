@@ -15,7 +15,10 @@ import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.AttentionMode
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -64,28 +67,28 @@ internal class TwoPhones {
      * The player has it in his hand only in the end.
      */
     val third =
-        OpContext.InThread(
-            hour.threads
-                .first { it.kind == ThreadKind.CHAT && it.id !in listOf(hour.old, hour.one, hour.two).map { chat -> chat.id } }
-                .id,
-        )
+        OpContext.InThread(ThreadId("lee-room"))
 
     fun three(): EngineFixture {
         val devices =
-            chats.map { (phone, threads) -> Device(phone, ContactId(phone.value), threads - third.id) } +
+            chats.map { (phone, threads) -> Device(phone, ContactId(phone.value), threads) } +
                 Device(LEE, ContactId(LEE.value), listOf(third.id))
-        val from = hour.threads.first { it.id == third.id }.members.first { it != hour.me }
+        val like = hour.threads.first { it.id == hour.old.id }
+        val from = like.members.first { it != hour.me }
+        val chat = ThreadDef(third.id, "Lee", ThreadKind.CHAT, "Lee", like.host, like.members, preexisting = true)
+        val cast = hour.fixture.first.cast
         val seeds = SeedHistory(listOf(SeedEntry(-MINUTE, third.id, MIDNIGHT, from, SECRET)))
         val title =
             hour.title(AttentionMode.FREE).copy(
                 tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
                 seeds = seeds,
+                cast = Cast(cast.contacts, cast.threads + chat),
             )
         val ops =
-            listOf(Op.Enter(third), hour.line(third, SECRET, ELEVEN), Op.Enter(hour.old), hour.line(hour.old, "ash", ELEVEN)) +
+            listOf(Op.Enter(third), Op.Say(from, Body.Text(SECRET), ELEVEN), Op.Enter(hour.old), hour.line(hour.old, "ash", ELEVEN)) +
                 hour.handOver(KIT, ELEVEN + SINGLE.toLong()) +
                 listOf(Op.Enter(hour.one), hour.line(hour.one, "kit"), hour.handOver(LEE, ELEVEN + PHONES.toLong())) +
-                listOf(Op.Enter(third), hour.line(third, "$SECRET again"), hour.handOver(ASH, null), Op.Lock("End", true))
+                listOf(Op.Enter(third), Op.Say(from, Body.Text("$SECRET again")), hour.handOver(ASH, null), Op.Lock("End", true))
         return title to hour.phones(ops).withHashes()
     }
 

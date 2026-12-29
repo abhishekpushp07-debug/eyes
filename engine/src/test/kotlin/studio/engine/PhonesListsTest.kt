@@ -9,6 +9,7 @@ import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
 import studio.engine.director.banners
 import studio.engine.night.HIDDEN
+import studio.engine.night.NEIGHBOUR
 import studio.engine.night.Night
 import studio.engine.night.nightPack
 import studio.engine.night.nightTitle
@@ -33,8 +34,12 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.script.model.story.FilmTable
@@ -58,7 +63,8 @@ internal class PhonesListsTest {
                 BenchStory.hour("paper", Target.File(BenchStory.register)),
             )
         val ops = listOf(BenchStory.voice("one"), BenchStory.text("The register is open"))
-        val story = BenchStory.story(ops, emptyList(), SoundTable(listOf(BenchStory.bench("one")), hours))
+        val wait = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "", null, listOf(OptionDef("A")))
+        val story = BenchStory.story(ops + Op.Ask(0), listOf(wait), SoundTable(listOf(BenchStory.bench("one")), hours))
         for ((told, benches, clocks) in listOf(
             Triple(story, listOf("one"), listOf("words", "paper")),
             Triple(story.onTwoPhones(listOf(BenchStory.chat.id)), emptyList(), listOf("paper")),
@@ -127,7 +133,13 @@ internal class PhonesListsTest {
             assertEquals(listOf("home"), night.reach())
             night.keep("home")
             night.goOn()
-            assertEquals(listOf("home", (unkept as Op.Say).words()), night.reach())
+            // The next line came and was not kept, and then the phone went out of his hand.
+            val rows =
+                night.frame.view
+                    .items(OpContext.InThread(NEIGHBOUR))
+            val said = rows.filterIsInstance<Item.Bubble>().map { it.text() }
+            assertEquals(listOf("home", (unkept as Op.Say).words()), said)
+            assertEquals(listOf("home"), night.reach())
             night.session.intent(Intent.Unlock())
             night.focus(OpContext.InThread(HIDDEN))
             assertEquals(KIT, held(night.frame))
