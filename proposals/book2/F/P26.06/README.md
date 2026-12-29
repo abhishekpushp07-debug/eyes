@@ -18,7 +18,7 @@ and inferred tool. Every at prefix must uniquely identify an original label. A n
 targets field preserves fallback, an empty list clears it and nothing() binds a deliberate
 empty answer. Bind all options together to detect shared answers and mixed gather forms.
 
-Open work includes the TOML reader, extraction of path and panel facts, mixed legacy
+Open work includes wiring the validated reader, extraction of path and panel facts, mixed legacy
 targets, dedicated diagnostics, serialization and episode evidence. LOG_ROW stays held.
 
 For a validated linear episode AST, call bindAt with the physical choice index and
@@ -28,3 +28,14 @@ branch still encloses that choice. Separate branches with the same predicate are
 conservatively independent. This check assumes ordinary sequential delivery, with
 no deferred staging or jumps. File reachability and external timeline history still
 require compiler evidence. A malformed branch structure or missing context fails closed.
+
+Use ReadingBinding.decode only on a choice block after BindingFile validation. Supply its
+zero-based table index and the matching TomlSource.lines from the same parse. Pass the
+result to bindAt or bindChoice. The decoder keeps absent targets distinct from an empty
+array and reports individual array item positions when present. It does not interpret
+timeout, speech or skip markers. Preserve the existing InteractionBinding checks.
+The reader still needs to expose the original positions alongside validated blocks.
+
+The isolated check uses the BindingBlock declaration and P29.18/check/isolated from
+e70f5520508c4f4d6886f2e03982ff10c8fddb7c with Python 3.11+ tomllib for synthetic option
+tables. Tests supply position maps. Full Tomlj parsing and schema validation are pending.

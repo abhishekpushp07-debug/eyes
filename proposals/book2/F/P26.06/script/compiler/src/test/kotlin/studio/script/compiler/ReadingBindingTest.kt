@@ -1,5 +1,8 @@
 package studio.script.compiler
 
+import java.nio.file.Files
+import studio.script.compiler.bind.BindingBlock
+import studio.script.compiler.read.TomlSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -255,5 +258,71 @@ class ReadingBindingTest {
             at(source.copy(time = "25:00"), choice))) {
             assertEquals(ProblemCode.BIND_INVALID, result.problemsOrEmpty().single().code)
         }
+    }
+
+    private fun decoded(options: String, lines: Map<String, Int> = emptyMap()): List<Override> {
+        val path = Files.createTempFile("reading", ".toml")
+        return try {
+            Files.writeString(path, options.trimIndent())
+            val data = TomlSource.read(path).getOrNull()!!.data
+            ReadingBinding.decode(BindingBlock(data, binding), 2, lines)
+        } finally {
+            Files.deleteIfExists(path)
+        }
+    }
+
+    @Test fun typedTargetsPreserveFallbackClearAndDeliberateEmptyAtZero() {
+        val rows = decoded("""
+            [[option]]
+            at = "Other"
+            say = false
+            [[option]]
+            at = "Last"
+            targets = []
+            [[option]]
+            at = "Blue."
+            targets = ["nothing()"]
+        """)
+        val result = timeline.bindChoice(choice, rows, null, null)
+        assertEquals(mapOf(0 to listOf(EmptyAnswer), 3 to emptyList()), result.getOrNull())
+    }
+
+    @Test fun invalidPrefixUsesAtLineEvenWhenTargetsExist() {
+        val rows = decoded("""
+            [[option]]
+            at = "Blue"
+            targets = []
+        """, mapOf("choice[2].option[0].at" to 2, "choice[2].option[0].targets" to 3))
+        val issue = timeline.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
+        assertEquals(binding.copy(line = 2), issue.ref)
+        assertEquals(ProblemCode.BIND_OPTION_NOT_FOUND, issue.code)
+    }
+
+    @Test fun duplicateUsesSecondTargetLineAndPhysicalScriptLine() {
+        val rows = decoded("""
+            [[option]]
+            at = "Last"
+            targets = ["nothing()"]
+            [[option]]
+            at = "Blue."
+            targets = ["nothing()"]
+        """, mapOf("choice[2].option[1].targets" to 6))
+        val issue = timeline.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
+        assertEquals(binding.copy(line = 6), issue.ref)
+        assertEquals("BIND_NOTHING_TWICE at script line 1", issue.message)
+    }
+
+    @Test fun multilineArrayPointsToFailingExpression() {
+        val rows = decoded("""
+            [[option]]
+            at = "Last"
+            targets = [
+                "nothing()",
+                "details()"
+            ]
+        """, mapOf("choice[2].option[0].targets" to 3, "choice[2].option[0].targets[1]" to 5))
+        val issue = timeline.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
+        assertEquals(binding.copy(line = 5), issue.ref)
+        assertEquals("BIND_READING_SYNTAX at script line 4", issue.message)
     }
 }

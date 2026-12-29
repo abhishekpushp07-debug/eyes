@@ -35,6 +35,20 @@ internal class ReadingBinding(
     )
 
     companion object {
+        /** Use the validated BindingFile choice and TomlSource.lines from the same parse. */
+        fun decode(block: BindingBlock, choiceIndex: Int, lines: Map<String, Int>): List<Override> =
+            block.children("option").mapIndexed { index, child ->
+                val path = "choice[$choiceIndex].option[$index]"
+                val targets = if ("targets" in child.data) child.strings("targets") else null
+                val row = lines[path] ?: child.ref.line
+                val at = SourceRef(child.ref.file, lines["$path.at"] ?: row)
+                val binding = if (targets == null) at else SourceRef(child.ref.file, lines["$path.targets"] ?: row)
+                val refs = targets.orEmpty().indices.map { i ->
+                    lines["$path.targets[$i]"]?.let { SourceRef(child.ref.file, it) } ?: binding
+                }
+                Override(child["at"].orEmpty(), targets, binding, at, refs)
+            }
+
         private val message = Regex("""message\(\s*([^,]+),\s*(?:(\d{1,2}[.:]\d\d),\s*)?"([^"]+)"\s*\)""")
         private val event = Regex("""event\(\s*([^,]+),\s*"([^"]+)"\s*\)""")
 
@@ -161,9 +175,20 @@ internal class ReadingBinding(
 
     data class Input(val option: Int, val expression: String, val binding: SourceRef, val script: SourceRef)
 
-    data class Option(val index: Int, val targets: List<String>, val binding: SourceRef)
+    data class Option(
+        val index: Int,
+        val targets: List<String>,
+        val binding: SourceRef,
+        val targetRefs: List<SourceRef> = emptyList(),
+    )
 
-    data class Override(val at: String, val targets: List<String>?, val binding: SourceRef)
+    data class Override(
+        val at: String,
+        val targets: List<String>?,
+        val binding: SourceRef,
+        val atRef: SourceRef? = null,
+        val targetRefs: List<SourceRef> = emptyList(),
+    )
 
     /** Check every prefix, including speech-only options. Missing targets retain the fallback. */
     fun bindChoice(
@@ -179,9 +204,9 @@ internal class ReadingBinding(
             if (row.at.isBlank() || index == null || !seen.add(index)) {
                 val ref = index?.let { choice.options[it].ref } ?: choice.ref
                 val issue = "BIND_OPTION_NOT_FOUND at ${ref.file} line ${ref.line}"
-                return Outcome.Err(listOf(Problem(ProblemCode.BIND_OPTION_NOT_FOUND, Severity.ERROR, issue, row.binding)))
+                return Outcome.Err(listOf(Problem(ProblemCode.BIND_OPTION_NOT_FOUND, Severity.ERROR, issue, row.atRef ?: row.binding)))
             }
-            row.targets?.let { options.add(Option(index, it, row.binding)) }
+            row.targets?.let { options.add(Option(index, it, row.binding, row.targetRefs)) }
         }
         return bindChoice(options, choice.options.map { it.ref }, tool, inferredTool)
     }
@@ -201,7 +226,9 @@ internal class ReadingBinding(
             if (ref == null || !seen.add(index)) {
                 return Input(index, "", option.binding, ref ?: option.binding).fail("BIND_READING_OPTION")
             }
-            for (target in option.targets) inputs.add(Input(index, target, option.binding, ref))
+            option.targets.forEachIndexed { i, target ->
+                inputs.add(Input(index, target, option.targetRefs.getOrNull(i) ?: option.binding, ref))
+            }
         }
         return bind(inputs).flatMap { bound ->
             if ((tool ?: inferredTool) == "cross") {
