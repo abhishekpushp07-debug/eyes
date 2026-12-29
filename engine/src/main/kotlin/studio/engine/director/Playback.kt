@@ -10,7 +10,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
-import studio.engine.world.storyTime
+import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 import studio.script.model.ContactKind
 import studio.script.model.PacingProfile
@@ -30,7 +30,7 @@ internal class Playback(
     val send: () -> Unit,
     val profile: PacingProfile,
     val progress: Progress,
-    private val expire: (Int) -> Unit = {},
+    val expire: (Int) -> Unit = {},
 ) {
     val output = MutableStateFlow(initial)
     var current: DirectorState
@@ -39,11 +39,11 @@ internal class Playback(
             output.value = value
         }
 
-    private val archives: Set<Ctx> =
+    val archives: Set<Ctx> =
         title.cast.threads
             .filter { it.kind == ThreadKind.ARCHIVE }
             .mapTo(mutableSetOf()) { OpContext.InThread(it.id) }
-    private val player =
+    val player =
         title.cast.contacts
             .first { it.kind == ContactKind.ME }
             .id
@@ -70,6 +70,13 @@ internal class Playback(
     var nudgeIn: Long? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
     var previous: Item? = null
+
+    /** The rows of this step that move the evening on, and the minute it has reached. */
+    val ahead = ArrayDeque<Item>()
+    var storyNow: StoryInstant? = null
+
+    /** The current wait, asked again when the player changes the policy in the middle of it. */
+    var rewait: (() -> Long)? = null
 
     // Keep the authored duration separate from the running pause, gap or typing timer.
     private var paidHoldMs = ZERO_MS
@@ -98,7 +105,7 @@ internal class Playback(
         minutes: Int,
     ) {
         queue.add {
-            waitMs = holds.silence(minutes, current.pace)
+            waitMs = fitted(holds.silence(minutes, current.pace))
             current =
                 current.copy(
                     mode = DirectorMode.HOLDING,
@@ -128,6 +135,7 @@ internal class Playback(
         reply: ProofReply?,
     ) {
         val (ctx, item) = event
+        expect(ctx, item)
         if (ctx != OpContext.InScene || item is Item.SceneHeader) queue.add { readScene() }
         if (ctx != OpContext.InScene) queue.add { if (current.scene != null) current = current.copy(scene = null) }
         // A saved preview has already paid the hold, gap and typing time. It still counts against the hold budget.
@@ -146,35 +154,6 @@ internal class Playback(
         enqueueSceneBeats(ctx, item)
         enqueueThreadBeats(ctx, item)
         queue.add { revealItem(event, reply) }
-    }
-
-    private fun enqueueDelay(
-        ctx: Ctx,
-        item: Item,
-        reply: ProofReply?,
-    ) {
-        queue.add {
-            waitMs =
-                if (item is Item.Bubble && item.from == player) {
-                    ZERO_MS
-                } else {
-                    val ordinary = pacing.gapBefore(item, previous, current.pace)
-                    reply?.delay(ordinary, current.pace, pacing) ?: ordinary
-                }
-            val timed = item.storyTime != null && ctx !in archives
-            waitMs = waitMs.coerceAtLeast(pacing.scale(unreadMs, current.pace))
-            current =
-                current.copy(
-                    mode = DirectorMode.REVEALING,
-                    clockWaitUntilMs = if (timed) clockWaitDeadline() else null,
-                )
-        }
-        queue.add {
-            waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
-            typingMs = waitMs
-            dots.active[ctx]?.let { receipts.typing(ctx, it.contact) }
-            current = current.copy(typing = dots.active, receipts = receipts.states, clockWaitUntilMs = null)
-        }
     }
 
     private fun revealItem(
@@ -196,6 +175,7 @@ internal class Playback(
                 threadBeats = null,
             )
         previous = item
+        passMoment(event)
         if (ctx == OpContext.InScene) unreadMs = readingAfter(item)
         restoredDraft = null
         watching = null
@@ -236,7 +216,6 @@ internal class Playback(
     private fun elapse(duration: Long) {
         // A late wake-up may not give a story wait more than it asked for, but the player's time has passed.
         clocks.elapse(sinceWake())
-        clocks.expired()?.let(expire)
         timer = null
         if (current.mode == DirectorMode.WAITING_FOCUS) {
             elapseNudge(duration)
@@ -251,13 +230,16 @@ internal class Playback(
                 presence = presence.states,
                 silence = current.silence?.copy(remainingMs = waitMs),
             )
+        endClocks()
     }
 
     private fun drain() {
+        waitMs = fitted(waitMs)
         while (queue.isNotEmpty() && waitMs == ZERO_MS) {
             if (midLock || current.mode == DirectorMode.ENDED || current.mode == DirectorMode.WAITING_FOCUS) break
+            rewait = null
             queue.removeFirst().invoke(this)
-            if (skipping && !fixed) waitMs = ZERO_MS
+            waitMs = if (skipping && !fixed) ZERO_MS else fitted(waitMs)
         }
     }
 

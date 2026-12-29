@@ -26,7 +26,10 @@ public data class DeadlineState(
     val untilMs: Long? = null,
 )
 
-/** The phone keeps real time until [endsAt]. Published at the same moments as [DeadlineState]. */
+/**
+ * The phone keeps real time until [endsAt]. Published at the same moments as [DeadlineState], with the same [untilMs].
+ * At the player's pace nothing in it runs out: [totalMs] is zero, and only [startsAt] and [endsAt] say which evening it is.
+ */
 @OptIn(ExperimentalVersionOverloading::class)
 public data class SpanState(
     val totalMs: Long,
@@ -34,6 +37,8 @@ public data class SpanState(
     val endsAt: StoryInstant,
     @IntroducedAt("1.1")
     val startsAt: StoryInstant? = null,
+    @IntroducedAt("1.2")
+    val untilMs: Long? = null,
 )
 
 /** Exact in thirds of a millisecond, so that a change of policy in the middle never rounds a player's time away. */
@@ -47,6 +52,10 @@ internal data class Countdown(
 
     /** Rounded up: a clock that still shows time has some. */
     fun remaining(policy: TimePolicy): Long = ceil(left * policy.allowance / THIRDS.toDouble()).toLong()
+
+    /** The same clock with its end moved to this long after its start. */
+    fun endingAfter(ms: Long): Countdown =
+        copy(left = (left - (totalMs.contained() - ms.contained()) * THIRDS).coerceAtLeast(NOTHING))
 
     fun spend(
         ms: Long,

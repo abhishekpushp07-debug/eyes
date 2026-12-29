@@ -30,6 +30,7 @@ internal fun Playback.rehydrate(world: World) {
         receipts.reveal(context, item, current.pace)
         presence.reveal(context, item, Pace.INSTANT)
         previous = item
+        passed(context, item)
         lastContext = context
     }
     current.scene?.let { scene ->
