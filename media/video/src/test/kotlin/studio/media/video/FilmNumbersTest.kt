@@ -7,6 +7,7 @@ import studio.media.video.host.rules.FilmFile
 import studio.media.video.host.rules.decoderBudget
 import studio.media.video.host.rules.seekMillis
 import studio.media.video.host.rules.useSmall
+import studio.media.video.host.rules.wallMoves
 import studio.media.video.host.rules.writtenFrame
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -70,6 +71,12 @@ internal class FilmNumbersTest {
         assertEquals(listOf(1, 2), listOf(4_999_999_999, 5_000_000_000).map { decoderBudget("HIGH", it) })
         assertEquals(1, decoderBudget("LOW", Long.MAX_VALUE))
         assertEquals(0, decoderBudget("HIGH", -1))
+    }
+
+    @Test
+    fun aWallStandsOnAWeakPhoneWhateverItsMemoryAndMovesOnTheOthers() {
+        val tiers = listOf("LOW", "something new", "STANDARD", "HIGH")
+        assertEquals(listOf(false, false, true, true), tiers.map(::wallMoves))
     }
 
     /** As a sealed pack will do it: from any place, but never beyond the piece it has opened. */
