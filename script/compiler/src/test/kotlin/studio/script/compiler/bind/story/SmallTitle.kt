@@ -1,94 +1,95 @@
 package studio.script.compiler.bind.story
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import studio.kernel.ContactId
-import studio.kernel.PhoneId
-import studio.kernel.SourceRef
-import studio.kernel.ThreadId
-import studio.script.compiler.bind.Anchors
-import studio.script.compiler.bind.Binder
-import studio.script.compiler.bind.BindingBlock
-import studio.script.compiler.bind.fileDeclarations
+import studio.kernel.Problem
+import studio.kernel.Severity
+import studio.script.compiler.CheckedSeason
+import studio.script.compiler.bind.SeedBinding
+import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bindSeason
+import studio.script.compiler.checkBoundSeason
+import studio.script.compiler.finishSeasons
 import studio.script.compiler.lower.LoweredEpisode
-import studio.script.compiler.lower.Lowering
 import studio.script.compiler.read.ManifestReader
-import studio.script.compiler.read.TitleSource
-import studio.script.compiler.read.TomlSource
-import studio.script.compiler.resolve.SeasonAssembler
-import studio.script.compiler.resolve.SeasonTree
-import studio.script.model.story.Device
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.StoryEvents
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.writeText
-import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** One invented episode of two people and a found phone, compiled from text inside a test. */
-internal class SmallTitle(
-    script: String,
-    bindings: String = "",
-    files: String? = null,
-) {
-    val source: TitleSource
-    val tree: SeasonTree
-    val lowered: LoweredEpisode
-    val anchors: Anchors
-
-    init {
-        val folder = Files.createTempDirectory("small-title")
-        try {
-            folder.file("title.toml", TITLE)
-            folder.file("cast.toml", CAST)
-            folder.file("seasons/s1/e1.story", script.trimIndent() + "\n")
-            folder.file("seasons/s1/e1.bind.toml", bindings)
-            files?.let { folder.file("files.toml", it) }
-            val read = ManifestReader.read(folder)
-            source = assertNotNull(read.getOrNull(), read.problemsOrEmpty().toString())
-            tree = Binder.bind(source, SeasonAssembler.assemble(source, source.manifest.seasons.single()))
-            assertEquals(emptyList(), tree.problems)
-            anchors = Anchors(tree, tree.episodes.single(), source.fileDeclarations().getOrNull())
-            val result = Lowering.lower(source, tree, tree.episodes.single())
-            lowered = assertNotNull(result.getOrNull(), result.problemsOrEmpty().toString())
-        } finally {
-            @OptIn(ExperimentalPathApi::class)
-            folder.deleteRecursively()
-        }
-    }
-
-    private fun Path.file(
-        name: String,
-        text: String,
-    ) = resolve(name).createParentDirectories().writeText(text)
-}
-
-internal val twoPhones =
-    PhonesTable(
-        listOf(
-            Device(PhoneId("mine"), ContactId("ash"), listOf(ThreadId("nell"))),
-            Device(PhoneId("found"), ContactId("kit"), listOf(ThreadId("kit-nell"))),
-        ),
-    )
-
-/** Rows of tables that the shared schema does not know yet. */
-internal fun rows(text: String): Map<String, List<BindingBlock>> {
-    val path = Files.createTempFile("rows", ".bind.toml")
+/**
+ * An invented title of a few people and a found phone, compiled whole from texts inside a test. [scripts] are its
+ * episodes, [files] everything that lies beside them, by path.
+ */
+@Suppress("MagicNumber")
+internal fun smallTitle(
+    scripts: List<String>,
+    files: Map<String, String>,
+): CheckedSeason {
+    val folder = Files.createTempDirectory("small-title")
     try {
-        path.writeText(text.trimIndent())
-        val toml = assertNotNull(TomlSource.read(path).getOrNull())
-        return toml.data.mapValues { (table, values) ->
-            (values as JsonArray).mapIndexed { index, row ->
-                BindingBlock(row as JsonObject, SourceRef("e1.bind.toml", toml.line("$table[$index]")))
+        val episodes =
+            scripts.indices.joinToString {
+                """{id="e${it + 1}", number=${it + 1}, file="e${it + 1}.story"}"""
             }
+        folder.file("title.toml", "$TITLE[[seasons]]\nid = \"s1\"\nname = \"One\"\nepisodes = [$episodes]\n")
+        folder.file("cast.toml", CAST)
+        scripts.forEachIndexed {
+            index,
+            text,
+            ->
+            folder.file("seasons/s1/e${index + 1}.story", text.trimIndent() + "\n")
         }
+        files.forEach { (path, text) -> folder.file(path, text.trimIndent() + "\n") }
+        val read = ManifestReader.read(folder)
+        val source = assertNotNull(read.getOrNull(), read.problemsOrEmpty().toString())
+        val tree = bindSeason(source, source.manifest.seasons.single(), false)
+        val bound = checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)))
+        val played = bound.copy(episodes = bound.episodes.map { it.withHands() })
+        return finishSeasons(source, listOf(played), listOf(WriterTable(PhonesTable.TABLE))).single()
     } finally {
-        Files.delete(path)
+        @OptIn(ExperimentalPathApi::class)
+        folder.deleteRecursively()
     }
 }
+
+internal val CheckedSeason.errors: List<Problem> get() = problems.filter { it.severity == Severity.ERROR }
+
+/** Until the compiler knows how a writer hands a phone over: the line `* PHONE found kit` does it here. */
+private fun LoweredEpisode.withHands(): LoweredEpisode {
+    val ops =
+        pack.ops.map { op ->
+            val words = hand.matchEntire((op as? Op.Narrate)?.beats?.first().orEmpty())?.destructured ?: return@map op
+            val (phone, holder) = words
+            Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to phone, "holder" to holder)))
+        }
+    return copy(pack = pack.run { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) })
+}
+
+private val hand = Regex("PHONE (.+) (.+)")
+
+private fun Path.file(
+    name: String,
+    text: String,
+) = resolve(name).createParentDirectories().writeText(text)
+
+/** `book/phones.toml` of the invented title. */
+internal const val PHONES = """
+[[devices]]
+id = "mine"
+owner = "ash"
+threads = ["nell"]
+[[devices]]
+id = "found"
+owner = "kit"
+threads = ["kit-nell"]
+"""
 
 private const val TITLE = """
 id = "small"
@@ -97,10 +98,6 @@ version = 1
 engineApi = 1
 locale = "en"
 blurb = "A found phone."
-[[seasons]]
-id = "s1"
-name = "One"
-episodes = [{id="e1", number=1, file="e1.story", name="First"}]
 [vocab]
 me = "ME"
 tools = { UNLOCK="unlock", FIND="search" }

@@ -5,8 +5,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.script.model.story.LockPad.Kind.DIGITS
 import studio.script.model.story.LockPad.Kind.PATTERN
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -16,9 +18,11 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber")
 class LockDefTest {
     private val phone = LockDef.Door.Phone(PhoneId("found"))
-    private val lock = LockDef("glass", LockPad(DIGITS, 4, listOf(9, 0, 4, 1)), 5, phone, ask = 12)
+    private val lock = LockDef("glass", LockPad(DIGITS, 4, listOf(9, 0, 4, 1)), 5, phone, line(12))
     private val drawer =
-        LockDef("drawer", LockPad(PATTERN, 5, emptyList()), 4, LockDef.Door.Folder("trips"), ask = 30)
+        LockDef("drawer", LockPad(PATTERN, 5, emptyList()), 4, LockDef.Door.Folder("trips"), line(30))
+
+    private fun line(pc: Int) = StoryLine(SeasonId("s1"), 1, pc)
 
     private fun json(table: LockTable) = LockTable.TABLE.encode(table)
 
@@ -28,11 +32,21 @@ class LockDefTest {
 
     @Test
     fun `locks survive the wire and are found by their question`() {
-        val table = LockTable(listOf(lock, drawer, lock.copy(id = "box", before = LockDef.Door.Album("old"), ask = 40)))
+        val table =
+            LockTable(listOf(lock, drawer, lock.copy(id = "box", before = LockDef.Door.Album("old"), at = line(40))))
         assertEquals(emptyList(), table.faults())
         assertEquals(table, read(json(table)))
         assertEquals(drawer, table.at(30))
         assertNull(table.at(31))
+    }
+
+    @Test
+    fun `a door is one phone, one folder or one album`() {
+        val good = json(LockTable(listOf(lock))).toString()
+        assertContains(good, """"before":{"phone":"found"}""")
+        for (door in listOf("""{}""", """{"phone":"found","album":"old"}""", """{"room":"found"}""")) {
+            assertNull(read(Json.parseToJsonElement(good.replace("""{"phone":"found"}""", door)) as JsonObject), door)
+        }
     }
 
     @Test
@@ -71,7 +85,7 @@ class LockDefTest {
         fun faults(second: LockDef) = LockTable(listOf(lock, second)).faults()
         val taken = RowFault("lock", 1, "id = \"glass\" is taken, give each lock its own")
         assertEquals(listOf(taken), faults(drawer.copy(id = "glass")))
-        assertEquals("another lock already asks this question", faults(drawer.copy(ask = 12)).single().text)
+        assertEquals("another lock already asks this question", faults(drawer.copy(at = line(12))).single().text)
         val there = "another lock already stands there, one thing has one lock"
         assertEquals(there, faults(drawer.copy(before = phone)).single().text)
     }

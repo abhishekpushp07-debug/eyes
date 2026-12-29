@@ -3,6 +3,7 @@ package studio.script.model.story
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.EncodeDefault.Mode.NEVER
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
@@ -30,8 +31,9 @@ public data class LookCost(
     @EncodeDefault val picture: Int = PICTURE,
 )
 
-/** The terms on which somebody else's phone lies in the player's hand. */
+/** `[[exam]]`: the terms on which somebody else's phone lies in the player's hand. */
 @OptIn(ExperimentalSerializationApi::class)
+@Suppress("LongParameterList")
 @Serializable
 public data class Exam(
     @Serializable(with = PhoneIdSerializer::class)
@@ -45,6 +47,8 @@ public data class Exam(
     @Serializable(with = ContactIdSerializer::class)
     @EncodeDefault(NEVER)
     val custodian: ContactId? = null,
+    /** False: the owner's lock screen says who wrote and how often, and keeps the words to itself. */
+    @EncodeDefault(NEVER) val previews: Boolean = true,
 ) {
     internal fun fault(): String? =
         when {
@@ -59,6 +63,7 @@ public data class Exam(
 @Serializable
 @ConsistentCopyVisibility
 public data class ExamTable private constructor(
+    @SerialName("exam")
     @Serializable(with = FrozenListSerializer::class)
     val exams: List<Exam>,
 ) {

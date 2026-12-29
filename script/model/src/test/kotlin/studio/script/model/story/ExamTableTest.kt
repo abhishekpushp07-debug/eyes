@@ -25,8 +25,12 @@ class ExamTableTest {
 
     @Test
     fun `the pack writes every cost down so that a later default cannot change an old save`() {
-        val wire = """{"exams":[{"phone":"spare","cost":{"chat":3,"paper":2,"picture":1}}]}"""
-        assertEquals(wire, json(ExamTable(listOf(Exam(PhoneId("spare"))))).toString())
+        val wire = """{"exam":[{"phone":"spare","cost":{"chat":3,"paper":2,"picture":1}}]}"""
+        val spare = Exam(PhoneId("spare"))
+        assertEquals(wire, json(ExamTable(listOf(spare))).toString())
+        val shy = ExamTable(listOf(spare.copy(previews = false)))
+        assertEquals(wire.replace("}}]", "},\"previews\":false}]"), json(shy).toString())
+        assertEquals(shy, ExamTable.TABLE.decode(json(shy)))
     }
 
     @Test

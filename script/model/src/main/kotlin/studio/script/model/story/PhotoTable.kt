@@ -13,37 +13,45 @@ import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.script.model.AssetIdSerializer
 import studio.script.model.FrozenListSerializer
-import studio.script.model.FrozenMapSerializer
 import studio.script.model.PhoneIdSerializer
 import studio.script.model.frozenList
-import studio.script.model.frozenMap
 import studio.script.model.ir.InstantSerializer
 
 private const val ALBUM = "album"
 private const val PHOTO = "photo"
 private const val KEEP_DAYS = 30
 private const val ONE = 1
-private const val FIRST_OP = 0
 private const val LAST_DAY = 0L
 private const val DAY = 1_440L
+private const val OWN_FILE = "a copy that lost or changed its facts needs its own file"
 
-/** One picture or clip in the gallery of one phone. What the file says about itself is in [PhotoTable.facts]. */
+/** `[[photo]]`: one picture or clip in the gallery of one phone, and what its file says about itself. */
 @OptIn(ExperimentalSerializationApi::class)
 @Suppress("LongParameterList")
 @Serializable
 public data class Photo(
     val asset: AssetId,
-    val phone: PhoneId,
+    @EncodeDefault(NEVER) val phone: PhoneId = PhotoTable.ONLY_PHONE,
     /** Null: it lies among the others, in no album. */
     @EncodeDefault(NEVER) val album: String? = null,
     @EncodeDefault(NEVER) val kind: Kind = Kind.PHOTO,
     /** Frames of one press of the shutter share this name and lie together. */
     @EncodeDefault(NEVER) val burst: String? = null,
-    /** The operation whose reveal adds the picture. Null: it was there before the episode began. */
-    @EncodeDefault(NEVER) val after: Int? = null,
+    /** The line whose reveal adds the picture. Null: it was there before the episode began. */
+    @EncodeDefault(NEVER) val at: StoryLine? = null,
     /** When the owner threw it away, or will. */
     @EncodeDefault(NEVER) val deleted: StoryInstant? = null,
+    @EncodeDefault(NEVER) val made: StoryInstant? = null,
+    @EncodeDefault(NEVER) val device: String? = null,
+    @EncodeDefault(NEVER) val place: String? = null,
+    @EncodeDefault(NEVER) val edited: Boolean? = null,
 ) {
+    public val after: Int? get() = at?.pc
+
+    /** Null: the file says nothing. */
+    internal val facts: PictureFacts?
+        get() = PictureFacts(made, null, device, place, edited).takeIf { PictureFacts.Field.entries.any(it::records) }
+
     @Serializable
     public enum class Kind {
         @SerialName("photo")
@@ -57,36 +65,38 @@ public data class Photo(
     }
 }
 
-/** The galleries of one episode. Table `photos` of its pack. */
+/** The galleries of one episode, as the writer types them. Table `photos` of its pack. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @ConsistentCopyVisibility
 public data class PhotoTable private constructor(
+    @SerialName("album")
     @Serializable(with = FrozenListSerializer::class)
     @EncodeDefault(NEVER)
     val albums: List<Album> = emptyList(),
+    @SerialName("photo")
     @Serializable(with = FrozenListSerializer::class)
     @EncodeDefault(NEVER)
     val photos: List<Photo> = emptyList(),
-    /** By file, also for a picture that lies in a chat only. A copy that lost its facts is a file of its own. */
-    @Serializable(with = FrozenMapSerializer::class)
-    @EncodeDefault(NEVER)
-    val facts: Map<AssetId, PictureFacts> = emptyMap(),
     /** Whole days that a phone keeps what was thrown away. */
     @EncodeDefault val keepDays: Int = KEEP_DAYS,
 ) {
     public constructor(
         albums: Collection<Album>,
         photos: Collection<Photo>,
-        facts: Map<AssetId, PictureFacts>,
         keepDays: Int = KEEP_DAYS,
-    ) : this(albums.frozenList(), photos.frozenList(), facts.frozenMap(), keepDays)
+    ) : this(albums.frozenList(), photos.frozenList(), keepDays)
+
+    /** By file, because a file carries its facts to every phone and chat. Its first row speaks for it. */
+    public val facts: Map<AssetId, PictureFacts> by lazy {
+        photos.asReversed().mapNotNull { photo -> photo.facts?.let { photo.asset to it } }.toMap()
+    }
 
     @Serializable
     public data class Album(
         val id: String,
         val name: String,
-        val phone: PhoneId,
+        @EncodeDefault(NEVER) val phone: PhoneId = ONLY_PHONE,
     )
 
     /** Where the player finds a picture at one minute of the story. */
@@ -120,12 +130,18 @@ public data class PhotoTable private constructor(
         return albums.repeated(ALBUM, Album::id) { "id = \"${it.id}\" is taken, give each album its own" } +
             albums.faults(ALBUM) { it.fault() } +
             photos.repeated(PHOTO, { it.phone to it.asset }) { "${it.asset} is on phone ${it.phone} already" } +
-            photos.faults(PHOTO) { it.placeFault(homes) ?: it.timeFault() ?: it.burstFault(frames[it.burst]) } +
+            photos.faults(PHOTO) { it.placeFault(homes) ?: it.factFault() ?: it.burstFault(frames[it.burst]) } +
             keepFault()
     }
 
     private fun keepFault(): List<RowFault> =
-        if (keepDays >= ONE) emptyList() else listOf(RowFault(PHOTO, -ONE, "keepDays = $keepDays must be 1 or more"))
+        if (keepDays >=
+            ONE
+        ) {
+            emptyList()
+        } else {
+            listOf(RowFault("keepDays", -ONE, "keepDays = $keepDays must be 1 or more"))
+        }
 
     private fun Album.fault(): String? =
         when {
@@ -138,22 +154,17 @@ public data class PhotoTable private constructor(
         val home = album?.let { homes[it] ?: return "album = \"$it\" is not there, add an [[album]] with that id" }
         return when {
             home != null && home.phone != phone -> "album \"$album\" is on phone ${home.phone}, but $asset is on $phone"
-            after != null && after < FIRST_OP -> "at must point to a line of the story"
             else -> null
         }
     }
 
-    private fun Photo.timeFault(): String? {
-        val says = facts[asset] ?: return null
-        val made = says.made
-        return when {
-            !says.valid() -> "device and place must each be one line of text"
-            made == null -> null
-            says.sent != null && says.sent < made -> "made = ${made.spoken()} is later than sent, ${says.sent.spoken()}"
-            deleted != null && deleted < made -> "deleted = ${deleted.spoken()} is before made = ${made.spoken()}"
-            else -> null
+    private fun Photo.factFault(): String? =
+        when {
+            facts?.valid() == false -> "device and place must each be one line of text"
+            facts != this@PhotoTable.facts[asset] -> "$asset says something else in another row, $OWN_FILE"
+            made == null || deleted == null || made <= deleted -> null
+            else -> "deleted = ${deleted.spoken()} is before made = ${made.spoken()}"
         }
-    }
 
     private fun Photo.burstFault(frames: List<Photo>?): String? =
         when {

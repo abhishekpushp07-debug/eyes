@@ -3,12 +3,18 @@ package studio.script.model.story
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.EncodeDefault.Mode.NEVER
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import studio.kernel.PhoneId
 import studio.script.model.FrozenListSerializer
 import studio.script.model.PhoneIdSerializer
 import studio.script.model.frozenList
+import studio.script.model.ir.Target
 
 private const val LOCK = "lock"
 private const val ONE = 1
@@ -105,9 +111,10 @@ public data class LockPad private constructor(
 }
 
 /**
- * One lock and what stands behind it. The answer is not here: like every answer it is the target of an option, so
- * that nothing that draws a lock can read it.
+ * `[[lock]]`: one lock and what stands behind it. The answer is not here: like every answer it is the target of an
+ * option, so that nothing that draws a lock can read it.
  */
+@Suppress("LongParameterList")
 @Serializable
 public data class LockDef(
     val id: String,
@@ -115,26 +122,25 @@ public data class LockDef(
     /** Story minutes that a wrong try takes from the examination. */
     val minutes: Int,
     val before: Door,
-    /** The operation that asks for the code. */
-    val ask: Int,
+    /** The question that asks for the code. */
+    val at: StoryLine,
+    /** What tells the player the code. The compiler holds it against the story; no pack may know the way to an answer. */
+    @property:WriterOnly
+    val clues: List<Target> = emptyList(),
 ) {
-    @Serializable
+    public val ask: Int get() = at.pc
+
+    /** Typed as `{ phone = "found" }`, `{ folder = "bills" }` or `{ album = "trips" }`. */
+    @Serializable(with = DoorSerializer::class)
     public sealed interface Door {
-        @Serializable
-        @SerialName("phone")
         public data class Phone(
-            @Serializable(with = PhoneIdSerializer::class)
             val id: PhoneId,
         ) : Door
 
-        @Serializable
-        @SerialName("folder")
         public data class Folder(
             val id: String,
         ) : Door
 
-        @Serializable
-        @SerialName("album")
         public data class Album(
             val id: String,
         ) : Door
@@ -152,6 +158,7 @@ public data class LockDef(
 @Serializable
 @ConsistentCopyVisibility
 public data class LockTable private constructor(
+    @SerialName("lock")
     @Serializable(with = FrozenListSerializer::class)
     val locks: List<LockDef>,
 ) {
@@ -168,5 +175,45 @@ public data class LockTable private constructor(
 
     public companion object {
         public val TABLE: StoryTable<LockTable> = wholeTable(LOCK, serializer(), LockTable::faults)
+    }
+}
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+private class DoorKeys(
+    @Serializable(with = PhoneIdSerializer::class)
+    @EncodeDefault(NEVER)
+    val phone: PhoneId? = null,
+    @EncodeDefault(NEVER) val folder: String? = null,
+    @EncodeDefault(NEVER) val album: String? = null,
+)
+
+internal object DoorSerializer : KSerializer<LockDef.Door> {
+    private val keys = DoorKeys.serializer()
+    override val descriptor: SerialDescriptor = keys.descriptor
+
+    override fun serialize(
+        encoder: Encoder,
+        value: LockDef.Door,
+    ): Unit =
+        keys.serialize(
+            encoder,
+            when (value) {
+                is LockDef.Door.Phone -> DoorKeys(phone = value.id)
+                is LockDef.Door.Folder -> DoorKeys(folder = value.id)
+                is LockDef.Door.Album -> DoorKeys(album = value.id)
+            },
+        )
+
+    override fun deserialize(decoder: Decoder): LockDef.Door {
+        val typed = keys.deserialize(decoder)
+        val named =
+            listOfNotNull(
+                typed.phone?.let(LockDef.Door::Phone),
+                typed.folder?.let(LockDef.Door::Folder),
+                typed.album?.let(LockDef.Door::Album),
+            )
+        return named.singleOrNull()
+            ?: throw SerializationException("[[lock]] before must name one phone, one folder or one album")
     }
 }

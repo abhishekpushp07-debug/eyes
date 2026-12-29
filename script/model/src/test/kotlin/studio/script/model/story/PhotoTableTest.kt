@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -18,10 +19,10 @@ class PhotoTableTest {
     private val noon = StoryInstant(StoryDate(2031, 5, 9), StoryClock(720))
     private val phone = PhoneId("found")
     private val trips = PhotoTable.Album("trips", "Trips", phone)
-    private val gate = Photo(AssetId("gate"), phone, "trips", after = 7)
+    private val gate =
+        Photo(AssetId("gate"), phone, "trips", at = StoryLine(SeasonId("s1"), 1, 7), made = noon, edited = false)
     private val note = Photo(AssetId("note"), phone, kind = Photo.Kind.SCREENSHOT, deleted = noon)
-    private val facts = mapOf(gate.asset to PictureFacts(made = noon, edited = false))
-    private val table = PhotoTable(listOf(trips), listOf(gate, note), facts)
+    private val table = PhotoTable(listOf(trips), listOf(gate, note))
 
     private fun json(table: PhotoTable) = PhotoTable.TABLE.encode(table)
 
@@ -29,7 +30,7 @@ class PhotoTableTest {
         vararg more: Photo,
         albums: List<PhotoTable.Album> = listOf(trips),
     ): String? {
-        val table = PhotoTable(albums, listOf(gate, note, *more), facts)
+        val table = PhotoTable(albums, listOf(gate, note, *more))
         val found = table.faults().map(RowFault::text).distinct()
         if (found.isNotEmpty()) assertNull(read(table))
         return found.singleOrNull()
@@ -42,6 +43,8 @@ class PhotoTableTest {
         assertEquals(emptyList(), table.faults())
         assertEquals(table, read(table))
         assertEquals(30, table.keepDays)
+        assertEquals(7, table.photos.first().after)
+        assertEquals(mapOf(gate.asset to PictureFacts(made = noon, edited = false)), table.facts)
     }
 
     @Test
@@ -67,11 +70,11 @@ class PhotoTableTest {
 
     @Test
     fun `each phone may keep its own number of days`() {
-        val week = PhotoTable(emptyList(), listOf(note), emptyMap(), 7)
+        val week = PhotoTable(emptyList(), listOf(note), 7)
         assertEquals(week, read(week))
         assertEquals(Shelf.Bin(0), week.shelf(note, noon + 7 * 1_440))
         assertEquals(Shelf.Gone, week.shelf(note, noon + 8 * 1_440))
-        val never = PhotoTable(emptyList(), emptyList(), emptyMap(), 0)
+        val never = PhotoTable(emptyList(), emptyList(), 0)
         assertEquals("keepDays = 0 must be 1 or more", never.faults().single().text)
     }
 
@@ -79,7 +82,7 @@ class PhotoTableTest {
     fun `one bad row closes the gallery instead of leaving a picture out in silence`() {
         val good = json(table)
         assertNull(PhotoTable.TABLE.decode(JsonObject(good + ("extra" to JsonPrimitive(1)))))
-        val slips = listOf("\"gate\"" to "\"Bad Id\"", "screenshot" to "drawing", "\"after\":7" to "\"after\":-7")
+        val slips = listOf("\"gate\"" to "\"Bad Id\"", "screenshot" to "drawing", "s1/1:7" to "7")
         for ((from, to) in slips) {
             val bad = good.toString().replace(from, to)
             assertNull(PhotoTable.TABLE.decode(Json.parseToJsonElement(bad) as JsonObject), to)
@@ -110,21 +113,20 @@ class PhotoTableTest {
     fun `every bad row is reported at once and by its number`() {
         val lost = gate.copy(asset = AssetId("lost"), album = "old")
         val alone = note.copy(asset = AssetId("alone"), burst = "run")
-        val rows = PhotoTable(listOf(trips), listOf(gate, lost, note, alone), facts).faults()
+        val rows = PhotoTable(listOf(trips), listOf(gate, lost, note, alone)).faults()
         assertEquals(listOf("photo" to 1, "photo" to 3), rows.map { it.table to it.row })
     }
 
     @Test
-    fun `a picture is made, then sent, then thrown away`() {
-        fun fault(says: PictureFacts): String? {
-            val table = PhotoTable(emptyList(), listOf(note), mapOf(note.asset to says))
-            return table.faults().singleOrNull()?.text
-        }
-        assertNull(fault(PictureFacts(made = noon, sent = noon)))
-        val late = "made = 9 May 2031 12:01 is later than sent, 9 May 2031 12:00"
-        assertEquals(late, fault(PictureFacts(made = noon + 1, sent = noon)))
+    fun `a picture is made before it is thrown away, and its file says one thing everywhere`() {
+        assertNull(fault(note.copy(asset = AssetId("yard"), made = noon)))
         val early = "deleted = 9 May 2031 12:00 is before made = 9 May 2031 12:01"
-        assertEquals(early, fault(PictureFacts(made = noon + 1)))
-        assertEquals("device and place must each be one line of text", fault(PictureFacts(place = " ")))
+        assertEquals(early, fault(note.copy(asset = AssetId("yard"), made = noon + 1)))
+        assertEquals("device and place must each be one line of text", fault(note.copy(AssetId("yard"), place = " ")))
+        val copy = gate.copy(phone = PhoneId("spare"), album = null)
+        val other = "gate says something else in another row, a copy that lost or changed its facts needs its own file"
+        assertEquals(other, fault(copy.copy(edited = null)))
+        val rows = PhotoTable(listOf(trips), listOf(gate, copy.copy(made = null, edited = null))).faults()
+        assertEquals(listOf(1 to other), rows.map { it.row to it.text })
     }
 }

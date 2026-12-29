@@ -4,6 +4,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
 import studio.script.compiler.read.TitleSource
@@ -89,6 +90,7 @@ internal class SeasonRules(
                 // 54
                 // 57
                 // 58
+                PhotoCheck,
                 // 59
                 // 61
                 // 62

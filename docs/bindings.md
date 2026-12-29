@@ -141,31 +141,6 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 
 Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
 
-## Pictures and albums on a phone
-
-These tables describe the gallery of each phone. A picture that arrives in a conversation is in the gallery already. Write a row when the file has
-something to say about itself, when it lies in an album, or when nobody ever sent it.
-
-| Table and key | Write | When it is left out | Example |
-| --- | --- | --- | --- |
-| `photo.asset` | asset ID | required | `gate-photo` |
-| `photo.phone` | phone ID | required in a title with several phones, otherwise not allowed | `found` |
-| `photo.album` | ID of an `[[album]]` on the same phone | the picture lies only among all pictures | `trips` |
-| `photo.kind` | `photo`, `screenshot` or `clip` | `photo` | `screenshot` |
-| `photo.burst` | one word shared by all frames of the burst, two at least | a single picture | `gate-run` |
-| `photo.at` | anchor of the line that adds it | it lay there before the episode | `event("The bell rings")` |
-| `photo.made` | day and clock of the shutter | the file does not say | `9 May 2031 14:05` |
-| `photo.place` | string | the file does not say | `North Gate` |
-| `photo.device` | string | the file does not say | `Rear camera` |
-| `photo.edited` | boolean | the file does not say | `true` |
-| `photo.deleted` | day and clock | it was never deleted | `9 May 2031 16:00` |
-| `album.id` | one word | required | `trips` |
-| `album.name` | string | required | `Trips` |
-| `album.phone` | phone ID | as for a picture | `found` |
-
-`made`, `place`, `device` and `edited` belong to the file, not to the row: two rows of one asset must agree. A copy that lost its facts on the way
-is another file, so give it its own asset ID. A deleted picture stays among the deleted ones for 30 midnights.
-
 ## Help while answering
 
 For search, cross-examination and comparison, the list of options normally becomes available on the third miss. Other tools have no default miss limit. Set defaults for bound questions in `title.toml` under `[toolMiss.search]`, `[toolMiss.cross]` or `[toolMiss.compare]`. Use `line` for the feedback text and at most one of `limit`, `optionDelayMs` or `optionPolicy` for access to the list.
