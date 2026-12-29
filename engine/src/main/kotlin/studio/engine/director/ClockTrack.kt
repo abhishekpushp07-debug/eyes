@@ -168,6 +168,7 @@ internal fun Playback.changeTimePolicy(policy: TimePolicy) {
     clocks.policy = policy
     if (clocks.span?.clock != null) {
         rewait?.let { waitMs = it() }
+        if (typingMs > ZERO_MS) typingMs = waitMs
         current = current.copy(clockWaitUntilMs = current.clockWaitUntilMs?.let { clockWaitDeadline() })
     }
     showClocks()
