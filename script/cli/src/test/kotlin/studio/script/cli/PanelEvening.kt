@@ -49,18 +49,12 @@ internal class PanelEvening(
         return page
     }
 
-    /** `days ago, what, words of the line, more`: the line is found in the script as the writer wrote it. */
+    /** `days ago, what, words of the line, more`: the last step of the line with these words, or with `^` its first. */
     fun record(text: String): PanelRecord {
         val (ago, kind, words, more) = "$text,,".split(",").map(String::trim)
         val day = PanelDay(today - ago.toInt())
-        val at =
-            sheet.at.copy(
-                line =
-                    sheet.rows
-                        .first { words in it.text }
-                        .steps
-                        .last(),
-            )
+        val steps = sheet.rows.first { words.removePrefix(BEGIN) in it.text }.steps
+        val at = sheet.at.copy(line = if (words.startsWith(BEGIN)) steps.first() else steps.last())
         return when (kind) {
             "left" -> PanelRecord.Left(at, day)
             "stop" -> PanelRecord.Stop(at, day, Away.valueOf(more))
@@ -111,6 +105,7 @@ internal class PanelEvening(
     }
 
     private companion object {
+        const val BEGIN = "^"
         const val NOBODY = 0
         const val FIRST = 1
         const val SIX = 6

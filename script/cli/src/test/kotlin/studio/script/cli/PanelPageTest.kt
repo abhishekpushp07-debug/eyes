@@ -94,6 +94,13 @@ class PanelPageTest {
         assertFalse(Regex("[0-9] of|who came|opened it").containsMatchIn(four), "a number over four players")
     }
 
+    @Test
+    fun aLineOfTwoStepsIsOnePlace() {
+        repeat(FOUR) { evening.player("1, stop, ^Please tell me, DAY") }
+        evening.player("1, stop, Please tell me, DAY")
+        assertContains(evening.write(), "line 12: 5 of the 5 who came that far.")
+    }
+
     private fun linked(all: String) = Regex("href=\"#(.*?)\"").findAll(all).map { it.groupValues.last() }.toSet()
 
     @Test
