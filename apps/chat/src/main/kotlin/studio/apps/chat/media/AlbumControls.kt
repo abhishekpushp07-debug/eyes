@@ -49,7 +49,8 @@ internal fun albumControls(
             }
             if (info) {
                 val inset = MediaTokens.inset
-                viewerInfo(details, Modifier.align(Alignment.BottomStart), inset + MediaTokens.gap + inset)
+                val place = Modifier.align(Alignment.BottomStart)
+                viewerInfo(details, host.askedSheet(asset), place, inset + MediaTokens.gap + inset)
             }
         }
     }

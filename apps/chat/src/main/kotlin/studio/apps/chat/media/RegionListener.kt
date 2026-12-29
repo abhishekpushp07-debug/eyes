@@ -39,6 +39,7 @@ internal fun AppPluginHost.singlePicture(
             save = { controls.save(target) },
             onRegionTap = regionListener(photos, target),
             readInfo = { readPicture(target.thread, item, target.page) },
+            sheet = askedSheet(asset),
         )
     key(target.thread, target.item, target.page) {
         photoViewer(zoom, details, actions) {
