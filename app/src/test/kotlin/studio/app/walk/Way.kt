@@ -6,6 +6,7 @@ import studio.engine.session.SessionStatus
 import studio.kernel.AppId
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
+import studio.script.model.AppDef
 import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ir.OpContext
@@ -48,11 +49,20 @@ internal class Way(
                 ?.context
         when {
             now.director.locked -> glass.press(glass.await("a way past the lock") { onLock() })
-            notice is OpContext.InThread -> toThread(notice.id)
-            notice is OpContext.InApp -> toApp(notice.id)
+            notice is OpContext.InThread -> byBanner(title.shownName(title.thread(notice.id))) { toThread(notice.id) }
+            notice is OpContext.InApp -> byBanner(title.app(notice.id).label) { toApp(notice.id) }
             else -> throw Lost("The story waits in a place that nothing leads to")
         }
         glass.pause(STEP)
+    }
+
+    /** Who sees the banner taps it. It does not stay, so [launcher] is the other way. */
+    private fun byBanner(
+        name: String,
+        launcher: () -> Unit,
+    ) {
+        val card = glass.shown.firstOrNull { it.isCard && it.words.last() == name }
+        if (card != null) glass.press(card) else launcher()
     }
 
     /** The newest card, or the door itself when nobody has written. */
@@ -62,7 +72,7 @@ internal class Way(
     /** Through the launcher, which is always there: home, the app, the row of the conversation. */
     fun toThread(id: ThreadId) {
         if (state().director.focus == OpContext.InThread(id)) return
-        val thread = title.cast.threads.single { it.id == id }
+        val thread = title.thread(id)
         toApp(thread.host)
         val shown = title.shownName(thread)
         glass.press(
@@ -75,17 +85,24 @@ internal class Way(
 
     /** Home, and from there the app. */
     private fun toApp(id: AppId) {
-        val app = title.manifest.apps.single { it.id == id }
+        val app = title.app(id)
         glass.press(glass.await("the home button") { button(word("phone.home", "Home")) })
         glass.pause(STEP)
         glass.press(
             glass.await("the app \"${app.label}\"") {
-                button(app.label)
-                    ?: shown.firstOrNull { Can.PRESS in it.can && it.words.any { w -> w.startsWith(app.label) } }
+                val icons = shown.filter { Can.PRESS in it.can && !it.isCard }
+                icons.firstOrNull { it.says(app.label) }
+                    ?: icons.firstOrNull { it.words.any { word -> word.startsWith(app.label) } }
             },
         )
         glass.pause(STEP)
     }
+
+    private val Seen.isCard: Boolean get() = Can.DISMISS in can && Can.PRESS in can
+
+    private fun TitlePack.thread(id: ThreadId): ThreadDef = cast.threads.single { it.id == id }
+
+    private fun TitlePack.app(id: AppId): AppDef = manifest.apps.single { it.id == id }
 
     /** The phone writes dots where he does not know a number. */
     private fun TitlePack.shownName(thread: ThreadDef): String {

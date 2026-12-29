@@ -8,6 +8,14 @@ import studio.sim.walk.Beat
 import studio.sim.walk.Stand
 import studio.sim.walk.WalkPlan
 
+/** Something that happens where the story waits for its next answer, counted from zero. The story must stand there unmoved afterwards. */
+internal fun interface AtStop {
+    fun stop(
+        plan: WalkPlan,
+        answer: Int,
+    )
+}
+
 /**
  * Plays a road through the real screens and compares after every answer. It stops at the first difference and names the
  * beat, so that a red walk is read in ten seconds.
@@ -16,6 +24,7 @@ internal class Walk(
     private val glass: Glass,
     private val words: Lexicon,
     private val hands: Hands = Hands.standard,
+    private val atStop: List<AtStop> = emptyList(),
     private val session: () -> TitleSession,
 ) {
     private val state: SessionState get() = session().state.value
@@ -26,6 +35,13 @@ internal class Walk(
         step(plan, null) { way.toQuestion() }
         compare(plan, null, plan.opening)
         plan.beats.forEachIndexed { index, beat ->
+            for (other in atStop) {
+                step(plan, index) {
+                    other.stop(plan, index)
+                    way.toQuestion()
+                }
+                compare(plan, index, plan.beats.getOrNull(index.dec())?.after ?: plan.opening)
+            }
             step(plan, index) { answer(plan, beat, index, way) }
             compare(plan, index, beat.after)
             step(plan, index) { way.toQuestion() }

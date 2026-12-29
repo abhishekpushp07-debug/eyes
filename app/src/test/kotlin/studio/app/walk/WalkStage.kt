@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.robolectric.RuntimeEnvironment
 import studio.app.ActivityFrames
 import studio.app.FrameApp
+import studio.app.InterruptionApp
 import studio.app.MINI_ID
 import studio.app.RootState
 import studio.app.SlicePlayer
@@ -16,8 +17,8 @@ import studio.sim.walk.Road
 import studio.sim.walk.WalkPlan
 import studio.testkit.Fixtures
 
-/** The app with one title installed: `-Dstudio.walk=<title>`, or the practice title. */
-internal class WalkApp : FrameApp() {
+/** The app with one title installed: `-Dstudio.walk=<title>`, or the practice title. Its disc outlives the process. */
+internal class WalkApp : InterruptionApp() {
     override fun source() = TestPacks(listOf(title))
 
     companion object {
@@ -29,7 +30,7 @@ internal class WalkApp : FrameApp() {
 internal class WalkStage(
     private val frames: ActivityFrames,
 ) : AutoCloseable {
-    private val player = SlicePlayer(frames)
+    val player: SlicePlayer = SlicePlayer(frames)
     private val name = TestPacks(listOf(WalkApp.title)).installed(WalkApp.title).manifest.name
     private val glass = RobolectricGlass(frames, player, ::leap, WalkCamera()::take)
 
@@ -52,15 +53,19 @@ internal class WalkStage(
     fun play(
         plans: List<WalkPlan>,
         hands: Hands = Hands.standard,
+        atStop: List<AtStop> = emptyList(),
     ) {
         for (plan in plans) {
-            walk(hands).play(plan)
+            walk(hands, atStop).play(plan)
             leave()
         }
     }
 
     /** Into the title from wherever the app stands. */
-    fun walk(hands: Hands = Hands.standard): Walk {
+    fun walk(
+        hands: Hands = Hands.standard,
+        atStop: List<AtStop> = emptyList(),
+    ): Walk {
         player.advanceUntil("catalog") { player.host.startup.value != null }
         if (player.host.state.value !is RootState.InTitle) {
             if (player.host.detail.value == null) glass.press(glass.await("the title in the library") { button(name) })
@@ -70,7 +75,7 @@ internal class WalkStage(
             player.host.state.value is RootState.InTitle &&
                 player.host.title.value != null
         }
-        return Walk(glass, titleLexicon(player.title.lexicon), hands) { player.session }
+        return Walk(glass, titleLexicon(player.title.lexicon), hands, atStop) { player.session }
     }
 
     /** The button at the end of an episode, and the moment until the save is closed. */

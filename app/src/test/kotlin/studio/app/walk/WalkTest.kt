@@ -10,6 +10,7 @@ import studio.app.walk.hands.OptionHand
 import studio.engine.vm.Input
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /** The practice title on the real screens, as the machine for every other title. */
@@ -25,6 +26,17 @@ internal class WalkTest {
 
     @Test fun `the season of the practice title on its best road is the engine's season`() =
         WalkStage(frames).use { stage -> stage.play(stage.season()) }
+
+    /** At every answer another one of them: a new process, a turned phone, half a window, large writing, the night, an hour asleep. */
+    @Test fun `an evening that is interrupted at every answer ends where the quiet one ends`() =
+        WalkStage(frames).use { stage -> stage.play(stage.season(), atStop = listOf(Interrupted(stage.player))) }
+
+    @Test fun `every stop of the practice title is a screen that a player can use`() =
+        WalkStage(frames).use { stage ->
+            val finding = StopFinding(stage.player)
+            stage.play(stage.season(), atStop = listOf(finding))
+            assertEquals(emptyList(), finding.found())
+        }
 
     @Test fun `a button that sends the other option is named at its answer`() =
         WalkStage(frames).use { stage ->
