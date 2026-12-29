@@ -4,6 +4,11 @@ P36.17 is an isolated JVM proposal. Supply physical pixel bounds and viewport di
 visible picture. The viewer requests one source region above 2× zoom. Call `duringTyping` for the next
 picture on the decode worker.
 
+For decoders that read every nth pixel starting at zero, use `request.sampleStep` on both axes.
+It rounds up the larger ratio so the decoded raster fits the reserved box even when the source
+dimensions do not divide evenly. Validate the source dimensions before allocating. For a tile,
+apply the source region first and use the full-resolution step of one.
+
 ## Reusable views
 
 Create a `Binding` per view with the decode executor, a serial host executor and a synchronous display
@@ -37,16 +42,24 @@ Reserve every extra chunk before allocation and release partial work on failure.
 the backing allocation and discard rejected results. A late overrun can be refused for retention, but
 its transient peak has already occurred.
 
-Twenty-four tests use synthetic 2048-pixel sources, JVM array lengths and controlled queues. They include
+Twenty-seven tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 They also share a tile while a second visible image stays pinned, reject a pan at capacity, then resume
 after the last old tile release. A rejected host delivery frees its pin for other pools.
 Two tests cover unreadable images, including a shared I/O failure with a real P36.05 preview slot
 and a cancelled null result. A pending error cannot pin a later successful read.
-One headless JVM test generates a PNG in memory and uses separate host and worker threads. It samples
+One headless JVM test generates a 2048 × 2048 PNG in memory and uses separate host and worker threads. It samples
 a 128 × 128 bubble during typing, reuses that read for display and reads only a 64 × 64 corner at 3×.
 It checks pixel positions and charges the actual 65,536 and 16,384 byte integer array backings.
+Another scrolls twelve distinct 2048 × 1024 PNGs out and back with three visible and one prefetched.
+For a 150 × 75 request, step 14 gives 147 × 74 pixels. A step of 13 would have given 158 × 79.
+Each read returns 1,488 bytes of its 45,000-byte reservation. The peak including reservations is
+175,536 of 180,000 bytes, with 174,048 retained at the end. Eight pictures decode twice and four once.
+A missing reader, truncated header and mismatched dimensions each report a broken image, release
+the reservation and allow the next bind to retry. The stride test covers a short axis that needs
+a larger step and a source with an Int.MAX_VALUE dimension.
+
 Only the decoded pixel buffers count here. The fixture, compressed source and codec scratch space are
 outside this measurement. The JDK reader is test-only. Android bitmap allocationByteCount, hardware
 residency, device scheduling and production pool integration remain unverified.

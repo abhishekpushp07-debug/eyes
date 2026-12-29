@@ -56,7 +56,14 @@ internal class SizedDecode<I : Any>(
         val output: Size,
         val tile: Tile?,
         val hardware: Boolean,
-    )
+    ) {
+        /** Smallest uniform integer stride whose ceil-rounded raster fits the reserved output. */
+        val sampleStep: Int
+            get() = if (tile != null) 1 else 1 + maxOf(
+                (picture.source.width - 1) / output.width,
+                (picture.source.height - 1) / output.height,
+            )
+    }
 
     private data class Entry<I>(
         val value: I,

@@ -28,6 +28,7 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 import javax.imageio.stream.MemoryCacheImageInputStream
+import javax.imageio.stream.MemoryCacheImageOutputStream
 import kotlin.math.abs
 
 internal class SizedDecodeTest {
@@ -147,43 +148,111 @@ internal class SizedDecodeTest {
         assertEquals(512L, cache.aggregateBytes)
     }
 
+    private fun pngBytes(raster: BufferedImage) = ByteArrayOutputStream().use { out ->
+        MemoryCacheImageOutputStream(out).use { check(ImageIO.write(raster, "png", it)) }
+        out.toByteArray()
+    }
+
+    private fun imageBytes(image: BufferedImage) = (image.raster.dataBuffer as DataBufferInt).data.size * 4L
+
+    private fun readImage(bytes: ByteArray, request: Request): BufferedImage? =
+        MemoryCacheImageInputStream(ByteArrayInputStream(bytes)).use { input ->
+            val reader = ImageIO.getImageReaders(input).asSequence().firstOrNull() ?: return null
+            try {
+                reader.input = input
+                val source = request.picture.source
+                if (reader.getWidth(0) != source.width || reader.getHeight(0) != source.height) return null
+                val params = reader.defaultReadParam
+                params.destinationType = reader.getImageTypes(0).asSequence().firstOrNull {
+                    it.bufferedImageType == BufferedImage.TYPE_INT_ARGB
+                } ?: return null
+                request.tile?.let { params.sourceRegion = Rectangle(it.left, it.top, it.size.width, it.size.height) }
+                params.setSourceSubsampling(request.sampleStep, request.sampleStep, 0, 0)
+                reader.read(0, params)
+            } finally {
+                reader.dispose()
+            }
+        }
+
+    @Test
+    fun missingReaderTruncatedHeaderAndWrongSourceSizeReleaseTheReservationForRetry() {
+        val side = Size(8, 8)
+        val picture = Picture("small", side)
+        val good = pngBytes(BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB))
+        val wrong = pngBytes(BufferedImage(9, 8, BufferedImage.TYPE_INT_ARGB))
+        val inputs = ArrayDeque(listOf(byteArrayOf(0), good.copyOf(8), wrong, good))
+        var broken = 0
+        var shown: BufferedImage? = null
+        val cache = SizedDecode<BufferedImage>(256, false, ::imageBytes) { request, _ ->
+            readImage(inputs.removeFirst(), request)
+        }
+        val view = cache.Binding({ it.run() }, { it.run() }, onBroken = { broken++ }) { shown = it }
+        cache.viewport(mapOf(picture.id to 0))
+        repeat(3) {
+            view.bind(picture, side)
+            assertEquals(it + 1, broken)
+            assertNull(shown)
+            assertEquals(0L, cache.accountedBytes)
+        }
+        view.bind(picture, side)
+        assertEquals(3, broken)
+        assertEquals(256L, imageBytes(checkNotNull(shown)))
+        assertEquals(256L, cache.accountedBytes)
+        view.clear()
+        assertTrue(cache.tryOtherBytes(256))
+    }
+
+    @Test
+    fun twelveRealPngsFitNonDividingSlotsAndRefundSamplingSlackOnEveryRead() {
+        val source = Size(2048, 1024)
+        val raster = BufferedImage(source.width, source.height, BufferedImage.TYPE_INT_ARGB)
+        val pictures = List(12) { Picture(it.toString(), source) }
+        val compressed = pictures.indices.map { index ->
+            raster.setRGB(2044, 1022, 0xff335500.toInt() + index)
+            pngBytes(raster)
+        }
+        val starts = IntArray(12)
+        val limit = 180_000L
+        val cache = SizedDecode<BufferedImage>(limit, false, ::imageBytes) { request, _ ->
+            val index = request.picture.id.toInt()
+            starts[index]++
+            assertEquals(Size(150, 75), request.output)
+            assertEquals(14, request.sampleStep)
+            readImage(compressed[index], request)
+        }
+        scrollTwelve(cache, pictures, Size(150, 88), limit) { index, image ->
+            assertEquals(Size(147, 74), Size(image.width, image.height))
+            assertEquals(43_512L, imageBytes(image))
+            assertEquals(0xff335500.toInt() + index, image.getRGB(146, 73))
+        }
+        assertEquals(List(8) { 2 } + List(4) { 1 }, starts.toList())
+        assertEquals(3 * 43_512L + 45_000L, cache.peakBytes)
+        assertEquals(4 * 43_512L, cache.accountedBytes)
+    }
+
+    @Test
+    fun integerStepAccountsForTheShortAxisAndAvoidsOverflow() {
+        val wide = Picture("wide", Size(2048, 1025))
+        val bounds = wide.source.fit(Size(128, 128))
+        assertEquals(Size(128, 64), bounds)
+        assertEquals(17, Request(wide, bounds, null, false).sampleStep)
+        val tall = Picture("tall", Size(1, Int.MAX_VALUE))
+        assertEquals(1_073_741_824, Request(tall, Size(1, 2), null, false).sampleStep)
+    }
+
     @Test
     fun realPngPrefetchAndRegionReadShareTheBudgetAcrossWorkerAndHost() {
         val marker = 0xff335577.toInt()
-        val png = ByteArrayOutputStream().use { out ->
-            val raster = BufferedImage(2048, 2048, BufferedImage.TYPE_INT_ARGB)
-            raster.setRGB(16, 32, marker)
-            raster.setRGB(2047, 2047, marker)
-            check(ImageIO.write(raster, "png", out))
-            out.toByteArray()
-        }
+        val raster = BufferedImage(2048, 2048, BufferedImage.TYPE_INT_ARGB)
+        raster.setRGB(16, 32, marker)
+        raster.setRGB(2047, 2047, marker)
+        val png = pngBytes(raster)
         val worker = Executors.newSingleThreadExecutor()
         val host = Executors.newSingleThreadExecutor()
         val requests = mutableListOf<Request>()
-        val cache = SizedDecode<BufferedImage>(65_536, false, {
-            (it.raster.dataBuffer as DataBufferInt).data.size * 4L
-        }, aggregateLimit = 65_600) { request, _ ->
+        val cache = SizedDecode<BufferedImage>(65_536, false, ::imageBytes, aggregateLimit = 65_600) { request, _ ->
             requests.add(request)
-            MemoryCacheImageInputStream(ByteArrayInputStream(png)).use { input ->
-                val reader = ImageIO.getImageReaders(input).next()
-                try {
-                    reader.input = input
-                    val params = reader.defaultReadParam
-                    params.destinationType = reader.getImageTypes(0).asSequence().first {
-                        it.bufferedImageType == BufferedImage.TYPE_INT_ARGB
-                    }
-                    val tile = request.tile
-                    if (tile == null) {
-                        val step = reader.getWidth(0) / request.output.width
-                        params.setSourceSubsampling(step, step, 0, 0)
-                    } else {
-                        params.sourceRegion = Rectangle(tile.left, tile.top, tile.size.width, tile.size.height)
-                    }
-                    reader.read(0, params)
-                } finally {
-                    reader.dispose()
-                }
-            }
+            readImage(png, request)
         }
         val audio = cache.OtherPool()
         var displayed: BufferedImage? = null
@@ -571,6 +640,18 @@ internal class SizedDecodeTest {
             assertTrue(grow(64))
             ByteArray(padded) { id.toByte() }
         }
+        scrollTwelve(cache, pictures, bubble, limit) { index, pixels -> assertEquals(index, pixels.first().toInt()) }
+        assertEquals(List(8) { 2 } + List(4) { 1 }, starts.toList())
+        assertEquals(4L * padded, cache.peakBytes)
+    }
+
+    private fun <I : Any> scrollTwelve(
+        cache: SizedDecode<I>,
+        pictures: List<Picture>,
+        box: Size,
+        limit: Long,
+        checkPixels: (Int, I) -> Unit,
+    ) {
         val windows = (0..9).map { it to 1 } + (8 downTo 0).map { it to -1 }
         for ((first, step) in windows) {
             val distances =
@@ -579,15 +660,13 @@ internal class SizedDecodeTest {
                 }
             cache.viewport(distances)
             for (index in first..first + 2) {
-                val pixels = checkNotNull(cache.slot(pictures[index], bubble))
-                assertEquals(index, pixels.first().toInt())
+                val pixels = checkNotNull(cache.slot(pictures[index], box))
+                checkPixels(index, pixels)
             }
             val next = if (step > 0) first + 3 else first - 1
-            if (next in pictures.indices) cache.duringTyping(pictures[next], bubble)
+            if (next in pictures.indices) cache.duringTyping(pictures[next], box)
             assertTrue(cache.accountedBytes in 1 until limit)
         }
-        assertEquals(List(8) { 2 } + List(4) { 1 }, starts.toList())
-        assertEquals(4L * padded, cache.peakBytes)
     }
 
     @Test
