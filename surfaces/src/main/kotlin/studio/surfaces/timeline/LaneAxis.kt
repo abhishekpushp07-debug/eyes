@@ -53,6 +53,9 @@ internal data class LaneAxis(
 
     fun pan(shift: Double): LaneAxis = copy(top = top - shift / scale).settled()
 
+    /** There is more of the night than the screen shows. */
+    val moves: Boolean get() = scale > reach.widest + SAME
+
     /** Back inside the night, with room for a finger over the first thing and under the last one. */
     fun settled(): LaneAxis {
         val seen = reach.height / scale

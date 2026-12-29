@@ -53,9 +53,13 @@ internal class SilenceMark(
     }
 }
 
-/** What one finger is doing. The screen asks after every event and does what it says. */
+/**
+ * What one finger is doing. The screen asks after every event and does what it says. A moving finger moves the night
+ * wherever there is more of it; it draws along the thread when all of it is on the screen, or after a rest on ink.
+ */
 internal class NightFinger(
     private val slop: Double,
+    private val moves: Boolean,
     private val touched: (x: Double, y: Double) -> Touched,
 ) {
     enum class Does { WAITS, SCROLLS, MARKS }
@@ -75,17 +79,11 @@ internal class NightFinger(
     }
 
     fun move(spot: Spot) {
-        val away = maxOf(abs(spot.x - start.x), abs(spot.y - start.y)) > slop
-        if (does == Does.WAITS && away) {
-            does =
-                if (on == Touched.Empty ||
-                    spot.millis - start.millis < SilenceMark.SETTLES
-                ) {
-                    Does.SCROLLS
-                } else {
-                    Does.MARKS
-                }
-            if (does == Does.SCROLLS) mark = null
+        if (does == Does.WAITS && maxOf(abs(spot.x - start.x), abs(spot.y - start.y)) > slop) {
+            val rested = spot.millis - start.millis
+            // The night moves, and a bracket he has not read yet goes. One that has said its number comes along.
+            if (rested < if (moves) SilenceMark.DONE else SilenceMark.SETTLES) mark = null
+            does = if (draws(rested)) Does.MARKS else Does.SCROLLS
         }
         // Drawn along the thread it finds the silence it is over, also when it began on the thing before it.
         if (does == Does.MARKS) {
@@ -93,6 +91,13 @@ internal class NightFinger(
             if (next != null && !next.sameAs(mark)) mark = next
         }
     }
+
+    private fun draws(rested: Double): Boolean =
+        when {
+            on == Touched.Empty || rested < SilenceMark.SETTLES -> false
+            !moves -> true
+            else -> mark == null && rested >= LONG
+        }
 
     /** What was tapped, when the finger neither scrolled nor marked. */
     fun up(): Touched = if (does == Does.WAITS && mark == null) on else Touched.Empty
@@ -107,6 +112,8 @@ internal class NightFinger(
     )
 
     private companion object {
+        /** As long as a long press anywhere on the phone. */
+        const val LONG = 400.0
         const val NOWHERE = 0.0
     }
 }

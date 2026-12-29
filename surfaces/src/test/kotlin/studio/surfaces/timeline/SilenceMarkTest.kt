@@ -76,6 +76,24 @@ class SilenceMarkTest {
     }
 
     @Test
+    fun whereTheNightCanMoveASlowThumbMovesItAndOnlyARestOnInkDraws() {
+        fun drawn(
+            from: Double,
+            rest: Double,
+        ) = strands(NEAR).finger(moves = true).press(from).also {
+            it.move(Spot(START, from + SLOP + A_LITTLE, rest))
+            it.move(Spot(START, IN_IT, rest + SOON))
+        }
+        assertEquals(Does.SCROLLS to null, drawn(ON_STAY, LATER).let { it.does to it.mark })
+        assertEquals(Does.MARKS, drawn(ON_STAY, LONG).does)
+        assertNotNull(drawn(ON_STAY, LONG).mark)
+        val kept = drawn(IN_IT - SLOP, LONG)
+        assertEquals(Does.SCROLLS, kept.does)
+        assertEquals(NINETEEN, kept.mark?.gap?.minutes, "a number he has read goes with the night")
+        for (rest in listOf(SOON, LATER)) assertNull(drawn(IN_IT - SLOP, rest).mark)
+    }
+
+    @Test
     fun theNearEndIsBittenFirstAndTheNumberComesLast() {
         val strands = strands(NEAR)
         val mark = assertNotNull(strands.finger().press(strands.height(at("21:25"))).mark)
@@ -105,8 +123,8 @@ class SilenceMarkTest {
 
     private fun strands(scale: Double) = Strands(plan, scale, WordRoom(WORDS, WORDS))
 
-    private fun Strands.finger() =
-        NightFinger(SLOP) { x, y -> if (x == START) touched(lanes.single(), y) else Touched.Empty }
+    private fun Strands.finger(moves: Boolean = false) =
+        NightFinger(SLOP, moves) { x, y -> if (x == START) touched(lanes.single(), y) else Touched.Empty }
 
     private fun NightFinger.press(y: Double) = apply { down(Spot(START, y, START)) }
 
@@ -124,6 +142,7 @@ class SilenceMarkTest {
         const val IN_IT = 90.0
         const val SOON = 40.0
         const val LATER = 200.0
+        const val LONG = 420.0
         const val GROWN = 180.0
         const val WORDS = 36.0
     }

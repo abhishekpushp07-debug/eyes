@@ -52,6 +52,11 @@ internal class WordPainter(
         var from = (columns.rail - BESIDE).dp.toPx() + clear
         for (hung in threads) {
             val left = columns.words(hung.column).dp.toPx() - clear
+            // Where a silence is held the number stands among its words.
+            if (hung.words <= START) {
+                line(from, left, y)
+                from = left + words.width
+            }
             for (caption in hung.captions.filter { abs(y(it, hung.spot) - y) < high(it) / HALF + clear }) {
                 line(from, left, y)
                 from = maxOf(from, left + clear * HALF + reach(caption))

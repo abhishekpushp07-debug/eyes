@@ -32,13 +32,25 @@ internal fun nightBoard(
         launch { snapshotFlow { view.arrival }.collectLatest { view.fall(still) } }
         snapshotFlow { view.marks.silence }.collectLatest { view.marks.grow(still) { bite.value() } }
     }
+    nightPage(view, modifier, onDesk) { desk ->
+        Modifier.pointerInput(view, desk, glide) { nightHand(view, desk, glide) }
+    }
+}
+
+/** The same without a hand: it shows what the view says and moves nothing. */
+@Composable
+internal fun nightPage(
+    view: NightView,
+    modifier: Modifier = Modifier,
+    onDesk: (NightDesk) -> Unit = {},
+    hand: (NightDesk) -> Modifier = { Modifier },
+) {
     BoxWithConstraints(modifier) {
         val desk = rememberDesk(view.night, maxWidth.value.toDouble(), nightStyle())
         SideEffect { onDesk(desk) }
         Column(Modifier.fillMaxSize()) {
             nightHeads(view, desk)
-            val hand = Modifier.pointerInput(view, desk, glide) { nightHand(view, desk, glide) }
-            nightCanvas(view, desk, Modifier.fillMaxWidth().weight(REST).then(hand))
+            nightCanvas(view, desk, Modifier.fillMaxWidth().weight(REST).then(hand(desk)))
         }
     }
 }

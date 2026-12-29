@@ -38,9 +38,7 @@ internal class NightShotsTest {
     fun theBracketHalfGrownAndGrown() {
         for (config in everyScreen()) {
             for ((name, elapsed) in listOf("half" to HALF_GROWN, "grown" to SilenceMark.DONE)) {
-                Shot.capture("night-mark-$name", config) {
-                    sampleBoard(marked(elapsed), config.dark, still = false)
-                }
+                Shot.capture("night-mark-$name", config) { sampleBoard(marked(elapsed), config.dark) }
             }
         }
     }
@@ -114,6 +112,6 @@ internal fun sampleBoard(
     onDesk: (NightDesk) -> Unit = {},
 ) {
     StudioTheme(dark = dark, reduceMotion = true) {
-        nightBoard(view, Modifier.fillMaxSize().background(Studio.colors.surface0), onDesk)
+        nightPage(view, Modifier.fillMaxSize().background(Studio.colors.surface0), onDesk)
     }
 }
