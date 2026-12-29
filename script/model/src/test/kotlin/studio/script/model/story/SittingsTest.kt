@@ -5,6 +5,7 @@ import kotlinx.serialization.json.jsonObject
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FlagExpr
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -21,8 +22,8 @@ internal class SittingsTest {
         Sitting(
             name = "First sitting",
             kind = Sitting.Kind.HEARING,
-            from = OPENS,
-            until = ENDS,
+            from = line(OPENS),
+            until = line(ENDS),
             seats =
                 listOf(
                     Sitting.Seat(ContactId("kit"), "Chair", Sitting.Side.BENCH),
@@ -30,12 +31,12 @@ internal class SittingsTest {
                 ),
             moves =
                 listOf(
-                    Sitting.Move(FIRST, Sitting.MoveKind.CHAIN, voices = PAIR),
+                    Sitting.Move(line(FIRST), Sitting.MoveKind.CHAIN, voices = PAIR),
                     Sitting.Move(
-                        ask = SECOND,
+                        at = line(SECOND),
                         kind = Sitting.MoveKind.OBJECTION,
-                        strikes = listOf(FIRST),
-                        answers = listOf(Sitting.Answer(SECOND, nell, Target.File(AssetId("receipt")))),
+                        strikes = listOf("Two"),
+                        answers = listOf(Sitting.Answer("Let her", nell, Target.File(AssetId("receipt")))),
                     ),
                 ),
             degrees =
@@ -43,7 +44,7 @@ internal class SittingsTest {
                     Sitting.Degree("won", "The claim stands.", FlagExpr.parse("SHOWN-LATE").getOrNull()),
                     Sitting.Degree("open", "Put off."),
                 ),
-            floors = listOf(Sitting.Floor(OPENS, nell)),
+            floors = listOf(Sitting.Floor(line(OPENS), nell)),
             custody =
                 Sitting.Custody(
                     nell,
@@ -52,6 +53,8 @@ internal class SittingsTest {
                 ),
             voices = mapOf("P01" to "kit"),
         )
+
+    private fun line(pc: Int) = StoryLine(SeasonId("s1"), EPISODE, pc)
 
     private fun encoded(value: Sitting) = Json.encodeToJsonElement(Sitting.serializer(), value)
 
@@ -69,10 +72,11 @@ internal class SittingsTest {
     }
 
     private companion object {
+        const val EPISODE = 1
         const val OPENS = 2
         const val ENDS = 20
-        const val FIRST = 0
-        const val SECOND = 1
+        const val FIRST = 3
+        const val SECOND = 5
         const val PAIR = 2
     }
 }

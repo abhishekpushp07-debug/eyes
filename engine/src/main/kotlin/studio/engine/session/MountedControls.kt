@@ -4,7 +4,9 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.field.withOrder
 import studio.engine.files.SessionFileIndex
-import studio.engine.phone.Phones
+import studio.engine.paper.withWriting
+import studio.engine.phone.Examination
+import studio.engine.phone.examTimeout
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
 import studio.engine.query.proofChoices
@@ -36,8 +38,8 @@ private fun SessionState.withPlayer(intent: Intent): ViewState? =
         is Intent.CoachSeen -> withCoachSeen(intent)
         is Intent.DismissNotice -> withDismissedNotice(intent)
         is Intent.KeepOrder -> withOrder(intent)
-        is Intent.Look -> withLook(intent)
-        else -> null
+        is Intent.Watch -> withWatched(intent)
+        else -> withWriting(intent)
     }
 
 private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): ViewState {
@@ -47,13 +49,12 @@ private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): View
     return viewState.copy(player = player.copy(dismissedNotices = player.dismissedNotices.adding(intent.seq)))
 }
 
-/** The same thing may be opened twice, and each time took its minutes. */
-private fun SessionState.withLook(intent: Intent.Look): ViewState {
-    val looks = viewState.player.looks
-    if (intent.playback != playback || status != SessionStatus.PLAYING || looks.size >= MAX_ENTRIES) return viewState
-    val phone = Phones.inHand(this)?.phone ?: return viewState
-    val look = ViewState.Look(episode.season.value, episode.episode, phone, intent.target)
-    return viewState.copy(player = viewState.player.copy(looks = looks.adding(look)))
+/** A post is opened once and for all. */
+private fun SessionState.withWatched(intent: Intent.Watch): ViewState {
+    val player = viewState.player
+    val open = intent.playback == playback && status == SessionStatus.PLAYING && player.watched.size < MAX_ENTRIES
+    val watched = if (open) player.watched.adding(intent.id) else player.watched
+    return if (watched == player.watched) viewState else viewState.copy(player = player.copy(watched = watched))
 }
 
 internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
@@ -112,6 +113,7 @@ internal fun SessionState.allows(
     screen: DirectorState,
     input: Input,
     files: SessionFileIndex? = null,
+    exam: Examination? = null,
 ): Boolean {
     if (!matches(expected, screen)) return false
     if (input == Input.Send) {
@@ -123,6 +125,7 @@ internal fun SessionState.allows(
         is Input.SavePin -> files?.canSaveArchive(this, input) == true
         is Input.Act -> interaction?.acceptsAction(input) == true
         is Input.Fill -> acceptsPage(screen, input)
+        is Input.Timeout -> examTimeout(exam) == input
         else -> allowsDecision(input)
     }
 }

@@ -90,6 +90,8 @@ If the alias in form 1 or 3 cannot speak in the current context (it is a one-to-
 
 **(c) Whether the label is sent.** `Quoted` if the label has a colon and a quoted segment (only the quote is sent); `Label` if the choice is a `REPLY`, or a `CARD` in a thread whose label scores as spoken by the title's word lists; else `None` (an action).
 
+A title that sets `quotedSpeech = true` under `[vocab]` writes it plainly instead, and its word lists are not asked: an answer whose whole label stands in double quotes is speech, in a chat and face to face, and its bubble shows the words without the quotes. Any other answer is an act and sends nothing. A chat question is then a `REPLY` when every answer is speech, or its prompt is a reply prompt. Under a tool or a proof an answer is a thing pointed at, quoted or not. The practice titles do not set it: 49 of their answers are quoted under the older rule.
+
 From the script legend, kept as rules: a near miss costs nothing; a wrong pin costs the contact one patience; a pin the script does not list gets that character's ordinary brush-off.
 
 ## 7.8 Branch expressions
@@ -123,7 +125,7 @@ Conjunctions with optional negation: `ASKED`, `-WHY`, `RIG-WHY`, `VERB+SACH5`, `
 
 ## 7.10 Media tags
 
-`[photo]`, `[N photos]`, `[screenshot]`, `[screenshots]`, `[scan]`, `[scans]`, `[video loop ...]`, `[location pin]`, `[voice note, m.ss]`, `[forwarded]` (a label on a message), `[forwarded: what]` (a bundle). A voice note's transcript is the next message from the same speaker at the same time, entirely in quotes.
+`[photo]`, `[N photos]`, `[screenshot]`, `[screenshots]`, `[scan]`, `[scans]`, `[video, m.ss]` (a film with its length, as in `[video, 1.24]`), `[video loop ...]` (a moving picture), `[location pin]`, `[voice note, m.ss]`, `[forwarded]` (a label on a message), `[forwarded: what]` (a bundle). A voice note's transcript is the next message from the same speaker at the same time, entirely in quotes.
 
 ## 7.11 Bindings in brief
 

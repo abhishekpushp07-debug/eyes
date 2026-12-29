@@ -25,7 +25,7 @@ internal object LocalSimulation {
         )
     }
 
-    private fun load(id: String): CompiledInputs =
+    fun load(id: String): CompiledInputs =
         checkNotNull(CompiledInputs.read(Fixtures.repoRoot().resolve("build/titles").resolve(id)).getOrNull())
 }
 

@@ -1,0 +1,32 @@
+package studio.surfaces.bench
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.PointerEventType
+import studio.ui.kit.StudioTheme
+import studio.ui.testkit.Desk
+import studio.ui.testkit.ShotConfig
+
+/** The calls of the Android helper of the same name, on a [Desk]. */
+internal fun fingerScreen(content: @Composable () -> Unit, play: FingerScreen.() -> Unit) {
+    Desk(ShotConfig.PhoneSmall, density = 1f).use { desk ->
+        desk.show { benchWords { StudioTheme(dark = true, content = content) } }
+        FingerScreen(desk).apply { pause(FRAME) }.play()
+    }
+}
+
+internal class FingerScreen(private val desk: Desk) {
+    fun down(x: Float, y: Float) = touch(PointerEventType.Press, x, y)
+
+    fun to(x: Float, y: Float) = touch(PointerEventType.Move, x, y)
+
+    fun up(x: Float, y: Float) = touch(PointerEventType.Release, x, y)
+
+    fun pause(ms: Long) = desk.advance(ms)
+
+    private fun touch(type: PointerEventType, x: Float, y: Float) {
+        desk.touch(type, x, y)
+        desk.advance(FRAME)
+    }
+}
+
+private const val FRAME = 16L

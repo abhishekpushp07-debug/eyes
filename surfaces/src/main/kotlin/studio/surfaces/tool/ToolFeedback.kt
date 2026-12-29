@@ -40,7 +40,12 @@ public class ToolFeedback internal constructor(
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         when (prompt.tool) {
             SEARCH -> search.record(frame)
+
             COMPARE -> comparison.record(frame)
+
+            UNLOCK -> Unit
+
+            // A wrong try is written down in the save, and counted there.
             else -> misses.next(frame, prompt.index)
         }
     }
@@ -182,3 +187,4 @@ private const val ZERO = 0
 private const val START = 0L
 private const val COMPARE = "compare"
 private const val SEARCH = "search"
+private const val UNLOCK = "unlock"

@@ -3,6 +3,7 @@ package studio.engine.session
 import kotlinx.coroutines.CompletableDeferred
 import studio.engine.director.Notice
 import studio.engine.director.Pace
+import studio.engine.paper.Composition
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.kernel.Outcome
@@ -38,6 +39,12 @@ public sealed interface Intent {
         val target: Target,
     ) : Intent
 
+    /** One post, story or reel was opened. It only looks different from then on, never a story action. */
+    public data class Watch(
+        val playback: Long,
+        val id: String,
+    ) : Intent
+
     /** Mark just one demonstrated tool, keeping newer navigation and read marks intact. */
     public data class CoachSeen(
         val playback: Long,
@@ -59,6 +66,13 @@ public sealed interface Intent {
     public data class EditPage(
         val playback: Long,
         val draft: ViewState.Draft,
+    ) : Intent
+
+    /** A page he is composing, after every touch. Like [EditPage] it is what he sees and never a story action. */
+    public data class Write(
+        val playback: Long,
+        val ask: Int,
+        val page: Composition,
     ) : Intent
 
     /** A settled message anchor. A null anchor means that this conversation reached the bottom. */

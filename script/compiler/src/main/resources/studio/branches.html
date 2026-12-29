@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<style>
+:root{color-scheme:light dark;--ink:#1d2126;--dim:#66707b;--page:#f6f5f2;--card:#fff;--line:#d9d6cf;--fork:#2f6f8f;--dead:#b3261e;--ask:#8a5a00;--lit:#ffe08a}
+@media(prefers-color-scheme:dark){:root{--ink:#e8e6e1;--dim:#9aa3ad;--page:#15171a;--card:#1e2125;--line:#363b42;--fork:#7fc1e0;--dead:#ff8a80;--ask:#e9b44c;--lit:#6b5310}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:2rem;max-width:72rem;margin:auto;padding:2rem 1.25rem 6rem}
+header,.look{grid-column:1/-1}
+h1{font-size:1.7rem;margin:0}h2{font-size:1.2rem;margin:2.5rem 0 .75rem}nav h2,section:first-child>h2{margin-top:0}
+.dim{color:var(--dim)}small,.dim{font-size:.875rem}
+.look{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:.9rem 1.2rem}
+.look ul{margin:.4rem 0 0;padding-left:1.2rem}
+a{color:var(--fork)}
+.run,.ask,.end{margin:.35rem 0;padding:.3rem .8rem;border-left:3px solid var(--line)}
+.ask{border-color:var(--ask);background:var(--card);border-radius:0 .5rem .5rem 0}
+.ask ul{list-style:none;margin:.2rem 0 0;padding:0}
+.ask li{padding:.1rem 0}
+.end{border-color:var(--ink);font-weight:600}
+details{margin:.5rem 0 .5rem 1.1rem;border:1px solid var(--line);border-left:4px solid var(--fork);border-radius:.5rem;background:var(--card)}
+summary{cursor:pointer;padding:.45rem .8rem}
+details>div{padding:0 .8rem .5rem}
+.closed,.always{border-left-color:var(--dead)}.closed{border-style:dashed}
+.mark{color:var(--dead);font-weight:600;font-size:.875rem}
+button{font:600 .85rem ui-monospace,monospace;color:inherit;background:none;border:1px solid var(--line);border-radius:.35rem;padding:.05rem .4rem;cursor:pointer}
+button.lit{background:var(--lit)}
+:focus-visible{outline:2px solid var(--fork);outline-offset:2px}
+nav{position:sticky;top:1rem;align-self:start;max-height:calc(100vh - 2rem);overflow:auto}
+nav ul{list-style:none;margin:0;padding:0}nav li{padding:.15rem 0}
+@media(max-width:48rem){main{grid-template-columns:minmax(0,1fr)}header,.look{order:-2}nav{position:static;max-height:11rem;order:-1}details{margin-left:.4rem}}
+</style>
+<main>
+{{body}}
+</main>
+<script>
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-flag]');if(!b)return;e.preventDefault()
+const on=!b.classList.contains('lit'),all=[...document.querySelectorAll('button[data-flag]')]
+for(const x of all){const same=on&&x.dataset.flag===b.dataset.flag;x.classList.toggle('lit',same);x.setAttribute('aria-pressed',same)}
+if(on&&b.closest('nav')){const first=all.find(x=>x.dataset.flag===b.dataset.flag&&!x.closest('nav,.look'));if(first){for(let d=first.closest('details');d;d=d.parentElement.closest('details'))d.open=true;first.scrollIntoView({block:'center'})}}})
+addEventListener('hashchange',open);function open(){for(let d=document.getElementById(location.hash.slice(1));d;d=d.parentElement&&d.parentElement.closest('details'))if(d.tagName==='DETAILS')d.open=true}open()
+</script>
+</html>

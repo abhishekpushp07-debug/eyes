@@ -17,11 +17,18 @@ internal class TestDecks(
     val live = mutableListOf<TestDeck>()
     val story = mutableListOf<String>()
     var allowed = Int.MAX_VALUE
+
+    /** What the engine says about itself while it takes and gives decoders. */
+    var said: () -> Int = { Int.MAX_VALUE }
     var slow = false
     var trims = NONE
 
-    override fun open(events: DeckEvents): Deck {
-        check(live.size < allowed) { "a decoder too many" }
+    override fun open(
+        events: DeckEvents,
+        small: Boolean,
+    ): Deck {
+        check(live.size < minOf(allowed, said())) { "a decoder too many" }
+        if (small) story += "small"
         return TestDeck(events, SimDeck(events, nowMs, !slow, sound = true)).also(live::add)
     }
 
@@ -39,6 +46,10 @@ internal class TestDecks(
         var early = NONE
         var gain = FULL
         var audible = false
+
+        /** A real decoder answers later. [answer] is that moment. */
+        var lazy = false
+        private var asked = NONE
         override val shown: Int get() = sim.shown + early
 
         override fun load(
@@ -61,8 +72,11 @@ internal class TestDecks(
             held {
                 early = NONE
                 story += "seek $name $frame"
-                sim.seekTo(frame)
+                asked = frame
+                if (!lazy) answer()
             }
+
+        fun answer() = sim.seekTo(asked)
 
         override fun volume(gain: Float) = held { this.gain = gain }
 
@@ -70,6 +84,7 @@ internal class TestDecks(
 
         override fun release() =
             held {
+                check(live.size <= said()) { "one less was said than is there" }
                 story += "release $name"
                 live -= this
             }
@@ -92,9 +107,11 @@ internal class TestVoice : FilmVoice {
         volume: (Float) -> Unit,
     ): Boolean {
         check(this.pause == null) { "taken twice" }
-        if (free) this.pause = pause
         this.volume = volume
-        return free
+        if (!free) return false
+        this.pause = pause
+        volume(FULL)
+        return true
     }
 
     override fun give() {

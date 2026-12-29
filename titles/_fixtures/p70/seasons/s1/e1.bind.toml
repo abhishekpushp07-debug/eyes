@@ -92,3 +92,39 @@ route = "scene"
 [[choice]]
 at = "Which paper do you sign?"
 route = "scene"
+
+# The hearing. "What carries it?" becomes a chain as soon as a head can say several answers:
+#   [[choice.claim]]   id = "open"   from = 'text("the counter was open after nine")'
+#   [[choice.option]]  at = "One of hers"
+#   targets = ['chain(open, 2, pin(P01), pin(P02), line(register, 4), pin(P05), message(bea, "I was at her side hatch"))']
+[sittings.room-four]
+kind = "hearing"
+name = "Parcel 4471, the depot against T. Rusk"
+from = 'event("All rise")'
+until = 'event("The bench rises")'
+voices = { P01 = "odell", P02 = "odell", P03 = "tobin", register = "odell", repair = "fenn" }
+seats = [
+  { who = "marsh", role = "Chair", side = "bench" },
+  { who = "pell", role = "For Tobin Rusk", side = "ours", mark = "R-" },
+  { who = "fenn", role = "For the depot", side = "theirs", mark = "D-" },
+  { who = "odell", role = "Clerk, counter two", side = "witness" },
+]
+floors = [
+  { from = 'event("10:04 · Fenn:")', who = "fenn" },
+  { from = 'event("10:11 · Marsh:")', who = "pell" },
+]
+moves = [
+  { at = "She breathes in", kind = "objection", strikes = ["Object"] },
+  { at = "What do you show Miss Odell?", kind = "exhibit", answers = [{ option = "The counter receipt", by = "fenn", item = "file(repair)" }] },
+  { at = "What do you ask her?", kind = "question" },
+  { at = "What do you show Miss Odell now?", kind = "exhibit" },
+  { at = "Anything else for this witness?", kind = "question" },
+  { at = "What carries it?", kind = "question" },
+  { at = "Which paper do you sign?", kind = "plea" },
+]
+degrees = [
+  { id = "struck", words = "The charge is struck.", when = "ALL+QUIET+TWO-LANE" },
+  { id = "reduced", words = "The charge is cut to ninety.", when = "PART" },
+  { id = "upheld", words = "The charge stands.", when = "-QUIET-TWO" },
+  { id = "put-off", words = "Put off to Thursday, 9 March." },
+]
