@@ -15,6 +15,16 @@ acts = [
   "e1 message(odell, 21:48, \"I'm an early riser\")",
 ]
 
+# He goes to look. That he was there, only the one who waited can say.
+[[acts]]
+fact = "meeting"
+at = "e2 message(bea, \"There's a man here\")"
+who = ["odell"]
+[[acts]]
+fact = "meeting"
+at = 'e2 message(ivo, "There was a man here")'
+who = ["odell"]
+
 # The lie. It costs nothing to write and shows who reads.
 [[fact]]
 id = "kiln"

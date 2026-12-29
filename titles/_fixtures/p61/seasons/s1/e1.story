@@ -5,11 +5,11 @@
 17:04 Joss: The boat wants eighty. I have eleven and a button.
 17:05 ME: Whose button?
 17:05 Joss: Mine. Odell has the coat. It hangs in his window on Cole Street, in good light. I walk past to see how I'm doing.
-17:06 Joss: He rang here at noon. I held my breath until he went. Then I held it a bit longer, for practice.
+17:06 Joss: He rang the bell at noon. I held my breath until he went. Then I held it a bit longer, for practice.
 17:07 ME: I'll find the eighty. Tomorrow you're on a boat.
 17:08 Joss: Don't tell anybody where I am.
 17:08 ME: I don't know where you are.
-17:09 Joss: Good. Keep it up.
+17:09 Joss: Good.
 @ Talk
 ? Who can you ask for eighty without being asked back?
 - [ok] Bea => {BEA_PAID}
@@ -47,7 +47,7 @@
 18:20 ME: Half past six tomorrow, at the weighbridge. Before the lorries wake up.
 18:21 Bea: Do lorries sleep?
 18:21 ME: I've told only you.
-18:22 Bea: Then I'll be tired about it quietly.
+18:22 Bea: OK. Setting an alarm.
 @ Ivo
 18:24 ME: Tomorrow at the weighbridge, quarter past seven. When the last lorry has gone.
 18:26 Ivo: I'll bring the key and the bad thermos.
@@ -89,25 +89,31 @@
 21:49 Odell: Don't trouble to answer.
 % IF BEA_PAID | You wrote that to one person
 ? Those are your words. Who had them from you?
-- [ok] Bea => There it is, above her four twenties. {NAMED}
-- [x] Ivo => You read his thermos again and it sounds different now. {MISNAMED}
+- [ok] Bea => There it is, just below her four twenties. {NAMED}
+- [x] Ivo => You read him again, and he sounds different now. {MISNAMED}
 % END
 % IF IVO_PAID | You wrote that to one person
 ? Those are your words. Who had them from you?
-- [x] Bea => You read her answers again and they sound different now. {MISNAMED}
-- [ok] Ivo => There it is, below his four twenties. {NAMED}
+- [x] Bea => You read her again, and she sounds different now. {MISNAMED}
+- [ok] Ivo => There it is, just below his four twenties. {NAMED}
 % END
 % IF NAMED+BEA_PAID | Not in writing
 * 21:58 · At Bea's door · you in slippers, your phone at home
 * "Who else reads what I write to you?" She thinks about it honestly. "My mother, when she stands behind me."
 * "The phone from the drawer. Is your name still in it?" She looks at her hands. "It was for your eighty," she says.
-* She wants to throw him out at once. You hold her wrist. Leave it on. Let him read.
+* She wants to throw him out at once. You hold her wrist. He wants you to think it was her. Let him think you do.
+@ Ivo
+22:10 ME: Don't come tomorrow.
+22:12 Ivo: I've already made the coffee. Now I have to drink it.
 % END
 % IF NAMED+IVO_PAID | Not in writing
 * 21:58 · At Ivo's door · you in slippers, your phone at home
 * "Who else reads what I write to you?" "Who would want to," he says, and then he sees your face.
 * "The old phone. Is your name still in it?" It takes him as long as a flight of stairs. "I counted the money twice," he says. "Not the phone."
-* His thumb is already on the button. You put your hand over it. Leave it on. Let him read.
+* His thumb is already on the button. You put your hand over it. He wants you to think it was him. Let him think you do.
+@ Bea
+22:10 ME: Don't come tomorrow.
+22:11 Bea: I've put blankets in the car. They can stay there.
 % END
 % IF MISNAMED+BEA_PAID | The wrong door
 @ Ivo

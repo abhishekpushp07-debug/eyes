@@ -8,7 +8,7 @@ over = ["bea"]
 from = 'e1 message(bea, 17:52, "Under your mat")'
 until = 'e3 message(bea, 07:10, "Now")'
 given = "BEA_PAID"
-told = 'e2 message(harm, "There is a phone beside the coat, switched on. It says: Good morning, Bea")'
+told = 'e2 message(harm, "There is a phone beside the coat, switched on. It says Good morning, Bea")'
 
 [[watch]]
 id = "window-ivo"
@@ -19,4 +19,4 @@ over = ["ivo"]
 from = 'e1 message(ivo, 17:52, "In your letterbox")'
 until = 'e3 message(ivo, 07:10, "Now")'
 given = "IVO_PAID"
-told = 'e2 message(harm, "There is a phone beside the coat, switched on. It says: Good morning, Ivo")'
+told = 'e2 message(harm, "There is a phone beside the coat, switched on. It says Good morning, Ivo")'
