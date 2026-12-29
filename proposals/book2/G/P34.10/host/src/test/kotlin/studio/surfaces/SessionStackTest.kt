@@ -312,6 +312,107 @@ internal class SessionStackTest {
         assertEquals(atPress, reads)
     }
 
+    @Test fun laterCheckpointCanReplaceTheFirstOfferWithoutLosingTheAcceptedChoice() {
+        add(true)
+        val send = dispatch(pin)
+        val atPress = reads
+        val after = prior + chosen
+        val save = StackSave.Writer.capture(2, 7, send, actor.calls.single().input, true, prior, after)!!
+        assertTrue(save.offer(2, 7, encode(after), ::decode))
+        val bytes = encode(after + Input.Choose(9, 1))
+        assertTrue(save.offer(2, 8, bytes, ::decode))
+        bytes.fill(0)
+        assertFalse(save.install(7, slot))
+        assertNull(load(send))
+        journal.close()
+        open()
+        assertFalse(writer.acknowledge(send))
+        assertNull(journal.board.find())
+        assertTrue(save.install(8, slot))
+        assertFalse(save.install(8, slot))
+        assertTrue(writer.receipt(load(send)!!))
+        assertNull(journal.board.find())
+        assertTrue(writer.acknowledge(send))
+        assertNull(journal.board.prepare())
+        assertEquals(atPress, reads)
+        assertEquals(1, actor.calls.size)
+    }
+
+    @Test fun laterIdenticalChoiceCannotTurnARefusalIntoAnAcceptance() {
+        add(false)
+        val send = dispatch(file)
+        val atPress = reads
+        val save = StackSave.Writer.capture(2, 7, send, send.input, false, prior, prior)!!
+        assertTrue(save.offer(2, 9, encode(prior + chosen), ::decode))
+        assertTrue(save.install(9, slot))
+        journal.close()
+        open()
+        val saved = load(send)!!
+        assertFalse(saved.accepted)
+        assertTrue(writer.receipt(saved))
+        assertNull(read())
+        assertTrue(writer.acknowledge(send))
+        assertEquals(listOf("file:a"), journal.board.chips)
+        assertNull(journal.board.find())
+        assertEquals(atPress, reads)
+        assertNotNull(read()!!.find!!())
+        assertEquals(1, actor.calls.size)
+    }
+
+    @Test fun wrongRunStaleRevisionAndDivergentSuccessorsCannotReplaceTheLastGoodOffer() {
+        val send = dispatch()
+        val after = prior + chosen
+        val save = StackSave.Writer.capture(2, 9, send, send.input, true, prior, after)!!
+        val later = after + Input.Choose(8, 1)
+        assertFalse(save.offer(2, 8, encode(after)) { error("predecessor") })
+        assertTrue(save.offer(2, 9, encode(later), ::decode))
+        for ((run, version) in listOf(3 to 10L, 2 to 9L, 2 to 8L)) {
+            assertFalse(save.offer(run, version, encode(later)) { error("stale decode") })
+        }
+        for (bad in listOf(after, after + chosen, listOf(chosen, chosen), prior + Input.Choose(4, 1))) {
+            assertFalse(save.offer(2, 10, encode(bad), ::decode))
+        }
+        assertTrue(save.offer(2, 10, encode(later), ::decode))
+        assertFalse(save.install(9, slot))
+        assertTrue(save.install(10, slot))
+        assertFalse(save.offer(2, 11, encode(later), ::decode))
+        assertNotNull(load(send))
+    }
+
+    @Test fun decoderCannotRollBackANewerOfferOrResurrectARetiredWriter() {
+        val send = dispatch()
+        val save = StackSave.Writer.capture(2, 1, send, send.input, false, prior, prior)!!
+        val bytes = encode(prior)
+        assertFalse(save.offer(2, 1, bytes) {
+            assertTrue(save.offer(2, 2, bytes, ::decode))
+            decode(it)
+        })
+        assertFalse(save.install(1, slot))
+        assertFalse(save.offer(2, 3, bytes) {
+            save.retire()
+            decode(it)
+        })
+        assertFalse(save.install(2, slot))
+        assertFalse(save.install(3, slot))
+        assertFalse(save.offer(2, 4, bytes, ::decode))
+        assertFalse(writer.acknowledge(send))
+    }
+
+    @Test fun failedInstallLeavesTheWriterReservedUntilTheSameOfferCommits() {
+        val send = dispatch()
+        val atPress = reads
+        val save = StackSave.Writer.capture(2, 1, send, send.input, false, prior, prior)!!
+        assertTrue(save.offer(2, 1, encode(prior), ::decode))
+        assertThrows(NoSuchFileException::class.java) { save.install(1, slot.resolve("missing")) }
+        assertFalse(writer.acknowledge(send))
+        assertNull(journal.board.find())
+        assertTrue(save.install(1, slot))
+        assertTrue(writer.receipt(load(send)!!))
+        assertTrue(writer.acknowledge(send))
+        assertEquals(atPress, reads)
+        assertEquals(1, actor.calls.size)
+    }
+
     @Test fun emptyBoardSubmitsExplicitNothing() {
         dispatch()
         actor.calls.single().completed(true, null)

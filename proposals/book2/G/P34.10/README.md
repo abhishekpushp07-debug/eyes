@@ -87,21 +87,27 @@ changed. It can arrive before the save finishes and cannot release the journal.
 Use one trusted writer and one bounded private slot. The following experiment wraps a synthetic
 checkpoint and its result in one image. It assigns no production save tag.
 
-1. At the writer, call StackSave.image with the reservation, the actual dispatched Input,
-   the definitive result, the actor's journals before and after, the encoded checkpoint and
-   its decoder. The decoded inputs must match the full resulting journal. Only the original
-   Submit instance can issue this image. On acceptance, the prior prefix must be intact and
-   followed by exactly one P26.05 Choose for this interaction, including option zero.
+1. On the actor, call StackSave.Writer.capture once with the run, the revision assigned to this
+   operation, the reservation, the original Submit, the definitive outcome and both journals.
+   Assign a fresh nonnegative revision even on refusal or a view-only change. Acceptance requires
+   the intact prefix followed by one P26.05 Choose for this interaction, including option zero.
    An explicit refusal requires the unchanged prefix. An absent answer stays pending.
-2. When image returns bytes, replace the writer's slot atomically with those bytes. Keep
-   the exact image available until the journal has recorded its receipt. The checkpoint and
-   outcome must come from the same actor operation. Never reconstruct an outcome from
-   publication order, an input count or a different edit. A failed write leaves Send reserved.
+2. On one serial save worker call offer with the run, revision, checkpoint and trusted decoder.
+   Offer the operation's own snapshot or a later one. A newer offer can replace an unwritten one
+   only if it preserves the last verified journal as a prefix. Call install with the latest
+   offered revision and the same private slot. On I/O failure retry that write. A successful
+   atomic replacement retires the writer. Keep the slot intact until the journal records its
+   receipt. Before replacing the run or slot owner, retire the old writer on the same worker.
+   Retirement alone never settles the submission. The direct image helper tests an isolated
+   checkpoint with no later inputs.
 3. On completion or reopen, inspect SessionStack.pending without reading evidence. First try
    acknowledge(send) to finish any previously recorded outcome. Otherwise run StackSave.read
    on the installed slot with that pending Send and the same decoder. It compares the attempt,
    operation number, interaction and complete typed selection and verifies the saved reference.
-   It checks a CRC for accidental damage. The writer and storage must be trusted.
+   The private stack-2 envelope retains the original answer position and outcome alongside
+   the installed input count. A later matching choice cannot reverse a refusal. Its CRC checks
+   accidental damage. The writer, storage and decoder must be trusted. An old stack-1 image
+   leaves the submission pending. No production format changes or migration are proposed.
 4. Deliver a non-null result to receipt on the UI thread, then acknowledge the same Send.
    These operations resolve the current journal after reopening. A refusal preserves the
    chips and requires a fresh reading and press. Acceptance retires the question. A failed
@@ -119,7 +125,7 @@ Choose and Submit without wire annotations, the decision gate and the playFrom f
 method against a recording actor. The test uses real target declarations, the P26.08 file
 journal, synthetic choice checkpoints and same-directory atomic replacement. No production
 slot is read or written. Keep fixture out of production. Full actor and VM integration,
-the real save codec, writer ordering and conflation, process death and power loss remain open.
+the real save codec, production scheduling, process death and power loss remain open.
 
 A writer-provided fresh id and the selected paper's exact anchor create a line pin request.
 The existing writer owns uniqueness, persistence and settlement. An early acknowledgement never

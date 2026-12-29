@@ -7,6 +7,8 @@ import java.io.DataOutputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.util.zip.CRC32
 import studio.engine.vm.Input
 import studio.script.model.ir.Nothing
@@ -16,6 +18,83 @@ import studio.surfaces.SessionStack.Send
 
 /** Private draft envelope. The session writer installs and reopens one image, never a second receipt file. */
 internal class StackSave private constructor(val send: Send, val accepted: Boolean) {
+    /** One actor operation on the serial save worker. Newer snapshots may replace its first offer. */
+    class Writer private constructor(
+        private val run: Int,
+        private var latest: Long,
+        private val send: Send,
+        private val position: Int,
+        private val option: Int,
+        private var prefix: List<Input>,
+    ) {
+        private var pending: ByteArray? = null
+
+        fun retire() {
+            latest = Long.MAX_VALUE
+            pending = null
+        }
+
+        internal fun image() = pending?.clone()
+
+        /** Actor revisions advance even on view-only changes. A new run or a rewritten prefix cannot inherit proof. */
+        fun offer(
+            owner: Int,
+            revision: Long,
+            checkpoint: ByteArray,
+            decode: (ByteArray) -> List<Input>?,
+        ): Boolean {
+            if (owner != run || revision <= latest || checkpoint.isEmpty()) return false
+            val saved = checkpoint.clone()
+            val journal = decode(saved)?.toList() ?: return false
+            if (revision <= latest) return false
+            if (journal.size < prefix.size || journal.subList(0, prefix.size) != prefix) return false
+            pending = envelope(send, position, option, journal.size, saved) ?: return false
+            prefix = journal
+            latest = revision
+            return true
+        }
+
+        /** Only the current offer may replace the slot. On I/O failure retain it for a writer retry. */
+        fun install(revision: Long, slot: Path): Boolean {
+            val image = pending ?: return false
+            if (revision != latest) return false
+            val temp = Files.createTempFile(slot.toAbsolutePath().parent, "stack", ".tmp")
+            try {
+                Files.write(temp, image)
+                Files.move(temp, slot, ATOMIC_MOVE, REPLACE_EXISTING)
+                retire()
+                return true
+            } finally {
+                Files.deleteIfExists(temp)
+            }
+        }
+
+        companion object {
+            /** Capture before conflation, while the actor still owns both sides of this exact Submit. */
+            fun capture(
+                run: Int,
+                revision: Long,
+                send: Send,
+                submitted: Input,
+                accepted: Boolean,
+                before: List<Input>,
+                after: List<Input>,
+            ): Writer? {
+                if (revision < 0 || submitted !== send.input) return null
+                val option = if (accepted) {
+                    if (after.size != before.size + 1 || after.subList(0, before.size) != before) return null
+                    val choice = after.last() as? Input.Choose ?: return null
+                    if (choice.interaction != send.input.interaction || choice.option < 0) return null
+                    choice.option
+                } else {
+                    if (before != after) return null
+                    -1
+                }
+                return Writer(run, revision - 1, send, before.size, option, after.toList())
+            }
+        }
+    }
+
     companion object {
         // Match the original typed selection even when two answers resolve to the same choice.
         private fun key(send: Send): ByteArray? {
@@ -34,7 +113,7 @@ internal class StackSave private constructor(val send: Send, val accepted: Boole
             }
             val bytes = ByteArrayOutputStream()
             with(DataOutputStream(bytes)) {
-                writeUTF("stack-1")
+                writeUTF("stack-2")
                 writeUTF(send.id.attempt)
                 writeLong(send.id.number)
                 writeInt(input.interaction)
@@ -54,23 +133,18 @@ internal class StackSave private constructor(val send: Send, val accepted: Boole
             checkpoint: ByteArray,
             decode: (ByteArray) -> List<Input>?,
         ): ByteArray? {
-            if (submitted !== send.input || checkpoint.isEmpty()) return null
-            val saved = checkpoint.clone()
-            if (decode(saved) != after) return null
-            val option = if (accepted) {
-                if (after.size != before.size + 1 || after.subList(0, before.size) != before) return null
-                val choice = after.last() as? Input.Choose ?: return null
-                if (choice.interaction != send.input.interaction || choice.option < 0) return null
-                choice.option
-            } else {
-                if (before != after) return null
-                -1
-            }
+            val writer = Writer.capture(0, 0, send, submitted, accepted, before, after) ?: return null
+            if (!writer.offer(0, 0, checkpoint) { decode(it)?.takeIf { inputs -> inputs == after } }) return null
+            return writer.image()
+        }
+
+        private fun envelope(send: Send, position: Int, option: Int, count: Int, saved: ByteArray): ByteArray? {
             val bytes = ByteArrayOutputStream()
             with(DataOutputStream(bytes)) {
                 write(key(send) ?: return null)
-                writeInt(before.size)
+                writeInt(position)
                 writeInt(option)
+                writeInt(count)
                 write(saved)
                 writeInt(checksum(bytes.toByteArray()))
             }
@@ -85,18 +159,20 @@ internal class StackSave private constructor(val send: Send, val accepted: Boole
                 return null
             }
             val key = key(send) ?: return null
-            if (image.size <= key.size + 3 * Int.SIZE_BYTES) return null
+            if (image.size <= key.size + 4 * Int.SIZE_BYTES) return null
             val input = DataInputStream(ByteArrayInputStream(image))
             if (!ByteArray(key.size).also(input::readFully).contentEquals(key)) return null
             val position = input.readInt()
             val option = input.readInt()
+            val count = input.readInt()
             if (position < 0 || option < -1) return null
             val checkpoint = ByteArray(input.available() - Int.SIZE_BYTES).also(input::readFully)
             if (input.readInt() != checksum(image, image.size - Int.SIZE_BYTES)) return null
             val after = decode(checkpoint) ?: return null
+            if (after.size != count) return null
             if (option == -1) {
-                if (after.size != position) return null
-            } else if (after.size != position + 1 || after.last() != Input.Choose(send.input.interaction, option)) {
+                if (after.size < position) return null
+            } else if (after.getOrNull(position) != Input.Choose(send.input.interaction, option)) {
                 return null
             }
             return StackSave(send, option != -1)
