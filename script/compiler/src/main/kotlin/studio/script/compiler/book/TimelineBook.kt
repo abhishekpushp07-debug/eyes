@@ -136,7 +136,8 @@ internal class TimelineBook(
             directory: FileDeclarations?,
         ): Outcome<TimelineBook> {
             val page = BookPage(toml, FILE, ProblemCode.BIND_TIMELINE_INVALID)
-            val book = TimelineReader(page, BookNames(page, source, trees), BookSources(trees, directory)).read()
+            val sources = BookSources(trees, directory, SameWords(source))
+            val book = TimelineReader(page, BookNames(page, source, trees), sources).read()
             return if (page.problems.isEmpty()) {
                 Outcome.Ok(
                     book,
