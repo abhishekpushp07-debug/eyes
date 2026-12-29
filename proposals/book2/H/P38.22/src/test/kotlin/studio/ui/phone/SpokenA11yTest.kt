@@ -1150,6 +1150,64 @@ class SpokenVoiceTest {
         assertEquals(4, samples)
     }
 
+    @Test fun failedDrainSampleCannotMuteTheReplacementWaitingForReattachment() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        val next = line.copy(occurrence = 2, caption = "next", sounds = listOf("[tone]"))
+        current = SpokenA11yHost(true, true, surface { log.add("old ${it.text}") }, sample = {
+            if (++samples == 2) {
+                current.output(readerOn = true, soundOn = false)
+                current.present(next, surface { log.add("new ${it.text}") })
+                current.setAttached(2, false)
+                error("old settings unavailable")
+            }
+            Settings(true, true, soundCaptions = samples == 1)
+        })
+        current.present(line.copy(sounds = listOf("[tone]", "[second]")))
+        val sound = readers.single()
+        sound(Event.FINISHED)
+        assertEquals(1, samples)
+        sound(Event.DRAINED)
+        current.setAttached(1, true)
+        current.reconcile()
+        assertEquals(listOf("old [tone]", "read [tone]"), log)
+        assertEquals(2, samples)
+        repeat(2) { current.setAttached(2, true) }
+        sound(Event.DRAINED)
+        current.present(next)
+        assertEquals(listOf("new next", "play 2"), log.drop(2))
+        assertEquals(3, samples)
+    }
+
+    @Test fun inlineReplacementKeepsItsOwnFailedReadSilentUntilTheNextOccurrence() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        val next = line.copy(occurrence = 2, caption = "next", sounds = listOf("[tone]"))
+        current = SpokenA11yHost(false, true, surface { log.add("show ${it.text}") }, sample = {
+            when (++samples) {
+                1 -> {
+                    current.present(next)
+                    error("old settings unavailable")
+                }
+                2 -> {
+                    current.setAttached(2, false)
+                    error("new settings unavailable")
+                }
+            }
+            Settings(true, true, false)
+        })
+        current.present(line)
+        current.output(readerOn = false, soundOn = true, soundCaptions = false)
+        assertTrue(log.isEmpty())
+        repeat(2) { current.setAttached(2, true) }
+        current.reconcile()
+        assertEquals(listOf("show [tone]", "show next"), log)
+        assertEquals(2, samples)
+        current.present(next.copy(occurrence = 3))
+        assertEquals(listOf("show next", "play 3"), log.drop(2))
+        assertEquals(3, samples)
+    }
+
     @Test fun withdrawnDescriptionIgnoresAnInlineMuteAndFailedDrainSample() {
         lateinit var current: SpokenA11yHost
         var samples = 0
