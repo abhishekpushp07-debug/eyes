@@ -93,6 +93,7 @@ internal class SeasonRules(
                 // 61
                 // 62
                 // 63
+                SocialRules,
                 // 64
                 // 65
                 // 67
