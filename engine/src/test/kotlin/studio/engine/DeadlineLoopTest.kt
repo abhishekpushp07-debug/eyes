@@ -112,7 +112,7 @@ internal class DeadlineLoopTest {
         val point =
             loop().use { v ->
                 v.advance(HALF)
-                v.director.snapshot()
+                v.director.snapshot().copy(clocks = null)
             }
         val step = CheckedVm.run(pack, World.start(title, pack))
         VirtualDirector(

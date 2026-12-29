@@ -13,6 +13,7 @@ import studio.engine.director.Cue
 import studio.engine.director.Gate
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.director.TimePolicy
 import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
@@ -213,6 +214,17 @@ public class TitleSession(
     public fun setAutoSend(enabled: Boolean) {
         actor.mailbox.trySend { actor.presenter.setAutoSend(actor.loop, enabled) }
     }
+
+    /** Who runs the clocks. It works at any moment, and nobody loses or gains time by it. */
+    public fun setTimePolicy(policy: TimePolicy) {
+        actor.mailbox.trySend { actor.presenter.setTimePolicy(actor.loop, policy) }
+    }
+
+    /** "Let it pass": the question on the screen runs out by the player's hand. Only under [TimePolicy.Untimed]. */
+    public fun letPass(
+        expected: SessionState,
+        completed: (Boolean) -> Unit = {},
+    ): Unit = actor.letPass(expected, completed)
 
     public suspend fun flush(): Boolean = actor.flush()
 

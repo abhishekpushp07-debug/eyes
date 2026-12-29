@@ -1,7 +1,6 @@
 apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt P64.14 lays the call over the shell; S10 takes the line out with that use.
 apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt The log of P64.17 opens a kept call; S10 takes the line out with that use.
 apps/calls/src/main/kotlin/studio/apps/calls/video/CallFilm.kt The call screen of P64.13 shows the film; S10 takes the line out with that use.
-engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt P64.04 writes the clocks into the save; S10 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/CanonicalWalk.kt Test-only canonical transcript walks validate replay and recording parity.
 sim/src/main/kotlin/studio/sim/Exhaustive.kt Test-only exploration enumerates the complete mini fixture state space.
 sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises a real TitleSession with simulated time.

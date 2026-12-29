@@ -2,6 +2,7 @@ package studio.engine
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -150,6 +151,8 @@ internal class ClockedLoop(
     private val pack: EpisodePack,
     restored: DirectorSnapshot? = null,
     lateMs: Long = AT_ONCE,
+    focus: OpContext = ClockStory.chat,
+    recap: Boolean = false,
 ) : AutoCloseable {
     val expiries = mutableListOf<Long>()
     private var step = CheckedVm.run(pack, World.start(ClockStory.title, pack))
@@ -172,8 +175,8 @@ internal class ClockedLoop(
     val nowMs: Long get() = time.nowMs - start
 
     init {
-        loop.focus(ClockStory.chat)
-        loop.onStep(step)
+        loop.focus(focus)
+        loop.beginStep(step, recap, null)
         time.advance(AT_ONCE)
     }
 
@@ -187,9 +190,31 @@ internal class ClockedLoop(
 
     /** To this millisecond of the stretch, everything due in it included. */
     fun to(ms: Long) {
-        while (screen.revealed == NONE) time.advance(TICK)
+        until("The first row never came") { screen.revealed > NONE }
         time.advance(ms - nowMs)
     }
+
+    fun rest(ms: Long) = time.advance(ms)
+
+    /** To the first moment in which the question stands on the screen. */
+    fun asked(): ClockedLoop = also { until("Nothing was asked") { screen.deadline != null } }
+
+    /** A story that never gets there fails. It does not hold the computer. */
+    private fun until(
+        complaint: String,
+        reached: () -> Boolean,
+    ) {
+        repeat(PATIENCE) { if (!reached()) time.advance(TICK) }
+        check(reached()) { complaint }
+    }
+
+    /** What is on the disk when the phone dies after this. */
+    fun dies(play: ClockedLoop.() -> Unit = {}): DirectorSnapshot =
+        use {
+            play()
+            val written = Json.encodeToString(DirectorSnapshot.serializer(), loop.snapshot())
+            Json.decodeFromString(DirectorSnapshot.serializer(), written)
+        }
 
     fun now(change: RevealLoop.() -> Unit) {
         loop.change()
@@ -207,6 +232,7 @@ internal class ClockedLoop(
     private companion object {
         const val NONE = 0
         const val TICK = 1L
+        const val PATIENCE = 60_000
     }
 }
 

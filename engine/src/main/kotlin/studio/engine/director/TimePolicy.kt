@@ -63,6 +63,15 @@ internal data class Countdown(
     ): Countdown = copy(left = (left - ms.contained() * policy.rate).coerceAtLeast(NOTHING))
 }
 
+/** The clock of a save, in milliseconds of [TimePolicy.Extended]. A damaged one has no time. */
+internal fun savedCountdown(
+    totalMs: Long,
+    leftMs: Long,
+): Countdown {
+    val full = Countdown(totalMs.contained() / THIRDS)
+    return full.copy(left = leftMs.coerceIn(NOTHING, full.left))
+}
+
 private const val NOTHING = 0L
 private const val ONCE = 1L
 private const val THIRDS = 3L
