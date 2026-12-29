@@ -90,7 +90,7 @@ internal class EpisodeWalk(
                 return false
             }
 
-            // What is asked where he is goes first. Messages that buzz meanwhile can wait, and some wait for his answer.
+            // What is asked where he is goes first. Messages that buzz meanwhile can wait, and some only wait for him.
             answer() -> {
                 return true
             }

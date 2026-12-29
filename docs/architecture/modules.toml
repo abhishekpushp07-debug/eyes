@@ -32,14 +32,9 @@ external = [
     "org.jetbrains.kotlinx:kotlinx-collections-immutable",
 ]
 
-# An episode is played in virtual time, for the tests and for the writer alike. This module never enters the application.
 [":sim"]
 projects = [":engine", ":script:compiler"]
-external = [
-    "org.jetbrains.kotlin:kotlin-stdlib",
-    "org.jetbrains.kotlinx:kotlinx-coroutines-core",
-    "org.jetbrains.kotlinx:kotlinx-coroutines-test",
-]
+external = ["org.jetbrains.kotlin:kotlin-stdlib", "org.jetbrains.kotlinx:kotlinx-coroutines-core"]
 
 [":testkit"]
 projects = [":kernel"]
