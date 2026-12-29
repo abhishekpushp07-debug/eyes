@@ -70,12 +70,43 @@ object EntitlementsTest {
             check(both.read().purchased() == setOf(y))
             check(both.reconcile(emptyMap(), mapOf(y to Removal.Revoked)))
             check(both.read().purchased().isEmpty() && both.read().owned() == setOf(y))
+            formatChanges(dir.resolve("version"))
             replacement(dir.resolve("replacement"))
             capacity(dir.resolve("full"))
             println("OK EntitlementsTest: single records, invalid batches, explicit removals, grants, replacement, capacity")
         } finally {
             dir.toFile().deleteRecursively()
         }
+    }
+
+    private fun formatChanges(file: Path) {
+        val title = TitleId("fixture")
+        val pass = ProductId("pass")
+        val proof = Purchase("receipt", "fixture")
+        val catalogue = mapOf(title to mapOf(1 to emptySet(), 2 to setOf(pass)))
+        fun store(build: Build = Build.Release) =
+            EntitlementStore(file, catalogue, build, mapOf(pass to Grant("fixture"))) { id, row ->
+                id == pass && row == proof
+            }
+
+        check(store().record(pass, proof))
+        val original = Files.readAllBytes(file)
+        val newer = original.clone().apply { this[3] = 2 }
+        Files.write(file, newer)
+        check(store().read().covers(title, 1) && !store().read().covers(title, 2))
+        val beta = store(Build.Beta).read()
+        check(beta.covers(title, 2) && beta.purchased().isEmpty())
+        check(!store().record(pass, proof)) { "downgrade overwrote newer ownership" }
+        check(!store().reconcile(mapOf(pass to proof), emptyMap()))
+        check(!store().reconcile(emptyMap(), emptyMap()))
+        check(store().remove(pass, Removal.Refunded) == null)
+        check(Files.readAllBytes(file).contentEquals(newer))
+
+        Files.write(file, original.copyOf(original.size - 1))
+        check(store().read().purchased().isEmpty())
+        check(store().reconcile(mapOf(pass to proof), emptyMap()))
+        check(store().read().purchased() == setOf(pass))
+        check(Files.readAllBytes(file).contentEquals(original))
     }
 
     private fun replacement(file: Path) {

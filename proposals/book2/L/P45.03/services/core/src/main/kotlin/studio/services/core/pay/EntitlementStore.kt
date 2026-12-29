@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption
 import studio.services.core.pay.EntitlementSource.Grant
 import studio.services.core.pay.EntitlementSource.Purchase
 
+private const val FORMAT_VERSION = 1
 private const val MAX_PURCHASES = 4096
 
 /**
@@ -26,11 +27,12 @@ class EntitlementStore(
     private val products = access.values.flatMap { it.values.flatten() }.toSet()
     private val overrides = if (build == Build.Release) emptyMap() else grants.filterKeys { it in products }
 
-    private fun verified(): MutableMap<ProductId, Purchase> {
+    // An unfamiliar format cannot be treated as an empty account during a write.
+    private fun verified(): MutableMap<ProductId, Purchase>? {
         val result = mutableMapOf<ProductId, Purchase>()
         try {
             DataInputStream(Files.newInputStream(file).buffered()).use { input ->
-                if (input.readInt() != 1) return mutableMapOf()
+                if (input.readInt() != FORMAT_VERSION) return null
                 val count = input.readInt()
                 if (count !in 0..MAX_PURCHASES) return mutableMapOf()
                 repeat(count) {
@@ -58,7 +60,7 @@ class EntitlementStore(
         try {
             FileOutputStream(tmp.toFile()).use { stream ->
                 val out = DataOutputStream(stream.buffered())
-                out.writeInt(1)
+                out.writeInt(FORMAT_VERSION)
                 out.writeInt(held.size)
                 for ((id, proof) in held) {
                     out.writeUTF(id.value)
@@ -74,11 +76,11 @@ class EntitlementStore(
         }
     }
 
-    @Synchronized fun read() = Entitlements(access, overrides + verified().filterKeys { it in products })
+    @Synchronized fun read() = Entitlements(access, overrides + verified().orEmpty().filterKeys { it in products })
 
     @Synchronized fun record(id: ProductId, proof: Purchase): Boolean {
         if (id !in products || !verify(id, proof)) return false
-        val held = verified()
+        val held = verified() ?: return false
         if (held.size == MAX_PURCHASES && id !in held) return false
         if (held.put(id, proof) != proof) replace(held)
         return true
@@ -95,7 +97,7 @@ class EntitlementStore(
         // A stale decision cannot retire a purchase hidden from the current catalogue.
         if (!products.containsAll(removed)) return false
         if (next.any { (id, proof) -> id !in products || !verify(id, proof) }) return false
-        val held = verified()
+        val held = verified() ?: return false
         if (held.keys - next.keys != removed) return false
         if (held != next) replace(next)
         return true
@@ -103,7 +105,7 @@ class EntitlementStore(
 
     @Synchronized fun remove(id: ProductId, reason: Removal): Removal? {
         if (id !in products) return null
-        val held = verified()
+        val held = verified() ?: return null
         if (held.remove(id) == null) return null
         replace(held)
         return reason

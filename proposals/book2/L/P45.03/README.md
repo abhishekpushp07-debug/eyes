@@ -29,3 +29,9 @@ prior catalogue supplied a reason. Recording a current product preserves the hid
 proof. The 4,096-entry limit includes hidden purchases. At capacity a current proof
 can be renewed, but an extra ID is rejected without rewriting the file. Migration
 still needs a separate decision. Configured grants stay off disk.
+
+If the file declares an unknown version, reads expose only free access and configured
+grants. Recording, removal and reconciliation leave those bytes intact until a
+compatible reader or migration is available. This also blocks acknowledgement of
+new purchases on a downgraded client. A truncated current-format file still permits
+recovery from a verified account query. The fixture exercises both paths.
