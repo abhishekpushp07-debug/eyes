@@ -1,6 +1,9 @@
 package studio.apps.casefile
 
 import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -8,6 +11,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,6 +79,44 @@ internal class CaseFilePluginTest {
         }
     }
 
+    @Test
+    fun whatIsOwedStaysWhileHeReadsAndIsReadAgainWhenHeComesBack() =
+        page({ EveningSample.file(open = if (it.committedInputs == EveningSample.NONE) TWO else EveningSample.ONE) }) {
+            val owed = EveningSample.file().open[EveningSample.ONE].words
+            assertTrue(owed in texts())
+            it.finish()
+            assertTrue(owed in texts(), "nothing moves under his eyes")
+            open.value = false
+            assertFalse(owed in texts())
+            open.value = true
+            assertFalse(owed in texts())
+        }
+
+    @Test
+    fun aLineOpensItsPageAndThePageLeadsToWhereThePaperCameFrom() {
+        val papers = PagesSample.exhibits.map { it.copy(app = AppId("files")) }.toPersistentList()
+        page({ PagesSample.file.copy(exhibits = papers, open = persistentListOf()) }) {
+            val sheet = papers[EveningSample.ONE]
+            touch(sheet.title)
+            assertTrue(sheet.words in texts(), texts())
+            touch(lexicon.text(P72Words.ORIGIN))
+            assertEquals(listOf(AppRoute(AppId("files"))), ways)
+            back()
+            assertFalse(sheet.words in texts())
+            assertTrue(lexicon.text(P72Words.TITLE) in texts())
+        }
+    }
+
+    /** The marks of a day are drawn, so whoever hears the page needs a word for each. */
+    @Test
+    fun everyMarkIsHeard() =
+        page {
+            val kinds =
+                listOf(P72Words.OPENED, P72Words.FOUND, P72Words.DECIDED, P72Words.PROVED, P72Words.SEALED)
+                    .map { word -> lexicon.text(word) }
+            assertEquals(kinds, heard().filter { word -> word in kinds }.take(kinds.size))
+        }
+
     private fun page(
         read: suspend TitleSession.(SessionState) -> CaseFile = {
             EveningSample.file(days = if (it.committedInputs == EveningSample.NONE) FEW else EveningSample.LAST)
@@ -83,20 +126,24 @@ internal class CaseFilePluginTest {
         val plugin =
             CaseFilePlugin(season.session, season.title, EveningSample.pictures) { season.session.read(it) }
         val frames = ViewFrames()
+        val open = mutableStateOf(true)
+        val host = Host(season)
         frames.mount { view ->
             view.setContent {
                 StudioTheme(
                     dark = true,
                     reduceMotion = true,
-                ) { plugin.Screen(AppRoute(AppId(plugin.kind)), Host(season)) }
+                ) { if (open.value) plugin.Screen(AppRoute(AppId(plugin.kind)), host) }
             }
-            Screen(view, frames).play(season)
+            Screen(view, frames, open, host.ways).play(season)
         }
     }
 
     private class Screen(
         private val view: ComposeView,
         private val frames: ViewFrames,
+        val open: MutableState<Boolean>,
+        val ways: List<AppRoute>,
     ) {
         private fun nodes(): List<SemanticsNode> {
             repeat(PASSES) {
@@ -110,6 +157,22 @@ internal class CaseFilePluginTest {
         }
 
         fun texts(): String = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString()
+
+        fun heard() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+
+        /** The one thing on the page that says [words] and can be touched. */
+        fun touch(words: String) {
+            nodes()
+            val root = view.getChildAt(EveningSample.NONE) as RootForTest
+            val line =
+                root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).single { node ->
+                    SemanticsActions.OnClick in node.config &&
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == words }
+                }
+            assertTrue(line.config[SemanticsActions.OnClick].action?.invoke() == true)
+        }
+
+        fun back() = (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
 
         private fun days() = nodes().single { SemanticsActions.ScrollToIndex in it.config }.config
 
@@ -139,6 +202,7 @@ internal class CaseFilePluginTest {
         override val lex = lexicon
         override val nav = this
         override val services = Unit
+        val ways = mutableListOf<AppRoute>()
 
         override fun intent(intent: Intent): Unit = error("Nothing in here is an answer")
 
@@ -149,7 +213,9 @@ internal class CaseFilePluginTest {
             route: AppRoute,
         ): Unit = error("He stays")
 
-        override fun push(route: AppRoute): Unit = error("He stays")
+        override fun push(route: AppRoute) {
+            ways.add(route)
+        }
 
         override fun back(): Unit = error("He stays")
 
