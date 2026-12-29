@@ -36,7 +36,7 @@ counts of S05, the pace clock of S10.
    result into the other folder. Everything that can open a save can open it. Nothing has to know that it is a replay but the folder and the pace.
 4. *The map counts, it does not tell.* "Two other ways" makes him want to know. A name or a grey box with a title would take the story away from him.
 
-**Who.** The ring of Phase 72: A compiler and robot, B engine, C screens, the lead types, fixture, join. B checks A, C checks B, A checks C and the lead.
+**Who.** The ring of Phase 72: A compiler and robot, B engine, C screens, the lead types, fixture, join, and of the engine 04, 05 and 19. B checks A, C checks B, A checks C and the lead.
 
 ## P73.01 [U] :script:model: Endings that read flags and settled choices
 
@@ -93,7 +93,7 @@ Done when:
 
 ## P73.04 [U] :engine: Which end is his
 
-Depends on: P73.01. Builder: B.
+Depends on: P73.01. Builder: lead.
 
 Files:
 - `engine/src/main/kotlin/studio/engine/ending/Endings.kt`
@@ -107,7 +107,7 @@ Done when:
 
 ## P73.05 [U] :engine: What comes after the last lock
 
-Depends on: P73.04. Builder: B.
+Depends on: P73.04. Builder: lead.
 
 Files:
 - `engine/src/main/kotlin/studio/engine/ending/Afterwards.kt`
@@ -302,7 +302,7 @@ Done when:
 
 ## P73.19 [U] :engine: The second before the answer
 
-Depends on: P73.05. Builder: B.
+Depends on: P73.05. Builder: lead.
 
 Files:
 - `engine/src/main/kotlin/studio/engine/ending/Replay.kt`
