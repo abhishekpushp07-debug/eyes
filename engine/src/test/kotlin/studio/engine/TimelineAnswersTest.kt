@@ -73,10 +73,23 @@ internal class TimelineAnswersTest {
         )
     }
 
+    /** The ledger and the gate meet on one minute, and the order of the table decides which of them borders the silence. */
+    @Test
+    fun twoThingsOnOneMinuteDoNotHideTheClock() {
+        val (seen, gate, home) = given
+        val ledger = Fact(Target.Text("ledger"), guard.id, minute(GATE - FAST))
+        for (order in listOf(listOf(seen, ledger, gate, home), listOf(seen, gate, ledger, home))) {
+            val both = board(facts = order)
+            val marked = both.gaps(setOf(camera.id)).single { it.at == minute(GATE) }
+            val named = both.forgotten(marked, setOf(camera.id)) { it.at == minute(GATE - FAST) }
+            assertEquals(listOf(register), named, "${order.map { it.source }}")
+        }
+    }
+
     /** Turning the clock may bring something between the two things. Then it is another silence and no help. */
     @Test
     fun aSilenceThatTheClockBreaksIsNotTheOneHeMarked() {
-        val split = board(extra = Fact(Target.Text("dog"), guard.id, minute(SEEN - ONE), clock = camera.id))
+        val split = board(facts = given + Fact(Target.Text("dog"), guard.id, minute(SEEN - ONE), clock = camera.id))
         val marked = split.marked()
         assertEquals(emptyList(), split.forgotten(marked, emptySet()) { it.at == minute(SEEN - ONE + SLOW) })
     }
@@ -94,7 +107,7 @@ private val guard = Lane(LaneId("guard"), name = "Guard")
 private val car = Lane(LaneId("car"), name = "White car")
 private val register = Clock("register", "Gate register", -FAST)
 private val camera = Clock("camera", "Camera", SLOW)
-private val facts =
+private val given =
     listOf(
         Fact(Target.Text("seen"), guard.id, minute(SEEN)),
         Fact(Target.Text("gate"), guard.id, minute(GATE), clock = register.id),
@@ -105,9 +118,9 @@ private val board = board()
 
 private fun board(
     knows: List<Clock> = listOf(register, camera),
-    extra: Fact? = null,
+    facts: List<Fact> = given,
 ): Timelines.Board {
-    val table = TimelineTable(listOf(guard, car), facts + listOfNotNull(extra), listOf(register, camera))
+    val table = TimelineTable(listOf(guard, car), facts, listOf(register, camera))
     val entries = table.facts.map { Timelines.Entry(it, "", "") }
     return Timelines.Board(table, table.lanes.toPersistentList(), entries.toPersistentList(), knows.toPersistentList())
 }

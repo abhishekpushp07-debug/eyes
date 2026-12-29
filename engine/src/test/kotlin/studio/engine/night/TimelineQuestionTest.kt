@@ -16,7 +16,7 @@ internal class TimelineQuestionTest {
             night.keep("I saw him")
             night.keepLine()
             val (gap) = night.board().gaps(setOf(BOOK))
-            assertEquals("sent", night.answer(gap.answer))
+            assertEquals(SENT, night.answer(gap.answer))
         }
 
     @Test
@@ -29,18 +29,10 @@ internal class TimelineQuestionTest {
                     .entries
                     .map { it.source }
                     .filterIsInstance<Target.Message>()
-            assertEquals("refused", night.answer(SetOf(setOf(seen, GATE))))
+            assertEquals(REFUSED, night.answer(SetOf(setOf(seen, GATE))))
             night.keepLine()
-            assertEquals("sent", night.answer(SetOf(setOf(GATE, seen))))
+            assertEquals(SENT, night.answer(SetOf(setOf(GATE, seen))))
         }
-
-    private fun Night.answer(target: Target): String {
-        var result = "refused"
-        val input = Input.Submit(ONE, target)
-        val taken = timelines.answer(session, frame, input, { result = "missed" }, { result = "sent" })
-        assertEquals(taken, result != "refused")
-        return result
-    }
 
     private fun asked(test: (Night) -> Unit) =
         Night().use { night ->

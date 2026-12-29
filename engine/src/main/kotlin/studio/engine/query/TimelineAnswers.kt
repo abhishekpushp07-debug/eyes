@@ -110,9 +110,20 @@ internal fun Timelines.Board.forgotten(
     val turned =
         settings(marked.lane)
             .map { it - set }
-            .filter { more -> gaps(set + more).any { it.sources == marked.sources && right(it) } }
+            .filter { more -> silences(marked, set + more).any(right) }
             .minByOrNull { it.size }
     return clocks.filter { it.id in turned.orEmpty() }
+}
+
+/** The silence between the two things he marked, with these clocks turned. Another thing may share the minute of either. */
+private fun Timelines.Board.silences(
+    marked: Gap,
+    set: Set<String>,
+): List<Gap> {
+    val laid = facts(set).filter { it.lane == marked.lane }
+    val ends = laid.filter { it.source == marked.after.source }.map { it.until }
+    val starts = laid.filter { it.source == marked.before.source }.map { it.at }
+    return gaps(set).filter { it.lane == marked.lane && it.at in ends && it.until in starts }
 }
 
 /** Every way in which the known clocks that print something on this lane can stand. */

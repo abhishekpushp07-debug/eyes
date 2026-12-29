@@ -146,6 +146,18 @@ internal class Night(
         run.advanceUntilIdle()
     }
 
+    /** Hands [target] in from the line, and says what became of it. */
+    fun answer(
+        target: Target,
+        question: Int = ONE,
+    ): String {
+        var result = REFUSED
+        val input = Input.Submit(question, target)
+        val taken = timelines.answer(session, frame, input, { result = MISSED }, { result = SENT })
+        assertEquals(taken, result != REFUSED)
+        return result
+    }
+
     fun play(input: Input) {
         session.intent(Intent.Play(input))
         run.advanceUntilIdle()
@@ -155,6 +167,9 @@ internal class Night(
 }
 
 internal const val BOOK = "book"
+internal const val REFUSED = "refused"
+internal const val MISSED = "missed"
+internal const val SENT = "sent"
 internal const val FIRST = 0
 internal const val ONE = 1
 private const val FAST = 7
@@ -202,18 +217,11 @@ internal val nightTable =
     )
 
 /** Twelve minutes with the book's clock put right, nineteen without. The second answer names a thing nobody has. */
-private val whenWasHeAway =
-    InteractionDef(
-        Presentation.TOOL,
-        TIMELINE,
-        Resolution.COMMIT,
-        "When did nobody see him?",
-        null,
-        listOf(
-            OptionDef("Twelve minutes", targets = listOf(SpanTarget(at("21:10"), at("21:22"), gate.id.value))),
-            OptionDef("Those two", targets = listOf(SetOf(setOf(GATE, Target.Message(NEIGHBOUR, "I saw him"))))),
-            OptionDef("Nothing yet", targets = listOf(SetOf(setOf(GATE, Target.Pin(PinId("P2")))))),
-        ),
+internal val whenWasHeAway =
+    listOf(
+        OptionDef("Twelve minutes", targets = listOf(SpanTarget(at("21:10"), at("21:22"), gate.id.value))),
+        OptionDef("Those two", targets = listOf(SetOf(setOf(GATE, Target.Message(NEIGHBOUR, "I saw him"))))),
+        OptionDef("Nothing yet", targets = listOf(SetOf(setOf(GATE, Target.Pin(PinId("P2")))))),
     )
 
 private val pages = FileContent.Document("book", FileOrigin(SEASON, ONE), ONE)
@@ -243,10 +251,15 @@ private val title =
             ),
     )
 
-internal fun nightPack(table: TimelineTable? = nightTable): EpisodePack {
+internal fun nightPack(
+    table: TimelineTable? = nightTable,
+    options: List<OptionDef> = whenWasHeAway,
+): EpisodePack {
     val page: JsonObject = buildJsonObject { putJsonArray("pages") { add(JsonPrimitive("Out by the gate")) } }
     val rows = listOf("20:40" to "Out", "21:15" to "In").map { "{\"time\":\"${it.first}\",\"text\":\"${it.second}\"}" }
     val question = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "?", null, listOf(OptionDef("Go on")))
+    val asked =
+        InteractionDef(Presentation.TOOL, TIMELINE, Resolution.COMMIT, "When did nobody see him?", null, options)
     return EpisodePack(
         PackHeader(manifest.id, SEASON, ONE, "", DATE, ""),
         listOf(
@@ -262,7 +275,7 @@ internal fun nightPack(table: TimelineTable? = nightTable): EpisodePack {
             Op.Ask(ONE),
             Op.Lock("End", true),
         ),
-        listOf(question, whenWasHeAway),
+        listOf(question, asked),
         pins = listOf(PinDef(CLUE, "Ticket", "A torn ticket")),
         direction = mapOf("doc.book" to page, "log.calls" to Json.parseToJsonElement("{\"rows\":$rows}").jsonObject),
     ).withTables(listOfNotNull(table).associate { TimelineTable.TABLE.name to TimelineTable.TABLE.encode(it) })
