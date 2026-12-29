@@ -151,6 +151,6 @@ public data class FilmTable(
     }
 
     public companion object {
-        public val TABLE: StoryTable<FilmTable> = StoryTable("films", serializer())
+        public val TABLE: StoryTable<FilmTable> = StoryTable("films", serializer(), picture = true)
     }
 }

@@ -16,7 +16,7 @@ internal data class FilmRows(
     val film: List<FilmRow> = emptyList(),
 ) {
     companion object {
-        val TABLE = StoryTable("films", serializer())
+        val TABLE = StoryTable("films", serializer(), picture = true)
     }
 }
 
