@@ -14,7 +14,7 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.geometry import box_fit_2d, convex_hull_2d
 
-import house
+import rules
 
 
 def whole(point):
@@ -33,14 +33,14 @@ def points(part):
 
 def wall(part):
     """The line of the inner face, with the room on its left hand, and the holes that are really in it."""
-    faces, side = house.sheet_of(part)
+    faces, side = rules.sheet_of(part)
     side = (part.matrix_world.to_3x3() @ side).normalized()
     along, corners = Vector((side.y, -side.x, 0)), points(part)
     sheet = [[corners[i] for i in face.vertices] for face in faces]
     ends = [f(p.dot(along) for face in sheet for p in face) for f in (min, max)]
     start, end = (side * sheet[0][0].dot(side) + along * u for u in ends)
-    holes = [opening(o, sheet, along, start) for o in part.children if o.name.split(".")[0] in house.OPENINGS]
-    return {"id": house.id_of(part), "from": whole(start), "to": whole(end),
+    holes = [opening(o, sheet, along, start) for o in part.children if o.name.split(".")[0] in rules.OPENINGS]
+    return {"id": rules.id_of(part), "from": whole(start), "to": whole(end),
             "openings": sorted(holes, key=lambda hole: hole["start"])}
 
 
@@ -55,7 +55,7 @@ def opening(part, sheet, along, start):
     here = middle.dot(along)
     left, right = max(b for _, b in solid if b < here), min(a for a, _ in solid if a > here)
     zero = round(start.dot(along) * 100)
-    return dict(id=house.id_of(part), kind=part.name.split(".")[0], label="", start=round(left * 100) - zero,
+    return dict(id=rules.id_of(part), kind=part.name.split(".")[0], label="", start=round(left * 100) - zero,
                 width=round(right * 100) - round(left * 100))
 
 
@@ -68,7 +68,7 @@ def areas(level, walls):
             left.remove(following)
             ring.append(following)
         if ring[-1]["to"] == ring[0]["from"]:
-            name = house.id_of(level) + (f"-{len(found) + 1}" if found else "")
+            name = rules.id_of(level) + (f"-{len(found) + 1}" if found else "")
             found.append(dict(id=name, label="", corners=[w["from"] for w in ring]))
     return found
 
@@ -93,29 +93,29 @@ def _area(ring):
 
 
 def room_point(part):
-    level, place = house.level_of(part), part.matrix_world.translation
+    level, place = rules.level_of(part), part.matrix_world.translation
     up = round((place.z - level.matrix_world.translation.z) * 100)
-    return dict(floor=house.id_of(level), at=whole(place), up=up)
+    return dict(floor=rules.id_of(level), at=whole(place), up=up)
 
 
 def place(name):
     """The open scene as a PlaceRef."""
     bpy.context.view_layer.update()
-    levels = sorted(house.parts("level"), key=lambda level: level.location.z)
-    on = lambda level, kind: [p for p in house.parts(kind) if house.level_of(p) == level]
+    levels = sorted(rules.parts("level"), key=lambda level: level.location.z)
+    on = lambda level, kind: [p for p in rules.parts(kind) if rules.level_of(p) == level]
     walls = {level: [wall(p) for p in on(level, "wall")] for level in levels}
     corners = [w[end] for found in walls.values() for w in found for end in ("from", "to")]
     arrow = bpy.data.objects.get("north")
     north = degrees(arrow.matrix_world.to_3x3() @ Vector((0, 1, 0))) if arrow else 0
     floors = [dict(
-        id=house.id_of(level),
+        id=rules.id_of(level),
         frame=dict(width=max(c["x"] for c in corners), depth=max(c["y"] for c in corners), north=north,
                    base=round(level.location.z * 100), height=round(level["height"])),
         walls=walls[level], areas=areas(level, walls[level]),
-        marks=[dict(id=house.id_of(p), kind="thing", label="", outline=outline(p), look=None)
+        marks=[dict(id=rules.id_of(p), kind="thing", label="", outline=outline(p), look=None)
                for p in on(level, "thing")],
     ) for level in levels]
-    named = lambda kind: [(p, dict(id=house.id_of(p), label="")) for p in house.parts(kind)]
+    named = lambda kind: [(p, dict(id=rules.id_of(p), label="")) for p in rules.parts(kind)]
     return dict(
         id=name, label="", floors=floors,
         stands=[head | dict(eye=room_point(p), facing=degrees(p.matrix_world.to_3x3() @ Vector((0, 1, 0))))

@@ -6,10 +6,13 @@ behind the shelf (stand). No side of the crate fits through the hatch above it (
 usage: storeroom.py room.blend
 """
 import sys
+from pathlib import Path
 
 import bpy
-from house import ceiling, door, level, north, spot, stand, start, tape, thing, wall, window
-from shapes import box, moved, prism, ring
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # house.py lies one folder up
+from house import ceiling, door, level, north, spot, stand, start, tape, thing, wall, window  # noqa: E402
+from shapes import box, moved, prism, ring  # noqa: E402
 
 ROOM = 520, 380
 LOFT = (260, 0), (260, 380)

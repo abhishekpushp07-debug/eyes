@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""House style of a place: names, tints and the calls a room is built from. docs/places.md has the rules.
+"""House style of a place: tints and the calls a room is built from. rules.py has the names, docs/places.md the rules.
 
 Every call takes centimetres on the plan: x to the right, y to the top of the drawing, z up from the level's own floor.
 usage: house.py template.blend
 """
 import math
-import re
 import sys
 from collections import namedtuple
 
@@ -14,6 +13,7 @@ import bmesh  # comes with bpy, so it must follow
 from mathutils import Matrix, Vector
 
 from clay import TINTS, material
+from rules import id_of, misfits, named, parts
 from shapes import box, cells, glyph, inside, moved, prism, ring
 
 CM = 0.01
@@ -22,79 +22,8 @@ RECESS = 4  # doors and windows sit this deep, a thin line is all that stays of 
 SLAB = 15  # what lies between a ceiling and the floor on top of it
 HORIZON = 1 / 3  # of every picture, from its upper edge: the frame moves down, and the camera stays level
 BOARD = 34  # the model stands on a board, this much wider than its lowest walls
-KINDS = "level floor ceiling wall door window gap thing spot stand tape".split()
-OPENINGS = "door", "window", "gap"
-ANSWERS = "spot", "stand", "tape"  # what a question can be answered with: these share one list of names
-ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 Opening = namedtuple("Opening", "kind id start width sill top")
 
-
-# --- names ---------------------------------------------------------------------------------------------------------
-
-def named(kind, id):
-    if kind not in KINDS:
-        raise ValueError(f"rule 1: '{kind}' is no kind of part. Use one of {', '.join(KINDS)}")
-    if not ID.fullmatch(id):
-        raise ValueError(f"rule 1: '{id}' is no name. Use small letters, digits and single dashes")
-    return f"{kind}.{id}"
-
-
-def parts(*kinds):
-    """The named objects of these kinds in the order in which they were made. This order numbers the markers."""
-    found = [o for o in bpy.context.scene.objects if o.name.split(".")[0] in kinds]
-    return sorted(found, key=lambda o: (o.get("order", len(bpy.data.objects)), o.name))
-
-
-def id_of(part):
-    return part.name.partition(".")[2]
-
-
-def level_of(part):
-    while part and not part.name.startswith("level."):
-        part = part.parent
-    return part
-
-
-def faults():
-    """What keeps the open scene from being a place, each with the rule of docs/places.md it breaks."""
-    bpy.context.view_layer.update()
-    found, names = [], [id_of(p) for p in parts(*ANSWERS)]
-    for part in (o for o in bpy.context.scene.objects if o.type in ("MESH", "EMPTY") and o.name != "north"):
-        kind, _, id = part.name.partition(".")
-        try:
-            named(kind, id)
-        except ValueError as broken:
-            found.append(str(broken))
-            continue
-        holder = "wall." if kind in OPENINGS else "level."
-        found += [text for broken, text in (
-            (kind != "level" and not (part.parent and part.parent.name.startswith(holder)),
-             f"rule 2: {part.name} must hang under a {holder[:-1]}"),
-            (max(abs(s - 1) for s in part.matrix_world.to_scale()) > 1e-4, f"rule 3: apply the scale of {part.name}"),
-            (kind == "wall" and not _faces_room(part), f"rule 4: {part.name} must face into the room"),
-            (kind == "spot" and part.get("reach", 0) <= 0, f"rule 5: {part.name} needs a reach in centimetres"),
-            (any(slot.name not in TINTS for slot in part.material_slots), f"rule 6: {part.name} has a tint of its own"),
-        ) if broken]
-    twice = sorted({n for n in names if names.count(n) > 1})
-    found += [f"rule 1: '{id}' names two things that can be answers" for id in twice]
-    return found + ([] if parts("stand") else ["rule 5: a place needs somewhere to stand"])
-
-
-def sheet_of(wall):
-    """The faces of a wall that look into the room, and the direction in which they look."""
-    upright = [f for f in wall.data.polygons if abs(f.normal.z) < 0.01]
-    side = max(upright, key=lambda f: f.area).normal.copy()
-    return [f for f in upright if f.normal.dot(side) > 0.999], side
-
-
-def _faces_room(wall):
-    faces, side = sheet_of(wall)
-    middle = sum((f.center for f in faces), Vector()) / len(faces) + side * 0.6  # past the board
-    floor = bpy.data.objects.get(f"floor.{id_of(level_of(wall))}") if level_of(wall) else None
-    return bool(floor) and floor.ray_cast(floor.matrix_world.inverted() @ wall.matrix_world @ middle, (0, 0, -1))[0]
-
-
-# --- building ------------------------------------------------------------------------------------------------------
 
 def start():
     """An empty scene in metres."""
@@ -176,6 +105,9 @@ def wall(level, id, start, end, *openings):
     along = Vector(end) - start
     length, along = along.length, along.normalized()
     left = Vector((-along.y, along.x))
+    boxes = {f"{o.kind}.{o.id}": (o.start, o.start + o.width, o.sill, o.top) for o in openings}
+    if wrong := misfits(f"wall.{id}", length, high, boxes):
+        raise ValueError(". ".join(wrong))
 
     def at(u, v, out=0):
         return (*(start + along * u - left * out), v)
