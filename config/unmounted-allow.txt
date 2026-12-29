@@ -37,3 +37,6 @@ engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt S06's albums, read
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
 surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt S04's wall of recordings, mounted with the tool of Phase 54.
 ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
+script/compiler/src/main/kotlin/studio/script/compiler/check/SittingCheck.kt S14 lists its check among S01's season rules in Phase 71.
+surfaces/src/main/kotlin/studio/surfaces/hearing/RecordPage.kt S14's page of the record, mounted with the tool of Phase 71.
+engine/src/main/kotlin/studio/engine/query/Field.kt P65.17 puts the first scene on the screen and takes this line out.
