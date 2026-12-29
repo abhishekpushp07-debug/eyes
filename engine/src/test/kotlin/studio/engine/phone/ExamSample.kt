@@ -191,7 +191,10 @@ internal object ExamSample {
             StoryLine(SeasonId("s1"), 1, ASK),
         )
 
-    fun open(episode: EpisodePack): SessionClock =
+    fun open(
+        episode: EpisodePack,
+        title: TitlePack = this.title,
+    ): SessionClock =
         (title to episode).sessionClock().also {
             it.perform(Intent.SetPace(Pace.INSTANT))
             it.perform(Intent.Unlock())
