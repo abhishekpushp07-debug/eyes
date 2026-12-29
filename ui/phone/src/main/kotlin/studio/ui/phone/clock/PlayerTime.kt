@@ -1,0 +1,29 @@
+package studio.ui.phone.clock
+
+import androidx.compose.runtime.Immutable
+import studio.engine.director.DirectorState
+import studio.engine.director.TimePolicy
+
+/**
+ * What the player has said about time. [chosen] counts for every title and is null until he says something. [met] means
+ * that he has seen the first countdown of this title. [needsTime]: he listens to the screen or moves by a switch.
+ */
+@Immutable
+public data class PlayerTime(
+    val chosen: TimePolicy? = null,
+    val met: Boolean = false,
+    val needsTime: Boolean = false,
+) {
+    /** What stands first among the three, and what holds when he closes the sheet without a word. */
+    val suggested: TimePolicy
+        get() = chosen ?: if (needsTime) TimePolicy.Untimed else TimePolicy.Standard
+
+    /** Before the first countdown every clock stands. So reading the three choices takes nothing from him. */
+    val policy: TimePolicy get() = if (met) suggested else TimePolicy.Untimed
+}
+
+/** The written length of what begins to run now: the open question, or the stretch around it. */
+internal val DirectorState.countdownMs: Long?
+    get() = deadline?.totalMs ?: span?.totalMs?.takeIf { it > NO_TIME }
+
+private const val NO_TIME = 0L
