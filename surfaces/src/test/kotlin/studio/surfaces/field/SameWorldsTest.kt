@@ -27,7 +27,6 @@ import studio.surfaces.ToolStorage
 import studio.surfaces.activate
 import studio.surfaces.clickable
 import studio.surfaces.description
-import studio.surfaces.label
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
