@@ -23,6 +23,9 @@ public object P61Words {
     /** Spoken for the space between two lines of a paper. */
     public const val PAPER_BETWEEN: String = "knows.paper.between"
 
+    /** Spoken for a name in a hand that he does not know yet. */
+    public const val PAPER_UNREAD: String = "knows.paper.unread"
+
     /** On the page of his own message, above his other messages about the same thing. */
     public const val ALSO_TOLD: String = "knows.also"
 
@@ -45,6 +48,12 @@ public object P61Words {
             LEAK_LINE to Line("{name}, {time}: {words}", "{name}, {time}: {words}", "{name}, {time}: {words}"),
             PAPER_BETWEEN to
                 Line("{start} aur {end} ke beech", "{start} और {end} के बीच", "Between {start} and {end}"),
+            PAPER_UNREAD to
+                Line(
+                    "Ek signature jo abhi padha nahi jaata",
+                    "एक हस्ताक्षर जो अभी पढ़ा नहीं जाता",
+                    "A signature you cannot read yet",
+                ),
             ALSO_TOLD to Line("Ye inhe bhi likha", "यह इन्हें भी लिखा", "Also written to"),
         )
 }

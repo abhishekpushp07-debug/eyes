@@ -165,7 +165,11 @@ internal class LeakAnswerTest {
     fun theKindIsKnownInEveryPlace() {
         assertTrue("leak" in ToolKinds.counted && "leak" in ToolKinds.roaming)
         assertFalse("leak" in ToolKinds.argued)
-        play(ask(messages)) { assertTrue(assertNotNull(it.interaction).roams) }
+        play(ask(messages)) { frame ->
+            assertTrue(assertNotNull(frame.interaction).roams)
+            val listed = director.localToolOptions(frame, 9, 0).map { it.index }
+            assertEquals(messages.indices.toList(), listed, "without the sheet the list can still be answered")
+        }
         play(ask(faces + ContactTarget(RASK))) { frame ->
             val named = director.localToolOptions(frame, 9, 0).map { it.index }
             assertEquals(faces.indices.toList(), named, "nor does the list name a stranger")
