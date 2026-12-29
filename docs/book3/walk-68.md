@@ -7,13 +7,13 @@ first message to the last. The numbers are the pictures in `walk-68.webp`, taken
 
 | | What he sees, and where he is lost | Whose | Now |
 |---|---|---|---|
-| 1 | Four wrong lengths, and no written answer appears, though the title says after three. Who cannot find the length is stuck for good. `visibleInput` in `VisibleToolOptions.kt` has no line for the tool `place`, so every offer is refused. | S02 | the lead mends it |
-| 2 | "Walk around in it", and under it the card "The store room". He touches the card and nothing happens. The room opens only from the question or from the pin's page. The card is `grantedPin` in `EventRow.kt`; a touch would call `host.nav.open` with an `AppRoute`, and that has no field for a pin yet. | `:apps:chat`, S02 | open |
-| 3 | The sheet of the question comes 0.3 seconds after the message and the pin, and lies on both. He reads what it is about only when he has left the room. The same at all three questions. | S02 | open |
+| 1 | Four wrong lengths, and no written answer appears, though the title says after three. Who cannot find the length is stuck for good. `visibleInput` in `VisibleToolOptions.kt` has no line for the tool `place`, so every offer is refused. | S13 | mended, fd24998a5 |
+| 2 | "Walk around in it", and under it the card "The store room". He touches the card and nothing happens. The room opens only from the question or from the pin's page. The card is `grantedPin` in `EventRow.kt`; a touch would call `host.nav.open` with an `AppRoute`, and that has no field for a pin yet. | S13 | mended, 1c9bd8d5e: "Open" stands beside the card |
+| 3 | The sheet of the question comes 0.3 seconds after the message and the pin, and lies on both. He reads what it is about only when he has left the room. The same at all three questions. | S02 | taken, after P52.22 |
 | 4 | He answers wrongly and comes back: he stands at A again and the lengths he kept are gone, just when Rae asks for the second one. | S13 | mended |
 | 5 | The room of a question has no way out on the screen, only the gesture of the phone. And at question 1 nothing says what to do: an empty line and a pale button. | S13 | mended |
 | 6 | The pin's page shows a drawing. Nothing says that one can go in. | S13 | mended |
-| 7 | "That length settles nothing yet" stands at the very top, pushes the picture down and is gone after two seconds. His eyes are at the button at the bottom. | S02 | open |
+| 7 | "That length settles nothing yet" stands at the very top, pushes the picture down and is gone after two seconds. His eyes are at the button at the bottom. | S02 | taken, after P52.22 |
 | 8 | The right thing has its ring, and "Nothing" still lies on the picture for a second and a half. It even goes with him to the next stand. | S13 | mended |
 | 9 | Question 2 begins with a bright button and "A, by the door". One touch too many is an answer, and it is the wrong one. | S13 | mended |
 | 10 | A third cross throws the length away that he has just read, unless he kept it. | S13 | mended: it stays in the line, and can still be kept, until the next length is there |
