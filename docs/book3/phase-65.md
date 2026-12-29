@@ -199,8 +199,10 @@ Files:
 
 Corner after corner: the wrong way loses sight, and so does staying far in a crowd. Coming near in an empty street is noticed, by a name where the
 title gives one. Out of sight as often as the scene allows: lost, and the walk ends there. Noticed as often as his patience: costly, he leads
-nobody anywhere. Else clean. After the first notice he looks back, so the player can still change his distance; that is a step like any other.
-An order may be shorter than the walk only if the walk had ended.
+nobody anywhere; the walk goes on, and it can still be lost. Else clean. After the first notice he looks back, so the player can still change his
+distance; that is a step like any other. The steps are `seen.shop`, `noticed.seller` (or the corner without a name), `looked.shop`, `lost.shop`;
+their minute is the number of the corner, from 0. The moves stand in the order of the corners, one each. An order may be shorter than the walk only
+if the walk had ended; moves after its end change nothing. So the empty order is no order of a walk: its question needs a declared silence.
 
 Done when:
 - [JVM] FollowRunTest: all orders of three corners against a table worked out by hand; the names of who noticed come in their order; the walk ends at

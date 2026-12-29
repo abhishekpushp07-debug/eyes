@@ -11,18 +11,21 @@ internal data class FieldRun(
     val degree: Degree,
     val steps: List<Step>,
 ) {
-    /** [who] did it or was seen at [at], a door of the plan. */
+    /**
+     * [who] did it or was seen at [at], a door of the plan or a corner of the walk. Null where the title gives no name.
+     * In a walk [minute] is the number of the corner, the first is 0.
+     */
     data class Step(
         val minute: Int,
         val event: Event,
-        val who: String,
+        val who: String?,
         val at: String,
     ) {
         /** A call waits for this name: `left.one`, `reached.gate`. */
-        val name: String get() = "${event.name.lowercase()}.${if (event.ofWho) who else at}"
+        val name: String get() = "${event.name.lowercase()}.${who?.takeIf { event.ofWho } ?: at}"
     }
 
-    /** [ofWho]: the step is named after the person, else after the place. */
+    /** [ofWho]: the step is named after the person if he has a name, else after the place. */
     enum class Event(
         val ofWho: Boolean = false,
     ) {
@@ -41,6 +44,18 @@ internal data class FieldRun(
 
         /** The units that stopped him were too few. */
         HURT(ofWho = true),
+
+        /** At this corner he stays in sight and nobody notices the player. */
+        SEEN,
+
+        /** Still in sight, but somebody noticed the player. */
+        NOTICED(ofWho = true),
+
+        /** After the first notice the man in front looks back. */
+        LOOKED,
+
+        /** Out of sight. */
+        LOST,
     }
 }
 
@@ -48,5 +63,6 @@ internal data class FieldRun(
 internal fun FieldScene.play(order: Order): FieldRun? =
     when (val truth = truth) {
         is FieldTruth.Raid -> (brief as? FieldBrief.Raid)?.play(truth, order)
-        is FieldTruth.Follow, is FieldTruth.Watch -> null
+        is FieldTruth.Follow -> (brief as? FieldBrief.Follow)?.play(truth, order)
+        is FieldTruth.Watch -> null
     }
