@@ -9,6 +9,7 @@ form of a report, and is the only part that may enter the repository. Each title
 import csv
 import datetime
 import json
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -60,14 +61,20 @@ def write(out, rows, report):
         table.writeheader()
         table.writerows(rows)
     fresh.replace(out / "debt.csv")
-    counted = {**report, "faults": [], "numbers": counts(rows)}
+    counted = {**report, "report": "debt", "faults": [], "numbers": counts(rows)}
     (out / "debt.json").write_text(json.dumps(counted, indent=2) + "\n")
 
 
+def public(out):
+    """Whether Git would take a list in [out] into its repository. 0 says that it is ignored, as build/ is, 128 that no repository is here."""
+    place = next(folder for folder in (out, *out.parents) if folder.is_dir())
+    return subprocess.run(["git", "check-ignore", "-q", str(out / "debt.csv")], cwd=place, capture_output=True).returncode == 1
+
+
 def run(claim, out, day):
-    """Without a report of this build nothing is paid and nothing is written."""
-    if claim.report is None:
-        return claim.reasons[0]
+    """Without a report of this build that has looked at everything nothing is paid and nothing is written."""
+    if claim.word == reports.WAITING or claim.report is None:
+        return claim.reasons[-1]
     title = claim.report["title"]
     rows = settle(read(out / "debt.csv", title), claim.report["faults"], day, title)
     write(out, rows, claim.report)
@@ -78,9 +85,12 @@ def main(argv):
     if len(argv) != 3 or argv[1] != "--out":
         print(__doc__, file=sys.stderr)
         return 2
+    out = Path(argv[2]).resolve()
+    if public(out):
+        sys.exit(f"{out}: lies in the repository, and debt.csv names every open thing. Take a folder outside or one that Git ignores, as build/")
     claim = reports.claims(reports.build_of(argv[0]))["missing"]
-    print(run(claim, Path(argv[2]), datetime.date.today().isoformat()))
-    return 0 if claim.report else 2
+    print(run(claim, out, datetime.date.today().isoformat()))
+    return 0 if claim.report and claim.word != reports.WAITING else 2
 
 
 if __name__ == "__main__":

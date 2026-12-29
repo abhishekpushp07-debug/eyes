@@ -10,11 +10,24 @@ from unittest.mock import patch
 import season_reports as reports
 
 CLIP = {"kind": "clip", "id": "cart", "episode": 2, "what": "no_plain_form"}
-CLEAN = {"title": "p75", "hash": "abc", "engine": "e1", "seen": 214, "faults": [], "numbers": {"episode_bytes_1": 5242880, "stuck": 0}}
+CLEAN = {"report": "media", "title": "p75", "hash": "abc", "engine": "e1", "seen": 214, "faults": [], "numbers": {"episode_bytes_1": 5242880, "stuck": 0}}
 
 
 def judged(name="media", **change):
     return reports.judge(name, json.dumps({**CLEAN, **change}), "p75", "abc", "e1")
+
+
+def compiled(folder):
+    """A compiled title of two episodes. Returns its index."""
+    listed = []
+    for path, data in {"s1/e01.pack": b"1", "s1/e02.pack": b"22", "title.pack": b"333"}.items():
+        file = Path(folder) / path
+        file.parent.mkdir(exist_ok=True)
+        file.write_bytes(data)
+        listed.append({"path": path, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+    index = Path(folder) / "index.json"
+    index.write_text(json.dumps({"title": "p75", "files": listed}))
+    return index
 
 
 class SeasonReportsTest(unittest.TestCase):
@@ -43,6 +56,22 @@ class SeasonReportsTest(unittest.TestCase):
             self.assertTrue(claim.reasons[0].startswith("media: "))
             self.assertNotIn(said, claim.reasons[0])
 
+    def test_a_sentence_whose_words_are_tied_together_is_not_printed(self):
+        said = "he_was_right_all_along_and_she_never_told_him"
+        for key, word in (("kind", "of a fault is no plain name"), ("what", "of a fault is no plain name"), ("id", "episode 2, clip with a long name: no_plain_form")):
+            claim = judged(faults=[{**CLIP, key: said}])
+            self.assertEqual(reports.FAILED, claim.word)
+            self.assertIn(word, claim.reasons[0])
+            self.assertNotIn("right", claim.reasons[0])
+        self.assertIn(said[:40], judged(faults=[{**CLIP, "id": said[:40]}]).reasons[0])
+
+    def test_a_report_under_another_name_proves_nothing(self):
+        text = json.dumps(CLEAN)
+        silent = json.dumps({key: value for key, value in CLEAN.items() if key != "report"})
+        words = {("media", text): reports.PASSED, ("phone-floor", text): reports.FAILED, ("missing", text): reports.FAILED,
+                 ("media", silent): reports.PASSED, ("phone-floor", silent): reports.FAILED, ("debt", silent): reports.FAILED}
+        self.assertEqual(words, {(name, report): reports.judge(name, report, "p75", "abc", "e1").word for name, report in words})
+
     def test_a_damaged_file_fails_and_is_named(self):
         whole = json.dumps(CLEAN)
         twice = [whole.replace('"faults": []', f'"faults": {json.dumps([CLIP])}, "faults": []')]
@@ -56,19 +85,48 @@ class SeasonReportsTest(unittest.TestCase):
 
     def test_the_command_reads_the_build_that_lies_there_and_passes_only_with_all_three(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(reports, "FOLDER", Path(folder)), redirect_stdout(io.StringIO()) as said:
-            index = b'{"title": "p75", "files": [{"path": "s1/e01.pack"}, {"path": "title.pack"}, {"path": "s1/e02.pack"}]}'
-            (Path(folder) / "index.json").write_bytes(index)
+            index = compiled(folder)
             build = reports.build_of(folder)
-            self.assertEqual(("p75", hashlib.sha256(index).hexdigest(), reports.engine_of(), 2, 3), build)
-            clean = json.dumps({**CLEAN, "hash": build.hash, "engine": build.engine, "seen": 1})
+            self.assertEqual(("p75", hashlib.sha256(index.read_bytes()).hexdigest(), reports.engine_of(), 2, 3), build)
+
+            def write(name, seen=3):
+                (Path(folder) / f"{name}.json").write_text(json.dumps({**CLEAN, "report": name, "hash": build.hash, "engine": build.engine, "seen": seen}))
+
             for name in reports.OWNERS:
                 self.assertEqual(2, reports.main([folder]))
-                (Path(folder) / f"{name}.json").write_text(clean)
+                write(name)
             self.assertEqual(0, reports.main([folder]))
+            for name in ("missing", "media"):
+                for seen in (2, 4):
+                    write(name, seen)
+                    self.assertEqual(2, reports.main([folder]))
+                    self.assertIn(f"waiting {name}\n  {name}: has seen {seen} of 3 files\n", said.getvalue())
+                write(name)
             (Path(folder) / "media.json").write_bytes(b"\xff")
             (Path(folder) / "missing.json").unlink()
             self.assertEqual(1, reports.main([folder]))
         self.assertIn("failed  media\n  media: is no JSON\n", said.getvalue())
+
+    def test_a_part_that_has_found_a_fault_has_failed_and_says_both(self):
+        claim = reports.whole(judged(faults=[CLIP], seen=2), "media", 3, "files")
+        self.assertEqual((reports.FAILED, ("media: episode 2, clip cart: no_plain_form", "media: has seen 2 of 3 files")), claim[:2])
+
+    def test_a_title_that_does_not_lie_there_as_its_index_says_has_no_build(self):
+        with tempfile.TemporaryDirectory() as folder:
+            index = compiled(folder)
+            whole, pack = index.read_bytes(), Path(folder) / "s1/e02.pack"
+            for damaged in (b"", b"[]", b"{}", whole[:-9], whole.replace(b'"size"', b'"sise"')):
+                index.write_bytes(damaged)
+                with self.assertRaisesRegex(SystemExit, "its index.json is not there or damaged"):
+                    reports.build_of(folder)
+            index.write_bytes(whole)
+            for change in (lambda: pack.write_bytes(b"23"), pack.unlink):
+                change()
+                with self.assertRaisesRegex(SystemExit, "s1/e02.pack is not the file"):
+                    reports.build_of(folder)
+            index.unlink()
+            with self.assertRaisesRegex(SystemExit, "not there or damaged"):
+                reports.build_of(folder)
 
     def test_an_engine_is_new_with_each_change_of_it_and_with_nothing_else(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(reports, "ROOT", Path(folder)), redirect_stdout(io.StringIO()) as said:
