@@ -5,10 +5,41 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import studio.apps.chat.live.DeadlineStrip
+import studio.apps.chat.live.DeadlineSlot
 import studio.apps.chat.live.DeadlineStrip.Site
 import studio.kernel.StoryInstant
 
 internal class DeadlineStripTest {
+    @Test fun committedProgressCapsAQueuedFrameAtTheAlertBoundary() {
+        val strip = DeadlineStrip(1000, 1000, null)
+        val run = Any()
+        strip.anchor(0, 1000, run)
+        assertEquals("tick", strip.checkpoint(run, 200))
+        assertEquals(listOf(0.2f), buildList {
+            strip.draw(false, true, { 750 }) { _, line, alert ->
+                assertEquals(true, alert)
+                add(line)
+            }
+        })
+    }
+
+    @Test fun replacementInsideTheDrawClockOrExitLeavesOnlyTheNewSurface() {
+        val slot = DeadlineSlot()
+        slot.replace(1, 0, 1000, 1000, null)
+        val first = checkNotNull(slot.visible(1, 0))
+        first.anchor(0, 1000, Any())
+        first.draw(true, false, {
+            slot.replace(1, 0, 1000, 500, null)
+            500L
+        }) { _, _, _ -> error("retired draw") }
+        val second = checkNotNull(slot.visible(1, 0))
+        slot.close(second) {
+            assertNull(slot.visible(1, 0))
+            slot.replace(2, 0, 1000, 1000, StoryInstant(0))
+        }
+        assertEquals("00:00", slot.visible(2, 0)?.titleLabel)
+    }
+
     @Test fun fullWaitReadsOnlyTheDrawClockAndSharesOneLineAcrossApps() {
         val strip = DeadlineStrip(1000, 1000, StoryInstant(405))
         var reads = 0

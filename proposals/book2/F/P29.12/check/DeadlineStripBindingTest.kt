@@ -5,7 +5,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import studio.apps.chat.live.DeadlineSlot
 import studio.apps.chat.live.DeadlineStrip
 import studio.engine.director.DeadlinePause
 import studio.engine.director.DeadlineProfile
@@ -14,6 +16,7 @@ import studio.engine.director.DeadlineStore
 import studio.engine.director.DeadlineTimer
 import studio.engine.vm.Input
 import studio.kernel.StoryInstant
+import studio.ui.phone.shell.QuestionBar
 
 /** Standalone binding across proposals. No engine internal types reach the chat source set. */
 internal class DeadlineStripBindingTest {
@@ -26,8 +29,23 @@ internal class DeadlineStripBindingTest {
         val haptics = mutableListOf<String>()
         var exits = 0
         var reject = false
-        val timer = DeadlineTimer.restore(current.occurrence, this)
-        var strip = timer?.snapshot?.let { DeadlineStrip(it.totalMs, it.remainingMs, it.closesAt) }
+        val slot = DeadlineSlot()
+        val strip get() = slot.visible(current.occurrence, current.wait?.interaction)
+        private var mounted: DeadlineStrip? = null
+        var timer: DeadlineTimer? = null
+            private set
+
+        init {
+            restore(current.occurrence)
+        }
+
+        fun restore(occurrence: Long) {
+            val owner = DeadlineTimer.restore(occurrence, this) ?: return
+            val wait = checkNotNull(owner.snapshot)
+            slot.replace(occurrence, wait.interaction, wait.totalMs, wait.remainingMs, wait.closesAt)
+            mounted = strip
+            timer = owner
+        }
 
         override fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean {
             if (current != expected || reject) return false
@@ -54,11 +72,8 @@ internal class DeadlineStripBindingTest {
         }
 
         fun closeIfFinished() {
-            val view = strip ?: return
-            if (timer?.snapshot == null) {
-                strip = null
-                view.retire { exits++ }
-            }
+            val view = mounted ?: return
+            if (timer?.snapshot == null) slot.close(view) { exits++ }
         }
     }
 
@@ -149,5 +164,70 @@ internal class DeadlineStripBindingTest {
         host.reject = false
         host.checkpoint(32_001, run)
         assertEquals(listOf("tick"), host.haptics)
+    }
+
+    @Test fun reclaimingTheSameVisitRevokesOldDrawsActionsAndExits() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val old = assertNotNull(host.timer)
+        val run = assertNotNull(old.run)
+        val first = assertNotNull(host.strip)
+        host.checkpoint(32_000, run)
+        host.restore(saved.occurrence)
+        val next = assertNotNull(host.strip)
+        assertNull(first.titleLabel)
+        first.draw(true, false, { error("stale clock") }) { _, _, _ -> error("stale line") }
+        host.slot.close(first) { error("stale exit") }
+        assertFalse(old.choose(33_000, run, 0))
+        assertFalse(old.letTimePass(33_000, run))
+        host.lifecycle(10)
+        val live = assertNotNull(host.timer?.run)
+        host.checkpoint(50_000, run)
+        host.checkpoint(10, live)
+        assertEquals(listOf("tick"), host.haptics)
+        assertSame(next, host.strip)
+        host.checkpoint(4010, live)
+        assertEquals(listOf("tick", "tick"), host.haptics)
+        host.checkpoint(8010, live)
+        assertEquals(listOf(due to Input.Timeout(0)), host.inputs.toList())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun repeatedInteractionRoutesOnlyToTheVisibleVisitAndUnlockedBar() {
+        val host = Host(saved)
+        val old = assertNotNull(host.strip)
+        host.current = saved.copy(occurrence = 2)
+        host.restore(2)
+        val view = assertNotNull(host.strip)
+        assertNull(old.titleLabel)
+        assertNull(host.slot.visible(1, 0))
+        assertNull(host.slot.visible(2, 1))
+        fun bar(prompt: String?, locked: Boolean) =
+            host.slot.visible(2, QuestionBar.visible(prompt, "clock", locked)?.let { start.interaction })
+        assertNull(bar("?", true))
+        assertNull(bar(" ", false))
+        assertNull(bar(null, false))
+        assertSame(view, bar("?", false))
+        host.restore(1)
+        host.reject = true
+        host.restore(2)
+        assertSame(view, host.strip)
+    }
+
+    @Test fun restoredZeroWaitExitsOnlyAfterUnblockedCommit() {
+        val host = Host(saved.copy(wait = start.copy(remainingMs = 0)))
+        val view = assertNotNull(host.strip)
+        host.lifecycle(1, DeadlinePause.CALL)
+        host.reject = true
+        host.lifecycle(2)
+        assertSame(view, host.strip)
+        assertEquals(0, host.exits)
+        host.reject = false
+        host.lifecycle(3)
+        host.slot.close(view) { error("duplicate exit") }
+        assertEquals(1, host.exits)
+        assertNull(view.titleLabel)
+        assertNull(host.strip)
+        assertTrue(host.haptics.isEmpty())
     }
 }

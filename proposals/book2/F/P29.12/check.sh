@@ -10,9 +10,12 @@ sed -n -e '/^package /p' -e '/^public sealed interface Input {/p' \
     -e '/^    public data class Timeout(/,/^    ) : Input$/p' \
     "$root/engine/src/main/kotlin/studio/engine/vm/Input.kt" > "$out/Input.kt"
 echo '}' >> "$out/Input.kt"
+# Keep the phone's exact visibility rule. The JVM fixture has no Compose annotations.
+sed '/^import androidx.compose.runtime.Immutable$/d; /^@Immutable$/d' \
+    "$root/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionBar.kt" > "$out/QuestionBar.kt"
 cp=$(printf '%s:' "$LIB"/*.jar)
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{StoryTime,Ids,Outcome,Problem,SourceRef}.kt \
-    "$out/Input.kt" "$root/proposals/book2/F/P29.11/src/main" "$here/src" "$here/check"
+    "$out/Input.kt" "$out/QuestionBar.kt" "$root/proposals/book2/F/P29.11/src/main" "$here/src" "$here/check"
 java -cp "$out/classes:$cp" org.junit.runner.JUnitCore \
     studio.apps.chat.DeadlineStripTest studio.apps.chat.DeadlineStripShotsTest studio.apps.chat.DeadlineStripBindingTest

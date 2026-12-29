@@ -2,6 +2,33 @@ package studio.apps.chat.live
 
 import studio.kernel.StoryInstant
 
+/** One per serial playback host. Navigation changes the visible route, never ownership. */
+internal class DeadlineSlot {
+    private var occurrence = 0L
+    private var interaction = 0
+    private var current: DeadlineStrip? = null
+
+    /** Called only on authoritative owner change, including a restore of the same visit. */
+    fun replace(occurrence: Long, interaction: Int, totalMs: Long, remainingMs: Long, closesAt: StoryInstant?) {
+        val next = DeadlineStrip(totalMs, remainingMs, closesAt)
+        current?.retire()
+        this.occurrence = occurrence
+        this.interaction = interaction
+        current = next
+    }
+
+    /** A hidden question supplies null even if the wait is still active. */
+    fun visible(occurrence: Long, interaction: Int?): DeadlineStrip? =
+        if (occurrence == this.occurrence && interaction == this.interaction) current else null
+
+    /** Capture the view at registration. A delayed close cannot retire a replacement. */
+    fun close(expected: DeadlineStrip, exit: () -> Unit = {}) {
+        if (current !== expected) return
+        current = null
+        expected.retire(exit)
+    }
+}
+
 /** UI thread, one instance per wait. Both surfaces draw the same anchor. */
 internal class DeadlineStrip(
     private val totalMs: Long,
@@ -52,9 +79,11 @@ internal class DeadlineStrip(
         hairline: (site: Site, fraction: Float, alert: Boolean) -> Unit,
     ) {
         if (!live) return
-        val now = if (run == null) origin else nowMs()
+        val active = run
+        val now = if (active == null) origin else nowMs()
+        if (!live || run !== active) return
         val elapsed = if (now <= origin) 0L else now - origin
-        val left = if (elapsed < 0 || elapsed >= budget) 0L else budget - elapsed
+        val left = if (elapsed < 0 || elapsed >= budget) 0L else minOf(confirmed, budget - elapsed)
         val fraction = when {
             left == 0L -> 0f
             reduceMotion -> {
