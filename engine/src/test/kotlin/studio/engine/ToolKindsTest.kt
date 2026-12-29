@@ -64,6 +64,7 @@ internal class ToolKindsTest {
                 "compare" to (DEFAULT_LIMIT to setOf(Reader.ARGUES, Reader.LIST_BY_DELAY)),
                 "cross" to (DEFAULT_LIMIT to Reader.entries.toSet()),
                 "exhibit" to (DEFAULT_LIMIT to Reader.entries.toSet()),
+                "film" to (DEFAULT_LIMIT to emptySet()),
                 "leak" to (DEFAULT_LIMIT to setOf(Reader.ROAMS)),
                 "place" to (DEFAULT_LIMIT to emptySet()),
                 "search" to (DEFAULT_LIMIT to emptySet()),

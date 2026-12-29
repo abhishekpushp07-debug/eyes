@@ -9,6 +9,7 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
+import studio.engine.vm.declared
 import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -113,11 +114,7 @@ internal class LiveSession(
     private fun action(input: Input): Input {
         val target = (input as? Input.Submit)?.target as? Target.Pick ?: return input
         val view = current.world.interactionView(pack, input.interaction) ?: return input
-        val declared =
-            pack.interactions[view.index]
-                .options
-                .flatMap { it.targets }
-                .getOrNull(target.index)
+        val declared = pack.interactions[view.index].declared(target)
         return if (declared is Target.Thread && declared in view.actTargets) Input.Act(declared) else input
     }
 
