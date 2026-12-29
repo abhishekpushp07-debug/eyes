@@ -1,6 +1,8 @@
 package studio.surfaces
 
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import android.view.ViewGroup.LayoutParams
 import androidx.activity.ComponentActivity
@@ -8,6 +10,7 @@ import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -96,6 +99,16 @@ internal class SpokenScreen(
         checkNotNull(options.singleOrNull { it.label == label }) {
             "Expected a single button '$label', found ${options.map { it.label }}"
         }.activate()
+    }
+
+    /** A finger that is put down and lifted again. */
+    fun touch(at: Offset) {
+        val start = SystemClock.uptimeMillis()
+        for (type in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(start, start + FRAME, type, at.x, at.y, FIRST)
+            screen.dispatchTouchEvent(event)
+            event.recycle()
+        }
     }
 
     fun custom(label: String) {
