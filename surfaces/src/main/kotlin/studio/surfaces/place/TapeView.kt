@@ -17,8 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.delay
@@ -33,7 +32,6 @@ import studio.ui.kit.components.Text
 import studio.ui.phone.plan.PlanLayout
 
 private const val WHOLE = 1f
-private const val HALF = 0.5f
 private const val EVEN = 0
 private const val REST = 0f
 private const val NO_TOUCH = 0
@@ -52,8 +50,9 @@ internal fun DrawScope.laid(
     val old = tape.laid ?: return
     val (first, second) = tape.ends.map { place.point(it.at) }
     val end = old.end(first, second)
-    sight.line(first, if (old.over > EVEN) second else end)?.let { (from, to) -> laid(on(from), on(to), pen) }
-    sight.line(second, end)?.let { (from, to) -> left(on(from), on(to), old.over, pen) }
+    val lies = sight.line(first, if (old.over > EVEN) second else end)
+    val hangs = if (old.over > EVEN) sight.line(second, end) else null
+    beam(lies?.on(size), hangs?.on(size), pen)
 }
 
 /** The same tape on the drawing of a floor. */
@@ -67,48 +66,32 @@ internal fun DrawScope.tape(
     if (tape.reading == null) return ends.forEach { dot(it, pen) }
     val (first, second) = ends
     line(first, second, pen)
-    ends.forEach { dot(it, pen) }
     tape.laid?.let { old ->
         val end = old.end(first, second)
-        laid(first, if (old.over > EVEN) second else end, pen)
-        left(second, end, old.over, pen)
+        val hangs = second to end
+        beam(first to if (old.over > EVEN) second else end, hangs.takeIf { old.over > EVEN }, pen)
     }
-    reading(number, (first + second) * HALF, pen)
+    ends.forEach { dot(it, pen) }
+    reading(number, first, second, pen)
 }
 
-private fun DrawScope.on(point: PicturePoint) =
-    Offset((point.x * size.width).toFloat(), (point.y * size.height).toFloat())
+private fun Pair<PicturePoint, PicturePoint>.on(size: Size) = first.on(size) to second.on(size)
 
-/** Narrower than the new length, so that one sees that it lies on it. */
-private fun DrawScope.laid(
-    from: Offset,
-    to: Offset,
-    pen: MarkPen,
-) = drawLine(pen.colors.accent, from, to, pen.line * HALF, StrokeCap.Round)
+private fun PicturePoint.on(size: Size) = Offset((x * size.width).toFloat(), (y * size.height).toFloat())
 
 /**
- * What is left over is what one has to see. Too long hangs over the point like a beam, too short is an open gap. Both end
- * in a bar across.
+ * The old length is a beam that lies on the new line. What [hangs] over the edge has the colour of what does not fit, and
+ * a beam that is too short leaves the line bare. Nobody has to read to see it.
  */
-private fun DrawScope.left(
-    edge: Offset,
-    end: Offset,
-    over: Int,
+private fun DrawScope.beam(
+    lies: Pair<Offset, Offset>?,
+    hangs: Pair<Offset, Offset>?,
     pen: MarkPen,
 ) {
-    val way = end - edge
-    if (over == EVEN || way == Offset.Zero) return
-    val across = Offset(-way.y, way.x) / way.getDistance() * pen.ring * HALF
-    val color = pen.colors.accent
-    val bar = end - across to end + across
-    for ((paint, wide) in listOf(pen.colors.surface0 to pen.under + pen.halo, color to pen.line + pen.halo)) {
-        if (over > EVEN) drawLine(paint, edge, end, wide, StrokeCap.Butt)
-        drawLine(paint, bar.first, bar.second, wide, StrokeCap.Round)
-    }
-    if (over < EVEN) {
-        val gap = PathEffect.dashPathEffect(floatArrayOf(pen.halo, pen.under))
-        drawLine(color, end, edge, pen.line, StrokeCap.Round, gap)
-    }
+    val parts = listOf(lies to pen.colors.pin, hangs to pen.colors.danger)
+    for ((part, _) in parts) part?.let { (from, to) -> drawLine(pen.colors.surface0, from, to, pen.beam + pen.halo) }
+    for ((part, color) in parts) part?.let { (from, to) -> drawLine(color, from, to, pen.beam) }
+    lies?.let { (from, to) -> drawLine(pen.colors.link, from, to, pen.halo) }
 }
 
 /** What the tape says, and what can be done with it. Every deed is a button, so nothing here needs a steady hand. */
