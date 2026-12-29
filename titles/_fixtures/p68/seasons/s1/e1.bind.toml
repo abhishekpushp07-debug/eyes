@@ -46,13 +46,13 @@ missLimit = 3
 missLine = "Nothing stood there"
 [[choice.option]]
 at = "On the clean"
-targets = ["hotspot(storeroom, square)"]
+targets = ["spot(storeroom, square)"]
 [[choice.option]]
 at = "Where it is"
-targets = ["hotspot(storeroom, crate)"]
+targets = ["spot(storeroom, crate)"]
 [[choice.option]]
 at = "At the ladder"
-targets = ["hotspot(storeroom, ladder)"]
+targets = ["spot(storeroom, ladder)"]
 
 [[choice]]
 at = "LOOK · Where does"
@@ -60,10 +60,10 @@ present = "tool"
 missLimit = 3
 [[choice.option]]
 at = "At C"
-targets = ["hotspot(storeroom, c)"]
+targets = ["spot(storeroom, c)"]
 [[choice.option]]
 at = "Anywhere"
-targets = ["hotspot(storeroom, a)", "hotspot(storeroom, b)", "hotspot(storeroom, d)"]
+targets = ["spot(storeroom, a)", "spot(storeroom, b)", "spot(storeroom, d)"]
 
 # The crate itself is half of the proof, so its length costs nothing and Rae asks for the other half.
 [[choice]]
@@ -74,22 +74,22 @@ missLine = "That length settles nothing yet"
 [[choice.option]]
 at = "The hatch, side"
 targets = [
-    "set(hotspot(storeroom, hatch-a), hotspot(storeroom, hatch-b))",
-    "set(hotspot(storeroom, hatch-b), hotspot(storeroom, hatch-c))",
+    "length(storeroom, hatch-a, hatch-b)",
+    "length(storeroom, hatch-b, hatch-c)",
 ]
 [[choice.option]]
 at = "The hatch, corner"
-targets = ["set(hotspot(storeroom, hatch-a), hotspot(storeroom, hatch-c))"]
+targets = ["length(storeroom, hatch-a, hatch-c)"]
 [[choice.option]]
 at = "The crate"
 targets = [
-    "set(hotspot(storeroom, crate-a), hotspot(storeroom, crate-b))",
-    "set(hotspot(storeroom, crate-b), hotspot(storeroom, crate-c))",
-    "set(hotspot(storeroom, crate-a), hotspot(storeroom, crate-c))",
-    "set(hotspot(storeroom, square-a), hotspot(storeroom, square-b))",
-    "set(hotspot(storeroom, square-b), hotspot(storeroom, square-c))",
-    "set(hotspot(storeroom, square-a), hotspot(storeroom, square-c))",
+    "length(storeroom, crate-a, crate-b)",
+    "length(storeroom, crate-b, crate-c)",
+    "length(storeroom, crate-a, crate-c)",
+    "length(storeroom, square-a, square-b)",
+    "length(storeroom, square-b, square-c)",
+    "length(storeroom, square-a, square-c)",
 ]
 [[choice.option]]
 at = "The window"
-targets = ["set(hotspot(storeroom, window-a), hotspot(storeroom, window-b))"]
+targets = ["length(storeroom, window-a, window-b)"]

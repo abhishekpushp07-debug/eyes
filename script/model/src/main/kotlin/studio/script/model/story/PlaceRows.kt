@@ -22,6 +22,7 @@ public data class PlaceRows(
 
 @Serializable
 public data class PlaceRow(
+    @property:Shows("place")
     @Serializable(with = AssetIdSerializer::class)
     val id: AssetId,
     @Serializable(with = PinSerializer::class)
@@ -33,8 +34,8 @@ public data class PlaceRow(
 /** A floor plan without a model and without a pin, for a screen that shows one. */
 @Serializable
 public data class PlanRow(
-    @Serializable(with = AssetIdSerializer::class)
-    val id: AssetId,
+    /** The name of its drawing in `assets/place`, which is no file that a phone gets. */
+    val id: String,
     val names: List<PartName>,
 )
 

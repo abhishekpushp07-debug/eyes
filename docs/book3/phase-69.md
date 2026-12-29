@@ -34,7 +34,10 @@ the weakest phone shows instead, and a yes or no to give. He says yes, runs one 
 
 ## P69.01 [U] :script:compiler: What an episode carries
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeMedia.kt`, `EpisodeMediaTest`, `MediaSample` (the sample of all tests here)
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeMedia.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/EpisodeMediaTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/MediaSample.kt` (the sample of all tests here)
 
 One row for every film, camera wall, place and model: its id, the files only the better form needs, the pictures and names a phone without it has, the questions that stand on it.
 
@@ -47,7 +50,9 @@ internal fun EpisodePack.mediaRows(): List<MediaRow>
 
 ## P69.02 [S] :script:compiler: Limits as numbers a person can read
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/assets/MediaLimits.kt`, `docs/budgets.md` (one table)
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/assets/MediaLimits.kt`, `docs/budgets.md` (one table)
+- `script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt`
 
 One object, one place, one film, the films of an episode in both sizes, everything else of an episode. The numbers of P36.16 and P48.08 of Book 2 stand here until their owner is joined.
 The size of a delivery unit stays with P43.03.
@@ -55,7 +60,9 @@ The size of a delivery unit stays with P43.03.
 
 ## P69.03 [U] :script:compiler: The media gate
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt`, `MediaWeights.kt`, `MediaGateTest`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt`, `MediaWeights.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt`
 
 Refuses with the thing, the number, the limit and the cheapest way out: an object, a place, the films in either size, everything one episode installs (16 MiB); an entry of a table that the phone would leave out without a word;
 no plain pictures, a plain picture that is not in the folder, a plainest form that cannot answer, a poster that gives its moment away, a file that nobody shows, a placeholder or a large film in a release (no road brings one to a phone yet).
@@ -64,21 +71,26 @@ no plain pictures, a plain picture that is not in the folder, a plainest form th
 
 ## P69.04 [U] :sim: The plainest form can answer
 
-Files: `sim/src/test/kotlin/studio/sim/PlainestFormTest.kt`
+Files:
+- `sim/src/test/kotlin/studio/sim/PlainestFormTest.kt`
 
 The rule is `MediaRow.unanswerable` of P69.03. Here the robot proves it: it plays the fixture of Phase 68 with the targets of the plain pictures alone.
 - [SIM] every road ends as with the better form and nobody needs the written list; without one region the list is the only way left, and the gate has named it
 
 ## P69.05 [S] :script:compiler: The needs are settled
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt`, its test
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt`
 
 Every need of a range of episodes is bound, or left as plain text with a reason written in the bind file. An open one, or a reason of under three words, holds the range back.
 - [JVM] bound, plain with reason, plain without, open: two pass and two are named
 
 ## P69.06 [U] :script:compiler: The second look proposes
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/SecondLook.kt`, its test
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/SecondLook.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/SecondLookTest.kt`
 
 Finds beats that were written before clips and places existed: a typed camera log, a still whose question is about where somebody stood or how far something is, three or more stills of one room, a spoken description of a film. Each with the
 reason, the likely form, and what it would weigh. Ordered by how many questions stand on it.
@@ -86,7 +98,9 @@ reason, the likely form, and what it would weigh. Ordered by how many questions 
 
 ## P69.07 [S] :script:compiler: The writer's yes
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/SecondYes.kt`, its test
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/SecondYes.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/SecondYesTest.kt`
 
 `book/second-look.toml`: item, answer (yes, no, later), date, one line why, and the earlier answers of the beat, written by the tool from the sealed
 pack so that nobody types them. A beat that is bound a second time without a yes is refused. A no is never proposed again.
@@ -94,7 +108,9 @@ pack so that nobody types them. A beat that is bound a second time without a yes
 
 ## P69.08 [U] :sim: The same story, seen better
 
-Files: `sim/src/main/kotlin/studio/sim/SameStory.kt`, its test
+Files:
+- `sim/src/main/kotlin/studio/sim/SameStory.kt`
+- `sim/src/test/kotlin/studio/sim/SameStoryTest.kt`
 
 Contract:
 ```kotlin
@@ -106,21 +122,25 @@ Compares items, questions, options, prices, flags, grants and times; ignores dir
 
 ## P69.09 [U] :engine: Old saves after a second look
 
-Files: `engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt`
+Files:
+- `engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt`
 
 A save from the middle of the old episode opens in the new one: the same place in the story, the same pins, kept readings and answers. A bookmark on a picture that is gone becomes its plain card.
 - [JVM] saves at 20 points of the fixture load and end in the same world as before
 
 ## P69.10 [S] titles/_fixtures/p69: One room, one clip, before and after
 
-Files: `titles/_fixtures/p69/**`
+Files:
+- `titles/_fixtures/p69/**`
 
 Two episodes: the first as it was once written (a typed log, a still), and its second look (a clip strip, the store room of p68). The second episode has both from the start.
 - [SIM] both versions end on every road
 
 ## P69.11 [S] :sim: Seasons through episode N
 
-Files: `sim/src/main/kotlin/studio/sim/ThroughEpisode.kt`, its test, `SimStudio.through`
+Files:
+- `sim/src/main/kotlin/studio/sim/ThroughEpisode.kt`, `SimStudio.through`
+- `sim/src/test/kotlin/studio/sim/ThroughEpisodeTest.kt`
 
 The campaign of Book 1 already stops after a given episode. What was missing is the verdict: seasons that got stuck, lines never entered, options never given, each as a place in the script. A passage shut on purpose is listed (`s1.e4:120`);
 one that is entered after all is named too, so the list cannot rot. For Phase 60 as well.
@@ -130,14 +150,18 @@ Contract: `public fun SimStudio.through(request: SimRequest, closed: Set<String>
 
 ## P69.12 [U] :app: Media beats through the real screens
 
-Files: `app/src/test/kotlin/studio/app/MediaTwinTest.kt`
+Files:
+- `app/src/test/kotlin/studio/app/MediaTwinTest.kt`
 
 Every road of the fixture through the real screens in each tier equals its engine-only twin. Uses the harness of Phase 66; until then a small one of our own behind the same interface.
 - [JVM] three tiers, every road, equal hashes
 
 ## P69.13 [S] :sim: Fair play with rooms and films
 
-Files: `script/compiler/.../report/MediaNeed.kt`, `MediaWords.kt`, `sim/src/main/kotlin/studio/sim/FairMedia.kt`, their tests
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaNeed.kt`, `MediaWords.kt`, `sim/src/main/kotlin/studio/sim/FairMedia.kt`
+- `sim/src/test/kotlin/studio/sim/FairMediaTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt`
 
 What an answer needs was in hand before the question closed, on every road, and it can be told apart in words. The compiler knows what a question
 needs (a pin, or the message that shows it) and refuses two things under one label and a film that says nothing in words. The robot
@@ -148,21 +172,25 @@ Open until S02's `Moment` and phones in turn are joined: a right moment that no 
 
 ## P69.14 [S] :sim: Carried on over twelve episodes
 
-Files: `sim/src/test/kotlin/studio/sim/TwelveEpisodesTest.kt`
+Files:
+- `sim/src/test/kotlin/studio/sim/TwelveEpisodesTest.kt`
 
 A made-up season of twelve small episodes: who knows what, the case file and the recap still hold at the end, and stay inside their time and size.
 - [SIM] load, recap and ledger at Episode 12 under the budgets of their phases
 
 ## P69.15 [U] tools: One evening
 
-Files: `tools/book3/episodes-in.sh`, `docs/book3/one-evening.md`
+Files:
+- `tools/book3/episodes-in.sh`, `docs/book3/one-evening.md`
 
 One command for a range of episodes: take in (55), needs settled, bound, media gate, same story, seasons, twin, one page at the end. It stops at the first thing a person must decide and says who.
 - [BUILD] the fixture goes through in one run; with one break it stops there and says so
 
 ## P69.16 [S] :script:compiler: The page for the writer
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaPage.kt`, `MediaReport.kt`, `MediaReportTest`, one call in `Emitter`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaPage.kt`, `MediaReport.kt`, one call in `Emitter`
+- `script/compiler/src/test/kotlin/studio/script/compiler/MediaReportTest.kt`
 
 One local page for a phone: what must be mended on top, then per episode its shares, its films, walls, places and models with the plain form beside the rich one, and the proposals with line and first words.
 It quotes, so it stays under `build/` and never travels. The command `studioc media <title>` (S01's `:script:cli`) writes `MediaReport.page` to the reports folder, prints `faults`, fails when there are any, and with `--ask` appends

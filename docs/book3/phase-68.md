@@ -43,6 +43,8 @@ north and a scale. Things in it open a note, a pin or a paper. Two points give a
 
 Files:
 - `script/model/src/main/kotlin/studio/script/model/scene/FloorPlan.kt`, `PlanSight.kt`, `PlaceRef.kt`, `PlanFaults.kt`, `PlaceFaults.kt`
+- `script/model/src/test/kotlin/studio/script/model/scene/FloorPlanTest.kt`
+- `script/model/src/test/kotlin/studio/script/model/scene/PlaceRefTest.kt`
 
 Whole centimetres, y up, degrees clockwise from the top of the drawing. An opening belongs to a wall. Line of sight goes through windows, gaps and
 open doors. `faults()` returns sentences for the person who drew it.
@@ -139,7 +141,8 @@ Done when:
 ## P68.09 [S] :script:model: Places in the pack
 
 Files:
-- `script/model/src/main/kotlin/studio/script/model/story/PlacesTable.kt`, its test
+- `script/model/src/main/kotlin/studio/script/model/story/PlacesTable.kt`
+- `script/model/src/test/kotlin/studio/script/model/story/PlacesTableTest.kt`
 
 Typed readers for the tables `plans` and `places`. A broken entry is dropped and named, it never throws.
 
@@ -155,7 +158,9 @@ Done when:
 ## P68.10 [U] :script:compiler: A place is written in the bind file
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/bind/PlaceBinding.kt`, its test, `docs/bindings.md` (one table)
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/PlaceBinding.kt`, `docs/bindings/places.md`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PlaceBindingTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PlaceRulesTest.kt`
 
 ```toml
 [[place]]
@@ -175,7 +180,8 @@ Done when:
 ## P68.11 [S] :script:compiler: The budget at the door of the pack
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/assets/PlaceBudget.kt`, its test
+- `script/compiler/src/main/kotlin/studio/script/compiler/assets/PlaceBudget.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PlaceBudgetTest.kt`
 
 The compiler measures the shipped GLB itself (bytes, triangles, draws, materials, textures, extensions, node names) with `GlbInspector` against the same numbers as `budget.json`.
 
@@ -185,7 +191,8 @@ Done when:
 ## P68.12 [U] :engine: What a place may show and what it answers
 
 Files:
-- `engine/src/main/kotlin/studio/engine/place/Places.kt`, its test
+- `engine/src/main/kotlin/studio/engine/place/Places.kt`
+- `engine/src/test/kotlin/studio/engine/place/PlacesTest.kt`
 
 Pure projections of a `SessionState`. A place exists for the player when he holds its pin. A spot that opens a pin he does not hold opens nothing and says only its label.
 The form of a question follows from what can be answered (touch, stand, tape) and tells nothing about which answer is right.
@@ -230,7 +237,8 @@ Done when:
 ## P68.15 [U] :render:scene3d: The seam for places, and its fake
 
 Files:
-- `render/scene3d/src/main/kotlin/studio/render/scene3d/api/PlaceViewer.kt`, `fake/FakePlace.kt`, their test
+- `render/scene3d/src/main/kotlin/studio/render/scene3d/api/PlaceViewer.kt`, `fake/FakePlace.kt`
+- `render/scene3d/src/test/kotlin/studio/render/scene3d/FakePlaceTest.kt`
 
 Contract:
 ```kotlin
@@ -262,7 +270,9 @@ Done when:
 ## P68.16 [U] :render:scene3d: A camera on rails
 
 Files:
-- `render/scene3d/src/main/kotlin/studio/render/scene3d/camera/PlaceCamera.kt`, its test
+- `render/scene3d/src/main/kotlin/studio/render/scene3d/camera/PlaceCamera.kt`
+- `render/scene3d/src/test/kotlin/studio/render/scene3d/PlaceCameraTest.kt`
+- `render/scene3d/src/test/kotlin/studio/render/scene3d/PlaceStepsTest.kt`
 
 Outside: turning around the middle, never under the floor, the place never leaves the picture. Inside: feet stay on the stand, the head turns all round and 50 degrees up and down; the wall follows the finger. Pinching in from outside steps to
 the nearest stand in the middle of the picture, pinching out steps back outside. Above: straight down, then the drawn plan takes over. Moves take 450 ms along one curve; a finger turns the head at once and the step still finishes, so nobody hangs between two places. Pinching in keeps
@@ -274,7 +284,10 @@ Done when:
 ## P68.17 [U] :render:scene3d: The place in Filament
 
 Files:
-- `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/NativePlace.kt`, `PlacePreflight.kt`, their tests
+- `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/NativePlace.kt`, `PlacePreflight.kt`
+- `render/scene3d/src/test/kotlin/studio/render/scene3d/PlacePreflightTest.kt`
+- `render/scene3d/src/test/kotlin/studio/render/scene3d/PlaceLevelsTest.kt`
+- `render/scene3d/src/androidTest/kotlin/studio/render/scene3d/PlaceLifecycleTest.kt`
 
 Own limits, no studio light, no ground plate, colours unchanged (linear tone mapping), levels hidden by node, one draw per level and material. Opening an object from a place closes the place first and comes back to the same stand and angle: one live viewer is the law.
 
@@ -285,7 +298,8 @@ Done when:
 ## P68.18 [U] :surfaces: One place, three tiers
 
 Files:
-- `surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt`, `PlaceTier.kt`, their tests
+- `surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt`, `PlaceTier.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt`
 
 The state of an open place: tier, stand, level, plan or room, question, selection, tape. Chooses the tier once, falls on failure, keeps everything else. Saved and restored.
 
@@ -295,7 +309,9 @@ Done when:
 ## P68.19 [U] :ui:phone: The drawing of a floor plan
 
 Files:
-- `ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt`, `PlanLayout.kt`, their tests
+- `ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt`, `PlanLayout.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/PlanLayoutTest.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/PlanShotsTest.kt`
 
 Walls, openings, outlines, markers, stands, north and a scale of a round length, drawn once and cached. Touch gives the nearest name within 24 dp. Used by 54, 65 and 70 with their own marks on top.
 
@@ -306,7 +322,13 @@ Done when:
 ## P68.20 [U] :surfaces: Rounds and stills
 
 Files:
-- `surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt`, `RoundMath.kt`, their tests
+- `surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt`, `RoundMath.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/RoundMathTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/PlaceScenesTest.kt`
+- `render/scene3d/src/test/kotlin/studio/render/scene3d/PlacePicturesTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt`
 
 The round strip follows the finger sideways without an end. Stills change by the stand. Both draw the same marks and take the same touches as the model.
 
@@ -317,7 +339,11 @@ Done when:
 ## P68.21 [U] :surfaces: The tape
 
 Files:
-- `surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt`, its test; `engine/src/main/kotlin/studio/engine/place/TapePins.kt`, its test
+- `surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt`; `engine/src/main/kotlin/studio/engine/place/TapePins.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/place/PlaceAnswerTest.kt`
+- `engine/src/test/kotlin/studio/engine/place/TapePinsTest.kt`
 
 First touch holds, second touch reads, a third starts again. The line and the number stand in the picture and on the plan. "Keep" makes a pin of the player's own with the two labels and the number. A kept reading can be carried: laid on a second pair of points,
 the old length lies over the new one to scale, in the picture and on the plan, and stands out at the end by the centimetres that are too many; the
@@ -330,7 +356,9 @@ Done when:
 ## P68.22 [U] :surfaces: Without eyes, without hands, without sound
 
 Files:
-- `surfaces/src/main/kotlin/studio/surfaces/place/PlaceA11y.kt`, the lexicon file of this phase, their tests
+- `surfaces/src/main/kotlin/studio/surfaces/place/PlaceA11y.kt`, the lexicon file of this phase
+- `script/model/src/test/kotlin/studio/script/model/scene/SurroundingsTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/place/PlaceA11yTest.kt`
 
 A screen reader gets the place as a list: where you stand, what is around you by direction ("left, near: 3, Crate"), where you can go. Every gesture has a button. The three languages.
 
@@ -340,7 +368,8 @@ Done when:
 ## P68.23 [S] :app: A pin opens its place
 
 Files:
-- `app/src/main/kotlin/studio/app/book3/P68Wiring.kt`, `apps/evidence` one slot, their test
+- `app/src/main/kotlin/studio/app/book3/P68Wiring.kt`, `apps/evidence` one slot
+- `app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt`
 
 Done when:
 - [JVM] the pin of the fixture opens the place, a pin with a model still opens the object, a title without places installs nothing

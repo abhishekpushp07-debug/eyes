@@ -13,6 +13,8 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a line of a paper, a row of a log | `line(receipt, 2)` `row(calls, 2)` | Counted from one. |
 | a row of an info page | `info(contact, notice)` | |
 | a place in a picture | `hotspot(note-photo, folder)` | |
+| a thing in a room, or where one stands | `spot(storeroom, crate)` | The names of its `[[place]]` in the same file. |
+| a length in a room | `length(storeroom, hatch-a, hatch-b)` | Two points of the tape, whichever he takes first. |
 | the panel about a thing | `details(file(receipt))` | The panel and not the thing. |
 | one line of that panel | `detail(receipt, made)` | |
 | several things, any order | `set(pin(P01), pin(P02))` | All of them and nothing else. |

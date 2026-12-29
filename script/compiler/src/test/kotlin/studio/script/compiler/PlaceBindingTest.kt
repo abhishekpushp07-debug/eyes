@@ -20,8 +20,11 @@ import studio.kernel.PinId
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.PlaceScope
+import studio.script.compiler.bind.TargetHeads
+import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.bind.bindPlaces
 import studio.script.compiler.read.TomlSource
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.scene.SpotOpens
 import studio.script.model.story.PlaceRows
@@ -29,6 +32,9 @@ import studio.script.model.story.PlaceTable
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 internal class PlaceBindingTest {
     @get:Rule
@@ -155,6 +161,30 @@ internal class PlaceBindingTest {
         )
     }
 
+    @Test
+    fun anAnswerInARoomNamesItsParts() {
+        val row = "[[place]]\nid = \"cell\"\nnames = [{ id = \"box\" }, { id = \"left\" }, { id = \"right\" }]"
+        val scope = TargetScope(firstAnchors, bindingFile(row), firstAnchors.tree.apps)
+
+        fun read(raw: String) = scope.target(raw, SourceRef("a.toml", FIRST_LINE))
+
+        fun spot(name: String) = Target.Hotspot(AssetId("cell"), name)
+        assertEquals(spot("box"), read("spot(cell, box)"))
+        assertEquals(SetOf(setOf(spot("right"), spot("left"))), read("length(cell, left, right)"))
+        val wrong =
+            listOf("spot(cell, bax)", "spot(hall, box)", "spot(cell)", "spot(cell, box, left)", "spot()") +
+                listOf(
+                    "length(cell, left)",
+                    "length(cell, left, left)",
+                    "length(cell, left, up)",
+                    "length(cell, left, box, right)",
+                )
+        for (raw in wrong) {
+            assertNull(read(raw), raw)
+            assertContains(scope.advice(raw), TargetHeads.all.getValue(raw.substringBefore('(')).example)
+        }
+    }
+
     private fun refused(
         bound: Outcome<PlaceTable>,
         sentence: String,
@@ -199,7 +229,7 @@ private fun JsonElement.withTargets(key: String): JsonElement =
 private val pins = listOf("P05", "P06").mapNotNull { PinId.of(it).getOrNull() }.toSet()
 
 internal fun bindStoreRoom(title: Path): Outcome<PlaceTable> =
-    bindRows(title.resolve("stand-in/e1.bind.toml"), PlaceScope(pins, placeFiles(title)))
+    bindRows(title.resolve("seasons/s1/e1.bind.toml"), PlaceScope(pins, placeFiles(title)))
 
 /** What `tools/place` made. */
 internal fun placeFiles(title: Path): (String) -> ByteArray? =

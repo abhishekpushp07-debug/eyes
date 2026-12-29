@@ -100,7 +100,7 @@ private fun DrawScope.ring(
     drawCircle(pen.colors.accent, pen.ring, at, style = Stroke(pen.line))
 }
 
-private fun DrawScope.line(
+internal fun DrawScope.line(
     from: Offset,
     to: Offset,
     pen: MarkPen,
@@ -109,7 +109,7 @@ private fun DrawScope.line(
     drawLine(pen.colors.link, from, to, pen.line, StrokeCap.Round)
 }
 
-private fun DrawScope.dot(
+internal fun DrawScope.dot(
     at: Offset,
     pen: MarkPen,
 ) {
@@ -118,7 +118,7 @@ private fun DrawScope.dot(
 }
 
 /** The number stands on the line and never leaves the picture. */
-private fun DrawScope.reading(
+internal fun DrawScope.reading(
     text: String,
     middle: Offset,
     pen: MarkPen,

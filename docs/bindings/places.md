@@ -33,5 +33,5 @@ names = [
 | `plan.names` | `opens` | Not for a plan. |
 | `plan.names` | `note` | Not for a plan. |
 
-**As an answer.** A thing or a stand is `hotspot(storeroom, crate)`. A length is two points of the tape in any order,
-`set(hotspot(storeroom, hatch-a), hotspot(storeroom, hatch-b))`. One question asks for one of the three.
+**As an answer.** A thing or a stand is `spot(storeroom, crate)`. A length is two points of the tape in any order,
+`length(storeroom, hatch-a, hatch-b)`. One question asks for one of the three.
