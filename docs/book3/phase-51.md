@@ -144,7 +144,7 @@ Files: `bind/StoryBooks.kt`, `check/TableMaker.kt`, `emit/Emitter.kt`, `emit/Pla
 what, who was told) is made here, after every episode has its ops and before the checks, and goes into `EpisodePack.tables` and `TitlePack.tables`. An
 `AssetId` in any story table counts as used: missing art gets its placeholder in debug and is refused in release, as everywhere.
 
-Contract: `internal fun interface TableMaker { fun make(input: SeasonInput): Map<Int, Map<String, JsonObject>> }`
+Contract: `internal fun interface TableMaker { fun make(input: SeasonInput, into: MadeTables) }`, `MadeTables.put(episode, table, value)`
 
 Done when:
 - [JVM] a book with a line of episode 2 arrives in the title pack with the right op; a fault in it has its line

@@ -1,6 +1,5 @@
 package studio.script.compiler
 
-import kotlinx.serialization.json.JsonObject
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.Severity
@@ -65,17 +64,20 @@ internal fun finishSeasons(
         val input = SeasonInput(source, season.tree, season.episodes, books)
         val made = rules.make(input)
         val problems = season.problems + made.problemsOrEmpty() + rules.check(input)
-        val more = made.getOrNull().orEmpty()
-        val episodes = season.episodes.map { it.with(more[it.pack.header.episode].orEmpty()) }
+        val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
         season.copy(episodes = episodes, problems = problems.distinct(), books = books)
     }
 }
 
 /** The pack gets its tables here, once nothing can be added any more. */
-private fun LoweredEpisode.with(made: Map<String, JsonObject>): LoweredEpisode {
-    val all = tables + made
-    return copy(pack = if (all.packed.isEmpty()) pack else pack.withTables(all.packed), tables = all)
-}
+private fun LoweredEpisode.with(all: StoryData): LoweredEpisode =
+    if (all.packed.isEmpty() &&
+        all.pictures.isEmpty()
+    ) {
+        this
+    } else {
+        copy(pack = pack.withTables(all.packed, all.pictures), tables = all)
+    }
 
 internal fun bindSeason(
     source: TitleSource,
