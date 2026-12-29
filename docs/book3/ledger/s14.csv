@@ -5,3 +5,11 @@ P70.03,done,7666c5ed1,2026-12-29,"JVM RecordLinesTest 7 green; built by A, check
 P70.08,built,b60131066,2026-12-29,"JVM SittingBindingTest 6 green; built by B, checked by the lead with 2 breaks, both caught",done when S01's TableSpec row calls it from the compiler
 P71.01,built,7eeecf7ee,2026-12-29,JVM CompositionTest 9 green,wants a second agent
 P71.02,built,56aaeb1a2,2026-12-29,JVM StatementReaderTest 5 green,wants a second agent
+P70.05,done,b8a4ba16a,2026-12-29,"JVM SittingReaderTest 8 green; built by A, checked by the lead with 3 breaks, all caught","an answer after the sitting cannot turn its outcome"
+P70.07,done,455cdf954,2026-12-29,"JVM CustodyClockTest 5 green; built by A, checked by the lead with 1 break, caught",story minutes only; no real time runs in it
+P70.09,built,1173834be,2026-12-29,JVM ChainTargetsTest 6 green in the run of its builder,wants a second agent
+P70.10,built,89639490b,2026-12-29,built by B,wants a second agent; moves to S01's SeasonCheck
+P70.11,built,08983aba8,2026-12-29,titles/_fixtures/p70 parses,compiles as a title when the sittings row is in
+P70.13,pending-build,494027731,2026-12-29,"9 tests and 28 pictures green in look.sh; the real Android build is being run now",one drawing lane is not the real build
+P71.03,built,d2b53468e,2026-12-29,"JVM ComposedReplyTest 4 green on top of S02's save format 3; engine 744, sim 106, compiler 389 in one run, only PackBudgetTest red under load",S02 allowed us to carry it; one of S02's crew reads it
+P71.04,built,HEAD,2026-12-29,"JVM SignedStatementsTest 6 green",History needs no change: S02's pastEpisodes gives each finished episode at its end

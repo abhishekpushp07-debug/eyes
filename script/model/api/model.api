@@ -7883,12 +7883,12 @@ public final class studio/script/model/story/TornEdge {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun faces (Lstudio/script/model/story/TornEdge;)Z
 	public final fun fits (Lstudio/script/model/story/TornEdge;)Z
-	public final fun gap (Lstudio/script/model/story/TornEdge;DD)Ljava/lang/Double;
-	public static synthetic fun gap$default (Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/TornEdge;DDILjava/lang/Object;)Ljava/lang/Double;
 	public final fun getSide ()Lstudio/script/model/story/TornEdge$Side;
 	public final fun getTeeth ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public final fun touch (Lstudio/script/model/story/TornEdge;DD)Lstudio/script/model/story/TornEdge$Touch;
+	public static synthetic fun touch$default (Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/TornEdge;DDILjava/lang/Object;)Lstudio/script/model/story/TornEdge$Touch;
 }
 
 public final synthetic class studio/script/model/story/TornEdge$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
@@ -7920,6 +7920,20 @@ public final class studio/script/model/story/TornEdge$Side : java/lang/Enum {
 
 public final class studio/script/model/story/TornEdge$Side$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/TornEdge$Touch {
+	public fun <init> (DLjava/util/List;)V
+	public final fun component1 ()D
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (DLjava/util/List;)Lstudio/script/model/story/TornEdge$Touch;
+	public static synthetic fun copy$default (Lstudio/script/model/story/TornEdge$Touch;DLjava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/TornEdge$Touch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGap ()D
+	public final fun getLight ()Ljava/util/List;
+	public final fun getRest ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class studio/script/model/story/TypeHabits {
