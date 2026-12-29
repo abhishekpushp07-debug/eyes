@@ -1,32 +1,16 @@
 package studio.surfaces
 
-import android.os.Handler
-import android.os.Looper
-import android.view.View.MeasureSpec
-import android.view.ViewGroup.LayoutParams
-import androidx.activity.ComponentActivity
-import androidx.compose.runtime.BroadcastFrameClock
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.node.RootForTest
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions as Actions
-import androidx.compose.ui.semantics.SemanticsConfiguration
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties as Props
 import androidx.compose.ui.semantics.getOrNull
-import kotlinx.coroutines.android.asCoroutineDispatcher
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.surfaces.clock.ClockLanes
 import studio.surfaces.clock.ClockModel
@@ -38,12 +22,11 @@ import studio.surfaces.lists.ListLinker
 import studio.surfaces.lists.ListLinker.Column
 import studio.surfaces.lists.ListLinker.Row
 import studio.surfaces.tool.PictureRows.Span
-import java.time.Duration
 
 /** Synthetic questions. Every input comes from a mounted, merged Compose semantics node. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], manifest = Config.NONE)
-internal class ForensicsScreenTest {
+internal class ForensicsScreenTest : MountedSemantics() {
     private val spoken = mutableListOf<String>()
     private val words = ForensicsA11y.Lexicon(
         "From here", "To here", "Choose row", "Tie selected", "Untie", "Send", "Confirm", "Cannot be changed",
@@ -54,64 +37,6 @@ internal class ForensicsScreenTest {
     )
     private val columns = listOf("A", "B").map { Column(it, listOf(Row("${it}0", "x"), Row("${it}1", "y"))) }
     private val answers = mutableListOf<GatherBoard.Answer<String>>()
-    private lateinit var view: ComposeView
-    private lateinit var clock: BroadcastFrameClock
-    private var nanos = 0L
-    private val root get() = view.getChildAt(0) as RootForTest
-
-    private fun mount(content: @Composable () -> Unit, check: () -> Unit) {
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { activity ->
-            view = ComposeView(activity.get())
-            // Robolectric replaces the main looper between tests. Keep frame delivery local to this mount.
-            clock = BroadcastFrameClock()
-            val main = Handler(Looper.getMainLooper()).asCoroutineDispatcher().immediate
-            val recomposer = view.createLifecycleAwareWindowRecomposer(
-                main + clock, activity.get().lifecycle,
-            )
-            view.setParentCompositionContext(recomposer)
-            activity.get().setContentView(view, LayoutParams(800, 1600))
-            view.setContent(content)
-            frame()
-            check()
-        }
-    }
-
-    private fun frame() {
-        // The first frame can attach the reader. Its published page is applied on the next.
-        repeat(2) {
-            Snapshot.sendApplyNotifications()
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
-            nanos += 16_000_000
-            clock.sendFrame(nanos)
-            shadowOf(Looper.getMainLooper()).idle()
-            view.measure(
-                MeasureSpec.makeMeasureSpec(800, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(1600, MeasureSpec.EXACTLY),
-            )
-            view.layout(0, 0, 800, 1600)
-            root.measureAndLayoutForTest()
-        }
-    }
-
-    private fun nodes() = buildList {
-        fun visit(node: SemanticsNode) {
-            add(node.config)
-            node.children.forEach(::visit)
-        }
-        visit(root.semanticsOwner.rootSemanticsNode)
-    }
-
-    private val SemanticsConfiguration.label get() = getOrNull(Props.ContentDescription)?.single()
-    private fun row(name: String) = nodes().single { it.label == name }
-    private fun click(name: String) = requireNotNull(row(name)[Actions.OnClick].action)
-    private fun action(name: String, label: String) =
-        row(name)[Actions.CustomActions].single { it.label == label }.action
-    private fun radio(name: String, column: Int) =
-        requireNotNull(nodes().filter { it.label == name }[column][Actions.OnClick].action)
-    private fun press(activate: () -> Boolean) {
-        assertTrue(activate())
-        frame()
-    }
 
     @Test fun clockMergesSourcesAndDropsDraftButKeepsAnIntervalOnRemount() {
         val reader = ForensicsA11y(words, true, spoken::add)

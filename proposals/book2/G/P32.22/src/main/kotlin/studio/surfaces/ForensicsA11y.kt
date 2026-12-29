@@ -52,7 +52,7 @@ internal class ForensicsA11y(
     private var selection: Any? = null
     private var revision: Any? = null
     private var closed = false
-    private var mounted: Mount? = null
+    private var mounted: Mount<*>? = null
 
     init { bar.warning?.let(announce) }
 
@@ -68,7 +68,7 @@ internal class ForensicsA11y(
     }
 
     /** Bind after composition commits. A late disposal cannot interrupt a newer mount. */
-    inner class Mount(private val read: () -> Instrument, val show: (Instrument?) -> Unit) {
+    inner class Mount<T : Any>(private val read: () -> T, private val show: (T?) -> Unit) {
         init {
             cancel()
             mounted = this
@@ -81,6 +81,8 @@ internal class ForensicsA11y(
             val page = read()
             if (mounted === this) show(page)
         }
+
+        internal fun clear() = show(null)
 
         fun dismiss() {
             if (mounted === this) cancel()
@@ -96,7 +98,7 @@ internal class ForensicsA11y(
         bar.cancel()
         val retired = mounted
         mounted = null
-        retired?.show(null)
+        retired?.clear()
     }
 
     fun depart() {

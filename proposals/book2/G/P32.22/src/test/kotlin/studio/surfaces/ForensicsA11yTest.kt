@@ -394,7 +394,7 @@ class ForensicsA11yTest {
         val lanes = host.Lanes(clock, true, false, times::add)
         val absent = host.stagedArrival()
         var shown: Timeline? = null
-        fun mount() = host.Mount(lanes::read) { shown = it as Timeline? }
+        fun mount() = host.Mount(lanes::read) { shown = it }
         val old = mount()
         assertFalse(absent("Before"))
         val first = host.stagedArrival()

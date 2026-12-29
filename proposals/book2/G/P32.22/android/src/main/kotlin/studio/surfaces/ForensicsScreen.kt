@@ -42,8 +42,42 @@ internal fun ForensicsScreen(
     generation: Long,
     modifier: Modifier = Modifier,
     read: () -> Instrument,
+) = MountedReading(reader, generation, modifier, read) { page ->
+    when (page) {
+        is Timeline -> page.statements.forEach {
+            ReadingEntry("${it.source}\n${it.time}\n${it.text}", marked = it.selected, actions = it.actions)
+        }
+        is Board -> {
+            page.groups.forEach { group ->
+                Column(Modifier.selectableGroup()) {
+                    BasicText(group.heading, Modifier.semantics { heading() })
+                    group.radios.forEach { ReadingEntry(it.text, it.choose, Role.RadioButton, it.selected) }
+                }
+            }
+            page.tieSelected?.let { ReadingEntry(it.label, it, Role.Button) }
+            page.ties.forEach {
+                ReadingEntry(it.summary, it.choose, marked = it.active, actions = listOfNotNull(it.untie))
+            }
+        }
+        is Picture -> {
+            BasicText(page.earlier)
+            BasicText(page.later)
+            page.places.forEach { ReadingEntry(it.label, it, Role.Button) }
+        }
+    }
+    page.answer?.let { ReadingEntry(it.label, it, Role.Button) }
+}
+
+/** Commit one reading at a time. Disposal retires the page, never the question's writer. */
+@Composable
+internal fun <T : Any> MountedReading(
+    reader: ForensicsA11y,
+    generation: Long,
+    modifier: Modifier,
+    read: () -> T,
+    content: @Composable (T) -> Unit,
 ) {
-    var shown by remember(reader, generation) { mutableStateOf<Instrument?>(null) }
+    var shown by remember(reader, generation) { mutableStateOf<T?>(null) }
     val latest by rememberUpdatedState(read)
     DisposableEffect(reader, generation) {
         val mount = reader.Mount({ latest() }) { shown = it }
@@ -52,34 +86,12 @@ internal fun ForensicsScreen(
     val page = shown ?: return
     val scroll = remember(reader, generation) { ScrollState(0) }
     Column(modifier.verticalScroll(scroll)) {
-        when (page) {
-            is Timeline -> page.statements.forEach {
-                Entry("${it.source}\n${it.time}\n${it.text}", marked = it.selected, actions = it.actions)
-            }
-            is Board -> {
-                page.groups.forEach { group ->
-                    Column(Modifier.selectableGroup()) {
-                        BasicText(group.heading, Modifier.semantics { heading() })
-                        group.radios.forEach { Entry(it.text, it.choose, Role.RadioButton, it.selected) }
-                    }
-                }
-                page.tieSelected?.let { Entry(it.label, it, Role.Button) }
-                page.ties.forEach {
-                    Entry(it.summary, it.choose, marked = it.active, actions = listOfNotNull(it.untie))
-                }
-            }
-            is Picture -> {
-                BasicText(page.earlier)
-                BasicText(page.later)
-                page.places.forEach { Entry(it.label, it, Role.Button) }
-            }
-        }
-        page.answer?.let { Entry(it.label, it, Role.Button) }
+        content(page)
     }
 }
 
 @Composable
-private fun Entry(
+internal fun ReadingEntry(
     label: String,
     choose: Action? = null,
     kind: Role? = null,
