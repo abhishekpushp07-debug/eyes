@@ -2,7 +2,7 @@
 
 P37.15 is an isolated JVM draft. Recompute `projectedSpanPx` when the camera or layout changes. Use the unclipped longest side and eye distance in the same units, vertical field of view in degrees and displayed height in pixels. For stills use their calibrated projection after display scaling. Pass that span and the declared longest side in metres to `scaleBar`. Supply a lexicon formatter that takes metres and returns the complete localized label. Draw one line of the returned width and its label below the view. A null result hides both.
 
-For equal-width paired frames, pass the declared metres and matching projected span of either valid item once. The test checks the other against the same bar with P37.14 on Floor. The P37.13 pose is temporary. Real binding, lexicon, camera and UI wiring and SHOT evidence remain open.
+For equal-width frames, call `pairedScaleBar` once with both items and the displayed P37.14 frames in upper-first order. It checks both bindings and compares unrounded pixels per metre before formatting. A missing still or a scale mismatch hides the bar without affecting picks. On Floor, the 85 mm and 17 mm synthetic pair shares labels of 50, 20 and 10 mm as zoom doubles twice. The P37.13 pose is temporary. Real binding, lexicon, camera and UI wiring and SHOT evidence remain open.
 
 ## Reproduce
 

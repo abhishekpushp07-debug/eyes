@@ -1,5 +1,6 @@
 package studio.apps.evidence.`object`
 
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
@@ -7,6 +8,31 @@ import kotlin.math.tan
 
 /** Prepare on zoom or layout change. Draw one labelled line of this width below the frame or pair. */
 internal data class ScaleBar(val metres: Double, val widthPx: Double, val label: String)
+
+/** Use the two frames already on screen. Never refresh the pair to obtain a measurement. */
+internal fun pairedScaleBar(
+    scale: Boolean?,
+    upper: ObjectPair.Item,
+    lower: ObjectPair.Item,
+    frames: List<ObjectPair.Frame>,
+    viewWidthPx: Int,
+    formatLength: (metres: Double) -> String?,
+): ScaleBar? {
+    if (scale != true || frames.size != 2) return null
+    fun ObjectPair.Frame.pixelsPerMetre(item: ObjectPair.Item): Double? {
+        if (asset != item.asset || asset.isBlank() || pose.state != item.pose.state ||
+            !item.metres.isFinite() || item.metres <= 0 || !spanPx.isFinite() || spanPx <= 0) return null
+        if (!live && (still.isNullOrBlank() || item.stills.none { it.id == still && it.pose.state == pose.state })) {
+            return null
+        }
+        return (spanPx / item.metres).takeIf { it.isFinite() && it > 0 }
+    }
+    val a = frames[0].pixelsPerMetre(upper) ?: return null
+    val b = frames[1].pixelsPerMetre(lower) ?: return null
+    // P37.14 multiplies by a side ratio before this division. Allow only floating-point rounding.
+    if (abs(a - b) > 4 * Math.ulp(maxOf(a, b))) return null
+    return scaleBar(scale, upper.metres, frames[0].spanPx, viewWidthPx, formatLength)
+}
 
 /** Length at the camera target plane, with side and eye distance in the same world units. */
 internal fun projectedSpanPx(side: Double, distance: Double, verticalFovDegrees: Double, heightPx: Int): Double {

@@ -5,6 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import studio.apps.evidence.`object`.ObjectPair
 import studio.apps.evidence.`object`.ObjectPair.*
+import studio.apps.evidence.`object`.pairedScaleBar
 import studio.apps.evidence.`object`.projectedSpanPx
 import studio.apps.evidence.`object`.scaleBar
 import studio.render.scene3d.api.ViewPose
@@ -43,18 +44,66 @@ internal class ScaleBarTest {
         }
     }
 
+    private val pose = ViewPose(0f, 0f, 1f, null, 0f, 0f)
+    private val a = Item("a", 0.085, pose, listOf(Still("s1", pose)), null)
+    private val b = Item("b", 0.017, pose, listOf(Still("s2", pose)), null)
+    private val viewer = BufferViewer({ error("no rig") }, { _, _ -> null }, { _, _, _, _ -> false })
+
     @Test fun oneBarMatchesBothStillsAtEachZoom() {
-        val pose = ViewPose(0f, 0f, 1f, null, 0f, 0f)
-        val a = Item("a", 0.085, pose, listOf(Still("s1", pose)), null)
-        val b = Item("b", 0.017, pose, listOf(Still("s2", pose)), null)
-        val viewer = BufferViewer({ error("no rig") }, { _, _ -> null }, { _, _, _, _ -> false })
         ObjectPair(a, b, Tier.Floor, viewer).use { pair ->
-            for (span in listOf(340.0, 680.0)) {
+            for ((span, label) in listOf(340.0 to "50 mm", 680.0 to "20 mm", 1360.0 to "10 mm")) {
                 val frames = pair.frames(span)
                 assertEquals(listOf("s1", "s2"), frames.map { it.still })
-                val bar = scaleBar(true, a.metres, frames[0].spanPx, 600) { "u" }!!
+                var calls = 0
+                val bar = pairedScaleBar(true, a, b, frames, 600) {
+                    calls++
+                    "${(it * 1000).roundToInt()} mm"
+                }!!
+                assertEquals(1, calls)
+                assertEquals(label, bar.label)
                 assertEquals(bar.widthPx, frames[1].spanPx * bar.metres / b.metres, 1e-8)
             }
+        }
+    }
+
+    @Test fun noSharedBarForMissingOrMismatchedStills() {
+        val missing = b.copy(stills = emptyList())
+        ObjectPair(a, missing, Tier.Floor, viewer).use { pair ->
+            val frames = pair.frames(340.0)
+            assertNull(pairedScaleBar(true, a, missing, frames, 600) { error("missing") })
+            var picked: String? = null
+            pair.pick(Side.Upper, 340.0, { "region" }) { asset, _ -> picked = asset }
+            assertEquals("a", picked)
+        }
+        val frames = listOf(Frame("a", pose, 340.0, false, "s1"), Frame("b", pose, 68.0, false, "s2"))
+        for (bad in listOf(
+            frames.reversed(), frames.take(1), emptyList(),
+            listOf(frames[0], frames[1].copy(still = "s1")),
+            listOf(frames[0], frames[1].copy(pose = pose.copy(state = "other"))),
+        )) {
+            assertNull(pairedScaleBar(true, a, b, bad, 600) { error("wrong pair") })
+        }
+    }
+
+    @Test fun staleZoomOrInvalidSpanCannotProduceASharedLabel() {
+        ObjectPair(a, b, Tier.Floor, viewer).use { pair ->
+            val first = pair.frames(340.0)
+            val second = pair.frames(680.0)
+            for (span in listOf(second[1].spanPx, first[1].spanPx + 0.1, 0.0, -1.0, Double.NaN, Double.MAX_VALUE)) {
+                val mixed = listOf(first[0], first[1].copy(spanPx = span))
+                assertNull(pairedScaleBar(true, a, b, mixed, 600) { error("unmatched") })
+            }
+            assertNotNull(pairedScaleBar(true, a, b, second, 600) { "unit" })
+        }
+    }
+
+    @Test fun pairRespectsAbsentBindingAndMissingUnit() {
+        ObjectPair(a, b, Tier.Floor, viewer).use { pair ->
+            val frames = pair.frames(340.0)
+            for (enabled in listOf(null, false)) {
+                assertNull(pairedScaleBar(enabled, a, b, frames, 600) { error("disabled") })
+            }
+            assertNull(pairedScaleBar(true, a, b, frames, 600) { null })
         }
     }
 
