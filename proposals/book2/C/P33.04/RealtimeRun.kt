@@ -1,7 +1,9 @@
 package studio.engine.director
 
 // Neutral stand-in for the kernel type. Due offsets are precomputed by the binding.
-data class StoryInstant(val minute: Int)
+data class StoryInstant(val epochMinute: Long) {
+    @Deprecated("Use epochMinute") val minute get() = Math.toIntExact(epochMinute)
+}
 data class SpanState(val totalMs: Long, val remainingMs: Long, val endsAt: StoryInstant)
 
 /** Retain one instance per visit. The lifecycle owner supplies monotonic samples for each host. */
@@ -25,6 +27,24 @@ class RealtimeRun(
     /** The line uses an exact ratio of sixths of nominal milliseconds, even after allowance edits. */
     data class Fuse(val prompt: Prompt, val remainingUnits: Long, val durationUnits: Long)
 
+    data class Question(
+        val item: Int, val openedAt: Long, val startUnits: Long, val deadlineUnits: Long,
+        val initialMs: Long, val choices: Int
+    )
+
+    /** Trusted storage values. No host, monotonic origin or live decision receipt crosses the handoff. */
+    data class Snapshot(
+        val capMs: Long, val epochMinute: Long, val cues: List<Cue>, val history: List<Edit>,
+        val events: List<Event>, val pendingCount: Int, val question: Question?,
+        val progressUnits: Long, val activeMs: Long, val spentMs: Long, val typingMs: Long, val speechMs: Long
+    )
+
+    /** One slot bound to a visit and revision. Publish once and claim once, atomically. */
+    interface Handoff {
+        fun publish(snapshot: Snapshot): Boolean
+        fun claim(): Snapshot?
+    }
+
     private val cues = schedule.toList()
     init {
         require(capMs in 60_000..150_000)
@@ -40,12 +60,9 @@ class RealtimeRun(
     private val opened = mutableSetOf<Int>()
     private val pending = ArrayDeque<Decision>()
     private var next = 0
-    private var question: Int? = null
-    private var openedAt = 0L
-    private var openedProgress = 0L
-    private var initialMs = 0L
-    private var optionCount = 0
-    private var deadline = end
+    private var question: Question? = null
+    private val deadline get() = question?.deadlineUnits ?: end
+    private var retired = false
     private var typing = 0L
     private var speech = 0L
     private var progress = 0L
@@ -73,9 +90,52 @@ class RealtimeRun(
     @Synchronized fun checkpoint() = saved ?: Checkpoint(span(), activeMs, rate).also { saved = it }
 
     @Synchronized fun restore(from: Checkpoint, nowMs: Long): Host? {
-        if (from !== saved || nowMs < 0) return null
+        if (retired || from !== saved || nowMs < 0) return null
         saved = null
         return Host(nowMs).also { selected = it }
+    }
+
+    /** Transfer the last sample. A refused write leaves the same checkpoint and host usable. */
+    @Synchronized fun handoff(from: Checkpoint, slot: Handoff): Boolean {
+        if (retired || from !== saved) return false
+        val snapshot = Snapshot(capMs, endsAt.epochMinute, cues.toList(), history(), journal(), pending.size,
+            question, progress, activeMs, spentMs, typing, speech)
+        val host = selected
+        selected = null
+        retired = true
+        if (slot.publish(snapshot)) return true
+        retired = false
+        selected = host
+        return false
+    }
+
+    companion object {
+        fun resume(slot: Handoff): RealtimeRun? {
+            val state = slot.claim() ?: return null
+            return RealtimeRun(state.capMs, StoryInstant(state.epochMinute), state.cues, state.history.first().rate).apply {
+                edits.addAll(state.history.drop(1))
+                for (event in state.events) when (event) {
+                    is Reveal -> {
+                        events.add(event)
+                        next++
+                    }
+                    is Decision -> {
+                        val receipt = event.copy()
+                        events.add(receipt)
+                        pending.addLast(receipt)
+                        opened.add(receipt.item)
+                    }
+                }
+                repeat(pending.size - state.pendingCount) { pending.removeFirst() }
+                question = state.question
+                state.question?.let { opened.add(it.item) }
+                progress = state.progressUnits
+                activeMs = state.activeMs
+                spentMs = state.spentMs
+                typing = state.typingMs
+                speech = state.speechMs
+            }
+        }
     }
 
     private fun nextDue() = minOf(cues.getOrNull(next)?.dueMs?.times(6) ?: end, deadline)
@@ -85,7 +145,6 @@ class RealtimeRun(
         events.add(result)
         pending.addLast(result)
         question = null
-        deadline = end
     }
 
     private fun advance(target: Long, elapsedMs: Long) {
@@ -97,7 +156,7 @@ class RealtimeRun(
                 typing = 0
                 speech = 0
             }
-            if (question != null && deadline == due) decide(checkNotNull(question), activeMs + delta, null)
+            if (question != null && deadline == due) decide(checkNotNull(question).item, activeMs + delta, null)
             if (due == end) break
         }
         typing = (typing - elapsedMs).coerceAtLeast(0)
@@ -150,21 +209,19 @@ class RealtimeRun(
         fun open(nowMs: Long, item: Int, durationMs: Long, choices: Int): Boolean = synchronized(this@RealtimeRun) {
             if (item < 0 || durationMs <= 0 || choices <= 0 || !sample(nowMs) || progress == end) return false
             if (question != null || !opened.add(item)) return false
-            question = item
-            deadline = minOf(end, progress + minOf(capMs, durationMs) * 6)
-            openedAt = activeMs
-            openedProgress = progress
-            initialMs = realMs(deadline - progress)
-            optionCount = choices
+            val due = minOf(end, progress + minOf(capMs, durationMs) * 6)
+            question = Question(item, activeMs, progress, due, realMs(due - progress), choices)
             true
         }
 
         /** Sample once for the line, the spoken duration and the input guard. Expiry wins a tie. */
         fun fuse(nowMs: Long, item: Int): Fuse? = synchronized(this@RealtimeRun) {
-            if (!sample(nowMs) || item != question) return null
+            if (!sample(nowMs)) return null
+            val open = question ?: return null
+            if (item != open.item) return null
             val left = deadline - progress
-            val prompt = Prompt(activeMs - openedAt, initialMs, realMs(left), rate == Rate.Untimed)
-            Fuse(prompt, left, deadline - openedProgress)
+            val prompt = Prompt(activeMs - open.openedAt, open.initialMs, realMs(left), rate == Rate.Untimed)
+            Fuse(prompt, left, deadline - open.startUnits)
         }
 
         fun prompt(nowMs: Long, item: Int): Prompt? = fuse(nowMs, item)?.prompt
@@ -173,7 +230,9 @@ class RealtimeRun(
 
         /** A deliberate pass takes the timeout branch now. It never advances another due group. */
         fun choose(nowMs: Long, item: Int, option: Int?): Boolean = synchronized(this@RealtimeRun) {
-            if (!sample(nowMs) || item != question || (option != null && option !in 0..<optionCount)) return false
+            if (!sample(nowMs)) return false
+            val open = question ?: return false
+            if (item != open.item || (option != null && option !in 0..<open.choices)) return false
             decide(item, activeMs, option)
             true
         }

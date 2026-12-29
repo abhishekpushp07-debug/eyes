@@ -7,7 +7,7 @@ kotlinc *.kt -include-runtime -d /tmp/realtime-run.jar
 java -jar /tmp/realtime-run.jar
 ```
 
-Retain one RealtimeRun per visit. Read entered once, then select a host via
+Keep one active RealtimeRun per visit. Read entered once, then select a host via
 restore(checkpoint(), nowMs). Feed monotonic samples. At a handoff, call pause
 at the last foreground sample and restore its checkpoint on the next host's time base.
 An active replacement resumes at the last sampled instant and loses any unsampled interval.
@@ -41,7 +41,19 @@ Only the selected host may consume the next original decision, once. An independ
 history cannot supply a matching receipt by value. The tests cover both 18,000 ms and
 18,002 ms winners with the other as a conflicting input.
 
-The checkpoint is an in-memory handle to the retained visit. This proposal supplies
-no durable store, cross-process arbitration or external effect delivery. StoryInstant
-and the replay world are synthetic. The test compares value equality and JVM hashCode.
-Actual kernel types, product world hashes, clock switching and gate checks remain open.
+For a fresh director, call handoff(checkpoint, slot) using the latest pause or
+active sample. A refusal leaves that director current. Success retires it.
+Call RealtimeRun.resume(slot) once, then attach a host on its own time base.
+Use the new journal for pending receipts. A consumed prefix stays consumed.
+
+The storage owner supplies one atomic Handoff slot per occurrence and revision.
+Publish must commit the entire Snapshot or refuse. Claim must exclude competing
+readers and stale revisions. Reconcile any unknown write before continuing.
+Persist exact progressUnits, history and epochMinute as part of that same record.
+Reconstructing from rounded milliseconds can shift a 1 ms deadline by 1 ms
+after a speed edit. Never run a second timer for the same question.
+
+The JVM test uses a trusted in-memory slot. Durable storage, decoding, crash
+recovery and external effects remain open. StoryInstant and replay are synthetic.
+The test compares value equality and JVM hashCode. Actual kernel types, product
+world hashes, clock switching and gate checks remain open.

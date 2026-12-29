@@ -191,10 +191,72 @@ private fun replaySyntheticWorld() {
     check(batched.journal() == visit.journal())
 }
 
+private class Slot : Handoff {
+    private var saved: Snapshot? = null
+    private var used = false
+
+    @Synchronized override fun publish(snapshot: Snapshot): Boolean {
+        if (used) return false
+        used = true
+        saved = snapshot.copy(history = snapshot.history.map { it.copy() }, cues = snapshot.cues.map { it.copy() })
+        return true
+    }
+
+    @Synchronized override fun claim() = saved.also { saved = null }
+}
+
+private fun replaceBetweenRateEdits() {
+    val until = StoryInstant(4_294_967_298L)
+    for (rate in listOf(Rate.Extended, Rate.DoubleTime)) {
+        val visit = RealtimeRun(60_000, until, listOf(Cue(1, 1)), rate)
+        val first = visit.attach()
+        val stale = visit.checkpoint()
+        check(first.open(0, 9, 1, 2) && first.play(0, 3, 4) && first.change(1, Rate.Standard))
+        val token = checkNotNull(first.pause(1))
+        val slot = Slot()
+        check(token.span == SpanState(60_001, 60_000, until))
+        check(!visit.handoff(stale, slot) && visit.handoff(token, slot))
+        check(!visit.handoff(token, Slot()) && visit.restore(token, 2) == null)
+        val back = checkNotNull(RealtimeRun.resume(slot))
+        check(RealtimeRun.resume(slot) == null && back.entered == visit.entered)
+        check(back.history() == visit.history() && back.checkpoint().span == token.span)
+        val host = back.attach(600_001)
+        check(host.change(600_001, Rate.DoubleTime))
+        val left = if (rate == Rate.Extended) 2L else 1L
+        val fuse = checkNotNull(host.fuse(600_001, 9))
+        check(fuse == Fuse(Prompt(1, 6 / rate.units, left, false), 6 - rate.units, 6))
+        check(host.tick(600_000 + left) && back.journal().isEmpty())
+        check(!host.choose(600_001 + left, 9, 1))
+        check(back.journal() == listOf(Reveal(1, 1 + left, left < 2, true), Decision(9, 1 + left, null)))
+    }
+}
+
+private fun replacementReceiptsAndManualProgress() {
+    val visit = run(Rate.Untimed)
+    val host = visit.attach()
+    check(host.open(0, 1) && host.choose(1, 1) && host.consume(visit.decision()))
+    check(host.letPass(2) && host.open(2, 2, 5, 2) && host.choose(3, 2, 1))
+    val old = visit.journal().last() as Decision
+    val slot = Slot()
+    check(visit.handoff(visit.checkpoint(), slot))
+    check(!host.consume(old) && !host.tick(4))
+    val back = checkNotNull(RealtimeRun.resume(slot))
+    val next = back.attach()
+    check(!back.handoff(back.checkpoint(), slot))
+    check(!next.consume(old) && !next.consume(back.journal().first() as Decision))
+    val owed = back.journal().last() as Decision
+    check(owed.option == 1 && next.consume(owed) && !next.consume(owed))
+    check(!next.open(0, 1) && !next.open(0, 2))
+    check(next.open(0, 3) && next.letPass(5))
+    check(back.journal() == visit.journal() + listOf(Reveal(2, 8, false, false), Decision(3, 8, null)))
+    check(back.checkpoint().span == SpanState(120_000, 0, end))
+}
+
 fun main() {
     val cases = listOf(::pauseHurryAndCuts, ::allowanceAndInheritedDeadline, ::editedHistoryWinsAcrossOwners,
         ::originalDeadlineSurvivesEditedClaim, ::fractionalRemainderAndLateWake, ::deliberateActionsAndTies, ::staleSelectionsAndReversedSamples,
-        ::retainedPromptAndOption, ::clippedFuseAcrossRates, ::replaySyntheticWorld)
+        ::retainedPromptAndOption, ::clippedFuseAcrossRates, ::replaySyntheticWorld,
+        ::replaceBetweenRateEdits, ::replacementReceiptsAndManualProgress)
     for (test in cases) {
         test()
         println("PASS ${test.name}")
