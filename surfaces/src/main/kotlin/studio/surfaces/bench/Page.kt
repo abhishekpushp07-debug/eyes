@@ -30,13 +30,14 @@ internal fun SoundBench.page(
 
 /**
  * What an ear caught while the strip ran. Its words stay until they can be read, even if a voice covers the sound again by then:
- * a pause that gives a sound away is over in a moment. What was hidden as it passed stays hidden, whatever the faders do later.
+ * a pause that gives a sound away is over in a moment. What the faders hid as it passed stays hidden, wherever they stand later.
  */
 internal class Caught(
     private val bench: SoundBench,
 ) {
     private val since = mutableMapOf<SoundMark, Long>()
     private var last = NOWHERE
+    private var faders = Mix()
 
     /** The page at [atMs]. Whoever asks twice about one moment hears the same. */
     fun page(
@@ -45,24 +46,34 @@ internal class Caught(
         mix: Mix,
     ): Page {
         val now = bench.page(atMs, mix)
-        val goesOn = runs && atMs - last in START..JUMP_MS
-        if (!goesOn) since.clear()
-        val passed = (if (goesOn) last + NEXT else atMs)..atMs step STEP_MS
-        last = if (runs) atMs else NOWHERE
-        if (!runs) return now
-        for (mark in bench.marks - since.keys) {
-            val clear = passed.firstOrNull { mark.during(it) && bench.clarity(mark, mix, it) == Clarity.CLEAR }
-            if (clear != null) since[mark] = clear
+        if (!runs || atMs - last !in START..JUMP_MS) {
+            since.clear()
+            last = atMs
         }
-        since.entries.removeAll { (mark, from) -> mark !in now.plain && atMs >= from + mark.readingMs }
-        val taken = now.plain.map(bench::place)
-        val rows =
-            since.keys
-                .groupBy(bench::place)
-                .filterKeys { it !in taken }
-                .values
-        val latest = rows.map { row -> row.maxBy(since::getValue) }
-        return now.copy(plain = (now.plain + latest).inOrder(bench))
+        hear(now.plain, atMs)
+        last = if (runs) atMs else NOWHERE
+        faders = mix
+        return if (runs) now.copy(plain = (now.plain + left(now.plain)).inOrder(bench)) else now
+    }
+
+    /** What is [plain] now, and what was since the last frame, when the faders stood as they did then. */
+    private fun hear(
+        plain: List<SoundMark>,
+        atMs: Long,
+    ) {
+        val passed = last + NEXT..<atMs step STEP_MS
+        for (mark in bench.marks - since.keys) {
+            val clear = passed.firstOrNull { mark.during(it) && bench.clarity(mark, faders, it) == Clarity.CLEAR }
+            (clear ?: atMs.takeIf { mark in plain })?.let { since[mark] = it }
+        }
+        since.entries.removeAll { (mark, from) -> mark !in plain && atMs >= from + mark.readingMs }
+    }
+
+    /** What nobody has read yet, but one sound in a place, and none where a new one is [plain]. */
+    private fun left(plain: List<SoundMark>): List<SoundMark> {
+        val taken = plain.map(bench::place)
+        val rows = since.keys.groupBy(bench::place).filterKeys { it !in taken }
+        return rows.values.map { row -> row.maxBy(since::getValue) }
     }
 
     private companion object {

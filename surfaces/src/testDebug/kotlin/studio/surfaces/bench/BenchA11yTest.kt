@@ -37,7 +37,7 @@ internal class BenchA11yTest {
     @Test
     fun aPhoneThatLetsNoSoundOutSaysWhyAndSaysTheSoundsInWords() {
         loudPhone()
-        val audio = QuietAudio(0L)
+        val audio = QuietAudio(BenchFixture.TONE)
         val seen = listOf(P62Words.MUTED, P62Words.WRITTEN, P62Words.SOMETHING)
         val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
         bench(desk, { _, _ -> audio }, asked = false) {
@@ -77,6 +77,6 @@ internal class BenchA11yTest {
 
     private fun SpokenScreen.said(key: String): Int {
         val words = Words.of("en").text(key)
-        return nodes().count { words in it.description }
+        return nodes().count { words in it.description || words in it.label }
     }
 }

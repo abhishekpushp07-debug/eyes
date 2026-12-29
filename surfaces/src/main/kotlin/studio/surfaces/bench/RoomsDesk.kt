@@ -12,6 +12,7 @@ import studio.kernel.AssetId
 import studio.script.model.ir.Target
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
+import kotlin.math.abs
 
 /** Two rooms in turn, as the bench needs their sound. Main thread only. */
 public interface RoomTurns : AutoCloseable {
@@ -120,19 +121,21 @@ internal class RoomsDesk(
 /** Where a room may lie at the line: so far from both ends that its half is full and a whole turn of it can be heard. */
 internal fun SoundBench.meets(): LongRange = minOf(HALF_MS, lengthMs / ENDS).let { it..lengthMs - it }
 
-/** The middle of the longest pause in which the room has words, or else of the longest time in which nothing changes. */
+/** Where the room has words and no voice is near for the longest time. Among equals the one in the middle, free to both sides. */
 internal fun SoundBench.meetsAt(): Long {
-    val inside = meets()
-    val rooms =
-        slices().mapNotNull { slice ->
-            val span = maxOf(slice.fromMs, inside.first)..minOf(slice.toMs, inside.last)
-            if (span.isEmpty() || slice.sides(LayerKind.ROOM).isEmpty()) null else span to slice.cover.isEmpty()
-        }
-    val quiet = rooms.filter { (_, free) -> free }.ifEmpty { rooms }.map { (span, _) -> span }
-    return (quiet.maxByOrNull { it.last - it.first } ?: inside).let { (it.first + it.last) / MIDDLE }
+    val rooms = marks.filter { layer(it)?.kind == LayerKind.ROOM }
+    val voices = marks.filter { layer(it)?.kind == LayerKind.VOICE }
+
+    fun quiet(at: Long) = voices.minOfOrNull { maxOf(it.fromMs - at, at - it.toMs, START) } ?: START
+    val places = (meets() step GRAIN_MS).toList()
+    return places
+        .filter { at -> rooms.any { it.during(at) } }
+        .ifEmpty { places }
+        .maxWith(compareBy(::quiet, { -abs(it - lengthMs / MIDDLE) }))
 }
 
 /** As much as stands in half the width of a phone, and twice as long as a turn. */
 private const val HALF_MS = 4_000L
 private const val ENDS = 3
 private const val MIDDLE = 2
+private const val GRAIN_MS = 100L
