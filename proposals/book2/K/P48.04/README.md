@@ -9,6 +9,10 @@ Immediately before returning either charge, sample the registered total through
 P47.05 sampleBeforeRefund(). During a budget-driven trim the pre-trim sample covers
 both. A failed read leaves that charge and host resource intact for a cleanup retry
 after the owner has corrected the pool. No sampling call consumes the pending action.
+If the host grants a decoder but a post-acquisition read fails, keep the decoder
+and picture charged. The clip remains silent at the saved frame. On recovery,
+return that decoder before a move or another play. A new play needs fresh
+admission and focus. Critical pressure can settle the charge while silent.
 Close retires the surface, clock, voice and window flag before sampling. A failed
 decoder or final picture refund leaves the visit closed to playback. Its owner can
 retry close directly or by opening a replacement. Pressure may return the decoder

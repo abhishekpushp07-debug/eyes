@@ -51,8 +51,13 @@ internal class DecoderLease(
         val growth = decoderBytes + if (pinned) 0L else pictureBytes
         budget.tryGrow(this, growth) {
             held = host.acquire(clip, frame)
-            if (held) pinned = true
+            if (held) {
+                pinned = true
+                // Until both post-growth reads succeed, only cleanup may use this decoder.
+                releasePending = true
+            }
         }
+        releasePending = false
         return held
     }
 

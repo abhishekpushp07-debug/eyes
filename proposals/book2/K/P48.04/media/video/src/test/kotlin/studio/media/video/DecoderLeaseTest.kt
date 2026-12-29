@@ -302,6 +302,39 @@ class DecoderLeaseTest {
     }
 
     @Test
+    fun failedPostAcquireReadCannotSpendTheUnconfirmedDecoder() {
+        val images = Pictures()
+        val shared = MemoryBudget(DeviceTier.Lite)
+        val owner = DecoderLease(host, shared, 4096, 512, images)
+        val p = MediaVideoEngine(owner, clock).open(clip)
+        p.attach(Surface())
+        p.seekTo(27)
+        images.unreadable = { host.held == 1 }
+        assertFailsWith<IllegalArgumentException> { p.play() }
+        now += 60_000
+        assertFailsWith<IllegalArgumentException> { p.play() }
+        assertFailsWith<IllegalArgumentException> { p.seekTo(39) }
+        assertEquals(PlaybackState.Paused(27), p.state.value)
+        assertEquals(1, host.attempts)
+        assertFalse(host.voice || host.screen)
+
+        images.unreadable = { false }
+        images.resident = shared.hardBytes - 4607
+        shared.onPressure(PressureLevel.CRITICAL)
+        assertEquals(shared.hardBytes + 1, shared.peakBytes)
+        assertEquals(27, host.picture)
+        assertEquals(640L, owner.bytes())
+        assertTrue(shared.check().requestStills)
+        assertFalse(shared.check().requestStills)
+        p.play()
+        assertEquals(2, host.attempts)
+        assertEquals(27, host.acquiredAt)
+        assertTrue(host.voice && host.screen)
+        p.close()
+        assertEquals(128L, owner.bytes())
+    }
+
+    @Test
     fun interruptedCloseRetiresPlaybackBeforeEitherRefund() {
         for (decoderFirst in listOf(false, true)) {
             val images = Pictures()
