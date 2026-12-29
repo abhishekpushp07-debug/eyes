@@ -85,6 +85,10 @@ internal class BenchDesk(
 
     /** How far the words are scrolled. A place that is high enough for them never needs it. */
     val said = ScrollState(FIRST)
+    val caught = Caught(bench)
+
+    /** The screen says so: not a sound reaches this player, and the words stand for all of it. */
+    var byWords = false
     private var misses: Set<Target> by mutableStateOf(emptySet())
 
     /** An hour the player knows, laid on a sound of this recording. */
@@ -122,7 +126,7 @@ internal class BenchDesk(
     }
 
     fun lay(hour: SoundHour) {
-        clock = clock.pressed(hour, reel.placeMs)
+        clock = clock.pressed(hour, meant() ?: reel.placeMs)
     }
 
     /** The reader's way along the strip: like a finger that knows where the next sound begins. */
@@ -138,14 +142,14 @@ internal class BenchDesk(
     fun press() {
         when {
             mark.round -> endRound()
-            audio?.now == BenchRun.RUNS -> audio?.pause()
+            audio?.now == BenchRun.RUNS -> rest()
             else -> audio?.play()
         }
     }
 
     /** The strip stops on the pin, so that the next press can only mean this place. */
     fun pin() {
-        audio?.pause()
+        rest()
         mark = mark.set(reel.placeMs, bench.lengthMs)
         stand()
     }
@@ -174,6 +178,15 @@ internal class BenchDesk(
 
     fun wrong(answer: Target): Boolean = answer in misses
 
+    private fun rest() {
+        val began = meant()
+        audio?.pause()
+        if (began != null) seek(began)
+    }
+
+    /** Whoever goes by words can only read them once their sound has begun, and a press on time comes late. It means that beginning. */
+    private fun meant(): Long? = if (byWords && audio?.now == BenchRun.RUNS) caught.began(reel.placeMs) else null
+
     private fun endRound() {
         mark = mark.copy(round = false)
         audio?.pause()
@@ -182,9 +195,12 @@ internal class BenchDesk(
     }
 
     private fun stand() {
-        val pin = mark.pinMs ?: return
-        reel.jump(pin)
-        audio?.seek(pin)
+        seek(mark.pinMs ?: return)
+    }
+
+    private fun seek(toMs: Long) {
+        reel.jump(toMs)
+        audio?.seek(toMs)
     }
 
     /** A finger that leaves the second of the round is looking for something else. */

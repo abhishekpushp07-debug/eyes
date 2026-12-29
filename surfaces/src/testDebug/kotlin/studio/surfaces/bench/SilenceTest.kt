@@ -20,6 +20,7 @@ import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The three reasons that only a phone can give, each turned on and off while the bench is open. */
 @Suppress("MagicNumber")
@@ -92,8 +93,10 @@ internal class SilenceTest {
                 assertEquals(emptyList(), told())
                 audio.mute.value = true
                 assertEquals(listOf(words.text(P62Words.MUTED)).filter { level > 0 }, told(), "volume $level")
+                assertTrue(desk.byWords)
                 audio.mute.value = false
                 assertEquals(emptyList(), told())
+                assertEquals(level == 0, desk.byWords)
                 audio.run.value = BenchRun.BROKEN
                 assertEquals(listOf(words.text(P62Words.GONE)), told(), "volume $level")
             }

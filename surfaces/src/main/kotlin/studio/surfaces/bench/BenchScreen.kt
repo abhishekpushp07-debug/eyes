@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -116,6 +117,7 @@ internal fun benchScreen(
             phone.titleSilent(),
             words,
         ).copy(broken = desk.run == BenchRun.BROKEN || desk.mute)
+    SideEffect { desk.byWords = reasons.unheard }
     val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
     val side = Modifier.padding(horizontal = Studio.dimens.space16)
     val parts =
@@ -197,9 +199,8 @@ private fun sounding(
     reasons: WordReasons,
     modifier: Modifier,
 ) {
-    val caught = remember(desk) { Caught(desk.bench) }
-    val page by remember(caught) {
-        derivedStateOf { caught.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
+    val page by remember(desk) {
+        derivedStateOf { desk.caught.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
     }
     val aloud = desk.run != BenchRun.RUNS || reasons.unheard
     writtenSound(desk.bench, page, aloud, modifier, desk.said)

@@ -36,6 +36,7 @@ internal class Caught(
     private val bench: SoundBench,
 ) {
     private val since = mutableMapOf<SoundMark, Long>()
+    private var first = NOWHERE
     private var last = NOWHERE
     private var faders = Mix()
 
@@ -48,6 +49,7 @@ internal class Caught(
         val now = bench.page(atMs, mix)
         if (!runs || atMs - last !in START..JUMP_MS) {
             since.clear()
+            first = atMs
             last = atMs
         }
         hear(now.plain, atMs)
@@ -55,6 +57,9 @@ internal class Caught(
         faders = mix
         return if (runs) now.copy(plain = (now.plain + left(now.plain)).inOrder(bench)) else now
     }
+
+    /** Where the words that somebody answers to at [atMs] began, if they came while the strip ran, and not long ago. */
+    fun began(atMs: Long): Long? = since.values.filter { it > first && atMs - it in ANSWER_MS..JUMP_MS }.maxOrNull()
 
     /** What is [plain] now, and what was since the last frame, when the faders stood as they did then. */
     private fun hear(
@@ -80,6 +85,9 @@ internal class Caught(
         /** So far no frame carries the strip: somebody has put it elsewhere. */
         const val JUMP_MS = 1_000L
         const val NOWHERE = -JUMP_MS - 1
+
+        /** No eye and no thumb is quicker. */
+        const val ANSWER_MS = 150L
 
         /** Shorter than the shortest moment in which a pause gives a sound away, and than a frame. */
         const val STEP_MS = 5L
