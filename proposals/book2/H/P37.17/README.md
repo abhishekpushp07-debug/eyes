@@ -22,6 +22,8 @@ Call `request(id)` for secondary assets. Keep the pickable still for the request
 
 Call `cancelDemand()` when switching back to the primary asset or abandoning a wipe. This releases partial or staged demand work once and leaves the session idle until the next request. Unrelated speculative work continues. Cancelling an outstanding demand from inside its loader callback retires the session to stills. P37.04 must match the request identity before forwarding wipe or first-frame callbacks. An asset ID alone cannot distinguish two successive requests for the same asset.
 
+If a facade call runs out of memory, the session retires to stills. It attempts to release hidden work once. A failure during release leaves the session closed. The host still owns final renderer teardown.
+
 ## Evidence and limits
 
 The fake starts at 47,999,900 bytes. Adding 40 then 61 exceeds the limit by one byte. The second load waits for demand and a later 60-byte state fits exactly. A one-byte refund instead admits 61. Tests cover first draw, touch and rest, order, malformed measurements, cancellation at each fake stage, partial failures and reentrant close.
@@ -29,6 +31,8 @@ The fake starts at 47,999,900 bytes. Adding 40 then 61 exceeds the limit by one 
 The JVM tests include a pair of 5 × 3 textures with three mip levels. Book 1 charges 32 bytes for ETC2 RGB and 64 for provider-selected ETC2 RGBA. Four temporary bytes fit exactly. Five defer the state and allow a smaller one through. Other cases cover planning drift, mutable input lists, lost measurements at handoff and a one-byte breach of the active reservation while still below the global cap.
 
 The demand tests also cover a fresh 96-byte plan with four pinned bytes, rejection one byte over, touch and resume, replacement, close, a failed read, lost measurement and reservation breach. Cancellation tests exercise zero, one and two completed steps, a fresh quote on retry, unaffected speculative loads, reentrant cancellation and failed teardown.
+
+The fake throws `OutOfMemoryError` while describing a second asset, after starting a covered upload and after clearing the eviction counters. These cases check the stills route and release attempts. They do not establish recovery under actual heap exhaustion or native resource reclamation when teardown fails.
 
 P37.04 state switching, P24.09 staged loader wiring, real GPU counters, wipe playback, still picking, renderer teardown and device timing remain unverified. No gate or acceptance is claimed.
 

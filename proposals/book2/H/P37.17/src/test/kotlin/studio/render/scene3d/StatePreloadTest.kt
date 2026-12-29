@@ -365,6 +365,54 @@ internal class StatePreloadTest {
     private val provider = rgb.copy(providerFormat = caps.providerFormat(srgb = true))
 
     @Test
+    fun allocationFailurePlanningTheNextAssetRetiresAlreadyStagedWork() {
+        val loader = StatePreload.PlannedFacade<Int>(
+            caps, false, { viewer },
+            { id ->
+                if (id == 2) throw OutOfMemoryError()
+                Textures(listOf(rgb), 0)
+            },
+            { id, batch, _ ->
+                calls.add(id)
+                viewer += batch.plan.bytes
+                Step.READY
+            },
+            facade::releasePreloads,
+        )
+        val session = StatePreload(loader, listOf(1, 2))
+        session.firstFrameDrawn()
+        assertTrue(session.frame(true))
+        assertEquals(Route.STAGED, session.request(1))
+        assertFalse(session.frame(true))
+        assertEquals(listOf(1), calls)
+        assertEquals(Route.STILLS, session.request(1))
+        assertEquals(1, releases)
+        assertReleased(session)
+    }
+
+    @Test
+    fun allocationFailureDuringWipeDropsThePartialUploadBeforeReturningStills() {
+        val session = start(1)
+        assertEquals(Route.BEHIND_WIPE, session.request(1))
+        duringLoad = { throw OutOfMemoryError() }
+        assertEquals(Route.STILLS, session.wipeFrame(1, true))
+        assertEquals(0, objects)
+        assertEquals(2, releases)
+        assertReleased(session, 2)
+    }
+
+    @Test
+    fun allocationFailureDuringEvictionPreventsDemandAndRepeatRelease() {
+        val session = start(1, 2)
+        assertTrue(session.frame(true))
+        afterRelease = { throw OutOfMemoryError() }
+        assertEquals(Route.STILLS, session.request(2))
+        assertEquals(Route.STILLS, session.wipeFrame(2, true))
+        assertEquals(listOf(1), calls)
+        assertReleased(session)
+    }
+
+    @Test
     fun wipeRequotesActualMipBytesAndKeepsPinnedUsageInTheBudget() {
         val described = mutableListOf<Int>()
         afterRelease = { if (releases == 1) viewer += 4 }

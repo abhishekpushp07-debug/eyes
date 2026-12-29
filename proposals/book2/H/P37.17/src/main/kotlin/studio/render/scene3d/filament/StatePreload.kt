@@ -92,6 +92,8 @@ internal class StatePreload<Id : Any>(
             close()
         } catch (_: LinkageError) {
             close()
+        } catch (_: OutOfMemoryError) {
+            close()
         } finally {
             busy = false
             if (mode == Mode.CLOSED) release()
@@ -185,6 +187,8 @@ internal class StatePreload<Id : Any>(
         } catch (_: Exception) {
             mode = Mode.CLOSED
         } catch (_: LinkageError) {
+            mode = Mode.CLOSED
+        } catch (_: OutOfMemoryError) {
             mode = Mode.CLOSED
         } finally {
             busy = false
