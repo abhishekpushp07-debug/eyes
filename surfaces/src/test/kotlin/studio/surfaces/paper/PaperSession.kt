@@ -69,7 +69,7 @@ internal class PaperAsk(
         JsonObject(mapOf("id" to JsonPrimitive(word.lowercase()), "from" to JsonPrimitive("text(\"$word\")")))
 }
 
-/** Papers of nobody in a real session that asks about them, one question after the other. The engine weighs every answer. */
+/** Papers of nobody in a real session: one question after the other, weighed by the engine. */
 internal class PaperSession(
     sheets: Map<FileDef, PaperSheet>,
     asks: List<PaperAsk>,
