@@ -40,6 +40,12 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val seed: RegularFileProperty
 
+    /** Longer words that hold a word of [seed] by chance, each with its reason. Without the list no word is harmless. */
+    @get:Optional
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val harmless: RegularFileProperty
+
     /** The title.toml of every practice title: the starter and the folders of titles/_fixtures. */
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -73,19 +79,21 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
                 .readLines()
                 .map { it.substringBefore('#').trim().lowercase() }
                 .filter(String::isNotEmpty)
+        val harmlessWords = harmless.orNull?.let { explainedWords(it.asFile) }.orEmpty()
+        val vocabulary = ReleaseVocabulary(forbidden, harmlessWords)
         val originals = developmentClasses(mapping.get().asFile)
         for (apk in apks) {
-            ZipFile(apk).use { inspectArchive(it, forbidden, originals, "") }
+            ZipFile(apk).use { inspectArchive(it, vocabulary, originals, "") }
         }
         bundle.orNull?.let { file ->
-            ZipFile(file.asFile).use { inspectArchive(it, forbidden, originals, "base/") }
+            ZipFile(file.asFile).use { inspectArchive(it, vocabulary, originals, "base/") }
         }
         logger.lifecycle("Release APKs inspected=${apks.size}, bundle inspected=${bundle.isPresent}")
     }
 
     private fun inspectArchive(
         archive: ZipFile,
-        forbidden: List<String>,
+        vocabulary: ReleaseVocabulary,
         originals: Set<String>,
         prefix: String,
     ) {
@@ -95,7 +103,14 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         val libraries = apkLibrariesFor(prefix)
         val missing = mutableSetOf(CATALOG)
         for (id in requestedTitles.get()) titleMetadata.mapTo(missing) { "$TITLES$id$it" }
-        val entries = archive.entries().asSequence().onEach { inventory.checkEntryName(it.name, prefix, forbidden) }
+        val entries =
+            archive.entries().asSequence().onEach {
+                inventory.checkEntryName(
+                    it.name,
+                    prefix,
+                    vocabulary.seed,
+                )
+            }
         for (entry in entries.filterNot(archive::emptyDirectory)) {
             val name = entry.name.removePrefix(prefix)
             if (TITLES in entry.name && !entry.name.startsWith(prefix + TITLES)) reject("misplaced title assets")
@@ -104,7 +119,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
             val bytes = archive.getInputStream(entry).use { seals.read(name, it) }
             if (!name.endsWith(".pack") && bytes.hasPackEnvelope()) reject("disguised title pack")
             libraries?.checkApkLibrary(name, bytes)
-            seals.hold(name, bytes) { inspectEntry(name, inventory.scanContent(name, bytes), forbidden, originals) }
+            seals.hold(name, bytes) { inspectEntry(name, inventory.scanContent(name, bytes), vocabulary, originals) }
         }
         if (missing.isNotEmpty()) reject("missing title metadata")
         inventory.verify()
@@ -137,7 +152,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
     private fun inspectEntry(
         name: String,
         bytes: ByteArray,
-        forbidden: List<String>,
+        vocabulary: ReleaseVocabulary,
         originals: Set<String>,
     ) {
         val parts = name.lowercase().split('/')
@@ -149,11 +164,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         if (name.endsWith(".dex")) {
             checkClasses(bytes, originals)
         }
-        val ascii = bytes.toString(Charsets.ISO_8859_1)
-        val plain = bytes.toString(Charsets.UTF_8)
-        if (forbidden.any { plain.contains(it, true) || ascii.contains(it.utf16AsBytes(), true) }) {
-            reject("title vocabulary outside a pack")
-        }
+        if (vocabulary.isIn(bytes)) reject("title vocabulary outside a pack")
     }
 }
 
@@ -212,8 +223,6 @@ private fun isDevelopmentClass(name: String): Boolean {
         type.endsWith("BenchmarkActivity") ||
         (outer.substringBeforeLast('/') == "studio/app" && type in appTypes)
 }
-
-private fun String.utf16AsBytes(): String = toByteArray(Charsets.UTF_16LE).toString(Charsets.ISO_8859_1)
 
 private fun requireReleasePack(
     name: String,
