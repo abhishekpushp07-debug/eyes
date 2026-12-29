@@ -32,6 +32,8 @@ internal class Speech(
     /** Who stands near when it is spoken. Null when the script names nobody there. */
     val near: Set<ContactId>?,
     val words: List<String>,
+    /** It has come to the phones of the others, and nobody has opened it yet. The writer says so with `TICKS`. */
+    val delivered: Boolean = false,
 )
 
 /** What lets somebody read: a seat in a conversation, or a window onto the account of somebody else. */
@@ -79,6 +81,8 @@ internal class Talk(
     /** Everybody who ever sits in a conversation. */
     val seats: Set<Door.Seat>,
     val turns: Map<Door, List<DoorTurn>>,
+    /** When somebody is seen in a conversation: he comes online there, types or writes. In the order of the script. */
+    val wakes: Map<Door.Seat, List<Moment>>,
     private val steps: List<Step>,
     private val lines: Map<SourceRef, Moment>,
     private val answers: Map<SourceRef, List<Speech>>,

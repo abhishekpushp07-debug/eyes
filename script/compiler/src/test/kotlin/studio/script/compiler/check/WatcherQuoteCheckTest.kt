@@ -75,6 +75,22 @@ internal class WatcherQuoteCheckTest {
         )
     }
 
+    /** She cannot have it from a message that she has not opened. */
+    @Test
+    fun aMessageThatWasOnlyDeliveredCannotBeQuotedYet() {
+        val sent = "@ Tove\n# TICKS: two\n09:00 ME: Purple snow falls on the harbour."
+        val quote = "@ GROUP · Yard\n09:10 Tove: \"Purple snow falls on the harbour\", is it?"
+        assertEquals(listOf<Int?>(6), small("$sent\n$quote"))
+        assertEquals(emptyList(), small("$sent\n$quote".replace("# TICKS: two", "# TICKS: blue")))
+        assertEquals(emptyList(), small("$sent\n* Tove · online\n$quote"))
+        assertEquals(emptyList(), small("$sent\n09:09 Tove: Oh.\n$quote"))
+        assertEquals(
+            emptyList(),
+            small("$sent\n09:10 Tove: \"Purple snow falls on the harbour\", is it?"),
+            "she answers it",
+        )
+    }
+
     @Test
     fun theWriterCanBindALineOrLetItGo() {
         val title =

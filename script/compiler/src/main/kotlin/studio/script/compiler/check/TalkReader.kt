@@ -10,6 +10,7 @@ import studio.script.compiler.lower.blocks
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.compiler.sem.EventKinds
+import studio.script.compiler.sem.StoryNote
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
@@ -49,6 +50,14 @@ internal class TalkReader(
     private val speeches = mutableListOf<Speech>()
     private val turns = mutableListOf<DoorTurn>()
     private val answers = mutableMapOf<SourceRef, MutableList<Speech>>()
+    private val wakes = mutableMapOf<Door.Seat, MutableList<Moment>>()
+
+    /** The messages of which the writer says that nobody has opened them. */
+    private val delivered =
+        season.episodes
+            .flatMap { it.story.notes<StoryNote.Ticks>() }
+            .filter { it.words.substringAfterLast(' ').lowercase() in unopened }
+            .mapNotNullTo(mutableSetOf()) { it.item }
 
     fun read(episodes: List<LoweredEpisode>): Talk {
         season.episodes.flatMap { it.ast?.items.orEmpty() }.forEach(::archive)
@@ -61,6 +70,7 @@ internal class TalkReader(
             speeches,
             seats + doors.keys.filterIsInstance<Door.Seat>(),
             doors,
+            wakes.mapValues { (_, all) -> all.sorted() },
             steps,
             lines,
             answers,
@@ -125,7 +135,10 @@ internal class TalkReader(
             is Op.Say -> {
                 place.thread?.let { people.getOrPut(it) { mutableSetOf() }.add(op.from) }
                 val near = place.near.takeIf { place.thread == null }
-                speeches.add(Speech(place.ref, at, op.from, place.thread, near, op.body.words))
+                speeches.add(
+                    Speech(place.ref, at, op.from, place.thread, near, op.body.words, place.ref in delivered),
+                )
+                place.thread?.let { wakes.getOrPut(Door.Seat(it, op.from)) { mutableListOf() }.add(at) }
             }
 
             is Op.Narrate, is Op.Scene -> {
@@ -169,6 +182,7 @@ internal class TalkReader(
         thread: ThreadId?,
     ) {
         val fields = event.fields
+        wake(event, at, thread)
         fields["rule"]?.let { rule -> windowTurns[event.kind]?.let { turns.add(DoorTurn(at, Door.Window(rule), it)) } }
         val opens = groupTurns[event.kind]
         if (opens == null || thread == null || thread !in groups) return
@@ -189,9 +203,24 @@ internal class TalkReader(
         named.mapTo(turns) { DoorTurn(at, Door.Seat(thread, it), opens) }
     }
 
+    /** Whoever comes online or types in a conversation has it before him. */
+    private fun wake(
+        event: SysEvent,
+        at: Moment,
+        thread: ThreadId?,
+    ) {
+        if (thread == null || event.kind !in seen) return
+        val person = event.fields["who"]?.let { cast.groupContact(it)?.id } ?: return
+        wakes.getOrPut(Door.Seat(thread, person)) { mutableListOf() }.add(at)
+    }
+
     private companion object {
         /** The answer itself, before its first word. */
         const val AT_ONCE = -1
+
+        /** How a note about the ticks of a message ends when they are not blue. Any other words are for a person. */
+        val unopened = setOf("one", "two", "sent", "delivered")
+        val seen = setOf(EventKinds.PRESENCE_ONLINE, EventKinds.TYPING_START)
         val windowTurns = mapOf("watch.opened" to true, "watch.closed" to false)
         val groupTurns =
             mapOf(
