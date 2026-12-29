@@ -2,6 +2,8 @@ package studio.surfaces.search
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import studio.engine.search.PhoneDates
@@ -23,7 +25,7 @@ internal fun PhoneNotebook(
     sourceLabel: (PhoneField) -> String,
     labels: NotebookDateLabels,
     nowMs: () -> Long,
-) {
+) = key(dates, dates.updates.collectAsState().value) {
     NotebookSearch(page, scope, actions, input, days, { frame ->
         val read = withContext(Dispatchers.Default) { dates.read(frame) }
         val hits = buildList {

@@ -25,8 +25,10 @@ SessionSearch.kt, EarlierMessages.kt and DisplayedText.kt from the same pinned r
 Use the existing serialization core 1.10.0 and coroutines core 1.11.0. The check applies
 producer/SessionSearch.patch only to a temporary copy and compiles engine and surfaces separately.
 Exclude both fixture directories from Android. The producer fixture substitutes the session,
-file grants, transcript receipt store, items, history source and pack. EarlierMessages filters
-the synthetic history records. Ordinary queries fail on use.
+file grants, transcript receipt store, items, history source, pack, filePage, infoAt and
+sameGroupInfo. EarlierMessages filters synthetic history records. Ordinary queries fail on use.
+The renderer receipt checks use the pinned DisplayedText.pin implementation. The engine calls
+the existing query functions from ArgumentFiles.kt and RevealedInfo.kt in production.
 
 Use one ForensicsA11y per attempt with the live preview identity, localized labels and ordinary
 announcement callback. Follow its cancel and depart rules, including external tab or focus changes.
@@ -66,18 +68,33 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   creates a new wheel. A month change always replaces the day wheel, even for identical days.
   Restore uses the visit's pair and current choices. Disable platform view state
   saving so previous picker indices cannot select values in a new range.
-  For chat fields, bind PhoneNotebook to one PhoneDates(session, title, tokens) per playback
+  Bind PhoneNotebook to one PhoneDates(session, title, tokens) per playback
   and a localized source label. Its engine reader uses ordinary chat and archive eligibility,
   original text before folding, captions, document names and exact renderer transcript receipts.
   It prepends the ordinary earlier-episode projection for non-archive threads. Only earlier
   bubbles from completed episodes participate. PhoneField.shown carries the search field.
   If PhoneField.earlier is present, route that exact history item through ordinary history
   navigation and eligibility. A live address may have the same thread and sequence.
+  For other revealed evidence, capture PhoneDates.acknowledge(frame) before rendering. After
+  display, call that callback once with a complete, append-ordered list of DisplayedRow receipts
+  for this publication. Supply only the displayed strings. Use an empty list on withdrawal.
+  Discard a false return and start again from the latest publication. Rebuild on changes of
+  frame, file visibility, playback or language. Never republish stale receipts.
+  - Pin takes the exact visible drop, its context and the displayed title and description.
+    Both fields can match independently. An ungranted or replaced drop cannot contribute.
+  - Paper takes the Files context, original granted directory entry, one-based document
+    line and displayed text. The current episode's projected passage must match both the
+    line target and its text. Log rows and papers from other episodes remain outside this path.
+  - Info takes the rendered VisibleInfo, row id and displayed value. The engine compares the
+    full projected page at the revealed prefix and requires that row to be targetable.
+  Reject duplicate receipts for one target. For these actions route PhoneField.target,
+  never shown.seq. Paper and info posting positions are local to one receipt list.
   The session publication, file grant and receipt identities must still match at paint and activation.
   Recompose on each grant change. Other producers supply NotebookFields with append-ordered
   hits and a validity check for the captured grants.
   A LaunchedEffect reads on entry and frame changes, including while minimized.
-  PhoneNotebook dispatches history, chat filtering, date recognition and sorting to Dispatchers.Default.
+  PhoneNotebook observes accepted history replacements. It dispatches history, chat filtering,
+  evidence validation, date recognition and sorting to Dispatchers.Default.
   Label formatting, hit expansion, grouping and publication stay on the UI thread.
   A cancelled read or a late return to a replaced panel cannot publish.
   A hidden frame or history clears the projection without reading it. On return even the same
@@ -103,9 +120,15 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   during binding discards the panel.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
+To reproduce a stale action, display a granted line and info row for the same year as a message.
+Keep a spoken Open action and a wheel callback. Replace the history with an empty list on the
+same frame. Neither callback can act. A prior renderer callback cannot restore those rows.
+After a fresh read, only the message remains under that year's heading.
+
 Synthetic JVM calls only. The application still needs to adopt PhoneNotebook, supply localized
-labels and ordinary actions, wire actual history storage and navigation, and integrate pins,
-paper lines and info rows. Measure replay, incremental and UI costs before adoption. The JVM recorders
+labels and ordinary actions, wire actual history storage and navigation, and collect receipts
+from the real pin, document and group renderers. Measure replay, incremental and UI costs before
+adoption. The JVM recorders
 exercise wheel configuration and callbacks only. Native gestures, focus, view reuse, the
 actual mini, Android compilation, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,

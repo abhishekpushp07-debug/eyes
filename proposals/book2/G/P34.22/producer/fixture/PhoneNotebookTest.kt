@@ -9,14 +9,19 @@ import org.junit.Test
 import studio.engine.director.*
 import studio.engine.files.RevealedFiles
 import studio.engine.search.DateTokens
+import studio.engine.search.DisplayedRow
 import studio.engine.search.PhoneDates
 import studio.engine.session.*
-import studio.engine.world.Item
+import studio.engine.world.*
+import studio.kernel.AppId
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
+import studio.kernel.AssetId
 import studio.kernel.ThreadId
 import studio.script.model.DateForms
 import studio.script.model.ThreadKind
 import studio.script.model.ir.*
+import studio.script.model.ir.Target
 import studio.script.model.pack.*
 import studio.surfaces.search.*
 import studio.ui.kit.components.column
@@ -25,8 +30,9 @@ import studio.ui.kit.components.controls
 internal class PhoneNotebookTest {
     private val chat = ThreadId("chat")
     private val old = ThreadId("older")
-    private val archive = FileDef(1, FileContent.OldChat(old))
-    private val directory = FileDirectory(listOf(archive))
+    private val archive = FileDef(AssetId("archive"), FileContent.OldChat(old))
+    private val paper = FileDef(AssetId("paper"), FileContent.Document())
+    private val directory = FileDirectory(listOf(archive, paper))
     private val title = TitlePack(Cast(listOf(Chat(chat, ThreadKind.CHAT), Chat(old, ThreadKind.ARCHIVE))), directory)
     private val note = Item.Bubble(2, Body.Media("9/4/2021", "“22/7/2009”"))
     private val rows = mapOf(
@@ -209,5 +215,122 @@ internal class PhoneNotebookTest {
         assertTrue(days.months.isEmpty())
         assertTrue(search.months.isEmpty())
         assertEquals(0, days.panel.size)
+    }
+
+    private val drop = Item.PinDrop(2, PinId("A"))
+    private val pin = DisplayedRow.Pin(OpContext.InThread(chat), drop, "9/4/2019", "9 M 2019")
+    private val files = OpContext.InApp(AppId("files"))
+    private val line = DisplayedRow.Paper(files, paper, 2, "9/4/2019")
+    private val group = VisibleInfo(InfoPage(chat), setOf("created", "event-2"))
+    private val info = DisplayedRow.Info(group, "event-2", "9/4/2019")
+
+    private fun evidence(through: Int = 2, granted: Int = 2): SessionState {
+        val ui = Thread.currentThread()
+        val pack = EpisodePack(mapOf(paper.id to listOf("29/8/2011", "9/4/2019")), group) {
+            assertNotSame(ui, Thread.currentThread())
+        }
+        val items = mapOf(chat to listOf(Item.Bubble(1, Body.Text("9/4/2019")), drop))
+        val world = World(Inventory(mapOf(drop.pin to PinState(granted))))
+        val next = SessionState(view = RevealedWorld(items, through, world, pack))
+        page.frames.value = next
+        session.state.value = next
+        session.visible = RevealedFiles(directory)
+        return next
+    }
+
+    @Test fun oneHeadingAndSeparateSpokenActionsKeepBothPinFieldsThePaperLineAndTheExactInfoRow() {
+        val next = evidence()
+        val shown = mutableListOf(pin, line, info)
+        assertTrue(dates.acknowledge(next)!!(shown))
+        shown.clear()
+        enter()
+        assertEquals(listOf(4), days.months)
+        days.select(9, 4)
+        draw()
+        column.types.indices.forEach(column.render)
+        assertEquals(listOf("heading 2019"), column.labels.filter { it.startsWith("heading") })
+        assertEquals(listOf("INFO", "PAPER_LINE", "PIN", "PIN", "MESSAGE"),
+            column.labels.filter { it.startsWith("label ") }.map { it.removePrefix("label ") })
+        for (index in 1..5) {
+            days.refresh()
+            draw()
+            column.render(index)
+            column.clicks.single()()
+        }
+        assertEquals(listOf(InfoTarget(chat, "event-2"), Target.Line(paper.id, 2),
+            Target.Pin(drop.pin), Target.Pin(drop.pin), null), used.map { it.target })
+        assertEquals(listOf("9 M 2019", "9/4/2019"), used.slice(2..3).map { it.shown.text })
+        assertTrue(used.all { it.earlier == null })
+    }
+
+    @Test fun unacknowledgedLinesAndHiddenOrCopiedSourcesNeverReachTheWheels() {
+        val next = evidence()
+        val stale = VisibleInfo(InfoPage(chat), group.rows)
+        val other = DisplayedRow.Pin(OpContext.InThread(chat), Item.PinDrop(2, drop.pin), "7/6/2010", "")
+        assertTrue(dates.acknowledge(next)!!(listOf(
+            other, DisplayedRow.Paper(files, paper.copy(), 1, "29/8/2011"),
+            DisplayedRow.Paper(files, paper, 2, "5/7/2010"), DisplayedRow.Paper(files, paper, 0, "4/6/2008"),
+            DisplayedRow.Info(stale, "created", "8/9/2018"), DisplayedRow.Info(group, "event-3", "5/2/2013"),
+        )))
+        label = { field -> assertNull(field.target); "Message" }
+        enter()
+        assertEquals(listOf(4), days.months)
+        days.select(9, 4)
+        assertEquals(2, days.panel.size)
+    }
+
+    @Test fun duplicatesMissingGrantsAndUnrevealedRowsAreRefusedEvenWithAcknowledgements() {
+        val next = evidence(through = 1)
+        session.visible = RevealedFiles(FileDirectory(emptyList()))
+        assertTrue(dates.acknowledge(next)!!(listOf(pin, info, line)))
+        label = { field -> assertNull(field.target); "Message" }
+        enter()
+        assertEquals(listOf(4), days.months)
+        val another = evidence(granted = 3)
+        assertTrue(dates.acknowledge(another)!!(listOf(pin, line, info, line, info)))
+        draw()
+        draw()
+        days.select(9, 4)
+        assertEquals(2, days.panel.size)
+    }
+
+    @Test fun replacingHistoryRetiresActionsAndWheelsAndAStaleRendererCannotRestoreThem() {
+        val next = evidence()
+        val late = dates.acknowledge(next)!!
+        assertTrue(dates.acknowledge(next)!!(listOf(line, info)))
+        enter()
+        days.select(9, 4)
+        draw()
+        column.render(1)
+        val oldAction = column.clicks.single()
+        val oldWheel = wheels.first()
+        assertTrue(dates.acknowledge(next)!!(emptyList()))
+        assertFalse(late(listOf(line, info)))
+        oldAction()
+        oldWheel.change(1)
+        assertTrue(used.isEmpty())
+        assertEquals(0, days.panel.size)
+        assertTrue(days.months.isEmpty())
+        draw()
+        draw()
+        assertEquals(2, days.panel.size)
+        column.render(1)
+        column.clicks.single()()
+        assertNull(used.single().target)
+    }
+
+    @Test fun changingTheGrantOrFrameBeforeAcknowledgementInvalidatesTheReceipt() {
+        val next = evidence()
+        val lateGrant = dates.acknowledge(next)!!
+        session.visible = RevealedFiles(directory)
+        assertFalse(lateGrant(listOf(line)))
+        val lateFrame = dates.acknowledge(next)!!
+        evidence()
+        assertFalse(lateFrame(listOf(pin, info)))
+        assertNull(dates.acknowledge(next))
+        label = { field -> assertNull(field.target); "Message" }
+        enter()
+        days.select(9, 4)
+        assertEquals(2, days.panel.size)
     }
 }

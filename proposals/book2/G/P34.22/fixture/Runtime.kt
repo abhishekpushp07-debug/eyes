@@ -37,3 +37,5 @@ fun key(vararg values: Any?, block: () -> Unit) {
     wheelKeys.add(values.toList())
     block()
 }
+
+fun <T> kotlinx.coroutines.flow.StateFlow<T>.collectAsState() = State(value)
