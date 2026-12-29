@@ -35,14 +35,14 @@ public enum class Signing {
 public class StatementReader(
     private val owner: TitleSession,
 ) {
-    /** A page the story pushed back comes back as it was given. [begun] is a half-written one from before the phone was closed. */
-    public fun open(
-        frame: SessionState,
-        begun: List<String> = emptyList(),
-    ): Writing? {
+    /** The page as he left it, also from before the phone was closed. One the story pushed back comes back as it was given. */
+    public fun open(frame: SessionState): Writing? {
         val prompt = frame.interaction?.takeIf { it.present == Presentation.TOOL } ?: return null
         val statement = frame.view.pack?.statement(prompt.index) ?: return null
-        val page = Composition.of(statement, begun.ifEmpty { given(prompt.index) })
+        val begun =
+            frame.viewState.player.writing
+                ?.takeIf { it.ask == prompt.index }
+        val page = Composition.of(statement, begun?.picked ?: given(prompt.index))
         return Writing(prompt.index, statement.kind, statement.paper, statement.words, page)
     }
 
