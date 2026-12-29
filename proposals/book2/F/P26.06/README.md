@@ -58,7 +58,14 @@ publication of the entire list. Ordinary choices use ClockBinding and TargetBind
 including comparison and cross validation. Reading overrides may not be combined with
 a comparison, clock artifact or claim.
 
-The isolated check compiles the pinned InteractionBinding, ClockBinding, TargetBinding,
-CrossBinding and CompareBinding. It supplies a synthetic question, pin, vocabulary and
-empty directory with test-only document and info types. File and info clocks, production
-anchors, serialization and season compilation remain outside this check.
+For sequential ASTs with resolved thread contexts use readEpisode instead. Supply the
+source refs of messages with panels and a per-question function for resolved directory
+facts. The compiler uses each selected question's physical position for branch scope.
+For repeated prompts, select by thread and nth. Table order controls the result order
+and diagnostic lines only. A missing context, ambiguous prompt or unreachable phrase
+rejects the batch. Use readChoices with an external inventory for non-linear staging.
+
+The isolated check compiles the pinned Anchors, InteractionBinding, ClockBinding,
+TargetBinding, CrossBinding and CompareBinding. The season, context map, pins,
+vocabulary and empty directory are fixtures. File and info clocks, production
+serialization and season compilation remain outside this check.

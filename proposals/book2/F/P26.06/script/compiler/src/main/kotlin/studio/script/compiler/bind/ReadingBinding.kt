@@ -1,5 +1,6 @@
 package studio.script.compiler.bind
 
+import studio.script.compiler.resolve.Context.InThread
 import studio.script.compiler.ast.Item as AstItem
 import studio.script.compiler.ast.Item.Choice
 import studio.kernel.AppId
@@ -37,12 +38,40 @@ internal class ReadingBinding(
     companion object {
         private val readingForms = setOf("phrase", "set", "nothing", "details", "event")
 
+        /** Use the question's AST position even when the binding tables are out of order. */
+        fun readEpisode(
+            file: BindingFile,
+            anchors: Anchors,
+            documents: List<DocBinding>,
+            panels: Set<SourceRef>,
+            facts: (Choice) -> List<Item>,
+        ): Outcome<List<Bound>> {
+            val items = anchors.items
+            val contexts = buildMap {
+                for ((index, item) in items.withIndex()) {
+                    if (item !is AstItem.Message && item !is AstItem.Event) continue
+                    val thread = anchors.tree.resolved.contexts[item.ref] as? InThread ?: continue
+                    put(index, Context(thread.id, item.ref in panels))
+                }
+            }
+            return dispatch(file, anchors, documents) { choice ->
+                timeline(items, items.indexOfFirst { it === choice }, contexts, facts(choice))
+            }
+        }
+
         /** Keep physical indices through validation. Build timeline facts only for reading choices. */
         fun readChoices(
             file: BindingFile,
             anchors: Anchors,
             documents: List<DocBinding>,
             inventory: (Choice) -> ReadingBinding,
+        ): Outcome<List<Bound>> = dispatch(file, anchors, documents) { Outcome.Ok(inventory(it)) }
+
+        private fun dispatch(
+            file: BindingFile,
+            anchors: Anchors,
+            documents: List<DocBinding>,
+            inventory: (Choice) -> Outcome<ReadingBinding>,
         ): Outcome<List<Bound>> {
             val parser = TargetBinding(anchors, file)
             val clocks = ClockBinding(anchors, documents)
@@ -70,7 +99,9 @@ internal class ReadingBinding(
                         return@flatMap Outcome.Err(listOf(invalid(block.ref, "Incompatible reading and tool bindings")))
                     }
                     val rows = decode(block, index, file.lines)
-                    inventory(choice.item).bySource(choice.item, rows, tool, null).map { Bound(choice, it) }
+                    inventory(choice.item).flatMap { binding ->
+                        binding.bySource(choice.item, rows, tool, null)
+                    }.map { Bound(choice, it) }
                 }
                 when (result) {
                     is Outcome.Err -> errors.addAll(result.problems)
@@ -115,6 +146,17 @@ internal class ReadingBinding(
             tool: String?,
             inferredTool: String?,
         ): Outcome<Map<Int, List<Target>>> {
+            return timeline(items, question, contexts, facts).flatMap {
+                it.bindChoice(items[question] as Choice, overrides, tool, inferredTool)
+            }
+        }
+
+        private fun timeline(
+            items: List<AstItem>,
+            question: Int,
+            contexts: Map<Int, Context>,
+            facts: List<Item>,
+        ): Outcome<ReadingBinding> {
             val choice = items.getOrNull(question) as? Choice
             fun invalid(reason: String, ref: SourceRef?): Outcome.Err =
                 Outcome.Err(listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, reason, ref)))
@@ -147,7 +189,7 @@ internal class ReadingBinding(
                     Entry(context.thread, (item as AstItem.Event).text, null, systemEvent = true)
                 }
             }
-            return fromDirectory(entries, facts).bindChoice(choice, overrides, tool, inferredTool)
+            return Outcome.Ok(fromDirectory(entries, facts))
         }
 
         /** Index resolved facts once. A repeated directory ID must never select an arbitrary row. */

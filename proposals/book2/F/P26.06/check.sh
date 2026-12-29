@@ -6,7 +6,6 @@ model=script/model/src/main/kotlin/studio/script/model
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 patch --batch --fuzz=0 -o "$out/BindingFile.kt" "$compiler/bind/BindingFile.kt" < "$here/BindingFile.patch"
-cp "$here/check-anchors.kt" "$out/Anchors.kt"
 cat > "$out/InfoTarget.kt" <<'KT'
 package studio.script.model.ir
 data class InfoTarget(val thread: studio.kernel.ThreadId, val row: String) : Target
@@ -33,7 +32,7 @@ fi
 cp=$(printf '%s:' "$LIB"/*.jar)
 java -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
     -Werror -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp$SERIAL:${TOML_CP:-}" -d "$out/classes" \
-    "$out/Anchors.kt" "$out/Mode.kt" "$here/check-choice.kt" "$out/InfoTarget.kt" \
+    "$compiler/bind/Anchors.kt" "$here/check-anchors.kt" "$here/check-season.kt" "$out/Mode.kt" "$here/check-choice.kt" "$out/InfoTarget.kt" \
     "$compiler"/bind/{Interaction,Clock,Target,Compare,Cross}Binding.kt \
     "$out/BindingFile.kt" "${reader[@]}" \
     kernel/src/main/kotlin/studio/kernel/{FlagExpr,Fold,Ids,Outcome,Problem,SourceRef,StoryTime}.kt \
