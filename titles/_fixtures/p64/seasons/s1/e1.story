@@ -73,6 +73,9 @@
 % IF LETGO | Nobody picks up
 * Missed voice call · Wim · 01.11
 % END
+# She calls me, and only the length is told. The phone still waits for my hand.
 @ Tove
-01:11 Tove: Same time tomorrow, then. Take the key with you.
+* 01:11 · Incoming voice call · Tove
+* Voice call ended · Tove · 0 min 41 sec
+01:12 Tove: Same time tomorrow, then. Take the key with you.
 ! 01:12 · Phone · Missed voice call · Wim

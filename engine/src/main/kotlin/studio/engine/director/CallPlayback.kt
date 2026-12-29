@@ -26,7 +26,11 @@ private fun Playback.showCall() {
 internal fun Playback.enqueueCall(event: Emit.ItemAdded) {
     if (!calls.book.speaks) return
     val waitsForHim = calls.book.onTheLine(event.context) != null && !calls.isCall(event.context, event.item)
-    enqueueRing { event.pc != null && (calls.state is CallState.Dialing || !waitsForHim) }
+    enqueueRing {
+        event.pc != null && !calls.asksHim(event) && (calls.state is CallState.Dialing || !waitsForHim)
+    }
+    // Nobody else takes a call on his phone, also when there is nothing to hear.
+    queue.add { if (calls.asksHim(event)) calls.line?.let { reach(it, event.item) } }
     queue.add {
         val lapse = pacing.scale(LAPSE_MS, rhythm)
         if (calls.lapse(event.context, event.item, lapse)) waitMs = lapse
