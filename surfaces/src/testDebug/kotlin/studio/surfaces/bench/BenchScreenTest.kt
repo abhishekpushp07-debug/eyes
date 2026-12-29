@@ -100,6 +100,26 @@ internal class BenchScreenTest {
             assertEquals(listOf<Target>(SoundClock(siren, BenchFixture.TONE).answer), said)
         }
 
+    /** Known hours are at hand on every question, and in the way of none: only the one that asks for an hour has them on top. */
+    @Test
+    fun theSlipsStandBelowTheFadersWhereNobodyAsksForAnHour() {
+        val slip = "Factory siren, on the notice, 16:20"
+        val say = "Lay it where you hear it"
+        for (form in listOf(Bench.Form.MOMENT, Bench.Form.SIDE)) {
+            screen(form) {
+                assertEquals(listOf("Behind", say, slip), listOf(slip, say, "Behind").sortedBy { top(it) }, "$form")
+                val high = listOf("Behind", say, slip).map { top(it) }
+                press(slip)
+                assertEquals(1, count("Began 16:19, ended 16:20"), "$form")
+                assertEquals(high, listOf("Behind", say, slip).map { top(it) }, "$form: a slip that is laid moves nothing")
+                press(slip)
+            }
+        }
+        screen(Bench.Form.CLOCK) {
+            assertEquals(listOf(say, slip, "Voice"), listOf("Voice", slip, say).sortedBy { top(it) })
+        }
+    }
+
     @Test
     fun theKeySaysTheSideTheHeadLooksTo() =
         screen(Bench.Form.SIDE) {
@@ -175,13 +195,12 @@ internal class BenchScreenTest {
     ) {
         val quiet = BenchFixture.phone({ _, _ -> audio }, wish = asked)
         val phone = BenchPhone(quiet.sounds, quiet.rooms, quiet.pictures, { silent }, quiet.words)
-        val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
         val (high, letters) = if (enlarged) 460.dp to 2f else 800.dp to 1f
         spokenScreen({
             CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
                 Box {
                     Box(Modifier.height(high)) {
-                        benchWords { askedBench(desk, phone, form, SoundTable(emptyList(), hours)) { said += it } }
+                        benchWords { askedBench(desk, phone, form, SoundTable(emptyList(), knownHours)) { said += it } }
                     }
                 }
             }
@@ -192,7 +211,8 @@ internal class BenchScreenTest {
 
     private fun SpokenScreen.count(words: String) = nodes().count { words in it.description }
 
-    private fun SpokenScreen.top(name: String) = nodes().single { it.description == name }.boundsInRoot.top
+    private fun SpokenScreen.top(name: String) =
+        nodes().first { name == it.description || name == it.label }.boundsInRoot.top
 
     private companion object {
         const val MEANT = 500L

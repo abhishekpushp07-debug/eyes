@@ -94,13 +94,14 @@ public class BenchMemory {
 /**
  * The bench: the recording above, what sounds in it below, and everything a thumb moves at the bottom, where it never shifts.
  * The question itself stands in the bar of the phone, and [bar] answers it. Known [hours] can be laid on any recording at any
- * time: a player may date one that nobody asks about.
+ * time: a player may date one that nobody asks about. Only where the question [asksHour] do they stand before the faders.
  */
 @Composable
 internal fun benchScreen(
     desk: BenchDesk,
     phone: BenchPhone,
     hours: PersistentList<SoundHour>,
+    asksHour: Boolean = false,
     bar: @Composable () -> Unit,
 ) {
     val sounds = phone.sounds()
@@ -128,13 +129,13 @@ internal fun benchScreen(
                         playKey(desk)
                         Column(Modifier.weight(WHOLE)) {
                             stripMap(scene, desk.reel, { desk.hands }) { desk.mark }
-                            if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs)
+                            if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs, asked = asksHour)
                         }
                         wordsSwitch(reasons, { words.ask(!reasons.shown) })
                     }
                 }
             },
-            tools = { tools(desk, hours, side) },
+            tools = { tools(desk, hours, asksHour, side) },
             key = { Column(side.padding(bottom = Studio.dimens.space8)) { bar() } },
         )
     val slip = figuresHigh() + Studio.dimens.space8
@@ -157,6 +158,7 @@ private fun tape(
 private fun tools(
     desk: BenchDesk,
     hours: PersistentList<SoundHour>,
+    asksHour: Boolean,
     side: Modifier,
 ) {
     val kinds =
@@ -167,8 +169,13 @@ private fun tools(
                 .toPersistentList()
         }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        hourRail(hours, desk.clock, desk::lay, Modifier.padding(top = Studio.dimens.space8))
+        val space = Modifier.padding(top = Studio.dimens.space8)
+        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)
         faders(kinds, { desk.hands }, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
+        if (!asksHour && hours.isNotEmpty()) {
+            slipsSay(side)
+            hourRail(hours, desk.clock, desk::lay, space)
+        }
     }
 }
 

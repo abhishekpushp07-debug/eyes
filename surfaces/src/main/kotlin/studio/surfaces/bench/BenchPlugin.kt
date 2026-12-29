@@ -90,7 +90,7 @@ internal fun askedBench(
     val hours = remember(table) { table.hours.toPersistentList() }
     // The head belongs to the question about a side. Without it nothing could bring a turned one back.
     LaunchedEffect(desk, form) { if (form != Bench.Form.SIDE) desk.set(desk.hands.turned(Hands.NONE)) }
-    benchScreen(desk, phone, hours) {
+    benchScreen(desk, phone, hours, form == Bench.Form.CLOCK) {
         when (form) {
             Bench.Form.SIDE -> askedSide(desk, answer)
             Bench.Form.CLOCK -> clockBar(desk, answer)

@@ -80,14 +80,15 @@ internal fun hourRail(
 }
 
 /**
- * Hangs right below the map and is as wide, so a time stands where its moment is. It says first what a slip is for, and then
- * what came of it: when the recording began and when it ended. It never says that a slip fits.
+ * Hangs right below the map and is as wide, so a time stands where its moment is. Where an hour is [asked] for it says first what
+ * a slip is for, and then what came of it: when the recording began and when it ended. It never says that a slip fits.
  */
 @Composable
 internal fun hourAxis(
     clock: SoundClock?,
     lengthMs: Long,
     modifier: Modifier = Modifier,
+    asked: Boolean = true,
 ) {
     val line =
         with(LocalDensity.current) {
@@ -95,17 +96,15 @@ internal fun hourAxis(
                 .toDp()
         }
     Box(modifier.fillMaxWidth().height(line + AXIS.dp + AXIS.dp), Alignment.Center) {
-        if (clock == null) {
-            Text(
-                Studio.lexicon.text(P62Words.HOURS),
-                style = Studio.type.label,
-                color = Studio.colors.onSurfaceMedium,
-                maxLines = NEXT,
-            )
-        }
+        if (asked && clock == null) slipsSay()
         times(clock, lengthMs)
     }
 }
+
+/** What a slip is for. */
+@Composable
+internal fun slipsSay(modifier: Modifier = Modifier) =
+    Text(Studio.lexicon.text(P62Words.HOURS), modifier, Studio.type.label, Studio.colors.onSurfaceMedium, NEXT)
 
 /** A slip that is laid leaves its empty place behind, so that it can be found and taken back. */
 @Composable
