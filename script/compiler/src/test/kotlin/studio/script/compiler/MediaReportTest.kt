@@ -49,7 +49,8 @@ internal class MediaReportTest {
         for (item in listOf("film call", "camera wall north", "place room", "model box", "s1.e3.b3", "line 4")) {
             assertContains(page, item)
         }
-        assertContains(page, "Films, small phone <b>1,600 KB</b> of 8,389 KB")
+        assertContains(page, "Films, small phone <b>1,600 KB</b> of 8,000 KB")
+        assertContains(page, "Everything else <b>3,210 KB</b> of 12,000 KB")
         assertContains(page, "21.04 a &lt;cart&gt;")
         assertFalse("<cart>" in page)
         assertContains(page, "Everything fits")
