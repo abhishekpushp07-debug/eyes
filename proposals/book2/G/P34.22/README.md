@@ -9,8 +9,9 @@ Use one ForensicsA11y per attempt with the live preview identity, localized labe
 announcement callback. Follow its cancel and depart rules, including external tab or focus changes.
 Refresh after every change or action, even a refusal. Each page accepts one activation.
 
-- For row questions use the visible LaneAnswer with the resolved answer lane. Named statements
-  follow start time, then lane and row order. Axis edits replace the selected answer by identity.
+- Use the visible LaneAnswer with the resolved answer lane and allowed row and time actions.
+  Named statements follow start time, then lane and row order. From and To share the axis's
+  pending dot. Both endpoints are selected after To. Rebuild after each axis or spoken edit.
   The host still needs to merge untimed list-only rows using their original positions.
 - Use the visible HeardAgainstRead. Give the note and document their own region labels. Only the
   document lines are radio choices. Expose the switch on narrow layouts. Bind playback requests
@@ -21,8 +22,8 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
   original ticket to the writer. Only its terminal receipt may settle that ticket. Keep Find with
   the mounted board's Finder and refresh after a result, refusal or visibility change.
 - On entry to day search pass the current DaySearch groups, localized day-only label and year
-  formatter. Mark each section label as a heading before its rows. Reuse the visible row controls
-  and their live answer and pin checks. Refresh on date, visibility or locale changes. Entering
+  formatter. Mark each section label as a heading before its rows. Keep the displayed group
+  and row together for the live route. Refresh on date, visibility or locale changes. Entering
   search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
 Synthetic JVM semantics only. Live P34.08 wiring, actual mini, Android, TalkBack, both themes,

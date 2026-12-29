@@ -127,6 +127,39 @@ class CaseA11yTest {
         assertEquals(listOf("Final"), speech)
     }
 
+    @Test fun onlyAllowedDotsCanStartAndFinishASpokenInterval() {
+        val question = LaneAnswer(model, answerOn = 1, allowRow = false, allowTime = true)
+        val lanes = case(true).Lanes(question, sent::add)
+        val first = lanes.read()
+        assertEquals(listOf(listOf("From"), emptyList(), listOf("From"), emptyList(), emptyList()),
+            first.statements.map { row -> row.actions.map { it.label } })
+        assertTrue(first.statements[2].actions.single().perform())
+        val next = lanes.read()
+        assertNull(next.answer)
+        assertEquals(listOf("To", "To"), next.statements.flatMap { row -> row.actions.map { it.label } })
+        assertTrue(next.statements.first().actions.single().perform())
+        val ready = lanes.read()
+        assertEquals(listOf("5", "10"), ready.statements.filter { it.selected }.map { it.time })
+        assertTrue(requireNotNull(ready.answer).perform())
+        assertTrue(sent.isEmpty())
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        assertEquals(listOf(ClockLanes.Time(5, 10)), sent)
+        assertEquals(listOf("Final"), speech)
+    }
+
+    @Test fun axisAndSpeechUseTheSamePendingDotAndRejectStaleActions() {
+        val question = LaneAnswer(model, allowTime = true)
+        val lanes = case(false).Lanes(question, sent::add)
+        val stale = lanes.read().statements.first().actions.single { it.label == "From" }
+        assertTrue(question.tapDot(Hit(2, 0)))
+        assertFalse(stale.perform())
+        val page = lanes.read()
+        assertEquals(listOf("Select"), page.statements[1].actions.map { it.label })
+        assertTrue(page.statements.last().actions.single { it.label == "To" }.perform())
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        assertEquals(listOf(ClockLanes.Time(15, 30)), sent)
+    }
+
     @Test fun duplicateSpeechRetainsTheExactSourceAndTargetOnRetry() {
         val lanes = case(false).Lanes(LaneAnswer(model), sent::add)
         val page = lanes.read()
@@ -244,6 +277,7 @@ class CaseA11yTest {
         assertEquals(listOf("Year 2019", "Year 2021", "Year 2023", "Without year"), sections.map { it.heading })
         assertEquals(listOf(1, 2, 1, 1), sections.map { it.rows.size })
         groups.forEachIndexed { index, group ->
+            assertSame(group, sections[index].group)
             group.rows.forEachIndexed { row, shown -> assertSame(shown, sections[index].rows[row]) }
         }
         assertTrue(speech.isEmpty())

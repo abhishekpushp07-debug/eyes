@@ -23,22 +23,28 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
 
         fun read(): Timeline {
             val shown = question.answer
-            val page = reader.Page(shown ?: question) { question.answer === shown }
+            val first = question.first
+            val second = question.second
+            val page = reader.Page(shown ?: question) { question.answer === shown && question.first === first }
+            val dotLabel = if (first != null && shown == null) reader.words.toHere else reader.words.fromHere
             val rows = order.map { hit ->
                 val lane = question.model.lanes[hit.lane]
                 val mark = lane.statements[hit.index]
-                val choose = if (!question.canPick(hit)) null else {
-                    page.action(reader.words.selectRow) { question.pickRow(hit) }
+                val actions = buildList {
+                    if (question.canTapDot(hit)) add(page.action(dotLabel) { question.tapDot(hit) })
+                    if (question.canPick(hit)) add(page.action(reader.words.selectRow) { question.pickRow(hit) })
                 }
                 Statement(
                     lane.label, reader.words.time(mark.minutes), mark.words,
-                    question.first == hit, listOfNotNull(choose),
+                    first == hit || second == hit, actions,
                 )
             }
-            val answer = if (shown is ClockLanes.Row && question.first?.let(question::canPick) == true) {
-                page.answer { question.submit(shown, send) }
-            } else null
-            return Timeline(rows, answer)
+            val ready = when (shown) {
+                is ClockLanes.Row -> first != null && question.canPick(first)
+                is ClockLanes.Time -> second != null && question.canTapDot(second)
+                null -> false
+            }
+            return Timeline(rows, if (ready && shown != null) page.answer { question.submit(shown, send) } else null)
         }
     }
 
@@ -127,7 +133,9 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         return Board(question.asker, question.demand, entries, commit)
     }
 
-    class DaySection<T : Any>(val heading: String, val rows: List<DaySearch.Row<T>>)
+    class DaySection<T : Any>(val heading: String, val group: DaySearch.Group<T>) {
+        val rows get() = group.rows
+    }
 
     /** Enter the displayed search. Bind each heading before its existing answerable, pinnable rows. */
     fun <T : Any> daySearch(
@@ -136,6 +144,6 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
         year: (Int) -> String,
     ): List<DaySection<T>> {
         reader.cancel()
-        return groups.map { DaySection(it.year?.let(year) ?: dayOnly, it.rows) }
+        return groups.map { DaySection(it.year?.let(year) ?: dayOnly, it) }
     }
 }
