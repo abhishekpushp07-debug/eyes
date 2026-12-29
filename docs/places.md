@@ -20,11 +20,12 @@ In Blender one unit is one metre, z is up, and the lower left corner of the plan
 
 1. **Names carry the meaning.** `kind.name`, with small letters, digits and single dashes: `level.` `floor.` `ceiling.` `wall.` `door.`
    `window.` `gap.` `thing.` `spot.` `stand.` `tape.`, and one part called `north`. A spot, a stand and a tape point are answers, so they
-   never share a name.
+   never share a name. Only a level or an answer may be an empty.
 2. **Everything hangs under its level.** A door, window or gap hangs under its wall. A level is lifted off as a whole.
 3. **Metres.** Scale is applied. A level's origin lies on its floor and it carries its `height` in centimetres.
 4. **Walls face the room.** A wall is a single sheet without thickness, its faces look inward, and only the cut edge on top is seen from
-   everywhere. So a wall between you and the room vanishes. Whatever hangs on a wall looks the same way, or it would float in the air.
+   everywhere. So a wall between you and the room vanishes. An opening lies inside its wall and never over another. Whatever hangs on a
+   wall looks the same way, or it would float in the air.
 5. **The origin is the point.** A spot's origin is where it is touched, and its `reach` is in centimetres. A tape point's origin is where
    the tape holds. A stand's origin is the eye, 150 to 160 cm up, and its own y axis looks where the person looks.
 6. **Tints come from `clay.py`.** A thing gets one or two quiet ones. A new tint is added there, not in a room.

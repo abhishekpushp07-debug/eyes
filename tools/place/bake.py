@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 
 import atlas
-import house
+import rules
 
 LIGHT_SAMPLES, TINT_SAMPLES = 48, 6
 LAP = 0.004  # metres
@@ -63,7 +63,7 @@ def lap(part):
     kind, moves = part.name.split(".")[0], part.data.attributes.new("lap", "FLOAT_VECTOR", "POINT").data
     if kind not in ("wall", "ceiling"):
         return
-    faces = house.sheet_of(part)[0] if kind == "wall" else part.data.polygons
+    faces = rules.sheet_of(part)[0] if kind == "wall" else part.data.polygons
     places = {i: part.matrix_world @ part.data.vertices[i].co for face in faces for i in face.vertices}
     low, high = ([end(p[k] for p in places.values()) for k in range(3)] for end in (min, max))
     for i, p in places.items():
@@ -168,9 +168,9 @@ def filled(picture, covered):
 def levels():
     """One mesh for each level, with the named points in it."""
     found = []
-    for level in house.parts("level"):
-        inside = [p for p in bpy.context.scene.objects if p.type == "MESH" and house.level_of(p) == level]
-        points = {p.name: p.matrix_world.copy() for p in house.parts(*house.ANSWERS) if house.level_of(p) == level}
+    for level in rules.parts("level"):
+        inside = [p for p in bpy.context.scene.objects if p.type == "MESH" and rules.level_of(p) == level]
+        points = {p.name: p.matrix_world.copy() for p in rules.parts(*rules.ANSWERS) if rules.level_of(p) == level}
         for part in inside:
             atlas.weigh(part)
             lap(part)
@@ -211,7 +211,7 @@ def glowing(name, picture, interpolation="Linear"):
 
 def main(source, folder, side):
     bpy.ops.wm.open_mainfile(filepath=str(source))
-    if broken := house.faults():
+    if broken := rules.faults():
         sys.exit("\n".join(broken))
     folder.mkdir(parents=True, exist_ok=True)
     light()

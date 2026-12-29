@@ -17,6 +17,7 @@ from mathutils import Matrix, Vector
 from PIL import Image
 
 import house
+import rules
 from check_place import SHARED, shared
 from sight import sight
 
@@ -81,7 +82,7 @@ def regions(names, size, shown):
     for name, at in names.items():
         kind, _, id = name.partition(".")
         whole = np.concatenate([at, names[f"thing.{id}"]]) if kind == "spot" and f"thing.{id}" in names else at
-        if kind in house.ANSWERS and len(whole) * STEP ** 2 >= least:
+        if kind in rules.ANSWERS and len(whole) * STEP ** 2 >= least:
             boxes[id] = region(whole, size, shown * FINGER)
             if kind == "spot":
                 plates[id] = region(at, size, shown * FINGER)

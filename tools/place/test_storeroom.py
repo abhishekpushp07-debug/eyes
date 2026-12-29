@@ -9,7 +9,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-import house
+import rules
 from sight import sight
 
 sys.path.insert(0, str(Path(__file__).parent / "rooms"))
@@ -45,14 +45,14 @@ class StoreroomTest(unittest.TestCase):
 
     def test_it_is_quick_whole_and_keeps_the_rules(self):
         self.assertLess(self.seconds, 10)
-        self.assertEqual([], house.faults())
-        self.assertGreaterEqual(len(house.parts("spot")), 6)
-        self.assertEqual(4, len(house.parts("stand")))
-        self.assertGreaterEqual(len(house.parts("tape")), 8)
-        self.assertEqual(2, len(house.parts("level")))
+        self.assertEqual([], rules.faults())
+        self.assertGreaterEqual(len(rules.parts("spot")), 6)
+        self.assertEqual(4, len(rules.parts("stand")))
+        self.assertGreaterEqual(len(rules.parts("tape")), 8)
+        self.assertEqual(2, len(rules.parts("level")))
 
     def test_nobody_inside_sees_through_the_room(self):
-        for stand in house.parts("stand"):
+        for stand in rules.parts("stand"):
             eye = stand.matrix_world.translation
             for turn in range(0, 360, 3):
                 for up in range(-87, 90, 6):
@@ -71,10 +71,10 @@ class StoreroomTest(unittest.TestCase):
         hidden = [o.matrix_world @ v.co for o in map(bpy.data.objects.get, ("thing.ledger", "spot.ledger"))
                   for v in o.data.vertices]
         seeing = {}
-        for stand in house.parts("stand"):
+        for stand in rules.parts("stand"):
             eye = stand.matrix_world.translation
             met = [self.look(eye, (point - eye).normalized())[0] for point in hidden]
-            seeing[house.id_of(stand)] = sum(name in ("thing.ledger", "spot.ledger") for name in met)
+            seeing[rules.id_of(stand)] = sum(name in ("thing.ledger", "spot.ledger") for name in met)
         self.assertEqual(["c"], [name for name, count in seeing.items() if count])
 
     def test_measure_the_crate_passes_the_door_and_not_the_hatch(self):

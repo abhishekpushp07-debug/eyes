@@ -7,6 +7,8 @@ import bpy
 from mathutils import Vector
 
 import house
+import rules
+from shapes import box
 from sight import sight
 
 
@@ -35,7 +37,7 @@ class HouseTest(unittest.TestCase):
                     self.assertEqual(there, self.wall_at(wall, *place), (wall, *place))
 
     def test_a_wall_is_nothing_from_behind(self):
-        faces, side = house.sheet_of(bpy.data.objects["wall.south"])
+        faces, side = rules.sheet_of(bpy.data.objects["wall.south"])
         self.assertEqual((0, 1, 0), tuple(round(c) for c in side))
         self.assertTrue(all(f.normal.dot(side) > 0.999 for f in faces))
 
@@ -58,7 +60,7 @@ class HouseTest(unittest.TestCase):
             house.thing(room, "box", [])
 
     def test_a_scene_made_by_hand_is_told_every_rule_it_breaks(self):
-        self.assertEqual([], house.faults())
+        self.assertEqual([], rules.faults())
         objects = bpy.data.objects
         objects["thing.box"].name = "Cube"
         objects["wall.east"].parent = None
@@ -68,11 +70,62 @@ class HouseTest(unittest.TestCase):
         objects["stand.a"].name = "stand.a.001"
         objects["wall.south"].data.flip_normals()
         objects["floor.ground"].data.materials[0] = bpy.data.materials.new("mud")
-        found = " / ".join(house.faults())
+        found = " / ".join(rules.faults())
         for rule in ("rule 1: 'Cube' is no kind", "rule 1: 'a.001' is no name", "rule 1: 'box' names two",
                      "rule 2: wall.east", "rule 3: apply the scale of wall.west", "rule 4: wall.south",
                      "rule 5: spot.box", "rule 6: floor.ground"):
             self.assertIn(rule, found)
+
+    def test_an_opening_must_fit_into_its_wall_beside_the_others(self):
+        room, long = bpy.data.objects["level.ground"], ((0, 0), (400, 0))
+        for wrong in (house.door("far", 380, 90), house.door("near", -50, 90), house.door("tall", 60, 90, 400),
+                      house.window("low", 60, 90, -5, 120), house.gap("none", 60, 0)):
+            with self.assertRaisesRegex(ValueError, f"rule 4: {wrong.kind}.{wrong.id} .*wall.new, 400 by 250 cm"):
+                house.wall(room, "new", *long, wrong)
+        with self.assertRaisesRegex(ValueError, "rule 4: door.a and window.b overlap"):
+            house.wall(room, "new", *long, house.door("a", 60, 90), house.window("b", 140, 90, 95, 205))
+        self.assertNotIn("wall.new", bpy.data.objects)
+        house.wall(room, "new", *long, house.door("a", 0, 90, 250), house.window("b", 90, 310, 95, 205))
+        self.assertEqual([], rules.faults())
+
+    def test_what_is_missing_or_lies_wrong_in_a_scene_made_by_hand_is_said_in_a_sentence(self):
+        objects, room = bpy.data.objects, bpy.data.objects["level.ground"]
+        objects.remove(objects["north"])
+        del room["height"]
+        objects["thing.box"].data.materials.clear()
+        objects["door.entry"].location.x += 3
+        second = objects["window.yard"].copy()
+        second.name = "window.twin"
+        bpy.context.scene.collection.objects.link(second)
+        house.put("wall", "flat", box((0, 0, 0), (90, 90, 0), "wall")[-1:], room)
+        for name in ("wall.air", "thing.air"):
+            empty = objects.new(name, None)
+            empty.parent = room
+            bpy.context.scene.collection.objects.link(empty)
+        found = " / ".join(rules.faults())
+        for rule in ("rule 1: a place needs its north", "rule 1: wall.air has no shape",
+                     "rule 1: thing.air has no shape", "rule 3: level.ground needs a height",
+                     "rule 4: wall.flat must stand", "rule 4: door.entry does not fit",
+                     "rule 4: window.twin and window.yard overlap", "rule 6: thing.box has no tint"):
+            self.assertIn(rule, found)
+        objects.remove(objects["floor.ground"])
+        self.assertIn("rule 4: wall.south must stand", " / ".join(rules.faults()))
+
+    def test_origins_and_facings_are_the_asked_ones(self):
+        room = bpy.data.objects["level.ground"]
+        house.spot(room, "lid", (100, 200, 90), 40, (150, 120, 0), 250)
+        bpy.context.view_layer.update()
+        where = dict((part, bpy.data.objects[part].matrix_world) for part in ("stand.a", "spot.lid", "tape.box-a"))
+        for part, at in {"stand.a": (105, 40, 160), "spot.lid": (100, 200, 90), "tape.box-a": (280, 200, 50)}.items():
+            self.assertEqual(at, tuple(round(c * 100, 2) for c in where[part].translation), part)
+        ahead = lambda degrees: Vector((math.sin(math.radians(degrees)), math.cos(math.radians(degrees)), 0))
+        self.assertLess((where["stand.a"].col[1].to_3d() - ahead(30)).length, 1e-5)
+        tip = max((where["stand.a"] @ v.co for v in bpy.data.objects["stand.a"].data.vertices),
+                  key=lambda p: (p.xy - Vector((1.05, 0.4))).length)
+        self.assertLess((tip.xy - Vector((1.05, 0.4)) - ahead(30).xy * 0.34).length, 1e-4)
+        sides = [f.normal for f in bpy.data.objects["spot.lid"].data.polygons if f.area > 0.015]
+        self.assertEqual(2, len(sides))
+        self.assertGreater(max(n.xy.normalized().dot(ahead(250).xy) for n in sides), 0.999)
 
     def test_two_runs_give_equal_vertices(self):
         first = picture()
