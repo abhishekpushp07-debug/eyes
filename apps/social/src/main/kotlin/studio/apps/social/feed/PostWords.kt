@@ -1,30 +1,30 @@
 package studio.apps.social.feed
 
-import studio.apps.social.SocialKeys
 import studio.apps.social.SocialWords
+import studio.script.model.words.P63Words
 
 private const val NONE = 0
 
 internal fun SocialWords.counts(print: SmallPrint): String = numbers(print).reduceOrNull(::joined).orEmpty()
 
-internal fun SocialWords.clip(length: String): String = this[SocialKeys.CLIP, "length" to length]
+internal fun SocialWords.clip(length: String): String = this[P63Words.CLIP, "length" to length]
 
 /** The minute stands on the rail already. The day is added when it was another one. */
-internal fun SocialWords.edited(change: Change): String = dated(this[SocialKeys.EDITED], change)
+internal fun SocialWords.edited(change: Change): String = dated(this[P63Words.EDITED], change)
 
-internal fun SocialWords.gone(change: Change): String = dated(this[SocialKeys.GONE], change)
+internal fun SocialWords.gone(change: Change): String = dated(this[P63Words.GONE], change)
 
 /** In the order of the eye: who and when, the words, the picture, and then what the app knows. */
 internal fun SocialWords.spoken(post: PostFace): String {
     val said = post.said
     val print = post.print
-    val writer = this[SocialKeys.SAY_POST, "name" to post.from.name, "time" to post.stamp.minute]
-    val seen = said.picture?.let { this[SocialKeys.SAY_PICTURE, "words" to it.words] }
+    val writer = this[P63Words.A11Y_POST, "name" to post.from.name, "time" to post.stamp.minute]
+    val seen = said.picture?.let { this[P63Words.A11Y_PICTURE, "words" to it.words] }
     val changes =
         listOf(
-            print.edited?.let { this[SocialKeys.SAY_EDITED, "time" to dated(it.minute, it)] },
-            print.gone?.let { this[SocialKeys.SAY_GONE, "time" to dated(it.minute, it)] },
-            if (print.kept) this[SocialKeys.KEPT] else null,
+            print.edited?.let { this[P63Words.A11Y_EDITED, "time" to dated(it.minute, it)] },
+            print.gone?.let { this[P63Words.A11Y_GONE, "time" to dated(it.minute, it)] },
+            if (print.kept) this[P63Words.KEPT] else null,
         )
     val parts = listOf(writer, said.words, seen, said.clip?.let(::clip)) + numbers(print) + changes
     return parts.filterNotNull().filter(String::isNotEmpty).reduce(::spoken)
@@ -34,8 +34,8 @@ internal fun SocialWords.spoken(post: PostFace): String {
 private fun SocialWords.numbers(print: SmallPrint): List<String> {
     val comments = print.comments.takeIf { it > NONE }?.toLong()
     return listOfNotNull(
-        print.likes?.let { counted(it, SocialKeys.LIKE_ONE, SocialKeys.LIKES) },
-        comments?.let { counted(it, SocialKeys.COMMENT_ONE, SocialKeys.COMMENTS) },
+        print.likes?.let { counted(it, P63Words.LIKE_ONE, P63Words.LIKE_COUNT) },
+        comments?.let { counted(it, P63Words.COMMENT_ONE, P63Words.COMMENT_COUNT) },
     )
 }
 
