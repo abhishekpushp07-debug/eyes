@@ -5,26 +5,31 @@ In a checkout use `proposals/book2/K` for `K`. Supply Bash, JDK 17+ and existing
 2.5.0 and JUnit 4.13.2 jars with their supporting jars. Main and friend tests compile separately.
 
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Thirty-one local JVM tests use temporary
+unavailable. Counts derive from sorted ID lists. Thirty-five local JVM tests use temporary
 directories on a filesystem with symbolic links and stable file keys. No archive is written.
 
-- Pass a Destination to index for a read-only check before enrollment and after collection.
+- Pass a Destination to index for read-only checks before enrollment and throughout collection.
   Omit it for inventory alone. Supply the canonical checkout root and an independently
   authorized private build directory outside it, both existing and absolute. Keep the
   trees disjoint. Use exactly `handoff-writer-YYYY-MM-DD.zip` or `handoff-builder-YYYY-MM-DD.zip`
   directly in the build directory for the supplied date. Existing entries, including dangling
   links, fail. The check compares directory identities and rejects noncanonical paths.
+  An invalid initial destination stops before enrollment. After enrollment starts, recheck
+  both directories and target absence after each provider callback, including getters,
+  lazy iterator operations and null returns. A failed check retires the occurrence before
+  another callback can undo the change. Restoring the old path cannot revive that pin.
 - A successful check never authorizes a write. Assume one local checkout, no mount aliases
   and exclusive control of the directories. The host must prove private access and complete
-  worktree coverage. Recheck through creation under that control. Two snapshots cannot
-  establish continuous identity or prevent a concurrent replacement.
+  worktree coverage. Recheck through creation under that control. Snapshots cannot detect
+  a replacement reversed inside a callback, file key reuse or concurrent changes between checks.
 
 - Before enrollment, pin one authorized immutable revision independently of the input provider.
   Use one serialized owner and a fresh identity per occurrence. Call retire on loss or change,
   including edits later undone. The draft checks the pin before and after each producer,
   after each list iterator, hasNext and next call, and before returning the index. Make
   current() a cheap, repeatable observation. A mismatch, failed current check or exception
-  from an enrolled read retires the pin. Cancellation and thread interruption propagate.
+  from enrollment or a subsequent read retires the pin. Cancellation and thread interruption
+  propagate even if the destination disappears during the failed read.
   A change undone inside one callback is invisible unless the owner calls retire.
   Drop results on later loss. The checks cannot guarantee continuity through later use.
 - Supply independent complete expected inventories and collected lists for that occurrence.

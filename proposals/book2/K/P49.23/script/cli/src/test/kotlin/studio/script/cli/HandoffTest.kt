@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -570,6 +571,89 @@ class HandoffTest {
         }
         assertNull(f.handoff.index(writer, d))
         assertTrue(replaced)
+    }
+
+    @Test fun aLaterProbeCannotRestoreTheBuildAndHideItsReplacement() {
+        val d = destination()
+        val saved = d.build.resolveSibling("saved")
+        val f = Fixture()
+        var probes = 0
+        f.current = {
+            if (f.reads.isNotEmpty()) when (++probes) {
+                1 -> {
+                    Files.move(d.build, saved)
+                    Files.createDirectory(d.build)
+                }
+                2 -> {
+                    Files.delete(d.build)
+                    Files.move(saved, d.build)
+                }
+            }
+            true
+        }
+        assertNull(f.handoff.index(writer, d))
+        assertEquals(1, probes)
+        assertEquals(1, f.reads.size)
+        assertNull(f.handoff.index(builder))
+    }
+
+    @Test fun targetAppearingInARevisionGetterStopsBeforeCurrentCanRemoveIt() {
+        val d = destination()
+        val f = Fixture()
+        var first = true
+        val input = object : Handoff.Inputs by f {
+            override val revision: Revision
+                get() {
+                    if (first) Files.createSymbolicLink(d.target, d.build.resolve("absent"))
+                    first = false
+                    return f.revision
+                }
+            override fun current(): Boolean {
+                Files.deleteIfExists(d.target)
+                return true
+            }
+        }
+        assertNull(Handoff(f.revision) { input }.index(writer, d))
+        assertTrue(Files.isSymbolicLink(d.target))
+        assertTrue(f.reads.isEmpty())
+        assertNull(f.handoff.index(builder))
+    }
+
+    @Test fun checkoutLossDuringAbortedEnrollmentRetiresTheOccurrence() = abortedRead(enrolling = true)
+
+    @Test fun checkoutLossDuringAbortedFinalDiffRetiresTheOccurrence() = abortedRead(enrolling = false)
+
+    private fun abortedRead(enrolling: Boolean) {
+        val d = destination().let { it.copy(target = it.build.resolve("handoff-builder-$day.zip")) }
+        val saved = d.checkout.resolveSibling("saved")
+        for (failure in listOf(null, IllegalStateException(), CancellationException(), InterruptedException())) {
+            val f = Fixture()
+            fun abort(): Nothing? {
+                Files.move(d.checkout, saved)
+                if (failure != null) throw failure
+                return null
+            }
+            val input = object : Handoff.Inputs by f {
+                override fun diff(): Diff? = abort()
+            }
+            val handoff = Handoff(f.revision) { if (enrolling) abort() else input }
+            try {
+                when (failure) {
+                    is CancellationException ->
+                        assertSame(failure, assertFailsWith<CancellationException> { handoff.index(builder, d) })
+                    is InterruptedException -> {
+                        assertSame(failure, assertFailsWith<InterruptedException> { handoff.index(builder, d) })
+                        assertTrue(Thread.currentThread().isInterrupted)
+                    }
+                    else -> assertNull(handoff.index(builder, d))
+                }
+            } finally {
+                Thread.interrupted()
+                Files.move(saved, d.checkout)
+            }
+            assertEquals(if (enrolling) 0 else 6, f.reads.size)
+            assertNull(f.handoff.index(writer))
+        }
     }
 
     @Test fun independentPinAndPermanentRetirementGuardEveryRead() {

@@ -110,32 +110,30 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
             fun live() = revision.active && tag?.revision?.active != false
             if (!live()) return null
             val directories = destination?.inspect(audience)
-            val input = try {
-                enroll(audience) ?: return null
-            } finally {
-                // A failed enrollment may have retired the builder's baseline.
-                if (!live()) revision.retire()
+
+            // Check immediately. Even a revision getter could restore a directory changed by the preceding read.
+            fun <T> pinned(read: () -> T): T {
+                try {
+                    val value = read()
+                    check(live() && destination?.inspect(audience) == directories)
+                    return value
+                } catch (failure: Throwable) {
+                    // Preserve cancellation and interruption even if the destination also disappeared.
+                    revision.retire()
+                    throw failure
+                }
             }
+            val input = pinned { enroll(audience) } ?: return null
 
             fun verify() {
-                fun matches() = live() && input.revision === revision && live()
-                var valid = false
-                try {
-                    valid = matches() && input.current() && matches()
-                } finally {
-                    if (!valid) revision.retire()
-                }
+                fun matches() = live() && pinned { input.revision } === revision
+                val valid = matches() && pinned(input::current) && matches()
+                if (!valid) revision.retire()
                 check(valid)
             }
 
             fun <T> observed(read: () -> T): T {
-                val result = try {
-                    read()
-                } catch (failure: Throwable) {
-                    // An aborted source read cannot establish continuity. Preserve the original failure.
-                    revision.retire()
-                    throw failure
-                }
+                val result = pinned(read)
                 verify()
                 return result
             }
@@ -232,7 +230,7 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
             }
             val index = Index(audience, lists, seasonBreak, changes?.removed)
             verify()
-            index.takeIf { destination?.inspect(audience) == directories }
+            index
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
             throw interrupted
