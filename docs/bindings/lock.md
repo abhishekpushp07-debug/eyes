@@ -32,5 +32,7 @@ The lock is shut from the beginning of the episode until that question has its r
 
 - A player needs two clues that he has read before the question, whatever road he took. Marks on the glass are one of them.
 - The right answer makes all the marks and no others.
+- When a wrong option has a code too, its `[[choice]]` says `resolve = "retry"`. Without it a flag on the right option ends the question
+  after one wrong code.
 - At most one in five of the codes that fit the marks can be tried before the time is over. Four different marks are 24 codes, so four tries.
 - What lies behind the lock is seen nowhere before the question, and no earlier question asks for it.

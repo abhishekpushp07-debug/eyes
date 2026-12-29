@@ -15,7 +15,9 @@ import studio.script.compiler.bind.story.problem
 import studio.script.compiler.bind.story.problems
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.story.LockDef
 import studio.script.model.story.LockDef.Door
@@ -57,7 +59,8 @@ private class LockRow(
         return if (question == null) {
             "at is no question that wants a code, name one with tool = \"$UNLOCK\""
         } else {
-            door(lock) ?: answers(lock, question.def.options) ?: clues(lock) ?: guesses(lock) ?: seen(lock)
+            door(lock) ?: answers(lock, question.def.options) ?: ends(question.def) ?: clues(lock) ?: guesses(lock)
+                ?: seen(lock)
         }
     }
 
@@ -122,6 +125,13 @@ private class LockRow(
             !wrong.all(pad::takes) -> "no finger can enter the code of a wrong answer, so nobody will ever give it"
             else -> right.firstNotNullOfOrNull { pad.marked(it) }
         }
+    }
+
+    /** With a flag on its right option a question is over after one answer, unless the writer says otherwise. */
+    private fun ends(question: InteractionDef): String? {
+        val wrong = question.options.any { it.result != ChoiceResult.RIGHT && it.codes().isNotEmpty() }
+        if (!wrong || question.resolve == Resolution.RETRY) return null
+        return "the first wrong code would end the question for good, write resolve = \"retry\" in its [[choice]]"
     }
 
     private fun OptionDef.codes() = targets.filterIsInstance<Target.Text>().map { it.folded }

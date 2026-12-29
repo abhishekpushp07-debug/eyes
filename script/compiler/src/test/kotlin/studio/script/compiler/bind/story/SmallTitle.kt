@@ -140,7 +140,7 @@ kind = "CHAT"
 host = "chat"
 members = ["ash", "nell"]
 [[threads]]
-id = "found-nell"
+id = "found-both"
 written = "Kit and Nell"
 title = "Nell"
 kind = "GROUP"

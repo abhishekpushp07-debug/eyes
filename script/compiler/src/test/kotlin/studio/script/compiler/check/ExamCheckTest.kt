@@ -54,7 +54,7 @@ class ExamCheckTest {
 
     @Test
     fun `a paper that two answers need is paid once`() {
-        val twice = good.bind("['message(found-nell, 10.02, \"Where\")']", "['file(cars)']")
+        val twice = good.bind("['message(found-both, 10.02, \"Where\")']", "['file(cars)']")
 
         fun lasting(minutes: Int) = twice.bind(" 16", " $minutes").bind("minutes = 4", "minutes = $minutes")
         ExamTitle.assertGood(lasting(4))

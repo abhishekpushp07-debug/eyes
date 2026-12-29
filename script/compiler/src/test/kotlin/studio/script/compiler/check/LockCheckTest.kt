@@ -90,6 +90,18 @@ class LockCheckTest {
         )
     }
 
+    /** A flag on the right option makes one answer the last, and nobody who writes a lock thinks of that. */
+    @Test
+    fun `a wrong code never ends the question`() {
+        val flagged = good.script("=> It opens.", "=> It opens. {OPEN}")
+        val once = "the first wrong code would end the question for good"
+        assertRefused(flagged, "$once, write resolve = \"retry\" in its [[choice]]")
+        ExamTitle.assertGood(
+            flagged.bind("[[choice]]\nat = \"UNLOCK\"", "[[choice]]\nat = \"UNLOCK\"\nresolve = \"retry\""),
+        )
+        ExamTitle.assertGood(flagged.bind("targets = ['text(\"1111\")']\n", ""))
+    }
+
     @Test
     fun `the right answer makes the marks and no others`() {
         assertRefused(pad("marks = [0, 1, 4, 9]"), "the glass shows 4 marks, the right answer makes only 3 of them")

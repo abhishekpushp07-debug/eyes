@@ -134,7 +134,7 @@ onTimeout = true
 at = "Who asks"
 [[choice.option]]
 at = "Nell"
-targets = ['message(found-nell, 10.02, "Where")']
+targets = ['message(found-both, 10.02, "Where")']
 [[choice.option]]
 at = "Leave"
 onTimeout = true

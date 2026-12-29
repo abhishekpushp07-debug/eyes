@@ -23,12 +23,8 @@ class PhotoBindingTest {
         phones: String? = PHONES,
         top: String = "",
     ): CheckedSeason {
-        val bind = top + ART + rows.trimIndent()
-        if (phones == null) return smallTitle(listOf(SCRIPT), mapOf(BIND to bind))
-        // The chapter is told on the found phone, and its conversations carry the name of that phone.
-        val script = SCRIPT.replace("* You are at North Gate", "# PHONE: Kit, from 11:50")
-        val files = mapOf(BIND to bind.replace("message(nell", "message(found-nell"), "book/phones.toml" to phones)
-        return smallTitle(listOf(script), files)
+        val files = mapOf("seasons/s1/e1.bind.toml" to top + ART + rows.trimIndent())
+        return smallTitle(listOf(SCRIPT), files + listOfNotNull(phones?.let { "book/phones.toml" to it }))
     }
 
     private fun table(
@@ -112,7 +108,7 @@ class PhotoBindingTest {
         fun row(asset: String) = "[[photo]]\nasset = \"$asset\"\nphone = \"found\""
         val text = "[[photo]] roof would lie there before e1.story line 11 brings it, write at = that message"
         assertEquals(1 to text, refused(row("roof")))
-        table(row("roof") + "\nat = 'message(found-nell, \"And this is\")'")
+        table(row("roof") + "\nat = 'message(found-both, \"And this is\")'")
         val early = row("roof") + "\nat = 'message(mine-nell, \"Look at the wall\")'"
         assertEquals(1 to text, refused(early))
         val old = "[[photo]] barn would lie there before e1.story line 12 brings it, write at = that message"
@@ -190,8 +186,6 @@ class PhotoBindingTest {
     }
 }
 
-private const val BIND = "seasons/s1/e1.bind.toml"
-
 private const val SCRIPT = """
 = EP 1 | First | 9 May 2031 | A picture says two things.
 * You are at North Gate
@@ -216,13 +210,13 @@ device = "Rear camera"
 at = 'message(mine-nell, "And the door")'
 assets = ["door"]
 [[art]]
-at = 'message(found-nell, "This one")'
+at = 'message(found-both, "This one")'
 assets = ["lane"]
 [[art]]
-at = 'message(found-nell, "And this is")'
+at = 'message(found-both, "And this is")'
 assets = ["roof"]
 [[art]]
-at = 'message(found-nell, "An old one")'
+at = 'message(found-both, "An old one")'
 assets = ["barn"]
 """
 
