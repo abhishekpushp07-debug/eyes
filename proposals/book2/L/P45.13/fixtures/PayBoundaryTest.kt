@@ -35,10 +35,11 @@ object PayBoundaryTest {
         check(forbiddenSource(":apps", "val label = \"\${run { 1 }"))
         check(forbiddenApi("fun intent(id: studio.ProductId)"))
         check(forbiddenApi("public fun send (Lstudio/services/core/pay/Offer;)V"))
+        check(forbiddenApi("public fun send (ILstudio/services/core/pay/Offer;)V"))
         check(forbiddenApi("public fun send (Lstudio/services/play/pay/Receipt;)V"))
         check(!forbiddenApi("fun reveal(ordinal: Int)"))
         check(forbiddenApi("public fun send ([Lstudio/services/core/pay/Offer;)V"))
         check(!forbiddenApi("public fun send (Lstudio/services/core/payment/Offer;)V"))
-        println("PayBoundaryTest 53 synthetic boundary checks passed")
+        println("PayBoundaryTest 54 synthetic boundary checks passed")
     }
 }

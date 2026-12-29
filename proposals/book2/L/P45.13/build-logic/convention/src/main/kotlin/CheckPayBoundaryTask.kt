@@ -7,8 +7,31 @@ object CheckPayBoundaryTask {
 
     private fun restricted(module: String) = module.removePrefix(":").substringBefore(':') in restricted
 
-    fun forbiddenEdge(from: String, to: String) =
-        restricted(from) && to.removePrefix(":").substringBefore(':') == "services"
+    private fun service(module: String) = module.removePrefix(":").substringBefore(':') == "services"
+
+    fun forbiddenEdge(from: String, to: String) = restricted(from) && service(to)
+
+    // Check each resolved variant separately. Even an allowed host edge is forbidden on a story path.
+    fun forbiddenPath(graph: Map<String, Collection<String>>): List<String>? {
+        val parent = mutableMapOf<String, String?>()
+        val queue = ArrayDeque<String>()
+        for (module in graph.keys) if (restricted(module)) {
+            parent[module] = null
+            queue.addLast(module)
+        }
+        while (queue.isNotEmpty()) {
+            val module = queue.removeFirst()
+            for (dependency in graph[module].orEmpty()) {
+                if (dependency in parent) continue
+                parent[dependency] = module
+                if (service(dependency)) {
+                    return generateSequence(dependency) { parent[it] }.toList().asReversed()
+                }
+                queue.addLast(dependency)
+            }
+        }
+        return null
+    }
 
     fun forbiddenSource(module: String, source: String): Boolean {
         if (!restricted(module)) return false
@@ -74,7 +97,7 @@ object CheckPayBoundaryTask {
     }
 
     fun forbiddenApi(dump: String): Boolean {
-        val names = dump.replace('/', '.').replace("Lstudio.", "studio.")
+        val names = dump.replace('/', '.').replace("Lstudio.", " studio.")
         return payPackage.containsMatchIn(names) || productType.containsMatchIn(names)
     }
 }

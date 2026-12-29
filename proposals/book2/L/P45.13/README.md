@@ -1,37 +1,33 @@
 # P45.13 · Payment boundary · isolated proposal
 
-Run in Bash from the directory containing the L pockets. Set JARS to the existing Kotlin 2.5.0,
-JUnit and Hamcrest jar directory and use JDK 21. Compile the two modules separately.
+From the archive root set JARS to the existing Kotlin 2.5.0, JUnit 4.13.2 and Hamcrest 1.3
+jar directory. Use JDK 21. Set J to the read-only J39 proposals/book2/J directory at
+e4cd614614426f34e0d90877925b1a266f153c8d. The J task blob is
+c0dd55ede5ac8b4e995424061b03bcd6cc990c3d.
 
 ```bash
-OUT=$(mktemp -d)
-set -eu
-cp="$JARS/kotlin-stdlib-2.5.0.jar:$JARS/junit-4.13.2.jar:$JARS/hamcrest-core-1.3.jar"
-compile() {
-    java -Xmx384m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:-UsePerfData \
-        -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -Werror -cp "$cp" "$@"
-}
-compile P45.02/script/compiler/src P45.13/script/compiler/src -d "$OUT/compiler.jar"
-java -cp "$OUT/compiler.jar:$cp" org.junit.runner.JUnitCore studio.script.compiler.NothingElseForSaleTest
-java -cp "$OUT/compiler.jar:$cp" studio.script.compiler.AccessBindingTest
-compile P45.13/build-logic/convention/src/main P45.13/fixtures -d "$OUT/boundary.jar"
-java -cp "$OUT/boundary.jar:$cp" PayBoundaryTest
+export J_TASK="$J/P43.15/build-logic/convention/src/main/kotlin/CheckStoryPathTask.kt"
+JARS="$JARS" bash proposals/book2/L/P45.13/check.sh
 ```
 
-After P45.02 binding succeeds, pass the binding and all five decoded tables to
-`NothingElseForSale.checkStory`. Use null for an absent table only. A decoder failure
-must remain a diagnostic. The check compares whole local and store IDs against map keys
-and scalar values. Reserved product fields fail even with no catalogue. Supply decoded
-maps and lists before projecting away unknown fields. Each shared container is visited
-once by identity, including cycles. Structural validation and expression resolution
-remain the decoder's and binder's responsibility.
+Run NothingElseForSale.checkStory on all five decoded tables with P45.02 access before
+dropping unknown fields. Use null only for absent tables. Decoder and binder errors,
+including unresolved symbols, must block compilation independently. Once symbols bind,
+supply typed Reference nodes and their definitions in a second pass. Only reachable
+definitions are traversed. A plain string never expands as a symbol. Whole local and
+store IDs in keys or values and reserved product fields fail. Container identity and
+symbol visits bound traversal even with shared or cyclic definitions. Binding the real
+compiler's expressions to these inputs remains open.
 
-The graph predicate rejects direct service edges from story modules. J34 P43.15
-separately checks reachability through intermediate modules.
-The singular app shell hosts the coordinator. The plural apps modules run the story.
-The Kotlin scan covers explicit imports, aliases, qualified references inside string
-templates, and nested comments. Unterminated comments, strings and templates fail closed.
-JVM descriptors are synthetic. Compiler resolution of external aliases remains open.
+CheckPayBoundaryTask.forbiddenPath accepts canonical project paths. Apply it separately
+to the policy and each complete resolved project graph. A non-null result gives a path
+from a story module to services, including via the app shell or hub. J39 P43.15 also
+checks the wider service policy. StoryPathComparison runs J's unchanged traversal on
+synthetic rows and matching inventories with fixture readers in place of H's helpers.
+The graph controls confer no permission for a new hub edge.
 
-The actual callers, graph, source tree, public API dump, task registration and Gradle
-positive and negative checks remain open. All upstream holds stand.
+The Kotlin scan covers imports, aliases, qualified references inside string templates
+and nested comments. Malformed strings and comments fail closed. Real callers, compiler
+resolution of external aliases, H inventory, production graph, source tree, engine
+API dump, Gradle registration and positive and negative builds remain open. All upstream
+holds stand.

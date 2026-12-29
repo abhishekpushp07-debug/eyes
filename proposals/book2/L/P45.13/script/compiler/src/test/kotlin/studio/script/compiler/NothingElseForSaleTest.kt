@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import studio.script.compiler.bind.AccessBinding
 import studio.script.compiler.check.NothingElseForSale
+import studio.script.compiler.check.NothingElseForSale.Reference
 
 class NothingElseForSaleTest {
     private val episodes = mapOf(1 to 1, 2 to 1)
@@ -35,6 +36,29 @@ class NothingElseForSaleTest {
                 }
             }
         }
+    }
+
+    @Test fun boundReferencesReachProductsThroughCyclesAndSharedDefinitions() {
+        val root = Reference("root")
+        val definitions = mapOf(
+            "root" to listOf(Reference("branch"), Reference("branch")),
+            "branch" to listOf(Reference("leaf"), root),
+            "leaf" to mapOf("gate" to Reference("store.pass")),
+        )
+        for (i in 0..4) {
+            val (h, c, t, m, choices) = List(5) { if (it == i) root else null }
+            assertEquals("PAY_NOT_FOR_SALE", NothingElseForSale.checkStory(access, h, c, t, m, choices, definitions))
+        }
+        assertNull(NothingElseForSale.checkStory(access, "root", null, null, null, null, definitions))
+        assertNull(NothingElseForSale.checkStory(access, root, null, null, null, null, definitions - "leaf"))
+    }
+
+    @Test fun deepBoundKeysReachLocalProductsWithoutRecursion() {
+        val definitions = (0 until 10_000).associate { "ref$it" to Reference("ref${it + 1}") }
+        val data = mapOf(Reference("ref0") to 1)
+        assertEquals("PAY_NOT_FOR_SALE", NothingElseForSale.checkStory(
+            access, null, data, null, null, null, definitions + ("ref10000" to "local.pass"),
+        ))
     }
 
     @Test fun ordinaryValuesRemainLegal() {
