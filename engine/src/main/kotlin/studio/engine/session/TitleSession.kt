@@ -2,6 +2,7 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,7 @@ import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
 import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
+import studio.engine.query.calls
 import studio.engine.query.editInfoPin
 import studio.engine.query.infoBookmarks
 import studio.engine.search.ShownTranscripts
@@ -214,25 +216,34 @@ public class TitleSession(
 
     @JvmSynthetic
     internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> =
-        past(frame) { archive.pages(frame.episode, it) }
+        if (frame.status != SessionStatus.PLAYING) {
+            persistentListOf()
+        } else {
+            past(frame) { archive.pages(frame.episode, it) }
+        }
+
+    /** Every finished episode at its end, for the same readers that take the running one. */
+    @JvmSynthetic
+    internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> =
+        past(frame) { archive.episodes(frame.episode, it) }
 
     /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
-        past(frame) { archive.calls(frame.episode, it) }
+        pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
 
     private suspend fun <T> past(
         frame: SessionState,
         read: suspend (SeasonState) -> PersistentList<T>,
     ): PersistentList<T> {
-        if (state.value !== frame || frame.status != SessionStatus.PLAYING) return persistentListOf()
+        if (state.value !== frame) return persistentListOf()
         var snapshot: SeasonState? = null
         actor.mailbox.barrier(actor.reader) {
             if (state.value === frame) snapshot = actor.saving?.season
             true
         }
         val season = snapshot ?: return persistentListOf()
-        val rows = withContext(storage?.io ?: EmptyCoroutineContext) { read(season) }
-        return if (state.value === frame) rows else persistentListOf()
+        val found = withContext(storage?.io ?: EmptyCoroutineContext) { read(season) }
+        return if (state.value === frame) found else persistentListOf()
     }
 
     // StateFlow may retain the published instance after an equal focus update. Reject a different

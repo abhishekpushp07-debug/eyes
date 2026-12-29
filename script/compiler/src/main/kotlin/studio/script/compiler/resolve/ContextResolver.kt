@@ -72,11 +72,12 @@ private class ContextCursor(
     private var call: Context? = null
     private var beforeCall: Context = Context.InScene
     private var hungUp = false
+    private var pickedUpInside = false
 
     fun assign(item: Item): Context {
         if (hungUp && item !is Item.Note) afterCall(item)
         when (item) {
-            is Item.BranchOpen -> inside = true
+            is Item.BranchOpen -> openBranch()
             is Item.BranchClose -> closeBranch()
             is Item.ThreadSwitch -> switch(item.name.trim())
             is Item.Event -> return event(item)
@@ -94,11 +95,20 @@ private class ContextCursor(
         current = beforeCall
     }
 
+    private fun openBranch() {
+        inside = true
+        pickedUpInside = false
+    }
+
     private fun closeBranch() {
         inside = false
         // An inferred chat belongs only to the path that delivered its message.
         inferredFrom?.let { current = it }
         inferredFrom = null
+        // Who did not pick up on the other road is not on the line. Who spoke before the branch still is.
+        if (!pickedUpInside || current != call) return
+        current = beforeCall
+        inherited = false
     }
 
     private fun switch(name: String) {
@@ -113,7 +123,10 @@ private class ContextCursor(
             }
         val kind = cast.thread(name)?.kind ?: ThreadNames.classify(name, manifest.vocab).value.kind
         if (kind == ThreadKind.CALL) {
-            if (before != call) beforeCall = before
+            if (before != call) {
+                beforeCall = before
+                pickedUpInside = inside
+            }
             call = current
         }
         inherited = inside && current is Context.InThread

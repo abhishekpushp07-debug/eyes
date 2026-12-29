@@ -12,6 +12,7 @@ import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.bindSeason
 import studio.script.compiler.checkBoundSeason
+import studio.script.compiler.finishSeasons
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.withCalls
@@ -57,15 +58,14 @@ public object Emitter {
     ): PreparedTitle {
         val trees = source.manifest.seasons.map { bindSeason(source, it, options.strict) }
         val seeds = SeedBinding.compileTitle(source, trees)
-        val seasons = trees.map { checkBoundSeason(source, it, seeds) }
+        val seasons = finishSeasons(source, trees.map { checkBoundSeason(source, it, seeds) })
         val lexicon = LexiconReader.read(source.titleDir)
         val problems = seasons.flatMap { it.problems }.toMutableList()
-        problems.addAll(lexicon.problemsOrEmpty())
-        problems.addAll(seeds.problemsOrEmpty())
+        problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
         val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
-            seasons.flatMap {
-                val result = Placeholders.resolve(source, it, assets, options.release)
+            seasons.flatMap { season ->
+                val result = Placeholders.resolve(source, season, assets, options.release)
                 problems.addAll(result.problemsOrEmpty())
                 result.getOrNull().orEmpty()
             }
@@ -78,18 +78,26 @@ public object Emitter {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()
             val history = seeds.getOrNull()?.takeUnless { it.entries.isEmpty() && it.earlier.isEmpty() }
             val title = titlePack(source, cast, words, episodes, media, options.release, history)
-            files["title.pack"] = title.copy(files = directory.getOrNull()).encode()
+            val books =
+                seasons
+                    .firstOrNull()
+                    ?.books
+                    ?.packed
+                    .orEmpty()
+            files["title.pack"] = title.copy(files = directory.getOrNull(), tables = books).encode()
             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
         }
         if (files.isNotEmpty()) {
             val leaks = SpoilerScan.check(source, seasons, files, options.release, authorRules)
-            problems.addAll(leaks)
-            if (leaks.isNotEmpty()) files.clear()
+            if (problems.addAll(leaks)) files.clear()
         }
         val reports = report(seasons, options)
         val packs = files.filterKeys { it != "title.pack" }.values.toList()
         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons)
     }
+
+    /** Every season has read the same files of the title. */
+    private fun List<CheckedSeason>.tables() = firstOrNull()?.books?.packed.orEmpty()
 
     private fun assetProblems(
         assets: AssetManifest,

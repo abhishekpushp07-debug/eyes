@@ -221,11 +221,13 @@ Depends on: P64.12. Builder W3.
 
 Files: `apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt`, `apps/calls/src/main/kotlin/studio/apps/calls/Captions.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/OpenCallTest.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/OpenCallShotsTest.kt`
 
-Dialling, connected, ended, lapse: one screen that changes, not four. Her words appear at the size of a voice and stay for two lines. When it is the player's turn her picture settles, a slow breath, and his line stands at the bottom: "tap to
+Dialling, connected, ended, lapse: one screen that changes, not four. Her words appear at the size of a voice and stay for two lines. While the call stands her earlier words can be pulled down over the picture and read again, and they go when the call goes; under Extended a line
+stays three times as long, under Untimed it stays until a tap. When it is the player's turn her picture settles, a slow breath, and his line stands at the bottom: "tap to
 say". Mute, keypad and speaker are furniture. The clock runs between the two times the engine gives. After the end the length stays, and the screen lets go.
 
 Done when:
 - [JVM] OpenCallTest: a caption per line, polite and once for a screen reader; saying a line sends one input; the timer recomposes nothing; a lapse shows at least ten times and lands on the written length
+- [JVM] OpenCallTest: a line that has gone is read again while the call stands and is nowhere after it; three times as long under Extended; under Untimed nothing goes without a tap
 - [SHOT] calling, her turn, my turn, a choice over the call, ended, lapse; font 1.5 on 360 dp
 
 ## P64.14 [U] :ui:phone: A call over everything, and the way back
@@ -242,15 +244,18 @@ Done when:
 
 ## P64.15 [S] :ui:phone: The clock you can see
 
-Depends on: P64.02, P64.03. Builder W1.
+Depends on: P64.02, P64.03. Builder W1 (the line and the ring), L (the first countdown).
 
-Files: `ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/clock/MinuteRing.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/FuseTest.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/FuseShotsTest.kt`
+Files: `ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/clock/MinuteRing.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/clock/PlayerTime.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/clock/FirstCountdown.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/FuseTest.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/FirstCountdownTest.kt`
 
 For everybody who shows a countdown (63, 65, 70, 71): `rememberFuse(deadline)` returns a fraction that is read only in the draw phase; `FuseLine` drains over it, takes the alert colour in the last fifth and a mark that is not colour. `MinuteRing` runs around the status clock
 once a story minute. Under Untimed there is no line, and `LetItPass` stands as the last option in the writer's order. No digits, nothing flashes. Ten ticks in the last minute, five in the last five seconds, by touch.
+With a screen reader or switch control on, a title begins under Untimed and says so in one line with the way back; everybody else meets the three choices beside the
+first countdown of a title, before it runs, and again in the settings.
 
 Done when:
 - [JVM] FuseTest: a full drain recomposes nothing; it stops with the app; reduced motion steps in tenths; `LetItPass` sends one input
+- [JVM] FirstCountdownTest: a screen reader begins Untimed and is told so once; without one the three choices stand before the first countdown runs, once for a title; the settings change it later
 - [SHOT] full, half, last fifth, untimed, minute ring
 
 ## P64.16 [S] :apps:calls: The ring, and one voice at a time

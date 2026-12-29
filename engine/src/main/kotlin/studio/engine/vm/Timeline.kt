@@ -53,13 +53,15 @@ internal fun Execution.historyLines(
     var count = NONE
     while (count < limit) {
         val op = delivery(pc + count, sent) ?: break
-        count++
+        story?.play(pc + count)
         val item = historyItem(op, seq.inc(), clock)
         if (item != null) {
+            story?.row(item, pc + count)
             seq = item.seq
             items.add(item)
             clock = item.storyTime ?: clock
         }
+        count++
     }
     val threads = world.threads.putting(thread, current.copy(items = items.build()))
     world = world.copy(cursor = Cursor(pc + count), threads = threads, seq = seq, clock = clock)

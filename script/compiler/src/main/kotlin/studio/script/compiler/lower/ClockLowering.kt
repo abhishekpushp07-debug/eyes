@@ -76,10 +76,10 @@ private class ClockLowering(
         val open = resolve == Resolution.COMMIT && choice.onTimeout == null
         if (resolve == Resolution.RETRY) {
             val message = "A question that waits for the right answer cannot run out"
-            refuse(choice.block, ProblemCode.BIND_DEADLINE_RETRY, message)
+            refuse(choice.block, ProblemCode.BIND_CALL_INVALID, message)
         } else if (resolve == Resolution.OPTIONAL || open) {
             val message = "Mark the option that comes when the time is over, on a question the story waits for"
-            refuse(choice.block, ProblemCode.BIND_TIMEOUT_NOWHERE, message)
+            refuse(choice.block, ProblemCode.BIND_CALL_INVALID, message)
         }
     }
 
@@ -92,7 +92,7 @@ private class ClockLowering(
     ): JsonObject {
         val left = now?.let { (until.minuteOfDay - it.clock.minuteOfDay).mod(DAY_MINUTES) } ?: PASSED
         if (now == null || left !in NEXT_MINUTE..HALF_DAY) {
-            refuse(block, ProblemCode.BIND_DEADLINE_PASSED, "${until.format()} has passed when the question comes")
+            refuse(block, ProblemCode.BIND_CALL_INVALID, "${until.format()} has passed when the question comes")
             return fields
         }
         val closesAt = now + left.toLong()
@@ -114,14 +114,14 @@ private class ClockLowering(
             if (from == null) {
                 refuse(block, ProblemCode.BIND_INVALID, "A stretch opens at a message or an event")
             } else if (until == null) {
-                refuse(block, ProblemCode.BIND_REALTIME_ORDER, "A stretch cannot end in the minute it begins")
+                refuse(block, ProblemCode.BIND_CALL_INVALID, "A stretch cannot end in the minute it begins")
             } else if (span.capMs != null) {
                 checkTimed(span, until, spans.getOrNull(index.inc())?.fromIndex ?: ops.size)
             }
         }
         for (span in spans.filter { it.capMs != null }.drop(pacing.timedStretches)) {
             val message = "Leave the cap out, this episode already keeps real time ${pacing.timedStretches} times"
-            refuse(data.stage.getValue(refs[span.fromIndex]).block, ProblemCode.BIND_REALTIME_LIMIT, message)
+            refuse(data.stage.getValue(refs[span.fromIndex]).block, ProblemCode.BIND_CALL_INVALID, message)
         }
     }
 
@@ -137,16 +137,16 @@ private class ClockLowering(
         val seconds = pacing.minStretchSeconds * SECOND_MS..pacing.maxStretchSeconds * SECOND_MS
         if (span.capMs !in seconds) {
             val range = "${pacing.minStretchSeconds} to ${pacing.maxStretchSeconds} seconds"
-            refuse(block, ProblemCode.BIND_REALTIME_LIMIT, "A timed stretch lasts $range")
+            refuse(block, ProblemCode.BIND_CALL_INVALID, "A timed stretch lasts $range")
         }
         val inside = (span.fromIndex until next).takeWhile { pc -> ops[pc].at?.let { it < until } != false }
         inside.firstOrNull(scenes::contains)?.let {
             val message = "The scene at line ${refs[it].line} of the script takes him away from the phone"
-            refuse(block, ProblemCode.BIND_REALTIME_AWAY, message)
+            refuse(block, ProblemCode.BIND_CALL_INVALID, message)
         }
         inside.firstOrNull(::holds)?.let {
             val message = "The question at line ${refs[it].line} of the script waits for the right answer"
-            refuse(block, ProblemCode.BIND_REALTIME_RETRY, message)
+            refuse(block, ProblemCode.BIND_CALL_INVALID, message)
         }
     }
 

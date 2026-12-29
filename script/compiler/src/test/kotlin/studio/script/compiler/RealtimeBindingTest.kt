@@ -35,10 +35,12 @@ internal class RealtimeBindingTest {
         binding: String,
         vararg lines: String = EVENING,
         title: String = "",
-    ): Pair<ProblemCode, Int?> {
+    ): Pair<String, Int?> {
         val problem = compile(binding, *lines, title = title).errors.single()
         assertContains(problem.ref?.file.orEmpty(), "bind.toml")
-        return problem.code to problem.ref?.line
+        val refusal = refusals.firstOrNull { it in problem.message }
+        assertEquals(if (refusal == null) INVALID else ProblemCode.BIND_CALL_INVALID.name, problem.code.name)
+        return (refusal ?: INVALID) to problem.ref?.line
     }
 
     private fun EpisodePack.question(): JsonObject = direction.getValue("choice.${ops.indexOfFirst { it is Op.Ask }}")
@@ -76,16 +78,16 @@ internal class RealtimeBindingTest {
         val fields = compile(question("deadline = \"21:30\"\nseconds = 40")).pack.question()
         assertEquals(setOf("deadline", "closesAt", "onTimeout"), fields.keys)
         assertEquals(JsonPrimitive(OWN_S), fields["deadline"])
-        assertEquals(ProblemCode.BIND_INVALID to FIRST_LINE, refused(question("deadline = 8\nseconds = 40")))
-        assertEquals(ProblemCode.BIND_INVALID to FIRST_LINE, refused(question("seconds = 40", mark = "")))
-        assertEquals(ProblemCode.BIND_INVALID to FIRST_LINE, refused(question("deadline = \"soon\"")))
+        assertEquals(INVALID to FIRST_LINE, refused(question("deadline = 8\nseconds = 40")))
+        assertEquals(INVALID to FIRST_LINE, refused(question("seconds = 40", mark = "")))
+        assertEquals(INVALID to FIRST_LINE, refused(question("deadline = \"soon\"")))
     }
 
     @Test
     fun theTimeIsTakenFromTheRoadThatCameLast() {
         val road = arrayOf("% IF HAAN | he agrees", "21:25 Ravi: Aata hoon.", "% END", "? Later", *LATER)
         val binding = "[[choice]]\nat = \"Later\"\ndeadline = \"21:20\"\n" + timeout("Bas")
-        assertEquals(ProblemCode.BIND_DEADLINE_PASSED to FIRST_LINE, refused(binding, *EVENING, *road))
+        assertEquals(PASSED to FIRST_LINE, refused(binding, *EVENING, *road))
         val back = arrayOf("% IF HAAN | he agrees", "21:18 Ravi: Aata hoon.", "% END", "? Later", *LATER)
         assertEquals(emptyList(), compile(binding, *EVENING, *back).errors)
     }
@@ -93,13 +95,13 @@ internal class RealtimeBindingTest {
     @Test
     fun aClockThatCannotRunOutWellIsRefused() {
         val retry = question("deadline = 8", more = "resolve = \"retry\"")
-        assertEquals(ProblemCode.BIND_DEADLINE_RETRY to FIRST_LINE, refused(retry))
-        assertEquals(ProblemCode.BIND_DEADLINE_PASSED to FIRST_LINE, refused(question("deadline = \"21:15\"")))
-        assertEquals(ProblemCode.BIND_DEADLINE_PASSED to FIRST_LINE, refused(question("deadline = \"21:10\"")))
+        assertEquals(ENDLESS to FIRST_LINE, refused(retry))
+        assertEquals(PASSED to FIRST_LINE, refused(question("deadline = \"21:15\"")))
+        assertEquals(PASSED to FIRST_LINE, refused(question("deadline = \"21:10\"")))
         val silent = question("deadline = 8", mark = "")
-        assertEquals(ProblemCode.BIND_TIMEOUT_NOWHERE to FIRST_LINE, refused(silent))
+        assertEquals(NOWHERE to FIRST_LINE, refused(silent))
         val idle = question("deadline = 8", more = "resolve = \"optional\"")
-        assertEquals(ProblemCode.BIND_TIMEOUT_NOWHERE to FIRST_LINE, refused(idle))
+        assertEquals(NOWHERE to FIRST_LINE, refused(idle))
     }
 
     @Test
@@ -113,34 +115,34 @@ internal class RealtimeBindingTest {
 
     @Test
     fun aStretchThatCannotBeKeptIsRefused() {
-        assertEquals(ProblemCode.BIND_REALTIME_ORDER to FIRST_LINE, refused(stretch("21:00", "21:00", CAP)))
-        assertEquals(ProblemCode.BIND_REALTIME_LIMIT to FIRST_LINE, refused(stretch("21:00", "21:15", SHORTEST - TICK)))
-        assertEquals(ProblemCode.BIND_REALTIME_LIMIT to FIRST_LINE, refused(stretch("21:00", "21:15", LONGEST + TICK)))
+        assertEquals(ORDER to FIRST_LINE, refused(stretch("21:00", "21:00", CAP)))
+        assertEquals(RANGE to FIRST_LINE, refused(stretch("21:00", "21:15", SHORTEST - TICK)))
+        assertEquals(RANGE to FIRST_LINE, refused(stretch("21:00", "21:15", LONGEST + TICK)))
         val second = stretch("21:00", "21:10", CAP).lines().size
         val two = stretch("21:00", "21:10", CAP) + stretch("21:15", "21:30", CAP)
-        assertEquals(ProblemCode.BIND_REALTIME_LIMIT to second, refused(two))
+        assertEquals(ENOUGH to second, refused(two))
         val more = "\n[pacing]\ntimedStretches = 2\nmaxStretchSeconds = 200\n"
         val wide = stretch("21:00", "21:10", LONGEST + TICK) + stretch("21:15", "21:30", CAP)
         assertEquals(emptyList(), compile(wide, title = more).errors)
         for (bad in listOf("{ cap = 120 }", "{ until = \"nine\" }", "{ until = \"21:15\", cap = 0 }", "\"21:15\"")) {
-            assertEquals(ProblemCode.BIND_INVALID to FIRST_LINE, refused(anchor("21:00") + "realtime = $bad\n"), bad)
+            assertEquals(INVALID to FIRST_LINE, refused(anchor("21:00") + "realtime = $bad\n"), bad)
         }
         val unknown = anchor("21:00") + "realtime = { until = \"21:15\", length = 120 }\n"
-        assertEquals(ProblemCode.BIND_INVALID to FIRST_LINE, refused(unknown))
+        assertEquals(INVALID to FIRST_LINE, refused(unknown))
         val asked = "[[stage]]\nat = \"Reply\"\nrealtime = { until = \"21:15\" }\n"
-        assertEquals(ProblemCode.BIND_INVALID to FIRST_LINE, refused(asked))
+        assertEquals(INVALID to FIRST_LINE, refused(asked))
     }
 
     @Test
     fun nothingInATimedStretchMayTakeThePlayerAwayOrHoldHimBack() {
         val scene = arrayOf("21:00 Ravi: Raat.", "* 21:05 · You are at the gate · alone", "@ Ravi", "21:15 Ravi: Aao.")
-        assertEquals(ProblemCode.BIND_REALTIME_AWAY to FIRST_LINE, refused(stretch("21:00", "21:15", CAP), *scene))
+        assertEquals(AWAY to FIRST_LINE, refused(stretch("21:00", "21:15", CAP), *scene))
         assertEquals(emptyList(), compile(stretch("21:00", "21:15"), *scene).errors)
         assertEquals(emptyList(), compile(stretch("21:00", "21:05", CAP), *scene).errors)
 
         val retry = question("", mark = "", more = "resolve = \"retry\"")
         val held = stretch("21:00", "21:20", CAP)
-        assertEquals(ProblemCode.BIND_REALTIME_RETRY to FIRST_LINE, refused(held + retry))
+        assertEquals(HELD to FIRST_LINE, refused(held + retry))
         assertEquals(emptyList(), compile(stretch("21:00", "21:20") + retry).errors)
         assertEquals(emptyList(), compile(stretch("21:00", "21:15", CAP) + retry).errors)
     }
@@ -151,13 +153,14 @@ internal class RealtimeBindingTest {
         // Before the first chat is opened the story has only the scene.
         val rain = listOf(OPENING.first(), gate, "* 21:06 · Baarish.", "@ Ravi", "21:15 Ravi: Aao.", "! Kal.")
         val scene = "[[stage]]\nat = 'event(\"21:06\")'\nrealtime = { until = \"21:15\", cap = 120 }\n"
-        val away = fixture.compile(rain.joinToString("\n"), scene).errors.map { it.code to it.ref?.line }
-        assertEquals(listOf(ProblemCode.BIND_REALTIME_AWAY to FIRST_LINE), away)
+        val away = fixture.compile(rain.joinToString("\n"), scene).errors
+        assertContains(away.single().message, AWAY)
+        assertEquals(FIRST_LINE, away.single().ref?.line)
 
         val ledger = "\n[[apps]]\nid = \"book\"\nkind = \"ledger\"\nlabel = \"Book\"\n"
         val page = arrayOf("21:00 Ravi: Raat.", "K | Kaun aaya? [Ravi]", "@ Ravi", "21:15 Ravi: Aao.")
         val held = stretch("21:00", "21:15", CAP)
-        assertEquals(ProblemCode.BIND_REALTIME_RETRY to FIRST_LINE, refused(held, *page, title = ledger))
+        assertEquals(HELD to FIRST_LINE, refused(held, *page, title = ledger))
     }
 
     @Test
@@ -222,6 +225,18 @@ internal class RealtimeBindingTest {
         val LATER = arrayOf("- [ok] Bas => Ravi: \"Theek.\"", "- [ok] Aur => Ravi: \"Chalo.\"")
         val CHAPTER = listOf("21:00", "21:15", "21:20", "21:45").map { "$it Ravi: Suno $it." }.toTypedArray()
         val NEW = setOf("deadline", "closesAt", "seconds", RealtimeSpan.FIELD)
+
+        // What the writer reads. Our phase has one code for all of it.
+        const val INVALID = "BIND_INVALID"
+        const val ENDLESS = "cannot run out"
+        const val PASSED = "has passed when"
+        const val NOWHERE = "Mark the option"
+        const val ORDER = "in the minute it begins"
+        const val RANGE = "lasts 60 to 150 seconds"
+        const val ENOUGH = "already keeps real time"
+        const val AWAY = "away from the phone"
+        const val HELD = "waits for the right answer"
+        val refusals = listOf(ENDLESS, PASSED, NOWHERE, ORDER, RANGE, ENOUGH, AWAY, HELD)
         const val FIRST_LINE = 1
         const val QUICK = 8
         const val MINUTE_S = 33

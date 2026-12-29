@@ -157,6 +157,21 @@ internal class CallResolverTest {
     }
 
     @Test
+    fun whoDidNotPickUpIsNotOnTheLine() {
+        val answered = arrayOf("% IF HAAN | he answers", "@ CALL · Ravi", "15:21 Ravi: Aata hoon.", ENDED, "% END")
+        val missed = arrayOf("% IF -HAAN | he does not", "* Missed voice call · Ravi · 15.21", "% END")
+        val after = arrayOf("* Calling · Ravi · ringing", ENDED, "15:30 Ravi: Suno.")
+        val compiled = fixture.compile(script("* Incoming voice call · Ravi", *QUESTION, *answered, *missed, *after))
+        assertEquals(emptyList(), compiled.problems)
+        assertEquals(ONE_LINE, compiled.calls.size)
+        val ops = compiled.pack.ops
+        val lost = ops.indexOfFirst { (it as? Op.Sys)?.event?.kind == EventKinds.CALL_MISSED }
+        val heading = ops.take(lost).last { it is Op.Enter }
+        assertEquals(chat, assertIs<Op.Enter>(heading).context)
+        assertEquals(chat, assertIs<Op.Enter>(ops.last { it is Op.Enter }).context)
+    }
+
+    @Test
     fun theOldEpisodesHaveNoCallAndNoNewProblem() {
         val source = storySource()
         val compiled =
@@ -187,6 +202,7 @@ internal class CallResolverTest {
         val QUESTION = arrayOf("? Reply", "- [ok] Haan => Ravi: \"Chalo.\" {HAAN}", "- [ok] Nahi => Ravi: \"Theek.\"")
         const val FIFTY_TWO = 52
         const val FIVE = 5
+        const val ONE_LINE = 1
         const val FIRST_LINE = 4
         const val ENDED = "* Voice call ended · Ravi · 0 min 05 sec"
     }

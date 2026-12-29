@@ -13,14 +13,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import studio.apps.calls.CallPhone
+import studio.apps.calls.onPhone
 import studio.engine.session.CallState
 import studio.kernel.ContactId
 import studio.ui.kit.components.LocalHapticPlayer
-import studio.ui.testkit.ViewFrames
 import kotlin.test.assertEquals
 
 /** Both rings of a round are over and the next one has not begun. */
-private const val ONE_ROUND = 2_900L
+private const val ONE_ROUND = 2_800L
 private const val BETWEEN = 300L
 private const val QUIET = 1_000L
 
@@ -34,7 +35,6 @@ internal class CallSoundTest {
 
     private val orla = ContactId("orla")
     private val app = Phone()
-    private val frames = ViewFrames()
     private val call = mutableStateOf<CallState>(CallState.Ringing(orla))
     private val heard = mutableListOf<String>()
     private var touches = 0
@@ -45,24 +45,21 @@ internal class CallSoundTest {
         phone.ringerMode = AudioManager.RINGER_MODE_NORMAL
     }
 
-    private fun mounted(play: () -> Unit) =
-        frames.mount { view ->
-            view.setContent {
-                CompositionLocalProvider(LocalLifecycleOwner provides app, LocalHapticPlayer provides { touches++ }) {
-                    rememberCallSound(call.value, heard::add)
-                }
+    private fun sounds(play: CallPhone.() -> Unit) =
+        onPhone({
+            CompositionLocalProvider(LocalLifecycleOwner provides app, LocalHapticPlayer provides { touches++ }) {
+                rememberCallSound(call.value, heard::add)
             }
-            play()
-        }
+        }, play)
 
-    private fun round(ms: Long = ONE_ROUND): List<String> {
-        frames.advance(ms)
+    private fun CallPhone.round(ms: Long = ONE_ROUND): List<String> {
+        advance(ms)
         return heard.toList().also { heard.clear() }
     }
 
     @Test
     fun anotherAppInFrontIsNotRungOver() =
-        mounted {
+        sounds {
             assertEquals(listOf("ui.ring", "ui.ring"), round())
             app.lifecycle.currentState = Lifecycle.State.STARTED
             assertEquals(emptyList(), round())
@@ -73,7 +70,7 @@ internal class CallSoundTest {
 
     @Test
     fun whoeverComesBackBetweenTheTwoRingsHearsBoth() =
-        mounted {
+        sounds {
             assertEquals(listOf("ui.ring"), round(BETWEEN))
             app.lifecycle.currentState = Lifecycle.State.STARTED
             assertEquals(emptyList(), round())
@@ -83,7 +80,7 @@ internal class CallSoundTest {
 
     @Test
     fun theNextCallerRingsFromTheBeginning() =
-        mounted {
+        sounds {
             assertEquals(listOf("ui.ring", "ui.ring"), round(QUIET))
             call.value = CallState.Ringing(ContactId("wim"))
             assertEquals(listOf("ui.ring"), round(BETWEEN))
@@ -91,20 +88,8 @@ internal class CallSoundTest {
         }
 
     @Test
-    fun answeringEndsTheRingWithAClick() =
-        mounted {
-            round()
-            call.value = CallState.Connected(orla, 0, null)
-            assertEquals(listOf("ui.unlock"), round())
-            call.value = CallState.Connected(orla, 3_000, orla)
-            assertEquals(emptyList(), round())
-            call.value = CallState.Ended(orla, 1, null)
-            assertEquals(listOf("ui.lock"), round())
-        }
-
-    @Test
     fun aQuietPhoneAndOneBehindAnotherAppDoNotClick() =
-        mounted {
+        sounds {
             phone.ringerMode = AudioManager.RINGER_MODE_VIBRATE
             round()
             call.value = CallState.Connected(orla, 0, null)
@@ -120,13 +105,25 @@ internal class CallSoundTest {
     @Test
     fun aRestoredCallIsOnTheLineWithoutAClick() {
         call.value = CallState.Connected(orla, 3_000, orla)
-        mounted { assertEquals(emptyList(), round()) }
+        sounds { assertEquals(emptyList(), round()) }
     }
+
+    @Test
+    fun answeringEndsTheRingWithAClick() =
+        sounds {
+            round()
+            call.value = CallState.Connected(orla, 0, null)
+            assertEquals(listOf("ui.unlock"), round())
+            call.value = CallState.Connected(orla, 3_000, orla)
+            assertEquals(emptyList(), round())
+            call.value = CallState.Ended(orla, 1, null)
+            assertEquals(listOf("ui.lock"), round())
+        }
 
     @Test
     fun aPhoneThatVibratesIsFeltAndNotHeard() {
         phone.ringerMode = AudioManager.RINGER_MODE_VIBRATE
-        mounted {
+        sounds {
             assertEquals(emptyList(), round())
             assertEquals(2, touches)
             phone.ringerMode = AudioManager.RINGER_MODE_SILENT
