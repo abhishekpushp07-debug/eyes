@@ -102,8 +102,12 @@ private fun pageLife(
     }
 }
 
-private fun RecordSheet.opens(at: Int): Boolean =
-    at == rows.indices.first || rows[at].who != rows[at - ONE].who || rows[at].time.isNotEmpty()
+/** The last word of a sitting is nobody's: it stands without a label. */
+private fun RecordSheet.opens(at: Int): Boolean {
+    val row = rows[at]
+    val before = rows.getOrNull(at - ONE)
+    return row.time.isNotEmpty() || (row.who.isNotEmpty() && row.who != before?.who)
+}
 
 @Composable
 private fun recordHead(

@@ -1,22 +1,14 @@
 package studio.engine.sitting
 
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.addJsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.vm.Input
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.ClaimId
-import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Phrase
-import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
-import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sitting.MoveKind
@@ -26,7 +18,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class RecordMarksTest {
-    private val claim = ClaimId("closed")
     private val second = Target.Line(register, TOP.inc())
     private val exhibit =
         Round(
@@ -37,7 +28,7 @@ internal class RecordMarksTest {
             listOf(
                 OptionDef(
                     "One",
-                    targets = listOf(Target.Against(claim, second)),
+                    targets = listOf(Target.Against(closed, second)),
                     outcome = listOf(says(nell, "Not that page.", "10:03")),
                 ),
                 OptionDef("Two", targets = listOf(Target.File(slip))),
@@ -53,9 +44,7 @@ internal class RecordMarksTest {
         Round(move(MoveKind.PLEA), listOf(OptionDef("Ask for the slip", targets = listOf(Target.File(slip)))))
     private val proofs = setOf(Target.Line(register, TOP), Phrase(Target.Message(desk, "Nobody came"), "Nobody"))
     private val chain =
-        Round(move(MoveKind.CHAIN), listOf(OptionDef("Both", targets = listOf(Target.Against(claim, SetOf(proofs))))))
-
-    private fun move(kind: MoveKind) = Sitting.Move(line(FIRST), kind)
+        Round(move(MoveKind.CHAIN), listOf(OptionDef("Both", targets = listOf(Target.Against(closed, SetOf(proofs))))))
 
     private fun Room.marks(revealed: Int = world.seq) =
         assertNotNull(view(revealed))
@@ -66,7 +55,7 @@ internal class RecordMarksTest {
     @Test
     fun everyAnswerIsOneMarkInOrder() {
         val room = hearing(exhibit, question, objection, plea, chain)
-        room.play(Input.Submit(FIRST, Target.Against(claim, second)))
+        room.play(Input.Submit(FIRST, Target.Against(closed, second)))
         for (ask in OTHER..room.pack.interactions.lastIndex) room.play(Input.Choose(ask, FIRST))
         val marks =
             listOf(
@@ -192,65 +181,8 @@ internal class RecordMarksTest {
         )
     }
 
-    /** One question of the hearing, with the writer's notes for it. */
-    private data class Round(
-        val move: Sitting.Move,
-        val options: List<OptionDef>,
-        val note: JsonObject = JsonObject(emptyMap()),
-        val resolution: Resolution = Resolution.COMMIT,
-    ) {
-        private val tool =
-            move.kind.name.lowercase().takeIf {
-                move.kind == MoveKind.EXHIBIT ||
-                    move.kind == MoveKind.CHAIN
-            }
-        private val present = if (tool == null) Presentation.CARD else Presentation.TOOL
-
-        fun ask() = InteractionDef(present, tool, resolution, "Which?", null, options)
-    }
-
-    private fun hearing(
-        vararg rounds: Round,
-        before: List<Op> = emptyList(),
-    ): Room {
-        val opening =
-            listOf(
-                enter(desk),
-                Op.Sys(SysEvent("event", mapOf("text" to "All rise")), at("10:00")),
-                says(nell, "I closed at six.", "10:01"),
-                says(nell, "Nobody came.", "10:02"),
-            ) + before
-        val ops = opening + rounds.indices.flatMap { listOf(Op.Ask(it), says(chair, "Go on.")) } + Op.Lock("End", true)
-        val moves =
-            rounds.mapIndexed { ask, round -> round.move.copy(at = line(ops.indexOf(Op.Ask(ask)))) }
-        val notes =
-            rounds.withIndex().associate { (ask, round) ->
-                "choice.${ops.indexOf(Op.Ask(ask))}" to
-                    JsonObject(claims + round.note)
-            }
-        return Room(
-            ops,
-            rounds.map { it.ask() },
-            notes,
-            sittings = mapOf("first" to sitting(ONCE, ops.lastIndex, moves)),
-        )
-    }
-
-    private val claims =
-        buildJsonObject {
-            putJsonArray("claim") {
-                addJsonObject {
-                    put("id", claim.value)
-                    put("from", "message(nell, 10:01, \"closed at six\")")
-                }
-            }
-        }
-
     private fun deadline(pass: Int? = null) =
-        buildJsonObject {
-            put("deadline", SECONDS)
-            pass?.let { put("onTimeout", it) }
-        }
+        listOfNotNull("deadline" to JsonPrimitive(SECONDS), pass?.let { "onTimeout" to JsonPrimitive(it) }).toMap()
 
     private companion object {
         const val FIRST = 0

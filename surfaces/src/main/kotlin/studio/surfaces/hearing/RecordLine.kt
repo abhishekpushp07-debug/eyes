@@ -174,12 +174,20 @@ private fun Modifier.heldBy(
 
 internal fun RecordRow.spoken(lexicon: Lexicon): String =
     buildList {
-        add(lexicon.text(SAID, "number" to number.toString(), "who" to who, "words" to words))
+        add(
+            lexicon.text(
+                if (who.isEmpty()) PLAIN else SAID,
+                "number" to number.toString(),
+                "who" to who,
+                "words" to words,
+            ),
+        )
         if (struck) add(lexicon.text(STRUCK))
         if (stamp.isNotEmpty()) add(lexicon.text(STAMPED_AS, "mark" to stamp))
     }.joinToString(" ")
 
 private const val SAID = "hearing.record.line"
+private const val PLAIN = "hearing.record.plain"
 private const val STRUCK = "hearing.record.struck"
 private const val STAMPED_AS = "hearing.record.mark"
 private const val TAKE = "hearing.record.take"

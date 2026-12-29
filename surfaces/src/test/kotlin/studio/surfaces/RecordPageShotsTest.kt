@@ -89,7 +89,7 @@ private fun page(
 }
 
 private const val EDGE = 8
-private const val TITLE = "Second day of the hearing"
+internal const val TITLE = "Second day of the hearing"
 
 @Suppress("MagicNumber") // The numbers of the lines themselves.
 internal val lines =

@@ -12,7 +12,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.kit.tokens.TypeTokens
@@ -82,10 +81,11 @@ internal class RecordLook(
 internal fun recordLook(): RecordLook {
     val colors = Studio.colors
     val type = Studio.type
-    val margin = with(LocalDensity.current) { TIME.sp.toDp() } + GUTTER.dp
+    // Android lets large letters grow less than small ones, so the margin is counted in the letters that stand in it.
+    val margin = with(LocalDensity.current) { type.meta.fontSize.toDp() } * TIME + GUTTER.dp
     return remember(colors, type, margin) { RecordLook(RecordInk(colors), type, margin) }
 }
 
 private val DEVANAGARI = '\u0900'..'\u097F'
-private const val TIME = 28
+private const val TIME = 2.7f
 private const val GUTTER = 14

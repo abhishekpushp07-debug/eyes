@@ -60,8 +60,8 @@ internal val number = ThreadId("caller-line")
 internal val second = ThreadId("second-line")
 
 private const val DAY = "1 Mar 2028"
-private const val EPISODE = 1
 private const val FOLDER = "papers"
+private const val EPISODE = 1
 
 /** Two papers of two lines each. */
 internal val register = AssetId("register")

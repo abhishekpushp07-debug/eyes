@@ -50,11 +50,8 @@ internal class SittingReaderTest {
         sitting(FROM, UNTIL, listOf(Sitting.Move(line(WINDOW), MoveKind.EXHIBIT))).copy(
             degrees = degrees,
             floors =
-                listOf(
-                    FIRST_LINE to nell,
-                    WINDOW to ash,
-                    ORDER to chair,
-                ).map { Sitting.Floor(line(it.first), it.second) },
+                listOf(FIRST_LINE to nell, WINDOW to ash, ORDER to chair)
+                    .map { (from, who) -> Sitting.Floor(line(from), who) },
         )
     private val sittings = mapOf("first" to first, "second" to sitting(AGAIN, END).copy(degrees = degrees))
     private val room = room()

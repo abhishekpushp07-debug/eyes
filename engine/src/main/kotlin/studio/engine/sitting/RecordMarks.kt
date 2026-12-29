@@ -22,10 +22,11 @@ import studio.script.model.story.Sitting.MoveKind
 internal class RecordMarks(
     private val frame: SessionState,
     private val pack: EpisodePack,
-    private val sitting: Sitting,
+    private val entry: BookedSitting,
     private val names: PaperNames,
     private val words: Lexicon,
 ) {
+    private val sitting = entry.sitting
     private val player = frame.view.raw.player
     private val numbered = LinkedHashMap<Target, SittingView.Exhibit>()
 
@@ -35,45 +36,50 @@ internal class RecordMarks(
     fun write(
         record: MutableList<RecordLine>,
         proceedings: Proceedings,
-        given: Map<AskedMove, List<Answered>>,
+        answers: (Int) -> List<Answered>,
     ) {
-        val acts = given.flatMap { (move, answers) -> acts(move, answers) }.sortedBy { it.answer.seq }
+        val acts = entry.moves.flatMap { acts(it, answers(it.ask)) }.sortedBy { it.answer.seq }
         for (act in acts.takeWhile { it.answer.seq <= frame.view.revealed.inc() }) {
             record.enter(act)
             val after = if (act.option == null) null else proceedings.after(act.move.ask, act.answer)
             if (after == null) continue
             if (act.answer.option in act.move.strikes) record.strike(act.answer.seq)
-            for (reply in act.move.answers[act.answer.option].orEmpty()) record.put(after, theirs(reply))
+            for (reply in act.move.answers) if (reply.option == act.answer.option) record.put(after, theirs(reply))
         }
     }
 
     /** One answer to one move. There is no [option] when the time ran out and the writer gave the silence none. */
     private class Act(
-        val move: AskedMove,
+        val move: PlayedMove,
         val answer: Answered,
         val option: OptionDef?,
     ) {
         val shown = answer.item ?: option?.targets?.firstOrNull { it !is Target.Pick }
-        val kind = move.move.kind
-        val tenders = kind == MoveKind.EXHIBIT || kind == MoveKind.CHAIN
+        val tenders = move.kind == MoveKind.EXHIBIT || move.kind == MoveKind.CHAIN
     }
 
     private fun acts(
-        move: AskedMove,
+        move: PlayedMove,
         answers: List<Answered>,
     ): List<Act> {
-        val attempt =
+        val options =
+            pack.interactions
+                .getOrNull(move.ask)
+                ?.options
+                .orEmpty()
+        val timedOut =
             frame.view.raw.pending
                 .attempt(move.ask)
+                .state == AttemptState.TIMED_OUT
         return answers.map { answer ->
-            val silent = attempt.state == AttemptState.TIMED_OUT && answer === answers.last()
-            Act(move, answer, if (silent) null else move.options.getOrNull(answer.option))
+            val silent = timedOut && answer === answers.last()
+            Act(move, answer, if (silent) null else options.getOrNull(answer.option))
         }
     }
 
     /** What he said aloud is already a line of the record. It is marked there and never written twice. */
     private fun MutableList<RecordLine>.enter(act: Act) {
-        val aloud = act.kind == MoveKind.QUESTION && act.option?.say != null
+        val aloud = act.move.kind == MoveKind.QUESTION && act.option?.say != null
         val seq = act.answer.seq
         val own = if (aloud) indexOfFirst { it.seq == seq && it.line.by == player } else NOWHERE
         if (own != NOWHERE) {
@@ -109,9 +115,9 @@ internal class RecordMarks(
 
     private fun Act.done(): String =
         when {
-            kind == MoveKind.OBJECTION -> words.text(if (letPass()) RecordWords.PASSED else RecordWords.OBJECTION)
+            move.kind == MoveKind.OBJECTION -> words.text(if (letPass()) RecordWords.PASSED else RecordWords.OBJECTION)
             option == null -> words.text(RecordWords.SILENCE)
-            kind == MoveKind.PLEA && shown != null -> names.of(shown)
+            move.kind == MoveKind.PLEA && shown != null -> names.of(shown)
             else -> option.say ?: option.label
         }
 
@@ -121,7 +127,7 @@ internal class RecordMarks(
         return option == null || answer.option == pass
     }
 
-    private fun theirs(reply: Sitting.Answer): WrittenPaper.Line =
+    private fun theirs(reply: PlayedMove.Reply): WrittenPaper.Line =
         WrittenPaper.Line(names.of(reply.item), reply.by, mark = number(reply.item, reply.by))
 
     private fun tendered(
