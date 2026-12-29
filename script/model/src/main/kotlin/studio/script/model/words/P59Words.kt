@@ -10,6 +10,7 @@ public object P59Words {
     public const val TWO_HANDS: String = "paper.hand.two"
     public const val ONE_MACHINE: String = "paper.machine.one"
     public const val TWO_MACHINES: String = "paper.machine.two"
+    public const val SAME_LETTER: String = "paper.strip.same"
     public const val LIFT_LETTER: String = "paper.strip.lift"
     public const val PAIR: String = "paper.strip.pair"
     public const val WAITING: String = "paper.strip.waiting"
@@ -76,12 +77,18 @@ public object P59Words {
             TWO_HANDS to Line("Do alag likhawat", "दो अलग लिखावट", "Two hands"),
             ONE_MACHINE to Line("Ek hi machine", "एक ही मशीन", "One machine"),
             TWO_MACHINES to Line("Do alag machine", "दो अलग मशीन", "Two machines"),
+            SAME_LETTER to
+                Line(
+                    "Ek hi akshar dono kaagaz par chhuo",
+                    "एक ही अक्षर दोनों काग़ज़ पर छुओ",
+                    "Touch the same letter on both papers",
+                ),
             LIFT_LETTER to Line("Nikalo: {name}, {look}", "निकालो: {name}, {look}", "Lift out: {name}, {look}"),
             PAIR to
                 Line(
-                    "{name}. Yahan: {first}. Wahan: {second}.",
-                    "{name}। यहाँ: {first}। वहाँ: {second}।",
-                    "{name}. Here: {first}. There: {second}.",
+                    "{name}. Pehle kaagaz par: {first}. Doosre par: {second}.",
+                    "{name}। पहले काग़ज़ पर: {first}। दूसरे पर: {second}।",
+                    "{name}. On the first paper: {first}. On the second: {second}.",
                 ),
             WAITING to
                 Line(
