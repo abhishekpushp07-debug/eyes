@@ -21,10 +21,10 @@ internal enum class Build(
     NARROW(0.84f, 0.33f, 0.07f, Hair.SHORT),
     SLIGHT(0.76f, 0.34f, -0.05f, Hair.LONG),
     HEAVY(1.1f, 0.38f, -0.06f, Hair.SHORT),
-    WRAPPED(0.9f, 0.34f, 0.03f, Hair.CLOTH),
+    TALL(0.92f, 0.31f, 0.06f, Hair.SHORT),
 }
 
-internal enum class Hair { SHORT, LONG, CLOTH }
+internal enum class Hair { SHORT, LONG }
 
 /** From the front, or from behind: in the dark that is the same outline. [at] is the middle of the head, [foot] where it ends. */
 @Suppress("MagicNumber") // The points of a drawing.
@@ -47,7 +47,6 @@ internal fun facing(
         when (build.hair) {
             Hair.SHORT -> Path()
             Hair.LONG -> toTheJaw(half)
-            Hair.CLOTH -> cloth(half)
         }
     val body = shoulders(build.shoulder, (foot - at.y) / unit)
     return listOf(
@@ -85,19 +84,6 @@ private fun toTheJaw(half: Float): Path =
         lineTo(-half * 1.05f, 0.5f)
         cubicTo(-half * 1.22f, 0.44f, -half * 1.3f, 0.32f, -half * 1.28f, 0.1f)
         cubicTo(-half * 1.25f, -0.25f, -half * 0.95f, -0.56f, 0f, -0.55f)
-        close()
-    }
-
-/** Cloth over the head falls to the shoulders. */
-@Suppress("MagicNumber")
-private fun cloth(half: Float): Path =
-    Path().apply {
-        moveTo(0f, -0.56f)
-        cubicTo(half * 1.3f, -0.56f, half * 1.35f, 0f, half * 1.4f, 0.4f)
-        cubicTo(half * 1.5f, 0.75f, half * 1.9f, 0.85f, half * 2f, 1f)
-        lineTo(-half * 2f, 1f)
-        cubicTo(-half * 1.9f, 0.85f, -half * 1.5f, 0.75f, -half * 1.4f, 0.4f)
-        cubicTo(-half * 1.35f, 0f, -half * 1.3f, -0.56f, 0f, -0.56f)
         close()
     }
 

@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))
+    implementation(project(":render:fx"))
 }
 
 tasks.withType<Test>().configureEach {

@@ -1,0 +1,22 @@
+id = "p62"
+name = "Three Notes"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "Two people, three voice notes, one ladder that nobody moved."
+[[seasons]]
+id = "s1"
+name = "The Ladder"
+episodes = [{id="e1", number=1, file="e1.story", name="Three Notes"}]
+
+[vocab]
+me = "ME"
+tools = { TAPE="bench" }
+replyPrompts = ["Reply"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Stacks"
+[phone]
+owner = "Ori"

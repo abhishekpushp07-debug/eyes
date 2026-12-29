@@ -11,6 +11,7 @@ import studio.engine.edit.changesAnother
 import studio.engine.edit.edits
 import studio.engine.edit.worded
 import studio.engine.query.NotebookPage
+import studio.engine.query.lasting
 import studio.engine.query.signedPage
 import studio.engine.vm.Input
 import studio.engine.vm.Replayer
@@ -47,6 +48,8 @@ public data class HistoryItem(
 /** Only opened threads get row lists. Each completed episode is replayed once, on the first request. */
 internal class History(
     val title: TitlePack,
+    /** The episode as an earlier build had it, by its structure. */
+    private val earlier: suspend (EpisodeKey, String) -> EpisodePack? = { _, _ -> null },
     private val load: suspend (EpisodeKey) -> EpisodePack?,
 ) {
     private val mutex = Mutex()
@@ -65,7 +68,7 @@ internal class History(
             val key = view.raw.episode
             if (season !== cached) update(key, season)
             val earlier = rows.getOrPut(id) { previous(id) }
-            val current = view.items(OpContext.InThread(id))
+            val current = view.lasting(id)
             val today = current.map { HistoryItem(priorCount + it.seq, key.episode, it, view.ended, view.pcOf(it.seq)) }
             val again = key.episode <= season.results.size
             if (earlier.none { it.item.changesAnother } && current.none { it.changesAnother }) {
@@ -151,8 +154,7 @@ internal class History(
         for (index in episodes.size until results.size) {
             val number = index.inc()
             val episode = key.copy(episode = number)
-            val pack = load(episode)
-            val transcript = (pack?.let { replay(it, episode, season) } ?: EMPTY).copy(date = pack?.header?.date)
+            val transcript = asHePlayedIt(episode, results[index].edition, season)
             episodes.add(transcript)
             priorCount += transcript.end?.revealed ?: NONE
         }
@@ -166,12 +168,25 @@ internal class History(
         var offset = NONE
         for ((index, episode) in episodes.withIndex()) {
             val end = episode.end ?: continue
-            end.items(OpContext.InThread(id)).mapTo(items) {
+            end.lasting(id).mapTo(items) {
                 HistoryItem(offset + it.seq, index.inc(), it, history = true, op = end.pcOf(it.seq))
             }
             offset += end.revealed
         }
         return items.build()
+    }
+
+    /** A correction takes nothing from what he has seen: the edition of that evening comes first, if it is still here. */
+    private suspend fun asHePlayedIt(
+        key: EpisodeKey,
+        edition: String,
+        season: SeasonState,
+    ): Transcript {
+        val installed = load(key)
+        val corrected = edition.isNotEmpty() && installed?.header?.structureHash != edition
+        val played = if (corrected) earlier(key, edition)?.takeIf { it.isEpisode(key) } else null
+        val transcript = played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season) }
+        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date)
     }
 
     private fun replay(

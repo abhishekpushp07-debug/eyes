@@ -6,9 +6,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -61,42 +61,48 @@ internal fun reached(
     soft: Float,
 ): Float = ((wave * (width + soft) - abs(to - from)) / soft).coerceIn(ORIGIN, WHOLE)
 
-/**
- * The hours the player knows already, each a slip of paper. One press lays it on the sound under the line. The row above them
- * says first what a slip is for, and then what came of it: when the recording began and when it ended. It lies right below the
- * map and is as wide, so a time stands where its moment is. Nothing here ever says that a slip fits.
- */
+/** The hours the player knows already, each a slip of paper. One press lays it on the sound under the line. */
 @Composable
 internal fun hourRail(
     hours: PersistentList<SoundHour>,
     clock: SoundClock?,
-    lengthMs: Long,
     press: (SoundHour) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (hours.isEmpty()) return
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
-        val line =
-            with(LocalDensity.current) {
-                Studio.type.label.lineHeight
-                    .toDp()
-            }
-        Box(Modifier.fillMaxWidth().height(line + AXIS.dp + AXIS.dp), Alignment.Center) {
-            if (clock == null) {
-                Text(
-                    Studio.lexicon.text(P62Words.HOURS),
-                    style = Studio.type.label,
-                    color = Studio.colors.onSurfaceMedium,
-                )
-            }
-            hourAxis(clock, lengthMs)
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Studio.dimens.space16),
+        Arrangement.spacedBy(Studio.dimens.space8),
+    ) {
+        for (hour in hours) slip(hour, clock?.hour == hour) { press(hour) }
+    }
+}
+
+/**
+ * Hangs right below the map and is as wide, so a time stands where its moment is. It says first what a slip is for, and then
+ * what came of it: when the recording began and when it ended. It never says that a slip fits.
+ */
+@Composable
+internal fun hourAxis(
+    clock: SoundClock?,
+    lengthMs: Long,
+    modifier: Modifier = Modifier,
+) {
+    val line =
+        with(LocalDensity.current) {
+            Studio.type.label.lineHeight
+                .toDp()
         }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Studio.dimens.space16),
-            Arrangement.spacedBy(Studio.dimens.space8),
-        ) {
-            for (hour in hours) slip(hour, clock?.hour == hour) { press(hour) }
+    Box(modifier.fillMaxWidth().height(line + AXIS.dp + AXIS.dp), Alignment.Center) {
+        if (clock == null) {
+            Text(
+                Studio.lexicon.text(P62Words.HOURS),
+                style = Studio.type.label,
+                color = Studio.colors.onSurfaceMedium,
+                maxLines = NEXT,
+            )
         }
+        times(clock, lengthMs)
     }
 }
 
@@ -132,7 +138,7 @@ private fun slip(
 
 /** From the slip the times run out along the whole recording: that is what one known hour is good for. */
 @Composable
-private fun hourAxis(
+private fun times(
     clock: SoundClock?,
     lengthMs: Long,
 ) {
@@ -148,7 +154,7 @@ private fun hourAxis(
     Spacer(
         Modifier
             .fillMaxWidth()
-            .height(Studio.dimens.space32)
+            .fillMaxHeight()
             .clearAndSetSemantics {
                 contentDescription = span
                 liveRegion = LiveRegionMode.Polite
@@ -158,7 +164,7 @@ private fun hourAxis(
                 val from = Tape.map(size.width, lengthMs).px(clock.laidAtMs)
                 val soft = SOFT.dp.toPx()
                 val high = AXIS.dp.toPx()
-                val margin = EDGE.dp.toPx()
+                val margin = SIDE.dp.toPx()
                 onDrawBehind {
                     val way = wave.value * size.width
                     val ends = Offset((from + way).coerceAtMost(size.width), high)
@@ -226,7 +232,6 @@ private const val DROP_MS = 180
 private const val AXIS = 4
 private const val DOT = 3
 private const val SIDE = 8
-private const val EDGE = 16
 private const val SOFT = 32
 private const val WIDEST = 220
 private const val TWO_LINES = 2

@@ -5,24 +5,35 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import studio.apps.chat.ChatHost
+import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.RouteHost
 import studio.apps.chat.Skin
 import studio.apps.chat.composer.announcement
 import studio.apps.chat.list.excerpt
 import studio.apps.chat.live.ChatPlayback
+import studio.apps.chat.timeline.DisplayClock
 import studio.engine.query.Watch
 import studio.engine.session.SessionState
 import studio.engine.world.Item
@@ -39,30 +50,58 @@ private const val NOTHING = 0
 private const val RIM_DP = 20
 
 /** Read in the header only, so a frame of the story never composes the conversation again. */
-internal val LocalSign = compositionLocalOf<State<Boolean>?> { null }
+internal val LocalSign = compositionLocalOf<ShownSign?> { null }
 
-@Composable
-internal fun ChatHost.signed(thread: ThreadId): State<Boolean> {
-    val playback = (this as? RouteHost)?.playback
-    val signs =
-        remember(playback, thread) {
-            val frames = playback?.session?.state ?: return@remember flowOf(false)
-            frames.map { playback.signedMessage(it, thread) }.afterTheMessage()
+/** Is the word there, and is it being said? The two have their own times. */
+internal class ShownSign(
+    word: Boolean = false,
+    voice: Boolean = false,
+) {
+    var word: Boolean by mutableStateOf(word)
+        private set
+    var voice: Boolean by mutableStateOf(voice)
+        private set
+
+    suspend fun follow(signs: Flow<SignNow>) =
+        coroutineScope {
+            val now = signs.stateIn(this)
+            launch { now.afterTheMessage(DisplayClock::monotonicMs).collect { word = it } }
+            launch { now.afterTheAnswer(DisplayClock::monotonicMs).collect { voice = it } }
         }
-    val now = remember(playback, thread) { playback?.run { signedMessage(session.state.value, thread) } != null }
-    return signs.collectAsStateWithLifecycle(now)
 }
 
+@Composable
+internal fun ChatHost.shownSign(thread: ThreadId): ShownSign {
+    val playback = (this as? RouteHost)?.playback
+    val shown =
+        remember(playback, thread) {
+            val now = playback?.run { signNow(session.state.value, thread, NO_SIGN) }
+            ShownSign(word = now?.phase == SignPhase.STANDS)
+        }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(shown, owner) {
+        val frames = playback?.session?.state ?: return@LaunchedEffect
+        val signs = frames.runningFold(NO_SIGN) { last, frame -> playback.signNow(frame, thread, last) }.drop(SINGLE)
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) { shown.follow(signs) }
+    }
+    return shown
+}
+
+private val NO_SIGN = SignNow(null, SignPhase.SHUT)
+
 /** While a sign stands, the last message is the player's and the sign belongs to it. Two in a row have one each. */
-private fun ChatPlayback.signedMessage(
+private fun ChatPlayback.signNow(
     frame: SessionState,
     thread: ThreadId,
-): Int? {
-    if (!owns(frame) || Watch.sign(frame, thread) == null) return null
-    return frame.view
-        .items(OpContext.InThread(thread))
-        .lastOrNull { it is Item.Bubble }
-        ?.seq
+    last: SignNow,
+): SignNow {
+    if (!owns(frame)) return NO_SIGN
+    if (Watch.sign(frame, thread) != null) {
+        val rows = frame.view.items(OpContext.InThread(thread))
+        return SignNow(rows.lastOrNull { it is Item.Bubble }?.seq, SignPhase.STANDS)
+    }
+    val stays = last.message?.let { Watch.stays(frame, thread, it) } == true
+    return if (stays) last.copy(phase = SignPhase.PASSED) else NO_SIGN
 }
 
 /** A skin or a conversation that never says who is online has no second word either. */
@@ -72,8 +111,16 @@ internal fun HeaderState.under(
     skin: Skin,
     words: HeaderWords,
 ): PresenceLine {
-    val told = LocalSign.current?.value == true && skin.online && label.kind == ThreadKind.CHAT
-    return presenceLine(line, words.online, online || typing, told)
+    val told = LocalSign.current?.word == true && skin.online && label.kind == ThreadKind.CHAT
+    return presenceLine(line, words.online, words.again, online || typing, told)
+}
+
+/** What is said without being asked for. It keeps its words while it is said, even when she comes or goes meanwhile. */
+@Composable
+internal fun HeaderState.aloud(words: HeaderWords): String {
+    val said = LocalSign.current?.voice == true && LocalChatSkin.current.online && label.kind == ThreadKind.CHAT
+    val text = if (online || typing) words.again else words.online
+    return remember(said) { if (said) text else "" }
 }
 
 /** The second word is never the part that is left out. [rim] says whether the space behind the text is free. */
@@ -107,14 +154,14 @@ private fun Modifier.reaching(spare: Int): Modifier =
         layout(text.width.coerceAtMost(constraints.maxWidth), text.height) { text.placeRelative(NOTHING, NOTHING) }
     }
 
-/** Polite, so it waits until the message itself has been read out. Nothing is said when the word goes. */
+/** Polite, so it waits until her message has been read out. Nothing is said when the word goes. */
 @Composable
 internal fun signSpoken(
-    line: PresenceLine,
+    voice: String,
     content: @Composable () -> Unit,
 ) {
     Box {
         content()
-        Box(Modifier.size(SPOKEN_DP.dp).announcement(line.announced))
+        Box(Modifier.size(SPOKEN_DP.dp).announcement(voice))
     }
 }

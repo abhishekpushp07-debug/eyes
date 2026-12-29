@@ -21,7 +21,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import studio.app.book3.AroundPhone
+import studio.app.book3.LocalPlayerClock
 import studio.app.book3.P54Wiring
+import studio.app.book3.PlayerClock
 import studio.app.book3.PlayingTitle
 import studio.apps.chat.ChatServices
 import studio.apps.chat.ChatTools
@@ -127,6 +129,7 @@ private fun MountedPhone(
                     LocalLockWallpaperMotion provides rememberLockMotion(background()),
                     LocalDirectedCues provides true,
                     LocalOpenSettings provides host::openPlayerSettings,
+                    LocalPlayerClock provides remember(host) { PlayerClock(host.graph.settings, host.scope) },
                     LocalEvidenceAnchors provides dock.anchors,
                 ) {
                     FramedPhone(at, phone, feedback, background, leave)

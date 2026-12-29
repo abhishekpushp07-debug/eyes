@@ -57,7 +57,7 @@ internal class SessionActor(
     internal var journal: Journal = Journal()
         private set
 
-    val presenter = SessionDirector(title, clock, sleeper, autoSend)
+    val presenter = SessionDirector(title, clock, sleeper, autoSend, ::expire)
     var seed = seed
         private set
     private var opening = world
@@ -191,7 +191,7 @@ internal class SessionActor(
         outcome: OpContext? = null,
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
-        val input = if (asked is Input.SavePin) kept(asked) ?: return else asked
+        val input = admitted(asked) ?: return
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
@@ -206,6 +206,14 @@ internal class SessionActor(
         publish(accepted = true)
     }
 
+    /** [input] as it is played, or null when it was refused. */
+    private suspend fun admitted(input: Input): Input? {
+        val reason = refusal(input) ?: return if (input is Input.SavePin) kept(input) else input
+        output.reject(reason)
+        return null
+    }
+
+    /** A line of an earlier evening brings the story's own pin for it. */
     private suspend fun kept(input: Input.SavePin): Input.SavePin? {
         val frame = output.current
         if (!frame.hasPinRoom(input.episode ?: frame.episode.episode)) {

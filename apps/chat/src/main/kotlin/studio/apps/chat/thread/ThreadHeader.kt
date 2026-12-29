@@ -69,6 +69,8 @@ internal class HeaderWords(
     val seen: (String) -> String,
     val members: (List<String>) -> String,
     val heading: (String, String) -> String,
+    /** Two of [online], for the ear. */
+    val again: String = online,
 )
 
 internal class HeaderActions(
@@ -134,7 +136,7 @@ internal fun HeaderActions.threadHeader(
             PatienceIndicator(pips)
         }
         callControls(style)
-        signSpoken(under, options)
+        signSpoken(data.aloud(words), options)
     }
 }
 
