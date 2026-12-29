@@ -25,7 +25,7 @@ internal class FeedRowsTest {
 
     @Test
     fun aDayIsAHeadingOnceAndTheFeedHasAnEnd() {
-        assertEquals(listOf("day:c", "post:c", "post:b", "day:a", "post:a", "end"), keys(held = 0))
+        assertEquals(listOf("day:b", "post:c", "post:b", "day:a", "post:a", "end"), keys(held = 0))
     }
 
     @Test
@@ -41,10 +41,24 @@ internal class FeedRowsTest {
         assertEquals(keys.distinct(), keys)
     }
 
+    @Test
+    fun aHeadingStaysTheSameWhenItsDayGrows() {
+        val grown = FeedFace("", (listOf(post("d", "Two")) + posts).toPersistentList())
+        assertEquals(keys(held = 0).first(), feedRows(grown, 0).first().key)
+    }
+
+    @Test
+    fun aLineThatNobodyPostedStandsInItsPlaceUnderItsDay() {
+        val note = NoteFace("n", Stamp("One", "09:00"), "Ann made her page private.")
+        val rows = feedRows(FeedFace("", (posts + note).toPersistentList()), 0)
+        assertEquals(listOf("day:n", "post:a", "note:n", "end"), rows.map(FeedRow::key).takeLast(4))
+        assertEquals(1, waiting(listOf(note) + posts, "c"))
+    }
+
     private fun keys(held: Int): List<String> = feedRows(FeedFace("", posts.toPersistentList()), held).map(FeedRow::key)
 
     private fun post(
         id: String,
         day: String,
-    ) = PostFace(id, Stamp(day, "10.00"), Person(id, id), Said(id))
+    ) = PostFace(id, Stamp(day, "10:00"), Person(id, id), Said(id))
 }

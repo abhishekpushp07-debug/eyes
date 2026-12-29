@@ -1,0 +1,50 @@
+package studio.engine.social
+
+import studio.engine.query.hasPinRoom
+import studio.engine.query.incomingMessages
+import studio.engine.query.unreadCount
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.interactive
+import studio.engine.vm.Input
+import studio.engine.world.PlayerPin
+import studio.kernel.AppId
+import studio.script.model.ir.OpContext
+
+/**
+ * An app of many pages stands open as one feed, and the director waits at one page. So the feed turns to the page where something is about
+ * to come, and reads the others one after the other. It never takes the attention away from where the player is.
+ */
+internal fun SessionState.attendTo(app: AppId): Intent? {
+    val pages =
+        view.raw.cast
+            .pages(app)
+            .map { OpContext.InThread(it.id) }
+    val here = director.focus
+    if (status != SessionStatus.PLAYING || !director.interactive()) return null
+    if (here != OpContext.InApp(app) && here !in pages) return null
+    val called = director.notices.firstOrNull { it.context in pages }?.context
+    return if (called != null && called != here) Intent.Focus(called) else read(pages, here)
+}
+
+private fun SessionState.read(
+    pages: List<OpContext.InThread>,
+    here: OpContext?,
+): Intent? {
+    val unread = pages.filter { unreadCount(it.id) > NONE }
+    val page = unread.find { it == here } ?: unread.firstOrNull() ?: return null
+    if (page == here) return Intent.Read(page.id, view.incomingMessages().getValue(page.id).last(), playback)
+    return Intent.Focus(page).takeIf { director.composing == null && director.ready == null }
+}
+
+/** What a touch on "keep" plays. A line can be taken only in the episode that brought it, and only while there is room. */
+internal fun SessionState.touchKeep(pin: PlayerPin): Input? =
+    when {
+        pin.episode != episode.episode || pin.seq < FIRST_LIVE -> null
+        pin in view.raw.inventory.playerPins -> Input.DropPin(pin.thread, pin.seq)
+        hasPinRoom() -> Input.SavePin(pin.thread, pin.seq)
+        else -> null
+    }
+
+private const val NONE = 0

@@ -22,6 +22,7 @@ class StudioGenericityPlugin : Plugin<Project> {
             root.set(project.layout.projectDirectory)
             seed.set(root.file("config/genericity/seed.txt"))
             allow.set(root.file("config/genericity/allow.txt"))
+            grammar.set(root.file("config/genericity/hinglish.txt"))
             manifests.from(project.fileTree("titles").matching {
                 include("*/title.toml", "*/cast.toml")
             })
@@ -51,6 +52,11 @@ abstract class CheckGenericityTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val allow: RegularFileProperty
 
+    /** Said words of a title that the interface needs too. They pass in the word files and nowhere else. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val grammar: RegularFileProperty
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val manifests: ConfigurableFileCollection
@@ -65,16 +71,19 @@ abstract class CheckGenericityTask : DefaultTask() {
         logger.lifecycle("checkGenericity: ${forbidden.size} forbidden words")
         if (forbidden.isEmpty()) return
         val words = forbiddenPattern(forbidden)
+        val said = explainedWords(grammar.get().asFile)
+        val spoken = forbidden - forbiddenTitleWords(seed.get().asFile, allow.get().asFile, manifests.files, said)
         val problems = sortedSetOf<String>()
         for (file in sources.files) {
             val path = file.relativeTo(root.get().asFile).invariantSeparatorsPath
             if (file.inputStream().use { it.readNBytes(4096).contains(0) }) continue
             val kotlin = file.extension == "kt" || file.extension == "kts"
+            val passing = if (wordFile.matches(path)) spoken else emptySet()
             file.useLines { lines ->
                 lines.forEachIndexed { index, line ->
                     // Treat Kotlin escapes as separators so a newline cannot hide or create a match.
                     val text = if (kotlin) escapedSpace.replace(line, " ") else line
-                    words.findAll(text).forEach {
+                    words.findAll(text).filterNot { it.value.lowercase() in passing }.forEach {
                         problems.add("$path:${index + 1}: forbidden title word '${it.value}'")
                     }
                 }
@@ -85,22 +94,31 @@ abstract class CheckGenericityTask : DefaultTask() {
 }
 
 private val escapedSpace = Regex("""\\[nrt]""")
+private val wordFile = Regex("""script/model/src/main/kotlin/studio/script/model/words/P[^/]*Words\.kt""")
 
 internal fun forbiddenPattern(forbidden: Set<String>): Regex {
     val alternatives = forbidden.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
     return Regex("""(?<![\p{L}\p{M}\p{N}_])(?:$alternatives)(?![\p{L}\p{M}\p{N}_])""", RegexOption.IGNORE_CASE)
 }
 
-internal fun forbiddenTitleWords(seed: File, allow: File, manifests: Set<File>): Set<String> {
-    val exceptions = allow.readLines().mapIndexedNotNull { index, raw ->
+private fun explainedWords(list: File): Set<String> =
+    list.readLines().mapIndexedNotNull { index, raw ->
         val word = raw.substringBefore('#').trim()
         if (word.isBlank()) return@mapIndexedNotNull null
-        require(raw.substringAfter('#', "").isNotBlank()) { "allow.txt:${index + 1}: use word # reason" }
+        require(raw.substringAfter('#', "").isNotBlank()) { "${list.name}:${index + 1}: use word # reason" }
         word.lowercase()
     }.toSet()
+
+/** [said] stays out where a title lists it as a said word. The same word as a name or a tool is still forbidden. */
+internal fun forbiddenTitleWords(
+    seed: File,
+    allow: File,
+    manifests: Set<File>,
+    said: Set<String> = emptySet(),
+): Set<String> {
     val floor = seed.readLines().map { it.substringBefore('#') }
-    val values = floor + manifests.flatMap { it.manifestWords() }
-    return values.map { it.trim().lowercase() }.filter(String::isNotBlank).toSet() - exceptions
+    val values = floor + manifests.flatMap { it.manifestWords(said) }
+    return values.map { it.trim().lowercase() }.filter(String::isNotBlank).toSet() - explainedWords(allow)
 }
 
 // A small field scanner, independent of the compiler. The enclosing key is inherited
@@ -109,7 +127,7 @@ private val token = Regex(""""(?:\\.|[^"\\])*"|'[^']*'|#.*|[A-Za-z0-9_-]+|[.,=\[
 private val titleKeys = setOf("id", "name", "title.id", "title.name", "titleid", "title_id")
 private val contactKeys = setOf("display_name", "display-name", "displayname", "display", "name")
 
-private fun File.manifestWords(): List<String> {
+private fun File.manifestWords(said: Set<String>): List<String> {
     val cast = name == "cast.toml"
     val words = mutableListOf<String>()
     val parents = ArrayDeque<String>()
@@ -136,6 +154,7 @@ private fun File.manifestWords(): List<String> {
                     val value = part.unquote()
                     when {
                         cast && field.removePrefix("contacts.") in contactKeys -> firstName(value)?.let(words::add)
+                        field == "vocab.saidwords" && value.trim().lowercase() in said -> Unit
                         !cast && (field in titleKeys || field.startsWith("vocab.") || field == "apps.label") ->
                             words.add(value)
                     }
