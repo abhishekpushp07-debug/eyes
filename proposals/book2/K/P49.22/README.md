@@ -1,0 +1,32 @@
+# P49.22 · A distinct rehearsal build
+
+From the checkpoint root run `bash K/P49.22/run.sh lib build-rehearsal refs`.
+In a checkout use `proposals/book2/K` in place of `K`. Point the last argument at
+technical reference 5318a2bce38e7d2a08aaed51390d89613e977155. The three patch paths
+name the required originals. Use Bash, GNU patch, JDK 17+, existing Kotlin 2.5.0
+and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
+The runner applies the diffs only to private copies. It compiles the hub policy
+with explicit API and standard library only, then runs six isolated JVM checks.
+
+The proposal adds a rehearsal build type with its own suffix, name and platform
+edit icon. It disables backup and removes permission declarations. Keep the hub
+policy in rehearsal sources only. Bind the banner above every hub view. Use a
+positive episode count from a checked title and the director's own skippable flag.
+For this variant bind both consent purposes and all outbound requests to the
+local policy only. Construct no service adapters or queues. The policy has no
+transport or storage ports. Keep JumpLink explicit to the launcher. Add no public
+filter. Use local app-private storage belonging to the suffixed application ID.
+
+The release audit patch checks merged XML, surviving original names in the R8
+mapping and markers in all DEX entries. Use the same scan on beta with its own
+merged manifest and APK. Pass a null mapping only for an unshrunk build.
+The conservative string scan can also flag harmless path literals. Inspect any
+match before proceeding. Tests use staged XML, mappings and ZIPs containing short
+marker strings. They do not parse DEX structures or establish release safety.
+
+Still open are Gradle variant resolution, host and banner wiring, P49.06 and
+P49.10 integration, P45.15 entitlement and P46.02 consent adapters, actual ID
+and save isolation, merged manifest and package verification, beta task wiring,
+real outbound exclusion and device evidence. Retain P25.25, owner GO, approved
+immutable P26.01, P42.25 GO, F0 enrollment, H3 independent recovery and inherited
+holds. No formal JVM or BUILD acceptance.

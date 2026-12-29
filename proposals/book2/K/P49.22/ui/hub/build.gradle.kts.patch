@@ -1,0 +1,14 @@
+--- a/ui/hub/build.gradle.kts
++++ b/ui/hub/build.gradle.kts
+@@ -4,6 +4,11 @@
+ 
+ android {
+     namespace = "studio.ui.hub"
++    buildTypes.create("rehearsal") {
++        initWith(buildTypes.getByName("debug"))
++        matchingFallbacks.add("debug")
++    }
++    sourceSets.getByName("rehearsal").kotlin.directories.add("src/debug/kotlin")
+ }
+ 
+ dependencies {

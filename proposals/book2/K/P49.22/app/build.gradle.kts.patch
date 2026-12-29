@@ -1,0 +1,16 @@
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -26,6 +26,13 @@
+         sourceSets.getByName("debug").manifest.srcFile("src/audition/AndroidManifest.xml")
+         buildTypes.getByName("debug").applicationIdSuffix = ".audition"
+     }
++    buildTypes.create("rehearsal") {
++        initWith(buildTypes.getByName("debug"))
++        matchingFallbacks.add("debug")
++        applicationIdSuffix = ".rehearsal"
++        manifestPlaceholders["studioAppName"] = "Studio Rehearsal"
++    }
++    sourceSets.getByName("rehearsal").kotlin.directories.add("src/dev/kotlin")
+     buildTypes.forEach { variant ->
+         val audition = variant.name == "debug" && hapticAudition
+         variant.buildConfigField("boolean", "HAPTIC_AUDITION", audition.toString())
