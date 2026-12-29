@@ -17,6 +17,7 @@ P72.15,built,0f68e739b,2026-12-29,OpenThingsTest green,the query; the campaign o
 P72.16,built,d2a0c37b4,2026-12-29,see commit,the page of tonight; pictures to be looked at by the lead
 P72.17,built,2ea633aa8,2026-12-29,casefile 20 tests and pictures,seeded faults 4 of 5 caught; a test for the second fact is asked for
 P72.21,built,480b374dd,2026-12-29,NightPluginTest and 12 pictures,the screen half; the line of the day after comes with P72.18
+P72.22,built,29c284edf,2026-12-29,SeasonFactsShapeTest 2/2 and HistoricalSaveTest and SaveCodecTest,only the shape for the save (decision 72); filling it and SeasonFactsTest and SeasonWeightTest come with B
 P72.23,built,1fe2c5fa7,2026-12-29,BeliefsTest 4 of 4; the line stands in the robots' report,real players once S05's panel file keeps the option; second look pending
 P73.01,done,041d1fa29,2026-12-29,EndingTableTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P73.04,done,4b655c9fb,2026-12-29,EndingsTest 4/4 on 24 roads,confirmed by a second agent; its foundation P72.01 is done

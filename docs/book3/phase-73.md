@@ -148,10 +148,11 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt`
 
 For each ending the rows that only its roads show, from the last fork to the lock, are its last scene. The report for the writer lists them: how long, on which surface, with which last sentence. Faults: an ending whose last scene is empty (it is only a name), a last scene that needs a tool the
-player could fail, a clip or paper that is not in the package. A warning when two endings share their last sentence.
+player could fail, a clip or paper that is not in the package, and a thing that some road to that ending never found: a last look at a paper he never held is no last look.
+A warning when two endings share their last sentence.
 
 Done when:
-- [JVM] LastScenesTest: four scenes of the fixture; an empty one; one with a tool in it; the report byte for byte
+- [JVM] LastScenesTest: four scenes of the fixture; an empty one; one with a tool in it; a paper that one road to the ending never found, named with that road; the report byte for byte
 
 ## P73.08 [U] :ui:phone: The last second
 
@@ -163,11 +164,12 @@ Files:
 - `ui/phone/src/test/kotlin/studio/ui/phone/lock/LastSecondShotsTest.kt`
 
 The last thing he looked at stays until he lets go of it: a paper until he lays it down, a clip until its last frame, a place until he turns away. No sound of the phone cuts in. Then the screen goes dark in 900 ms, and it stays dark. Nothing is
-offered. After three seconds, or at a touch, the credits begin. No line says "The End", none names the ending.
+offered. After three seconds, or at a touch, the credits begin. No line says "The End", none names the ending. A screen that goes dark and says nothing is a crash to
+somebody who cannot see it: the screen reader says once that the screen is dark and that the names follow.
 
 Done when:
-- [JVM] an open paper, a playing clip and an open place each hold the dark back; a call, a battery warning or a notification of the story cannot come in; killed in the dark he comes back into the dark
-- [SHOT] the four last scenes of the fixture, the dark, reduced motion
+- [JVM] an open paper, a playing clip and an open place each hold the dark back; a call, a battery warning or a notification of the story cannot come in; killed in the dark he comes back into the dark; the screen reader is told once and not again after a restart
+- [SHOT] the four last scenes of the fixture, the dark, reduced motion, the longest captions in Hindi at font 1.5 on 360 dp
 
 ## P73.09 [U] :engine: Weeks later, on the same phone
 
@@ -192,9 +194,10 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/SilencesTest.kt`
 
 `silent = ["<contact>"]` on an ending: on the roads that end there this person writes nothing, calls nobody, posts nothing and is not "typing" from the last scene to the end of the epilogue. One slip here breaks the end, and no reader of the script sees it, because the line may stand in a branch three pages away.
+The same check takes a mark in the middle of the season: somebody died, fled or was arrested, and is silent from there until a second mark brings him back. A dead man who writes on one road in twenty is what nobody finds by reading.
 
 Done when:
-- [JVM] SilencesTest: a message, a call, a post, a reaction and a status line of the silent contact are found on the road that has them and not on the others
+- [JVM] SilencesTest: a message, a call, a post, a reaction and a status line of the silent contact are found on the road that has them and not on the others; silent from a mark in the middle, and free again after the mark that brings him back
 
 ## P73.11 [U] :ui:phone: The phone lights up once more
 
@@ -232,10 +235,10 @@ Files:
 - `ui/kit/src/test/kotlin/studio/ui/kit/components/CreditRollTest.kt`
 
 Pure state, no Compose in it. The roll moves at the speed of reading: a line stays on the screen at least five seconds at font 1.0, a season of 40 lines runs about 70 seconds. It starts and stops softly. A finger takes it, moves it both ways and lets it go; it goes on after a second. A tap on "Skip" is
-possible from the first frame. Its place is a function of the time, so a dropped frame never shows as a jump.
+possible from the first frame. Its place is a function of the time, so a dropped frame never shows as a jump. One tap stops it and one lets it go on, for whoever reads slowly or cannot hold a finger there.
 
 Done when:
-- [JVM] CreditRollTest: the place at any millisecond; taken, thrown, let go; font 1.5 runs longer and not faster; leaving and coming back goes on; the end is reached exactly once
+- [JVM] CreditRollTest: the place at any millisecond; taken, thrown, let go; stopped with a tap and not going on by itself; font 1.5 runs longer and not faster; leaving and coming back goes on; the end is reached exactly once
 
 ## P73.14 [U] :ui:phone: The names
 
@@ -246,10 +249,10 @@ Files:
 - `ui/phone/src/test/kotlin/studio/ui/phone/lock/CreditsShotsTest.kt`
 
 In the hand of the title: its colours, its type, its last wallpaper very dark behind them, like the list of contacts of a phone that has been handed in. The name large, the part small above it, the rights line smallest. One moving layer, no blur, nothing laid out while it moves. For the screen reader it is a plain list with
-headings and does not move. The same screen opens from the settings page of the title, where it stands still.
+headings and does not move, and with reduced motion everybody has this still list at once. The same screen opens from the settings page of the title, where it stands still.
 
 Done when:
-- [SHOT] first lines, a section change, the very long name, font 1.5 in Hindi, light title and dark title; [JVM] the reader's order equals the file's; [DEV] 70 seconds without a dropped frame
+- [SHOT] first lines, a section change, the very long name, font 1.5 in Hindi, the still list of reduced motion, light title and dark title; [JVM] the reader's order equals the file's; [DEV] 70 seconds without a dropped frame
 
 ## P73.15 [U] :script:compiler: Where the season really forks
 
