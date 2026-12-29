@@ -33,7 +33,8 @@ internal fun Playback.thaw() {
         waitMs = ZERO_MS
         progress.hold = ZERO_MS
     }
-    val recap = if (clock.monotonicMs() - pause.at > profile.ceilMs) Recap(current.notices) else null
+    val away = clock.monotonicMs() - pause.at
+    val recap = if (away > profile.ceilMs) Recap(current.notices, away) else null
     current =
         current.copy(
             mode = pause.mode,
