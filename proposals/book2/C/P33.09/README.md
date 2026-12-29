@@ -21,15 +21,25 @@ StreamVisit.kt and P33.08 TypedStream.kt are **test sources only**. This
 joined JVM probe uses engine internals and compiler helpers in one test
 module. StreamPlugin and StreamPage have no such dependencies. Retain a
 visit for one path, one opening and one writer. Only its current host may
-advance visible captions. A successful director replacement retains the same
+advance visible beats. A successful director replacement retains the same
 opening, frozen scene flags and beat counts. Pause before returning on a new
 monotonic time base. Close the old path and create a new visit on a path change.
 
-The probe assumes a one-beat opening, narration and beatless auxiliary
-anchors. Its in-memory single-claim slot transfers only director state.
-Caption progress and opening identity survive in the retained visit.
-Process death, durable storage, implicit boundary delivery and general
-textual auxiliary anchors still need the session host.
+The opening notice reveals its single beat on the journal event. For other
+text anchors, call reveal with the positive cumulative visible count, including
+for Say and Scene. Only caption cues can replace the page narration. Each
+textual effect starts on the first visible beat, evidence waits for its
+indexed beat, and an explicit end waits for the last. Beatless cues need
+only a journal event. The single-claim slot transfers director state.
+Beat progress and opening identity survive in memory with the visit.
+
+Derive awayItem only from a P33.07 Away report for the selected path.
+Call finishEpisode once on the current host to consume its final sample.
+The held projection uses the director's active milliseconds. They exclude
+paused time and stop at the span cap. Reaching that cap alone never closes
+the stream. The test covers four synthetic paths with a trusted schedule.
+Real session path selection, timing outside the span, process death and
+durable storage still need the host.
 
 Use one plugin per title app and account. Preserve a host-issued Opening identity across
 controller changes. Supply it for the matching notice, or omit it only for a direct
