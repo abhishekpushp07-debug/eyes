@@ -7,7 +7,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,8 +75,12 @@ internal class RootHostRestoreTest {
                 session.intent(Intent.Unlock())
                 testScheduler.advanceUntilIdle()
                 assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
+                val refusing = mutableListOf<Boolean>()
+                val screen = UnconfinedTestDispatcher(testScheduler)
+                backgroundScope.launch(screen) { root.state.collect { if (it is RootState.Hub) refusing.add(root.exiting) } }
                 root.leaveTitle { error("The library must remain open") }
                 testScheduler.advanceUntilIdle()
+                assertEquals(listOf(false), refusing, "the library refuses nothing from its first moment on")
                 assertEquals(SessionStatus.CLOSED, session.state.value.status)
                 assertIs<RootState.Hub>(root.state.value)
                 assertEquals(MINI_ID, root.detail.value)
