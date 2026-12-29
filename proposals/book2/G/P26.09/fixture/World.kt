@@ -1,0 +1,12 @@
+package studio.engine.world
+
+import studio.kernel.PinId
+import studio.kernel.ThreadId
+
+// Only types touched by the input constructors and journal reference selection.
+data class PlayerPin(val evidenceId: PinId, val thread: ThreadId, val seq: Int, val episode: Int)
+class World(val pending: Pending = Pending())
+class Pending(val attempts: Map<Int, Attempt> = emptyMap()) {
+    fun attempt(index: Int) = attempts[index] ?: Attempt(emptyList())
+}
+class Attempt(val tried: List<Int>)

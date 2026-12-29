@@ -4,6 +4,8 @@ import studio.engine.query.AppEvent.Answered
 import studio.engine.query.AppEvent.Installed
 import studio.engine.query.AppEvent.Requested
 import studio.engine.query.appFacts
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
@@ -192,10 +194,14 @@ internal class AppInfoPageTest {
         assertFalse(assertNotNull(page.answer).confirm())
         assertTrue(assertNotNull(show(frame).answer).confirm())
     }
+
     private val journal = AppInfoHost.Journal()
     private val frame = Frame(facts(3), attempt)
     private fun host(read: () -> Frame? = { current }) =
-        AppInfoHost(labels, journal, read) { owner, item -> sent.add(owner to item) }
+        AppInfoHost(labels, journal, read) { owner, input ->
+            assertEquals(Input.Submit(owner.question, target), input)
+            sent.add(owner to target)
+        }
 
     private fun AppInfoHost.open(): AppInfoPage {
         val menu = longPress(assertNotNull(current))
@@ -203,6 +209,28 @@ internal class AppInfoPageTest {
         val placement = assertNotNull(menu.open())
         assertNull(menu.open())
         return assertNotNull(placement.mount())
+    }
+
+    @Test
+    fun confirmedRowJournalsTheDisplayedAppEvenWhenItIsAMiss() {
+        val builtin = AppDef.defaults.first()
+        assertNull(builtin.icon)
+        val visible = assertNotNull(appFacts(builtin, null, emptyList(), 0, search))
+        current = Frame(visible, attempt)
+        val initial = Journal()
+        var recorded = initial
+        val slot = AppInfoHost(labels, journal, { current }) { owner, input ->
+            assertSame(attempt, owner)
+            recorded = recorded.append(input)
+            true
+        }
+        val page = slot.open()
+        assertEquals(builtin.kind, page.app.kind)
+        assertSame(initial, recorded)
+        assertTrue(assertNotNull(page.rows.single().answer).confirm())
+        assertFalse(assertNotNull(page.answer).confirm())
+        assertTrue(initial.inputs.isEmpty())
+        assertEquals(Input.Submit(attempt.question, Details(Target.App(builtin.id))), recorded.inputs.single())
     }
 
     @Test
@@ -336,9 +364,10 @@ internal class AppInfoPageTest {
     fun throwAfterWriteDoesNotEnableAnotherAnswerOnRemount() {
         current = frame
         val fault = IllegalStateException("unknown outcome")
-        val slot = AppInfoHost(labels, journal, { current }) { owner, item ->
+        val slot = AppInfoHost(labels, journal, { current }) { owner, input ->
             assertFalse(journal.begin(Any()))
-            sent.add(owner to item)
+            assertEquals(Input.Submit(owner.question, target), input)
+            sent.add(owner to target)
             throw fault
         }
         val action = assertNotNull(slot.open().answer)

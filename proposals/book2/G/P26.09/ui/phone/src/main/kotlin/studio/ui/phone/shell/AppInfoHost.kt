@@ -1,6 +1,6 @@
 package studio.ui.phone.shell
 
-import studio.script.model.ir.Details
+import studio.engine.vm.Input
 import studio.ui.phone.shell.AppInfoPage.Attempt
 import studio.ui.phone.shell.AppInfoPage.Binding
 import studio.ui.phone.shell.AppInfoPage.Frame
@@ -11,7 +11,7 @@ internal class AppInfoHost(
     private val labels: Labels,
     private val journal: Journal,
     private val current: () -> Frame?,
-    private val dispatch: (Attempt, Details) -> Boolean,
+    private val dispatch: (Attempt, Input.Submit) -> Boolean,
 ) {
     /** Read-side mirror of the writer's ticket. Only the writer can attest a terminal result. */
     class Journal {
@@ -116,7 +116,7 @@ internal class AppInfoHost(
             return try {
                 if (!live()) return null
                 AppInfoPage(binding, scoped, { if (isCurrent()) current() else null }) { attempt, details ->
-                    isCurrent() && journal.send(revision) { dispatch(attempt, details) }
+                    isCurrent() && journal.send(revision) { dispatch(attempt, Input.Submit(attempt.question, details)) }
                 }.takeIf { live() }
             } catch (failure: Throwable) {
                 dismiss()
