@@ -42,6 +42,20 @@ For a season with six episodes, the average allows 48 MB of media in total.
 Every asset must be original or licensed. Record its path, author, source,
 licence and any required attribution in `assets/LICENSES.md` before shipping.
 
+## The record beside a file
+
+Beside each file lies `<name>.asset.toml`, one for all sizes of a thing. It never enters the title.
+
+```toml
+licence = "own work"
+stand_in = false
+speaker = "nell"
+```
+
+`speaker` belongs to a voice note: the id in `cast.toml` of whoever is heard. `studioc missing` names a note whose record
+gives nobody, and one that somebody else sends in the script. A release stops at both. Whose voice a forwarded note
+holds the script does not say, so there only a missing name is told.
+
 ## Voice waveforms
 
 With Python 3 and ffmpeg installed, run the following from the repository root.

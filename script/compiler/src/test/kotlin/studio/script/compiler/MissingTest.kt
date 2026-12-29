@@ -1,5 +1,6 @@
 package studio.script.compiler
 
+import studio.kernel.ContactId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -18,7 +19,11 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleWalker
 import studio.script.compiler.report.MissingPage
 import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.PictureMetadata
+import studio.script.model.ir.SayMeta
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
@@ -26,6 +31,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -36,7 +42,7 @@ internal class MissingTest {
     private val source =
         assertNotNull(ManifestReader.read(withMedia()).getOrNull())
     private val seasons = source.manifest.seasons.map { checkSeason(source, it) }
-    private val good = AssetRecord("CC0", standIn = false)
+    private val good = AssetRecord("CC0", standIn = false, speaker = "nell")
 
     @Test
     fun oneOfEachIsFoundInTheOrderThePlayerMeetsThem() {
@@ -54,21 +60,10 @@ internal class MissingTest {
             "the photo without alt and the note without transcript",
         )
 
-        assertEquals(setOf(Lack.STAND_IN), full.lacksOf(bad) { AssetRecord("CC0", standIn = it == bad) })
+        assertEquals(setOf(Lack.STAND_IN), full.lacksOf(bad) { good.copy(standIn = it == bad) })
         assertEquals(
             setOf(Lack.LICENCE),
-            full.lacksOf(bad) {
-                AssetRecord(
-                    if (it ==
-                        bad
-                    ) {
-                        " "
-                    } else {
-                        "CC0"
-                    },
-                    standIn = false,
-                )
-            },
+            full.lacksOf(bad) { good.copy(licence = if (it == bad) " " else "CC0") },
         )
         assertEquals(setOf(Lack.RECORD), full.lacksOf(bad) { record -> good.takeUnless { record == bad } })
         assertEquals(setOf(Lack.FILE), full.copy(files = files - bad).lacksOf(bad) { good })
@@ -80,6 +75,41 @@ internal class MissingTest {
         assertEquals(nothing.map { it.episode }.sorted(), nothing.map { it.episode })
         val first = nothing.filter { it.episode == 1 }.map { it.place.line }
         assertEquals(first.sorted(), first)
+    }
+
+    /** Both notes are Nell's, and one of the files is not. */
+    @Test
+    fun aForeignVoiceIsOneFindingWithItsLine() {
+        val notes = needs(AssetManifest(emptyList(), emptySet(), emptyList())) { good }.filter { it.kind == "voice" }
+        val files = notes.map { file("assets/audio/voice/e1/${it.id}.ogg", "voice") }
+        val shelf = AssetManifest(files, emptySet(), emptyList())
+
+        fun told(speaker: String?) =
+            needs(shelf) { if (it.id == notes[1].id) good.copy(speaker = speaker) else good }
+                .filter { it.lacks.any { lack -> lack == Lack.VOICE || lack == Lack.SPEAKER } }
+        assertEquals(2 to emptyList(), notes.size to told("nell"))
+        val foreign = told("ivo").single()
+        assertEquals(notes[1].id to notes[1].place, foreign.id to foreign.place)
+        val script = Files.readAllLines(source.titleDir.resolve(foreign.place.file))
+        assertContains(script[foreign.place.line - 1], "[voice note, 0.04]")
+        assertContains(listOf(foreign).stops().map { it.message }, "is spoken by somebody else: voice ${foreign.id}")
+        for (nobody in listOf(null, " ")) assertContains(told(nobody).single().lacks, Lack.SPEAKER)
+        assertTrue(needs(shelf) { null }.none { Lack.SPEAKER in it.lacks }, "no record at all is one lack")
+    }
+
+    @Test
+    fun whoeverSpeaksInAForwardedNoteDoesNotSendIt() {
+        val note = AssetRef("note", "voice", false, op = 0)
+        val shelf = AssetManifest(listOf(file("assets/audio/voice/e1/note.ogg", "voice")), emptySet(), emptyList())
+
+        fun lacks(forwarded: Boolean) =
+            packs(shelf).first().let { pack ->
+                val say = Op.Say(ContactId("nell"), Body.Media("voice"), meta = SayMeta(forwarded = forwarded))
+                val one = EpisodePack(pack.header, listOf(say)).withAssets(false, listOf(note))
+                val needs = Missing(shelf) { good.copy(speaker = "ivo") }.needs(seasons, listOf(one))
+                needs.single { it.id == "note" }.lacks
+            }
+        assertTrue(Lack.VOICE in lacks(forwarded = false) && Lack.VOICE !in lacks(forwarded = true))
     }
 
     @Test
@@ -181,10 +211,10 @@ internal class MissingTest {
     fun filesOfOneThingShareOneRecord() {
         val dir = createTempDirectory()
         val folder = Files.createDirectories(dir.resolve("assets/clip/e1"))
-        folder.resolve("yard.asset.toml").writeText("licence = \"CC0\"\nstand_in = true\n")
+        folder.resolve("yard.asset.toml").writeText("licence = \"CC0\"\nstand_in = true\nspeaker = \"nell\"\n")
         folder.resolve("gate.asset.toml").writeText("licence = \n")
         val records = Missing.records(dir)
-        assertEquals(AssetRecord("CC0", standIn = true), records(file("assets/clip/e1/yard.large.mp4", "clip")))
+        assertEquals(good.copy(standIn = true), records(file("assets/clip/e1/yard.large.mp4", "clip")))
         assertNull(records(file("assets/clip/e1/gate.large.mp4", "clip")), "a broken record is no record")
         assertNull(records(file("assets/img/e1/roof.strip.webp", "image")))
     }

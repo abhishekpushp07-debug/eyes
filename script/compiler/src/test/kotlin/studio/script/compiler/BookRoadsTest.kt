@@ -70,7 +70,8 @@ internal class BookRoadsTest {
     @Test fun aFilmWithOnlyALargeSizeIsNamed() {
         val root = title()
         Files.delete(root.resolve(CLIP))
-        val told = AssetManifest.collect(read(root)).problems.single { it.ref?.file == LARGE && it.code == ProblemCode.ASSET_MISSING }
+        val here = AssetManifest.collect(read(root)).problems.filter { it.ref?.file == LARGE }
+        val told = here.single { it.code == ProblemCode.ASSET_MISSING }
         assertEquals(Severity.WARNING, told.severity)
         assertEquals("Only the large film is here, and that one is never installed. Missing asset: gate", told.message)
         val released = Emitter.prepare(read(root), CompileOptions(release = true)).compilation.problems
