@@ -4,6 +4,7 @@ import studio.services.core.consent.AppConsentStore
 import studio.services.core.consent.ConsentSettings
 import studio.services.core.consent.ConsentState.Declined
 import studio.services.core.consent.ConsentState.Granted
+import studio.services.core.consent.ConsentState.Unknown
 import studio.services.core.consent.Purpose
 import studio.services.core.consent.Purpose.Diagnostics
 import studio.services.core.consent.Purpose.Usage
@@ -15,16 +16,72 @@ import studio.ui.hub.first.ImproveAnswer
 import studio.ui.hub.first.ImproveCard
 
 object FirstQuestionsTest {
+    private var checks = 0
+
+    private fun expect(condition: Boolean) {
+        check(condition)
+        checks++
+    }
+
+    private fun FirstQuestions.showImprove() {
+        val shown = next(1, true, false, false) { question, _ ->
+            if (question == FirstQuestion.Improve) AskResult.Recorded else AskResult.AlreadyAsked
+        }
+        expect(shown == FirstQuestion.Improve)
+    }
+
     private fun submit(card: ImproveCard, accept: Boolean = true): AppConsentStore {
         val store = AppConsentStore(ConsentSettings(), { 1 }, { 12 }) {}
-        when (val answer = checkNotNull(card.answer(accept))) {
-            ImproveAnswer.Minor -> store.answerMinor()
-            is ImproveAnswer.Choices -> {
-                if (answer.usage) store.grant(Usage, answer.adult) else store.decline(Usage)
-                if (answer.diagnostics) store.grant(Diagnostics, answer.adult) else store.decline(Diagnostics)
-            }
-        }
+        val questions = FirstQuestions()
+        questions.showImprove()
+        val action = checkNotNull(questions.bindImprove(store::record))
+        expect(action.answer(card, accept))
         return store
+    }
+
+    private fun staleAnswers() {
+        val purged = mutableListOf<Purpose>()
+        val store = AppConsentStore(ConsentSettings(), { 1 }, { 12 }) { purged.add(it) }
+        val questions = FirstQuestions()
+        val adult = ImproveCard(true, true, AgeAnswer.Adult)
+        val minor = adult.copy(age = AgeAnswer.Under18)
+        expect(questions.bindImprove(store::record) == null)
+        questions.showImprove()
+        val old = checkNotNull(questions.bindImprove(store::record))
+        questions.enter()
+        // Simulate a fresh settings scope on the same title.
+        questions.showImprove()
+        val fresh = checkNotNull(questions.bindImprove(store::record))
+        val duplicate = checkNotNull(questions.bindImprove(store::record))
+        expect(!old.answer(adult, true))
+        expect(!old.answer(adult, false))
+        expect(!old.answer(minor, true))
+        expect(!fresh.answer(adult.copy(age = AgeAnswer.Unanswered), true))
+        expect(!store.minor && Purpose.entries.all { store.state(it) == Unknown } && purged.isEmpty())
+        expect(fresh.answer(adult, true))
+        expect(!duplicate.answer(minor, true) && !fresh.answer(adult, false))
+        questions.enter()
+        questions.showImprove()
+        val departed = checkNotNull(questions.bindImprove(store::record))
+        questions.leave()
+        expect(!departed.answer(minor, false))
+        expect(questions.next(1, true, true, false) { _, _ -> error("departed") } == null)
+        expect(!store.minor && Purpose.entries.all { store.state(it) == Granted(1, 12) } && purged.isEmpty())
+    }
+
+    private fun interruptedSelection() {
+        val questions = FirstQuestions()
+        val stale = questions.next(1, true, true, false) { _, _ ->
+            expect(questions.next(1, true, true, false) { _, _ -> error("nested") } == null)
+            questions.enter()
+            questions.showImprove()
+            AskResult.Recorded
+        }
+        expect(stale == null)
+        val action = checkNotNull(questions.bindImprove { error("write failed") })
+        val failed = runCatching { action.answer(ImproveCard(), false) }.exceptionOrNull()
+        expect(failed is IllegalStateException && failed.message == "write failed")
+        expect(!action.answer(ImproveCard(), false))
     }
 
     @JvmStatic fun main(args: Array<String>) {
@@ -45,44 +102,57 @@ object FirstQuestionsTest {
             }
         }
 
-        check(FirstQuestions().ask(ended = false) == null && attempts == 0)
+        expect(FirstQuestions().ask(ended = false) == null && attempts == 0)
         for (expected in listOf(FirstQuestion.Days, FirstQuestion.Cloud, FirstQuestion.Improve)) {
             val visit = FirstQuestions()
-            check(visit.ask() == expected)
+            expect(visit.ask() == expected)
+            if (expected != FirstQuestion.Improve) expect(visit.bindImprove { error("wrong prompt") } == null)
             val before = attempts
-            check(visit.ask() == null && attempts == before)
+            expect(visit.ask() == null && attempts == before)
         }
-        check(FirstQuestions().ask() == null)
-        check(asked == setOf(FirstQuestion.Days to 1, FirstQuestion.Cloud to null, FirstQuestion.Improve to null))
-        check(FirstQuestions().ask(title = 2, ended = false) == null)
-        check(FirstQuestions().ask(title = 2) == FirstQuestion.Days)
-        check(FirstQuestions().ask(title = 2) == null)
+        expect(FirstQuestions().ask() == null)
+        expect(asked == setOf(FirstQuestion.Days to 1, FirstQuestion.Cloud to null, FirstQuestion.Improve to null))
+        expect(FirstQuestions().ask(title = 2, ended = false) == null)
+        expect(FirstQuestions().ask(title = 2) == FirstQuestion.Days)
+        expect(FirstQuestions().ask(title = 2) == null)
 
         asked.clear()
         val interrupted = FirstQuestions()
         available = false
         val before = attempts
-        check(interrupted.ask() == null && attempts == before + 1 && asked.isEmpty())
+        expect(interrupted.ask() == null && attempts == before + 1 && asked.isEmpty())
         available = true
-        check(interrupted.ask() == FirstQuestion.Days)
-        check(FirstQuestions().ask(signedIn = false, minor = true) == null)
-        check(FirstQuestions().ask(signedIn = false) == FirstQuestion.Improve)
-        check(FirstQuestions().ask() == FirstQuestion.Cloud)
-        check(FirstQuestions().ask() == null)
+        expect(interrupted.ask() == FirstQuestion.Days)
+        expect(FirstQuestions().ask(signedIn = false, minor = true) == null)
+        expect(FirstQuestions().ask(signedIn = false) == FirstQuestion.Improve)
+        expect(FirstQuestions().ask() == FirstQuestion.Cloud)
+        expect(FirstQuestions().ask() == null)
         val off = ImproveCard()
-        check(!off.usage && !off.diagnostics)
+        expect(!off.usage && !off.diagnostics)
         val left = submit(off)
-        check(Purpose.entries.all { left.state(it) == Declined })
+        expect(Purpose.entries.all { left.state(it) == Declined })
         val both = ImproveCard(usage = true, diagnostics = true)
-        check(both.answer(true) == null)
+        expect(both.answer(true) == null)
         val declined = submit(both, accept = false)
-        check(Purpose.entries.all { declined.state(it) == Declined })
+        expect(Purpose.entries.all { declined.state(it) == Declined })
         val diagnostic = submit(off.copy(diagnostics = true))
-        check(diagnostic.state(Usage) == Declined && diagnostic.state(Diagnostics) is Granted)
+        expect(diagnostic.state(Usage) == Declined && diagnostic.state(Diagnostics) is Granted)
         val accepted = submit(both.copy(age = AgeAnswer.Adult))
-        check(Purpose.entries.all { accepted.state(it) is Granted })
+        expect(Purpose.entries.all { accepted.state(it) is Granted })
         val minor = submit(both.copy(age = AgeAnswer.Under18))
-        check(minor.minor && Purpose.entries.all { minor.state(it) == Declined })
-        println("FirstQuestionsTest passed 25 checks")
+        expect(minor.minor && Purpose.entries.all { minor.state(it) == Declined })
+        staleAnswers()
+        interruptedSelection()
+        println("FirstQuestionsTest passed $checks checks")
+    }
+}
+
+private fun AppConsentStore.record(answer: ImproveAnswer) {
+    when (answer) {
+        ImproveAnswer.Minor -> answerMinor()
+        is ImproveAnswer.Choices -> {
+            if (answer.usage) grant(Usage, answer.adult) else decline(Usage)
+            if (answer.diagnostics) grant(Diagnostics, answer.adult) else decline(Diagnostics)
+        }
     }
 }
