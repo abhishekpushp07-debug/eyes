@@ -48,6 +48,27 @@ class LiveSettings(
             valid(cadence) && writer.edit() == this && writer.selected() == after.selection && writer.receipt() == after
     }
 
+    interface OwnJournal : HourJournal {
+        fun own(): OwnEdit?
+        // Compare the entire prior receipt and hour edit, retire the old visit and clear the hour edit atomically.
+        fun replace(edit: OwnEdit): Boolean
+    }
+
+    data class OwnEdit(val before: Receipt, val after: Receipt, val superseded: HourEdit?) {
+        internal fun valid(cadence: ChoiceCadence): Boolean {
+            val prior = before.selection
+            return prior.title.isNotBlank() && prior.occurrence > 0 && prior.revision in 0 until Long.MAX_VALUE - 1 &&
+                after.selection == prior.copy(revision = prior.revision + 1) && before.values.pace == Pace.Live &&
+                after.values == before.values.copy(pace = Pace.Own) && cadence.offered &&
+                cadence.permits(before.values.opening) &&
+                (superseded == null || (superseded.valid(cadence) && superseded.after == before))
+        }
+
+        fun current(writer: OwnJournal, cadence: ChoiceCadence) =
+            valid(cadence) && writer.own() == this && writer.selected() == after.selection &&
+                writer.receipt() == after && writer.edit() == null && !writer.pending()
+    }
+
     enum class Destination { AppNotifications, ArrivalChannel }
     data class Disabled(val line: String, val button: String, val target: Destination)
 
@@ -69,6 +90,18 @@ class LiveSettings(
             val selection = prior.selection.copy(revision = prior.selection.revision + 1)
             val edit = HourEdit(prior, Receipt(selection, next), at)
             return edit.valid(cadence) && writer.replace(edit) && writer.pending() && edit.current(writer, cadence)
+        }
+
+        fun commitOwnPace(next: Values, writer: OwnJournal): OwnEdit? {
+            val prior = recovered ?: return null
+            recovered = null
+            if (writer.selected() != prior.selection || writer.receipt() != prior || writer.own() != null) return null
+            val hour = writer.edit()
+            if (hour == null && writer.pending()) return null
+            val selection = prior.selection.copy(revision = prior.selection.revision + 1)
+            val edit = OwnEdit(prior, Receipt(selection, next), hour)
+            if (!edit.valid(cadence) || !writer.replace(edit)) return null
+            return edit.takeIf { it.current(writer, cadence) }
         }
 
         val delivery: Display

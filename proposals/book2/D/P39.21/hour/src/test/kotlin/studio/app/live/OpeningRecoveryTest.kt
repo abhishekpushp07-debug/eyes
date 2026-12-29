@@ -16,6 +16,7 @@ import studio.services.core.delivery.UnitId
 import studio.ui.hub.live.ChoiceCadence
 import studio.ui.hub.live.LiveSettings
 import studio.ui.hub.live.LiveSettings.HourEdit
+import studio.ui.hub.live.LiveSettings.OwnEdit
 import studio.ui.hub.live.LiveSettings.Receipt as Preference
 import studio.ui.hub.live.LiveSettings.Selection
 import studio.ui.hub.live.NotificationPermission
@@ -29,7 +30,7 @@ class OpeningRecoveryTest {
     private val late = LocalTime.of(9, 30)
     private val cadence = ChoiceCadence(true, Pace.Live, original, LocalTime.of(22, 0), LocalTime.of(7, 0))
     private fun end(time: LocalTime) = CadenceMath.nextOpen(start, UTC, time, LocalTime.MIDNIGHT)
-    private val key: Key = Key(12, target.title.value, target.episode, start, end(original))
+    private var key: Key = Key(12, target.title.value, target.episode, start, end(original))
     private var authorized: Key? = key
     private var now = start
     private var selection: Selection? = Selection(key.title, key.occurrence, 8)
@@ -45,12 +46,28 @@ class OpeningRecoveryTest {
     private var alarm: Installation? = Installation(key, null)
     private var releases = 0
     private var sends = 0
+    private var posted = false
     private var writes = 0
     private val first = GateControl.SetGate(key.initialEnd, GateControl.Reason.NextDay)
     private var durable = GateControl.Receipt(GateControl.Saved(key.occurrence, first), start)
     private var notice = Receipt(key)
 
-    private val settings = object : OpeningJournal {
+    private var own: OwnEdit? = null
+    private val settings = object : OpeningJournal, LiveSettings.OwnJournal {
+        override fun own() = own
+        override fun replace(edit: OwnEdit): Boolean {
+            if (own != null || selection != edit.before.selection || preference != edit.before ||
+                change != edit.superseded || authorized != key || durable.current?.occurrence != key.occurrence ||
+                edit.before.selection.occurrence != key.occurrence || notice.key != key) return false
+            own = edit
+            preference = edit.after
+            selection = preference.selection
+            change = null
+            sample = null
+            pending = false
+            visit = fresh()
+            return !loseEdit
+        }
         private var sample: Long? = null
         override fun sampleAtEdit(key: Key, edit: HourEdit) = sample?.takeIf { key == authorized && edit == change }
         override fun selected() = selection
@@ -94,8 +111,18 @@ class OpeningRecoveryTest {
     private fun fresh() = Visit(assertNotNull(Occurrence.recover(authorized, arrivals, CadenceMath::effectiveEnd)))
     private var visit = fresh()
     private val app = ArrivalCoordinator({ visit.takeIf { authorized == key } }, { now }, CadenceMath::effectiveEnd,
-        { _, wake, _ -> alarm = Installation(key, wake) }, { _, _, _ -> sends++ },
-        { if (!dropAlarm) alarm = Installation(key, null) })
+        { _, wake, _ -> alarm = Installation(key, wake) },
+        { _, _, _ ->
+            sends++
+            posted = true
+            alarm = Installation(key, null)
+        },
+        {
+            if (!dropAlarm) {
+                alarm = Installation(key, null)
+                posted = false
+            }
+        })
     init {
         assertTrue(app.finish(visit, Lines("sender", "synthetic", "public")))
     }
@@ -116,20 +143,153 @@ class OpeningRecoveryTest {
     private fun request(edit: HourEdit = assertNotNull(change), openNow: Boolean = false): Result {
         val projection = reconcile(edit, openNow) ?: return Result.Held
         if (projection.gate != null) return Result.Waiting
+        return play(Pace.Live, { !pending && edit.current(settings, cadence) })
+    }
+
+    private fun play(pace: Pace, current: () -> Boolean, state: () -> OwnPaceState? = { null }): Result {
         val unit = UnitId(key.title, "pack", "v1", key.episode)
         val installed = ChapterDelivery(unit, listOf(RequiredFile(unit, 4)),
             mapOf(unit to DeliveryState.Installed), setOf(unit), false, true, true, 0)
-        val source = SelectedEpisode(91, 7, key.occurrence, handover, Pace.Live, null)
+        val source = SelectedEpisode(91, 7, key.occurrence, handover, pace, null)
         val completed = setOf(target.copy(episode = target.episode - 1))
         val observed = SelectionDelivery(source, target, unit, completed, installed)
-        return app.requestEpisode(visit, observed, { observed.takeIf { !pending && edit.current(settings, cadence) } },
-            gate, { alarm?.wake }, now) {
+        return app.requestEpisode(visit, observed, { observed.takeIf { current() } },
+            gate, { alarm?.wake }, now, ownPace = state) {
             assertNull(durable.current)
             assertTrue(notice.closed)
             assertEquals(Installation(key, null), alarm)
             releases++
             if (loseRelease) error("lost release reply")
         }
+    }
+
+    private fun consumer(edit: OwnEdit = assertNotNull(own)) = OwnPaceConsumer(
+        app, visit, edit, settings, cadence,
+        { active ->
+            val saved = durable.current
+            if (saved?.occurrence != active.occurrence || active != authorized || durable.setAt != active.setAt ||
+                durable.initial != GateControl.Saved(active.occurrence, first)) null else saved.gate != null
+        },
+        { alarm?.let { OwnPaceConsumer.Effects(it.key, it.wake, posted) } },
+    ) { choice ->
+        val saved = durable.current
+        saved != null && choice == OwnPace(key, edit.after.selection.revision) && edit.current(settings, cadence) &&
+            gate.replace(durable, durable.copy(current = saved.copy(gate = null)))
+    }
+
+    private fun playOwn(consuming: OwnPaceConsumer) =
+        play(Pace.Own, { consuming.state() != null }, consuming::state)
+
+    private fun switch(): Boolean {
+        val observed = page()
+        val hints = object : LiveSettings.Lexicon {
+            override fun opening(hour: LocalTime) = hour.toString()
+            override fun pace(value: Pace) = value.name
+            override fun display(value: LiveSettings.Display) = value.name
+            override fun askAboutHours(enabled: Boolean) = enabled.toString()
+        }
+        val screen = LiveSettings({ observed }, hints) { source, next, ask ->
+            assertFalse(ask)
+            val edit = source.commitOwnPace(next, settings)
+            edit != null && consumer(edit).reconcile()
+        }
+        return screen.pace(assertNotNull(screen.observe()), Pace.Own)
+    }
+
+    @Test fun lostPaceReplyRetiresTheHourWriterAndBothDisplayCopies() {
+        val oldest = Triple(preference, durable, notice)
+        now -= 60000
+        assertTrue(commit(late))
+        val interrupted = assertNotNull(change)
+        dropAlarm = true
+        assertNull(reconcile())
+        val newer = Triple(preference, durable, notice)
+        val stale = visit
+        loseEdit = true
+        assertFalse(switch())
+        assertNotSame(stale, visit)
+        assertEquals(interrupted, own?.superseded)
+        assertEquals(10L, selection?.revision)
+        assertNull(reconcile(interrupted, openNow = true))
+        assertFalse(consumer().reconcile())
+        assertEquals(Result.Held, playOwn(consumer()))
+        now = start - 120000
+        dropAlarm = false
+        visit = fresh()
+        val active = consumer()
+        assertTrue(active.reconcile())
+        assertEquals(0, sends + releases)
+        loseRelease = true
+        assertFailsWith<IllegalStateException> { playOwn(active) }
+        for ((old, saved, receipt) in listOf(oldest, newer)) {
+            assertNull(LiveSettings.Visit.recover(selection, old, cadence, false, NotificationPermission.Granted, null))
+            assertNotEquals(saved, durable)
+            assertNotEquals(receipt, notice)
+            visit = fresh()
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        assertEquals(1, releases)
+        assertNull(durable.current)
+    }
+
+    @Test fun oldEditCannotCancelAnotherOccurrenceAtTheSameHourOnTheSameTitle() {
+        assertTrue(switch())
+        val oldConsumer = consumer()
+        val oldEdit = assertNotNull(own)
+        key = key.copy(occurrence = key.occurrence + 1)
+        authorized = key
+        durable = GateControl.Receipt(GateControl.Saved(key.occurrence, first), start)
+        notice = Receipt(key)
+        visit = fresh()
+        assertTrue(app.finish(visit, Lines("sender", "synthetic", "public")))
+        val installed = alarm
+        assertFalse(oldConsumer.reconcile())
+        assertFalse(consumer(oldEdit).reconcile())
+        assertEquals(Result.Held, playOwn(consumer(oldEdit)))
+        assertSame(installed, alarm)
+        assertEquals(first, durable.current?.gate)
+        assertFalse(notice.closed)
+        assertEquals(0, releases + sends)
+    }
+
+    @Test fun unconfirmedPendingHourAndCombinedChangesCannotMintAnOwnEdit() {
+        val next = values.copy(pace = Pace.Own)
+        val stale = page()
+        assertNull(page().commitOwnPace(next.copy(display = LiveSettings.Display.Title), settings))
+        assertTrue(commit(early))
+        assertNull(stale.commitOwnPace(next, settings))
+        change = null
+        assertFalse(switch())
+        assertNull(own)
+        assertFalse(notice.closed)
+        assertEquals(first, durable.current?.gate)
+    }
+
+    @Test fun replacedRevisionAndForeignInstallationCannotRepairAnInterruptedPaceEdit() {
+        now = key.initialEnd
+        assertTrue(app.fire(visit, assertNotNull(alarm?.wake)))
+        loseEdit = true
+        assertFalse(switch())
+        val active = consumer()
+        val originalSelection = assertNotNull(selection)
+        selection = originalSelection.copy(revision = originalSelection.revision + 1)
+        assertFalse(active.reconcile())
+        selection = originalSelection
+        val installed = assertNotNull(alarm)
+        alarm = installed.copy(key = key.copy(episode = key.episode + 1))
+        assertFalse(active.reconcile())
+        assertFalse(notice.closed)
+        alarm = installed
+        dropAlarm = true
+        assertFalse(active.reconcile())
+        assertTrue(assertNotNull(active.state()).posted)
+        assertEquals(Result.Held, playOwn(active))
+        dropAlarm = false
+        assertTrue(active.reconcile())
+        assertFalse(posted)
+        assertEquals(Result.Released, playOwn(active))
+        assertEquals(1, sends)
     }
 
     @Test fun lostEditReplyBlocksAnotherHourUntilRecoveredAndVerified() {

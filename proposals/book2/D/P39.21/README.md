@@ -63,7 +63,7 @@ HourJournal.replace must atomically check the exact previous receipt, independen
 selection, full authorized occurrence and no pending change. Commit the new
 selection, receipt, edit, pending flag and earliest clock sample from the gate,
 arrival and edit together outside both saves. On a failed or lost response
-retire the visit. Block every subsequent write while pending, including after
+retire the visit. Block every subsequent hour edit while pending, including after
 a restart. Recover from the writer even if the control still shows its old value.
 
 The synthetic host in hour/src/test uses P39.05 and P39.14 internals in one JVM
@@ -101,3 +101,32 @@ until the first change has installed and verified 07:15. Also try 07:15
 at 07:16, then restart with a clock at 07:14. The gate remains open. These
 are in-memory interruption tests. No durable writer, OS alarms, SHOT, device,
 real delivery or integration evidence. The earlier holds still apply.
+
+## Own pace during an interrupted hour edit
+
+The settings commit callback passes the new values to Visit.commitOwnPace.
+An OwnJournal can supersede the exact retained hour edit, including a pending
+one. Compare the previous receipt, full authorized occurrence and prior edit
+atomically. Advance the preference revision, store OwnEdit, clear the hour edit,
+its sample and pending flag, and retire both visits as one writer operation.
+Retain the own-pace receipt for recovery. Never reconstruct it from either save.
+A lost reply requires fresh visits and another read of this independent writer.
+
+The isolated app draft in hour/src/main consumes this typed edit through
+P39.14. Its gate reader checks the full key and unspent release. Its installation
+reader checks actual alarm and notification ownership. Null holds. The writer
+must compare the gate receipt and edit again on clear. Only publish Ready
+after reconciliation confirms cleanup. On explicit play use the same state
+reader and recheck handover and delivery. Keep all callbacks serialized.
+
+Run check-hour.sh as above. It compiles core, UI and app separately. Only the
+test harness can reach the gate internals. The app compiles against the UI
+without core or engine on its classpath. The suite includes verify.sh tests.
+
+Minimal case in OpeningRecoveryTest. Finish at 18:00 UTC, move the clock back
+one minute, change 08:30 to 09:30 and drop the alarm replacement. Select own
+pace and lose the reply. Recover at 17:58. The old edit cannot reopen the wait.
+A lost explicit play reply followed by restoring both older copies still gives
+one release. Repeat with a new occurrence at the same hour on the same title.
+The previous edit cannot clear that gate or cancel its alarm. Synthetic receipts
+and effects only. Durable storage, Android, device, SHOT and prior holds remain open.
