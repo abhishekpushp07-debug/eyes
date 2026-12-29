@@ -13,6 +13,7 @@ import studio.script.compiler.bind.PictureCuts
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.bindSeason
+import studio.script.compiler.check.WaitsFor
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.finishSeasons
 import studio.script.compiler.read.LexiconReader
@@ -97,6 +98,7 @@ public object Emitter {
             }
         problems.addAll(assetProblems(assets, options, problems))
         problems.addAll(PictureCuts(source.titleDir).changed(trees, options.release))
+        problems.addAll(WaitsFor(source, seasons).problems(options.release))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)
         problems.addAll(directory.problemsOrEmpty())

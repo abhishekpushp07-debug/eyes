@@ -59,6 +59,9 @@ public object NeedsTable {
 /** What it is in a few plain words, for a page. Null for what nobody knows. */
 public val Need.words: String? get() = Abilities.words(kind, name)
 
+/** The first column of the page, as it is copied into `book/needs.toml`. */
+internal val Need.title: String get() = words ?: "${kind.name.lowercase()} $name"
+
 /** `abilities.tsv` says for every kind whether it plays. The phase that builds a thing changes its row to `ready`. */
 internal object Abilities {
     private const val FILE = "/abilities.tsv"
