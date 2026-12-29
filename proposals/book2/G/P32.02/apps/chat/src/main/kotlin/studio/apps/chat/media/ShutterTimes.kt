@@ -222,6 +222,11 @@ internal class PhotoDisplay(
         return open
     }
 
+    /** A queued lift can outlive its viewer even before the next frame disposes the input. */
+    fun ringIfCurrent(x: Float, y: Float, currentTransform: () -> Boolean) {
+        if (live() && currentTransform()) ring(x, y)
+    }
+
     /** Use the normalized point from either a direct tap or a loupe lift, even with Info hidden. */
     fun ring(x: Float, y: Float) {
         if (!live()) return

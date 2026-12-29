@@ -98,6 +98,13 @@ queued action. Previously it queried the detached viewer and interrupted the sav
 fixture now reaches the simulated disk write, drops its receipt and checks that the old writer
 cannot retry. Reopening from storage recovers one link. Only a fresh action can confirm Taken.
 
+A queued lift must call display.ringIfCurrent with a lazy check of its transform. Dismiss the
+display before detaching the viewer. Dismissal or a replaced attempt skips the transform
+lookup entirely. A dismissal during that lookup also stops the pick before page access.
+The JVM fixture dismisses a viewer during a share, reopens the prior committed page and picks
+Taken again before the save returns. Neither the old input nor an obsolete transform can
+replace the new pick. A definite refusal permits a fresh share only after the return.
+
 To reproduce the stale lift, select Taken and hold the zoomed picture. Change to fit, lift,
 then deliver the old transform's queued normalized point. Forwarding the point directly to
 display.ring would replace Taken. changingTransformCancelsTheCrossAndRetiresQueuedLiftsOnly

@@ -461,6 +461,88 @@ internal class ShutterTimesTest {
         assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), confirms.last()())
     }
 
+    @Test fun queuedLiftWithReplacedAttemptSkipsTransformLookup() {
+        val old = display()
+        var reads = 0
+        active = DetailsAnswer.Attempt()
+        old.ringIfCurrent(0.25f, 0.75f) {
+            reads++
+            true
+        }
+        assertTrue(previews.isEmpty())
+        assertEquals(0, reads)
+    }
+
+    @Test fun dismissalDuringCurrentTransformCannotReadPageAgain() {
+        var reads = 0
+        val old = display {
+            reads++
+            page
+        }
+        reads = 0
+        old.ringIfCurrent(0.25f, 0.75f) {
+            old.dismiss()
+            true
+        }
+        assertTrue(previews.isEmpty())
+        assertEquals(0, reads)
+    }
+
+    @Test fun aFreshReselectSurvivesAnOldLiftWhileTheShareReceiptIsPending() {
+        var attached = true
+        val old = display {
+            check(attached) { "retired page" }
+            page
+        }
+        val tap = requireNotNull(old.info(lexicon) {
+            check(attached) { "retired Info" }
+            true
+        }.lines.first().action)
+        val currentTransform = {
+            check(attached) { "retired transform" }
+            true
+        }
+        old.ringIfCurrent(0.25f, 0.75f, currentTransform)
+        tap()
+        val sharing = PhotoPage(thread, item, 0)
+        var saved = ShutterGrants.Saved(listOf(capture), listOf(link))
+        var writes = 0
+        lateinit var writer: ShutterGrants
+        writer = ShutterGrants(session, 1, saved) { next ->
+            if (++writes == 1) {
+                old.dismiss()
+                attached = false
+                active = null
+                assertFalse(writer.share(pin, row.seq, sharing))
+                active = attempt
+                page = PhotoPage(thread, item, 1)
+                val fresh = display(writer.source(pin))
+                requireNotNull(fresh.info(lexicon) { true }.lines.first().action)()
+                tap()
+                old.ringIfCurrent(0.25f, 0.75f, currentTransform)
+                fresh.ringIfCurrent(0.25f, 0.75f) { false }
+                assertNull(confirms[1]())
+                assertNull(confirms.first()())
+                assertFalse(writer.share(pin, row.seq, sharing))
+                assertNull(session.photoTimes(photos, sharing, writer.source(pin), words, { sharing }))
+                false
+            } else {
+                saved = next
+                true
+            }
+        }
+        assertFalse(writer.share(pin, row.seq, sharing))
+        assertEquals(listOf(link), saved.links)
+        assertEquals(3, previews.size)
+        assertEquals(PhotoTimes.Ring(photo, 0.25f, 0.75f), previews.first())
+        assertEquals(previews[1], previews.last())
+        assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), confirms.last()())
+        assertNull(confirms.last()())
+        assertTrue(writer.share(pin, row.seq, sharing))
+        assertEquals(2, writes)
+        assertEquals(listOf(link, ShutterLink(photo.copy(page = 0), capture)), saved.links)
+    }
+
     @Test fun retiringInfoDuringLookupCannotCancelThePictureSelection() {
         var duringRead: (() -> Unit)? = null
         val view = display {
