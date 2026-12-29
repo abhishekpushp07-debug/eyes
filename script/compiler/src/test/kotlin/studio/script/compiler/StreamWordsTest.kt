@@ -1,11 +1,12 @@
-package studio.script.model
+package studio.script.compiler
 
+import studio.script.compiler.check.StreamWords
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 @Suppress("MagicNumber")
-class StreamWordsTest {
+internal class StreamWordsTest {
     private val words = StreamWords()
 
     @Test

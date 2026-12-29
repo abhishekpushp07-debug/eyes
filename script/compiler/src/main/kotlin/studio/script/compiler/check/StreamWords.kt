@@ -1,10 +1,9 @@
-package studio.script.model
+package studio.script.compiler.check
 
 /**
  * The two words of a title's language that make a number a count of viewers and make symbols a reaction.
- * The compiler asks whether a line states one, the engine what it states: both by this one rule.
  */
-public data class StreamWords(
+internal data class StreamWords(
     val viewers: String = "watching",
     val chat: String = "chat",
 ) {
@@ -12,7 +11,7 @@ public data class StreamWords(
     private val reaction = Regex("""(?i)$WORD_STARTS${Regex.escape(chat)}$WORD_ENDS.*?($SYMBOLS)""")
 
     /** The number that [text] puts before the word for viewers, the last one if there are several. A time of day is none. */
-    public fun countIn(text: String): Long? =
+    fun countIn(text: String): Long? =
         count
             .findAll(text)
             .lastOrNull()
@@ -22,7 +21,7 @@ public data class StreamWords(
             ?.toLongOrNull()
 
     /** The symbols that [text] puts after the word for the chat, with or without quotation marks. */
-    public fun symbolsIn(text: String): String? =
+    fun symbolsIn(text: String): String? =
         reaction
             .find(text)
             ?.groupValues

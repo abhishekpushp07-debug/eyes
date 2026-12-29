@@ -30,6 +30,7 @@ import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.StreamState
 import studio.engine.social.Social
+import studio.script.model.StreamCount
 import studio.script.model.StreamDef
 import studio.script.model.StreamTable
 import studio.script.model.ir.Op
@@ -170,7 +171,18 @@ internal class StreamPageTest {
                 say(ann, "Much later", 23, 55),
                 say(me, "Held", 23, 56),
                 Op.Lock("Night", true),
-                streams = StreamTable(listOf(StreamDef(beam, lineAt(1), listOf(lineAt(3)), end = lineAt(4)))),
+                streams =
+                    StreamTable(
+                        listOf(
+                            StreamDef(
+                                beam,
+                                lineAt(1),
+                                listOf(lineAt(3)),
+                                end = lineAt(4),
+                                counts = listOf(StreamCount(lineAt(1), viewers = 61)),
+                            ),
+                        ),
+                    ),
             )
     }
 }

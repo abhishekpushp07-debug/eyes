@@ -154,6 +154,7 @@ internal class SeasonRules(
                 // 62
                 // 63
                 SocialEvenings,
+                StreamCounts,
                 // 64
                 // 65
                 TableMaker(::fieldTables),
