@@ -35,7 +35,12 @@ internal class FindStripShotsTest {
     @Test
     fun threeAnswersOfOnePaper() {
         val small = ShotConfig.PhoneSmall
-        for (config in listOf(small, small.copy(dark = true), small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))) {
+        for (config in listOf(
+            ShotConfig.PhoneTall,
+            small,
+            small.copy(dark = true),
+            small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT),
+        )) {
             shoot("find-places", config, "gate", null)
             shoot("find-stated", config, "gate", part)
             shoot("find-nowhere", config, "boat", part)

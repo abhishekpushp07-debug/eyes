@@ -1,0 +1,195 @@
+package studio.apps.social.story
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.unit.Dp
+import kotlinx.collections.immutable.PersistentList
+import studio.apps.social.KeptMark
+import studio.apps.social.PictureSlot
+import studio.apps.social.SocialWords
+import studio.apps.social.feed.Knot
+import studio.apps.social.feed.RailRow
+import studio.apps.social.feed.Said
+import studio.apps.social.feed.Signed
+import studio.apps.social.feed.railLine
+import studio.apps.social.feed.rememberRail
+import studio.kernel.AssetId
+import studio.script.model.words.P63Words
+import studio.ui.kit.Studio
+import studio.ui.kit.a11y.liveRegion
+import studio.ui.kit.a11y.say
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Pressable
+import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
+
+private const val PART = 0.72f
+private const val UPRIGHT = 0.74f
+private const val TALLEST = 0.5f
+private const val WIDEST = 1.6f
+private const val SINGLE = 1
+private const val DOWN = 90f
+private const val UP = -90f
+
+/** The picture in its line, its words under it on plain ground, then what the app knows. */
+@Composable
+internal fun StoryPage(
+    story: StoryFace,
+    words: SocialWords,
+    picture: PictureSlot,
+) {
+    val size = Studio.dimens
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val tall = maxHeight * PART
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = size.space16),
+            Arrangement.spacedBy(size.space12),
+            Alignment.CenterHorizontally,
+        ) {
+            Framed(story, words, tall, picture)
+            val said = story.said
+            if (said?.picture != null && said.words.isNotEmpty()) {
+                Text(said.words, Modifier.fillMaxWidth().padding(horizontal = size.space16))
+            }
+            StateLine(story, words)
+            if (story.watched.isNotEmpty()) Watchers(story.watched, words)
+        }
+    }
+}
+
+@Composable
+private fun Framed(
+    story: StoryFace,
+    words: SocialWords,
+    tall: Dp,
+    picture: PictureSlot,
+) {
+    val size = Studio.dimens
+    val part = ringPart(story.life)
+    val shown = story.said?.picture
+    val shape =
+        if (story.said != null && shown == null) {
+            Modifier.fillMaxWidth().heightIn(min = tall)
+        } else {
+            val ratio = shown?.ratio?.coerceIn(TALLEST, WIDEST) ?: UPRIGHT
+            Modifier.heightIn(max = tall).aspectRatio(ratio)
+        }
+    val ring = Modifier.burningRing(ringInk(story.life), size.space16) { part.value }
+    Box(
+        Modifier
+            .padding(horizontal = size.space16)
+            .then(shape)
+            .then(ring)
+            .padding(size.space8),
+        Alignment.Center,
+    ) {
+        val inside = Modifier.clip(RoundedCornerShape(size.space12))
+        when {
+            story.said == null -> Hole(words.until(story.life.until))
+            shown == null -> Written(story.said, inside.heightIn(min = tall - size.space16))
+            else -> Seen(shown.asset, inside, words[P63Words.A11Y_PICTURE, "words" to shown.words], picture)
+        }
+    }
+}
+
+@Composable
+private fun Seen(
+    asset: AssetId,
+    modifier: Modifier,
+    spoken: String,
+    picture: PictureSlot,
+) {
+    Box(modifier.fillMaxSize().say(spoken)) { picture(asset, Modifier.fillMaxSize()) }
+}
+
+/** A story of words only. It grows with them and is never cut off. */
+@Composable
+private fun Written(
+    said: Said,
+    modifier: Modifier,
+) {
+    val size = Studio.dimens
+    Box(modifier.fillMaxWidth().background(Studio.colors.surface2).padding(size.space16), Alignment.CenterStart) {
+        Text(said.words, style = Studio.type.header)
+    }
+}
+
+/** How long it is still up, or why it is still here. A change of it is read out by itself. */
+@Composable
+private fun StateLine(
+    story: StoryFace,
+    words: SocialWords,
+) {
+    val size = Studio.dimens
+    val life = story.life
+    val line = remember(story, words) { words.state(story) }
+    if (line.isEmpty()) return
+    val urgent = life.last || (!life.up && !life.kept)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = size.space16).liveRegion(polite = true),
+        Arrangement.spacedBy(size.space4),
+        Alignment.CenterVertically,
+    ) {
+        if (life.kept) KeptMark()
+        Text(
+            line,
+            style = if (urgent) Studio.type.label else Studio.type.bodySmall,
+            color = if (urgent) Studio.colors.onSurfaceHigh else Studio.colors.onSurfaceMedium,
+        )
+    }
+}
+
+/** A number that opens into minutes and names. */
+@Composable
+private fun Watchers(
+    watched: PersistentList<Signed>,
+    words: SocialWords,
+) {
+    val size = Studio.dimens
+    val rail = rememberRail()
+    var open by rememberSaveable { mutableStateOf(false) }
+    val count = words.counted(watched.size.toLong(), P63Words.STORY_WATCHED_ONE, P63Words.STORY_WATCHED_COUNT)
+    Column(Modifier.fillMaxWidth()) {
+        Pressable({ open = !open }, Modifier.padding(horizontal = size.space16).unfolds(open) { open = !open }) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(size.space8), Alignment.CenterVertically) {
+                Text(count, style = Studio.type.label, color = Studio.colors.accent)
+                Icon(
+                    Icons.Chevron,
+                    null,
+                    Modifier.size(size.space16).rotate(if (open) UP else DOWN),
+                    Studio.colors.accent,
+                )
+            }
+        }
+        if (open) {
+            Column(Modifier.railLine(rail).padding(vertical = size.space8), Arrangement.spacedBy(size.space8)) {
+                for (one in watched) {
+                    RailRow(rail, one.minute, Knot.BEGIN) { Text(one.from.name, maxLines = SINGLE) }
+                }
+            }
+        }
+    }
+}

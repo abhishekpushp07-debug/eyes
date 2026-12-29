@@ -4,10 +4,19 @@ import org.junit.Test
 import studio.engine.director.Pace
 import studio.engine.vm.Input
 import studio.engine.vm.WorldHash
+import studio.kernel.PhoneId
 import studio.kernel.Rng
+import studio.kernel.ThreadId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.PhonesTable
+import studio.script.model.story.StoryEvents
 import studio.testkit.Fixtures
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** The hour on three phones, `titles/_fixtures/three`. */
@@ -47,6 +56,31 @@ internal class PhoneOrdersTest {
         )
         val torn = List(SEEDS) { orders(night, it) }.count { it.facts(listOf(1, 0, 2)) != it.facts(listOf(0, 1, 2)) }
         assertTrue(torn > ZERO, "The order that is not permitted changes nothing either")
+        val both = sequenceOf(listOf(0, 1, 2), listOf(1, 0, 2))
+        assertTrue(List(SEEDS) { orders(night, it) }.any { !it.agree(both) }, "Nobody would hear of it")
+    }
+
+    /** Also the first phone, when its piece comes later. */
+    @Test
+    fun inEveryOrderAConversationOpensOnThePhoneInTheHand() {
+        val phones = assertNotNull(PhonesTable.TABLE.of(data.title))
+        for (episode in FIRST..data.episodes.size) {
+            val all = orders(episode, ZERO)
+            for (order in all.permitted) {
+                val chats = opened(all.arranged(order))
+                assertEquals(chats.map { it.first }, chats.map { phones.deviceOf(it.second)?.id }, "$episode, $order")
+            }
+        }
+    }
+
+    /** Each conversation as it is opened, with the phone that is in the hand at that line. */
+    private fun opened(pack: EpisodePack): List<Pair<PhoneId?, ThreadId>> {
+        var hand = PhoneTurns.TABLE.of(pack)?.phone
+        return pack.ops.mapNotNull { op ->
+            val event = (op as? Op.Sys)?.event?.takeIf { it.kind == StoryEvents.HANDOVER }
+            event?.let { hand = PhoneId(it.fields.getValue("phone")) }
+            ((op as? Op.Enter)?.context as? OpContext.InThread)?.let { hand to it.id }
+        }
     }
 
     @Test

@@ -51,8 +51,8 @@ internal class PhoneOrders(
     /** What the player knows at the end, with the same replies in every order. */
     fun facts(order: List<Int>): Set<FlagId> = play(order).world.flags
 
-    fun agree(): Boolean {
-        val known = permitted.take(MOST_ORDERS).map(::play).mapTo(mutableSetOf()) { it.stop to it.world.flags }
+    fun agree(orders: Sequence<List<Int>> = permitted): Boolean {
+        val known = orders.take(MOST_ORDERS).map(::play).mapTo(mutableSetOf()) { it.stop to it.world.flags }
         return known.singleOrNull()?.first == Stop.ENDED
     }
 
@@ -76,7 +76,7 @@ internal class PhoneOrders(
         }
 
     /** The same pieces in [order]. The first one gets the hand-over that it never needed. */
-    private fun arranged(order: List<Int>): EpisodePack {
+    fun arranged(order: List<Int>): EpisodePack {
         val places = IntArray(ops.size)
         val rows = mutableListOf<Op>()
         for (piece in order) {
@@ -148,9 +148,10 @@ internal class PhoneOrders(
         needs: MutableSet<Any>,
     ) {
         options.forEach { option ->
+            // One way to the option is enough: a message on two phones is found on the one in the hand.
+            val ways = option.pins.map(::setOf) + option.targets.map { it.needs().toSet() }
+            if (ways.none(gives::containsAll)) needs.addAll(ways.flatten())
             gives.addAll(option.flags)
-            needs.addAll(option.pins)
-            option.targets.forEach { needs.addAll(it.needs()) }
         }
         val on =
             when (val place = anchor) {
