@@ -15,9 +15,9 @@ class FieldTest {
             FieldBrief.Raid(
                 "yard",
                 mapOf("front" to "Front door", "back" to "Back door"),
-                listOf(FieldBrief.Unit("one", "Unit 1", 2, mapOf("front" to 1, "back" to 3))),
+                listOf(FieldBrief.Unit("one", "Unit 1", TWO, mapOf("front" to NEAR, "back" to FAR))),
             ),
-            FieldTruth.Raid(listOf(FieldTruth.Runner("the man inside", 2, listOf("back", "front"), 1))),
+            FieldTruth.Raid(listOf(FieldTruth.Runner("the man inside", TWO, listOf("back", "front"), NEAR))),
             listOf(RadioCall("held.back", "Unit 1", "We have him.")),
         )
 
@@ -33,8 +33,8 @@ class FieldTest {
     @Test
     fun `an answer that is no order is refused whole`() {
         val order = Order(listOf(Order.Move("front", "one"))).target()
-        assertNull(Order.of(Target.Pick(3)))
-        assertNull(Order.of(Target.Sequence(order.items + Target.Pick(3))))
+        assertNull(Order.of(Target.Pick(NEAR)))
+        assertNull(Order.of(Target.Sequence(order.items + Target.Pick(NEAR))))
         assertNull(Order.of(Target.Sequence(order.items, openTail = true)))
     }
 
@@ -49,16 +49,16 @@ class FieldTest {
     fun `every kind of scene keeps its data in the pack`() {
         val watch =
             FieldScene(
-                FieldBrief.Watch(AssetId("gate-view"), 3, listOf(FieldBrief.Sight(12, "A van stops."))),
-                FieldTruth.Watch(listOf(FieldTruth.Window(10, 14, Degree.CLEAN))),
+                FieldBrief.Watch(AssetId("gate-view"), FAR, listOf(FieldBrief.Sight(SEEN, "A van stops."))),
+                FieldTruth.Watch(listOf(FieldTruth.Window(OPENS, CLOSES, Degree.CLEAN))),
             )
         val follow =
             FieldScene(
                 FieldBrief.Follow("lane", listOf(FieldBrief.Corner("shop", "He slows down.", mapOf("left" to "Left")))),
-                FieldTruth.Follow(listOf(FieldTruth.Turn("left", crowded = true)), sight = 2, patience = 2),
+                FieldTruth.Follow(listOf(FieldTruth.Turn("left", crowded = true)), sight = TWO, patience = TWO),
             )
         for (scene in listOf(raid, watch, follow)) {
-            val table = FieldTable(mapOf(7 to scene))
+            val table = FieldTable(mapOf(QUESTION to scene))
             val bytes = CanonicalJson.encode(FieldTable.serializer(), table).decodeToString()
             assertEquals(table, Json.decodeFromString(FieldTable.serializer(), bytes))
         }
@@ -71,5 +71,15 @@ class FieldTest {
     fun `a step names the way and the distance`() {
         assertEquals("left.near", FieldBrief.step("left", near = true))
         assertEquals("left.far", FieldBrief.step("left", near = false))
+    }
+
+    private companion object {
+        const val NEAR = 1
+        const val TWO = 2
+        const val FAR = 3
+        const val QUESTION = 7
+        const val OPENS = 10
+        const val SEEN = 12
+        const val CLOSES = 14
     }
 }

@@ -1,0 +1,414 @@
+# Phase 70 · Hearing and interrogation kit
+
+**Goal.** An advocate's weapon is the order in which things are shown, an inspector's is the clock on a person in custody. Both are one
+machine: a sitting under rules, with a record that writes itself. The second we build for: *you show the paper at the right moment and the
+room goes quiet.*
+
+**What the player feels.** He is not filling a form with evidence. He listens to a witness and watches every word go on the record, line by
+line, in type that cannot be taken back. His papers lie under his thumb the whole time. Nothing ever says "now". Too early and the witness
+explains the paper away; after she has said the sentence it kills, the same paper ends the room. That sentence stays in the record, under
+his exhibit number, and he can read it again tomorrow.
+
+**The ideas it stands on.**
+1. *The record is the screen.* Not a chat and not a board: a page with numbered lines that types what is said. What he answers is a line of it.
+2. *The table is always there, the moment is his.* Exhibit questions are windows (`optional`, `until`): one after the other with other
+   outcomes for the same paper. The screen shows one table through all of them and never tells that a window opened.
+3. *The bench gives reasons.* Two proofs of one voice are laid side by side and the bench says so; a proof chain is never refused with silence.
+4. *Time belongs to somebody.* An objection lives in the breath between question and answer. The custody clock is a clock on the wall with a
+   pencil mark on it, and for once it runs against the others.
+5. *A mistake is a line, not a red cross.* Whatever he does is on the record in dry words. There is no score, no meter, no "3 of 5".
+
+**After this phase** a story can hold a hearing or an interrogation: turns, exhibits shown from his own papers with the passage marked,
+proof chains, objections against the clock, a plea chosen by signing one of several papers, a custody clock, a record in his files, and an
+outcome with degrees. Without a binding the same script plays as ordinary questions (level 0).
+
+**Exit gate.** (1) The fixture's hearing reaches four distinct outcomes, each by a road the robot finds. (2) A claim offered with two proofs of
+one voice is refused, and the reason names both. (3) On every road of the robot the record and the journal agree: one mark for every answer,
+in order, and one line for every spoken line. (4) No type that reaches the screen holds a result, a flag, a target of an option or a line not
+yet revealed. (5) Every screen has a picture at 360 dp and tall, dark and light, font 1.0 and 1.5, and a road for a screen reader.
+
+**Reads.** `survey/apps-surfaces.md` (cross, compare, files), `docs/bindings.md` "Targets", `docs/book3/hand/s14-ask.md`.
+
+**Stands on.** `studio.surfaces.cross` (argument board, slots, roaming through `ArgumentLinks`), `Target.Against`, `InteractionView`,
+`TitleSession.routeAnswer`, `ComparisonPaper`/`PaperSource`, `Presentation.TOOL`, `Resolution.OPTIONAL`, `deadline`/`onTimeout`. From S02:
+`tables`, `SetOf`, `ToolKinds`, `Attempt.answer`. From S01: `TableSpec`, target heads, `MoveSource`. From S10: `TimePolicy`, `DeadlineState`.
+From S13: a place or stills for the room. Book 2 `Heard` (P30.08) replaces our own reading of a spoken beat when it joins.
+
+**Gives.** `Sitting`, `Sittings`, `SittingView`, `ChainVerdict`, `WrittenPaper`, `WrittenPapers` (frozen in P70.01; only optional fields may be added).
+
+Tool kinds: `exhibit`, `chain`, `objection`, `plea`. Ring: whoever builds never checks. A engine, B compiler and robot, C screens, L lead.
+
+---
+
+## P70.01 [U] :script:model :engine: The shared types
+
+Files: `script/model/.../story/Clauses.kt`, `story/Sittings.kt`, `engine/.../paper/WrittenPaper.kt`, `engine/.../sitting/{SittingView,ChainVerdict}.kt`, tests
+
+One table record per sitting: name, kind, first instruction and the one after the last, seats, moves, degrees, floors, custody, voices.
+
+Done when:
+- [JVM] SittingsTest, ClausesTest: a record comes back unchanged; what the writer left out is not written; an unreadable record hides only itself
+- [JVM] ChainVerdictTest: two voices carry two; one voice twice is named with both places, before a missing proof is
+
+## P70.02 [U] :engine: Whose voice is it
+
+Depends on: P70.01
+
+Files: `engine/src/main/kotlin/studio/engine/sitting/Voices.kt`, `engine/src/test/kotlin/studio/engine/sitting/VoicesTest.kt`
+
+Every item has one voice. A message speaks with its sender; a pin with the declared voice, else with the sender of the revealed message it was
+taken from; a line, a row and a file with the declared voice, else with the paper itself. Lines of one paper are one voice. **Never spoil:** an
+unknown number is its own voice, whoever it is, until the story has shown the name (the rule of `sourceLabel`); the reason the bench gives uses
+the visible name only. A `SetOf` or `Sequence` has the voices of its items, in order.
+
+Contract:
+```kotlin
+internal class Voices(frame: SessionState, declared: Map<String, String>) { fun of(item: Target): String; fun label(voice: String): String? }
+```
+
+Done when:
+- [JVM] VoicesTest: two messages of one person are one voice, also from a chat and a group; a pin cut from her message is hers too; two lines of one
+  register are one; an unknown number and the same person under her name stay two until the reveal, and one after it; no label is ever a hidden name
+
+## P70.03 [U] :engine: What is said is on the record
+
+Depends on: P70.01
+
+Files: `engine/src/main/kotlin/studio/engine/sitting/RecordLines.kt`, `engine/src/main/kotlin/studio/engine/sitting/RoomSpeech.kt`, `engine/src/test/kotlin/studio/engine/sitting/RecordLinesTest.kt`
+
+The record is a projection of what is revealed between the sitting's first and last instruction. Every bubble is a line with its speaker. In a room
+people speak in beats: a beat `Name: "words"` whose name is one of the seat's `names` is a line of that seat; the tail of the beat and every other
+narration stay out, because a clerk writes what is said and not what is felt. Time goes to the margin and only where it changes. Nothing is
+taken from the pack that is not revealed.
+
+Contract:
+```kotlin
+internal fun recordLines(frame: SessionState, sitting: Sitting): PersistentList<RecordLine>   // seq, WrittenPaper.Line, mark
+internal fun spoken(beat: String, seats: List<Sitting.Seat>): RoomSpeech?                       // P30.08 plugs in here
+```
+
+Done when:
+- [JVM] RecordLinesTest: a bubble and a spoken beat become lines in order; narration, typing and presence do not; a frame before the last line does
+  not know it; a sitting that has not begun has no line; a colon in ordinary prose is not a speaker
+
+## P70.04 [U] :engine: What is done is on the record
+
+Depends on: P70.03, S02 `Attempt.answer`
+
+Files: `engine/src/main/kotlin/studio/engine/sitting/RecordMarks.kt`, `engine/src/test/kotlin/studio/engine/sitting/RecordMarksTest.kt`
+
+Every answer of a move writes exactly one mark, where it happened: a question the player's words; an exhibit its number, its title, the passage and
+the line it was put to; a chain its numbers together; an objection "Objection", and time that ran out "No objection"; a plea the paper's title. The
+other side's papers (`Move.answers`) follow with their own number. Numbers run in the order of tendering, a paper shown twice keeps its number.
+An option in `strikes` strikes the last line the other side said: it stays readable. Dry words through the lexicon, never a judgement: an answer the
+writer calls wrong and one he calls right are written the same way.
+
+Done when:
+- [JVM] RecordMarksTest: one mark for every answer in order, also for a timeout; `D-1`, `P-1`, `D-2` in tendering order and `D-1` again for the same
+  paper; the struck line is still there with `struck`; two options that differ only in result give equal marks
+
+## P70.05 [U] :engine: Where the sitting stands
+
+Depends on: P70.03, P70.04
+
+Files: `engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt`, `engine/src/main/kotlin/studio/engine/sitting/SittingView.kt`, `engine/src/test/kotlin/studio/engine/sitting/SittingReaderTest.kt`
+
+One reader for one session. It reads the table once for each pack and gives the view of a frame: seats, who has the floor, who spoke last, record,
+exhibits, the open move, custody. After the last instruction is revealed the outcome is the first degree whose condition holds on the flags
+settled so far, and its words are the last line of the record. Between two sittings there is none. An exhibit window that opens or closes changes
+`move` and nothing else, and the screen must not show it.
+
+Contract:
+```kotlin
+public class SittingReader(session: TitleSession) { public fun view(frame: SessionState): SittingView? }
+```
+
+Done when:
+- [JVM] SittingReaderTest: nothing before the first instruction; floor and speaker follow the reveal, not the machine ahead of it; the outcome appears
+  with the last line and not before; the same frame gives the same view without reading the table again
+
+## P70.06 [U] :engine: Laying a paper before the bench
+
+Depends on: P70.02, P70.05, S02 `SetOf`
+
+Files: `engine/src/main/kotlin/studio/engine/sitting/Tender.kt`, `engine/src/test/kotlin/studio/engine/sitting/TenderTest.kt`
+
+The screen says "these items, against this line of the record". Without a line it is the last one the other side said: laying a paper down means
+*now*. The reader finds the claim behind the line itself, so nothing on the screen can tell which lines matter. It checks that every item is held
+or revealed, that the floor is his (else only an objection may interrupt), then a chain's voices, and only then submits through `routeAnswer`.
+A refused chain is never journaled. A paper that answers nothing is a miss: the bench says "Go on", three times at most before the option list
+is offered, as on the cross board.
+
+Contract:
+```kotlin
+public sealed interface Tender { Sent; Refused(verdict: ChainVerdict); OutOfTurn(floor: ContactId); Unmoved }
+public fun SittingReader.tender(frame: SessionState, items: List<Target>, line: Int? = null, send: (Input.Submit) -> Unit): Tender
+```
+
+Done when:
+- [JVM] TenderTest: the same paper before and after the sentence reaches two different options; no line given takes the last one of the other side; two
+  proofs of one voice are refused, name both, and leave the journal as it was; an item not yet revealed is never sent; a stale frame sends nothing
+
+## P70.07 [S] :engine: The clock that runs against them
+
+Depends on: P70.05
+
+Files: `engine/src/main/kotlin/studio/engine/sitting/CustodyClock.kt`, `engine/src/test/kotlin/studio/engine/sitting/CustodyClockTest.kt`
+
+Hours on a person are story time, from the revealed clock: `left` minutes until he must be let go or brought before the bench, never below zero.
+It never runs in real time and never expires a question by itself; the writer's lines move it. At zero the record writes one line, once.
+
+Done when:
+- [JVM] CustodyClockTest: it follows the revealed clock and not the machine; midnight and a month's end count right; the line at zero comes once and
+  survives a rebuild from the journal
+
+## P70.08 [U] :script:compiler: Binding a sitting
+
+Depends on: P70.01, S01 `TableSpec`
+
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/SittingBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SittingBindingTest.kt`, `docs/book3/bind/sitting.md`
+
+```toml
+[[sitting]]
+id = "first"            kind = "hearing"          name = "First sitting"
+from = 'event("All rise")'                        until = 'event("The bench rises")'
+custody = { who = "nell", since = "29 Feb 2028 06:00", until = "1 Mar 2028 06:00" }
+[[sitting.seat]]   who = "kit"   role = "Chair"   side = "bench"
+[[sitting.floor]]  from = 'message(nell, "I closed")'   who = "nell"
+[[sitting.move]]   at = "What do you show?"   kind = "exhibit"
+[[sitting.degree]] id = "won"   words = "The loan is struck."   when = "SHOWN-LATE"
+[sitting.voices]   P04 = "nell"
+```
+
+Anchors become instruction indexes, prompts become question indexes, a seat gets the aliases of the cast as `names`. The tool kind of the move is set
+on the question if the writer's keyword did not. A sitting changes no line, no order and no outcome of the episode.
+
+Done when:
+- [JVM] SittingBindingTest: the example lowers to the record of `SittingsTest`; the operations of the pack are byte for byte those without the
+  block; an unknown anchor, contact or question is refused with the block's own line number
+
+## P70.09 [U] :script:compiler: Any two of these
+
+Depends on: P70.08, S01 heads, S02 `SetOf`
+
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`
+
+`chain(claim, 2, pin(P01), line(register, 4), message(nell, "I closed"))` says: any two of these with different voices carry the claim. It becomes
+one `against(claim, set(..))` for every allowed pair (or triple), in a stable order, at most 60; a pair of one voice is left out. Two options whose
+sets meet are an error, and so is a chain that no pair can carry.
+
+Done when:
+- [JVM] ChainTargetsTest: three proofs, two of them of one voice, give two sets and not three; eight choose three (56) passes, nine choose three (84)
+  is refused; a set in two options is `BIND_TARGET_SHARED`
+
+## P70.10 [U] :script:compiler: A sitting that cannot be won, lost or left
+
+Depends on: P70.08, P70.09
+
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/check/SittingCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SittingCheckTest.kt`
+
+Refused with a reason in plain words: a move outside its sitting; two sittings that overlap; an objection without a deadline or without an outcome for
+letting it pass; a plea with fewer than two papers; a floor or an answer of somebody who has no seat; a last degree that has a condition, or one that
+an earlier one always hides; a paper that is asked for and cannot be held on any road to that question. A warning, for the writer's eye: a chain
+whose two voices are one person of the cast (true in the story, and the bench cannot know it yet).
+
+Done when:
+- [JVM] SittingCheckTest: one small bound episode for each of these, each refused with its own code; the good one passes without a word
+
+## P70.11 [U] titles: A small hearing, a smaller interrogation
+
+Depends on: P70.08
+
+Files: `titles/_fixtures/p70/{title,cast}.toml`, `titles/_fixtures/p70/seasons/s1/e1.story`, `e1.bind.toml`
+
+Our own practice title, written for this phase, in dull names. Episode 1 is a hearing about a parcel: a witness, a tray of five papers, one window
+before and one after the sentence, one chain of two voices, one objection, one plea of two papers. Four outcomes: struck, reduced, put off,
+upheld. Episode 2 is an interrogation with a custody clock that runs out on the inspector. It must be good enough that a stranger wants to try
+it again.
+
+Done when:
+- [SIM] it compiles without a warning and level 0 (without bindings) plays to the end
+- [SIM] every option of every question is reached by some road
+
+## P70.12 [U] :sim: The robot goes to the hearing
+
+Depends on: P70.06, P70.11, S01 `MoveSource`
+
+Files: `sim/src/main/kotlin/studio/sim/SittingMoves.kt`, `sim/src/test/kotlin/studio/sim/SittingSimTest.kt`
+
+The robot lays every paper it holds, right and wrong, early and late, and lets objections pass. For every road the record is compared with the journal.
+
+Done when:
+- [SIM] SittingSimTest: all roads of Episode 1 are walked; the four outcomes are reached and no fifth; on every road one mark for every journaled answer,
+  in order, and one line for every spoken line; the record rebuilt from the stored journal is equal, line by line
+
+## P70.13 [U] :surfaces: The record page
+
+Depends on: P70.03
+
+Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/RecordPage.kt`, `hearing/RecordType.kt`, `surfaces/src/test/kotlin/studio/surfaces/RecordPageShotsTest.kt`
+
+A page of paper in the theme's colours: line numbers in the margin, the speaker as a small label, the words in the reading size, a mark as a stamp in
+the margin, a struck line with one rule through it that stays readable. The newest line types itself at the pace the words were spoken, in the
+draw phase only; tapping it finishes it. The page keeps the newest line in sight until the reader scrolls back, then it waits for him. Any
+line can be taken as the one he answers; it keeps a held look. Two hundred lines scroll without a recomposition of the page.
+
+Done when:
+- [SHOT] first line, a full page with a stamp and a struck line, a held line, 360 dp and tall, dark and light, font 1.0 and 1.5
+- [JVM] a typed line recomposes nothing but itself; scrolling back stops the following
+
+## P70.14 [U] :surfaces: The room
+
+Depends on: P70.05
+
+Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/Room.kt`, `hearing/RoomPlan.kt`, `surfaces/src/test/kotlin/studio/surfaces/RoomShotsTest.kt`
+
+Above the page a strip of the room: the bench, the two sides, the witness, as seats seen from where he stands. Who speaks is lit, who has the floor
+stands. A still or a place of Phase 68 lies behind it when the title has one; without it the seats are drawn, and that is a full look and not a
+hole. In an interrogation it is one table with two chairs and the wall clock. It folds away when a paper is open or the font is large.
+
+Done when:
+- [SHOT] a hearing with four seats, an interrogation, both with and without a still, 360 dp at font 1.5
+- [JVM] a screen reader hears the room as one sentence: who presides, who speaks, whose turn it is
+
+## P70.15 [U] :surfaces: The table
+
+Depends on: P70.06, P70.13
+
+Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt`, `hearing/OpenPaper.kt`, `hearing/HearingPlugin.kt`, `surfaces/src/test/kotlin/studio/surfaces/TableTest.kt`
+
+His papers lie at the lower edge, the last used on top, their headings showing. One pulls up to be read in full; a tap on a passage marks it with a
+stroke of the marker, a second tap takes the stroke off. Laying it down is one movement upward or one button, never a confirmation: a hesitation is
+his own. "All papers" opens the phone to fetch anything else (`ArgumentLinks`). The table looks the same whether a window is open or not.
+
+Done when:
+- [JVM] TableTest: the marked line is what is submitted; without a mark the whole paper is; a paper comes back to the table after a miss with its mark;
+  the same picture is drawn with and without an open window
+- [SHOT] table closed, a paper open with a mark, three papers fanned
+
+## P70.16 [U] :surfaces: The room goes quiet
+
+Depends on: P70.15
+
+Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/Hush.kt`, `surfaces/src/test/kotlin/studio/surfaces/HushTest.kt`
+
+The paper slides over the rail and lands (180 ms, a dull knock, one haptic tick). Then nothing: the typing stops in the middle of its beat, the room's
+sound sinks to nothing in 120 ms, no cursor blinks, for 1,200 ms. The stamp falls. Only then does the room answer. Every paper gets the same quiet,
+the right one and the wrong one: silence must not tell. With reduced motion the paper is simply there and the quiet is 600 ms; without sound the
+stopped cursor and the haptic carry it.
+
+Done when:
+- [JVM] HushTest in virtual time: nothing is revealed or typed for the whole quiet; right and wrong are the same to the frame; reduced motion moves nothing
+
+## P70.17 [U] :surfaces: Links of a chain
+
+Depends on: P70.15
+
+Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/ChainRow.kt`, `surfaces/src/test/kotlin/studio/surfaces/ChainRowTest.kt`
+
+A claim that needs more than one proof shows its places side by side under the claim, joined. When two of them are one voice, the join between
+them opens and the bench says so by name: "Both of these are Nell's word." Nothing says how many more would be enough beyond the places
+themselves.
+
+Done when:
+- [JVM] ChainRowTest: the reason names the visible speaker, or "one hand" for an unknown one; taking one out closes the row; a screen reader hears it
+- [SHOT] an empty chain, a full one, a refused one
+
+## P70.18 [U] :surfaces: Between question and answer
+
+Depends on: P70.13, S10 countdown
+
+Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/Objection.kt`, `surfaces/src/test/kotlin/studio/surfaces/ObjectionTest.kt`
+
+The other side has asked and the witness draws breath: the next line of the record is already numbered, and its beginning warms up from the margin
+towards the words. While it does, "Object" lies under the thumb. One touch and the breath stops; the bench asks for the ground, which is an ordinary
+question without a clock. If the breath ends the answer is on the record. Never a number, never red. `Extended` breathes three times as long,
+`Untimed` waits and offers "Let it pass".
+
+Done when:
+- [JVM] ObjectionTest in virtual time: a press in the last frame before the end counts, one on the exact end does not (S10's rule); a finger already on
+  the glass for the first 600 ms does not; untimed never ends and offers the pass
+- [SHOT] three moments of one breath, untimed, 360 dp at font 1.5
+
+## P70.19 [U] :surfaces: The plea
+
+Depends on: P70.15
+
+Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/Plea.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/gesture/HoldToSign.kt`, `surfaces/src/test/kotlin/studio/surfaces/PleaTest.kt`
+
+Two to four papers, each readable to its last line before it can be signed; the pen appears at the foot of the one he has read. Holding for 600 ms draws
+the signature and settles it; letting go earlier draws nothing. The others are taken off the table, unread or not. A second road for whoever cannot
+hold: press, then "Sign" and "Not yet".
+
+Done when:
+- [JVM] PleaTest: no paper can be signed before its end has been seen; letting go at 590 ms signs nothing; the press road gives the same input
+- [SHOT] three papers side by side, one read to the end with the pen, font 1.5
+
+## P70.20 [S] :surfaces: The clock on the wall
+
+Depends on: P70.07, P70.14
+
+Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/WallClock.kt`, `surfaces/src/test/kotlin/studio/surfaces/WallClockTest.kt`
+
+A plain clock on the wall of the room, with the story's time and a pencil mark at the hour he must go. The hands step when the story's clock does.
+Tapping it says it in words.
+
+Done when:
+- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader
+- [SHOT] three hours left, eleven minutes left, over
+
+## P70.21 [S] :app :surfaces: Wired, worded, coached
+
+Depends on: P70.15 to P70.20, S11 wiring and lexicon files
+
+Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, the lexicon file of `p70.*`, `surfaces/.../coach` row
+
+Four tool kinds, their words in Hinglish, Hindi and English, icons, one coach gesture for the table (pull a paper up) shown once and never again.
+
+Done when:
+- [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass
+- [JVM] every key has its three languages and no word is longer than its button at 360 dp, font 1.5
+
+## P70.22 [U] :engine :apps:files: The record in the files
+
+Depends on: P70.05, S06, S02 `History.papers`
+
+Files: `engine/src/main/kotlin/studio/engine/paper/SessionPapers.kt`, `engine/src/test/kotlin/studio/engine/paper/SessionPapersTest.kt`, the patch for the directory
+
+`WrittenPapers` for a session: this episode's papers at this frame, and those of finished episodes rebuilt by replay. The record can be opened from the
+files at any time, also while the sitting runs, and its lines can be answers later.
+
+Done when:
+- [JVM] SessionPapersTest: the record two episodes later is equal line by line to the one he saw; an episode replayed from an old save without the new
+  codes still gives a record, with the option's first paper in place of the exact one
+
+## P70.23 [S] The road without eyes, ears or a steady hand
+
+Depends on: P70.13 to P70.21
+
+Files: `surfaces/src/test/kotlin/studio/surfaces/HearingA11yTest.kt`
+
+One whole sitting by screen reader, by switch and at font 1.5 on 360 dp: reading order, every action named, new lines announced politely and never over
+the player's own reading, no action that needs a drag, a hold or a hurry.
+
+Done when:
+- [JVM] HearingA11yTest: the hearing is played to each of its four outcomes with semantics actions alone
+- [DEV] once with TalkBack on a phone
+
+## P70.24 [U] The player's walk
+
+Files: `docs/book3/phase-70-walk.md`
+
+Somebody who built none of it plays both episodes through the real interface and writes what he felt second by second, what he misread, and the three
+things he would change. The faults go back to their pockets.
+
+Done when:
+- [SHOT] ten frames of the paper going down; every fault is closed or listed with its reason
+
+## P70.25 [S] The gate
+
+Files: `docs/book3/phase-70-report.md`
+
+Done when:
+- [BUILD] the exit gate above, each line with its number; detekt, ktlint, purity, genericity, mount and module checks on the joined branch
+- [DOC] the page for the lawyer and the police officer who will read every sitting: what the kit lets happen, and what it cannot know
