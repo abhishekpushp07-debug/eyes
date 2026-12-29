@@ -12,12 +12,12 @@ internal class ThermalGuardTest {
     private val full = "true/1.0/true"
     private val reduced = "false/0.6/false"
     private var rejected = false
-    private var lost = false
+    private var liveFailure: Throwable? = null
 
     private val host = object : ThermalGuard.Host {
         override fun live(idleTurnAllowed: Boolean, scaleCeiling: Double, effectsAllowed: Boolean): Boolean {
             events.add("$idleTurnAllowed/$scaleCeiling/$effectsAllowed")
-            if (lost) error("lost")
+            liveFailure?.let { throw it }
             return !rejected
         }
 
@@ -139,11 +139,37 @@ internal class ThermalGuardTest {
         guard.close()
         rejected = false
         guard.open(host, true, 2, 0)
-        lost = true
+        liveFailure = IllegalStateException("lost")
         level = Level.LIGHT
         guard.update(3, 0, false)
         guard.close()
         assertEquals(listOf(full, "still", "release", full, reduced, "still", "release"), events)
+    }
+
+    @Test fun failedAllocationOnOpenReleasesPartialRendererAndRetriesOnlyOnFreshOpen() {
+        liveFailure = OutOfMemoryError("initial buffers")
+        guard.open(host, true, 0, 0)
+        liveFailure = null
+        level = Level.LIGHT
+        guard.update(1, 0, false)
+        guard.close()
+        assertEquals(listOf(full, "still", "release"), events)
+        guard.open(host, true, 2, 0)
+        guard.close()
+        assertEquals(listOf(reduced, "release"), events.takeLast(2))
+    }
+
+    @Test fun failedResizeAtGestureEndFallsBackOnce() {
+        guard.open(host, true, 0, 0)
+        liveFailure = OutOfMemoryError("replacement buffers")
+        level = Level.LIGHT
+        guard.update(1, 0, true)
+        assertEquals(listOf(full), events)
+        guard.update(2, 0, false)
+        level = Level.THROTTLED
+        guard.update(3, 0, false)
+        guard.close()
+        assertEquals(listOf(full, reduced, "still", "release"), events)
     }
 
     @Test fun clockRegressionCannotCreditCoolTime() {

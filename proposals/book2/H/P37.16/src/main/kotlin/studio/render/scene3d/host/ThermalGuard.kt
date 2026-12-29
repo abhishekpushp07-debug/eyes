@@ -9,7 +9,7 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
         /** Apply ceilings to tier settings, acquiring lazily and preserving the current pose on change. */
         fun live(idleTurnAllowed: Boolean, scaleCeiling: Double, effectsAllowed: Boolean): Boolean
 
-        /** Both callbacks must be synchronous and non-throwing. Stills keep the current state and picks. */
+        /** Synchronous, non-throwing callbacks with no new buffers. Stills keep the current state and picks. */
         fun showNearestStill()
         fun releaseRenderer()
     }
@@ -66,6 +66,8 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
             val full = level == Level.NORMAL
             val live = try {
                 host.live(full, if (full) 1.0 else DYNAMIC_FLOOR, full)
+            } catch (_: OutOfMemoryError) {
+                false
             } catch (_: Exception) {
                 false
             }

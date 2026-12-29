@@ -6,6 +6,10 @@ Supply `ThermalSignal` from the platform. Normal, light and moderate-or-worse ma
 
 The synchronous host must avoid reentry and respect existing tier and memory limits. Apply the stricter of these and the requested ceilings. Set `liveAllowed` false for a stills-only open. Keep the nearest same-state still and its picks ready, and allow release of partial allocations. The guard defers changes during gestures and never restores live rendering before a fresh open after 60,000 cool milliseconds.
 
+If opening or resizing the renderer runs out of memory, the guard switches to the ready still and releases the renderer once. Both callbacks must complete without throwing or allocating new buffers. The viewer stays on stills until closed. A fresh viewer must still meet the current heat and memory limits.
+
+Two JVM tests inject `OutOfMemoryError` from `Host.live` during initial acquisition and during a deferred resize at gesture end. They exercise fallback order and lifetime without exhausting the heap.
+
 Android signal and lifecycle wiring, real governor and renderer integration, device heat and frame measurements remain open.
 
 ## Reproduce
