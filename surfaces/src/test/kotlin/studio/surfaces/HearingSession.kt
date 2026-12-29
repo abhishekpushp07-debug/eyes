@@ -97,6 +97,11 @@ internal class HearingSession(
         settle()
     }
 
+    fun choose(option: Int) {
+        session.intent(Intent.Play(Input.Choose(checkNotNull(state.interaction).index, option)))
+        settle()
+    }
+
     fun settle() {
         repeat(LIMIT) {
             time.advanceUntilIdle()

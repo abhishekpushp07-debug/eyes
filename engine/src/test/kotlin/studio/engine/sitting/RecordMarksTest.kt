@@ -204,6 +204,13 @@ internal class RecordMarksTest {
         )
     }
 
+    /** The screen offers "Let it pass" with it, and must not guess. */
+    @Test
+    fun theMoveSaysWhichOptionIsTheSilence() {
+        val moves = listOf(deadline(OTHER), deadline()).map { hearing(objection.copy(note = it)).view()?.move }
+        assertEquals(listOf(OTHER, null), moves.map { assertNotNull(it).silence })
+    }
+
     private fun deadline(pass: Int? = null) =
         listOfNotNull("deadline" to JsonPrimitive(SECONDS), pass?.let { "onTimeout" to JsonPrimitive(it) }).toMap()
 

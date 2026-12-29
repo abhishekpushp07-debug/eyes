@@ -137,7 +137,9 @@ internal class SittingReading(
 
     private fun move(): SittingView.Move? {
         val open = frame.interaction?.index ?: return null
-        return entry.moves.firstOrNull { it.ask == open }?.let { SittingView.Move(it.ask, it.kind, it.voices) }
+        return entry.moves.firstOrNull { it.ask == open }?.let {
+            SittingView.Move(it.ask, it.kind, it.voices, book.pack.silence(it.ask))
+        }
     }
 
     private fun outcome(): String? {

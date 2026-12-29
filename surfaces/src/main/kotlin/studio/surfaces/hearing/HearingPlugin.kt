@@ -50,7 +50,9 @@ public class HearingPlugin(
     ) {
         val state by session.state.collectAsState()
         val view = remember(state) { reader.view(state) }
-        if (view == null) {
+        val breath = view?.let { rememberBreath(state, it, host) }
+        val unasked = breath == null && request.interaction.tool == OBJECTION && state.interaction == request.interaction
+        if (view == null || unasked) {
             fallback.Surface(request, host)
             return
         }
@@ -69,7 +71,8 @@ public class HearingPlugin(
                 takeOut = here::takeOut,
             )
         val shown = here.before ?: view
-        hearing(remember(shown) { shown.sheet(cast) }, remember(shown) { shown.plan() }, here.state, acts)
+        val sheet = remember(shown, breath) { shown.sheet(cast).copy(breath = breath) }
+        hearing(sheet, remember(shown) { shown.plan() }, here.state, acts)
     }
 
     @Composable

@@ -323,6 +323,11 @@ towards the words. While it does, "Object" lies under the thumb. One touch and t
 question without a clock. If the breath ends the answer is on the record. Never a number, never red. `Extended` breathes three times as long,
 `Untimed` waits and offers "Let it pass".
 
+Decided while building: the writer asks for it with `tool = "objection"`, one option to object and one silence (`docs/bindings/sittings.md`); anything else is
+asked in words. The button never shows the writer's words, they give the ground away. It counts when the finger comes down, not before 600 ms of the breath,
+and for 600 ms after the breath there is only wood where it lay: "All papers" is under its right end and leads out of the room. A word that the phone did not
+take can be said again after a second. A question for which the director has no time waits, like `Untimed`.
+
 Done when:
 - [JVM] ObjectionTest in virtual time: a press in the last frame before the end counts, one on the exact end does not (S10's rule); a finger already on
   the glass for the first 600 ms does not; untimed never ends and offers the pass

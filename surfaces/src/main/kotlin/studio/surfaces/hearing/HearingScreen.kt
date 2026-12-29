@@ -109,7 +109,7 @@ private fun lowerEdge(
     breath: Breath?,
 ) = Box {
     tableEdge(state.table, state.chain, fetch, if (breath == null) Modifier else Modifier.clearAndSetSemantics {})
-    if (breath != null) standUp(breath, Modifier.matchParentSize())
+    overHisPapers(breath)
 }
 
 @Composable
