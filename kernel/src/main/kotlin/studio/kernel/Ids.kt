@@ -149,3 +149,14 @@ public value class PlaceId(
         public fun of(raw: String): Outcome<PlaceId> = id(raw, raw.isSlug(), ::PlaceId)
     }
 }
+
+@JvmInline
+public value class FactId(
+    public val value: String,
+) {
+    override fun toString(): String = value
+
+    public companion object {
+        public fun of(raw: String): Outcome<FactId> = id(raw, raw.isSlug(), ::FactId)
+    }
+}
