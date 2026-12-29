@@ -16,7 +16,9 @@ full-screen visual and existing ring cues. The static visual remains under reduc
 via P28.21 handles performed and non-message offers. Message offers use P28.10 with a separate
 confirmation action on the exact script label. Pass active deltas once per gesture or tick. Dots are
 silent. Use ringsLeft only on request and localize its count of remaining three-second cycles,
-including the current one. This draft supports the existing 18-second waiting profile.
+including the current one. A choice uses the authorized two to six cycles. A mismatched offer
+for a reply visit supplies no node. Foreign grants, focus and visits are refused before sampling,
+even with identical opening data. Performed calls retain the 18-second default.
 
 Deliver only finished, revealed caption rows with stable line IDs and the current speaking contact.
 Map PoliteLine to a polite live region. Retire focus before changing the line. Use P28.07 for end
@@ -24,7 +26,7 @@ authority and P28.08's final reveal callback for duration and note. Announcement
 before synchronous delivery. If the independent history or delivery outcome is uncertain, hold for
 reconciliation. No durable recovery or Android semantics adapter is included.
 
-Six synthetic tests exercise actions, identical lines with distinct IDs, restoration, stale input,
+Eight synthetic tests exercise host ownership, short and default rings, actions, identical lines with distinct IDs, restoration, stale input,
 the deadline tie, covered actions, final-only speech and a muted or still visual request. P27.23,
 the actual mini title, real reader output, rendering, platform cues and integration remain unverified.
 Retain P25.25, Book 1 owner GO, approved immutable P26.01 and subsequent chapter holds.

@@ -1,7 +1,6 @@
 package studio.apps.calls
 
 import studio.apps.calls.screen.*
-import studio.engine.director.CallTiming
 import studio.engine.session.CallFact.LengthOnly
 import studio.engine.session.CallState.Connected
 import studio.engine.session.CallState.Ringing
@@ -10,7 +9,6 @@ import studio.engine.session.CallState.Ringing
 internal class CallsA11y(private val host: RealInterruptions, private val announce: (Announcement) -> Unit) {
     companion object {
         const val PULSE_HZ = 1
-        private val waitMs = CallTiming.ring(waiting = true).animationMs
     }
 
     sealed interface Announcement
@@ -30,6 +28,7 @@ internal class CallsA11y(private val host: RealInterruptions, private val announ
 
     /** P28.06 via the active P28.21 visit. Message offers require the P28.10 sheet. */
     fun incoming(caller: String, grant: RealInterruptions.Grant, focus: RealInterruptions.Focus): Node? {
+        if (!host.owns(grant, focus)) return null
         val ring = grant.ring ?: return null
         if (ring.ring != host.save?.open || (ring.offer as? Offer.Choice)?.message != null) return null
         return node(caller, ring.offer, { active(focus) }) { ms, control ->
@@ -40,7 +39,7 @@ internal class CallsA11y(private val host: RealInterruptions, private val announ
 
     /** The writer supplies the same resolved choice it passed to CallReplies.authorize. */
     fun incoming(caller: String, choice: Offer.Choice, visit: CallReplies.Visit): Node? {
-        if (choice.message == null) return null
+        if (choice.message == null || !visit.matches(host, choice)) return null
         return node(caller, choice, { visit.sample(0) != null }, visit::press)
     }
 
@@ -63,11 +62,12 @@ internal class CallsA11y(private val host: RealInterruptions, private val announ
         }
         val arrival = Incoming(caller, actions)
         if (arrivals.add(saved.open.id)) announce(arrival)
-        return Node(arrival, live, press)
+        return Node(arrival, offer.durationMs, live, press)
     }
 
     inner class Node(
         val description: Incoming,
+        private val waitMs: Long,
         private val live: () -> Boolean,
         private val press: (Long, Control) -> CallReplies.Visit.Sheet?,
     ) {
@@ -82,15 +82,16 @@ internal class CallsA11y(private val host: RealInterruptions, private val announ
             return press(ms, control).also { sheet = it }
         }
 
-        /** Reader query only. The three visual dots span six three-second cycles. */
+        /** Reader query only. Count the current cycle until its final millisecond. */
         fun ringsLeft(): Int? {
             if (!live()) return null
             val elapsed = host.save?.activeMs ?: return null
-            return ((waitMs - elapsed + 2999) / 3000).toInt()
+            return ((waitMs - elapsed + Offer.CYCLE_MS - 1) / Offer.CYCLE_MS).toInt()
         }
     }
 
     private fun active(focus: RealInterruptions.Focus): Boolean {
+        if (!host.owns(focus)) return false
         focus.advance(0)
         return focus.playing
     }

@@ -32,7 +32,7 @@ internal class CallsA11yTest {
 
     private fun replies(offer: Offer.Choice = choice): CallReplies {
         selected.accept(staged)
-        return assertNotNull(CallReplies.authorize(host, staged, offer, "  R  ", "t", 18000))
+        return assertNotNull(CallReplies.authorize(host, staged, offer, "  R  ", "t"))
     }
 
     private fun visit(bound: CallReplies) = assertNotNull(bound.request(assertNotNull(host.save))).apply { gain() }
@@ -133,6 +133,41 @@ internal class CallsA11yTest {
         assertEquals(listOf<Input>(Input.Timeout), inputs)
         assertEquals(listOf<Announcement>(Incoming("C", listOf(Decline, Message))), heard)
         assertEquals(Kind.Missed, selected.callLog().entries.single().kind)
+    }
+
+    @Test fun shortChoiceRejectsStaleTimingAndCountsOnlyTheAuthorizedCycles() {
+        val offer = choice.copy(durationMs = 9000)
+        val current = visit(replies(offer))
+        assertNull(reader.incoming("C", choice, current))
+        assertTrue(heard.isEmpty())
+        val node = assertNotNull(reader.incoming("C", offer, current))
+        for ((ms, left) in listOf(0L to 3, 2999L to 3, 1L to 2, 3000L to 1, 2999L to 1)) {
+            current.sample(ms)
+            assertEquals(left, node.ringsLeft())
+        }
+        assertEquals(1, heard.size)
+        node.perform(Answer, 1)
+        assertNull(node.ringsLeft())
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+    }
+
+    @Test fun equalOpeningsCannotBorrowAnotherHostGrantFocusOrVisit() {
+        val other = CallsA11yTest()
+        val replyHost = CallsA11yTest()
+        selected.accept(staged)
+        other.selected.accept(staged)
+        val offer = choice.copy(message = null)
+        val grant = assertNotNull(host.authorize(staged, offer))
+        val foreign = assertNotNull(other.host.authorize(staged, offer.copy(durationMs = 6000)))
+        val focus = gain(grant)
+        val elsewhere = other.gain(foreign)
+        assertNull(reader.incoming("C", foreign, focus))
+        assertNull(reader.incoming("C", grant, elsewhere))
+        assertNull(reader.incoming("C", choice, replyHost.visit(replyHost.replies())))
+        assertTrue(heard.isEmpty())
+        val node = assertNotNull(reader.incoming("C", grant, focus))
+        assertEquals(6, node.ringsLeft())
+        assertEquals(2, assertNotNull(other.reader.incoming("C", foreign, elsewhere)).ringsLeft())
     }
 
     @Test fun rebuildingTheNodeCannotExposeCoveredActionsOrRepeatTheArrival() {
