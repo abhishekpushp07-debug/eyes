@@ -19,6 +19,11 @@ The writer checks live eligibility and the authored kind before accepting each
 zero-based P40.10 ordinal. The counter rejects stale or duplicate ordinals,
 repeated generated steps and reversed order. Written steps may repeat. Place
 requires Kind. Options may stand alone for decisions and always ends the ladder.
+Pass the director time on each hint receipt. No accepted hint, answer or
+next opening may precede the last accepted event. Equal timestamps work
+while the director is paused. A rejected event advances neither the ordinal
+nor the clock. Omitting the timestamp keeps the previous event time and
+cannot detect a rollback between unclocked hints.
 
 The test-only internalReport formatter models support and playtest output after
 internal opt-in. A completed replay must match the episode and all visits in

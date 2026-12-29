@@ -20,7 +20,34 @@ internal fun HelpStats.internalReport(optIn: Boolean, replayEpisode: Int, order:
     }
 }
 
+private fun directorRollback() {
+    val stats = HelpStats(1)
+    val first = Visit(2, 1)
+    val next = Visit(2, 2)
+    check(stats.open(first, 10))
+    check(!stats.accept(first, 0, Kind.Kind, 9))
+    check(stats.accept(first, 0, Kind.Kind, 20))
+    check(!stats.accept(first, 0, Kind.Kind, Long.MAX_VALUE))
+    check(!stats.accept(first, 1, Kind.Options, 19))
+    check(!stats.answer(first, 19, 2, true, false))
+    check(stats.questions().isEmpty())
+    check(stats.accept(first, 1, Kind.Options, 20))
+    check(!stats.answer(first, Long.MAX_VALUE, -1, true, false))
+    check(stats.answer(first, 21, 2, true, false))
+    val expected = stats.questions()
+    check(expected.getValue(first) == Question(2, listOf(Kind.Kind, Kind.Options), true, false, 11))
+    check(!stats.open(next, 20))
+    check(stats.open(next, 21))
+    check(!stats.accept(first, 0, Kind.Written, Long.MAX_VALUE))
+    check(stats.accept(next, 0, Kind.Written, Long.MAX_VALUE))
+    check(!stats.answer(next, Long.MAX_VALUE - 1, 0, false, false))
+    check(stats.questions() == expected)
+    check(stats.answer(next, Long.MAX_VALUE, 0, false, false))
+    check(stats.totals().elapsedMs == Long.MAX_VALUE - 10)
+}
+
 fun main() {
+    directorRollback()
     val stats = HelpStats(1)
     val first = Visit(10, 7)
     val next = Visit(10, 8)
@@ -71,5 +98,5 @@ fun main() {
     check(other.answer(first, 17, 1, false, false))
     check(other.questions()[first] == Question(1, all, false, false, 17))
     check(stats.questions()[first]?.steps == two)
-    println("P40.14 two episodes, three visits, seven accepted steps, six invalid report joins rejected")
+    println("P40.14 two episodes, five visits, ten accepted steps, director rollback and six invalid joins rejected")
 }

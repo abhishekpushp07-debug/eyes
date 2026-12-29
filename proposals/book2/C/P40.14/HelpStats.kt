@@ -16,21 +16,22 @@ internal class HelpStats(val episode: Int) {
     private val completed = linkedMapOf<Visit, Question>()
     private var active: Visit? = null
     private var start = 0L
-    private var lastAnswer = 0L
+    private var lastEvent = 0L
     private val steps = mutableListOf<Kind>()
 
     fun open(visit: Visit, directorMs: Long): Boolean {
-        if (active != null || visit in completed || directorMs < lastAnswer) return false
+        if (active != null || visit in completed || directorMs < lastEvent) return false
         if (visit.interaction < 0 || visit.occurrence < 0) return false
         active = visit
         start = directorMs
+        lastEvent = directorMs
         steps.clear()
         return true
     }
 
     /** The writer checks current eligibility and the authored step. Only written hints may repeat. */
-    fun accept(visit: Visit, ordinal: Int, kind: Kind): Boolean {
-        if (visit != active || ordinal != steps.size) return false
+    fun accept(visit: Visit, ordinal: Int, kind: Kind, directorMs: Long = lastEvent): Boolean {
+        if (visit != active || ordinal != steps.size || directorMs < lastEvent) return false
         val previous = steps.lastOrNull()
         val allowed = when (kind) {
             Kind.Written, Kind.Kind -> previous == null || previous == Kind.Written
@@ -39,13 +40,14 @@ internal class HelpStats(val episode: Int) {
         }
         if (!allowed) return false
         steps.add(kind)
+        lastEvent = directorMs
         return true
     }
 
     fun answer(visit: Visit, directorMs: Long, misses: Int, optionsUsed: Boolean, coachShown: Boolean): Boolean {
-        if (visit != active || directorMs < start || misses < 0) return false
+        if (visit != active || directorMs < lastEvent || misses < 0) return false
         completed[visit] = Question(misses, steps.toList(), optionsUsed, coachShown, directorMs - start)
-        lastAnswer = directorMs
+        lastEvent = directorMs
         active = null
         return true
     }
