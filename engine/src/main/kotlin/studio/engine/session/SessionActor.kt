@@ -192,7 +192,7 @@ internal class SessionActor(
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
         refusal(asked)?.let { return output.reject(it) }
-        val input = if (asked is Input.SavePin) kept(asked) ?: return else asked
+        val input = kept(asked) ?: return
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
@@ -207,7 +207,8 @@ internal class SessionActor(
         publish(accepted = true)
     }
 
-    private suspend fun kept(input: Input.SavePin): Input.SavePin? {
+    private suspend fun kept(input: Input): Input? {
+        if (input !is Input.SavePin) return input
         val frame = output.current
         if (!frame.hasPinRoom(input.episode ?: frame.episode.episode)) {
             output.reject("Player pin limit reached")
