@@ -281,8 +281,11 @@ A sheet with its printed head, ruled lines, his sentences in the hand of the pla
 written runs in from the left over 240 ms, drawn by clipping and never laid out again; with reduced motion it is there at once. The next open line
 breathes a little; nothing else on the page moves. Long sentences in Devanagari break between words and keep the ruling.
 
+Decided while building: the open line draws breath twice and then stands still, so a page that waits asks for no frames. What stood there when the page was laid
+down is not written again. Read aloud, a line says what stands on it first and then what he struck. The signed page is drawn with P71.17.
+
 Done when:
-- [SHOT] StatementPageTest: empty, half, with a struck line, signed; three languages; 360 dp and tall, dark and light, font 1.0 and 1.5
+- [SHOT] StatementPageTest: empty, half, with a struck line, full; Latin and Devanagari letters; 360 dp and tall, dark and light, font 1.0 and 1.5
 - [JVM] writing a line recomposes that line only; nothing is allocated while it runs
 
 ## P71.16 [U] :surfaces: The sentence under the thumb

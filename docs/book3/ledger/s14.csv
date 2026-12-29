@@ -22,3 +22,4 @@ P71.04,done,51653cbcc,2026-12-29,"JVM SignedStatementsTest green; built by the l
 P71.05,done,51653cbcc,2026-12-29,"JVM ComposedJournalTest and HalfWrittenTest green; broken by B, three rules that lived have tests; A: a journal without a page keeps its bytes (SavedPlayerTest, seen red with an empty page written)","with S02: s14-signed.patch and s14-laid.patch, decision 52"
 P71.06,built,4c1237c10,2026-12-29,"JVM SpeechReaderTest 8 green, seen red first","built by the lead, A checks"
 P71.07,built,1484f6b0b,2026-12-29,"JVM QuotesTest 4 green, seen red first: all 24 pages of the form read out letter by letter or not at all","built by the lead, A checks; papers of finished episodes come with P70.22, which waits for S02"
+P71.15,built,@,2026-12-29,"real Android build: StatementPageTest 8 green, 28 pictures at 360 dp and tall, dark and light, font 1.0 and 1.5; seen by the lead","built by the lead, wants a second agent"

@@ -1,0 +1,191 @@
+package studio.surfaces.statement
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import studio.kernel.Lexicon
+import studio.surfaces.hearing.COLUMN
+import studio.surfaces.hearing.EDGE_ROOM
+import studio.surfaces.hearing.END
+import studio.surfaces.hearing.HAIR
+import studio.surfaces.hearing.ONE
+import studio.surfaces.hearing.PAPER_EDGE
+import studio.surfaces.hearing.START
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Text
+import studio.ui.kit.tokens.MotionTokens
+
+/** Something he wrote. What he took back is still there, struck. */
+@Immutable
+internal data class PageLine(
+    val words: String,
+    val struck: Boolean = false,
+)
+
+/** The paper as it lies before him: every ruled place with all that was ever written on it, and the one the pen stands over. */
+@Immutable
+internal data class StatementSheet(
+    val title: String,
+    val places: PersistentList<PersistentList<PageLine>>,
+    val open: Int? = null,
+    val head: PersistentList<String> = persistentListOf(),
+    val foot: PersistentList<String> = persistentListOf(),
+)
+
+/** What all places of one page share. [looking] is false while the page is laid down: what stood there already is not written again. */
+@Immutable
+internal class PageHand(
+    val look: StatementLook,
+    val touch: (place: Int) -> Unit,
+) {
+    var looking: Boolean = false
+}
+
+/** Printed above and below, his in between. Nothing on it says how much is still to come or whether anything is missing. */
+@Composable
+internal fun statementPage(
+    sheet: StatementSheet,
+    touch: (place: Int) -> Unit,
+    modifier: Modifier = Modifier,
+    end: @Composable () -> Unit = {},
+) {
+    val look = statementLook()
+    val touched = rememberUpdatedState(touch)
+    val hand = remember(look) { PageHand(look) { touched.value(it) } }
+    Column(
+        modifier
+            .background(look.ink.paper, PAPER_EDGE)
+            .border(HAIR.dp, look.ink.hair, PAPER_EDGE)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = EDGE_ROOM.dp, vertical = COLUMN.dp),
+    ) {
+        Text(sheet.title, Modifier.semantics { heading() }, look.title, look.ink.words)
+        for (line in sheet.head) Text(line, Modifier, look.printed, look.ink.quiet)
+        sheet.places.forEachIndexed { at, lines -> place(at, lines, at == sheet.open, hand) }
+        for (line in sheet.foot) Text(line, Modifier.padding(top = COLUMN.dp), look.printed, look.ink.quiet)
+        end()
+    }
+    SideEffect { hand.looking = true }
+}
+
+@Composable
+private fun place(
+    at: Int,
+    lines: PersistentList<PageLine>,
+    open: Boolean,
+    hand: PageHand,
+) {
+    val lexicon = Studio.lexicon
+    val spoken = remember(at, lines, lexicon) { lines.spoken(at + ONE, lexicon) }
+    val sight = remember { BringIntoViewRequester() }
+    LaunchedEffect(open, lines) { if (open) sight.bringIntoView() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(sight)
+            .clickable(onClickLabel = lexicon.text(OPEN)) { hand.touch(at) }
+            .semantics {
+                contentDescription = spoken
+                selected = open
+            }.heightIn(min = Studio.dimens.minTouchTarget)
+            .padding(top = ROOM.dp)
+            .ruled(open, lines.isEmpty(), hand.look),
+    ) {
+        if (lines.isEmpty()) {
+            Spacer(
+                Modifier.height(
+                    with(LocalDensity.current) {
+                        hand.look.hand.lineHeight
+                            .toDp()
+                    },
+                ),
+            )
+        }
+        lines.forEachIndexed { nth, line ->
+            // A sentence can be written, struck and written again. Each of them is a line of its own and stays the one it was.
+            val again = lines.take(nth).count { it.words == line.words }
+            key(line.words, again) { ink(line, hand, Modifier.clearAndSetSemantics {}) }
+        }
+    }
+}
+
+/** The rule under the open place is a pen's stroke instead of a hair, and it draws breath twice. Then the page lies still. */
+@Composable
+private fun Modifier.ruled(
+    open: Boolean,
+    empty: Boolean,
+    look: StatementLook,
+): Modifier {
+    val breath = remember { Animatable(END) }
+    val still = Studio.reduceMotion
+    LaunchedEffect(open, still) {
+        breath.snapTo(END)
+        if (open && !still) {
+            repeat(BREATHS) {
+                breath.animateTo(OUT, MotionTokens.timed(BREATH_MS))
+                breath.animateTo(END, MotionTokens.timed(BREATH_MS))
+            }
+        }
+    }
+    return drawWithContent {
+        drawContent()
+        val foot = Offset(size.width, size.height)
+        if (open) {
+            drawLine(look.ink.own, foot.copy(x = START), foot, PEN.dp.toPx(), alpha = breath.value)
+        } else if (empty) {
+            drawLine(look.ink.hair, foot.copy(x = START), foot, HAIR.dp.toPx())
+        }
+    }
+}
+
+/** The line as it is read out: what stands on it first, then what he struck, the way the eye finds it. */
+private fun List<PageLine>.spoken(
+    number: Int,
+    lexicon: Lexicon,
+): String {
+    val at = "number" to "$number"
+    if (isEmpty()) return lexicon.text(EMPTY, at)
+    val (struck, standing) = partition { it.struck }
+    val says = standing.map { it.words } + struck.map { lexicon.text(STRUCK, "words" to it.words) }
+    return lexicon.text(LINE, at, "words" to says.joinToString(" "))
+}
+
+private const val OPEN = "statement.line.open"
+private const val EMPTY = "statement.line.empty"
+private const val LINE = "statement.line"
+private const val STRUCK = "statement.line.struck"
+private const val ROOM = 12
+private const val PEN = 2
+private const val BREATHS = 2
+private const val BREATH_MS = 700
+private const val OUT = 0.35f

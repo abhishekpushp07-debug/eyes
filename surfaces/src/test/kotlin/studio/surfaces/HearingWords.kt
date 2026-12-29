@@ -20,7 +20,7 @@ internal enum class HearingWords { HINGLISH, HINDI, ENGLISH }
 
 internal val HearingWords.lexicon: Lexicon
     get() {
-        val rows = File("../docs/book3/lex/p70.md").readLines().filter { it.startsWith("| hearing.") }
+        val rows = listOf("p70", "p71").flatMap { File("../docs/book3/lex/$it.md").readLines() }.filter { KEY in it }
         val cells = rows.map { row -> row.trim('|').split('|').map(String::trim) }
         return Lexicon.layered(
             Lexicons.defaults,
@@ -54,6 +54,7 @@ internal fun everyWay(
 }
 
 private const val NORMAL = 1f
+private val KEY = Regex("""^\| (hearing|statement)\.""")
 
 /** The dark of the room around a sheet of paper. */
 @Composable

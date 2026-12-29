@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.TextLayoutResult
@@ -75,7 +76,7 @@ internal fun Modifier.inkedBy(
             val shown = pen.letters(row.number, pace).coerceAtMost(until.size)
             if (shown == until.size) drawContent() else drawLetters(letters, shown)
             if (pen.showsCursor(row.number)) drawCursor(letters, shown, letterHeight, ink)
-            if (strike != null) drawStrike(strike, ruled(), stroke, ink)
+            if (strike != null) drawStrike(strike, ruled(), stroke, ink.words)
         }
     }
 
@@ -100,17 +101,17 @@ private fun ContentDrawScope.drawCursor(
     drawRect(ink.own, Offset(x, top), Size(CURSOR.dp.toPx(), letterHeight))
 }
 
-private fun ContentDrawScope.drawStrike(
+internal fun ContentDrawScope.drawStrike(
     places: StrikePlaces,
     ruled: Float,
     stroke: Float,
-    ink: RecordInk,
+    ink: Color,
 ) {
     for (line in places.at.indices) {
         val part = (ruled * places.at.size - line).coerceIn(START, END)
         val from = places.from[line]
         val to = from + (places.to[line] - from) * part
-        if (part > START) drawLine(ink.words, Offset(from, places.at[line]), Offset(to, places.at[line]), stroke)
+        if (part > START) drawLine(ink, Offset(from, places.at[line]), Offset(to, places.at[line]), stroke)
     }
 }
 
