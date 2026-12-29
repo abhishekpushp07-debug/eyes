@@ -21,6 +21,8 @@ for m in kernel script/model engine testkit; do lib+=:$(ls $m/build/libs/*.jar |
 if [ "$1" = lint ] || [ "$1" = fix ]; then
   fix=(); [ "$1" = fix ] && fix=(--format)
   shift; files=$(IFS=,; echo "$*")
+  # Without a name ktlint takes the whole repository, and fix would rewrite every crew's files.
+  [ $# -gt 0 ] || { echo "name the files"; exit 2; }
   java -cp "$(ls $c/com.pinterest.ktlint/ktlint-cli/*/*/*-all.jar | tail -1)" com.pinterest.ktlint.Main --editorconfig=.editorconfig "${fix[@]}" "$@" 2>&1 | grep -v _OPTIONS | sed "s#$root/##" | head -30; a=${PIPESTATUS[0]}
   d=$(ls $c/io.gitlab.arturbosch.detekt/detekt-cli/*/*/*-all.jar | tail -1)
   java -cp "$d" io.gitlab.arturbosch.detekt.cli.Main --config config/detekt/detekt.yml --plugins tools/book3/pure/logic/build/libs/pure-logic.jar \

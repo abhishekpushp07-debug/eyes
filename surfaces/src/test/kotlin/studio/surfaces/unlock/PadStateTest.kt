@@ -45,12 +45,11 @@ class PadStateTest {
 
     @Test
     fun `one mistake is paid once, however often the hand taps`() {
-        val sent = digits(1, 2, 3, 4).decided()
-        assertEquals("1234", sent.sent)
-        assertNull(sent.attempt())
-        assertSame(sent, sent.decided())
-        assertEquals(PadTry.KnownWrong, listOf(1, 2, 3, 4).fold(sent.refuse("1234"), PadState::press).attempt())
-        assertEquals(PadTry.Send("1234"), sent.returned().attempt())
+        val after = digits(1, 2, 3, 4).decided().refuse("1234")
+        assertNull(after.attempt())
+        assertSame(after, after.decided())
+        assertEquals(PadTry.KnownWrong, listOf(1, 2, 3, 4).fold(after, PadState::press).attempt())
+        assertEquals(PadTry.KnownWrong, digits(1, 2, 3, 4).knowing(setOf("1234")).attempt())
     }
 
     @Test
@@ -59,7 +58,6 @@ class PadStateTest {
         val after = drawing.refuse("1236").press(9)
         assertEquals("59", after.shown())
         assertEquals(setOf("1236"), after.refused.toSet())
-        assertNull(after.sent)
     }
 
     @Test
