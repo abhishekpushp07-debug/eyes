@@ -77,7 +77,7 @@ internal class HearingPacks(
                     ask,
                     question,
                     ->
-                    question.move?.let { Sitting.Move(hearingLine(ops.indexOf(Op.Ask(ask))), it) }
+                    question.move?.let { Sitting.Move(hearingLine(ops.indexOf(Op.Ask(ask))), it, question.voices) }
                 },
             degrees = listOf(Sitting.Degree("end", "Put off to Thursday.")),
         )

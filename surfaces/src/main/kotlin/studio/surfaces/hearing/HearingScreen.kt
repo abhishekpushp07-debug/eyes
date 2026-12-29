@@ -41,6 +41,9 @@ internal class HearingState(
     /** What the bench says to a paper that it does not take. */
     var word: String? by mutableStateOf(null)
 
+    /** The places under a claim that takes more than one proof. */
+    var chain: Chain? by mutableStateOf(null)
+
     fun take(line: Int) {
         held = line.takeIf { it != held }
     }
@@ -55,6 +58,7 @@ internal class HearingActs(
     /** The marked line of a paper, or all of it, put to one line of the record. */
     val lay: (paper: String, mark: Int?, line: Int?) -> Unit,
     val fetch: () -> Unit,
+    val takeOut: (place: Int) -> Unit = {},
 )
 
 /** The room, the record and his table, always in this order and always all three. */
@@ -81,6 +85,7 @@ internal fun hearing(
                         state::take,
                         Modifier.weight(END).padding(horizontal = SIDE.dp),
                     )
+                    state.chain?.let { chainRow(sheet.answered(state.held), it, state.word, acts.takeOut) }
                     state.word?.let { benchWord(it) }
                     tableEdge(state.table, acts.fetch)
                 }
