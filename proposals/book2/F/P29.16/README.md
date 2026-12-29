@@ -1,0 +1,7 @@
+# Person page
+
+Create `PersonPage.Visible` from the current revealed season view. Supply the single cast player, visible peers keyed by cast ID with their current naming stamp and service classification, visible messenger threads keyed by thread ID and the app IDs that own them. A null peer identifies a group with current visible members. Pass the host's display labels for each row. Never use a preload, group alias or future title as a private heading.
+
+The menu uses `owner`. All app entry points use `page` for the same cast ID. Supply individual revealed calls with their season-unique IDs in log order and a calls app ID only when installed. Each call preserves its own log row. Media requires an opened preview and the sender's visible thread. Its source retains episode and sequence. On taps pass the captured row to the current page's `open` with the phone navigator callback. Rebuild after a visibility change to reject stale rows. No app calls another app or sends an engine input.
+
+From the checkout root use JDK 21 and LIB and SERIAL as in P29.04. Run `bash proposals/book2/F/P29.16/check.sh`. The JVM check uses P29.03 service classification, P29.04 identity and an isolated P29.15 naming fixture with extracted model declarations. The two heading fixtures prepare saved and unsaved cases only. Real Mini data, live cast, log and navigator adapters, Compose rendering and Android SHOT remain open.
