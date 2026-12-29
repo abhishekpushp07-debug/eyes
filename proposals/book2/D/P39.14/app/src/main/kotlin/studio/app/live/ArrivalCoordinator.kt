@@ -88,8 +88,35 @@ internal class ArrivalCoordinator(
     class Wake(val title: String, val due: Long)
     data class Lines(val sender: String, val line: String, val publicLine: String)
     data class Record(val episode: Int, val wake: Wake, val lines: Lines, val nominalEnd: Long, val earliest: Long)
+    data class OwnPace(val key: Key, val revision: Long)
+    data class OwnPaceState(
+        val edit: OwnPace, val installedFor: Key, val waiting: Boolean, val alarm: Wake?, val posted: Boolean,
+    )
 
     fun selectedKey(visit: Visit): Key? = if (current() === visit) visit.owner.selectedKey() else null
+
+    /** A confirmed own-pace edit supersedes an interrupted hour edit. Never spend the episode release here. */
+    fun reconcileOwnPace(
+        visit: Visit,
+        edit: OwnPace,
+        read: () -> OwnPaceState?,
+        clearGate: (OwnPace) -> Boolean,
+    ): Boolean {
+        if (edit.revision !in 0 until Long.MAX_VALUE) return false
+        fun selected() = read()?.takeIf {
+            it.edit == edit && it.installedFor == edit.key && selectedKey(visit) == edit.key &&
+                (it.alarm == null || it.alarm.title == edit.key.title)
+        }
+        if (selected() == null) return false
+        // Retire the wake before clearing the wait. A lost reply resumes from the retained receipt.
+        if (!visit.owner.closed && !visit.owner.advance(null)) return false
+        val closed = selected() ?: return false
+        if (closed.waiting && !clearGate(edit)) return false
+        val actual = selected() ?: return false
+        if (actual.waiting) return false
+        if (actual.alarm != null || actual.posted) clear(visit)
+        return selected() == OwnPaceState(edit, edit.key, waiting = false, alarm = null, posted = false)
+    }
 
     /** Called by the same writer after committing a still-waiting gate, including on recovery. */
     fun reconcileWaiting(visit: Visit, key: Key, due: Long, alarm: () -> Wake?): Boolean {

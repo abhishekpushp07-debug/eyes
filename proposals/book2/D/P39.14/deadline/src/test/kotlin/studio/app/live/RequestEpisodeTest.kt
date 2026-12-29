@@ -34,6 +34,11 @@ class RequestEpisodeTest {
     private var dropSchedule = false
     private var dropClear = false
     private var alarm: Wake? = null
+    private var posted = false
+    private val edit = OwnPace(key, 9)
+    private var own: OwnPace? = null
+    private var installedFor = key
+    private var loseGateReply = false
     private var schedules = 0
     private var visit: Visit? = null
     private fun read(
@@ -41,7 +46,8 @@ class RequestEpisodeTest {
         chapter: ChapterDelivery = installed, revision: Long = 7, occurrence: Long = 12,
     ): SelectionDelivery {
         val gate = durable.current?.gate?.let { Gate(it.untilEpochMs, WaitReason.NextDay) }
-        val source = SelectedEpisode(91, revision, occurrence, syntheticHandovers()[outcome], Pace.Live, gate)
+        val pace = if (own == null) Pace.Live else Pace.Own
+        val source = SelectedEpisode(91, revision, occurrence, syntheticHandovers()[outcome], pace, gate)
         return SelectionDelivery(source, target, unit, completed, chapter)
     }
     private var selected: SelectionDelivery? = read()
@@ -70,9 +76,15 @@ class RequestEpisodeTest {
         assertEquals(wake.due, receipt.pending?.due)
         if (!dropSchedule) alarm = wake
     },
-        { _, _, _ -> sends++ }, {
+        { _, _, _ ->
+            sends++
+            posted = true
+        }, {
             assertNull(assertNotNull(durable.current).gate)
-            if (!dropClear) alarm = null
+            if (!dropClear) {
+                alarm = null
+                posted = false
+            }
             clears++
         })
     private val first: Visit = restore().also { assertTrue(app.finish(it, Lines("sender", "sample", "public"))) }
@@ -80,7 +92,7 @@ class RequestEpisodeTest {
     private val page = Page(key.title, Surface.TitlePage, 1, EpisodeAccess.Ready, null, NotificationPermission.Disabled)
     private fun request(
         owner: Visit = first, view: SelectionDelivery = assertNotNull(selected), intent: GateControl.OpenNow? = null,
-    ) = app.requestEpisode(owner, view, { selected }, gate, { alarm }, now, intent) {
+    ) = app.requestEpisode(owner, view, { selected }, gate, { alarm }, now, intent, ::state) {
         assertNull(durable.current)
         assertTrue(receipt.closed)
         assertNull(alarm)
@@ -89,6 +101,138 @@ class RequestEpisodeTest {
     }
     private val row = deliveryRow(page, observed, AccessPolicy { now }, { selected }, { "at $it" }) {
         request(view = it, intent = GateControl.OpenNow)
+    }
+
+    private fun state(): OwnPaceState? {
+        val choice = own ?: return null
+        val retained = durable.current ?: return null
+        if (durable.initial != saved || durable.setAt != key.setAt || retained.occurrence != key.occurrence) return null
+        return OwnPaceState(choice, installedFor, retained.gate != null, alarm, posted)
+    }
+
+    private fun reconcile(owner: Visit) = app.reconcileOwnPace(owner, edit, ::state) { choice ->
+        val retained = durable.current ?: return@reconcileOwnPace false
+        own == choice && gate.replace(durable, durable.copy(current = retained.copy(gate = null))) && !loseGateReply
+    }
+
+    @Test fun ownPaceSupersedesInterruptedHourEditAndRollbackWithoutPlaying() {
+        dropSchedule = true
+        now = -40
+        assertTrue(app.foreground(first, newEnd = 200))
+        assertEquals(160L, receipt.pending?.due)
+        assertEquals(100L, alarm?.due)
+        own = edit
+        val current = restore()
+        assertTrue(reconcile(current))
+        assertTrue(reconcile(current))
+        assertNull(alarm)
+        assertNull(assertNotNull(durable.current).gate)
+        assertTrue(receipt.closed)
+        assertEquals(1, clears)
+        assertEquals(0, sends + releases)
+        now = -100
+        assertSame(EpisodeAccess.Ready, AccessPolicy { now }.access(assertNotNull(selected)) { selected })
+        assertEquals(Result.Released, request(current))
+        assertEquals(1, releases)
+    }
+
+    @Test fun lostClearReplyAndStaleAlarmAreRepairedAfterClose() {
+        own = edit
+        loseGateReply = true
+        assertFalse(reconcile(first))
+        assertTrue(receipt.closed)
+        assertNull(assertNotNull(durable.current).gate)
+        assertNotNull(alarm)
+        loseGateReply = false
+        dropClear = true
+        assertFalse(reconcile(restore()))
+        assertEquals(Result.Held, request(restore()))
+        dropClear = false
+        assertTrue(reconcile(restore()))
+        assertNull(alarm)
+        assertEquals(0, releases + sends)
+    }
+
+    @Test fun postedNoticeWithNoAlarmStillRequiresCancellationAfterClockRollback() {
+        now = 100
+        val old = assertNotNull(alarm)
+        assertTrue(app.fire(first, old))
+        alarm = null
+        own = edit
+        now = -40
+        dropClear = true
+        assertFalse(reconcile(first))
+        assertTrue(posted)
+        assertEquals(Result.Held, request(restore()))
+        dropClear = false
+        val fresh = restore()
+        assertTrue(reconcile(fresh))
+        assertFalse(posted)
+        assertFalse(app.fire(fresh, old))
+        assertEquals(0, releases)
+        assertEquals(1, sends)
+        assertEquals(Result.Released, request(fresh))
+    }
+
+    @Test fun oldPreferencesUnknownEffectsAndWrongOccurrenceCannotCloseTheWait() {
+        for (choice in listOf(null, edit.copy(revision = 8), edit.copy(key = key.copy(occurrence = 13)))) {
+            own = choice
+            assertFalse(reconcile(first))
+        }
+        own = edit
+        assertFalse(app.reconcileOwnPace(first, edit, { null }) { fail("unknown") })
+        assertFalse(reconcile(Visit(first.owner)))
+        installedFor = key.copy(occurrence = 13)
+        assertFalse(reconcile(first))
+        assertFalse(receipt.closed)
+        assertEquals(saved, durable.current)
+        assertEquals(0, clears + sends + releases)
+    }
+
+    @Test fun staleLivePageCannotBypassOwnPaceNoticeRepair() {
+        now = 100
+        assertTrue(app.fire(first, assertNotNull(alarm)))
+        alarm = null
+        dropClear = true
+        durable = durable.copy(current = saved.copy(gate = null))
+        selected = read()
+        own = edit
+        assertFalse(reconcile(first))
+        assertTrue(posted)
+        assertEquals(Result.Held, request())
+        assertEquals(0, releases)
+    }
+
+    @Test fun settingsReplacementDuringGateWriteDoesNotCancelAnUnrelatedAlarm() {
+        own = edit
+        afterClear = {
+            own = edit.copy(revision = 10)
+            read()
+        }
+        assertFalse(reconcile(first))
+        assertTrue(receipt.closed)
+        assertNotNull(alarm)
+        assertEquals(0, clears + sends + releases)
+    }
+
+    @Test fun twoRestoredDisplaysCannotSpendAnOwnPacePlayAgain() {
+        val copies = List(2) { read() }
+        own = edit
+        assertTrue(reconcile(first))
+        loseReply = true
+        assertFailsWith<IllegalStateException> { request() }
+        now = -40
+        for (old in copies) {
+            selected = old
+            val current = restore()
+            assertFalse(reconcile(current))
+            assertEquals(Result.Held, request(current))
+            selected = read()
+            assertEquals(Result.Held, request(current))
+        }
+        assertNull(durable.current)
+        assertEquals(1, releases)
+        assertEquals(0, sends)
     }
 
     @Test fun deadlineRechecksPackAndKeepsClearedGateForAnExplicitRetry() {

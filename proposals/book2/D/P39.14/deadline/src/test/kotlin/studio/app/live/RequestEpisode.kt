@@ -14,6 +14,7 @@ internal fun ArrivalCoordinator.requestEpisode(
     alarm: () -> ArrivalCoordinator.Wake?,
     now: Long,
     intent: GateControl.OpenNow? = null,
+    ownPace: () -> ArrivalCoordinator.OwnPaceState? = { null },
     reveal: () -> Unit,
 ): Result {
     val key = selectedKey(visit) ?: return Result.Held
@@ -26,6 +27,13 @@ internal fun ArrivalCoordinator.requestEpisode(
     val saved = prior.current ?: return Result.Held
     val gate = saved.gate
     val record = visit.owner.record
+    val ready = ownPace()
+    if (source.pace == Pace.Own) {
+        if (ready == null || ready.edit.key != key || ready.installedFor != key ||
+            ready.edit.revision !in 0 until Long.MAX_VALUE || ready.waiting || ready.alarm != null ||
+            ready.posted || gate != null || !visit.owner.closed
+        ) return Result.Held
+    } else if (ready != null) return Result.Held
     if (record == null && gate != null) return Result.Held
     if (record != null && record.nominalEnd != key.initialEnd) return Result.Held
     if (source.gate != gate?.let { Gate(it.untilEpochMs, WaitReason.NextDay) }) return Result.Held
@@ -42,11 +50,12 @@ internal fun ArrivalCoordinator.requestEpisode(
             if (alarm() != null) return@eligibleAfterClear false
             val fresh = current() ?: return@eligibleAfterClear false
             val after = fresh.source
-            after.gate == null && after.selection == source.selection && after.revision == source.revision &&
+            after.gate == null && after.pace == source.pace && after.selection == source.selection &&
+                after.revision == source.revision &&
                 after.occurrence == key.occurrence && fresh.key == observed.key && fresh.pack == observed.pack &&
                 fresh.completed == observed.completed && fresh.key !in fresh.completed &&
                 after.handover is EpisodeHandover.Available &&
-                policy.access(fresh, current) == EpisodeAccess.Ready
+                policy.access(fresh, current) == EpisodeAccess.Ready && ownPace() == ready
         }
     }
     if (result != Result.Waiting) return result

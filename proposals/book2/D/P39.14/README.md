@@ -95,3 +95,29 @@ interval. Verify alarm removal after clear before release. A closed receipt with
 a stale installed alarm holds until the writer explicitly reconciles cleanup
 before retry. These tests use an in-memory mapping and fresh handles. They do
 not exercise OS delivery or prove durability.
+
+### Own pace during an interrupted hour edit
+
+Under the same serialized writer, commit the new own-pace revision independently
+of both display saves. Supersede the pending hour edit atomically and retire the old
+visit before any alarm dispatch. Call reconcileOwnPace before publishing the new page
+and on recovery. Its read must confirm that exact own-pace edit, an unspent matching
+gate receipt, and actual alarm and notification state for the independently selected
+key. Return null on uncertainty. clearGate compares the selected edit and full gate
+receipt, removes only the wait and leaves the release unspent. clear cancels both
+platform effects for that occurrence. All callbacks are synchronous.
+
+A closed arrival can still have a stale alarm or a posted notification. Recheck both
+even after a lost reply. For explicit play supply the same current own-pace read to
+the test adapter in deadline/src/test. Return null from current on any uncertainty
+about the selected pace. A confirmed own-pace read invalidates an older live page.
+The actual settings and gate writer bindings remain outside this synthetic harness.
+No automatic play on a settings action.
+
+Run check-deadline.sh as above. To reproduce, set a wait at 0 for 100, move the
+clock to -40, edit the end to 200 and lose the alarm replacement. The record now
+says 160 and the alarm still says 100. Switch to own pace and restore. Both clear
+without a dispatch or release. Retry at -100 and play explicitly once. Also fire
+at 100 before switching and drop cancellation with no alarm installed. Play holds
+until the posted notice is gone. After a lost play reply neither old display can
+release the same occurrence. The suite adds seven cases to the thirty above.
