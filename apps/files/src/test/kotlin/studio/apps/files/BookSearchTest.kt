@@ -41,7 +41,7 @@ internal class BookSearchTest {
 
     @Test
     fun threeLanguagesAreFoundAsTheyAreTyped() {
-        assertEquals(listOf("1:keys", "3:KEYS", "4:key", "4:Keys"), found("ke"))
+        assertEquals(listOf("1:keys", "3:KEYS", "4:key", "4:Keys"), found("k"))
         assertEquals(listOf("1:keys", "3:KEYS", "4:Keys"), found("keys"))
         assertEquals(listOf("2:दराज़"), found("दराज़"))
         assertEquals(listOf("2:चाबी दराज़"), found("चाबी दर"))
