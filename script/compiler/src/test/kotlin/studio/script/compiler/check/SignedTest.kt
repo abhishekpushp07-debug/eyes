@@ -132,4 +132,20 @@ internal class SignedTest {
         assertEquals(Reach.No, season.signed("Write it", "runa", "All of it"))
         assertEquals(Reach.Yes, season.signed("Write it", "runa", "Half of it"), "there is no paper to quote yet")
     }
+
+    /** Each answer signs at its own place, and whoever stands at the one does not stand at the other. */
+    @Test
+    fun everyAnswerThatIsTakenSignsWhereItIsGiven() {
+        val script =
+            """
+            * You sit at the desk · Tove holds the lamp
+            ? Write it down.
+            - [ok] At the window => Rask leans over it. {WINDOW}
+            - [ok] At the table => Tove folds it.
+            @ Rask
+            10:00 Rask: So you wrote it.
+            """
+        assertEquals(unless("-WINDOW"), Season(script).signed("Write it", "rask", "So you"))
+        assertEquals(Reach.Yes, Season(script).signed("Write it", "tove", "So you"))
+    }
 }

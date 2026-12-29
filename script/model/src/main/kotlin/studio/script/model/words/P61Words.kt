@@ -2,6 +2,9 @@ package studio.script.model.words
 
 /** Ledgers: who knows, who touched, who watched. Owner S03. */
 public object P61Words {
+    /** What opens the page: he looks at what he wrote himself. */
+    public const val LEAK_OPEN: String = "knows.leak.open"
+
     /** Under his own message, when the question asks which one it was. */
     public const val LEAK_MINE: String = "knows.leak.mine"
 
@@ -14,7 +17,7 @@ public object P61Words {
     public const val LEAK_LAY: String = "knows.leak.lay"
     public const val LEAK_LIFT: String = "knows.leak.lift"
 
-    /** What the coach shows once with a finger, in words for whoever has turned movement off. */
+    /** What the coach shows once with a finger, in words for whoever has turned movement off. One line at every size. */
     public const val LEAK_COACH: String = "knows.leak.coach"
 
     /** One line of a chat, spoken: with whom, when, what. */
@@ -32,6 +35,7 @@ public object P61Words {
     internal val words =
         PhaseWords(
             "knows.",
+            LEAK_OPEN to Line("Mere messages", "मेरे मैसेज", "My messages"),
             LEAK_MINE to Line("Ye mere shabd hain.", "ये मेरे शब्द हैं।", "These are my words."),
             LEAK_LAID to Line("{line}\n{both}", "{line}\n{both}", "{line}\n{both}"),
             LEAK_BOTH to Line("Dono mein: {words}", "दोनों में: {words}", "In both: {words}"),
@@ -40,11 +44,7 @@ public object P61Words {
             LEAK_LAY to Line("Patti yahan rakho", "पट्टी यहाँ रखें", "Lay the strip here"),
             LEAK_LIFT to Line("Patti utha lo", "पट्टी उठा लें", "Take the strip off"),
             LEAK_COACH to
-                Line(
-                    "Patti apne message par rakho.",
-                    "पट्टी अपने मैसेज पर रखें।",
-                    "Lay the strip on a message of yours.",
-                ),
+                Line("Apne message par rakho.", "अपने मैसेज पर रखें।", "Lay it on your messages."),
             LEAK_LINE to Line("{name}, {time}: {words}", "{name}, {time}: {words}", "{name}, {time}: {words}"),
             PAPER_BETWEEN to
                 Line("{start} aur {end} ke beech", "{start} और {end} के बीच", "Between {start} and {end}"),
