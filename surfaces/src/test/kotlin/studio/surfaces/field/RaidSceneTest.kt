@@ -120,6 +120,43 @@ internal class RaidSceneTest {
         assertNull(draft.picked)
     }
 
+    /** A plan that was not begun looks the same, so a resting finger is asked as well. */
+    @Test
+    fun anOrderThatSendsNobodyIsAskedAboutAndCounts() {
+        val draft = RaidDraft(brief)
+        play(draft) {
+            touch(listOf(nodes().single { it.label == words.text(P65Words.ORDER) }.boundsInRoot.center), restMs = LONG)
+            assertTrue(draft.asking && draft.given == null)
+            assertTrue(nodes().any { it.label == "Two stays here, Four stays here, Six stays here" })
+            pick(words.text(P65Words.NOBODY))
+        }
+        assertEquals(Order(emptyList()), draft.given)
+    }
+
+    @Test
+    fun whoeverMovesAUnitAgainHasNotDecidedYet() {
+        val draft = RaidDraft(brief, planned.moves.associate { it.what to it.at })
+        draft.ask(open = true)
+        draft.pick(HouseSample.unit("six"))
+        assertFalse(draft.asking)
+        draft.ask(open = true)
+        assertNull(draft.picked)
+        draft.post(HouseSample.unit("six"), "gate")
+        assertFalse(draft.asking)
+    }
+
+    @Test
+    fun theLastQuestionIsInReachWithLargeLetters() {
+        val draft = RaidDraft(brief, planned.moves.associate { it.what to it.at })
+        spokenScreen(
+            { tightDesk { raidScene(draft, HouseSample.plan, "Somebody will run. Which door does each take?") } },
+        ) {
+            assertInReach(words.text(P65Words.ORDER))
+            pick(words.text(P65Words.ORDER))
+            for (word in listOf(P65Words.SEND, P65Words.NOT_YET)) assertInReach(words.text(word))
+        }
+    }
+
     @Test
     fun aWayGoesAroundTheHouseAndThroughNoWindow() {
         val plan = HouseSample.plan

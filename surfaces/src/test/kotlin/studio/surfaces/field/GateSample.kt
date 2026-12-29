@@ -40,7 +40,7 @@ internal object GateSample {
     fun scene(
         kept: List<Int> = emptyList(),
         elapsedMs: Long = 0,
-    ) = Watch(watch.clip, WatchLine(watch.sights, evening), Roll(watch.shots, kept), elapsedMs)
+    ) = Watch(watch.clip, WatchLine(watch.sights, evening, watch.fps), Roll(watch.shots, kept), elapsedMs)
 
     private fun draw(frame: Int): ImageBitmap {
         val picture = ImageBitmap(960, 640)

@@ -26,9 +26,14 @@ internal class Watch(
     val sight: FieldBrief.Sight? by derivedStateOf { line.at(this.elapsedMs) }
     val time: String by derivedStateOf { line.clock(this.elapsedMs) }
 
-    /** What the last touch did. Null before the first one. */
-    var reply: Roll.Reply? by mutableStateOf(null)
-        private set
+    /** The picture he wanted a second time. */
+    private var again: Int? by mutableStateOf(null)
+
+    /** Only as long as that picture stands there. Of the next one it would be a lie. */
+    val twice: Boolean get() = again != null && again == sight?.frame
+
+    /** Nothing new comes any more. */
+    val over: Boolean by derivedStateOf { this.elapsedMs >= line.durationMs }
 
     /** The kept picture he is looking at while the watch goes on. */
     var opened: FieldBrief.Sight? by mutableStateOf(null)
@@ -40,8 +45,8 @@ internal class Watch(
 
     /** Null when there is nothing to keep, or no camera any more. */
     fun press(): Roll.Reply? {
-        reply = roll.keep(sight?.takeIf { given == null }?.frame ?: return null)
-        return reply
+        val frame = sight?.takeIf { given == null }?.frame ?: return null
+        return roll.keep(frame).also { reply -> again = frame.takeIf { reply == Roll.Reply.TWICE } }
     }
 
     fun open(frame: Int) {
@@ -88,7 +93,7 @@ internal class Watch(
             val elapsed = saved.firstOrNull()?.toLong() ?: START
             return Watch(
                 brief.clip,
-                WatchLine(brief.sights, from),
+                WatchLine(brief.sights, from, brief.fps),
                 Roll(brief.shots, saved.drop(ONE).map(String::toInt)),
                 elapsed,
             )

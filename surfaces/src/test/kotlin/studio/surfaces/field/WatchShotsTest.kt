@@ -21,6 +21,9 @@ internal class WatchShotsTest {
     fun rollFull() = shot("field-watch-full", GateSample.scene(frames.take(GateSample.watch.shots), AGAIN))
 
     @Test
+    fun over() = shot("field-watch-over", GateSample.scene(frames.take(1), GateSample.scene().line.durationMs))
+
+    @Test
     fun lookingBack() =
         shot("field-watch-look", GateSample.scene(frames.take(2), DOOR).also { it.open(frames.first()) })
 

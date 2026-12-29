@@ -43,7 +43,8 @@ internal class FieldPlayTest {
         assertEquals(draft.posts, (draft.again(open) as RaidDraft).posts)
         draft.give()
         assertEquals(draft.given, draft.again(open).given)
-        assertNull(RaidDraft(brief).also { it.give() }.given)
+        val nobody = RaidDraft(brief).also { it.give() }
+        assertEquals(Order(emptyList()), nobody.again(open).given)
     }
 
     @Test

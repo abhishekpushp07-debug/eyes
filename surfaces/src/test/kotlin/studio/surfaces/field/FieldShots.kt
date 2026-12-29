@@ -3,15 +3,24 @@ package studio.surfaces.field
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import studio.script.model.Words
+import studio.surfaces.SpokenScreen
+import studio.surfaces.label
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
+import kotlin.test.assertTrue
 
 /** The screen a scene stands on, with the words of a language. */
 @Composable
@@ -22,6 +31,29 @@ internal fun fieldDesk(
     CompositionLocalProvider(LocalStudioLexicon provides Words.of(locale)) {
         Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { content() }
     }
+}
+
+/** 360 dp by 640 with letters half as large again. What does not fit here is out of reach for somebody. */
+@Composable
+internal fun tightDesk(content: @Composable () -> Unit) {
+    val density = LocalDensity.current.density
+    CompositionLocalProvider(LocalDensity provides Density(density, ShotConfig.ACCESSIBLE_FONT)) {
+        Box(Modifier.size(ShotConfig.PhoneSmall.widthDp.dp, ShotConfig.PhoneSmall.heightDp.dp)) {
+            fieldDesk(content = content)
+        }
+    }
+}
+
+/** What a finger needs of this button is on the screen. The screens of these tests have one pixel for a dp. */
+internal fun SpokenScreen.assertInReach(label: String) {
+    val place =
+        nodes()
+            .single {
+                it.label == label && it.config.getOrNull(
+                    SemanticsProperties.Role,
+                ) != null
+            }.boundsInRoot
+    assertTrue(minOf(place.width, place.height) >= FINGER, "$label: $place")
 }
 
 /** 360 dp and tall, dark and light, at font 1.0 and 1.5. */
@@ -41,3 +73,4 @@ internal fun fieldShots(
 }
 
 private const val PLAIN = 1f
+private const val FINGER = 48f
