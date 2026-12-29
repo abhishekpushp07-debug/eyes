@@ -19,6 +19,7 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.AppDef
+import studio.script.model.PhoneProfile
 import studio.script.model.TitleManifest
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
@@ -105,7 +106,7 @@ internal class ShutSample(
         PhonesTable(
             listOf(
                 Device(PhoneId("own"), player, listOf(group.id)),
-                Device(spare, sender, listOf(chat.id, sms.id)),
+                Device(spare, sender, listOf(chat.id, sms.id), profile = PhoneProfile(carrier = "North", battery = 41)),
             ),
         )
     val title =

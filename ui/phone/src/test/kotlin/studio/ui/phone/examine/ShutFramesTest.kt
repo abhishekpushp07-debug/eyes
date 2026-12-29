@@ -21,6 +21,7 @@ import studio.ui.phone.examine.ShutSample.Companion.SECRET
 import studio.ui.phone.settleShell
 import studio.ui.phone.shell.StoryPhone
 import studio.ui.phone.shellNodes
+import studio.ui.phone.shellText
 import studio.ui.phone.stepShell
 import studio.ui.phone.withShellActivity
 import kotlin.concurrent.thread
@@ -58,10 +59,27 @@ internal class ShutFramesTest {
             assertEquals(listOf(Seen.PAD, Seen.OPEN), seen, "Not the glass once more, and no card over the pages")
         }
 
+    @Test
+    fun `the bar at the top belongs to the phone in the hand`() =
+        frames {
+            tell(Intent.Unlock())
+            val bar = { view.shellText().filter { it == "North" || it.endsWith("%") } }
+            assertEquals(listOf("100%"), bar())
+            play()
+            view.touchGlass()
+            play()
+            press(PAD)
+            play()
+            back() // The card of the next question.
+            play()
+            assertEquals(listOf("North", "41%"), bar())
+        }
+
     private class Frames(
         val view: ComposeView,
         val time: VirtualDirector<TitleSession, SessionState>,
         val sample: ShutSample,
+        val back: () -> Unit,
     ) {
         val seen = mutableListOf<Seen>()
         private val session = time.director
@@ -121,9 +139,9 @@ internal class ShutFramesTest {
                         examinedPhone(time.director, title) { StoryPhone(phone, { null }, {}, {}) }
                     }
                 }
-            }) { _, view ->
+            }) { owner, view ->
                 view.settleShell()
-                Frames(view, time, sample).run()
+                Frames(view, time, sample) { owner.get().onBackPressedDispatcher.onBackPressed() }.run()
             }
         }
     }
