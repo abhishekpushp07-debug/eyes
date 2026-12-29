@@ -27,6 +27,7 @@ internal object ToolKinds {
             "place" to Kind(counted = true, missLimit = MISSES),
             "search" to Kind(missLimit = MISSES),
             "timeline" to Kind(counted = true, roaming = true, missLimit = MISSES),
+            "unlock" to Kind(counted = true, missLimit = MISSES),
         )
 
     /** The player builds the answer from things he already holds. */

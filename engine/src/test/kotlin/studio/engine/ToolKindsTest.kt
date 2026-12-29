@@ -69,6 +69,7 @@ internal class ToolKindsTest {
                 "place" to (DEFAULT_LIMIT to emptySet()),
                 "search" to (DEFAULT_LIMIT to emptySet()),
                 "timeline" to (DEFAULT_LIMIT to setOf(Reader.ROAMS)),
+                "unlock" to (DEFAULT_LIMIT to emptySet()),
                 "unknown" to (null to emptySet()),
             )
         val seen =

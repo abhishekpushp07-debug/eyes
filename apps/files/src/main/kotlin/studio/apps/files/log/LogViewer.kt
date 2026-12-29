@@ -6,7 +6,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonObject
 import studio.kernel.StoryClock
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileOrigin
 
 /** Selection uses original row numbers, including rows that are outside the rendered viewport. */
 internal class LogViewer<T : Comparable<T>>(
@@ -65,6 +67,15 @@ internal class LogTable private constructor(
 
     companion object {
         private val empty = LogTable(persistentListOf(), persistentListOf())
+
+        /** An episode carries only its own registers. One of an earlier episode has no rows here. */
+        fun of(
+            pack: EpisodePack,
+            source: FileContent.Log,
+        ): LogTable {
+            val here = FileOrigin(pack.header.season, pack.header.episode)
+            return read(if (source.origin == here) pack.direction["log.${source.id}"] else null)
+        }
 
         fun read(record: JsonObject?): LogTable {
             val table = FileContent.Log.Table.read(record) ?: return empty
