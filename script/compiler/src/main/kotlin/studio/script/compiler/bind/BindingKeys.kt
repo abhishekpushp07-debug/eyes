@@ -31,6 +31,7 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "deadline",
                 "seconds",
                 "ring",
+                "from",
                 "option",
                 "thread",
                 "draft",
@@ -45,7 +46,7 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "claim",
             ),
         "choice.claim" to setOf("id", "from"),
-        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "call"),
+        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "call", "role"),
         "call" to setOf("at", "still", "alt", "kept", "piece"),
         "call.piece" to setOf("at", "clip", "loop"),
         "model" to

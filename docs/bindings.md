@@ -33,6 +33,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `deadline` | positive integer in seconds, or a story time | no deadline | `10` or `"06:00"` |
 | `choice` | `seconds` | positive integer in seconds | from the title's curve | `40` beside a deadline at a story time |
 | `choice` | `ring` | positive integer in rings of three seconds | no deadline | `6` gives the player 18 seconds |
+| `choice` | `from` | contact who rings | absent | `"Wim"` on a choice with roles |
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
 | `choice` | `draft` | string | absent | `Follow-up draft` |
@@ -52,7 +53,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
 | `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
-| `choice.option` | `call` | `answer`, `decline`, `message` or `ringout` | absent | `"answer"` |
+| `choice.option` | `call` | `answer`, `decline`, `message` or `ringout`; `role` is the same key | absent | `"answer"` |
 | `pin` | `id` | pin ID | required | `P01` |
 | `pin` | `grant` | enum | auto | `manual` |
 | `pin` | `source` | target reference | absent | `info(contact)` |
@@ -425,6 +426,9 @@ twice. `message` needs an option that is sent as text. `ring` counts rings of th
 leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout` option happens; without one the question closes and
 the story goes on. Leave `ring` out and the phone rings until the player decides. `hand` waits on a `Calling` line until the player
 calls. It needs a contact of the cast and an app of the kind `calls`.
+`role = "answer"` on an option is the same as `call = "answer"`, and beside it the choice may say `present = "call"` and
+`from = "Wim"`, who has to be the one who rings. Both spellings give the same pack, byte for byte. To answer and to hang up are no
+answers of the story: nothing is written into the journal for them.
 Without a screen for calls the same choice is an ordinary sheet, and the story is the same.
 
 ## A call that is filmed or kept
