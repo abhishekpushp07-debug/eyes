@@ -363,6 +363,11 @@ Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, `script/model/src/ma
 
 Four tool kinds, their words in Hinglish, Hindi and English, icons, one coach gesture for the table (pull a paper up) shown once and never again.
 
+Left open by P70.13 to P70.16:
+- Nothing drives `RoomSound` yet: the knock and the silence of the room need a player behind it.
+- The hearing stands only while a question is open: between two questions its page closes, and the room with it.
+- The hint after a miss lies over the room: it belongs beside the page or on the edge of the table.
+
 Done when:
 - [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass
 - [JVM] P70WordsTest: every key has its three languages and no word is longer than its button at 360 dp, font 1.5
