@@ -1,6 +1,8 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
@@ -20,6 +22,7 @@ import studio.testkit.Props
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Random journals against the plain rule of the table, asked item by item without any window. */
@@ -36,11 +39,12 @@ internal class WatchPropertyTest {
     }
 
     private fun Dice.op(asks: MutableList<Boolean>): Op =
-        when (below(8)) {
+        when (below(9)) {
             0 -> inThread(of(ONA_CHAT, ONA_CHAT, TOVE_CHAT, CLUB))
             1, 2, 3 -> say(PLAYER)
             4 -> say(of(ONA, TOVE))
             5 -> pill(of("presence.online", "presence.seen"), "who" to of("Ona", "Tove"))
+            8 -> pill("watch.seen", "rule" to of("r0", "r1"), "thread" to of(ONA_CHAT, CLUB).value)
             6 -> Op.Narrate(listOf("A door."))
             else -> Op.Ask(asks.size).also { asks.add(chance(30)) }
         }
@@ -76,7 +80,8 @@ internal class WatchPropertyTest {
                 )
             }
         val rules = List(1 + below(3)) { rule(it, size) }
-        return WatchStory(rules, ops, questions).also { run(it) }
+        val words = rules.associate { "watch.${it.id}" to JsonObject(mapOf("name" to JsonPrimitive("Lamp desk"))) }
+        return WatchStory(rules, ops, questions, direction = words).also { run(it) }
     }
 
     private fun Dice.run(story: WatchStory) {
@@ -167,6 +172,34 @@ internal class WatchPropertyTest {
         }
         System.out.printf("journals=500 frames_with_sign=%d without=%d%n", shown, withheld)
         assertTrue(shown > 500 && withheld > 500)
+    }
+
+    /** Everything a screen can get, printed at every item of every journal. The page of devices has only the writer's words. */
+    @Test
+    fun nothingThatReachesAScreenNamesAWatcherARuleOrAFlag() {
+        val secret =
+            Regex(
+                listOf(RASK, STRANGER).joinToString("|", "(?i)") { it.value } +
+                    "|\\bF[01]\\b|KEEP|\\br[0-9]\\b|given|LINKED|GRANTED|IN_HAND",
+            )
+        var printed = 0
+        Props.forAll(seed = 57L, runs = 300) { rng ->
+            val story = Dice(rng).story()
+            for (at in 0..story.world.seq) {
+                val now = story.at(at)
+                val seen = (0..at).mapNotNull(now::seen)
+                val signs =
+                    listOf(
+                        ONA_CHAT,
+                        TOVE_CHAT,
+                        CLUB,
+                    ).map { listOf(now.sign(it), now.openedElsewhere(it), now.receipt(it, at)) }
+                val screen = "$signs ${now.devices()} $seen ${seen.map { it.thread to it.total }}"
+                assertNull(secret.find(screen)?.value, screen)
+                printed += now.devices().size + seen.size
+            }
+        }
+        assertTrue(printed > 500, "$printed rows were there to give something away")
     }
 
     @Test

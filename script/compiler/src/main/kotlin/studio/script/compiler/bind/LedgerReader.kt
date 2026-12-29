@@ -57,13 +57,21 @@ internal class LedgerReader(
     }
 
     private fun BookRow.paper(): LedgerBook.Paper {
-        val place = "place" in this
-        if (place == "thing" in this) fault("thing", "Name either a thing or a place", CODE)
+        val place = one("place", "thing")
         val subject = Subject(place, need(if (place) "place" else "thing"))
-        val who = if ("by" in this) Who.Always(person("by")) else Who.In(column("who"))
-        val end = if (COVERS in this) End.After(whole(COVERS)) else End.In(column("until"))
-        return LedgerBook.Paper(AssetId(need("file")), subject, who, end, wholes("forged"), ref)
+        val who = if (one("by", "who")) Who.Always(person("by")) else Who.In(column("who"))
+        val end = if (one(COVERS, "until")) End.After(whole(COVERS)) else End.In(column("until"))
+        return LedgerBook.Paper(AssetId(need("file")), subject, who, end, wholes("forged"), condition(), ref)
     }
+
+    /** True for [first], false for [second]. Both or neither says nothing. */
+    private fun BookRow.one(
+        first: String,
+        second: String,
+    ): Boolean =
+        (first in this).also {
+            if (it == second in this) fault(second, "Write either $first or $second", CODE)
+        }
 
     private fun BookRow.column(key: String): Int {
         val raw = need(key)
@@ -102,7 +110,7 @@ internal class LedgerReader(
                 FACT to setOf("id", "is", "false", TOLD, ACTS),
                 TOLD to setOf(FACT, "at", "to"),
                 ACTS to setOf(FACT, "at", "who"),
-                PAPER to setOf("file", "thing", "place", "who", "by", "until", COVERS, "forged"),
+                PAPER to setOf("file", "thing", "place", "who", "by", "until", COVERS, "forged", "given"),
                 HELD to setOf("thing", "by", "from", "until", "given"),
                 WATCHED to setOf("place", "by", "from", "until", "given"),
             )

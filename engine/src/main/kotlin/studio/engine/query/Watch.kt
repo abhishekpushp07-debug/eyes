@@ -1,12 +1,19 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentSet
+import studio.engine.director.ItemsPrefix
 import studio.engine.director.Receipt
 import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.ContactId
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.ir.Target
 import studio.script.model.story.WatchTable
 
 /**
@@ -44,6 +51,64 @@ public object Watch {
         return watching.receipt(thread, seq)
     }
 
+    /** A conversation the way somebody else saw it: `seq in seen` says whether he had that row before his eyes. */
+    public class Seen internal constructor(
+        public val thread: ThreadId,
+        private val rows: ItemsPrefix,
+        private val windows: List<Window>,
+    ) {
+        /** Every row on the screen, read or not. */
+        public val total: Int get() = rows.size
+
+        public operator fun contains(seq: Int): Boolean {
+            val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) ?: return false
+            return windows.any { it.read(row) }
+        }
+    }
+
+    /** What the row [pill] gives away once it is on the screen. Null for any other row and for every earlier frame. */
+    public fun seen(
+        frame: SessionState,
+        pill: Int,
+    ): Seen? = frame.watching()?.seen(pill)
+
+    /** One row on the page of devices. Nothing in it says whether it is the player's own. */
+    @Suppress("LongParameterList")
+    public data class Device(
+        val name: String,
+        val place: String?,
+        /** The story minute at which it was last in use. */
+        val active: StoryInstant?,
+        /** An app that was allowed to read, not a device. */
+        val app: Boolean,
+        val open: Boolean,
+        /** The option of the question on the screen that shuts this row, while there is one. */
+        val answer: Int?,
+    )
+
+    /** Where the player's own account is open, in the order it was opened. A row that was shut stays. */
+    public fun devices(frame: SessionState): PersistentList<Device> = frame.watching()?.devices() ?: persistentListOf()
+
+    /** What the player is about to say and where he can say it, in the writer's order. Nothing marks one of the ways. */
+    public data class Channel(
+        val question: Int,
+        val words: String,
+        /** A [Target.Thread] to write in, or a person to tell it to. */
+        val ways: PersistentList<Target>,
+    )
+
+    public fun channel(frame: SessionState): Channel? = frame.channel()
+
+    /** Every way on the sheet is an answer. Anything else changes nothing and counts as nothing. */
+    public fun send(
+        owner: TitleSession,
+        frame: SessionState,
+        way: Target,
+    ): Boolean {
+        val asked = channel(frame)?.takeIf { way in it.ways } ?: return false
+        return owner.submitAnswer(frame, Input.Submit(asked.question, way)) {}
+    }
+
     private const val NONE = 0
 }
 
@@ -61,4 +126,4 @@ internal fun SessionState.watching(): Watching? {
 }
 
 /** The session's story index of S02 goes here as soon as a frame carries it. */
-private fun SessionState.story(): StoryTrail? = null
+internal fun SessionState.story(): StoryTrail? = null

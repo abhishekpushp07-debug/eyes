@@ -1,0 +1,51 @@
+package studio.script.compiler.bind
+
+import studio.kernel.FlagExpr
+import studio.script.compiler.read.TitleSource
+import studio.script.compiler.resolve.SeasonTree
+import studio.script.model.nearestKey
+
+/** Every id this title declares. One that stands in a story table and nowhere else is a typing mistake. */
+internal class StoryNames(
+    source: TitleSource,
+    trees: List<SeasonTree>,
+) {
+    private val flags = trees.flatMap { it.flags.flags.keys }.map { it.value }
+    private val declared: Map<String, Set<String>> =
+        mapOf(
+            "FlagId" to flags,
+            "MeterId" to source.manifest.meters.map { it.id.value },
+            "PinId" to trees.flatMap { it.pins.pins.keys }.map { it.value },
+            "ThreadId" to trees.flatMap { it.resolved.threads.threads.keys }.map { it.value },
+            "AppId" to trees.flatMap { it.apps }.map { it.value },
+            "ContactId" to source.cast.contacts.map { it.id.value },
+        ).entries.associate { (type, ids) -> "studio.kernel.$type" to ids.toSet() }
+
+    /** Null when [text] is known, or when nothing declares ids of this type. */
+    fun unknown(
+        type: String,
+        text: String,
+    ): String? {
+        val words =
+            if (type ==
+                EXPRESSION
+            ) {
+                FlagExpr
+                    .parse(text)
+                    .getOrNull()
+                    ?.flags
+                    .orEmpty()
+                    .map { it.value }
+            } else {
+                listOf(text)
+            }
+        val known = if (type == EXPRESSION) flags.toSet() else declared[type] ?: return null
+        val strange = words.firstOrNull { it !in known } ?: return null
+        val near = nearestKey(strange, known)?.let { ". Did you mean '$it'?" }.orEmpty()
+        return "This title has no '$strange'$near"
+    }
+
+    private companion object {
+        const val EXPRESSION = "studio.kernel.FlagExpr"
+    }
+}

@@ -1,0 +1,4 @@
+# A look at one's own words takes a moment. The sentence stands alone on the screen while it does.
+[[stage]]
+at = "message(odell, \"Don't trouble\")"
+pause = 4.0

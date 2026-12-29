@@ -33,9 +33,11 @@ abstract class CheckMountTask : DefaultTask() {
         val directory = sourceRoot.get().asFile
         val main = sources.files.associate { it.relativeTo(directory).invariantSeparatorsPath to it.readText() }
         val allowed = mountExceptions(allow.get().asFile.readLines())
-        val unmounted = unmountedFiles(main, wiring.files.asSequence().map { it.readText() }, allowed)
+        val unused = unmountedFiles(main, wiring.files.asSequence().map { it.readText() }, emptySet())
+        val unmounted = unused - allowed
 
         logger.lifecycle("${unmounted.size} main files are named by no other main file (of ${main.size})")
+        (allowed - unused.keys).forEach { logger.warn("config/unmounted-allow.txt: $it is in use or gone, take its line out") }
         if (unmounted.isNotEmpty()) {
             throw GradleException(
                 unmounted.entries.joinToString("\n") { (path, names) -> "$path (${names.take(4).joinToString()})" },

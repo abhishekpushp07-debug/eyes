@@ -43,6 +43,12 @@ internal class WatchWindowsTest {
         assertEquals(emptySet(), story.at(1).readersOf(ONA_CHAT), "the answer counts before its first line")
         assertEquals(setOf(RASK), story.of(asked).readersOf(ONA_CHAT), "a frame from before the answer stands")
         assertEquals(listOf(1), story.itemsRead())
+        val scrolls = WatchStory(listOf(rule(given = "-CUT", past = true)), ops, listOf(cut))
+        assertEquals(
+            listOf(1),
+            scrolls.play(Input.Send, Input.Choose(0, 0)).itemsRead(),
+            "nobody scrolls up to what came after",
+        )
         val kept = WatchStory(listOf(rule(given = "-CUT")), ops, listOf(cut)).play(Input.Send, Input.Choose(0, 1))
         assertEquals(listOf(1, 2, 3), kept.itemsRead())
     }
@@ -60,6 +66,19 @@ internal class WatchWindowsTest {
                 listOf(grant),
             ).play(Input.Choose(0, 0))
         assertEquals(listOf(1, 2, 3, 4, 5), scrolls.itemsRead())
+    }
+
+    @Test
+    fun whoeverScrollsUpFindsDeletedWordsGone() {
+        val grant = question("GIVEN" to listOf(say(ONA, "Thanks")))
+        val ops = listOf(inThread(ONA_CHAT), say(ONA, "One"), pill("msg.deleted", "who" to "Ona"), Op.Ask(0))
+        val story = WatchStory(listOf(rule(given = "GIVEN", past = true)), ops, listOf(grant)).play(Input.Choose(0, 0))
+        assertEquals(listOf(1, 3, 4), story.itemsRead())
+        assertEquals(
+            listOf(1, 2),
+            WatchStory(listOf(rule(past = true)), ops, listOf(grant)).itemsRead(),
+            "he was there when it came",
+        )
     }
 
     @Test
