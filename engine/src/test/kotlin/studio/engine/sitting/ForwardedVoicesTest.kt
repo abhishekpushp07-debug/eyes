@@ -112,20 +112,15 @@ internal class ForwardedVoicesTest {
         assertEquals("kit", voices(*chat, says(kit, key), pins = cut).of(Target.Pin(pin)))
     }
 
-    /** Of such a pin only the words are left. The compiler knows the old episode and may say that nobody is known. */
+    /** That it was passed on is lost with the old episode. The writer can say whose it is, and then it is one with her words. */
     @Test
-    fun aPinOfAnEarlierEpisodeIsOneVoiceWithTheCopiesOfTonight() {
+    fun aPinOfAnEarlierEpisodeIsTheOneTheWriterNames() {
         val state = PinState(FIRST, "message(nell, 10:00, \"The key\")")
         val carry = Carry(inventory = Inventory(persistentMapOf(pin to state)))
-        val tonight =
-            voices(
-                enter(desk),
-                passes(chair),
-                carry = carry,
-                declared =
-                    mapOf(pin.value to "words:the key was in my bag."),
-            )
-        assertEquals(tonight.said(desk), tonight.of(Target.Pin(pin)))
+        val tonight = arrayOf(enter(desk), says(kit, key), enter(number), passes(caller))
+        val named = voices(*tonight, carry = carry, declared = mapOf(pin.value to kit.value))
+        assertEquals(listOf("kit", "kit"), listOf(named.said(number), named.of(Target.Pin(pin))))
+        assertEquals("nell", voices(*tonight, carry = carry).of(Target.Pin(pin)))
     }
 
     /** A picture has no words. The same picture is the same thing, whatever stands under it. */
