@@ -11,6 +11,7 @@ import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppRoute
 
 private const val CHANNEL = "channel"
+private const val DEVICES = "devices"
 
 /**
  * Words that can go more than one way stand in the composer of the conversation they were asked in, like any answer.
@@ -25,17 +26,22 @@ internal fun PhoneInstallation.inComposer(
     return prompt.context == OpContext.InThread(here) && Target.Thread(here) in asked.ways
 }
 
-/** They explain themselves, so no introduction comes first. Outside a conversation the sheet comes by itself, once. */
+/** They explain themselves, so no introduction comes first. What does not lie in the composer comes by itself, once. */
 @Composable
 internal fun toIntroduce(
     prompt: InteractionView?,
     open: (String) -> Unit,
 ): InteractionView? {
-    val alone = prompt?.takeIf { it.tool == CHANNEL && it.context !is OpContext.InThread }
-    LaunchedEffect(alone?.index) { if (alone != null) open(CHANNEL) }
-    return prompt?.takeIf { it.tool != CHANNEL }
+    val alone = prompt?.takeIf { it.tool == DEVICES || (it.tool == CHANNEL && it.context !is OpContext.InThread) }
+    LaunchedEffect(alone?.index) { alone?.tool?.let(open) }
+    return prompt?.takeIf { it.tool != CHANNEL && it.tool != DEVICES }
 }
 
 /** What the button of the bar says when the title has no name for it. */
 @Composable
-internal fun channelName(kind: String): String? = if (kind == CHANNEL) Studio.lexicon.text(P53Words.WAYS) else null
+internal fun ownToolName(kind: String): String? =
+    when (kind) {
+        CHANNEL -> Studio.lexicon.text(P53Words.WAYS)
+        DEVICES -> Studio.lexicon.text(P53Words.DEVICES)
+        else -> null
+    }
