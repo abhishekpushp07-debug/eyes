@@ -31,7 +31,7 @@ selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt 79cda0698
 session-input engine/src/main/kotlin/studio/engine/vm/Input.kt c74bf4c90165d3ff8bb0d451191ec6d20c4ddfe4b423c2ebef9a58180d817761
 sounds script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding.kt 25548ebea15244e8ec56b4e5988bb850aae7334f09db5ac8d53817b673e383c1
 surface-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/SurfacePlugin.kt 0d452a7ef3915122b221b9b84eef13be21391f0505cdb8a3c476ec255272b381
-targets script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt d51421c9066969db83cdf793d994499d46e424fdc017afb0f94b0562187fe61a
+targets script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt 37b606e1fcf09bedf2d9a956f4492febd3bf39237af0dea58f84269f4cc24fc4
 targets script/model/src/main/kotlin/studio/script/model/ir/ArgumentTargets.kt 83af321917d8f75ac9e24288828693fb99bac9268239522ea4b7799ea9b078af
 targets script/model/src/main/kotlin/studio/script/model/ir/Target.kt 84df57d253316bceb56eba57d38ee37ffd5e9b4400a64fab783d9f2ffd348dfd
 title-manifest script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestSchema.kt 66b0452849ac2a5ae2b58a464fb9b98a0ca30c62019c3a5238ee18a1c183a462

@@ -1881,6 +1881,7 @@ public final class studio/engine/query/Ledgers {
 	public final fun name (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/query/Ledgers$Version;Lkotlin/jvm/functions/Function1;)Z
 	public final fun name (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/script/model/ir/Target$Time;Lkotlin/jvm/functions/Function1;)Z
 	public final fun name-PRFYIY0 (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Z
+	public final fun others (Lstudio/engine/session/SessionState;I)Lkotlinx/collections/immutable/PersistentList;
 	public final fun page (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/FileDef;)Lstudio/engine/query/Ledgers$Page;
 	public final fun versions-I2V2bqo (Lstudio/engine/session/SessionState;Ljava/lang/String;)Lkotlinx/collections/immutable/PersistentList;
 }
@@ -2306,6 +2307,7 @@ public final class studio/engine/query/Timelines$Told {
 
 public final class studio/engine/query/Watch {
 	public static final field INSTANCE Lstudio/engine/query/Watch;
+	public final fun answeredByDevices (Lstudio/engine/session/SessionState;)Z
 	public final fun channel (Lstudio/engine/session/SessionState;)Lstudio/engine/query/Watch$Channel;
 	public final fun devices (Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentList;
 	public final fun onTheWay (Lstudio/engine/session/SessionState;)Lstudio/engine/query/Watch$OnTheWay;
@@ -2736,6 +2738,22 @@ public final class studio/engine/session/Intent$Hurry : studio/engine/session/In
 
 public final class studio/engine/session/Intent$ImportSave : studio/engine/session/Intent$Slot {
 	public fun <init> ([B)V
+}
+
+public final class studio/engine/session/Intent$KeepOrder : studio/engine/session/Intent {
+	public fun <init> (JLstudio/script/model/story/Order;Z)V
+	public synthetic fun <init> (JLstudio/script/model/story/Order;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Lstudio/script/model/story/Order;
+	public final fun component3 ()Z
+	public final fun copy (JLstudio/script/model/story/Order;Z)Lstudio/engine/session/Intent$KeepOrder;
+	public static synthetic fun copy$default (Lstudio/engine/session/Intent$KeepOrder;JLstudio/script/model/story/Order;ZILjava/lang/Object;)Lstudio/engine/session/Intent$KeepOrder;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGiven ()Z
+	public final fun getOrder ()Lstudio/script/model/story/Order;
+	public final fun getPlayback ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class studio/engine/session/Intent$Look : studio/engine/session/Intent {
@@ -3563,6 +3581,8 @@ public final class studio/engine/sitting/SittingReader {
 }
 
 public final class studio/engine/sitting/SittingView {
+	public final fun getAsked ()Ljava/lang/Integer;
+	public final fun getCalled ()Lkotlinx/collections/immutable/PersistentMap;
 	public final fun getCustody ()Lstudio/engine/sitting/SittingView$Custody;
 	public final fun getExhibits ()Lkotlinx/collections/immutable/PersistentList;
 	public final fun getFloor-CyinQ2g ()Ljava/lang/String;

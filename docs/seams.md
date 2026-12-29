@@ -76,3 +76,4 @@ and append one line with the reason below. The check never rewrites the baseline
 - Book 3, S09 (P63.30) adds the selector `kept`: what the player saved of a message, in the words it had then. No other selector changed. See `EditedRowsTest`.
 - Book 3, S09 (P63.33) lets a kept or dropped message in `Input.kt` name the earlier episode it stands in. The field is never written when it is absent, so journals of Book 1 keep their bytes. See `EarlierPinTest`.
 - Book 3, S09 (P63.33) lets a kept message in `Input.kt` also carry the story's own pin for it. Only the session writes it, from its archive, and it is never written when it is absent. See `EarlierPinTest`.
+- Book 3, S14 (P70.09) lets `TargetBinding.kt` hand an option of the tool `chain` to a reader of its own, because one option there names several clauses and any two of them are right. Every other tool is read as before. See `ChainBindingTest`.

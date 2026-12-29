@@ -5722,16 +5722,18 @@ public final class studio/script/model/story/Clash : studio/script/model/story/T
 
 public final class studio/script/model/story/Clause {
 	public static final field Companion Lstudio/script/model/story/Clause$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Lstudio/script/model/story/Clause;
-	public static synthetic fun copy$default (Lstudio/script/model/story/Clause;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Clause;
+	public final fun component5 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Z)Lstudio/script/model/story/Clause;
+	public static synthetic fun copy$default (Lstudio/script/model/story/Clause;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZILjava/lang/Object;)Lstudio/script/model/story/Clause;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
+	public final fun getRetired ()Z
 	public final fun getSays ()Ljava/util/List;
 	public final fun getSlot ()Ljava/lang/String;
 	public final fun getText ()Ljava/lang/String;
@@ -5825,6 +5827,10 @@ public final class studio/script/model/story/ClauseRule$Needs$Companion {
 public final class studio/script/model/story/Clauses {
 	public static final field INSTANCE Lstudio/script/model/story/Clauses;
 	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+}
+
+public final class studio/script/model/story/ClausesKt {
+	public static final fun rewritten (Ljava/util/Map;Ljava/util/Map;)Ljava/util/List;
 }
 
 public final class studio/script/model/story/Comment : studio/script/model/story/SocialRow {
@@ -7574,17 +7580,19 @@ public final class studio/script/model/story/LampSpot$Companion {
 }
 
 public final class studio/script/model/story/LaneFact : studio/script/model/story/TimelineRow {
+	public synthetic fun <init> (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/script/model/ir/Target;
 	public final fun component2-LsQu7k8 ()Ljava/lang/String;
 	public final fun component3-6yvWkdA ()J
 	public final fun component4 ()I
 	public final fun component5-Nc7ST0A ()Ljava/lang/String;
 	public final fun component6 ()I
-	public final fun copy-reYYR34 (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;I)Lstudio/script/model/story/LaneFact;
-	public static synthetic fun copy-reYYR34$default (Lstudio/script/model/story/LaneFact;Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;IILjava/lang/Object;)Lstudio/script/model/story/LaneFact;
+	public final fun component7 ()I
+	public final fun copy-VeYg7HQ (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;II)Lstudio/script/model/story/LaneFact;
+	public static synthetic fun copy-VeYg7HQ$default (Lstudio/script/model/story/LaneFact;Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;IIILjava/lang/Object;)Lstudio/script/model/story/LaneFact;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAbout ()I
 	public fun getAt-6yvWkdA ()J
 	public fun getLane-LsQu7k8 ()Ljava/lang/String;
 	public final fun getLasts ()I
@@ -9388,6 +9396,23 @@ public final class studio/script/model/story/Repeats$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/RoomSpeech {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCalled ()Ljava/lang/String;
+	public final fun getWho-0Cjv_1o ()Ljava/lang/String;
+	public final fun getWords ()Ljava/lang/String;
+}
+
+public final class studio/script/model/story/RoomSpeeches {
+	public static final field BREAKS Ljava/lang/String;
+	public static final field PLAYER Ljava/lang/String;
+	public static final field QUOTED Ljava/lang/String;
+	public fun <init> (Lstudio/script/model/Cast;)V
+	public final fun hear (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static synthetic fun hear$default (Lstudio/script/model/story/RoomSpeeches;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
+	public final fun startAnew ()V
+}
+
 public final class studio/script/model/story/RowFault {
 	public fun <init> (Ljava/lang/String;ILjava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -9787,6 +9812,8 @@ public final class studio/script/model/story/Sittings {
 
 public final class studio/script/model/story/SittingsKt {
 	public static final fun option (Lstudio/script/model/ir/InteractionDef;Ljava/lang/String;)Ljava/lang/Integer;
+	public static final fun place (Lstudio/script/model/ir/EpisodePack;I)Lstudio/script/model/ir/OpContext;
+	public static final fun places (Lstudio/script/model/ir/EpisodePack;Lstudio/script/model/story/Sitting;)Ljava/util/Set;
 	public static final fun question (Lstudio/script/model/ir/EpisodePack;Lstudio/script/model/story/Sitting$Move;)Ljava/lang/Integer;
 }
 
@@ -10542,17 +10569,19 @@ public final class studio/script/model/story/TimelineTable$Companion {
 
 public final class studio/script/model/story/TimelineTable$Fact {
 	public static final field Companion Lstudio/script/model/story/TimelineTable$Fact$Companion;
+	public synthetic fun <init> (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/script/model/ir/Target;
 	public final fun component2-LsQu7k8 ()Ljava/lang/String;
 	public final fun component3-6yvWkdA ()J
 	public final fun component4 ()I
 	public final fun component5-Nc7ST0A ()Ljava/lang/String;
 	public final fun component6 ()Ljava/lang/String;
-	public final fun copy-reYYR34 (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;Ljava/lang/String;)Lstudio/script/model/story/TimelineTable$Fact;
-	public static synthetic fun copy-reYYR34$default (Lstudio/script/model/story/TimelineTable$Fact;Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/TimelineTable$Fact;
+	public final fun component7 ()I
+	public final fun copy-VeYg7HQ (Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;Ljava/lang/String;I)Lstudio/script/model/story/TimelineTable$Fact;
+	public static synthetic fun copy-VeYg7HQ$default (Lstudio/script/model/story/TimelineTable$Fact;Lstudio/script/model/ir/Target;Ljava/lang/String;JILjava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lstudio/script/model/story/TimelineTable$Fact;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAbout ()I
 	public final fun getAt-6yvWkdA ()J
 	public final fun getClock ()Ljava/lang/String;
 	public final fun getLane-LsQu7k8 ()Ljava/lang/String;
