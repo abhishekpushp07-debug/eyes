@@ -118,7 +118,7 @@ internal class PlayedSeason : AutoCloseable {
             ?.let { return Input.PinIt(it) }
         val index = pending.optional.firstOrNull() ?: (step.block as Block.NeedsChoice).interaction
         val options = pack.interactions[index].options
-        return Input.Choose(index, options.indexOfFirst { it.result == ChoiceResult.RIGHT })
+        return Input.Choose(index, options.indexOfFirst { it.result == ChoiceResult.RIGHT }.coerceAtLeast(ONLY))
     }
 
     private fun note(step: Step) {
@@ -187,6 +187,7 @@ internal class PlayedSeason : AutoCloseable {
     private companion object {
         const val FIRST = 1
         const val LAST = 4
+        const val ONLY = 0
         const val AT_ONCE = 0L
         const val LIMIT = 256
     }
