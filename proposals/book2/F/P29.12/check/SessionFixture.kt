@@ -1,8 +1,10 @@
 package studio.apps.chat.composer
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import studio.apps.chat.live.TimedReplies
 import studio.engine.query.OptionView
-import studio.engine.vm.Input
+import studio.engine.session.SaveHealth
+import studio.engine.session.SessionActor
 import studio.kernel.ThreadId
 
 /** Synthetic publications for the pinned projection and visibility checks. */
@@ -34,23 +36,20 @@ internal class DirectorState(private val focus: OpContext) {
     fun allowsControls(owner: OpContext) = owner == focus
 }
 
-internal class SessionState(val interaction: InteractionView) {
-    val view = Any()
-    val director = DirectorState(interaction.context)
+internal data class SessionState(
+    val interaction: InteractionView?,
+    val view: Any = Any(),
+    val committedInputs: Int = 0,
+    val saveHealth: SaveHealth = SaveHealth.OK,
+    val status: SessionStatus = SessionStatus.PLAYING,
+) {
+    val director = DirectorState(checkNotNull(interaction).context)
 }
 
+internal enum class SessionStatus { PLAYING, CLOSED }
+
 internal class ChatPlayback(expected: SessionState) {
-    val session = Session(expected)
+    val deadline = MutableStateFlow<TimedReplies?>(null)
+    val session = SessionActor(expected)
     fun owns(frame: SessionState) = session.state.value === frame
-
-    class Session(expected: SessionState) {
-        val state = MutableStateFlow(expected)
-        val ordinary = mutableListOf<Input.Choose>()
-
-        fun playFrom(expected: SessionState, choice: Input.Choose, complete: (Boolean, String?) -> Unit) {
-            check(expected === state.value)
-            ordinary.add(choice)
-            complete(true, "plain")
-        }
-    }
 }

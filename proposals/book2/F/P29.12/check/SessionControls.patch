@@ -1,3 +1,28 @@
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveConversation.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveConversation.kt
+@@ -54,7 +54,7 @@
+     timeline: @Composable () -> Unit,
+ ) {
+     val playback = host.chatPlayback() ?: return timeline()
+-    val controls = rememberSessionControls(playback)
++    val controls = rememberSessionControls(playback, playback.deadline)
+     val frame = playback.session.state.collectAsState()
+     val viewer = LocalViewerCoverage.current ?: remember(host, thread) { ViewerCoverage() }
+     val actions =
+@@ -102,10 +102,12 @@
+ ) {
+     val request = remember(host, sender) { host.requestFor(sender.thread) }
+     val state = frame.value
++    val deadline by sender.playback.deadline.collectAsState()
+     val projected =
+-        remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
++        remember(sender, state, deadline) {
+             sender.project(state, request)
+         }
++    DisposableEffect(projected) { onDispose { projected.tray?.retire() } }
+     val current = if (sender.busy) request else projected.request
+     holdChosenLine(sender, flightDuration(host, state), scroll)
+     val bottom = rememberUpdatedState(current)
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/OptionTray.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/OptionTray.kt
 @@ -35,6 +35,7 @@
@@ -8,7 +33,25 @@
  )
 
  internal typealias ReplySubmit = (Int, Long, (ConfirmedReply?, Long) -> Unit) -> Boolean
-@@ -67,12 +68,12 @@
+@@ -53,7 +54,16 @@
+     val options: PersistentList<ReplyOption> get() = if (pending == null) labels else disabled
+     private var launched = false
+     private var reopened = false
+-    val open: Boolean get() = options.isNotEmpty() && chosen == null
++    @Volatile
++    var mounted = true
++        private set
++    val open: Boolean get() = mounted && options.isNotEmpty() && chosen == null
++
++    fun retire() {
++        mounted = false
++        pending = null
++        chosen = null
++    }
+
+     fun pick(
+         index: Int,
+@@ -67,12 +77,12 @@
              posted =
                  submit(index, nowMs) { reply, acceptedAt ->
                      if (pending === token) {
@@ -28,31 +71,41 @@
              return posted
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/SessionControls.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/SessionControls.kt
-@@ -11,6 +11,7 @@
+@@ -8,9 +8,11 @@
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.flow.StateFlow
  import kotlinx.coroutines.isActive
  import kotlinx.coroutines.launch
  import studio.apps.chat.live.ChatPlayback
-+import studio.apps.chat.live.DeadlineSlot
++import studio.apps.chat.live.TimedReplies
  import studio.engine.director.DirectorMode
  import studio.engine.director.DirectorState
  import studio.engine.session.Intent
-@@ -41,6 +42,7 @@
+@@ -41,6 +43,7 @@
      private val ui: CoroutineScope,
      private val resumed: () -> Boolean,
      private val nowMs: () -> Long,
-+    private val deadline: (SessionState) -> DeadlineSlot.Replies? = { null },
++    private val deadline: StateFlow<TimedReplies?>,
  ) {
      private val session = playback.session
 
-@@ -99,17 +101,21 @@
+@@ -99,19 +102,28 @@
          val scope = request.directorScope(expected.director, routedThread)
          val current = { if (available(expected, owner)) expected.interaction else null }
          return request.projectTray(scope, current) { prompt, labels ->
-+            val timed = deadline(expected)
-             OptionTray.deferred(request.thread, labels) { index, _, done ->
-                 if (current() != prompt) return@deferred false
+-            OptionTray.deferred(request.thread, labels) { index, _, done ->
+-                if (current() != prompt) return@deferred false
 -                val choice = Input.Choose(prompt.index, prompt.options[index].index)
 -                session.playFrom(expected, choice) { accepted, body ->
++            val binding = deadline.value
++            val timed = binding?.replies
++            lateinit var tray: OptionTray
++            val active = { tray.mounted && deadline.value === binding }
++            tray = OptionTray.deferred(request.thread, labels) { index, _, done ->
++                if (!active() || current() != prompt) return@deferred false
++                if (binding != null && binding.frame !== expected) return@deferred false
 +                val option = prompt.options[index]
 +                fun complete(accepted: Boolean, body: String?, closed: Boolean) {
                      ui.launch {
@@ -61,25 +114,28 @@
 -                        done(if (reveal) ConfirmedReply(body) else null, time)
 -                        if (reveal) onConfirmed(ChosenLine(index, body?.let(ComposerState::Ready), time))
 +                        val won = timed?.acknowledge(accepted, closed) ?: accepted
-+                        val reveal = won && visible(session.state.value, owner)
++                        val reveal = won && active() && visible(session.state.value, owner)
 +                        done(if (reveal) ConfirmedReply(body, onConfirmed) else null, nowMs())
                      }
                  }
-+                if (timed != null) return@deferred timed.submit(prompt.index, option, ::complete)
++                if (timed != null) return@deferred timed.submit(prompt.index, option, active, ::complete)
 +                session.playFrom(expected, Input.Choose(prompt.index, option.index)) { accepted, body ->
 +                    complete(accepted, body, false)
 +                }
                  true
              }
++            tray
          }
-@@ -131,15 +137,19 @@
+     }
+
+@@ -131,15 +143,19 @@
  }
 
  @Composable
 -internal fun rememberSessionControls(playback: ChatPlayback): SessionControls {
 +internal fun rememberSessionControls(
 +    playback: ChatPlayback,
-+    deadline: (SessionState) -> DeadlineSlot.Replies? = { null },
++    deadline: StateFlow<TimedReplies?> = playback.deadline,
 +): SessionControls {
      val lifecycle = LocalLifecycleOwner.current.lifecycle
      val scope = rememberCoroutineScope()
@@ -94,3 +150,31 @@
          )
      }
  }
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/live/ChatPlayback.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/live/ChatPlayback.kt
+@@ -1,6 +1,7 @@
+ package studio.apps.chat.live
+
+ import androidx.compose.runtime.Stable
++import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.map
+ import studio.apps.chat.proof.SubmittedProofs
+ import studio.engine.director.DirectorState
+@@ -8,6 +9,9 @@
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+
++/** A paused or hidden timed question keeps a binding. Only an ordinary question has none. */
++internal class TimedReplies(val frame: SessionState, val replies: DeadlineSlot.Replies)
++
+ private val hidden = DirectorState()
+
+ /** Each playback gets fresh observers even if the next episode reuses every thread and sequence. */
+@@ -16,6 +20,7 @@
+     val session: TitleSession,
+     private val playback: Long,
+ ) {
++    val deadline = MutableStateFlow<TimedReplies?>(null)
+     val submitted by lazy { SubmittedProofs() }
+     val signals = session.state.map(::project)
+     val current: DirectorState get() = project(session.state.value)

@@ -11,6 +11,7 @@ internal class DeadlineSlot {
     private var interaction = 0
     private var current: DeadlineStrip? = null
     private var route: Route? = null
+    @Volatile
     private var surface: Surface? = null
 
     /** Called only on authoritative owner change, including a restore of the same visit. */
@@ -122,11 +123,16 @@ internal class DeadlineSlot {
         private val header: Surface,
         private val run: Any?,
         private val exit: () -> Unit,
-        private val post: (run: Any, option: Int, complete: DeadlineConfirmation) -> Boolean,
+        private val post: (Any, Int, () -> Boolean, DeadlineConfirmation) -> Boolean,
     ) {
-        fun submit(prompt: Int, option: OptionView, complete: DeadlineConfirmation): Boolean =
+        fun submit(
+            prompt: Int,
+            option: OptionView,
+            mounted: () -> Boolean,
+            complete: DeadlineConfirmation,
+        ): Boolean =
             prompt == interaction && header.reply(source, run, option) { token, physical ->
-                post(token, physical, complete)
+                post(token, physical, { mounted() && surface === header }, complete)
             }
 
         fun acknowledge(accepted: Boolean, closed: Boolean): Boolean =

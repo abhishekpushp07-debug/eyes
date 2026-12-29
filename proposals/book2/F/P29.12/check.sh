@@ -19,12 +19,31 @@ sed -n -e '/^package /p' -e '/^public data class OptionView(/,/^)/p' \
 path=apps/chat/src/main/kotlin/studio/apps/chat/composer
 composer=$root/$path
 mkdir -p "$out/$path"
-cp "$composer"/{SessionControls,OptionTray}.kt "$out/$path/"
+mkdir -p "$out/$path/../live"
+cp "$composer"/{SessionControls,OptionTray,LiveConversation}.kt "$out/$path/"
+cp "$composer/../live/ChatPlayback.kt" "$out/$path/../live/"
 patch --batch --fuzz=0 -d "$out" -p1 < "$here/check/SessionControls.patch"
-sed -n -e '/^package /p; /^import kotlinx.coroutines/p; /^import studio.apps.chat.live.DeadlineSlot/p' \
+sed -n -e '/^package /p; /^import kotlinx.coroutines/p; /^import studio.apps.chat.live.TimedReplies/p' \
     -e '/^import studio.engine.vm.Input/p; /^import studio.kernel.ThreadId/p' \
     -e '/^internal class SessionControls(/,/^    private val session = playback.session$/p' \
     -e '/^    fun project(/,/^}$/p' "$out/$path/SessionControls.kt" > "$out/SessionControls.kt"
+# Compile the binding declaration and its flow. Check the actual Compose call site in the isolated patch.
+sed -n -e '/^package /p; /^import studio.engine.session.SessionState/p; /^internal class TimedReplies(/p' \
+    "$out/$path/../live/ChatPlayback.kt" > "$out/TimedReplies.kt"
+grep -Fq 'rememberSessionControls(playback, playback.deadline)' "$out/$path/LiveConversation.kt"
+grep -Fq 'remember(sender, state, deadline)' "$out/$path/LiveConversation.kt"
+grep -Fq 'projected.tray?.retire()' "$out/$path/LiveConversation.kt"
+# Keep the real command discard handler, visible/current frame split and save acknowledgement.
+session="$root/engine/src/main/kotlin/studio/engine/session"
+sed -n -e '/^package /p; /^import kotlinx.coroutines.channels.Channel/p' \
+    -e '/^internal fun interface SessionCommand/,/^    Channel(Channel.UNLIMITED/p' \
+    "$session/SessionPlayback.kt" > "$out/Mailbox.kt"
+sed -n -e '/^package /p; /^import kotlinx.coroutines.flow/p' \
+    -e '/^internal class SessionPublication(/,/^    fun reject(/{ /^    fun reject(/!p; }' \
+    -e '/^    fun cue(/,$p' "$session/SessionPublication.kt" > "$out/SessionPublication.kt"
+sed -n -e '/^package /p; /^public sealed interface SaveHealth/,/^}/p' \
+    -e '/^internal fun SessionState.acknowledge(/,/^$/p; /^private const val WARN_MS/p' \
+    "$session/SaveHealth.kt" > "$out/SaveHealth.kt"
 for file in OpenInteraction DirectorInteraction; do
     sed '/^import studio.engine.query/d; /^import studio.engine.director/d; /^import studio.script.model.ir/d' \
         "$composer/$file.kt" > "$out/$file.kt"
