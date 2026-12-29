@@ -164,7 +164,7 @@ private fun said(
     val text by remember(side) {
         derivedStateOf {
             side.bench
-                .page(side.reel.placeMs, false, RoomOnly.mix())
+                .page(side.reel.placeMs, RoomOnly.mix())
                 .plain
                 .filter { side.bench.layer(it)?.kind == LayerKind.ROOM }
                 .joinToString("\n") { it.text }

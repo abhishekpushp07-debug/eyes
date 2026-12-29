@@ -108,7 +108,11 @@ internal fun benchScreen(
     }
     LaunchedEffect(desk.audio) { desk.audio?.let { desk.follow(it) } }
     val words = phone.words()
-    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.run == BenchRun.BROKEN, mute = desk.mute)
+    val reasons =
+        rememberWordReasons(
+            phone.titleSilent(),
+            words,
+        ).copy(broken = desk.run == BenchRun.BROKEN || desk.mute)
     val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
     val side = Modifier.padding(horizontal = Studio.dimens.space16)
     val parts =
@@ -117,7 +121,7 @@ internal fun benchScreen(
             words = { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) },
             map = {
                 Column(side) {
-                    if (reasons.lost) whyMute()
+                    if (reasons.lost(desk.mute)) whyMute()
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         playKey(desk)
                         Column(Modifier.weight(WHOLE)) {
@@ -182,8 +186,9 @@ private fun sounding(
     reasons: WordReasons,
     modifier: Modifier,
 ) {
-    val page by remember(desk) {
-        derivedStateOf { desk.bench.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
+    val caught = remember(desk) { Caught(desk.bench) }
+    val page by remember(caught) {
+        derivedStateOf { caught.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
     }
     val aloud = desk.run != BenchRun.RUNS || reasons.unheard
     writtenSound(desk.bench, page, aloud, modifier, desk.said)

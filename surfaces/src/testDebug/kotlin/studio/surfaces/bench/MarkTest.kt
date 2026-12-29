@@ -168,7 +168,7 @@ internal class MarkTest {
 
         fun saying(mix: Mix) =
             (0L until bench.lengthMs step 20L).filter { at ->
-                bench.page(at, false, mix).plain.any { it.text == words }
+                bench.page(at, mix).plain.any { it.text == words }
             }
         assertEquals(emptyList(), saying(Mix()), "somebody speaks over it")
         val seen = saying(Mix(voice = 40))
