@@ -5,6 +5,7 @@ import studio.script.model.CanonicalJson
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
+import studio.script.model.ir.filled
 import studio.script.model.ir.parts
 
 /** A journal addresses instructions and options by position. Never include a caption, label or line. */
@@ -25,7 +26,7 @@ public object StructureHash {
                     }
                 }
                 // A table is story, not picture. Older packs have none, so their hash stays as it was.
-                for ((name, table) in pack.tables.toSortedMap()) {
+                for ((name, table) in pack.tables.filled().toSortedMap()) {
                     val content = CanonicalJson.encode(JsonObject.serializer(), table)
                     append("table ").append(name).append(' ').appendLine(PackEnvelope.hash(content))
                 }

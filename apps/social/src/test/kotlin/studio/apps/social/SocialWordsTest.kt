@@ -12,13 +12,14 @@ import studio.apps.social.story.StoryCard
 import studio.apps.social.story.StoryLife
 import studio.apps.social.story.spoken
 import studio.apps.social.story.under
+import studio.script.model.Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
 internal class SocialWordsTest {
-    private val words = SocialWords(SampleWords.lexicon(SampleWords.english))
+    private val words = SocialWords(Words.of(ENGLISH))
 
     @Test
     fun aStorySaysHowLongItStaysAndAnEmptyRingWhenItEnded() {

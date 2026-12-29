@@ -15,6 +15,7 @@ import studio.engine.director.Sleeper
 import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
+import studio.engine.files.editRow
 import studio.engine.query.NotebookPage
 import studio.engine.query.editInfoPin
 import studio.engine.query.infoBookmarks
@@ -31,6 +32,7 @@ import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
 import studio.script.model.pack.TitlePack
@@ -113,12 +115,23 @@ public class TitleSession(
         frame: SessionState,
         line: Target.Line,
         saved: Boolean,
+    ): Boolean = setFilePin(frame, saved) { frame.editLine(it, line, saved) }
+
+    public suspend fun setRowPin(
+        frame: SessionState,
+        row: LogRowTarget,
+        saved: Boolean,
+    ): Boolean = setFilePin(frame, saved) { frame.editRow(it, row, saved) }
+
+    private suspend fun setFilePin(
+        frame: SessionState,
+        saved: Boolean,
+        edit: (FileDirectory) -> ViewState?,
     ): Boolean =
         actor.mailbox.barrier(actor.reader) {
             if (!canBookmark(frame)) return@barrier false
             if (saved && !actor.files.reading(frame)) return@barrier false
-            val files = revealedFiles(frame) ?: return@barrier false
-            val next = frame.editLine(files, line, saved) ?: return@barrier false
+            val next = revealedFiles(frame)?.let(edit) ?: return@barrier false
             actor.update(next)
             true
         }
@@ -212,16 +225,31 @@ public class TitleSession(
     }
 
     @JvmSynthetic
-    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> {
-        if (state.value !== frame || frame.status != SessionStatus.PLAYING) return persistentListOf()
+    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> =
+        if (frame.status != SessionStatus.PLAYING) {
+            persistentListOf()
+        } else {
+            past(frame) { archive.pages(frame.episode, it) }
+        }
+
+    /** Every finished episode at its end, for the same readers that take the running one. */
+    @JvmSynthetic
+    internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> =
+        past(frame) { archive.episodes(frame.episode, it) }
+
+    private suspend fun <T> past(
+        frame: SessionState,
+        read: suspend (SeasonState) -> PersistentList<T>,
+    ): PersistentList<T> {
+        if (state.value !== frame) return persistentListOf()
         var snapshot: SeasonState? = null
         actor.mailbox.barrier(actor.reader) {
             if (state.value === frame) snapshot = actor.saving?.season
             true
         }
         val season = snapshot ?: return persistentListOf()
-        val pages = withContext(storage?.io ?: EmptyCoroutineContext) { archive.pages(frame.episode, season) }
-        return if (state.value === frame) pages else persistentListOf()
+        val found = withContext(storage?.io ?: EmptyCoroutineContext) { read(season) }
+        return if (state.value === frame) found else persistentListOf()
     }
 
     // StateFlow may retain the published instance after an equal focus update. Reject a different

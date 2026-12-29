@@ -6,7 +6,7 @@ import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.social.SampleWords
+import studio.apps.social.ENGLISH
 import studio.apps.social.SocialSamples
 import studio.apps.social.onScreen
 import studio.apps.social.press
@@ -39,7 +39,7 @@ internal class FeedScrollTest {
         val screen = SocialSamples
         onScreen({
             StudioTheme {
-                spokenIn(SampleWords.english) {
+                spokenIn(ENGLISH) {
                     FeedScreen(feed.value, FeedSamples.acts, { a, m -> screen.Painted(a, m) }, scroll = list)
                 }
             }

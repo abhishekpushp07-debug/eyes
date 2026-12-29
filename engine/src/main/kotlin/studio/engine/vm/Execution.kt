@@ -18,6 +18,8 @@ internal class Execution(
     val pack: EpisodePack,
     val start: World,
     mode: Mode = Mode.LIVE,
+    /** Only a finished episode writes here directly. Live rows are folded from the emits of accepted steps. */
+    val story: StoryRows.Builder? = null,
 ) {
     enum class Mode { LIVE, REPLAY_PREFIX, HISTORY }
 
@@ -42,9 +44,11 @@ internal class Execution(
         value: Item,
         mediaOrigin: MediaOrigin? = null,
         next: Cursor = world.cursor,
+        answer: Input.Choose? = world.cursor.frame?.let { Input.Choose(it.interaction, it.option) },
     ) {
         world = world.append(value, next)
-        if (publish) emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin))
+        story?.row(value, origin, answer)
+        if (publish) emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin, answer))
     }
 
     /** Dispatched lines consume their instruction. A generated proof reply keeps the waiting cursor. */
@@ -52,6 +56,11 @@ internal class Execution(
         op: Op.Say,
         consume: Boolean = false,
     ) {
+        // A replayed send comes here without passing the dispatch.
+        if (consume && world.cursor.frame == null) {
+            origin = world.cursor.pc
+            story?.play(world.cursor.pc)
+        }
         val message = op.message(world.nextSeq, world.clock)
         val next = if (consume) world.cursor.advance(pack) else world.cursor
         item(message, if (publish) mediaOrigin(op) else null, next)

@@ -3,6 +3,7 @@ package studio.engine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import studio.engine.save.AtomicStore
+import studio.engine.save.SaveSlot
 import studio.engine.session.Intent
 import studio.engine.session.Loader
 import studio.engine.session.SessionStatus
@@ -42,6 +43,34 @@ internal class SessionLeaseTest {
             io.drain()
             time.advance(NOW)
             assertEquals(SessionStatus.CLOSED, session.state.value.status)
+            rig.close(rig.open())
+        }
+    }
+
+    @Test
+    fun aReplayHasItsOwnLeaseBesideTheFirstSave() {
+        val title = sample().first.manifest.id
+        SaveRig(AtomicStore(MemoryFileSpace())).use { rig ->
+            val main = rig.open()
+            val time = rig.time
+            val replay = AtomicStore(MemoryFileSpace())
+            val worker = time.scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+            val loader =
+                Loader(time.scope, SamplePacks(), { replay }, time.clock, worker, worker, slot = SaveSlot.Replay)
+
+            fun open(from: Loader): Outcome<TitleSession> {
+                var opened: Outcome<TitleSession>? = null
+                time.scope.launch { opened = from.open(title) }
+                time.advance(NOW)
+                return assertNotNull(opened)
+            }
+            val second = assertIs<Outcome.Ok<TitleSession>>(open(loader)).value
+            assertIs<Outcome.Err>(open(loader))
+            assertIs<Outcome.Err>(open(time.director))
+            rig.close(second)
+            assertIs<Outcome.Err>(open(time.director))
+            rig.close(assertIs<Outcome.Ok<TitleSession>>(open(loader)).value)
+            rig.close(main)
             rig.close(rig.open())
         }
     }

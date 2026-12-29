@@ -31,7 +31,7 @@ Colours come only from the title's tokens. Every state also has a word, so no st
 |---|---|
 | Rail | line `outline` 1 dp; margin as wide as "00.00" in `mono`, measured once for the screen; full knot 4 dp, hollow knot for a change |
 | Large type | when "00.00" needs more than 58 dp the line moves to the screen's edge and the minute stands above the name; a change keeps one line |
-| Upright card | 0.74 : 1, as wide as 4.4 lines of small print, so it grows with the type; corner 12 dp outside, 8 dp inside |
+| Upright card | 0.74 : 1, as wide as 6.3 times the size of its small print, so it grows with the type; corner 12 dp outside, 8 dp inside |
 | Burning line | starts in the middle above, goes once around, shortens clockwise; 4 dp new and in the last hour, 2 dp seen, closed in `pin` when kept, only the 1 dp frame when ended |
 | Portrait | 32 by 40 dp, corner 4 dp, first letter when the person has no picture |
 | Small print | `bodySmall` in `onSurfaceMedium`, words and never signs |
@@ -176,79 +176,5 @@ post or in a column beside a clip. Words over a picture. "2 h ago". White on pur
 
 ## Words
 
-Placeholders are filled in by the app. A minute comes from the phone's own clock format. "min" stands short in the strip, because the card is only four lines wide.
-
-| Key | English | हिन्दी | Hinglish |
-|---|---|---|---|
-| **The feed** | | | |
-| `social.search` | Search | खोजें | Dhoondo |
-| `social.join` | {left} · {right} | {left} · {right} | {left} · {right} |
-| `social.feed.empty` | Nobody has posted yet. | अभी तक किसी ने कुछ पोस्ट नहीं किया। | Abhi tak kisi ne kuch post nahi kiya. |
-| `social.feed.end` | Nothing earlier. | इससे पहले कुछ नहीं। | Isse pehle kuch nahi. |
-| `social.feed.newer.one` | 1 newer post | 1 नई पोस्ट | 1 nayi post |
-| `social.feed.newer.count` | {count} newer posts | {count} नई पोस्ट | {count} nayi posts |
-| **Small print** | | | |
-| `social.like.one` | 1 like | 1 लाइक | 1 like |
-| `social.like.count` | {count} likes | {count} लाइक | {count} likes |
-| `social.comment.one` | 1 comment | 1 कमेंट | 1 comment |
-| `social.comment.count` | {count} comments | {count} कमेंट | {count} comments |
-| `social.edited` | Edited | बदला गया | Badla gaya |
-| `social.gone` | Taken down | हटाया गया | Hata diya gaya |
-| `social.clip` | Clip · {length} | क्लिप · {length} | Clip · {length} |
-| `social.keep` | Keep | रख लें | Rakh lo |
-| `social.kept` | Kept | रखा हुआ | Rakha hua |
-| `social.release` | Let go | छोड़ दें | Chhod do |
-| **Stories** | | | |
-| `social.story.heading` | Up for now | अभी लगी हैं | Abhi lagi hain |
-| `social.story.left.hour` | 1 hour left | 1 घंटा बाकी | 1 ghanta baaki |
-| `social.story.left.hours` | {count} hours left | {count} घंटे बाकी | {count} ghante baaki |
-| `social.story.left.minute` | 1 min left | 1 मिनट बाकी | 1 min baaki |
-| `social.story.left.minutes` | {count} min left | {count} मिनट बाकी | {count} min baaki |
-| `social.story.until` | Up until {time} | {time} तक लगी थी | {time} tak lagi thi |
-| `social.story.stays` | This story ended at {time}. It is gone once you leave. | यह स्टोरी {time} पर हट गई। यहाँ से जाते ही नहीं मिलेगी। | Yeh story {time} par hat gayi. Yahan se jaate hi nahi milegi. |
-| `social.story.only` | Kept at {time}. It stands nowhere else now. | {time} पर रखी गई। अब यह और कहीं नहीं है। | {time} par rakhi gayi. Ab yeh aur kahin nahi hai. |
-| `social.story.next` | Next story | अगली स्टोरी | Agli story |
-| `social.story.previous` | Story before | पिछली स्टोरी | Pichhli story |
-| `social.story.watched.one` | 1 person watched | 1 व्यक्ति ने देखा | 1 insaan ne dekha |
-| `social.story.watched.count` | {count} people watched | {count} लोगों ने देखा | {count} logon ne dekha |
-| **A person’s page** | | | |
-| `social.page.post.one` | 1 post | 1 पोस्ट | 1 post |
-| `social.page.post.count` | {count} posts | {count} पोस्ट | {count} posts |
-| `social.page.follower.one` | 1 follower | 1 फ़ॉलोअर | 1 follower |
-| `social.page.follower.count` | {count} followers | {count} फ़ॉलोअर | {count} followers |
-| `social.page.gap.one` | 1 day, nothing | 1 दिन, कुछ नहीं | 1 din, kuch nahi |
-| `social.page.gap.count` | {count} days, nothing | {count} दिन, कुछ नहीं | {count} din, kuch nahi |
-| `social.page.kept` | What you kept | जो आपने रखा | Jo tumne rakha |
-| `social.page.empty` | Nothing stands here. | यहाँ कुछ नहीं है। | Yahan kuch nahi hai. |
-| **A post and its comments** | | | |
-| `social.comment.heading` | Comments | कमेंट | Comments |
-| `social.comment.empty` | Nobody commented. | किसी ने कमेंट नहीं किया। | Kisi ne comment nahi kiya. |
-| `social.words.before` | Before {time} | {time} से पहले | {time} se pehle |
-| `social.words.now` | Since {time} | {time} से | {time} se |
-| **Clips** | | | |
-| `social.clip.play` | Play | चलाएँ | Chalao |
-| `social.clip.pause` | Hold still | रोकें | Roko |
-| `social.clip.forward` | One frame on | एक फ़्रेम आगे | Ek frame aage |
-| `social.clip.back` | One frame back | एक फ़्रेम पीछे | Ek frame peeche |
-| `social.clip.frame` | Keep this frame | यह फ़्रेम रख लें | Yeh frame rakh lo |
-| `social.clip.failed` | The clip does not play. Its words are below. | क्लिप नहीं चल रही। इसके शब्द नीचे हैं। | Clip nahi chal rahi. Iske shabd neeche hain. |
-| **The live room** | | | |
-| `stream.live` | Live | लाइव | Live |
-| `stream.watching.one` | 1 watching | 1 देख रहा है | 1 dekh raha hai |
-| `stream.watching.count` | {count} watching | {count} देख रहे हैं | {count} dekh rahe hain |
-| `stream.ended` | {name} ended this at {time}. It was not saved. | {name} का लाइव {time} पर ख़त्म हुआ। यह कहीं सेव नहीं हुआ। | {name} ka live {time} par khatam hua. Yeh kahin save nahi hua. |
-| `stream.idle` | Nobody is live. | अभी कोई लाइव नहीं है। | Abhi koi live nahi hai. |
-| `stream.room` | In the room | रूम में | Room mein |
-| **Said aloud** | | | |
-| `social.a11y.join` | {left}. {right} | {left}। {right} | {left}. {right} |
-| `social.a11y.post` | {name}, {time} | {name}, {time} | {name}, {time} |
-| `social.a11y.edited` | Edited at {time} | {time} पर बदला गया | {time} par badla gaya |
-| `social.a11y.gone` | Taken down at {time} | {time} पर हटाया गया | {time} par hataya gaya |
-| `social.a11y.picture` | Picture: {words} | तस्वीर: {words} | Photo: {words} |
-| `social.a11y.page` | Open the page of {name} | {name} का पेज खोलें | {name} ka page kholo |
-| `social.a11y.story` | Story by {name}. {left}. | {name} की स्टोरी। {left}। | {name} ki story. {left}. |
-| `social.a11y.story.seen` | Story by {name}, seen. {left}. | {name} की स्टोरी, देखी हुई। {left}। | {name} ki story, dekhi hui. {left}. |
-| `social.a11y.story.kept` | Story by {name}, kept. | {name} की स्टोरी, रखी हुई। | {name} ki story, rakhi hui. |
-| `social.a11y.story.ended` | {name}’s story ended at {time}. | {name} की स्टोरी {time} पर हट गई। | {name} ki story {time} par hat gayi. |
-| `stream.a11y.message` | {name}, {time}. {words} | {name}, {time}। {words} | {name}, {time}. {words} |
-| `stream.a11y.reaction` | {count} times {symbol} | {symbol} {count} बार | {symbol} {count} baar |
+Every word of these screens stands in `P63Words.kt` (`:script:model`), one line a key in Hinglish, Hindi and English. The keys begin with `social.`, those of the
+live room with `social.stream.`. The app speaks to the player as the rest of the phone does: "rakh lo", never "rakh lijiye".

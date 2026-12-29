@@ -7,6 +7,8 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
+import studio.engine.vm.address
+import studio.engine.vm.addressed
 import studio.engine.vm.playerEvidence
 import studio.engine.world.EpisodeResult
 import studio.engine.world.PlayerPin
@@ -78,10 +80,12 @@ internal class ReplayCodes(
         paper: ClauseTarget,
     ) {
         addAll(listOf(COMPOSED, interaction, paper.picked.size))
-        for (clause in paper.picked) {
-            add(clause.length)
-            clause.mapTo(this) { it.code }
-        }
+        for (clause in paper.picked) word(clause)
+    }
+
+    private fun MutableList<Int>.word(text: String) {
+        add(text.length)
+        text.mapTo(this) { it.code }
     }
 
     @Suppress("CyclomaticComplexMethod")
@@ -91,14 +95,25 @@ internal class ReplayCodes(
             is Input.Choose -> add(choices.position(input))
             is Input.Present -> present(input)
             is Input.PinIt -> addAll(listOf(PIN, pins.position(input.pin)))
-            is Input.SavePin -> addAll(listOf(SAVE, threads.position(input.thread), input.seq))
-            is Input.DropPin -> addAll(listOf(DROP, threads.position(input.thread), input.seq))
+            is Input.SavePin -> pin(input.part?.let { SAVE_PART } ?: SAVE, input.thread, input.seq, input.part)
+            is Input.DropPin -> pin(input.part?.let { DROP_PART } ?: DROP, input.thread, input.seq, input.part)
             is Input.Hint -> addAll(listOf(HINT, input.interaction))
             is Input.Timeout -> addAll(listOf(TIMEOUT, input.interaction))
             is Input.Dismiss -> addAll(listOf(DISMISS, input.interaction))
             is Input.Fill -> fill(input)
             is Input.Act, is Input.Submit -> error("Resolve targets before encoding")
         }
+    }
+
+    /** A part is written out letter by letter: a pin that was dropped again has left no trace in the result. */
+    private fun MutableList<Int>.pin(
+        tag: Int,
+        thread: ThreadId,
+        seq: Int,
+        part: Target?,
+    ) {
+        addAll(listOf(tag, threads.position(thread), seq))
+        if (part != null) word(part.address)
     }
 
     private fun MutableList<Int>.fill(input: Input.Fill) {
@@ -111,7 +126,9 @@ internal class ReplayCodes(
         if (saved == null) {
             addAll(listOf(PROOF, input.interaction, pins.position(input.pin)))
         } else {
-            addAll(listOf(BOOKMARK, input.interaction, threads.position(saved.thread), saved.seq))
+            addAll(listOf(if (saved.part == null) BOOKMARK else BOOKMARK_PART, input.interaction))
+            addAll(listOf(threads.position(saved.thread), saved.seq))
+            saved.part?.let { word(it.address) }
         }
     }
 
@@ -140,6 +157,12 @@ internal class ReplayCodes(
 
             DROP -> Input.DropPin(threads[next()], next())
 
+            BOOKMARK_PART -> Input.Present(next(), PlayerPin(threads[next()], next(), pack.header.episode, part(limit)))
+
+            SAVE_PART -> Input.SavePin(threads[next()], next(), part(limit))
+
+            DROP_PART -> Input.DropPin(threads[next()], next(), part(limit))
+
             HINT -> Input.Hint(next())
 
             TIMEOUT -> Input.Timeout(next())
@@ -165,6 +188,8 @@ internal class ReplayCodes(
 
     private fun Iterator<Int>.word(limit: Int): String = String(CharArray(size(limit)) { next().toChar() })
 
+    private fun Iterator<Int>.part(limit: Int): Target = requireNotNull(addressed(word(limit)))
+
     private fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in ZERO..limit) }
 
     private companion object {
@@ -182,5 +207,8 @@ internal class ReplayCodes(
         const val MISS = -11
         const val COMPOSED = -12
         const val ANSWER = -13
+        const val SAVE_PART = -14
+        const val DROP_PART = -15
+        const val BOOKMARK_PART = -16
     }
 }

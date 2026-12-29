@@ -36,16 +36,16 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.collections.immutable.PersistentList
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
-import studio.apps.social.SocialKeys
 import studio.apps.social.SocialWords
 import studio.kernel.AssetId
+import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.heading
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.MotionTokens
 
-private const val CARD_LINES = 4.4f
+private const val CARD_LETTERS = 6.3f
 private const val WORD_LINES = 4
 private const val UPRIGHT = 0.74f
 private const val SINGLE = 1
@@ -90,7 +90,7 @@ internal data class StoryCard(
     val words: String = "",
 )
 
-/** Upright cards as wide as their words need, in large type too. A handful, so a plain row is enough. */
+/** Upright cards as wide as their words need, in large type too: small type grows more than lines do. A handful, so a plain row is enough. */
 @Composable
 internal fun StoryStrip(
     cards: PersistentList<StoryCard>,
@@ -100,11 +100,11 @@ internal fun StoryStrip(
     modifier: Modifier = Modifier,
 ) {
     val size = Studio.dimens
-    val line = Studio.type.bodySmall.lineHeight
-    val width = with(LocalDensity.current) { line.toDp() } * CARD_LINES
+    val letter = Studio.type.bodySmall.fontSize
+    val width = with(LocalDensity.current) { letter.toDp() } * CARD_LETTERS
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(size.space8)) {
         Text(
-            words[SocialKeys.STORIES],
+            words[P63Words.STORY_HEADING],
             Modifier.padding(horizontal = size.space16).heading(),
             Studio.type.label,
             Studio.colors.onSurfaceMedium,
