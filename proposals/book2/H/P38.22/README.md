@@ -35,7 +35,9 @@ To reproduce a missed callback during a cut, run `SpokenVoiceTest.recoveryReques
 
 To reproduce, run `SpokenVoiceTest.zeroVolumeBeforeTheNotificationArrivesReadsTheSoundThenTheMutedCaption`. Queue a described call during a recorder fade with captions off, then drop volume to zero before drain without delivering a volume notification. Cached flags started the second recording. The sample now reveals the sound and waits for its reader to finish and drain before reading the caption once.
 
-Only synthetic JVM fixtures ran. Platform completion and drain signals, measured fade, Android integration and wiring to P38.08, P38.13, P27.23 and P28.23 remain open.
+The optional `player/src/main` source for `:ui:phone` binds the P38.13 draft directly. Create a fresh `SpokenOutput(show, reader::read, player.voiceFor(line.occurrence, marks, index, owner, ui))` when presenting each voiced line. Pass the director's grant, including a connected call's existing grant, and use the same UI dispatcher for the host and player. The binding snapshots the marks, rejects stale occurrences and directs a cut only to its owner. The host waits for the player's result before allowing another announcement.
+
+For the joint JVM check, add this folder's `src/main` and `player/src` to the P38.13 compilation including its test fixture. Run `studio.ui.phone.SpokenLineOutputTest`. Keep `player/src/test` in that joint check because it uses the internal media constructor and `FakeLineClips`. The UI receives a player instance. Production construction inside `:media` still needs an adapter for the pinned clip player with confirmed completion and drain. Only the synthetic clip supplies those signals here. Measured fade, Android integration and wiring to P38.08, P27.23 and P28.23 remain open.
 
 From this directory in Bash with JDK 21 and LIB pointing to the Kotlin 2.5.0 compiler and runtime jars plus JUnit 4.13.2 and Hamcrest 1.3, run
 
