@@ -31,18 +31,26 @@ index 7609f7802..1ccf105d8 100644
 +private fun SpanTarget.accepts(selected: SpanTarget?): Boolean =
 +    selected != null && from == selected.from && to == selected.to && (lane == null || lane == selected.lane)
 diff --git a/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt b/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
-index 076fa8205..979035efb 100644
+index 6305f4a26..0a872c419 100644
 --- a/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
-@@ -1,5 +1,6 @@
+@@ -1,8 +1,14 @@
  package studio.engine.night
  
 +import studio.engine.query.localToolOptions
  import studio.engine.vm.Input
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.OptionDef
  import studio.script.model.ir.SetOf
  import studio.script.model.ir.Target
-@@ -19,6 +20,29 @@ internal class TimelineQuestionTest {
-             assertEquals("sent", night.answer(gap.answer))
++import studio.script.model.story.LaneId
++import studio.script.model.story.TimelineTable
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -19,6 +25,29 @@ internal class TimelineQuestionTest {
+             assertEquals(SENT, night.answer(gap.answer))
          }
  
 +    /** Without the guard's book the silence runs on to the ticket. He may say so, and he is wrong. */
@@ -51,7 +59,7 @@ index 076fa8205..979035efb 100644
 +        asked { night ->
 +            night.keep("I saw him")
 +            val (gap) = night.board().gaps()
-+            assertEquals("missed", night.answer(gap.answer))
++            assertEquals(MISSED, night.answer(gap.answer))
 +            assertEquals(emptyList(), night.timelines.forgotten(night.session, night.frame, gap, emptySet()))
 +        }
 +
@@ -61,7 +69,7 @@ index 076fa8205..979035efb 100644
 +            night.keep("I saw him")
 +            night.keepLine()
 +            val (gap) = night.board().gaps()
-+            assertEquals("missed", night.answer(gap.answer))
++            assertEquals(MISSED, night.answer(gap.answer))
 +            assertEquals(
 +                listOf(BOOK),
 +                night.timelines.forgotten(night.session, night.frame, gap, emptySet()).map { it.id },
@@ -71,24 +79,57 @@ index 076fa8205..979035efb 100644
      @Test
      fun whatHeHasNotKeptHeCannotHandIn() =
          asked { night ->
-@@ -34,6 +58,14 @@ internal class TimelineQuestionTest {
-             assertEquals("sent", night.answer(SetOf(setOf(GATE, seen))))
+@@ -34,11 +63,48 @@ internal class TimelineQuestionTest {
+             assertEquals(SENT, night.answer(SetOf(setOf(GATE, seen))))
          }
  
+-    private fun asked(test: (Night) -> Unit) =
+-        Night().use { night ->
+-            night.goOn()
+-            assertTrue(night.board().clocks.isNotEmpty())
+-            assertFalse(night.board().entries.isEmpty())
+-            test(night)
++    /** The clock would make another silence of it, and that one is wrong too. So the clock is not what he missed. */
++    @Test
++    fun aClockThatLeadsToAWrongAnswerIsNotNamed() {
++        val (minutes, pair) = whenWasHeAway
++        val wrong = OptionDef(minutes.label, targets = minutes.targets, result = ChoiceResult.WRONG)
++        asked(nightPack(options = listOf(wrong, pair))) { night -> assertEquals(emptyList(), night.hint()) }
++    }
++
++    /** Something he can read stands in the silence and he has not kept it. That is no reason to hold back the hint. */
++    @Test
++    fun whatHeHasNotKeptDoesNotHoldBackTheHint() {
++        val home = nightTable.facts.last().copy(source = Target.Message(NEIGHBOUR, "home"), lane = LaneId("guard"))
++        val table = TimelineTable(nightTable.lanes, nightTable.facts + home, nightTable.clocks, nightTable.ways)
++        asked(nightPack(table)) { night -> assertEquals(listOf(BOOK), night.hint()) }
++    }
++
 +    /** The list is the way of last resort. It asks for nothing to be kept, and it names nothing he cannot read. */
 +    @Test
 +    fun theListOffersWhatHeCouldHaveKept() =
 +        asked { night ->
 +            val offered = night.session.localToolOptions(night.frame, MISSES, NO_TIME)
 +            assertEquals(listOf("Twelve minutes", "Those two"), offered.map { it.label })
-+        }
-+
-     private fun Night.answer(target: Target): String {
-         var result = "refused"
-         val input = Input.Submit(ONE, target)
-@@ -50,3 +82,6 @@ internal class TimelineQuestionTest {
-             test(night)
          }
++
++    /** The clocks that are named after he has marked the silence as the papers print it. */
++    private fun Night.hint(): List<String> {
++        keep("I saw him")
++        keepLine()
++        val (gap) = board().gaps()
++        return timelines.forgotten(session, frame, gap, emptySet()).map { it.id }
++    }
++
++    private fun asked(
++        pack: EpisodePack = nightPack(),
++        test: (Night) -> Unit,
++    ) = Night(pack).use { night ->
++        night.goOn()
++        assertTrue(night.board().clocks.isNotEmpty())
++        assertFalse(night.board().entries.isEmpty())
++        test(night)
++    }
  }
 +
 +private const val MISSES = 3
