@@ -54,7 +54,7 @@ public object Emitter {
     ): Outcome<Path> =
         try {
             val prepared = prepare(source, options)
-            val stops = if (options.release) prepared.needs.stops() else emptyList()
+            val stops = if (options.release) prepared.needs.stops(options.round, prepared.assets.files) else emptyList()
             val diagnostics = prepared.compilation.problems + stops
             if (diagnostics.any { it.severity == Severity.ERROR }) {
                 Outcome.Err(diagnostics)
@@ -81,7 +81,7 @@ public object Emitter {
         val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
             seasons.flatMap { season ->
-                val shown = Placeholders.resolve(source, season, assets, options.release)
+                val shown = Placeholders.resolve(source, season, assets, options.release, options.round.later)
                 val result = if (secondLook) shown.flatMap(SecondYes.of(season.books)::over) else shown
                 problems.addAll(result.problemsOrEmpty())
                 result.getOrNull().orEmpty()
@@ -128,6 +128,7 @@ public object Emitter {
             when {
                 it.code != ProblemCode.ASSET_MISSING -> it
                 it.message.substringAfterLast(' ') in seen -> null
+                it.message.substringAfterLast(' ') in options.round.later -> it
                 else -> it.copy(severity = Severity.ERROR)
             }
         }
