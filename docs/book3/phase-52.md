@@ -228,6 +228,7 @@ Depends on: P52.05, S01's title table registry
 Files:
 - `docs/bindings/phones.md`
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneFile.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneScriptTest.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 

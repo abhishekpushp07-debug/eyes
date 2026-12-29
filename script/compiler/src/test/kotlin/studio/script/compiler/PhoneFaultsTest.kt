@@ -107,17 +107,44 @@ internal class PhoneFaultsTest {
     /** A mistake in the file is told at its line, and never as an exception. */
     @Test
     fun aFaultInTheFileIsToldAtItsLine() {
-        for ((phones, line) in listOf(
-            "[[phone]]\nid = \"a-b\"\nowner = \"ash\"\n" to 1,
-            "[[phone]]\nid = \"ash\"\nowner = \"nobody\"\n" to 3,
-            "[[phone]]\nid = \"ash\"\nowner = \"ash\"\nskin = \"WOOD\"\n" to 4,
-            "[[phone]]\nid = \"ash\"\n" to 1,
-            "[[phone]\n" to 1,
+        val ash = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n"
+        val invalid = ProblemCode.BIND_INVALID
+        for ((phones, fault) in listOf(
+            "[[phone]]\nid = \"a-b\"\nowner = \"ash\"\n" to (invalid to 1),
+            "[[phone]]\nid = \"ash\"\nowner = \"nobody\"\n" to (invalid to 3),
+            "${ash}skin = \"WOOD\"\n" to (invalid to 4),
+            "${ash}guests = [\"nobody\"]\n" to (invalid to 4),
+            "[[phone]]\nid = \"ash\"\n" to (invalid to 1),
+            "$ash$ash" to (ProblemCode.BIND_DUPLICATE_KEY to 4),
+            "[[phone]\n" to (ProblemCode.PARSE_TOML to 1),
         )) {
-            val faults = rig.errors(PhoneRig.HOUR, phones).filter { it.ref?.file == "book/phones.toml" }
-            assertTrue(faults.any { it.ref?.line == line }, "$phones: $faults")
+            assertContains(faults(phones), fault, phones)
         }
     }
+
+    /** What title.toml may not say of its phone, phones.toml may not say of one. */
+    @Test
+    fun theLookOfAPhoneIsCheckedLikeThatOfTheTitle() {
+        val kit = "[[phone]]\nid = \"kit\"\nowner = \"kit\"\n"
+        val ash = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n[phone.profile]\nbattery = 64\n"
+        for (value in listOf("battery = 1000", "onlineLingerMs = -5", "ghostKeyboardLabel = \"\"")) {
+            val faults = faults("$ash$kit[phone.profile]\ncarrier = \"Net\"\n$value\n")
+            assertEquals(listOf(ProblemCode.BIND_PHONE_INVALID to 11), faults, value)
+        }
+        // The colours of a phone lie over those of the title, so whether they can be read is measured there.
+        val pale = "tokens = { surface0 = \"#FFFFFF\", onSurfaceHigh = \"#FFFFFF\" }\n"
+        assertEquals(emptyList(), faults("$ash$pale$kit"))
+        assertEquals(
+            listOf(ProblemCode.BIND_PHONE_INVALID to 6),
+            faults("${ash}tokens = { surfaec = \"#FFFFFF\" }\n$kit"),
+        )
+    }
+
+    private fun faults(phones: String): List<Pair<ProblemCode, Int?>> =
+        rig
+            .problems(PhoneRig.HOUR, phones)
+            .filter { it.ref?.file == "book/phones.toml" }
+            .map { it.code to it.ref?.line }
 
     private fun assertClock(
         words: String,

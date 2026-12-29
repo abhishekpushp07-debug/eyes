@@ -385,7 +385,7 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_TABLE_UNKNOWN` — rename the file or block to one the title format knows.
 - `BIND_TABLE_INVALID` — check the keys and values of this table against its format.
 - `BIND_TABLE_REFERENCE` — name a contact, thread, file, flag or line that exists in this title.
-- `BIND_PHONE_INVALID` — give the phone an ID, an owner from the cast and at least one conversation.
+- `BIND_PHONE_INVALID` — name a phone that is in the file, and keep its look to the rules of `phone` in `title.toml`.
 - `BIND_PHONE_THREAD_SHARED` — keep each conversation on one phone and mark the second copy of a message with SAME.
 - `BIND_WATCH_INVALID` — give the watch a channel, a reader and a beginning.
 - `BIND_CLIP_INVALID` — check the clip, its frames and the marked moments.

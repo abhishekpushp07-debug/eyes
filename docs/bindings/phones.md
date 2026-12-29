@@ -82,7 +82,7 @@ skin = "KEYPAD"
 | `phone` | `owner` | Whose phone it is, a contact. Of two with one owner, the name means the first and the `id` either. |
 | `phone` | `guests` | Contacts without a phone in this file. Named in a `# PHONE` note, they hold this one. |
 | `phone` | `skin` | `TOUCH`, or `KEYPAD` for a phone with keys and a plain list of messages. |
-| `phone` | `profile` | How the phone looks: the keys of `phone.profile`. Without it, it looks as `title.toml` says. |
+| `phone` | `profile` | How the phone looks: the keys of `phone.profile`. Without it, it looks as `title.toml` says, whose limits hold here too. |
 | `phone` | `names` | How this phone has saved its contacts, where it differs from `cast.toml`. |
 | `phone` | `threads` | Worked out from the script. Leave it out. |
 | `phone.profile` | `owner` | The name the phone shows for its owner. |
