@@ -14,6 +14,27 @@ import studio.engine.query.OptionView
 import studio.kernel.StoryInstant
 
 internal class DeadlineStripTest {
+    @Test fun identicalRouteAndWaitCannotReviveEitherRetiredSurface() {
+        for (site in listOf(Site.HEADER, Site.QUESTION_BAR)) {
+            val slot = DeadlineSlot()
+            val source = slot.replace(1, 0, 100, 100, null)
+            val old = assertNotNull(slot.route(source)?.present(1, 0, site))
+            assertTrue(old.isMounted(source))
+            val newer = assertNotNull(slot.route(source)?.present(1, 0, site))
+            assertFalse(old.isMounted(source))
+            assertTrue(newer.isMounted(source))
+            assertEquals(site == Site.HEADER, newer.isCurrent(source))
+            val replacement = slot.replace(1, 0, 100, 100, null)
+            val current = assertNotNull(slot.route(replacement)?.present(1, 0, site))
+            assertFalse(newer.isMounted(source))
+            assertFalse(current.isMounted(source))
+            newer.dispose()
+            assertTrue(current.isMounted(replacement))
+            current.dispose()
+            assertFalse(current.isMounted(replacement))
+        }
+    }
+
     @Test fun presentationTracksBothSitesAndWithdrawsBeforeTheNextPublication() {
         val slot = DeadlineSlot()
         val source = slot.replace(1, 0, 100, 100, null)

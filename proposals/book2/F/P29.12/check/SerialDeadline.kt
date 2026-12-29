@@ -19,7 +19,7 @@ internal fun SessionActor.postTimed(
         override suspend fun invoke() {
             val before = world
             val now = nowMs()
-            val accepted = output.current === expected && state.value === expected &&
+            val accepted = output.canSpend(expected) &&
                 output.current.allows(expected, loop.state.value, input, files) &&
                 owner.snapshot?.interaction == input.interaction && mounted() &&
                 owner.choose(now, run, physical)

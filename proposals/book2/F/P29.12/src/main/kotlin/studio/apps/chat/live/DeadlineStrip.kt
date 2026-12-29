@@ -68,9 +68,12 @@ internal class DeadlineSlot {
     }
 
     inner class Surface(private val strip: DeadlineStrip, private val site: DeadlineStrip.Site) {
+        /** A synchronous announcement can replace either surface before publication returns. */
+        fun isMounted(expected: DeadlineStrip): Boolean = surface === this && strip === expected && strip.live
+
         /** Only the question's own header may expose reply actions. */
         fun isCurrent(expected: DeadlineStrip): Boolean =
-            surface === this && strip === expected && strip.live && site == DeadlineStrip.Site.HEADER
+            isMounted(expected) && site == DeadlineStrip.Site.HEADER
 
         /** Recheck the captured tray at dispatch. Only the director can accept a pick or expire it. */
         fun reply(

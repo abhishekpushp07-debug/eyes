@@ -1,0 +1,13 @@
+--- a/engine/src/main/kotlin/studio/engine/session/SessionPublication.kt
++++ b/engine/src/main/kotlin/studio/engine/session/SessionPublication.kt
+@@ -39,6 +39,10 @@
+     private val held: Boolean
+         get() = persistent && (replacing || (current.saveHealth == SaveHealth.OK && inputs > current.committedInputs))
+ 
++    /** StateFlow retains the visible instance across an equal save acknowledgement. */
++    fun canSpend(expected: SessionState): Boolean =
++        !held && visible.value === expected && current.view === expected.view && current == expected
++
+     /** A new empty journal can also replace a nonempty durable one. Counts alone cannot mark that boundary. */
+     fun beginRun(replacement: Boolean) {
+         pending.clear()

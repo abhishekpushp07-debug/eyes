@@ -31,7 +31,7 @@
      val spokenLine: String?,
 +    val onChosen: (ChosenLine) -> Unit = {},
  )
-
+ 
  internal typealias ReplySubmit = (Int, Long, (ConfirmedReply?, Long) -> Unit) -> Boolean
 @@ -53,7 +54,16 @@
      val options: PersistentList<ReplyOption> get() = if (pending == null) labels else disabled
@@ -48,7 +48,7 @@
 +        pending = null
 +        chosen = null
 +    }
-
+ 
      fun pick(
          index: Int,
 @@ -67,12 +77,12 @@
@@ -79,7 +79,7 @@
  import kotlinx.coroutines.isActive
  import kotlinx.coroutines.launch
  import studio.apps.chat.live.ChatPlayback
-+import studio.apps.chat.live.TimedReplies
++import studio.apps.chat.live.ReplyPublication
  import studio.engine.director.DirectorMode
  import studio.engine.director.DirectorState
  import studio.engine.session.Intent
@@ -87,11 +87,11 @@
      private val ui: CoroutineScope,
      private val resumed: () -> Boolean,
      private val nowMs: () -> Long,
-+    private val deadline: StateFlow<TimedReplies?>,
++    private val deadline: StateFlow<ReplyPublication>,
  ) {
      private val session = playback.session
-
-@@ -99,19 +102,28 @@
+ 
+@@ -99,19 +102,31 @@
          val scope = request.directorScope(expected.director, routedThread)
          val current = { if (available(expected, owner)) expected.interaction else null }
          return request.projectTray(scope, current) { prompt, labels ->
@@ -99,13 +99,16 @@
 -                if (current() != prompt) return@deferred false
 -                val choice = Input.Choose(prompt.index, prompt.options[index].index)
 -                session.playFrom(expected, choice) { accepted, body ->
-+            val binding = deadline.value
++            val publication = deadline.value
++            val binding = publication.binding
 +            val timed = binding?.replies
 +            lateinit var tray: OptionTray
-+            val active = { tray.mounted && deadline.value === binding }
++            val active = { tray.mounted && deadline.value === publication }
 +            tray = OptionTray.deferred(request.thread, labels) { index, _, done ->
 +                if (!active() || current() != prompt) return@deferred false
-+                if (binding != null && binding.frame !== expected) return@deferred false
++                if (binding != null && (binding.frame !== expected || session.state.value !== expected)) {
++                    return@deferred false
++                }
 +                val option = prompt.options[index]
 +                fun complete(accepted: Boolean, body: String?, closed: Boolean) {
                      ui.launch {
@@ -127,15 +130,15 @@
 +            tray
          }
      }
-
-@@ -131,15 +143,19 @@
+ 
+@@ -131,15 +146,19 @@
  }
-
+ 
  @Composable
 -internal fun rememberSessionControls(playback: ChatPlayback): SessionControls {
 +internal fun rememberSessionControls(
 +    playback: ChatPlayback,
-+    deadline: StateFlow<TimedReplies?> = playback.deadline,
++    deadline: StateFlow<ReplyPublication> = playback.deadline,
 +): SessionControls {
      val lifecycle = LocalLifecycleOwner.current.lifecycle
      val scope = rememberCoroutineScope()
@@ -152,29 +155,41 @@
  }
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/live/ChatPlayback.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/live/ChatPlayback.kt
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  package studio.apps.chat.live
-
+ 
  import androidx.compose.runtime.Stable
 +import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.asStateFlow
  import kotlinx.coroutines.flow.map
  import studio.apps.chat.proof.SubmittedProofs
  import studio.engine.director.DirectorState
-@@ -8,6 +9,9 @@
+@@ -8,6 +10,12 @@
  import studio.engine.session.SessionStatus
  import studio.engine.session.TitleSession
-
+ 
 +/** A paused or hidden timed question keeps a binding. Only an ordinary question has none. */
 +internal class TimedReplies(val frame: SessionState, val replies: DeadlineSlot.Replies)
 +
++/** Clearing a timed binding also advances identity, even on an identical visible frame. */
++internal class ReplyPublication(val binding: TimedReplies?)
++
  private val hidden = DirectorState()
-
+ 
  /** Each playback gets fresh observers even if the next episode reuses every thread and sequence. */
-@@ -16,6 +20,7 @@
+@@ -16,6 +24,15 @@
      val session: TitleSession,
      private val playback: Long,
  ) {
-+    val deadline = MutableStateFlow<TimedReplies?>(null)
++    private val timed = MutableStateFlow(ReplyPublication(null))
++    val deadline = timed.asStateFlow()
++
++    /** Capture previous before preparing a route. A delayed provider cannot overwrite a newer claim. */
++    fun publishReplies(previous: ReplyPublication, frame: SessionState, next: DeadlineSlot.Replies?): Boolean {
++        if (!owns(frame) || session.state.value !== frame) return false
++        return timed.compareAndSet(previous, ReplyPublication(next?.let { TimedReplies(frame, it) }))
++    }
++
      val submitted by lazy { SubmittedProofs() }
      val signals = session.state.map(::project)
      val current: DirectorState get() = project(session.state.value)

@@ -23,24 +23,60 @@ mkdir -p "$out/$path/../live"
 cp "$composer"/{SessionControls,OptionTray,LiveConversation}.kt "$out/$path/"
 cp "$composer/../live/ChatPlayback.kt" "$out/$path/../live/"
 patch --batch --fuzz=0 -d "$out" -p1 < "$here/check/SessionControls.patch"
-sed -n -e '/^package /p; /^import kotlinx.coroutines/p; /^import studio.apps.chat.live.TimedReplies/p' \
+sed -n -e '/^package /p; /^import kotlinx.coroutines/p; /^import studio.apps.chat.live\./p' \
     -e '/^import studio.engine.vm.Input/p; /^import studio.kernel.ThreadId/p' \
     -e '/^internal class SessionControls(/,/^    private val session = playback.session$/p' \
     -e '/^    fun project(/,/^}$/p' "$out/$path/SessionControls.kt" > "$out/SessionControls.kt"
-# Compile the binding declaration and its flow. Check the actual Compose call site in the isolated patch.
-sed -n -e '/^package /p; /^import studio.engine.session.SessionState/p; /^internal class TimedReplies(/p' \
-    "$out/$path/../live/ChatPlayback.kt" > "$out/TimedReplies.kt"
+# Compile playback identity, signals, flow and provider. Exclude only the Compose marker and unrelated proofs.
+sed -e '/^import androidx.compose.runtime.Stable$/d; /^@Stable$/d' \
+    -e '/^import studio.apps.chat.proof.SubmittedProofs$/d; /^    val submitted by lazy/d' \
+    -e 's/import studio.engine.director.DirectorState/import studio.apps.chat.composer.DirectorState/' \
+    "$out/$path/../live/ChatPlayback.kt" > "$out/ChatPlayback.kt"
 grep -Fq 'rememberSessionControls(playback, playback.deadline)' "$out/$path/LiveConversation.kt"
 grep -Fq 'remember(sender, state, deadline)' "$out/$path/LiveConversation.kt"
 grep -Fq 'projected.tray?.retire()' "$out/$path/LiveConversation.kt"
 # Keep the real command discard handler, visible/current frame split and save acknowledgement.
-session="$root/engine/src/main/kotlin/studio/engine/session"
+engine=engine/src/main/kotlin/studio/engine/session
+session="$root/$engine"
+mkdir -p "$out/$engine"
+cp "$session/SessionPublication.kt" "$out/$engine/"
+patch --batch --fuzz=0 -d "$out" -p1 < "$here/check/SessionPublication.patch"
+# Retain the real serial loop and save callback as extensions on the reduced actor.
+{
+    echo 'package studio.engine.session'
+    echo 'internal suspend fun SessionActor.readCommands() {'
+    sed -n '/^                    for (command in mailbox) {/,/^                    }$/p' "$session/SessionActor.kt"
+    echo '}'
+    sed -n '/^    private fun committed(/,/^    }$/p' "$session/SessionActor.kt" |
+        sed 's/^    private fun committed(/internal fun SessionActor.committed(/'
+} > "$out/Reader.kt"
+grep -Fq 'for (command in mailbox)' "$out/Reader.kt"
+# Extract the focus, reveal, playback and option predicates for the synthetic idle reply screen.
+{
+    echo 'package studio.engine.session'
+    echo 'import studio.apps.chat.composer.DirectorState'
+    echo 'import studio.apps.chat.composer.InteractionView'
+    echo 'import studio.apps.chat.composer.Presentation'
+    echo 'import studio.engine.vm.Input'
+    sed -n -e '/^private fun SessionState.matches(/,/^}/p' \
+        -e '/^private fun InteractionView.offers(/,/^$/p' -e '/^internal fun DirectorState.interactive(/,/^$/p' \
+        "$session/MountedControls.kt" | sed 's/^private fun /internal fun /'
+} > "$out/Guards.kt"
+# Keep the title session's control and state forwarding intact on the reduced constructor.
+{
+    echo 'package studio.engine.session'
+    echo 'import kotlinx.coroutines.flow.StateFlow'
+    echo 'import studio.engine.vm.Input'
+    echo 'internal class TitleSession(val actor: SessionActor) {'
+    sed -n '/^    public fun playFrom(/,/^    }$/p; /^    public val state: StateFlow/p' "$session/TitleSession.kt"
+    echo '}'
+} > "$out/TitleSession.kt"
 sed -n -e '/^package /p; /^import kotlinx.coroutines.channels.Channel/p' \
     -e '/^internal fun interface SessionCommand/,/^    Channel(Channel.UNLIMITED/p' \
     "$session/SessionPlayback.kt" > "$out/Mailbox.kt"
 sed -n -e '/^package /p; /^import kotlinx.coroutines.flow/p' \
     -e '/^internal class SessionPublication(/,/^    fun reject(/{ /^    fun reject(/!p; }' \
-    -e '/^    fun cue(/,$p' "$session/SessionPublication.kt" > "$out/SessionPublication.kt"
+    -e '/^    fun cue(/,$p' "$out/$engine/SessionPublication.kt" > "$out/SessionPublication.kt"
 sed -n -e '/^package /p; /^public sealed interface SaveHealth/,/^}/p' \
     -e '/^internal fun SessionState.acknowledge(/,/^$/p; /^private const val WARN_MS/p' \
     "$session/SaveHealth.kt" > "$out/SaveHealth.kt"
