@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import studio.apps.chat.live.DeadlineStrip
@@ -116,5 +117,49 @@ internal class DeadlineStripTest {
                 assertEquals(left <= total / 5, alert)
             }
         }
+    }
+
+    @Test fun navigationInsideAFrameRevokesOnlyTheOldSurface() {
+        val slot = DeadlineSlot()
+        val wait = slot.replace(1, 0, 1000, 1000, StoryInstant(405))
+        val run = Any()
+        wait.anchor(0, 1000, run)
+        val header = assertNotNull(slot.present(wait, 1, 0, Site.HEADER))
+        assertEquals("06:45", header.titleLabel)
+        lateinit var bar: DeadlineSlot.Surface
+        header.draw(false, {
+            bar = assertNotNull(slot.present(wait, 1, 0, Site.QUESTION_BAR))
+            250L
+        }) { _, _, _ -> error("queued header") }
+        assertNull(header.titleLabel)
+        assertNull(bar.titleLabel)
+        header.dispose()
+        assertEquals(listOf(Site.QUESTION_BAR to 0.5f), buildList {
+            bar.draw(false, { 500 }) { site, line, _ -> add(site to line) }
+        })
+        bar.dispose()
+        bar.draw(false, { error("disposed") }) { _, _, _ -> error("disposed") }
+        assertEquals("tick", wait.checkpoint(run, 200))
+        assertSame(wait, slot.visible(1, 0))
+    }
+
+    @Test fun stalePublicationAndDisposalCannotClearAReclaimedVisit() {
+        val slot = DeadlineSlot()
+        val old = slot.replace(1, 0, 1000, 1000, StoryInstant(405))
+        val stale = assertNotNull(slot.present(old, 1, 0, Site.HEADER))
+        val wait = slot.replace(1, 0, 1000, 500, StoryInstant(405))
+        val first = assertNotNull(slot.present(wait, 1, 0, Site.HEADER))
+        val current = assertNotNull(slot.present(wait, 1, 0, Site.HEADER))
+        assertNull(slot.present(old, 1, null, Site.HEADER))
+        assertNull(slot.present(old, 1, 0, Site.QUESTION_BAR))
+        stale.dispose()
+        first.dispose()
+        assertNull(stale.titleLabel)
+        assertNull(first.titleLabel)
+        assertEquals("06:45", current.titleLabel)
+        assertNull(slot.present(wait, 2, 0, Site.HEADER))
+        assertNull(current.titleLabel)
+        assertNull(slot.present(wait, 1, 1, Site.HEADER))
+        assertSame(wait, slot.visible(1, 0))
     }
 }

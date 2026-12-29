@@ -9,6 +9,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import studio.apps.chat.live.DeadlineSlot
 import studio.apps.chat.live.DeadlineStrip
+import studio.apps.chat.live.DeadlineStrip.Site
 import studio.engine.director.DeadlinePause
 import studio.engine.director.DeadlineProfile
 import studio.engine.director.DeadlineSave
@@ -42,8 +43,7 @@ internal class DeadlineStripBindingTest {
         fun restore(occurrence: Long) {
             val owner = DeadlineTimer.restore(occurrence, this) ?: return
             val wait = checkNotNull(owner.snapshot)
-            slot.replace(occurrence, wait.interaction, wait.totalMs, wait.remainingMs, wait.closesAt)
-            mounted = strip
+            mounted = slot.replace(occurrence, wait.interaction, wait.totalMs, wait.remainingMs, wait.closesAt)
             timer = owner
         }
 
@@ -69,6 +69,18 @@ internal class DeadlineStripBindingTest {
                 current.wait?.let { strip?.checkpoint(run, it.remainingMs)?.let(haptics::add) }
             }
             closeIfFinished()
+        }
+
+        fun bar(locked: Boolean): DeadlineSlot.Surface? {
+            val view = mounted ?: return null
+            val interaction = QuestionBar.visible("?", "clock", locked)?.let { current.wait?.interaction }
+            return slot.present(view, current.occurrence, interaction, Site.QUESTION_BAR)
+        }
+
+        fun removeSource() {
+            mounted?.let { slot.close(it) }
+            mounted = null
+            timer = null
         }
 
         fun closeIfFinished() {
@@ -229,5 +241,47 @@ internal class DeadlineStripBindingTest {
         assertNull(view.titleLabel)
         assertNull(host.strip)
         assertTrue(host.haptics.isEmpty())
+    }
+
+    @Test fun lockRevokesQueuedDrawsAndUnlockSharesTheSameTimer() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val run = assertNotNull(host.timer?.run)
+        val bar = assertNotNull(host.bar(false))
+        bar.draw(false, {
+            assertNull(host.bar(true))
+            100L
+        }) { _, _, _ -> error("locked") }
+        bar.draw(false, { error("locked") }) { _, _, _ -> error("locked") }
+        host.checkpoint(32_000, run)
+        val resumed = assertNotNull(host.bar(false))
+        assertSame(run, host.timer?.run)
+        assertEquals(listOf(0.2f), buildList {
+            resumed.draw(true, { 32_000 }) { _, line, _ -> add(line) }
+        })
+        host.checkpoint(40_000, run)
+        resumed.draw(true, { error("expired") }) { _, _, _ -> error("expired") }
+        assertEquals(1, host.exits)
+        assertEquals(due to Input.Timeout(0), host.inputs.single())
+    }
+
+    @Test fun authoritativeRemovalDisposesSilentlyAndCannotReplayAnOldCallback() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val old = assertNotNull(host.timer)
+        val run = assertNotNull(old.run)
+        val wait = assertNotNull(host.strip)
+        val bar = assertNotNull(host.bar(false))
+        host.current = host.current.copy(revision = host.current.revision + 1, wait = null)
+        host.removeSource()
+        host.removeSource()
+        assertFalse(old.choose(1, run, 0))
+        assertFalse(old.letTimePass(2, run))
+        host.slot.close(wait) { error("late exit") }
+        bar.draw(true, { error("removed") }) { _, _, _ -> error("removed") }
+        assertNull(wait.titleLabel)
+        assertNull(host.strip)
+        assertTrue(host.inputs.isEmpty())
+        assertEquals(0, host.exits)
     }
 }

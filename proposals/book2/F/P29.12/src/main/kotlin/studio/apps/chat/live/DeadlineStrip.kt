@@ -7,23 +7,66 @@ internal class DeadlineSlot {
     private var occurrence = 0L
     private var interaction = 0
     private var current: DeadlineStrip? = null
+    private var surface: Surface? = null
 
     /** Called only on authoritative owner change, including a restore of the same visit. */
-    fun replace(occurrence: Long, interaction: Int, totalMs: Long, remainingMs: Long, closesAt: StoryInstant?) {
+    fun replace(
+        occurrence: Long,
+        interaction: Int,
+        totalMs: Long,
+        remainingMs: Long,
+        closesAt: StoryInstant?,
+    ): DeadlineStrip {
         val next = DeadlineStrip(totalMs, remainingMs, closesAt)
+        surface = null
         current?.retire()
         this.occurrence = occurrence
         this.interaction = interaction
         current = next
+        return next
     }
 
     /** A hidden question supplies null even if the wait is still active. */
     fun visible(occurrence: Long, interaction: Int?): DeadlineStrip? =
         if (occurrence == this.occurrence && interaction == this.interaction) current else null
 
+    /** Publish one route per mount. A hidden or mismatched route unmounts only its own source. */
+    fun present(
+        expected: DeadlineStrip,
+        occurrence: Long,
+        interaction: Int?,
+        site: DeadlineStrip.Site,
+    ): Surface? {
+        if (current !== expected) return null
+        surface = visible(occurrence, interaction)?.let { Surface(it, site) }
+        return surface
+    }
+
+    inner class Surface(private val strip: DeadlineStrip, private val site: DeadlineStrip.Site) {
+        val titleLabel: String?
+            get() = if (surface === this && site == DeadlineStrip.Site.HEADER) strip.titleLabel else null
+
+        fun draw(
+            reduceMotion: Boolean,
+            nowMs: () -> Long,
+            hairline: (site: DeadlineStrip.Site, fraction: Float, alert: Boolean) -> Unit,
+        ) {
+            if (surface !== this) return
+            strip.draw(site == DeadlineStrip.Site.HEADER, reduceMotion, nowMs) { at, fraction, alert ->
+                // A synchronous clock read may navigate, lock or dispose the host.
+                if (surface === this) hairline(at, fraction, alert)
+            }
+        }
+
+        fun dispose() {
+            if (surface === this) surface = null
+        }
+    }
+
     /** Capture the view at registration. A delayed close cannot retire a replacement. */
     fun close(expected: DeadlineStrip, exit: () -> Unit = {}) {
         if (current !== expected) return
+        surface = null
         current = null
         expected.retire(exit)
     }
@@ -72,7 +115,7 @@ internal class DeadlineStrip(
     }
 
     /** Call inside the draw pass. Invalidate this layer alone while running. */
-    fun draw(
+    inline fun draw(
         inQuestionThread: Boolean,
         reduceMotion: Boolean,
         nowMs: () -> Long,
