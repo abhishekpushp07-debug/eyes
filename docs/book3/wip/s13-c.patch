@@ -1,4 +1,20 @@
 base 88148ddb5a4b8c9639d96c8fa6e41b83e7806e4c
+record again: surfaces/src/test/snapshots/place-page-model-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-model-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-model-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-page-plan-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-plan-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-plan-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-page-round-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-round-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-round-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-page-still-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-still-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-still-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-round-tape-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-round-tape-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-still-tape-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-still-tape-w360dp-h640dp-notnight-1.0.png
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt
 index 3fa4b5854..ffc356260 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt
@@ -88,16 +104,3 @@ index 000000000..a54c28693
 +        shoot("place-page-plan", PlaceTier.STILL, Whereabouts(Showing.PLAN, "d", "loft"))
 +    }
 +}
-diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt
-index 9972203ef..15b91bd9c 100644
---- a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt
-+++ b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt
-@@ -109,7 +109,7 @@ internal class PlanSigns(
-             plan.marks
-                 .zip(outlines) { mark, (_, corners) -> mark.label to corners.place() }
-                 .sortedByDescending { (_, box) -> box.width * box.height }
--                .mapNotNull { (label, box) -> label.placed { room.beside(box, it, THING_COST) } }
-+                .mapNotNull { (label, box) -> label.placed { room.beside(box, it) } }
-         val known = plan.marks.map { it.id }.toSet()
-         val points =
-             pins.filter { it.pin in numbers && it.pin.id !in known }.mapNotNull { placed ->

@@ -1,4 +1,18 @@
 base 5bf654d5310e7a5f1d77a3017b7578dc9918496c
+record again: surfaces/src/test/snapshots/place-laid-long-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-long-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-plan-long-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-plan-long-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-plan-short-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-plan-short-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-short-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-laid-short-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-slip-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-slip-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-slip-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-sheet-tape-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-tape-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-sheet-tape-w360dp-h640dp-notnight-1.5.png
 diff --git a/engine/src/main/kotlin/studio/engine/place/Slip.kt b/engine/src/main/kotlin/studio/engine/place/Slip.kt
 new file mode 100644
 index 000000000..06c88ad2e
@@ -75,7 +89,7 @@ index f73f45281..a5ab07b9c 100644
  
      @Test
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
-index e02306cc9..a767eadae 100644
+index e02306cc9..6b6154a56 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/words/P68Words.kt
 @@ -14,6 +14,10 @@ public object P68Words {
@@ -89,6 +103,19 @@ index e02306cc9..a767eadae 100644
      public const val MODEL: String = "place.show.model"
      public const val PLAN: String = "place.show.plan"
      public const val LEVEL: String = "place.show.level"
+@@ -26,9 +30,9 @@ public object P68Words {
+             TAPE_HELD to Line("{first} se kahan tak?", "{first} से कहाँ तक?", "From {first} to where?"),
+             TAPE_READS to
+                 Line(
+-                    "{first} se {second}: {count} cm",
+-                    "{first} से {second}: {count} सेमी",
+-                    "{first} to {second}: {count} cm",
++                    "{count} cm, {first} se {second}",
++                    "{count} सेमी, {first} से {second}",
++                    "{count} cm, {first} to {second}",
+                 ),
+             LAID_LONG to
+                 Line(
 @@ -48,6 +52,10 @@ public object P68Words {
              CARRY to Line("Yahan rakho", "यहाँ रखो", "Lay it here"),
              PUT_DOWN to Line("Utha lo", "उठा लो", "Take it off"),
@@ -584,8 +611,27 @@ index 000000000..2a805d3e7
 +        val shown = paper.measure(picture.copy(minHeight = NONE, maxHeight = picture.maxHeight / THIRD))
 +        layout(shown.width, shown.height) { shown.place(IntOffset.Zero) }
 +    }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt b/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt
+index a8b234168..bb6d3040a 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt
+@@ -61,12 +61,12 @@ internal data class Tape(
+         }
+     }
+ 
+-    /** The same for a screen reader and for the bar: both lengths and what is left over. */
++    /** The same for a screen reader and for the bar. What the old length says stands first, and a length before its names. */
+     fun said(words: Lexicon): String {
+         val first = ends.firstOrNull()?.label ?: return words.text(P68Words.TAPE_START)
+         if (reading == null) return words.text(P68Words.TAPE_HELD, "first" to first)
+         val line = words.reads(first, ends.last().label, reading)
+-        return listOfNotNull(line, laid?.said(words)).joinToString(". ")
++        return listOfNotNull(laid?.said(words), line).joinToString(". ")
+     }
+ }
+ 
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-index b6b686a68..eb861f0cf 100644
+index b6b686a68..66c4253ee 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
 @@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
@@ -612,10 +658,13 @@ index b6b686a68..eb861f0cf 100644
  import studio.script.model.words.P68Words
  import studio.ui.kit.Studio
  import studio.ui.kit.a11y.liveRegion
-@@ -33,6 +37,12 @@ import studio.ui.phone.plan.PlanLayout
+@@ -33,6 +37,15 @@ import studio.ui.phone.plan.PlanLayout
  
  private const val WHOLE = 1f
  private const val EVEN = 0
++
++/** The length stands first, so a cut name hides nothing. */
++private const val KEPT_LINES = 2
 +
 +/** Two ends with their names, and what an old length says about them. */
 +private const val READING_LINES = 3
@@ -625,7 +674,7 @@ index b6b686a68..eb861f0cf 100644
  private const val REST = 0f
  private const val NO_TOUCH = 0
  private const val SHAKE_MS = 240
-@@ -41,21 +51,20 @@ private const val TO_THE_RIGHT_MS = 150
+@@ -41,21 +54,20 @@ private const val TO_THE_RIGHT_MS = 150
  private const val WORD_MS = 1_500L
  
  /** The old length over the new one, in the model, in a round and in a still. */
@@ -652,9 +701,15 @@ index b6b686a68..eb861f0cf 100644
  internal fun DrawScope.tape(
      tape: Tape,
      layout: PlanLayout,
-@@ -107,16 +116,18 @@ internal fun TapeBar(
+@@ -105,18 +117,23 @@ internal fun TapeBar(
+ ) {
+     val words = Studio.lexicon
      val side = Studio.dimens.space16
-     Column(modifier.fillMaxWidth().background(Studio.colors.surface1).padding(side, Studio.dimens.space8)) {
+-    Column(modifier.fillMaxWidth().background(Studio.colors.surface1).padding(side, Studio.dimens.space8)) {
++    Column(
++        modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = side),
++        Arrangement.spacedBy(Studio.dimens.space8),
++    ) {
          val name = tape.evidence
 -        TapeRow(tape.said(words), Modifier.liveRegion(polite = true)) {
 +        TapeRow({ Steady(tape.said(words), READING_LINES, it) }) {
@@ -669,7 +724,7 @@ index b6b686a68..eb861f0cf 100644
 -                QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(old.name)) })
 +        Column(Modifier.heightIn(max = KEPT_HEIGHT.dp).verticalScroll(rememberScrollState())) {
 +            for (old in kept) {
-+                TapeRow({ Text(old.text, it, Studio.type.label) }) {
++                TapeRow({ Text(old.text, it, Studio.type.label, maxLines = KEPT_LINES) }) {
 +                    val deed = if (old.name == shelf.carried) P68Words.PUT_DOWN else P68Words.CARRY
 +                    QuietButton(words.text(deed), { onShelf(shelf.carry(old.name)) })
 +                    QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(old.name)) })
@@ -677,7 +732,7 @@ index b6b686a68..eb861f0cf 100644
              }
          }
      }
-@@ -124,8 +135,7 @@ internal fun TapeBar(
+@@ -124,8 +141,7 @@ internal fun TapeBar(
  
  @Composable
  private fun TapeRow(
@@ -687,7 +742,7 @@ index b6b686a68..eb861f0cf 100644
      deeds: @Composable () -> Unit,
  ) {
      Row(
-@@ -133,7 +143,7 @@ private fun TapeRow(
+@@ -133,7 +149,7 @@ private fun TapeRow(
          horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
          verticalAlignment = Alignment.CenterVertically,
      ) {
@@ -734,6 +789,19 @@ index 7a537123b..37293fc48 100644
      fun custom(label: String) {
          val actions = nodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
          check(actions.single { it.label == label }.action())
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt
+index 8bb115d50..3caa2874e 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt
+@@ -71,7 +71,7 @@ internal class CarriedLengthTest {
+         val words = Words.of("en")
+         val long = place.tape(listOf("hatch-a", "hatch-b"), crate)
+         assertEquals("60 cm  +40", long.number(words))
+-        assertEquals("hatch-a to hatch-b: 60 cm. The old one is 100 cm, 40 cm too long", long.said(words))
++        assertEquals("The old one is 100 cm, 40 cm too long. 60 cm, hatch-a to hatch-b", long.said(words))
+         val short = place.tape(listOf("crate-a", "crate-b"), hatch)
+         assertEquals("100 cm  \u221240", short.number(words))
+         assertTrue(short.said(words).endsWith("The old one is 60 cm, 40 cm short"))
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/OpenPlaceTest.kt
 new file mode 100644
 index 000000000..5cd6cf8f8
@@ -1205,6 +1273,60 @@ index 000000000..6ae604714
 +    val table = PlaceTable.TABLE.run { mapOf(name to encode(PlaceTable(listOf(PlaceEntry(KEY, opening(place)))))) }
 +    return pack.withTables(emptyMap(), table)
 +}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt
+new file mode 100644
+index 000000000..dfaa657ba
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt
+@@ -0,0 +1,48 @@
++package studio.surfaces.place
++
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.place.Places
++import studio.engine.place.Places.Ask
++import studio.engine.place.Slip
++import studio.engine.place.evidence
++import studio.surfaces.StoreRoomPlace
++import studio.ui.kit.StudioTheme
++import studio.ui.testkit.Shot
++import studio.ui.testkit.ShotConfig
++
++/** The whole page with what lies on the picture and what stands under it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class PlaceSheetShotsTest {
++    private val place = StoreRoomPlace.named
++    private val small = ShotConfig.PhoneSmall
++    private val screens = listOf(small, small.copy(dark = true), small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
++    private val media = PlaceMedia(null) { StoreRoomPlace.image(it.value) }
++    private val crate = checkNotNull(Places.evidence(place, "crate-a", "crate-b"))
++
++    private fun shoot(
++        name: String,
++        ask: Ask,
++        vararg touched: String,
++    ) {
++        for (screen in screens) {
++            val open = OpenPlace(place, ask, PlaceSession(place).open(PlaceMeans(model = false, rounds = false)))
++            touched.forEach { open.touch(listOf(it)) }
++            if (ask == Ask.TAPE) open.shelf = TapeShelf().keep(crate).carry(crate)
++            val slip = Slip(null, "Nailed shut. The nails are new, and the lid has never been lifted since.")
++            val deeds = PlaceDeeds({ id -> slip.takeIf { id == "crate" } }, "Where did it stand?") {}
++            Shot.capture(name, screen) {
++                InWords { StudioTheme(dark = screen.dark, reduceMotion = true) { PlaceSheet(open, media, deeds) } }
++            }
++        }
++    }
++
++    @Test
++    fun aSlipLiesOnThePicture() = shoot("place-sheet-slip", Ask.TOUCH, "c", "crate")
++
++    @Test
++    fun theTapeLiesInTheBar() = shoot("place-sheet-tape", Ask.TAPE, "d", "hatch-b", "hatch-c")
++}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/TapeShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/TapeShotsTest.kt
 index 16d3a77a6..d17e1bbec 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/place/TapeShotsTest.kt
@@ -1223,3 +1345,25 @@ index 16d3a77a6..d17e1bbec 100644
      }
  
      @Composable
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt
+index 4601afb7b..1ca2d33e1 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt
+@@ -114,7 +114,7 @@ internal class TapeTest {
+     fun oneEndIsHeldTwoAreReadAndAThirdStartsAgain() {
+         val said =
+             listOf(emptyList(), names.take(1), names).map { place.tape(it).said(words) }
+-        assertEquals(listOf("Touch two crosses", "From crate-a to where?", "crate-a to crate-b: 100 cm"), said)
++        assertEquals(listOf("Touch two crosses", "From crate-a to where?", "100 cm, crate-a to crate-b"), said)
+         val again = reads(PlaceMeans(model = false, rounds = false), (names + "hatch-a").map(::listOf))
+         assertEquals(listOf("hatch-a") to null, again.ends.map { it.id } to again.reading)
+     }
+@@ -125,7 +125,7 @@ internal class TapeTest {
+         val hatch = name("hatch-a", "hatch-b")
+         val both = TapeShelf().keep(crate).keep(hatch).keep(crate)
+         assertEquals(
+-            listOf("crate-a to crate-b: 100 cm", "hatch-a to hatch-b: 60 cm"),
++            listOf("100 cm, crate-a to crate-b", "60 cm, hatch-a to hatch-b"),
+             place.kept(both, words).map { it.text },
+         )
+         assertEquals(crate, both.carry(crate).carried)
