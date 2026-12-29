@@ -69,7 +69,7 @@ public class DeliveredPacks(
     /** Caller serializes verification and publication over an immutable, exclusively owned store tree. */
     public fun install(generation: Long, verify: (Path, String) -> Boolean): Boolean = onDisk {
         if (generation <= 0) return@onDisk false
-        val prior = receipt()
+        val prior = receipt() ?: resume(generation)
         if (prior == null) {
             if (!Files.notExists(folder, NOFOLLOW_LINKS)) return@onDisk false
             Files.createDirectories(folder)
@@ -111,14 +111,30 @@ public class DeliveredPacks(
         return "$record\t$check".encodeToByteArray()
     }
 
+    /** Only the serialized installer can recover a transition, never a reader. */
+    private fun resume(generation: Long): Receipt? {
+        if (!Files.isDirectory(folder, NOFOLLOW_LINKS)) return null
+        val checking = decode(journal) ?: return null
+        val ready = decode(marker) ?: return null
+        if (generation < checking.generation || ready.generation > checking.generation) return null
+        // Pending can overlap only the first publication. History can overlap an older marker too.
+        if (checking.state == State.Pending && ready.generation != checking.generation) return null
+        Files.delete(marker)
+        return checking
+    }
+
     private fun receipt(): Receipt? {
         if (!Files.isDirectory(folder, NOFOLLOW_LINKS)) return null
-        // Interrupted two-file transitions require reconciliation. Neither file wins a conflict.
+        // A reader must never infer readiness from a pair of records.
         val file = when {
             Files.notExists(journal, NOFOLLOW_LINKS) -> marker
             Files.notExists(marker, NOFOLLOW_LINKS) -> journal
             else -> return null
         }
+        return decode(file)
+    }
+
+    private fun decode(file: Path): Receipt? {
         if (!Files.isRegularFile(file, NOFOLLOW_LINKS) || Files.size(file) !in 1..92) return null
         val raw = Files.readAllBytes(file)
         val fields = raw.decodeToString().split('\t')

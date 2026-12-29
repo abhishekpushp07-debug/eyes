@@ -208,4 +208,85 @@ class DeliveredPacksTest {
             assertEquals(edition, source().installed(1))
         }
     }
+
+    @Test fun interruptedWithdrawalReservesTheNewFloorAndKeepsOldHistory() {
+        stage()
+        stage(2)
+        assertTrue(source().install(1) { _, _ -> true })
+        val folder = retained.toFile().listFiles()!!.single()
+        val marker = folder.resolve("verified")
+        val old = marker.readBytes()
+        assertFalse(source().install(2) { _, _ -> false })
+        marker.writeBytes(old) // Interrupted after publishing History, before withdrawing Ready.
+        assertNull(source().installed(1))
+        assertNull(source().installed(2))
+        assertNull(source().history(2))
+        assertFalse(source().install(1) { _, _ -> error("stale generation") })
+        assertArrayEquals(old, marker.readBytes())
+        var checks = 0
+        assertFalse(source().install(2) { _, _ ->
+            checks++
+            assertFalse(marker.exists())
+            false
+        })
+        assertEquals(1, checks)
+        assertNull(source().installed(2))
+        assertEquals("AB", source().history(2)?.decodeToString())
+        assertTrue(source().install(2) { _, _ -> true })
+        assertEquals(edition, source().installed(2))
+    }
+
+    @Test fun interruptedPublicationRequiresAnotherCompleteVerification() {
+        stage()
+        for (first in listOf(true, false)) {
+            assertFalse(source().install(1) { _, _ -> false })
+            val folder = retained.toFile().listFiles()!!.single()
+            val journal = folder.resolve("checking")
+            val pending = journal.readBytes()
+            assertTrue(source().install(1) { _, _ -> true })
+            journal.writeBytes(pending) // Interrupted before clearing Pending or History.
+            assertNull(source().installed(1))
+            assertNull(source().history(2))
+            assertThrows(IllegalStateException::class.java) {
+                source().install(1) { _, _ ->
+                    check(!folder.resolve("verified").exists())
+                    error("interrupted again")
+                }
+            }
+            assertFalse(folder.resolve("verified").exists())
+            assertNull(source().installed(1))
+            assertEquals(if (first) null else "AB", source().history(2)?.decodeToString())
+            assertTrue(source().install(1) { _, _ -> true })
+            assertFalse(journal.exists())
+            assertEquals(edition, source().installed(1))
+        }
+    }
+
+    @Test fun impossiblePairsStayUntouchedEvenWithANewerGeneration() {
+        for (n in 1L..3L) stage(n)
+        assertFalse(source().install(2) { _, _ -> false })
+        val folder = retained.toFile().listFiles()!!.single()
+        val marker = folder.resolve("verified")
+        val journal = folder.resolve("checking")
+        val pending2 = journal.readBytes()
+        assertTrue(source().install(2) { _, _ -> true })
+        val ready2 = marker.readBytes()
+        assertFalse(source().install(2) { _, _ -> false })
+        val history2 = journal.readBytes()
+        assertTrue(source().install(3) { _, _ -> true })
+        val ready3 = marker.readBytes()
+        assertTrue(folder.deleteRecursively())
+        assertTrue(source().install(1) { _, _ -> true })
+        val ready1 = marker.readBytes()
+        for ((before, after) in listOf(pending2 to ready3, pending2 to ready1, history2 to ready3,
+            pending2.copyOf(5) to ready2, history2 to ready1.copyOf(5))) {
+            journal.writeBytes(before)
+            marker.writeBytes(after)
+            assertFalse(source().install(3) { _, _ -> error("invalid pair") })
+            assertArrayEquals(before, journal.readBytes())
+            assertArrayEquals(after, marker.readBytes())
+            assertNull(source().installed(3))
+            assertNull(source().history(2))
+        }
+    }
 }
