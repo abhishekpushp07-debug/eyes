@@ -20,9 +20,8 @@ sends only finished episodes, so these counts cannot establish abandonment. Diag
 objects are skipped. Duplicate list entries count once. Conflicting bytes, an invalid
 usage row, a repeated answer or a decision without its matching answer invalidate the
 whole snapshot. Discard a null result. Replace the same day's totals on a retry.
-P46.09 checks shapes and can admit an incomplete sequence such as a lone start.
-One such object can block a day. Before integration enforce the sequence at admission
-or isolate malformed objects and withhold publication pending reconciliation.
+The fold reuses the P46.09 admission validator. Incomplete sequences now fail before
+storage. Already stored invalid usage objects still withhold a snapshot until reconciled.
 
 `choiceDocument(totals)` returns null by default. Batch references cannot prove player
 counts. A trusted source outside the reports would need to attest the distinct lower

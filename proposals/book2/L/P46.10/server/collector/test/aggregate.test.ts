@@ -99,7 +99,9 @@ test("malformed storage, duplicate answers, unpaired decisions and mixed episode
     [began, { ...answer, ordinal: 2 }, vote, ended], [began, answer, { ...ended, episode: 2 }],
     [began, { ...answer, hintSteps: 16 }, ended], [began, { ...vote, option: -1 }, ended],
     [began, { ...answer, extra: true }, ended], [began, answer], [began, ended, ended],
-    [began, ...Array(300).fill(answer), ended], [null], []
+    [began, { ...base, kind: "comfort", setting: "ReducedMotion" },
+      { ...base, kind: "comfort", setting: "Captions" }, ended],
+    [began, ...Array(300).fill(answer), ended], [began], [null], []
   ]
   for (const events of invalid) assert.equal(foldDay(day, [...rows, row({ ...b, events })]), null)
   for (const raw of ["{", JSON.stringify(b) + " ", JSON.stringify({ ...b, distinctAtLeast: 50 })]) {

@@ -1,4 +1,4 @@
-import { languages, shapes } from "./schema.ts"
+import { usage } from "./index.ts"
 
 type Question = { answered: number, misses: number[], hintSteps: number[], usedOptions: number }
 type Cell = { day: number, title: string, titleVersion: number, episode: number }
@@ -6,21 +6,6 @@ type Episode = Cell & {
   lengths: number[]
   questions: Record<number, Question>
   decisions: Record<number, Record<number, number>>
-}
-
-function validEvent(value: Record<string, unknown>) {
-  if (!value || typeof value !== "object") return false
-  const keys = Object.keys(value)
-  return shapes.some(shape => keys.length === Object.keys(shape).length &&
-    Object.entries(shape).every(([key, rule], i) => {
-      if (keys[i] !== key) return false
-      const field = value[key]
-      if (typeof rule === "boolean") return typeof field === "boolean"
-      if (typeof rule[0] === "number") {
-        return typeof field === "number" && Number.isInteger(field) && field >= rule[0] && field <= Number(rule[1])
-      }
-      return rule.some(name => name === field)
-    }))
 }
 
 const uint = (n: number) => Number.isInteger(n) && n >= 0 && n <= 2147483647
@@ -48,26 +33,17 @@ export function foldDay(day: number, rows: Iterable<readonly [string, string]>):
         batch.day !== day || key !== day + "/" + batch.id) return null
     seen.set(key, raw)
     if (batch.kind === "Crash" && !Object.hasOwn(batch, "events")) continue
+    if (!usage(batch)) return null
     const { titleVersion, events } = batch
-    if (Object.keys(batch).length !== 6 || !uint(batch.appVersion) || !uint(titleVersion) ||
-        !languages.includes(batch.language) || !Array.isArray(events) || !events.every(validEvent) ||
-        events[0]?.kind !== "began" || events.at(-1).kind !== "ended") return null
-
     const { title, episode } = events[0]
     const group = JSON.stringify([title, titleVersion, episode])
     const totals: Episode = groups.get(group) ?? {
       day, title, titleVersion, episode, lengths: bins(8), questions: {}, decisions: {}
     }
-    const answered = new Set<number>()
-    const comfort = new Set<string>()
-    for (let i = 1; i < events.length; i++) {
-      const e = events[i]
-      if (e.title !== title || e.episode !== episode) return null
-      const n = e.ordinal
+    for (const e of events) {
       switch (e.kind) {
         case "answered": {
-          if (comfort.size || answered.has(n)) return null
-          answered.add(n)
+          const n = e.ordinal
           const q = totals.questions[n] ??= { answered: 0, misses: bins(4), hintSteps: bins(16), usedOptions: 0 }
           q.answered++
           q.misses[e.missBucket]++
@@ -76,21 +52,13 @@ export function foldDay(day: number, rows: Iterable<readonly [string, string]>):
           break
         }
         case "decision": {
-          if (events[i - 1].kind !== "answered" || events[i - 1].ordinal !== n) return null
-          const counts: Record<number, number> = totals.decisions[n] ??= {}
+          const counts: Record<number, number> = totals.decisions[e.ordinal] ??= {}
           counts[e.option] = (counts[e.option] ?? 0) + 1
           break
         }
-        case "comfort":
-          if (comfort.has(e.setting)) return null
-          comfort.add(e.setting)
-          break
         case "ended":
-          if (i !== events.length - 1) return null
           totals.lengths[e.lengthBucket]++
           break
-        default:
-          return null
       }
     }
     groups.set(group, totals)
