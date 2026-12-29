@@ -18,6 +18,8 @@ import studio.engine.files.SessionFileIndex
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
+import studio.engine.vm.happened
+import studio.engine.vm.sent
 import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.WallClock
@@ -188,9 +190,9 @@ internal class SessionActor(
     ) {
         refusal(input)?.let { return output.reject(it) }
         val before = world
-        val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
+        val step = output.accepted(Vm.applyRecorded(episode, before, input.sent()), input, loop) ?: return
         for (index in indexes) index.append(step)
-        journal = journal.append(input, before, step)
+        journal = journal.append(input.happened(step.world), before, step)
         world = step.world
         if (world !== before && before.result == null) {
             beforeReveal?.invoke()

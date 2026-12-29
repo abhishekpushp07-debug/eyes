@@ -118,7 +118,7 @@ internal class SeasonRules(
                 LedgerBooks,
                 // 62
                 // 63
-                // 64
+                PinSourceCheck, // 64
                 // 65
                 SeasonCheck(::fieldProblems),
                 // 67
