@@ -49,7 +49,9 @@ internal fun Execution.offerActionPin(index: Int) {
     if (grant.mode == GrantMode.MANUAL && precedingAction(pc) == index) grantPin(grant, pc)
 }
 
+/** Live he can only take what lies there. A journal may take what the story has handed him since, and that is no fault. */
 internal fun Execution.acceptPin(pin: PinId): String? {
+    if (pin in world.inventory) return null
     val offer = world.pending.offers[pin] ?: return "No open offer for pin $pin"
     if (offer.until != null && world.cursor.pc >= offer.until) return "The pin offer has expired"
     val waiting = world.context
