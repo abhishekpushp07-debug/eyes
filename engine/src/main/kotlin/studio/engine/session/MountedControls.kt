@@ -3,6 +3,7 @@ package studio.engine.session
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.files.SessionFileIndex
+import studio.engine.phone.Phones
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
 import studio.engine.query.proofChoices
@@ -24,6 +25,7 @@ internal fun SessionState.viewAfter(
         is Intent.DismissNotice -> withDismissedNotice(intent)
         is Intent.EditPage -> withDraft(intent, manifest)
         is Intent.CoachSeen -> withCoachSeen(intent)
+        is Intent.Look -> withLook(intent)
         is Intent.Read -> withReadMark(intent, screen).viewState
         is Intent.Route -> withRoute(intent)
         is Intent.Scroll -> withScroll(intent, screen)
@@ -35,6 +37,15 @@ private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): View
     if (intent.playback != playback || status != SessionStatus.PLAYING) return viewState
     if (intent.seq <= START || intent.seq > view.revealed || intent.seq in player.dismissedNotices) return viewState
     return viewState.copy(player = player.copy(dismissedNotices = player.dismissedNotices.adding(intent.seq)))
+}
+
+/** The same thing may be opened twice, and each time took its minutes. */
+private fun SessionState.withLook(intent: Intent.Look): ViewState {
+    val looks = viewState.player.looks
+    if (intent.playback != playback || status != SessionStatus.PLAYING || looks.size >= MAX_ENTRIES) return viewState
+    val phone = Phones.inHand(this)?.phone ?: return viewState
+    val look = ViewState.Look(episode.season.value, episode.episode, phone, intent.target)
+    return viewState.copy(player = viewState.player.copy(looks = looks.adding(look)))
 }
 
 internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {

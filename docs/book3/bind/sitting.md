@@ -86,3 +86,19 @@ chain, so eight proofs make every group of three and nine do not. The same proof
   **A line, a row and a file** speak as `[sitting.voices]` says, else with their paper. Two lines of one paper are one voice.
 - **An unknown number** is a voice of its own until the player knows better. `caller = "P07"` and `P07 = "nell"` say: whoever holds P07 knows that
   the number is Nell's.
+
+## What is refused
+
+| You read | You do |
+| --- | --- |
+| a question is asked outside the sitting | move `from` or `until`, or take the move away |
+| one sitting begins before another is over | give every line to one sitting |
+| an objection without a deadline, or without an end | `deadline` at the `[[choice]]`, `onTimeout = true` at the option that lets the answer come |
+| a plea offers only one paper | write a second option |
+| somebody has the floor, or answers, without a seat | add the `[[sitting.seat]]` |
+| the last outcome still has a condition | take away its `when` |
+| an outcome can never be the one | move it above the one that always holds first |
+| a question asks for a paper that no road brings in time | give the paper earlier, or close the window later |
+| a window can never be answered | put a question or a line of the player's before its `until` |
+
+One thing is only a warning: two voices of a chain that are one person in the story. The room cannot know it yet, and that may be the point.
