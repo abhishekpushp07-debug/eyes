@@ -1,6 +1,7 @@
 package studio.script.model.ir
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /** Names a claim within a single authored argument. */
 @Serializable
@@ -15,13 +16,17 @@ public value class ClaimId(
 
 internal const val ORIGINAL_MINOR = 0
 internal const val ARGUMENT_MINOR = 1
+internal const val STORY_MINOR = 2
 
-/** Closed sequences existed before argument targets. Preserve their original wire representation. */
-internal fun Collection<InteractionDef>.requiredMinor(): Int =
-    if (any { question -> question.options.any { option -> option.targets.any(Target::needsArgumentFormat) } }) {
-        ARGUMENT_MINOR
-    } else {
-        ORIGINAL_MINOR
+/** The lowest reader that can play this. Closed sequences existed before argument targets and keep the original wire form. */
+internal fun requiredMinor(
+    interactions: Collection<InteractionDef>,
+    tables: Map<String, JsonObject>,
+): Int =
+    when {
+        tables.any { it.value.isNotEmpty() } -> STORY_MINOR
+        interactions.any { question -> question.options.any { it.targets.any(Target::needsArgumentFormat) } } -> ARGUMENT_MINOR
+        else -> ORIGINAL_MINOR
     }
 
 private fun Target.needsArgumentFormat(): Boolean =
