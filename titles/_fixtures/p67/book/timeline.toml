@@ -1,0 +1,79 @@
+# What seven things of the evening say about a time. His own two papers stand in two places at 20:24.
+
+[[lane]]
+id = "sheet-14"
+name = "Sheet 14"
+
+[[lane]]                        # nobody knows whose hand held it
+id = "desk-phone"
+name = "Desk phone"
+
+[[clock]]
+id = "gate"
+name = "Gate register"
+fast = 7
+log = "gate"
+learned = 'message(binod, 21:25, "और रजिस्टर में हर टाइम सात मिनट आगे है")'
+
+[[road]]
+from = "Front desk"
+to = "Yard"
+minutes = 1
+
+[[road]]
+from = "Front desk"
+to = "Hall"
+minutes = 1
+
+[[road]]                        # there and back is sixteen, as Mrs Rao says
+from = "Yard"
+to = "Mill Road"
+minutes = 8
+
+[[fact]]
+source = 'message(evening, 20:20, "Front desk pe hoon")'
+place = "Front desk"
+
+[[fact]]                        # signed at eight, for the whole evening
+source = "row(loans, 4)"
+who = "tarun"
+place = "Front desk"
+
+[[fact]]
+source = "row(gate, 4)"
+who = "tarun"
+place = "Yard"
+
+[[fact]]
+source = "pin(P01)"
+who = "sheet-14"
+at = "14 Mar 2028 · 20:36"
+place = "Mill Road"
+
+[[fact]]
+source = "pin(P02)"
+who = "tarun"
+at = "14 Mar 2028 · 20:43"
+place = "Hall"
+
+[[fact]]
+source = 'message(evening, 20:47, "Reading room lamps are off")'
+place = "Front desk"
+
+[[calls]]
+id = "desk-phone"
+of = "desk-phone"
+places = { "Mill Road" = "Mill Road" }
+rows = [
+  { time = "10:05", way = "out", number = "40207", length = "2:10", tower = "Canal Road" },
+  { time = "11:32", way = "in", number = "40551", length = "0:48", tower = "Canal Road" },
+  { time = "12:15", way = "out", number = "40114", length = "1:20", tower = "Canal Road" },
+  { time = "13:02", way = "missed", number = "40551", tower = "Canal Road" },
+  { time = "14:40", way = "out", number = "40207", length = "5:31", tower = "Canal Road" },
+  { time = "16:18", way = "in", number = "40114", length = "0:35", tower = "Canal Road" },
+  { time = "17:55", way = "out", number = "40330", length = "3:02", tower = "Canal Road" },
+  { time = "18:41", way = "in", number = "40551", length = "1:15", tower = "Canal Road" },
+  { time = "19:36", way = "out", number = "40114", length = "0:22", tower = "Canal Road" },
+  { time = "20:33", way = "out", number = "40114", length = "0:41", tower = "Mill Road" },
+  { time = "20:58", way = "out", number = "40207", length = "1:04", tower = "Canal Road" },
+]
