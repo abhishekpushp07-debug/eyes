@@ -42,9 +42,15 @@ internal data class RingSelection(val key: Key, val call: CallOccurrence) {
             override fun replace(previous: Receipt, next: Receipt): Boolean {
                 if (listener == null && previous.status == Status.Active && next.status == Status.Active &&
                     confirmedStopped() != previous) return false
-                if (next.status == Status.Spent && journal.selected() != previous) return false
-                if (!live() || next.status == Status.Spent && !audio.retireRing(call)) return false
-                return journal.replace(previous, next)
+                if (next.status != Status.Spent) return live() && journal.replace(previous, next)
+                if (journal.selected() != previous || !live() || !audio.retireRing(call)) return false
+                return try {
+                    journal.replace(previous, next)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    false // The store may have committed. Leave the ring retired and submit nothing.
+                }
             }
         }
 
@@ -85,6 +91,7 @@ internal class ConnectedReturn(
     private data class Change(val before: Connected, val next: ConnectedSelection, val expected: Receipt)
     private var pending: Change? = null
     private var listener: CallAudio.Listener? = null
+    private var active: Receipt? = null
 
     // Keep the ordinary focus writer's clock and compare-and-replace. Fence its connected callbacks.
     private val focusJournal = object : DeathJournal {
@@ -93,7 +100,7 @@ internal class ConnectedReturn(
         override fun selected(): Receipt? {
             val record = journal.selected() ?: return null
             val owner = listener ?: return record
-            return record.takeIf { current() == original && audio.listening(original.call, owner) }
+            return record.takeIf { current() === original && audio.listening(original.call, owner) }
         }
 
         override fun replace(previous: Receipt, next: Receipt): Boolean {
@@ -101,11 +108,13 @@ internal class ConnectedReturn(
                 val owner = listener
                 val restarting = owner == null && previous.status == Status.Active
                 if (restarting && confirmedStopped() != previous) return false
-                if (current() != original) return false
+                if (current() !== original) return false
                 if (restarting && !audio.holdsVoice(original.call)) return false
                 if (owner != null && !audio.listening(original.call, owner)) return false
             }
-            return journal.replace(previous, next)
+            if (!journal.replace(previous, next)) return false
+            active = next.takeIf { it.status == Status.Active }
+            return true
         }
     }
 
@@ -119,15 +128,15 @@ internal class ConnectedReturn(
     }
 
     fun recover(saved: Save, clock: () -> Long): Visit? {
-        if (!matchesLine(saved) || current() != original) return null
-        return host.recover(key, saved, focusJournal, clock)?.takeIf { current() == original }
+        if (!matchesLine(saved) || current() !== original) return null
+        return host.recover(key, saved, focusJournal, clock)?.takeIf { current() === original }
     }
 
     /** The supervisor must fence the writer and silence the exact Active revision independently. */
     fun recoverAfterDeath(saved: Save, clock: () -> Long): Visit? {
-        if (!matchesLine(saved) || current() != original || !audio.holdsVoice(original.call)) return null
+        if (!matchesLine(saved) || current() !== original || !audio.holdsVoice(original.call)) return null
         return host.recoverAfterDeath(key, saved, focusJournal, clock)?.takeIf {
-            current() == original && audio.holdsVoice(original.call)
+            current() === original && audio.holdsVoice(original.call)
         }
     }
 
@@ -143,8 +152,8 @@ internal class ConnectedReturn(
     /** Run the director's reveal only after the last active tick and confirmed silence. */
     fun advance(visit: Visit, reveal: () -> Unit): ConnectedReturn? {
         val paused = visit.pauseConnected(host, key) ?: return null
-        if (paused.revision >= Long.MAX_VALUE - 2 || current() != original || journal.selected() != paused ||
-            current() != original || selector.call != paused.frame.state || !selector.matches(key.open) ||
+        if (paused.revision >= Long.MAX_VALUE - 2 || current() !== original || journal.selected() != paused ||
+            current() !== original || selector.call != paused.frame.state || !selector.matches(key.open) ||
             !audio.holdsVoice(original.call)) return null
         reveal()
         val change = change(paused, current() ?: return null) ?: return null
@@ -203,17 +212,16 @@ internal class ConnectedReturn(
 
     private fun publish(change: Change, confirmed: () -> Boolean): ConnectedReturn? {
         val (before, next, expected) = change
-        if (current() != next || journal.selected() != expected || current() != next || !confirmed() ||
+        if (current() !== next || journal.selected() != expected || current() !== next || !confirmed() ||
             selector.call != before || !selector.matches(key.open)) return null
         selector.accept(Position(key.open.id, before.elapsedMs, next.line?.caption?.speaker))
         return ConnectedReturn(selector, journal, audio, next, current)
     }
 
     private fun selected(frame: Save): Boolean {
-        if (current() != original) return false
+        if (current() !== original) return false
         val receipt = journal.selected() ?: return false
-        return current() == original && receipt.status == Status.Active && receipt.key == key &&
-            receipt.frame == frame &&
+        return current() === original && receipt == active && receipt.frame == frame &&
             selector.call == frame.state && selector.matches(key.open)
     }
 
@@ -223,8 +231,7 @@ internal class ConnectedReturn(
             listener = null
             return audio.pause(original.call, owner)
         }
-        if (!selected(frame)) return false
-        val owner = audio.listen(original.call, original.bed, line?.voice) ?: return false
+        val owner = audio.listenSelected(original.call, original.bed, line?.voice) { selected(frame) } ?: return false
         if (selected(frame) && audio.listening(original.call, owner)) {
             listener = owner
             return true
@@ -235,7 +242,7 @@ internal class ConnectedReturn(
 
     fun screen(visit: Visit): ConnectedCall? {
         if (!visit.matches(host, key) || !selected(host.save ?: return null) ||
-            !visit.matches(host, key) || current() != original ||
+            !visit.matches(host, key) || current() !== original ||
             !audio.listening(original.call, listener ?: return null)) return null
         return selector.connected(key.open, listOfNotNull(line?.caption))
     }

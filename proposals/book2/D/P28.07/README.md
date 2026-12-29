@@ -190,3 +190,26 @@ zero. After 999 connected ms it reads 0:00, then 0:01 at 1,000 ms. The
 mix shows one ring, one stop and one connect. A second case tries to
 restart the ring during Spent confirmation. A third loses the write
 reply while a recording holds the path. Neither can revive the ring.
+
+## When the recording leaves before the director decides
+
+Keep a retired ring silent even after the voice path is free. If the
+Spent write returns false or throws, submit nothing. Cancellation still
+propagates. Never reconstruct a decision from the spent frame. The
+director must independently confirm what happened and, if appropriate,
+publish the connected facts, a fresh selection and a paused receipt.
+Retain that exact selection object across lookups. Replacing it with an
+equal object invalidates the old writer.
+
+Only a fresh visit can claim that receipt. Inside `listenSelected`, check
+the selected line and the entire Active receipt, including this writer's
+revision. Recheck both after output. A restored controller can resume
+the same approved line and reservation after a confirmed pause.
+
+Run `bash verify.sh`. In ConnectedReturnTest lose the Spent reply at
+17,975 ms. Release the recording and wait 90 seconds. Deliver both
+copies' gain, answer and loss before the director decides. The output
+must contain only the ring and its single stop. No answer is retried.
+After independent confirmation, play 250 ms, pause for 90 seconds,
+replace the controller and play 750 ms. Expect 0:01 and one connect cue.
+The director and journal are synthetic. Durable reconciliation remains open.

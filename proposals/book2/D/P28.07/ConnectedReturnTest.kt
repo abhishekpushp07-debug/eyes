@@ -1,6 +1,7 @@
 package studio.apps.calls
 
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.*
 import studio.apps.calls.ConnectedReturn.Fence
 import studio.apps.calls.ConnectedReturn.Reveal
@@ -112,10 +113,14 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
             assertNull(path.current.value)
             spent = record
             inputs += input
+            commitLine()
+        }
+
+        fun commitLine() {
             issued = null
             // The director publishes a separate committed selection on the same opening and media occurrence.
-            facts.accept(Answer(id))
-            facts.accept(Position(id, 0, "s"))
+            facts.accept(Answer(open.id))
+            facts.accept(Position(open.id, 0, "s"))
             live = original
             record = Receipt(key, answer, record.revision + 1)
         }
@@ -265,6 +270,141 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
             path.release(recording)
             assertFalse(audio.resumeRing(call))
             assertEquals(listOf(CallMix("ring", true), CallMix()), mixes)
+        }
+    }
+
+    @Test fun bothCopiesStaySilentAfterRecordingReleaseUntilTheDirectorCommitsTheAnswer() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val first = assertNotNull(ring.recover())
+            val copy = assertNotNull(ring.recover())
+            assertTrue(first.gain())
+            now += 175
+            val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+            spending = {
+                assertTrue(path.acquire(recording))
+                false
+            }
+            first.sample(Control.Answer)
+            val terminal = ring.start.copy(frame = ring.start.frame.copy(activeMs = 17975),
+                revision = 2, status = Status.Spent)
+            assertEquals(terminal, record)
+            path.release(recording)
+            now += 90000
+            for (stale in listOf(copy, first)) {
+                assertFalse(stale.gain())
+                stale.sample(Control.Answer)
+                stale.loss()
+                assertNull(ring.recover(saved = ring.start.frame.copy()))
+                assertNull(audio.listenRing(call))
+                assertNull(audio.listen(call, "bed", "voice-2"))
+            }
+            assertNull(path.current.value)
+            assertEquals(terminal, record)
+            assertEquals(Ringing("c"), ring.facts.call)
+            val silent = listOf(CallMix("ring", true), CallMix())
+            assertEquals(silent, mixes)
+            val next = VoiceOwner(VoiceOwner.Kind.RECORDING)
+            assertTrue(path.acquire(next))
+            first.loss()
+            copy.loss()
+            assertSame(next, path.current.value)
+            path.release(next)
+
+            // Neither an equal screen nor the committed line alone can replace the terminal receipt.
+            val connected = selector(assertIs<Connected>(ring.answer.state))
+            assertNull(writer(selected = connected).recover(ring.answer.copy()) { now })
+            live = original
+            assertNull(writer(selected = connected).recover(ring.answer.copy()) { now })
+            ring.commitLine()
+            live = null
+            assertNull(writer(selected = ring.facts).recover(ring.answer.copy()) { now })
+            live = original
+            val fresh = writer(selected = ring.facts)
+            val focus = fresh.visit()
+            val rival = writer(selected = ring.facts).visit()
+            assertEquals(silent, mixes)
+            assertTrue(focus.gain())
+            assertFalse(rival.gain())
+            assertEquals(Receipt(key, ring.answer, 4, Status.Active), record)
+            now += 250
+            focus.loss()
+            val grant = assertNotNull(path.current.value)
+            now += 90000
+            val replacement = writer(selected = ring.facts)
+            val restored = replacement.visit()
+            assertTrue(restored.gain())
+            first.loss()
+            copy.loss()
+            focus.loss()
+            now += 750
+            restored.sample()
+            assertEquals("0:01", replacement.screen(restored)?.time)
+            assertEquals(1000L, record.frame.activeMs)
+            assertSame(grant, path.current.value)
+            assertTrue(ring.inputs.isEmpty())
+            val lineMix = CallMix(blip = "connect", voiceBed = "bed", line = "voice-2")
+            assertEquals(silent + listOf(lineMix, CallMix(), lineMix.copy(blip = null)), mixes)
+        }
+    }
+
+    @Test fun anEqualNewDirectorSelectionCannotBeClaimedByTheDisplacedWriter() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val answer = assertNotNull(ring.recover())
+            assertTrue(answer.gain())
+            answer.sample(Control.Answer)
+            val delayed = writer(selected = ring.facts).visit()
+            val replacement = original.copy()
+            live = replacement
+            val fresh = writer(replacement, ring.facts).visit()
+            assertFalse(delayed.gain())
+            assertEquals(Receipt(key, ring.answer, 3), record)
+            assertNull(path.current.value)
+            assertTrue(fresh.gain())
+            delayed.loss()
+            assertEquals("voice-2", mixes.last().line)
+            assertEquals(1, mixes.count { it.blip == "connect" })
+        }
+    }
+
+    @Test fun aNewActiveRevisionWithAnIdenticalLineCannotAuthorizeTheOldClaim() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val answer = assertNotNull(ring.recover())
+            assertTrue(answer.gain())
+            answer.sample(Control.Answer)
+            val visit = writer(selected = ring.facts).visit()
+            var reads = 0
+            read = {
+                if (record.status == Status.Active && ++reads == 2) record = record.copy(revision = 5)
+            }
+            assertFalse(visit.gain())
+            assertEquals(Receipt(key, ring.answer, 5, Status.Active), record)
+            assertNull(path.current.value)
+            assertEquals(listOf(CallMix("ring", true), CallMix()), mixes)
+        }
+    }
+
+    @Test fun aThrownSpentReplyLeavesNoActionToRepeatAndCancellationStillPropagates() {
+        for (failure in listOf(IOException(), CancellationException())) {
+            ConnectedReturnTest(Kind.Incoming).run {
+                val ring = Ring()
+                val visit = assertNotNull(ring.recover())
+                assertTrue(visit.gain())
+                spending = { throw failure }
+                if (failure is CancellationException) {
+                    assertSame(failure, assertFailsWith<CancellationException> { visit.sample(Control.Answer) })
+                } else visit.sample(Control.Answer)
+                assertEquals(Status.Spent, record.status)
+                assertTrue(audio.ringRetired(call))
+                visit.sample(Control.Answer)
+                visit.loss()
+                assertFalse(visit.gain())
+                assertNull(ring.recover())
+                assertTrue(ring.inputs.isEmpty())
+                assertEquals(listOf(CallMix("ring", true), CallMix()), mixes)
+            }
         }
     }
 
