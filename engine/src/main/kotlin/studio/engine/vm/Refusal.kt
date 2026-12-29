@@ -4,7 +4,7 @@ import studio.engine.query.allowsInfo
 import studio.script.model.ir.Target
 
 /**
- * What only the moment itself can judge: whether the words stand there, whether the thing is known yet, whether an offer
+ * What only the moment itself can say: whether the words stand there, whether the thing is known yet, whether an offer
  * or a limit runs. Playing a journal back never asks, because an update may have changed all of it since.
  */
 internal fun Execution.refusal(input: Input): String? =
