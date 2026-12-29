@@ -40,11 +40,14 @@ object OfferSheetTest {
         store.failure = StoreFailure.Unavailable
         sheet.details(first, store.details(listOf(pass)))
         disabled()
-        sheet.dismiss()
         store.failure = null
         val details = store.details(listOf(pass))
-        for (bad in listOf(emptyList(), listOf(row.copy(id = other)), listOf(row, row),
-            listOf(row, row.copy(id = other)), listOf(row.copy(formattedPrice = " ")))) {
+        sheet.details(checkNotNull(sheet.visible), details)
+        disabled()
+        sheet.dismiss()
+        val invalid = listOf(emptyList(), listOf(row.copy(id = other)), listOf(row, row),
+            listOf(row, row.copy(id = other)), listOf(row.copy(formattedPrice = " ")))
+        for (bad in invalid) {
             sheet.details(open(), StoreResult.Value(bad))
             disabled()
             sheet.dismiss()
@@ -59,6 +62,30 @@ object OfferSheetTest {
         sheet.details(fresh, details)
         val shown = checkNotNull(sheet.visible)
         check(shown.buyEnabled && shown.price == row.formattedPrice)
+        val failure = StoreResult.Failure(StoreFailure.Unavailable)
+        sheet.details(fresh, failure)
+        sheet.details(shown, StoreResult.Value(listOf(row.copy(formattedPrice = "replacement"))))
+        check(sheet.visible === shown && shown.price === row.formattedPrice)
+        sheet.dismiss()
+        val losses = StoreFailure.entries.map { StoreResult.Failure(it) } + invalid.map { StoreResult.Value(it) }
+        for (loss in losses) {
+            val opening = open()
+            sheet.details(opening, details)
+            val priced = checkNotNull(sheet.visible)
+            check(priced.buyEnabled)
+            sheet.details(shown, loss)
+            check(sheet.visible === priced)
+            sheet.details(priced, loss)
+            disabled()
+            val withdrawn = checkNotNull(sheet.visible)
+            check(withdrawn.available == priced.available && withdrawn.planned == priced.planned)
+            for (stale in listOf(opening, priced, withdrawn)) {
+                sheet.details(stale, details)
+                check(sheet.visible === withdrawn && !withdrawn.buyEnabled)
+            }
+            sheet.dismiss()
+        }
         println("OK OfferSheetTest: coverage, entry, one sheet, unavailable, 5 invalid replies, stale, exact format")
+        println("OK OfferSheetTest: stale failures, direct replacement blocked, ${losses.size} withdrawals and retries")
     }
 }

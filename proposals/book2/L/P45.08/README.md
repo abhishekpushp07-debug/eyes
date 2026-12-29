@@ -1,15 +1,10 @@
 # P45.08 · Offer presentation
 
-Pure JVM proposal. From the directory containing P45.03, P45.04 and P45.08 with JARS
-pointing at the existing Kotlin 2.5.0 compiler and its companion jars, run
+Pure JVM proposal. Use JDK 21 and set JARS to the directory containing the existing
+Kotlin 2.5.0 compiler, coroutines 1.11.0 and companion jars. From the L pockets directory run
 
-```sh
-mkdir -p build/l1
-cp="$JARS/kotlin-stdlib-2.5.0.jar:$JARS/kotlinx-coroutines-core-jvm-1.11.0.jar"
-java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib \
-  -cp "$cp" P45.03/services/core/src/main P45.04/services/core/src/main \
-  P45.08/ui/hub/src -d build/l1/offer.jar &&
-java -cp "build/l1/offer.jar:$cp" studio.ui.hub.OfferSheetTest
+```bash
+bash P45.08/check.sh
 ```
 
 Create one instance per active title page and store session. Supply lexicon entries
@@ -19,11 +14,21 @@ units available to download. Explicit plans carry a title-supplied date or null.
 in both sets appears only under available. Do not infer dates or plans from episode numbers.
 
 Pass only actual user presses on a current NeedsPass row with its resolved product.
-Use the returned opening for a single-product details lookup. Only its reply can update that sheet.
-Render the store string as received. An empty, blank, missing or ambiguous match keeps
-Buy disabled. Dismiss before navigation, an access change or a session change. Reopen
-for a fresh lookup. The host must bind the single Buy action to the visible enabled
-product and the separate Restore link to the restore flow.
+Use the returned opening for a single-product details lookup. Only the first valid
+response to that opening may enable Buy. Render the store string as received.
+Bind Buy to the exact visible enabled offer and keep Restore separate.
+
+Previously, passing a failure for the currently priced offer left Buy enabled.
+For a loss of availability, pass the exact priced offer with that failure to
+`details`. Missing, blank, ambiguous and wrong-product replies also withdraw
+the price. Redraw from `visible` immediately and drop controls bound to the old
+offer. Replies for the original loading row cannot withdraw a later price.
+A second successful reply cannot replace the price or revive a disabled offer.
+Dismiss and require a new press to retry.
+
+Dismiss before navigation, backgrounding, host replacement, an access change or
+a session change. A failed callback is no substitute for synchronous dismissal
+when leaving. A completed lookup may never produce another callback.
 
 The test uses synthetic store text and rejects non-title entry at the model boundary.
 P45.07, P43.11, route reachability from every actual phone screen, lexicon bindings,
