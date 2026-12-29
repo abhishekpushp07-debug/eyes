@@ -25,6 +25,7 @@ import org.junit.Test
 import studio.app.cloud.SyncCoordinator
 import studio.app.cloud.SyncCoordinator.Local
 import studio.app.cloud.SyncCoordinator.Moment
+import studio.app.cloud.SyncCoordinator.RestorePermission
 import studio.app.cloud.SyncCoordinator.Selection
 import studio.engine.save.History
 import studio.engine.save.Lineage
@@ -33,6 +34,7 @@ import studio.engine.save.SaveOrder
 import studio.engine.save.fixture
 import studio.engine.save.fixtureInput
 import studio.services.core.cloud.CloudVerify.Replay
+import studio.services.core.cloud.CloudVerify.Report
 import studio.kernel.TitleId
 import studio.platform.net.FakeConnectivity
 import studio.platform.net.Link
@@ -1277,7 +1279,7 @@ class SyncCoordinatorTest {
         return coordinator(phone, cloud)
     }
 
-    @Test fun restoreReservesAboveTheAuthenticatedHeadEvenAfterAnInterruptedWrite() {
+    @Test fun restoreReservesAboveTheAuthenticatedHeadEvenAfterAnInterruptedWrite() = runBlocking {
         assertTrue(journal().initialize())
         active = select(local(2))
         writerHost()
@@ -1345,7 +1347,7 @@ class SyncCoordinatorTest {
         assertEquals(1, outbound.count(CloudSave))
     }
 
-    @Test fun onlyTheAcknowledgedReplacementCanReturnAReservation() {
+    @Test fun onlyTheAcknowledgedReplacementCanReturnAReservation() = runBlocking {
         assertTrue(journal().initialize())
         writerHost()
         assertNull(head(1).reserve(active, window, now) { _, _ -> true })
@@ -1365,7 +1367,7 @@ class SyncCoordinatorTest {
         }?.revision)
     }
 
-    @Test fun aMismatchedLocalCannotConsumeARevision() {
+    @Test fun aMismatchedLocalCannotConsumeARevision() = runBlocking {
         assertTrue(journal().initialize())
         writerHost()
         for (bad in listOf(
@@ -1438,7 +1440,7 @@ class SyncCoordinatorTest {
         assertArrayEquals(local(1).bytes(), (cloud.download(title) as Success).value)
     }
 
-    @Test fun interruptedReplacementRequiresFreshProofAndPreservesTheConsumedNumber() {
+    @Test fun interruptedReplacementRequiresFreshProofAndPreservesTheConsumedNumber() = runBlocking {
         assertTrue(journal().initialize())
         writerHost()
         val old = head(6)
@@ -1498,7 +1500,7 @@ class SyncCoordinatorTest {
         assertEquals(false, cloud.consent(title))
     }
 
-    @Test fun replacingTheHostDuringAllocationNeedsFreshAuthority() {
+    @Test fun replacingTheHostDuringAllocationNeedsFreshAuthority() = runBlocking {
         assertTrue(journal().initialize())
         writerHost()
         var durable = 1L
@@ -1554,7 +1556,7 @@ class SyncCoordinatorTest {
         assertEquals(1, reads)
     }
 
-    private fun allocate(head: WriterHead): Commit = checkNotNull(head.reserve(active, window, now) { old, next ->
+    private suspend fun allocate(head: WriterHead): Commit = checkNotNull(head.reserve(active, window, now) { old, next ->
         assertSame(writer, old)
         writer = next
         true
@@ -1684,7 +1686,7 @@ class SyncCoordinatorTest {
         assertEquals(1, outbound.count(CloudSave))
     }
 
-    @Test fun originalOwnerCannotAllocateOrPromoteAfterHostReplacement() {
+    @Test fun originalOwnerCannotAllocateOrPromoteAfterHostReplacement() = runBlocking {
         assertTrue(journal().initialize())
         writerHost()
         val stale = head(1)
@@ -1730,5 +1732,265 @@ class SyncCoordinatorTest {
         host.on(Moment.EpisodeEnd)
         assertArrayEquals(local(2).bytes(), (peer.download(title) as Success).value)
         assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun cancellationDuringDurableAllocationCannotHandOutARevision() = runBlocking {
+        assertTrue(journal().initialize())
+        writerHost()
+        val original = head(1)
+        var durable = 1L
+        var received: Commit? = null
+        val task = async {
+            val job = checkNotNull(coroutineContext[kotlinx.coroutines.Job])
+            received = original.reserve(active, window, now) { expected, next ->
+                assertSame(writer, expected)
+                durable = next.through.revision
+                writer = next
+                job.cancel()
+                true
+            }
+        }
+        task.join()
+        assertTrue(task.isCancelled)
+        assertEquals(2L, durable)
+        assertNull(received)
+        assertNull(checkNotNull(writer).publication(active))
+        val recovered = head(durable)
+        assertEquals(1L, (recovered.publication(active) as ActiveSlot).commit.revision)
+        assertEquals(3L, allocate(recovered).revision)
+        assertEquals(0, reads)
+    }
+
+    @Test fun cancelledStagingCannotPromoteOrUndoTheLatestDeletion() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(3)
+        val host = writerHost()
+        val allocated = CompletableDeferred<Commit>()
+        val pending = async {
+            val revision = allocate(head(1))
+            allocated.complete(revision)
+            kotlinx.coroutines.awaitCancellation()
+        }
+        val revision = allocated.await()
+        val reserved = checkNotNull(writer)
+        assertTrue(checkNotNull(host.deletion())())
+        val deletion = (peer.offer(title) as Success).value.deletionId
+        pending.cancelAndJoin()
+        val before = file.readBytes()
+        val staged = installed(select(local(2)), commit = revision)
+        assertNull(reserved.promote(active, window, now, revision, staged) { _, _ -> error("cancelled") })
+        assertEquals(1L, (reserved.publication(active) as ActiveSlot).commit.revision)
+        assertArrayEquals(before, file.readBytes())
+        val cold = writerHost()
+        head(2)
+        cold.on(Moment.Background)
+        assertEquals(deletion, (peer.offer(title) as Success).value.deletionId)
+        assertEquals(0, outbound.count(CloudSave))
+        val fresh = allocate(checkNotNull(writer))
+        assertEquals(3L, fresh.revision)
+        val verified = installed(select(local(3)), commit = fresh)
+        checkNotNull(checkNotNull(writer).promote(active, window, now, fresh, verified) { _, next ->
+            active = verified.selection
+            settings = verified
+            writer = next
+            true
+        })
+        cold.on(Moment.EpisodeEnd)
+        assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun delayedAllocationRejectsReplacementOfTheActiveRevision() = runBlocking {
+        assertTrue(journal().initialize())
+        writerHost()
+        val prior = active
+        val revision = allocate(head(1))
+        val pending = checkNotNull(writer)
+        val next = installed(select(local(2)), commit = revision)
+        active = select(local(3))
+        val replacement = head(3)
+        assertNull(pending.promote(prior, window, now, revision, next) { _, _ -> error("superseded") })
+        assertEquals(3L, (replacement.publication(active) as ActiveSlot).commit.revision)
+        val current = active
+        assertNull(replacement.reserve(current, window, now) { _, proposed ->
+            writer = proposed
+            active = select(local(3))
+            true
+        })
+        assertNull(checkNotNull(writer).publication(current))
+        assertEquals(0, reads)
+    }
+
+    private val newcomer = FakeCloud.Phone(signed)
+    private val fresh = newcomer.connect(store)
+    private val newGate = gate(newcomer, fresh)
+    private fun newSelection(save: Local? = null) =
+        Selection(player, fresh, newGate, title, "1", save, store, scope)
+
+    private fun firstInstall(): SyncCoordinator {
+        assertTrue(journal().initialize())
+        active = newSelection()
+        window = SyncCoordinator.Window(title, ReceiptJournal(file, title) { writer?.publication(active) })
+        val host = coordinator(newcomer, fresh)
+        head(0, client = fresh)
+        return host
+    }
+
+    @Test fun metadataAcceptanceAndUploadNeedThreeIndependentDecisions() = runBlocking {
+        val peer = remote(1)
+        val host = firstInstall()
+        val before = file.readBytes()
+        var calls = 0
+        fresh.enqueue {
+            calls++
+            null
+        }
+        assertNull(host.on(Moment.SignedIn))
+        assertNull(host.welcome { null })
+        assertNull(host.welcome { RestorePermission(newSelection()) })
+        assertEquals(0, calls)
+        val grant = RestorePermission(active)
+        val review = checkNotNull(host.welcome { grant })
+        assertEquals(1, calls)
+        assertEquals(local(1).meta, review.meta)
+        assertEquals(0L, fresh.downloadedBytes)
+        assertSame(Report.Matched, review.accept { true })
+        assertNull(review.accept { true })
+        assertEquals(local(1).bytes().size.toLong(), fresh.downloadedBytes)
+        assertArrayEquals(before, file.readBytes())
+        assertNull(fresh.consent(title))
+        assertNull(active.local)
+        active = newSelection(local(2))
+        head(2, client = fresh)
+        host.on(Moment.Background)
+        assertEquals(0, fresh.uploadAttempts)
+        assertTrue(checkNotNull(fresh.firstAnswer(title))(true))
+        active = newSelection(local(2))
+        head(2, client = fresh)
+        host.on(Moment.SignedIn)
+        assertEquals(0, fresh.uploadAttempts)
+        host.on(Moment.EpisodeEnd)
+        assertEquals(1, newGate.count(CloudSave))
+        assertArrayEquals(local(2).bytes(), (peer.download(title) as Success).value)
+        active = newSelection(local(3))
+        head(3, client = fresh)
+        now += 59_999
+        host.on(Moment.Background)
+        assertEquals(1, fresh.uploadAttempts)
+        now++
+        host.on(Moment.Background)
+        assertEquals(2, newGate.count(CloudSave))
+    }
+
+    @Test fun revokedMetadataOrReplacedAuthorityCannotAdmitAPreparedDownload() = runBlocking {
+        remote(2)
+        val host = firstInstall()
+        var grant: RestorePermission? = RestorePermission(active)
+        fresh.enqueue {
+            grant = null
+            null
+        }
+        assertNull(host.welcome { grant })
+        grant = RestorePermission(active)
+        val old = checkNotNull(host.welcome { grant })
+        val replaced = checkNotNull(host.welcome { grant })
+        assertNull(old.accept { true })
+        fresh.enqueue {
+            grant = RestorePermission(active)
+            null
+        }
+        assertNull(replaced.accept { true })
+        val abandoned = checkNotNull(host.welcome { grant })
+        assertNull(abandoned.accept { false })
+        assertNull(abandoned.accept { true })
+        val lost = checkNotNull(host.welcome { grant })
+        val original = grant
+        grant = null
+        assertTrue(!lost.current())
+        grant = original
+        assertNull(lost.accept { true })
+        val expired = checkNotNull(host.welcome { grant })
+        fresh.enqueue {
+            head(0, client = fresh)
+            null
+        }
+        assertNull(expired.accept { true })
+        assertEquals(0L, fresh.downloadedBytes)
+        assertEquals(0, fresh.uploadAttempts)
+    }
+
+    @Test fun accountOrClientTurnoverCannotConsumeAnAcceptedOffer() = runBlocking {
+        remote(1)
+        val host = firstInstall()
+        val grant = RestorePermission(active)
+        val first = checkNotNull(host.welcome { grant })
+        fresh.enqueue {
+            newcomer.identity.publish(IdentityState.SignedIn(PlayerRef(), signed.displayName))
+            newcomer.identity.publish(signed)
+            null
+        }
+        assertNull(first.accept { true })
+        val second = checkNotNull(host.welcome { grant })
+        fresh.enqueue {
+            newcomer.connect(store)
+            null
+        }
+        assertNull(second.accept { true })
+        assertEquals(0L, fresh.downloadedBytes)
+        assertEquals(0, fresh.uploadAttempts)
+    }
+
+    @Test fun inspectingOneOfferHoldsTheWindowAndRechecksPermissionAfterReplay() = runBlocking {
+        remote(1)
+        val host = firstInstall()
+        var grant: RestorePermission? = RestorePermission(active)
+        val entered = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        inspect = {
+            entered.complete(Unit)
+            finish.await()
+        }
+        val welcome = checkNotNull(host.welcome { grant })
+        val work = async { welcome.accept { true } }
+        entered.await()
+        assertNull(host.welcome { grant })
+        assertNull(host.deletion())
+        assertNull(host.on(Moment.Start))
+        grant = null
+        finish.complete(Unit)
+        assertNull(work.await())
+        assertTrue(!window.busy)
+        assertEquals(local(1).bytes().size.toLong(), fresh.downloadedBytes)
+        assertNull(fresh.consent(title))
+        assertNull(active.local)
+    }
+
+    @Test fun inputSessionAndBackoffApplyToWelcomeAndInspection() = runBlocking {
+        remote(1)
+        val host = firstInstall()
+        val grant = RestorePermission(active)
+        input = true
+        assertNull(host.welcome { grant })
+        input = false
+        playing = true
+        assertNull(host.welcome { grant })
+        playing = false
+        val page = checkNotNull(host.welcome { grant })
+        fresh.enqueue {
+            playing = true
+            null
+        }
+        assertNull(page.accept { true })
+        assertEquals(0L, fresh.downloadedBytes)
+        playing = false
+        fresh.enqueue { Failure.Offline }
+        assertNull(host.welcome { grant })
+        now += 59_999
+        assertNull(host.welcome { grant })
+        now++
+        val retry = checkNotNull(host.welcome { grant })
+        edition = "2"
+        assertSame(Report.Pending, retry.accept { true })
+        assertEquals(0, fresh.uploadAttempts)
+        assertNull(fresh.consent(title))
     }
 }

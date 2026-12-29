@@ -22,8 +22,9 @@ background may send on a policy decision for the exact conditional offer.
 Every attempt holds uploads for a minute after return, including cancellation.
 Lookup, proof and upload failures defer work until a later natural moment.
 No retry is scheduled. Confirmations track a player and an immutable revision.
-A missing local slot can return a metadata-only welcome review.
-Fresh-install restore without sync consent remains the separate P44.11 path.
+An established sync selection with explicit current consent can return
+a metadata-only review when its local slot is empty. Use the separate
+welcome path below for an unanswered installation.
 
 For an occupied remote slot with a local save, P44.06 inspects the exact offer.
 The runner repeats P44.06's checked envelope extraction, using its synthetic
@@ -40,6 +41,45 @@ at every suspension. Revalidate reviews on the title page
 before acting. Preserve both copies until a verified decision, retention and
 successful atomic installation. This draft never writes the local save.
 It never initiates sign-in or achievement reporting.
+
+## A new installation
+
+At start or successful sign-in, call `welcome` with a live reader of an
+independently authorized RestorePermission. Issue one stable object for
+the exact install, title, edition, signed-in session, client and selection.
+Withhold it unless the authority explicitly permits a metadata lookup.
+Never infer it from a profile, previous installation, active writer, empty
+slot or upload preference. Retire it permanently on change, withdrawal,
+navigation or replacement. The writer must separately attest the exact
+EmptySlot and allocation history for the authenticated aliases. A new
+visit supersedes the previous page. Never carry a choice between visits.
+
+A Welcome exposes the summary, a current check and one accepted inspection.
+On the title page bind P44.11 to the original summary and current check.
+Only the explicit Continue action invokes `accept` with the live selection
+check from the same sheet. Starting again or leaving consumes the UI
+choice without calling accept. Invalidate the permission on departure.
+Map a null response to a retired action. Keep a pending verification,
+an update requirement, a refusal and a match distinct. A match describes
+one observation only. No installation, permission change or send occurs.
+
+Use P44.04 guarded reads at both steps. The client must check the current
+profile and remote revision immediately before dispatch. Recheck the
+original grant, title writer, publication, receipts, session and connectivity
+at admission and after return. Reject an unguarded success. Recheck the
+title-page choice before downloading, after download and after P44.06
+inspection. Keep the window busy through replay. The replay and quarantine
+callbacks run off the writer. Capture only immutable inputs and confine any
+quarantine write to the original profile's isolated location. Never resolve
+a path from the newly active player. Cancel on withdrawal. Ignore a late
+result even if the replay matched. Metadata, accepted download and replay
+do not answer P44.10. Require a separately recorded affirmative choice
+for that profile on this installation and a fresh active selection before
+any upload. Keep the ordinary cadence, policy and outbound gate.
+
+These tests simulate the permission issuer and use an in-memory fake.
+The real authority for a first lookup, trusted profile binding, matching
+replay proof, P44.11 host, installation and P44.08 remain open.
 
 ## Upload dispatch
 
@@ -235,7 +275,14 @@ allocation when recording explicit removal or first observing a peer
 deletion. Ordinary comparison and upload still use the active commit.
 Do not use the older direct publication fixture for restore.
 
-Call reserve before assigning a new local revision. The replacement
+Call reserve before assigning a new local revision. Reserve and promote
+are suspending app-internal calls. Keep one live coroutine job for the
+write, including any delayed staging and verification. Cancellation
+before or during either acknowledgement yields no usable result. A
+replacement job cannot adopt the reservation. Recheck the exact active
+publication on return. After cancellation recover the highest durable
+revision and independently authenticate the active slot. Never rewind
+the journal or restore a previous deletion record. The replacement
 callback must atomically compare the exact old head, durably record the
 new head's through value and publish that exact replacement on success.
 Serialize the operation with settings and slot changes. Neither head may

@@ -9,6 +9,8 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.zip.CRC32
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import studio.app.cloud.SyncCoordinator.Local
 import studio.app.cloud.SyncCoordinator.Selection
 import studio.kernel.TitleId
@@ -231,7 +233,7 @@ internal class WriterHead(
 ) {
     private val owner = currentOwner()
     private var retired = false
-    private var reserved = false
+    private var reservation: Job? = null
     private val slot: Publication? = binding?.let { installed ->
         if (installed.selection !== selection || installed.scope != through.scope) return@let null
         if (selection.title != title || selection.player !== player || selection.client !== client) return@let null
@@ -263,21 +265,22 @@ internal class WriterHead(
     }
 
     /** Persist the new high water separately. Keep publishing exactly the previous slot. */
-    fun reserve(
+    suspend fun reserve(
         selected: Selection,
         window: SyncCoordinator.Window,
         now: Long,
         replace: (WriterHead, WriterHead) -> Boolean,
     ): Commit? {
         if (through.revision == Long.MAX_VALUE || binding == null) return null
+        val work = currentCoroutineContext()[Job] ?: return null
         val next = Commit(through.scope, through.revision + 1)
-        val replacement = swap(selected, window, now, next, binding, replace) ?: return null
-        replacement.reserved = true
+        val replacement = swap(selected, window, now, next, binding, work, replace) ?: return null
+        replacement.reservation = work
         return next
     }
 
     /** Publish one verified local write against this exact live reservation. Recovery never resumes it. */
-    fun promote(
+    suspend fun promote(
         selected: Selection,
         window: SyncCoordinator.Window,
         now: Long,
@@ -285,13 +288,14 @@ internal class WriterHead(
         installed: WriterSettings,
         replace: (WriterHead, WriterHead) -> Boolean,
     ): ActiveSlot? {
-        if (allocation !== through || !reserved) return null
+        val work = reservation ?: return null
+        if (allocation !== through || currentCoroutineContext()[Job] !== work) return null
         if ((installed.slot as? ActiveSlot)?.commit !== allocation) return null
         val next = installed.selection
         if (next === selection || next.edition != selection.edition) return null
         if (next.local?.revision != through.revision) return null
         if (next.clientKey !== selection.clientKey || next.outbound !== selection.outbound) return null
-        return swap(selected, window, now, through, installed, replace)?.slot as? ActiveSlot
+        return swap(selected, window, now, through, installed, work, replace)?.slot as? ActiveSlot
     }
 
     private fun swap(
@@ -300,27 +304,28 @@ internal class WriterHead(
         now: Long,
         next: Commit,
         installed: WriterSettings,
+        work: Job,
         replace: (WriterHead, WriterHead) -> Boolean,
     ): WriterHead? {
         val journal = window.journal ?: return null
-        if (window.owner !== owner) return null
+        if (!work.isActive || window.owner !== owner) return null
         if (window.title != selected.title || window.busy || publication(selected) == null) return null
         if (!journal.restore(window, now) || !journal.coversReceipts(through)) return null
         if (journal.slot(selected) !== slot) return null
         val candidate = WriterHead(installed.selection, title, player, client, next,
             currentOwner, settings, installed, current)
-        if (candidate.slot == null) return null
+        if (candidate.slot == null || journal.slot(selected) !== slot || !work.isActive) return null
         // Never publish either side of an unacknowledged transition.
         retired = true
         candidate.retired = true
         if (currentOwner() !== owner || current() !== this || settings() !== binding || !journal.intact()) return null
-        if (!replace(this, candidate)) return null
+        if (!work.isActive || !replace(this, candidate) || !work.isActive) return null
         if (window.owner !== owner || currentOwner() !== owner || window.busy || current() !== candidate) return null
         if (settings() !== installed || !journal.intact()) return null
         candidate.retired = false
         var confirmed = false
         try {
-            confirmed = journal.slot(installed.selection) === candidate.slot
+            confirmed = journal.slot(installed.selection) === candidate.slot && work.isActive
             return candidate.takeIf { confirmed }
         } finally {
             if (!confirmed) candidate.retired = true

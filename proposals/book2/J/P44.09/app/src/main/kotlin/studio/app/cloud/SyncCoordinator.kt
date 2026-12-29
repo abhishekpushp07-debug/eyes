@@ -12,6 +12,7 @@ import studio.services.core.cloud.Absence
 import studio.services.core.cloud.CloudMeta
 import studio.services.core.cloud.CloudOffer
 import studio.services.core.cloud.CloudOffers
+import studio.services.core.cloud.CloudResult
 import studio.services.core.cloud.CloudResult.Success
 import studio.services.core.cloud.CloudVerify
 import studio.services.core.cloud.SaveDecision
@@ -83,6 +84,17 @@ internal class SyncCoordinator(
     /** A read-only proposal for a later title-page visit. Never an installation permit. */
     class Review(val selection: Selection, val offer: CloudOffer, val decision: SaveDecision)
 
+    /** The independent metadata authority issues a fresh object for this exact install and selection. */
+    class RestorePermission(val selection: Selection)
+
+    /** Expose facts and one accepted inspection, never a provider handle or an installation permit. */
+    class Welcome(
+        val meta: CloudMeta,
+        val current: () -> Boolean,
+        val accept: suspend (selected: () -> Boolean) -> CloudVerify.Report?,
+    )
+
+    private var visit: Any? = null
     private val title = window.title
     private val owner = Any().also { window.owner = it }
     private var quiet: Selection? = null
@@ -132,6 +144,95 @@ internal class SyncCoordinator(
         available() && selected() === original &&
             (identity.state.value as? IdentityState.SignedIn)?.player === original.player &&
             (slot == null || window.journal?.current(slot) == true)
+
+    private fun defer() {
+        window.failedAt = elapsedMs()
+        window.journal?.save(window)
+    }
+
+    /** Only the live, one-shot callback can admit the actual read. Reject an unguarded success. */
+    private suspend fun <T> read(
+        live: () -> Boolean,
+        submit: suspend (() -> Boolean) -> CloudResult<T>,
+    ): CloudResult<T>? {
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        if (!live()) return null
+        var pending = true
+        var admitted = false
+        try {
+            val result = submit {
+                if (!pending) return@submit false
+                pending = false
+                admitted = context.isActive && live()
+                admitted
+            }
+            context.ensureActive()
+            if (!live() || result is Success && !admitted) return null
+            return result
+        } finally {
+            pending = false
+        }
+    }
+
+    /** First-install lookup at start or sign-in. This grant authorizes metadata only. */
+    suspend fun welcome(permission: () -> RestorePermission?): Welcome? {
+        if (window.busy || !available() || tooSoon(window.failedAt)) return null
+        val token = Any()
+        visit = token
+        val grant = permission() ?: return null
+        val original = grant.selection
+        if (!original.valid() || original.local != null || original.scope == null) return null
+        val journal = window.journal ?: return null
+        if (!journal.restore(window, elapsedMs()) || tooSoon(window.failedAt)) return null
+        val slot = journal.slot(original) as? EmptySlot ?: return null
+        if (slot.through == null) return null
+        fun live(): Boolean {
+            if (visit !== token) return false
+            if (permission() === grant && current(original, slot) && journal.intact()) return true
+            if (visit === token) visit = null
+            return false
+        }
+        window.busy = true
+        val lookup = try {
+            read(::live) { original.client.offer(title, it) } ?: return null
+        } finally {
+            window.busy = false
+        }
+        if (lookup !is Success) {
+            defer()
+            return null
+        }
+        val offer = lookup.value
+        val meta = offer.meta ?: return null
+        fun valid(): Boolean = live() && offer.title == title && offer.isCurrent()
+        if (!valid()) return null
+        var spent = false
+        return Welcome(meta, ::valid) accept@{ selected ->
+            if (spent) return@accept null
+            spent = true
+            if (window.busy || tooSoon(window.failedAt)) return@accept null
+            fun accepted(): Boolean = selected() && valid()
+            window.busy = true
+            try {
+                val bytes = read(::accepted) { offer.download(it) } ?: return@accept null
+                if (bytes !is Success) {
+                    defer()
+                    return@accept CloudVerify.Report.Pending
+                }
+                val report = CloudVerify.inspect(title, bytes.value, { quarantine(original, it) }) { save ->
+                    val proof = compare(original, save)
+                    if (proof.edition == original.edition) proof.replay else CloudVerify.Replay.Unavailable
+                }
+                currentCoroutineContext().ensureActive()
+                if (!accepted()) return@accept null
+                if (report == CloudVerify.Report.Pending) defer()
+                report
+            } finally {
+                window.busy = false
+            }
+        }
+    }
 
     /** Observe for settings only. Bind this one-shot action to the confirmation on this visit. */
     suspend fun deletion(): (suspend () -> Boolean)? {
@@ -208,8 +309,7 @@ internal class SyncCoordinator(
             currentCoroutineContext().ensureActive()
             if (!current() || journal?.intact() == false) return null
             if (result !is Success) {
-                window.failedAt = elapsedMs()
-                journal?.save(window)
+                defer()
                 return null
             }
             val offer = result.value
@@ -233,8 +333,7 @@ internal class SyncCoordinator(
             currentCoroutineContext().ensureActive()
             if (!eligible() || journal?.intact() == false) return null
             if (remote != null && order == null) {
-                window.failedAt = elapsedMs()
-                journal?.save(window)
+                defer()
                 return null
             }
             val decision = SavePolicy.decide(local.meta, Success(remote), order, sessionOpen(), consent(original))
