@@ -74,12 +74,12 @@ class BindingWriterRandomTest {
             val (words, note) = before
             val (now, same) = after
             assertEquals(note, same, "edit $number lost or moved a note")
-            if (now.endsWith(words)) continue
-            val list =
-                case.edit.cells.values
-                    .single() as? JsonArray
-            val kept = items(words).filter { list != null && it in list }
-            assertTrue(list != null && items(now).containsAll(kept), "edit $number parted a note from its words")
+            if (now.grewFrom(words)) continue
+            assertTrue(!case.fresh, "edit $number took something from the words before a note")
+            val (key, value) =
+                case.edit.cells.entries
+                    .single()
+            assertTrue(keeps(items(words), items(now), key, value), "edit $number parted a note from its words")
         }
         assertEquals(notes(old).size, notes(new).size, "edit $number")
         val head = old.commonPrefixWith(new).length
@@ -95,6 +95,24 @@ class BindingWriterRandomTest {
         val last = old.length - tail
         val next = NEXT.find(old, value)?.range?.first ?: old.length
         assertTrue(last <= next, "edit $number changed something behind its value")
+    }
+
+    /** One new piece in front, behind or inside, as in a row that stands in braces, and nothing taken away. */
+    private fun String.grewFrom(words: String): Boolean {
+        val start = commonPrefixWith(words)
+        return drop(start.length).endsWith(words.drop(start.length))
+    }
+
+    /** Before a note stand rows in braces that differ in the changed cell alone, or items of the list that was changed. */
+    private fun keeps(
+        before: List<JsonElement>,
+        after: List<JsonElement>,
+        key: String,
+        value: JsonElement,
+    ): Boolean {
+        val rows = before.filterIsInstance<JsonObject>()
+        if (rows.isNotEmpty()) return rows.map { it - key } == after.map { (it as? JsonObject)?.minus(key) }
+        return value is JsonArray && after.containsAll(before.filter(value::contains))
     }
 
     /** The items of a list that stand on one line. */
@@ -263,6 +281,6 @@ class BindingWriterRandomTest {
         val LIST = Regex("""(targets|coords|assets|pages) = \[(.+)]""")
         val BETWEEN = Regex("""(?<=["']), (?=["'])|(?<=\d), (?=\d)""")
         val KEY = Regex("""^(\[.*|]|\w+ =)""")
-        val NEXT = Regex("""\n[ \t]*([\w"'-]+[ \t]*=|\[\[)""")
+        val NEXT = Regex("""\n[ \t]*([\w"'-]+[ \t]*=|\[\[)|[,{]\s*[\w-]+[ \t]*=""")
     }
 }

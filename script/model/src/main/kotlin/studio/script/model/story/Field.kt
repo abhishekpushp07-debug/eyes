@@ -36,9 +36,9 @@ public data class FieldTable(
  */
 @Serializable
 public data class RadioCall(
-    val on: String,
-    val sign: String? = null,
-    val line: String,
+    @Words(false) val on: String,
+    @Words val sign: String? = null,
+    @Words val line: String,
     @Shows("voice") val voice: AssetId? = null,
 )
 
@@ -57,7 +57,7 @@ public sealed interface FieldBrief {
     @Serializable
     public data class Sight(
         val frame: Int,
-        val line: String,
+        @Words val line: String,
         @Shows("image") val still: AssetId? = null,
     )
 
@@ -89,8 +89,8 @@ public sealed interface FieldBrief {
     /** [walk] is the number of minutes to each door it can reach. A door that is missing is out of reach. */
     @Serializable
     public data class Unit(
-        val id: String,
-        val sign: String,
+        @Words(false) val id: String,
+        @Words val sign: String,
         val strength: Int,
         val walk: Map<String, Int>,
     )
@@ -148,9 +148,9 @@ public sealed interface FieldTruth {
     /** Leaves at [minute], tries [doors] in turn, one a minute, and stops at the first that is held. */
     @Serializable
     public data class Runner(
-        val name: String,
+        @Words(false) val name: String,
         val minute: Int,
-        val doors: List<String>,
+        @Words(false) val doors: List<String>,
         val strength: Int,
         val matters: Boolean = true,
     )

@@ -4,6 +4,8 @@ package studio.sim
 internal object MoveSources {
     val all: List<MoveSource> =
         listOf(
+            // 51
+            LateMoves,
             // 52
             // 53
             // 54

@@ -1,5 +1,7 @@
 package studio.sim
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.FlagExpr
@@ -40,18 +42,22 @@ internal class BranchRoadsTest {
         assertTrue(closed > 100, "too few closed roads to prove anything: $closed")
     }
 
-    /** An open question may be answered later, and once. */
+    /** Questions that stay open, proofs that are put aside, and clocks that run out with an answer or without one. */
     @Test
-    fun behindOptionalQuestionsTheOpenRoadsAreExactlyThoseTheEngineFindsToo() {
-        var late = 0
-        repeat(300) { seed ->
+    fun soTheyAreWhereNobodyHasToAnswerInTime() {
+        val asked = mutableMapOf<String, Int>()
+        repeat(600) { seed ->
             val dice = Dice(Rng(seed.toLong()))
-            val season = LocalPacks.mini.map { Draft(dice, it, optional = true).episode() }
+            val season = LocalPacks.mini.map { Draft(dice, it, plain = false).episode() }
             val map = BranchMap.of(season, player = player)
             assertEquals(played(season), map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key), "seed $seed")
-            late += season.sumOf { it.pack.interactions.count { ask -> ask.closesAt != null } }
+            season.flatMap { it.pack.interactions }.forEach { ask ->
+                asked.merge("${ask.present} ${ask.resolve}${if (ask.closesAt == null) "" else " closes"}", 1, Int::plus)
+            }
+            season.flatMap { it.pack.direction.values }.forEach { asked.merge("${it.keys}", 1, Int::plus) }
         }
-        assertTrue(late > 100, "too few open questions to prove anything: $late")
+        assertEquals(8, asked.size, "$asked")
+        assertTrue(asked.values.all { it > 100 }, "too few of a kind to prove anything: $asked")
     }
 
     @Test
@@ -91,11 +97,18 @@ internal class BranchRoadsTest {
 
     private fun key(road: Road) = Triple(road.at.episode, road.at.pc, road.taken)
 
+    /** The mistakes that are over count too: they used up somebody's patience. */
+    private fun standing(world: World): Any =
+        MiniRoutes.standing(world) to
+            world.pending.attempts.values
+                .sumOf { it.misses }
+
     private fun played(season: List<LoweredEpisode>): Set<Triple<Int, Int, Boolean>> {
         var starts = setOf(Carry())
         return season.flatMapTo(mutableSetOf()) { episode ->
-            val routes = MiniRoutes(data.title, episode.pack)
-            starts.forEach(routes::explore)
+            val routes = MiniRoutes(data.title, episode.pack, ::standing)
+            starts.distinctBy { it.flags to it.patience }.forEach(routes::explore)
+            assertEquals(setOf(Stop.ENDED), routes.stops)
             starts = routes.carries.toSet()
             val number = episode.pack.header.episode
             routes.report().branches.flatMap { (pc, sides) -> sides.map { Triple(number, pc, it) } }
@@ -106,54 +119,62 @@ internal class BranchRoadsTest {
     private inner class Draft(
         private val dice: Dice,
         private val base: LoweredEpisode,
-        private val optional: Boolean = false,
+        private val plain: Boolean = true,
     ) {
         private val names = listOf("A", "B", "C", "D")
-        private val ops = mutableListOf<Op>()
+        private val pins = base.pack.pins.take(2)
+        private val ops = pins.mapTo(mutableListOf<Op>()) { Op.Grant(it.id) }
         private val questions = mutableListOf<InteractionDef>()
+        private val clocks = mutableMapOf<String, JsonObject>()
 
         fun episode(): LoweredEpisode {
             repeat(4 + dice.roll(4)) { if (dice.roll(2) == 0) ask() else passage() }
             ops += Op.Lock("Done", true)
             questions.replaceAll(::closing)
-            val pack = EpisodePack(base.pack.header, ops, questions)
+            val pack = EpisodePack(base.pack.header, ops, questions, pins = pins, direction = clocks)
             return LoweredEpisode(pack, OpSourceMap(List(ops.size) { base.sources.refs.first() }))
         }
 
+        /** Whatever may wait closes somewhere behind it, or never. */
         private fun closing(question: InteractionDef): InteractionDef {
-            if (question.resolve != Resolution.OPTIONAL) return question
+            if (question.resolve !in setOf(Resolution.OPTIONAL, Resolution.PATIENCE) ||
+                dice.roll(3) == 0
+            ) {
+                return question
+            }
             val asked = ops.indexOf(Op.Ask(questions.indexOf(question))).inc()
             val until = asked + dice.roll(ops.size - asked)
-            return InteractionDef(
-                Presentation.CARD,
-                null,
-                question.resolve,
-                question.prompt,
-                null,
-                question.options,
-                until,
-            )
+            return question.run { InteractionDef(present, null, resolve, prompt, null, options, until) }
         }
 
         private fun ask() {
-            val retry = dice.roll(3) == 0
-            val options =
-                List(2) { index ->
-                    val wrong = retry && index == 0
-                    OptionDef(
-                        "$index",
-                        result = if (wrong) ChoiceResult.WRONG else ChoiceResult.RIGHT,
-                        flags = names.filter { dice.roll(4) == 0 }.map(::FlagId),
-                    )
-                }
-            val resolve =
-                when {
-                    retry -> Resolution.RETRY
-                    optional && dice.roll(2) == 0 -> Resolution.OPTIONAL
-                    else -> Resolution.COMMIT
-                }
+            val kinds = listOf(Resolution.COMMIT, Resolution.OPTIONAL, Resolution.PATIENCE)
+            val resolve = if (dice.roll(3) == 0) Resolution.RETRY else kinds[if (plain) 0 else dice.roll(3)]
+            val proof = resolve == Resolution.PATIENCE
+            val mistake = resolve == Resolution.RETRY || (proof && dice.roll(2) == 0)
+            val options = listOf(option(0, proof, mistake), option(1, proof, false))
+            if (!plain && resolve in setOf(Resolution.COMMIT, Resolution.RETRY)) clock()
             ops += Op.Ask(questions.size)
-            questions += InteractionDef(Presentation.CARD, null, resolve, "? ${questions.size}", null, options)
+            val present = if (proof) Presentation.PROOF else Presentation.CARD
+            questions += InteractionDef(present, null, resolve, "? ${questions.size}", null, options)
+        }
+
+        private fun option(
+            index: Int,
+            proof: Boolean,
+            mistake: Boolean,
+        ) = OptionDef(
+            "$index",
+            result = if (mistake) ChoiceResult.WRONG else ChoiceResult.RIGHT,
+            pins = if (proof) listOf(pins[index].id) else emptyList(),
+            flags = names.filter { dice.roll(4) == 0 }.map(::FlagId),
+        )
+
+        /** Every second question has one. When it runs out one of the two answers counts, or none. */
+        private fun clock() {
+            if (dice.roll(2) == 0) return
+            val named = dice.roll(3).takeIf { it < 2 }?.let { "onTimeout" to JsonPrimitive(it) }
+            clocks["choice.${ops.size}"] = JsonObject(listOfNotNull("deadline" to JsonPrimitive(5), named).toMap())
         }
 
         private fun passage() {

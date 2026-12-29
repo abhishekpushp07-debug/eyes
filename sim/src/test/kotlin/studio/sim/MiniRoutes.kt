@@ -120,6 +120,17 @@ internal class MiniRoutes(
         private const val ZERO = 0
         private const val ONE = 1
 
+        /** Two roads that stand at the same place with the same things in hand go on alike, whatever was said before. */
+        fun standing(world: World): Any =
+            with(world.pending) {
+                val open =
+                    (optional + setOfNotNull(interaction)).associateWith {
+                        attempt(it).tried to
+                            attempt(it).misses
+                    }
+                listOf(world.cursor, world.flags, world.inventory.pins.keys, world.status, open)
+            }
+
         /** Cards use a title-specific series. Narration is the fallback outside the default event grammar. */
         fun defaults(): Set<String> =
             EventKinds::class.java.fields

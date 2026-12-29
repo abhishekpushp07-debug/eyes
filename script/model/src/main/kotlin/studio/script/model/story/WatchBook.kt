@@ -25,12 +25,12 @@ public data class WatchBook(
 @Serializable
 @Suppress("LongParameterList") // One row of the file, word by word.
 public data class ReadsAlong(
-    val id: String,
+    @Words(false) val id: String,
     val reader: ContactId,
     val through: ContactId,
     val way: WatchWay,
     /** Conversations by id, `app:<id>` for all of an app, `all` for everything he can reach this way. */
-    val over: List<String>,
+    @Words(false) val over: List<String>,
     /** The first line he reads. Without it he read along before the story began. */
     val from: StoryLine? = null,
     /** The first line he no longer reads. */
@@ -40,17 +40,17 @@ public data class ReadsAlong(
     /** The line by which the player can find out when the phone itself shows nothing. */
     val told: StoryLine? = null,
     /** What the page of open devices calls it. */
-    val name: String = "",
-    val place: String = "",
+    @Words val name: String = "",
+    @Words val place: String = "",
 )
 
 /** A second device of the player's own. It stands on the same page, so that a row there is no verdict. */
 @Serializable
 @Suppress("LongParameterList")
 public data class OwnDevice(
-    val id: String,
-    val name: String,
-    val place: String = "",
+    @Words(false) val id: String,
+    @Words val name: String,
+    @Words val place: String = "",
     val from: StoryLine? = null,
     val until: StoryLine? = null,
     val given: FlagExpr? = null,
