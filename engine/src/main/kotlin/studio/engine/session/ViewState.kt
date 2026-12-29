@@ -32,12 +32,6 @@ import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 
 @Serializable
-public data class ScrollAnchor(
-    val seq: Int,
-    val offset: Int,
-)
-
-@Serializable
 public class ViewState(
     @Serializable(with = SavedMap::class)
     public val readThrough: PersistentMap<ThreadId, Int> = persistentMapOf(),
@@ -179,7 +173,7 @@ public class ViewState(
         }
     }
 
-    /** The app stands in [route], as in the view itself. */
+    /** How a phone was laid down. The app stands in [route], as in the view itself, and so do the calls and the reels he has seen on it. */
     @Serializable
     @OptIn(ExperimentalSerializationApi::class)
     public data class PhoneView(
@@ -188,9 +182,13 @@ public class ViewState(
         val thread: ThreadId? = null,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val look: Target? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val callsThrough: Int? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val reelAt: Int? = null,
     ) {
         init {
-            require(route.isName())
+            require(route.isName() && (reelAt ?: START) >= START && (callsThrough ?: START) >= START)
         }
     }
 
@@ -285,9 +283,8 @@ public class ViewState(
         items: ItemsPrefix,
     ): Int {
         val mark = readThrough[thread] ?: return items.size
-        val boundary = items.binarySearchBy(mark) { it.seq }
-        val count = if (boundary < START) boundary.inv() else boundary.inc()
-        return items.size - count
+        val row = items.binarySearchBy(mark) { it.seq }
+        return items.size - if (row < START) row.inv() else row.inc()
     }
 }
 

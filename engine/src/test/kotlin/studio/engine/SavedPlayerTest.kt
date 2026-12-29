@@ -42,7 +42,7 @@ import kotlin.test.assertTrue
 /** What format 3 adds to a save: fields for every phase of the third book, each absent until it is used. */
 internal class SavedPlayerTest {
     private val file = miniSave()
-    private val place = PhoneView("app/files", ThreadId("nell"), LINE)
+    private val place = PhoneView("app/files", ThreadId("nell"), LINE, callsThrough = MANY, reelAt = ONE)
     private val full =
         Player(
             coached = persistentListOf("compare"),
@@ -63,7 +63,7 @@ internal class SavedPlayerTest {
     fun eachFieldIsWrittenOnlyOnceItIsSet() {
         val alone =
             mapOf(
-                "phones" to Player(phones = full.phones),
+                "phones" to Player(phones = persistentMapOf(PhoneId("first") to PhoneView("home"))),
                 "rowPins" to Player(rowPins = full.rowPins),
                 "watched" to Player(watched = full.watched),
                 "reelAt" to Player(reelAt = full.reelAt),
@@ -75,6 +75,7 @@ internal class SavedPlayerTest {
                 "kept" to Player(kept = full.kept),
             )
         assertFalse("\"player\"" in json(Player()))
+        assertTrue("{\"route\":\"home\"}" in json(alone.getValue("phones")))
         for ((field, player) in alone) {
             val written = json(player)
             assertEquals(listOf(field), alone.keys.filter { "\"$it\"" in written })
@@ -111,6 +112,8 @@ internal class SavedPlayerTest {
                 "\"register\"" to "\"../register\"",
                 "\"route\":\"app/files\"" to "\"route\":\"\"",
                 "\"thread\":\"nell\"}}" to "\"thread\":\"Not a chat\"}}",
+                "\"callsThrough\":$MANY" to "\"callsThrough\":-1",
+                "\"reelAt\":1," to "\"reelAt\":-1,",
                 "\"phones\":{\"first\"" to "\"phones\":{\"First Phone\"",
             )
         for ((before, after) in damaged) {

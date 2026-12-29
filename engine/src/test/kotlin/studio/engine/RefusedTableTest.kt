@@ -44,7 +44,7 @@ internal class RefusedTableTest : UpdateRig() {
         }
     }
 
-    /** The first two formats judge an argument again when they are read, so they need it whole. */
+    /** The first two formats weigh an argument again when they are read, so they need it whole. */
     @Test
     fun anArgumentOfAnOldSaveKeepsItsWords() {
         val argument = Target.Against(claim, alpha)

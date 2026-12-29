@@ -11,7 +11,7 @@ Accepted by the CTO on 29 December 2026 (`docs/book3/DECISIONS.md`, 41, 52, 53, 
 2. **Things are kept by name, never by their place in a list.** An evidence item, a file, a chat and a phone stand in the journal by their id. One that is gone is left out,
    and nothing else moves into its place. A message is kept by its row, never by its words, also where it lies on a table, under a claim or
    inside a phrase that he marked. Where several lines hold the words that a question asks for, it is the row of the line that he gave.
-3. **What the player did for himself lies in `view.player`**: the phone he laid down and where, looks, a half-written page, an order he is still laying,
+3. **What the player did for himself lies in `view.player`**: the phone he laid down and where, with the calls and the reels he has seen on it, looks, a half-written page, an order he is still laying,
    what he kept for himself. It is never in the world and never in the journal. Each field appears only once it is used.
    What was left of a running clock lies in the snapshot of the director, in the form of Phase 64 (`DirectorSnapshot.Clocks`).
 4. **Two more things may be kept of a finished episode.** `EpisodeResult.edition` is the structure of the build in which he played it. `Carry.facts` is what he last saw
