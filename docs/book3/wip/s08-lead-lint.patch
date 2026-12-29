@@ -1,0 +1,111 @@
+base 9fa0bc9f1 = book3/s08 for script/compiler. Six lint points; lint.sh 0, the tests of the four files not run on it yet
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt
+index 1667126d..8bb1d4a4 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt
+@@ -47,7 +47,7 @@ internal data class BenchSidecar(
+         ): Long =
+             sides
+                 .filter { it.side == side }
+-                .sumOf { (minOf(it.to, mark.toMs) - maxOf(it.from, mark.fromMs)).coerceAtLeast(0) }
++                .sumOf { (minOf(it.to, mark.toMs) - maxOf(it.from, mark.fromMs)).coerceAtLeast(APART) }
+     }
+ 
+     /** From one millisecond to a later one [side] is clearly the louder of the two. */
+@@ -184,3 +184,6 @@ internal class BenchFiles(
+         const val ROW = 128
+     }
+ }
++
++/** Two stretches that do not touch share no time. */
++private const val APART = 0L
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SoundBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SoundBindingTest.kt
+index 92a2cac1..9a39b7d0 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/SoundBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/SoundBindingTest.kt
+@@ -8,14 +8,12 @@ import studio.kernel.PinId
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+-import studio.kernel.SourceRef
+ import studio.kernel.StoryClock
+ import studio.script.compiler.SoundTitle.Companion.ATTIC
+ import studio.script.compiler.SoundTitle.Companion.BINDING
+ import studio.script.compiler.SoundTitle.Companion.GONG
+ import studio.script.compiler.SoundTitle.Companion.SCRIPT
+ import studio.script.compiler.SoundTitle.Companion.season
+-import studio.script.compiler.bind.TargetScope
+ import studio.script.compiler.bind.bindFiles
+ import studio.script.compiler.check.SeasonInput
+ import studio.script.compiler.check.SeasonRules
+@@ -35,7 +33,6 @@ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertIs
+ import kotlin.test.assertNotNull
+-import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
+ @Suppress("MagicNumber")
+@@ -181,18 +178,6 @@ internal class SoundBindingTest {
+         for (at in listOf("9.22", "13.99")) assertEquals(emptyList(), faults(binding = wrong(at)), at)
+     }
+ 
+-    @Test
+-    fun aPlaceIsWrittenInSecondsOfARecordingOnTheBench() {
+-        val scope = TargetScope(firstAnchors, bindingFile("[[bench]]\nnote = \"attic\"\n"), emptySet())
+-
+-        fun read(raw: String) = scope.target(raw, SourceRef("a.toml", 1))
+-        assertEquals(Moment(attic, 410, within = 75), read("heard(attic, 8.2, 1.5)"))
+-        assertEquals(Moment(attic, 0, within = 25), read("heard(attic, 0)"))
+-        val wrong =
+-            listOf("8.2s", "0:08", "-1", "1e2", "8.", ".5", "", "8.2, x", "8.2, 0.5, 1").map { "heard(attic, $it)" }
+-        for (raw in wrong + listOf("heard(attic)", "heard()", "heard(stair, 8.2)")) assertNull(read(raw), raw)
+-    }
+-
+     @Test
+     fun everyAnswerHasWordsAndTheyWaitUntilTheVoiceIsDown() {
+         val whole = changed("layer = \"BEHIND\"\n", "")
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SoundTargetsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SoundTargetsTest.kt
+new file mode 100644
+index 00000000..45946138
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/SoundTargetsTest.kt
+@@ -0,0 +1,26 @@
++package studio.script.compiler
++
++import studio.kernel.AssetId
++import studio.kernel.SourceRef
++import studio.script.compiler.bind.TargetScope
++import studio.script.model.ir.Moment
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++@Suppress("MagicNumber")
++internal class SoundTargetsTest {
++    private val attic = AssetId("attic")
++
++    @Test
++    fun aPlaceIsWrittenInSecondsOfARecordingOnTheBench() {
++        val scope = TargetScope(firstAnchors, bindingFile("[[bench]]\nnote = \"attic\"\n"), emptySet())
++
++        fun read(raw: String) = scope.target(raw, SourceRef("a.toml", 1))
++        assertEquals(Moment(attic, 410, within = 75), read("heard(attic, 8.2, 1.5)"))
++        assertEquals(Moment(attic, 0, within = 25), read("heard(attic, 0)"))
++        val wrong =
++            listOf("8.2s", "0:08", "-1", "1e2", "8.", ".5", "", "8.2, x", "8.2, 0.5, 1").map { "heard(attic, $it)" }
++        for (raw in wrong + listOf("heard(attic)", "heard()", "heard(stair, 8.2)")) assertNull(read(raw), raw)
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SoundTitle.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SoundTitle.kt
+index 105224a7..3f3d9eb8 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/SoundTitle.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/SoundTitle.kt
+@@ -12,6 +12,7 @@ import kotlin.io.path.writeText
+ import kotlin.test.assertNotNull
+ 
+ /** A title of one episode with three recordings and a question of each form, in the empty folder [root]. */
++@Suppress("MagicNumber") // From when to when the tool hears which voice.
+ internal class SoundTitle(
+     private val root: Path,
+ ) {
