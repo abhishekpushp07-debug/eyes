@@ -39,6 +39,9 @@ public interface CloudOffer {
     public val title: TitleId
     public val meta: CloudMeta?
 
+    /** No I/O. False when continuity cannot be established. True grants no permission to write. */
+    public fun isCurrent(): Boolean
+
     public suspend fun download(): CloudResult<ByteArray>
 
     public suspend fun upload(bytes: ByteArray, meta: CloudMeta): CloudResult<Unit>

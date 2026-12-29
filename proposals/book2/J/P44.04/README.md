@@ -73,3 +73,18 @@ the answer against a newer action. Use `editConsent` only for explicit settings 
 The first answer shares the same revision check, so another view or a settings edit
 can win only once. Neither asking nor answering starts a transfer. P44.10 covers
 presentation lifetime. This port remains a draft with in-memory settings only.
+
+## Checking a displayed offer
+
+Keep the original offer while a read or replay is pending. A change to this title's
+permission revision, even a change back to its previous value, retires reads and
+lookups. A fresh phone may still read before answering. A confirmed explicit
+deletion continues to target the exact original remote revision independently of
+the progress setting. Upload still requires continuous approval.
+
+On the serialized dispatcher, check `offer.isCurrent()` before showing an
+observation and after any suspension. It consumes no transport step. The fake can
+see the current remote revision in memory. A provider with no proof must return
+false. A true result does not cover the local save, navigation, current title,
+session ownership or a later write. Reconcile all of them with the original
+offer under the writer before acting. Real conditional storage remains open.

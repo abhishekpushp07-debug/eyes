@@ -598,4 +598,57 @@ class FakeCloudTest {
         check(checkNotNull(current.firstAnswer(other))(true))
         check(current.uploadAttempts == 0)
     }
+
+    @Test
+    fun permissionRevisionsRetirePendingReadsWithoutRequiringAnInitialGrant() = runBlocking {
+        b.allow()
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        check((a.present().download() as Success).value.contentEquals(bytes))
+        repeat(4) { step ->
+            val shown = a.present()
+            check(shown.isCurrent())
+            a.enqueue {
+                check(checkNotNull(a.editConsent(title))(false))
+                a.allow()
+                Failure.Offline
+            }
+            val result = when (step) {
+                0 -> a.offer(title)
+                1 -> a.peek(title)
+                2 -> a.download(title)
+                else -> shown.download()
+            }
+            check(result == Failure.Conflict && !shown.isCurrent())
+            check(a.downloadedBytes == bytes.size.toLong())
+            a.enqueue { Failure.Offline }
+            check(shown.download() == Failure.Conflict)
+            check(a.offer(title) == Failure.Offline)
+        }
+        check(a.uploadAttempts == 0 && b.peek(title) == Success(meta))
+    }
+
+    @Test
+    fun reviewTracksTheOriginalClientSessionChoiceAndRemoteRevisionWithoutIo() = runBlocking {
+        b.allow()
+        check(b.upload(title, bytes, meta) == Success(Unit))
+        val shown = a.present()
+        identity.publish(signed.copy(displayName = "Renamed"))
+        a.allow(other)
+        a.enqueue { error("review must not enter transport") }
+        check(shown.isCurrent() && a.downloadedBytes == 0L)
+        check(b.upload(title, bytes.reversedArray(), meta) == Success(Unit))
+        check(!shown.isCurrent())
+        val current = phone.connect(store)
+        val priorSession = current.present()
+        identity.publish(SignedOut)
+        identity.publish(signed)
+        check(!priorSession.isCurrent())
+        val priorClient = current.present()
+        val next = checkNotNull(phone.restart())
+        next.identity.publish(signed)
+        val fresh = next.connect(store).present()
+        check(!priorClient.isCurrent() && fresh.isCurrent())
+        check(b.delete(title) == Success(Unit))
+        check(!fresh.isCurrent())
+    }
 }

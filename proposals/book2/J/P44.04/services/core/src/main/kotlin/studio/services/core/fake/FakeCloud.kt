@@ -102,6 +102,8 @@ public class FakeCloud private constructor(
     private fun observe(title: TitleId): Observation =
         Observation(title, if (refusal() == null) store.saves[title] else null)
 
+    private enum class Operation { Read, Upload, Delete }
+
     private inner class Observation(
         override val title: TitleId,
         observed: Store.Revision?,
@@ -111,25 +113,29 @@ public class FakeCloud private constructor(
         private val session = identity.session
         private val choice = profile.choices[title]
 
-        private fun invalid(upload: Boolean): Failure? {
+        override fun isCurrent(): Boolean = invalid(Operation.Read) == null
+
+        private fun invalid(operation: Operation): Failure? {
             refusal(session)?.let { return it }
-            if (upload && (choice?.allowed != true || choice !== profile.choices[title])) {
+            val changed = choice !== profile.choices[title]
+            if (operation == Operation.Upload && (choice?.allowed != true || changed)) {
                 return Failure.ConsentRequired
             }
+            if (operation == Operation.Read && changed) return Failure.Conflict
             if (store.saves[title]?.token !== revision) return Failure.Conflict
             return null
         }
 
         suspend fun <T> dispatch(
-            upload: Boolean = false,
+            operation: Operation = Operation.Read,
             action: () -> CloudResult<T>,
         ): CloudResult<T> {
             currentCoroutineContext().ensureActive()
-            invalid(upload)?.let { return it }
-            if (upload) uploadAttempts++
+            invalid(operation)?.let { return it }
+            if (operation == Operation.Upload) uploadAttempts++
             val failure = script.removeFirstOrNull()?.invoke()
             currentCoroutineContext().ensureActive()
-            invalid(upload)?.let { return it }
+            invalid(operation)?.let { return it }
             return failure ?: action()
         }
 
@@ -140,15 +146,15 @@ public class FakeCloud private constructor(
         }
 
         override suspend fun upload(bytes: ByteArray, meta: CloudMeta): CloudResult<Unit> {
-            invalid(upload = true)?.let { return it }
+            invalid(Operation.Upload)?.let { return it }
             val snapshot = bytes.copyOf()
-            return dispatch(upload = true) {
+            return dispatch(Operation.Upload) {
                 store.saves[title] = Store.Revision(meta to snapshot)
                 Success(Unit)
             }
         }
 
-        override suspend fun delete(): CloudResult<Unit> = dispatch {
+        override suspend fun delete(): CloudResult<Unit> = dispatch(Operation.Delete) {
             store.saves[title] = Store.Revision(null)
             Success(Unit)
         }
