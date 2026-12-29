@@ -64,7 +64,7 @@ class CrashSender<T>(
                         val quota = read()
                         val today = day()
                         val used = if (today == quota.day) quota.attempts else 0
-                        if (today < quota.day || used >= 5) return@send
+                        if (today < quota.day || used >= 5 || !queue.pendingCrash(ticket)) return@send
                         val reservation = CrashQuota(start, today, used + 1)
                         replace(reservation)
                         // Reserve a deletion reference even if the reply never arrives.
@@ -72,7 +72,7 @@ class CrashSender<T>(
                         // A deletion can begin and finish while the final window is being sampled.
                         val ready = available(start, current, reservation)
                         if (!queue.currentCrash(ticket)) return@send
-                        queue.finishCrash(ticket, rejected = !ready || post(body) == 400)
+                        queue.finishCrash(ticket, rejected = !ready || queue.withPost { post(body) } == 400)
                     }
                 } finally {
                     active = false

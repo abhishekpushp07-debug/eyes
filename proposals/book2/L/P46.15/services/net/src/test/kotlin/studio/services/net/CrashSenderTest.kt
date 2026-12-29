@@ -249,7 +249,60 @@ class CrashSenderTest {
             }
             open(2)
             check(posts.isEmpty() && queue.remembered().isEmpty())
+            check(quota.attempts == 1)
             check(queue.body(purpose, id(1))!!.single() == 2.toByte())
+        }
+    }
+
+    @Test fun expiryAtGateCostsNoSlot() = with(Trial()) {
+        grant()
+        check(open(1).incident(1, id(1), 1))
+        day += 6
+        atGate = { day++ }
+        open(2)
+        check(posts.isEmpty() && quota.attempts == 0 && disk.data.isEmpty())
+    }
+
+    @Test fun purgeCannotChargeForAlreadyRemovedTickets() = with(Trial()) {
+        grant()
+        val sender = open(1)
+        for (n in 1..6) check(sender.incident(1, id(n), n))
+        val deletion = ForgetRequest(queue, settings, { true }) { error("nothing dispatched") }
+        atQuota = {
+            atQuota = {}
+            deletion.request()
+        }
+        val fresh = open(2)
+        check(posts.isEmpty() && quota == CrashQuota(2, day, 1) && disk.data.isEmpty())
+        for (n in 7..11) check(fresh.incident(2, id(n), n))
+        open(3)
+        check(posts == (7..10).toList() && quota.attempts == 5)
+        check(queue.pending(Diagnostics) == listOf(id(11)))
+    }
+
+    @Test fun deletionInsideCrashPostWaitsForRecovery() {
+        for (status in listOf(204, 400, 500, null)) {
+            val disk = Disk()
+            with(Trial(disk)) {
+                grant()
+                val sender = open(1)
+                for (n in 1..3) check(sender.incident(1, id(n), n))
+                reply = status
+                atPost = {
+                    ForgetRequest(queue, settings, { true }) { error("post outstanding") }.request()
+                    check(disk.pending && queue.remembered() == listOf(id(1)))
+                }
+                open(2)
+                check(posts == listOf(1) && disk.pending && quota == CrashQuota(2, day, 1))
+            }
+            with(Trial(disk)) {
+                val removed = mutableListOf<Set<BatchId>>()
+                val deletion = ForgetRequest(queue, settings, { true }) { removed.add(it) }
+                repeat(2) { deletion.trigger() }
+                if (status == 400) check(removed.isEmpty()) else check(removed.single() == setOf(id(1)))
+                open(3)
+                check(!disk.pending && disk.data.isEmpty() && posts.isEmpty() && quota.attempts == 1)
+            }
         }
     }
 

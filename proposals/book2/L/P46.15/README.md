@@ -66,3 +66,11 @@ Previously that erased the newer deletion reference. The test now checks
 the reference again after reopening, including 204, 500 and timeout cases.
 Separate checks replace a row during the quota write and after the queue
 commit. Neither permits a post. ID reuse here is synthetic fault injection.
+
+Before spending a slot, skip selections already invalidated by a queue edit.
+A purge during a quota write can still spend that slot. In the six-report
+fixture it costs one attempt and leaves four slots for fresh reports that day.
+Use the same queue's `withPost` guard for both senders. A deletion inside the
+fake crash post stays pending through the reply. Retry on a natural trigger
+or on recovery. A 400 retires only its own reference. An uncertain attempt
+keeps its ID available for deletion.
