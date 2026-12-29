@@ -15,7 +15,17 @@ fun main() {
     check(large.picker(320) == TargetSize.Grid(2, 156))
     check(large.picker(55) == null && large.picker(56) == TargetSize.Grid(1, 56))
 
+    val glyphs = listOf(TargetSize.Area(24, 90), TargetSize.Area(24, 24), TargetSize.Area(80, 24))
+    check(large.rows(120, glyphs) == listOf(
+        TargetSize.Bounds(0, 0, 56, 90), TargetSize.Bounds(64, 0, 120, 56), TargetSize.Bounds(0, 98, 80, 154)
+    ))
+    check(large.rows(119, glyphs)?.get(1)?.top == 98)
+    check(large.rows(79, glyphs) == null && large.rows(55, glyphs.take(1)) == null)
+    check(large.rows(Int.MAX_VALUE, listOf(TargetSize.Area(Int.MAX_VALUE, 24), glyphs.first()))?.last()?.top == 64)
+    check(large.rows(56, listOf(TargetSize.Area(24, Int.MAX_VALUE), glyphs.first())) == null)
+
     val ids = listOf("standard", "large")
+    var controls = 0
     for (density in listOf(1f, 1.13f, 2.625f)) {
         val phone = AuditPhone((320 * density).toInt(), (568 * density).toInt(), density)
         val audit = auditLargeText(ids, phone) { scene, actual, scale ->
@@ -33,8 +43,26 @@ fun main() {
                     val x = it * (grid.tilePx + size.gapPx)
                     add(AuditNode("tile$it", x, y, x + grid.tilePx, y + grid.tilePx, clickable = true))
                 }
+                var offset = y + grid.tilePx + size.gapPx
+                for ((group, count) in listOf("interval" to 5, "chips" to 4, "blanks" to 3, "picture" to 6)) {
+                    val labels = List(count) {
+                        TargetSize.Area(ceil((30 + it * 7) * scale * density).toInt(),
+                            ceil((if (it == 0) 36 else 18) * scale * density).toInt())
+                    }
+                    val row = checkNotNull(size.rows(actual.width, labels))
+                    check(row.size == count)
+                    for ((index, box) in row.withIndex()) {
+                        check(box.right - box.left >= maxOf(size.minimumPx, labels[index].widthPx))
+                        check(box.bottom - box.top >= maxOf(size.minimumPx, labels[index].heightPx))
+                        add(AuditNode("$group$index", box.left, offset + box.top, box.right, offset + box.bottom,
+                            clickable = true, visualOverflow = false))
+                        controls++
+                    }
+                    offset += row.maxOf { it.bottom } + size.gapPx
+                }
             }
-            AuditLayout(actual, scale, 0, "glyph", nodes)
+            val scroll = (nodes.maxOf { it.bottom } - actual.height).coerceAtLeast(0)
+            AuditLayout(actual, scale, scroll, "picture5", nodes)
         }
         check(audit.sceneIds == ids && audit.exceptions.isEmpty())
         audit.assertPassed()
@@ -55,5 +83,6 @@ fun main() {
     check(tap(19.0) == null && tap(16.0) == null)
     check(tap(-12.0) == 0 && tap(-12.01) == null && tap(-10.0, -10.0) == null)
     check(tap(33.0) == 28 && tap(27.0, zoom = 2.0) == 0)
-    println("TargetSizeTest OK • 6 synthetic captures, 3 densities, 9 photo controls")
+    check(controls == 108)
+    println("TargetSizeTest OK • 6 synthetic captures, 3 densities, $controls tap controls, 9 photo taps")
 }

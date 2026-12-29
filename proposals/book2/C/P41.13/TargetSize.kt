@@ -18,11 +18,35 @@ public class TargetSize(density: Float, largerControls: Boolean) {
     private val normalRow = 3L * px(48, density) + 2L * px(4, density)
 
     public data class Area(val widthPx: Int, val heightPx: Int)
+    public data class Bounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
     public data class Grid(val columns: Int, val tilePx: Int)
 
     public fun pressable(widthPx: Int, heightPx: Int): Area {
         require(widthPx >= 0 && heightPx >= 0)
         return Area(maxOf(widthPx, minimumPx), maxOf(heightPx, minimumPx))
+    }
+
+    /** Measured glyphs or wrapped labels in focus order. Null requires a new measure before presenting any action. */
+    public fun rows(widthPx: Int, content: List<Area>): List<Bounds>? {
+        if (widthPx < 0) return null
+        var x = 0L
+        var y = 0L
+        var bottom = 0L
+        return content.map { item ->
+            val size = pressable(item.widthPx, item.heightPx)
+            if (size.widthPx > widthPx) return null
+            if (x + size.widthPx > widthPx) {
+                x = 0L
+                y = bottom + gapPx
+            }
+            val right = x + size.widthPx
+            val edge = y + size.heightPx
+            if (edge > Int.MAX_VALUE) return null
+            bottom = maxOf(bottom, edge)
+            val bounds = Bounds(x.toInt(), y.toInt(), right.toInt(), edge.toInt())
+            x = right + gapPx
+            bounds
+        }
     }
 
     /** Null asks the host for a wider layout. Never shrink or overlap targets to fit. */

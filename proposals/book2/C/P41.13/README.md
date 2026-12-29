@@ -15,6 +15,23 @@ and phone, including any parent clipping. Tests use synthetic placements. The
 proposed gap goes from 4 to 8 dp, the usual grid from three to two columns. Keep
 largerControls as an input from the settings owner.
 
+At measurement, wrap the labels at the current text scale and pass the measured
+areas to `rows` in focus order. Bind the returned half-open bounds by index to the
+same immutable list of actions. Use the tallest button to advance to the next
+line. Place these rows in the vertical scroll surface and expose the full
+clickable area in semantics. A null result requires a fresh measure with more
+space or reflowed labels. Never crop, shrink or silently omit a control.
+Rebuild from the current preference on restore or change. This draft does not
+add a key to P41.02 or persist a layout.
+
+Six synthetic P41.06 captures cover both sizes at three densities. Each includes
+four interval steps and submit, four chips, three blanks and six picture controls
+at double text scale. Boundary checks exercise an exact fit, a one-pixel wrap,
+different row heights, an oversized item and integer limits.
+For the day page, keep one hit box for each chip and each positional blank,
+including occupied ones. Rebind after edits. G3 host parity, actual label
+measurements and ledger placement remain pending.
+
 Show zoom buttons and loupe before handing out a photo action. Pass a snapshot
 of the current image's immutable regions. At tap time let the image owner call
 Regions.hit(point, listOf(region)) for each candidate with the same current
