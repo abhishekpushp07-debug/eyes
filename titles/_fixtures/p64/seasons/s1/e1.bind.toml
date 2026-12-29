@@ -24,3 +24,11 @@ call = "message"
 [[choice.option]]
 at = "Let it ring"
 call = "ringout"
+
+[[call]]
+at = 'event("00:54 · Incoming voice call")'
+kept = true
+
+[[pin]]
+id = "P01"
+source = 'message(call-orla, 00:54, "Then it has to be Wim")'

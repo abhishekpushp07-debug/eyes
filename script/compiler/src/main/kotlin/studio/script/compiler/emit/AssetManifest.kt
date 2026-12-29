@@ -168,7 +168,6 @@ private fun named(
                         it,
                         tables,
                     ).getOrNull()
-                    ?.story
             }.flatMap { it.assets() }
     val books =
         tables.title.flatMap { table ->
