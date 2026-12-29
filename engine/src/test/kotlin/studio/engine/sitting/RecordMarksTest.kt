@@ -160,6 +160,20 @@ internal class RecordMarksTest {
     }
 
     @Test
+    fun whichOfSeveralPapersHeLaidDownIsRemembered() {
+        val either = OptionDef("Either", targets = listOf(Target.File(slip), second))
+        val room =
+            hearing(
+                Round(
+                    move(MoveKind.EXHIBIT),
+                    listOf(OptionDef("None", targets = listOf(Target.Line(register, TOP))), either),
+                ),
+            )
+        room.play(Input.Submit(FIRST, second))
+        assertEquals(listOf("D-1|Register, “Closed at eight” · put to “Nobody came.”"), room.marks())
+    }
+
+    @Test
     fun aVoiceNoteIsNamedAndItsTranscriptIsNot() {
         val note = Op.Say(nell, Body.Media("voice", seconds = SECONDS, transcript = "a hidden word"))
         val shown = listOf(OptionDef("Note", targets = listOf(Target.Message(desk, "a hidden word"))))
@@ -172,7 +186,7 @@ internal class RecordMarksTest {
     fun aPaperWithoutADirectoryHasNoNameAndNoId() {
         val room = hearing(exhibit)
         room.play(Input.Choose(FIRST, OTHER))
-        val view = assertNotNull(SittingBook(room.pack).open(room.frame(), null, room::answers)).view
+        val view = assertNotNull(SittingBook(room.pack).open(room.frame(), null)).view
         assertEquals(
             "A paper · put to “Nobody came.”",
             view.record.lines

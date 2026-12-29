@@ -78,16 +78,8 @@ private fun SittingReading.answer(
     val against = if (line == null) said.lastOrNull(sitting::opposes) else said.getOrNull(line)
     val thing = items.singleOrNull() ?: SetOf(items.toSet())
     val claims = book.pack.claims(ask)
-    val answers =
-        if (claims.isEmpty()) {
-            listOf(thing)
-        } else {
-            claims
-                .filterValues {
-                    against?.holds(it) == true
-                }.keys
-                .map { Target.Against(it, thing) }
-        }
+    val touched = claims.filterValues { against?.holds(it) == true }.keys
+    val answers = if (claims.isEmpty()) listOf(thing) else touched.map { Target.Against(it, thing) }
     val world = frame.view.raw
     val question = book.pack.interactions[ask]
     val tried = world.pending.attempt(ask).tried

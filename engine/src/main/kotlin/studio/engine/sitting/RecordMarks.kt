@@ -5,6 +5,7 @@ import kotlinx.serialization.json.intOrNull
 import studio.engine.paper.WrittenPaper
 import studio.engine.session.SessionState
 import studio.engine.vm.choiceDirection
+import studio.engine.world.Answered
 import studio.engine.world.AttemptState
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
@@ -12,7 +13,6 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
-import studio.script.model.story.Sitting
 import studio.script.model.story.Sitting.MoveKind
 
 /**
@@ -36,9 +36,8 @@ internal class RecordMarks(
     fun write(
         record: MutableList<RecordLine>,
         proceedings: Proceedings,
-        answers: (Int) -> List<Answered>,
     ) {
-        val acts = entry.moves.flatMap { acts(it, answers(it.ask)) }.sortedBy { it.answer.seq }
+        val acts = entry.moves.flatMap { acts(it) + listOfNotNull(silence(it, proceedings)) }.sortedBy { it.answer.seq }
         for (act in acts.takeWhile { it.answer.seq <= frame.view.revealed.inc() }) {
             record.enter(act)
             val after = if (act.option == null) null else proceedings.after(act.move.ask, act.answer)
@@ -53,28 +52,41 @@ internal class RecordMarks(
         val move: PlayedMove,
         val answer: Answered,
         val option: OptionDef?,
+        val shown: Target?,
     ) {
-        val shown = answer.item ?: option?.targets?.firstOrNull { it !is Target.Pick }
         val tenders = move.kind == MoveKind.EXHIBIT || move.kind == MoveKind.CHAIN
     }
 
-    private fun acts(
+    private fun acts(move: PlayedMove): List<Act> {
+        val options = pack.interactions[move.ask].options
+        return frame.answers(move.ask).map { answer ->
+            val option = options[answer.option]
+            // The number of a thing counts through all options. Without one the option had a single thing.
+            val number = (answer.given as? Target.Pick)?.index
+            val shown =
+                if (number ==
+                    null
+                ) {
+                    option.targets.firstOrNull()
+                } else {
+                    options.flatMap { it.targets }.getOrNull(number)
+                }
+            Act(move, answer, option, shown.takeUnless { it is Target.Pick })
+        }
+    }
+
+    /** Time that ran out without an option of its own leaves no entry. It is found by what came after the question. */
+    private fun silence(
         move: PlayedMove,
-        answers: List<Answered>,
-    ): List<Act> {
-        val options =
-            pack.interactions
-                .getOrNull(move.ask)
-                ?.options
-                .orEmpty()
-        val timedOut =
+        proceedings: Proceedings,
+    ): Act? {
+        val attempt =
             frame.view.raw.pending
                 .attempt(move.ask)
-                .state == AttemptState.TIMED_OUT
-        return answers.map { answer ->
-            val silent = timedOut && answer === answers.last()
-            Act(move, answer, if (silent) null else options.getOrNull(answer.option))
-        }
+        if (attempt.state != AttemptState.TIMED_OUT) return null
+        val last = attempt.answers.lastOrNull()?.let { proceedings.after(move.ask, it) }
+        val seq = last ?: frame.view.playedAt(move.pc) ?: return null
+        return Act(move, Answered(NOWHERE, null, seq, null), null, null)
     }
 
     /** What he said aloud is already a line of the record. It is marked there and never written twice. */

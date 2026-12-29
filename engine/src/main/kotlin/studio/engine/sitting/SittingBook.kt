@@ -3,6 +3,7 @@ package studio.engine.sitting
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.paper.WrittenPaper
 import studio.engine.session.SessionState
+import studio.engine.world.Answered
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FlagId
@@ -28,11 +29,10 @@ internal class SittingBook(
     fun open(
         frame: SessionState,
         files: FileDirectory? = null,
-        answers: (Int) -> List<Answered> = { emptyList() },
     ): SittingReading? {
         for (entry in sittings) {
             val proceedings = frame.proceedings(entry.sitting, origins) ?: continue
-            return if (proceedings.left) null else SittingReading(this, frame, entry, proceedings, files, answers)
+            return if (proceedings.left) null else SittingReading(this, frame, entry, proceedings, files)
         }
         return null
     }
@@ -44,15 +44,13 @@ internal class BookedSitting(
     val moves: List<PlayedMove>,
 )
 
-/** One sitting at one frame. [answers] are the player's to a question, in order, also those not yet on the screen. */
-@Suppress("LongParameterList")
+/** One sitting at one frame. */
 internal class SittingReading(
     val book: SittingBook,
     val frame: SessionState,
     private val entry: BookedSitting,
     private val proceedings: Proceedings,
     files: FileDirectory?,
-    private val answers: (Int) -> List<Answered>,
 ) {
     val sitting = entry.sitting
     private val words = frame.words()
@@ -63,7 +61,7 @@ internal class SittingReading(
         val record = recordLines(frame, sitting, proceedings).toMutableList()
         val speaker = record.lastOrNull()?.line?.by
         val marks = RecordMarks(frame, book.pack, entry, names, words)
-        marks.write(record, proceedings, answers)
+        marks.write(record, proceedings)
         val custody = sitting.custody
         custody?.overLine(proceedings.rows, words.text(RecordWords.HOURS_OVER))?.let(record::insert)
         val outcome = if (proceedings.over) outcome() else null
@@ -88,13 +86,16 @@ internal class SittingReading(
     /** A question has no row. It has been reached when it is open, for the machine stands at it, or when it was answered. */
     private fun floor(): ContactId? {
         val rows = proceedings.rows.mapNotNull { it.origin?.pc }
-        val answered = entry.moves.filter { move -> answers(move.ask).any { it.seq <= frame.view.revealed.inc() } }
+        val answered =
+            entry.moves.filter { move ->
+                frame.answers(move.ask).any { it.seq <= frame.view.revealed.inc() }
+            }
         val open =
             listOfNotNull(
                 frame.view.raw.cursor.pc
                     .takeIf { frame.interaction != null },
             )
-        val reached = (rows + open + answered.mapNotNull { book.origins.asks[it.ask] }).maxOrNull() ?: return null
+        val reached = (rows + open + answered.map { it.pc }).maxOrNull() ?: return null
         return sitting.floors
             .filter { it.from.pc <= reached }
             .maxByOrNull { it.from.pc }
@@ -129,3 +130,9 @@ internal class SittingReading(
         return world.flags - (after.flags() - before.flags())
     }
 }
+
+/** The player's answers to a question in order, also one whose place is not on the screen yet. */
+internal fun SessionState.answers(ask: Int): List<Answered> =
+    view.raw.pending
+        .attempt(ask)
+        .answers

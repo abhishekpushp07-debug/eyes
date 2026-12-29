@@ -7,13 +7,9 @@ import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.OpContext
 
 /** Where the sitting stands, for one session. A frame that shows nothing new gives the very same view again. */
-public class SittingReader internal constructor(
+public class SittingReader(
     internal val session: TitleSession,
-    private val answers: SessionState.(question: Int) -> List<Answered>,
 ) {
-    /** The machine does not keep its list of answers yet. Until then the record has what was said, and no marks. */
-    public constructor(session: TitleSession) : this(session, { emptyList() })
-
     @Volatile
     private var last: Shown? = null
 
@@ -31,7 +27,7 @@ public class SittingReader internal constructor(
             return before.sitting
         }
         val book = before?.book ?: SittingBook(pack)
-        val sitting = book.open(frame, files) { frame.answers(it) }
+        val sitting = book.open(frame, files)
         return Shown(book, frame.view, beats, files, sitting).also { last = it }.sitting
     }
 

@@ -1,7 +1,9 @@
 package studio.engine.sitting
 
+import studio.engine.director.silent
 import studio.engine.query.releasingBeats
 import studio.engine.session.SessionState
+import studio.engine.world.Answered
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.Status
@@ -29,14 +31,10 @@ internal class Origins(
 
     /** Where each question is asked for the first time. */
     val asks: Map<Int, Int> =
-        buildMap {
-            pack.ops.forEachIndexed {
-                pc,
-                op,
-                ->
-                if (op is Op.Ask) putIfAbsent(op.interaction, pc)
-            }
-        }
+        pack.ops.indices
+            .reversed()
+            .mapNotNull { pc -> (pack.ops[pc] as? Op.Ask)?.let { it.interaction to pc } }
+            .toMap()
 
     init {
         pack.ops.forEachIndexed { pc, op -> op.source()?.let { places[it] = Origin(pc) } }
@@ -116,11 +114,13 @@ internal fun SessionState.proceedings(
     return Proceedings(inside.filter { it.seen }, coming, over, rest.getOrNull(inside.size)?.seen == true)
 }
 
+/** A silent fact has a number of its own but is never on the screen, so it neither opens nor closes anything here. */
 private fun SessionState.rows(origins: Origins): List<Row> {
     val chats = view.raw.threads.map { (id, state) -> OpContext.InThread(id) to state.items }
     return (chats + view.raw.timelines.toList())
-        .flatMap { (context, items) -> items.filter { it.seq >= FIRST_LIVE }.map { row(context, it, origins) } }
-        .sortedBy { it.item.seq }
+        .flatMap { (context, items) ->
+            items.filter { it.seq >= FIRST_LIVE && !it.silent }.map { row(context, it, origins) }
+        }.sortedBy { it.item.seq }
 }
 
 private fun SessionState.row(
