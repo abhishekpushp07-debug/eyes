@@ -47,6 +47,14 @@ class SkillBook(playerDirectory: File, title: String) {
 
     fun known(): Set<Skill> = read { knownSkills() }
 
+    /** A completed episode attests familiarity only. Never invent local attempts or demonstrations. */
+    internal fun rememberFinished(skills: Set<Skill>) {
+        if (skills.isEmpty()) return
+        update {
+            for (skill in skills) setProperty("learnt.$skill", "1")
+        }
+    }
+
     private fun Properties.knownSkills() = Skill.entries.filterTo(linkedSetOf()) {
         containsKey("learnt.$it") || containsKey("$prefix$it.misses") || containsKey("$prefix$it.assisted")
     }

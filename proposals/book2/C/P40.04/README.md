@@ -23,6 +23,11 @@ Older books used `opened.<skill>` and `again.<skill>` for studio-wide flags.
 Read both key layouts. A demonstration or unaided answer consumes the
 replay request under both layouts. Other unknown keys survive these edits.
 
+P40.20 can retain skills from finished episodes after a local install with
+no book. `rememberFinished` adds only the studio learnt bits in one atomic
+replacement. Repeating the same set keeps misses, replay requests, shown
+flags and done counts intact. Never pass an offer or review result here.
+
 The test records the primary skill of a mixed question using only the model.
 Equal SHA-256 digests cover two synthetic story files with different books.
 Real save and world hashes, host storage and reset wiring, restoration, device checks and gates

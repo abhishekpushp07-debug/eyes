@@ -56,10 +56,17 @@ fun main() {
 
         val untouched = SkillBook(other, "A")
         check(untouched.known().isEmpty() && untouched.firstTime(skill))
+        a.rememberFinished(emptySet())
+        val familiar = setOf(Skill.Gather, Skill.MarkWords)
+        repeat(2) { open("A").rememberFinished(familiar) }
+        check(open("B").known() == setOf(skill, Skill.Clock) + familiar)
+        check(familiar.all { open("A").progress(it) == blank && !open("B").begin(it).second })
+        check(!b.claim(Skill.Gather, 1) && b.claim(Skill.Gather, 2) && !a.claim(Skill.Gather, 3))
+        check(untouched.known().isEmpty())
         val hashes = worlds.map { MessageDigest.getInstance("SHA-256").digest(it.readBytes()) }
         check(hashes.first().contentEquals(hashes.last()) && worlds.first().readText() == "stage=2")
         worlds.first().writeText("stage=0")
-        check(open("A").known() == setOf(skill, Skill.Search, Skill.Clock) && !open("A").firstTime(skill))
+        check(open("A").known() == setOf(skill, Skill.Search, Skill.Clock) + familiar && !open("A").firstTime(skill))
         check(open("B").progress(skill).shown && open("A").progress(skill).misses == 2)
         check(!open("A").claim(Skill.Clock, 1) && open("A").claim(Skill.Clock, 2))
 
@@ -90,5 +97,5 @@ fun main() {
     } finally {
         root.deleteRecursively()
     }
-    println("P40.04 PASS 2 profiles, 2 titles, 1 primary, coach, resets, legacy opened/replay flags, save SHA-256")
+    println("P40.04 PASS 2 profiles, 2 titles, 2 retained skills, 1 primary, coach, resets, legacy flags, save SHA-256")
 }
