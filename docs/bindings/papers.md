@@ -80,6 +80,13 @@ A bar has one `█` for each letter as it is read: a vowel sign stays with its c
 
 `same(note, letter, 3)` takes any three of the traits that agree, `apart(..)` of those that differ. The sheets say which these are.
 
+Each verdict takes as many places as its own option asks for. With fewer the tool says "Too little to be sure yet", sends nothing and counts no miss.
+What no option speaks of is a miss: papers and marks stay where they are, and the phone says the question's `missLine`. Write one for `hand` and
+`machine`, for example `missLine = "Not from these marks."` It must not say which mark is the wrong one, because finding it is the game.
+
+A paper keeps its own language. The letters by which a hand or a machine is known are never translated: the page shows the original, and a translation
+stands beside it.
+
 ## What the compiler refuses
 
 - A sheet on a file that is no page or picture of the episode, and an answer that does not lie on the table of its question (`BIND_PAPER_UNKNOWN`).
