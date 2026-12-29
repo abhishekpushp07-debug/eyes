@@ -16,6 +16,8 @@ from PIL import Image, ImageCms, ImageOps, features
 LIMIT = 450_000
 LADDER = (95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 1)
 KINDS = ("photographed", "illustrated", "generated", "stock", "composed")
+# P36.03 treats these exact IDs as provenance fields in the decoded pack.
+RESERVED = {"source", "maker", "licence", "date", "tool", "model", "input_sha256", "output_sha256", "lock_sha256"}
 
 
 def encode(raw: bytes) -> tuple[bytes, int | None]:
@@ -76,6 +78,8 @@ def main() -> None:
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", args.asset) or args.episode < 1:
         parser.error("expected a lower-case slug and positive episode")
+    if args.asset in RESERVED:
+        parser.error("asset ID reserved for provenance, choose a different slug")
     fields = dict(source=args.source, maker=args.by.strip(), licence=args.licence.strip())
     if args.source == "generated":
         fields.update(tool=(args.tool or "").strip(), model=(args.model or "").strip())

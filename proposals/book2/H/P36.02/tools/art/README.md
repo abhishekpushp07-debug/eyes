@@ -31,3 +31,8 @@ Run in the proposal tree with sibling P36.23 present. Intake verifies its
 image-only lock before reading input and stamps lock_sha256 into every sidecar.
 The compiler needs the P36.03 lock-aware reader. Pass the independently pinned
 digest for this batch. Depth and production approval remain separate.
+
+P36.03 rejects exact provenance field names as asset IDs in the decoded pack.
+Intake now refuses these before staging either file. For example, use
+`--as model-2` instead of `--as model`. The synthetic suite checks all nine
+reserved IDs and a valid near match. Existing assets are never renamed.

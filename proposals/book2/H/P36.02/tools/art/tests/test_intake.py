@@ -67,6 +67,18 @@ class IntakeTest(unittest.TestCase):
         self.assertFalse(self.target.exists())
         self.assertFalse(self.sidecar.exists())
 
+    def test_sidecar_keys_cannot_become_pack_asset_ids(self):
+        Image.new("L", (1, 1)).save(self.original)
+        for key in ("source", "maker", "licence", "date", "tool", "model",
+                    "input_sha256", "output_sha256", "lock_sha256"):
+            with self.subTest(key=key):
+                result = subprocess.run(self.args + ["--licence", "ok", "--as", key], capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(b"reserved", result.stderr)
+        self.assertFalse((self.root / "assets").exists())
+        self.assertFalse((self.root / "provenance").exists())
+        self.assertEqual(self.invoke("--as", "model-2")["path"], "assets/img/e2/model-2.webp")
+
     def test_alpha_and_generation_record(self):
         Image.new("RGBA", (40, 20), (10, 10, 10, 128)).save(self.original)
         self.invoke("--source", "generated", "--tool", "local", "--model", "sample")
