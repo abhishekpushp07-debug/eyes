@@ -82,6 +82,18 @@ internal class CaseFileStateTest {
     }
 
     @Test
+    fun `today stays folded when something new comes`() {
+        val before = EveningSample.file(days = SOME)
+        state.show(before)
+        val today = before.days.last()
+        state.fold(today.date)
+        val longer = today.copy(moments = today.moments.adding(EveningSample.day(FACED).moments.first()))
+        state.show(before.copy(days = before.days.removing(today).adding(longer)))
+        assertEquals(emptyList(), unfolded())
+        assertEquals(longer, page.sheets.first().day)
+    }
+
+    @Test
     fun `a folded day shows what weighs most`() {
         val day = EveningSample.day(FACED, moments = FACED)
         state.show(CaseFile(days = persistentListOf(day)))
