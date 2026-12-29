@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Like g.sh, for the modules without Android only: works while dl.google.com is closed. Two of these fit beside each other, a third waits.
+# Like g.sh, for the modules without Android only. One of these fits beside one real build, a second one waits. Never both in the same folder:
+# they would delete each other's classes.
 #   tools/book3/p.sh :engine:test --tests 'studio.engine.WorldTest'      also: detekt ktlintCheck checkPurity checkGenericity simTitles
-for slot in 0 1; do flock -n "/tmp/book3-pure-$slot.lock" true && break; done
-STUDIO_PURE=1 BOOK3_LOCK="/tmp/book3-pure-$slot.lock" exec bash "$(dirname "$0")/g.sh" "$@"
+STUDIO_PURE=1 BOOK3_LOCK=/tmp/book3-pure-0.lock exec bash "$(dirname "$0")/g.sh" "$@"
