@@ -62,7 +62,21 @@ public class TitleSession(
             loaded?.getOrNull() ?: episodes(key.episode)
         }
     private val actor =
-        SessionActor(scope, title, pack, clock, sleeper, carry, seed, dispatcher, autoSend, gate, episodes, storage)
+        SessionActor(
+            scope,
+            title,
+            pack,
+            clock,
+            sleeper,
+            carry,
+            seed,
+            dispatcher,
+            autoSend,
+            gate,
+            episodes,
+            storage,
+            archive::showed,
+        )
 
     private val hurryObserver =
         if (storage?.debug == true) {

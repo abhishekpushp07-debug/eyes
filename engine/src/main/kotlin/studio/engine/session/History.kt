@@ -8,9 +8,11 @@ import kotlinx.coroutines.sync.withLock
 import studio.engine.director.RevealedWorld
 import studio.engine.query.NotebookPage
 import studio.engine.query.signedPage
+import studio.engine.vm.Input
 import studio.engine.vm.Replayer
 import studio.engine.vm.StoryRows
 import studio.engine.vm.history
+import studio.engine.vm.yields
 import studio.engine.world.EpisodeKey
 import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
@@ -85,6 +87,17 @@ internal class History(
             episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()
         }
 
+    /** Whether the player had this row in an earlier episode, and whether [input] names a part that is in it. */
+    suspend fun showed(
+        key: EpisodeKey,
+        season: SeasonState,
+        input: Input.SavePin,
+    ): Boolean {
+        val end = episodes(key, season).find { it.raw.episode.episode == input.episode } ?: return false
+        val row = end.items(OpContext.InThread(input.thread)).find { it.seq == input.seq } ?: return false
+        return row.seq >= FIRST_LIVE && input.part?.let { row.yields(input.thread, it) } != false
+    }
+
     private suspend fun update(
         key: EpisodeKey,
         season: SeasonState,
@@ -140,6 +153,9 @@ internal class History(
 
     private companion object {
         const val NONE = 0
+
+        /** Seeds stand in every episode, so they belong to the running one. */
+        const val FIRST_LIVE = 1
         val EMPTY = Transcript(null)
     }
 }

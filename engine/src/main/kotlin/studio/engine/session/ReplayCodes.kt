@@ -125,8 +125,8 @@ internal class ReplayCodes(
             is Input.Choose -> add(choices.position(input))
             is Input.Present -> present(input)
             is Input.PinIt -> addAll(listOf(PIN, pins.position(input.pin)))
-            is Input.SavePin -> pin(input.part?.let { SAVE_PART } ?: SAVE, input.thread, input.seq, input.part)
-            is Input.DropPin -> pin(input.part?.let { DROP_PART } ?: DROP, input.thread, input.seq, input.part)
+            is Input.SavePin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
+            is Input.DropPin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
             is Input.Hint -> addAll(listOf(HINT, input.interaction))
             is Input.Timeout -> addAll(listOf(TIMEOUT, input.interaction))
             is Input.Dismiss -> addAll(listOf(DISMISS, input.interaction))
@@ -136,15 +136,36 @@ internal class ReplayCodes(
     }
 
     /** A part is written out letter by letter: a pin that was dropped again has left no trace in the result. */
+    @Suppress("LongParameterList")
     private fun MutableList<Int>.pin(
         tag: Int,
         thread: ThreadId,
         seq: Int,
         part: Target?,
+        episode: Int?,
     ) {
         addAll(listOf(tag, threads.position(thread), seq))
-        if (part != null) word(part.address)
+        if (episode != null) add(episode)
+        if (part != null || episode != null) word(part?.address.orEmpty())
     }
+
+    private fun Input.SavePin.tag() =
+        if (episode != null) {
+            SAVE_EARLIER
+        } else if (part != null) {
+            SAVE_PART
+        } else {
+            SAVE
+        }
+
+    private fun Input.DropPin.tag() =
+        if (episode != null) {
+            DROP_EARLIER
+        } else if (part != null) {
+            DROP_PART
+        } else {
+            DROP
+        }
 
     private fun MutableList<Int>.fill(input: Input.Fill) {
         addAll(listOf(FILL, input.page, input.values.size))
@@ -205,6 +226,10 @@ internal class ReplayCodes(
 
             DROP_PART -> Input.DropPin(threads[next()], next(), part(limit))
 
+            SAVE_EARLIER -> earlier(limit).run { Input.SavePin(thread, seq, part, episode) }
+
+            DROP_EARLIER -> earlier(limit).run { Input.DropPin(thread, seq, part, episode) }
+
             HINT -> Input.Hint(next())
 
             TIMEOUT -> Input.Timeout(next())
@@ -248,6 +273,13 @@ internal class ReplayCodes(
 
     private fun Iterator<Int>.part(limit: Int): Target = requireNotNull(addressed(word(limit)))
 
+    /** No letters mean the whole row. */
+    private fun Iterator<Int>.earlier(limit: Int): PlayerPin {
+        val row = PlayerPin(threads[next()], next(), next())
+        val part = word(limit)
+        return if (part.isEmpty()) row else row.copy(part = requireNotNull(addressed(part)))
+    }
+
     private fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in ZERO..limit) }
 
     private companion object {
@@ -270,6 +302,8 @@ internal class ReplayCodes(
         const val DROP_PART = -15
         const val BOOKMARK_PART = -16
         const val LAID = -17
+        const val SAVE_EARLIER = -18
+        const val DROP_EARLIER = -19
 
         // Only among the papers of a case.
         const val FILE = -1
