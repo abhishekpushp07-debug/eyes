@@ -10,6 +10,7 @@ import studio.platform.seal.TitleSeal
 import studio.platform.seal.files
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
+import studio.script.model.seal.Door
 import studio.script.model.seal.SealStatement
 import studio.script.model.seal.SealVerdict
 import java.io.File
@@ -20,6 +21,7 @@ internal class TitleSource(
     val title: TitlePack,
     val installed: File?,
     val index: PackIndex,
+    val seal: SealStatement?,
     val open: (String) -> InputStream,
 )
 
@@ -35,6 +37,12 @@ internal class TitleFolders(
     fun lock(id: TitleId): SealStatement? {
         val known = TitleId.of(id.value).getOrNull() ?: return null
         return if (select(known).getOrNull() == null) waiting(known, null) ?: waiting(known, folder(known)) else null
+    }
+
+    /** The door through which a player came in here. Nothing in a build that has no doors. */
+    fun door(id: TitleId): Door? {
+        val statement = select(id).getOrNull()?.seal ?: return null
+        return statement.doors.firstOrNull { seal.doors.key(id, it) != null }
     }
 
     fun select(id: TitleId): Outcome<TitleSource> {
@@ -88,7 +96,7 @@ internal class TitleFolders(
         checked {
             val files = { path: String -> file(id, installed, path) }
             when (val verdict = seal.verdict(id, files)) {
-                is SealVerdict.Open -> source(id, installed, verdict.files(files))
+                is SealVerdict.Open -> source(id, installed, verdict.statement, verdict.files(files))
                 is SealVerdict.Locked -> problem(ProblemCode.PACK_HASH_MISMATCH, "Needs an invitation")
                 is SealVerdict.Refused -> problem(ProblemCode.PACK_HASH_MISMATCH, "Seal refused: ${verdict.why}")
             }
@@ -97,13 +105,14 @@ internal class TitleFolders(
     private fun source(
         id: TitleId,
         installed: File?,
+        statement: SealStatement?,
         open: (String) -> InputStream,
     ): Outcome<TitleSource> {
         val index = PackIndex.read(id, open)
         val bytes = index.pack("title.pack", open)
         return PackReader.readTitle(bytes, id, release).map { pack ->
             require(index.version == pack.manifest.version && index.engineApi == pack.manifest.engineApi)
-            TitleSource(pack, installed, index, open)
+            TitleSource(pack, installed, index, statement, open)
         }
     }
 }

@@ -67,7 +67,7 @@ internal class PracticeFolder(
         val manifest = TitleManifest(ID, old.name, version, old.engineApi, seasons = old.seasons)
         val assets = mapOf(CLIP.value to picture.substringAfter('/'))
         val title = pack.copy(manifest = manifest, catalog = CatalogEntry.from(manifest), assets = assets)
-        val files = days + mapOf("title.pack" to title.encode(), picture to PICTURE)
+        val files = days + mapOf("title.pack" to title.encode(), picture to PICTURE, NOTE to PICTURE)
         return files + ("index.json" to index(files, version, manifest.engineApi))
     }
 
@@ -133,6 +133,7 @@ internal class PracticeFolder(
         val CLIP = AssetId("clip")
         val PICTURE = "a photograph".encodeToByteArray()
         const val DOOR = 1
+        const val NOTE = "note.json"
         private const val ONE = 8
         private const val NONCE = SealedPack.NONCE
     }
