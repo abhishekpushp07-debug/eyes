@@ -7,7 +7,9 @@ import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.SeedBinding
+import studio.script.compiler.bind.StoryNames
 import studio.script.compiler.bind.forwardedCount
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
@@ -109,8 +111,17 @@ private class LoweringRun(
                 pages.toList(),
                 firstAuthoredTime = firstAuthoredTime,
             ).direct(overrides, refs, player)
-        val pack = makePack(source.manifest, season.season.id, ast, timeline, season.pins, narration.places.toMap())
-        return Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList())), problems)
+        return storyRows(timeline.ops).flatMap { rows ->
+            val full = timeline.copy(direction = timeline.direction + rows.pictures)
+            val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
+            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), rows), problems)
+        }
+    }
+
+    private fun storyRows(played: List<Op>): Outcome<StoryRows> {
+        val toml = overrides.file?.story ?: return Outcome.Ok(StoryRows())
+        val lines = ScriptLines(Anchors(season, episode), played, refs)
+        return StoryRowReader(toml, StoryNames(source, listOf(season)), lines).read()
     }
 
     private fun emitPage(

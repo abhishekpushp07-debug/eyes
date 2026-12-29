@@ -14,6 +14,7 @@ public data class OpSourceMap(
 public data class LoweredEpisode(
     val pack: EpisodePack,
     val sources: OpSourceMap,
+    val story: StoryRows = StoryRows(),
 )
 
 internal fun Context.toIr(): OpContext =
