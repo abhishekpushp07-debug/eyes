@@ -8,7 +8,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import studio.kernel.StoryDate
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.model.ir.InstantSerializer
 import studio.script.model.ir.PictureDetails
@@ -28,7 +28,7 @@ public data class PictureFacts(
     /** False is a statement ("untouched"); null means that the file does not say. */
     @EncodeDefault(NEVER) val edited: Boolean? = null,
 ) {
-    /** One line of the details sheet. The serial name is the `field` of a detail answer. */
+    /** One line of the details sheet. A detail in the story names it by its serial name. */
     @Serializable
     public enum class Field {
         @SerialName("made")
@@ -70,15 +70,18 @@ public data class PictureFacts(
     private fun String.isLine(): Boolean = isNotBlank() && none(Char::isISOControl)
 
     public companion object {
-        /** Older picture details carry clock times only; the revealed message gives the day. A later clock is the eve. */
+        /** Older picture details carry clock times only. Each is the last such minute before the message, never one that is still to come. */
         public fun of(
             details: PictureDetails,
-            day: StoryDate,
+            message: StoryInstant,
         ): PictureFacts {
-            val sent = details.sent?.let { StoryInstant(day, it) }
-            val made = details.taken?.let { StoryInstant(day, it) }
-            val eve = made != null && sent != null && made > sent
-            return PictureFacts(if (eve) made + -DAY else made, sent, details.device)
+            val sent = details.sent?.let { message.last(it) }
+            return PictureFacts(details.taken?.let { (sent ?: message).last(it) }, sent, details.device)
+        }
+
+        private fun StoryInstant.last(clock: StoryClock): StoryInstant {
+            val sameDay = StoryInstant(date, clock)
+            return if (sameDay > this) sameDay + -DAY else sameDay
         }
 
         private const val DAY = 1_440L

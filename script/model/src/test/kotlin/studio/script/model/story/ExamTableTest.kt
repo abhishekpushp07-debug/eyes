@@ -1,0 +1,47 @@
+package studio.script.model.story
+
+import org.junit.Test
+import studio.kernel.ContactId
+import studio.kernel.PhoneId
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+@Suppress("MagicNumber")
+class ExamTableTest {
+    private val found = PhoneId("found")
+    private val exam = Exam(found, 40, LookCost(chat = 4), "Bag 7", ContactId("clerk"))
+
+    private fun json(table: ExamTable) = ExamTable.TABLE.encode(table)
+
+    @Test
+    fun `an examination survives the wire and belongs to one phone`() {
+        val table = ExamTable(listOf(exam, Exam(PhoneId("spare"))))
+        assertNull(table.fault())
+        assertEquals(table, ExamTable.TABLE.decode(json(table)))
+        assertEquals(exam, table.of(found))
+        assertNull(table.of(PhoneId("mine")))
+        assertNull(table.of(PhoneId("spare"))?.minutes)
+    }
+
+    @Test
+    fun `the pack writes every cost down so that a later default cannot change an old save`() {
+        val wire = """{"exams":[{"phone":"spare","cost":{"chat":3,"paper":2,"picture":1}}]}"""
+        assertEquals(wire, json(ExamTable(listOf(Exam(PhoneId("spare"))))).toString())
+    }
+
+    @Test
+    fun `each fault is named and one bad row leaves no table`() {
+        fun fault(row: Exam): String? {
+            val table = ExamTable(listOf(exam, row))
+            if (table.fault() != null) assertNull(ExamTable.TABLE.decode(json(table)))
+            return table.fault()
+        }
+        val row = exam.copy(phone = PhoneId("spare"))
+        assertNull(fault(row))
+        assertNull(fault(row.copy(cost = LookCost(picture = 0))))
+        assertEquals("minutes must be 1 or more, or left out, not 0", fault(row.copy(minutes = 0)))
+        assertEquals("chat, paper and picture must be 0 or more", fault(row.copy(cost = LookCost(paper = -1))))
+        assertEquals("note must be one line of text", fault(row.copy(note = "two\nlines")))
+        assertEquals("phone found has two examinations", fault(exam))
+    }
+}
