@@ -1,5 +1,6 @@
 package studio.apps.casefile
 
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 import studio.engine.query.CaseFile
 import studio.engine.query.CaseFile.MomentKind
@@ -56,6 +57,22 @@ internal class CasePagesTest {
                 .moments
                 .any { it.words == said.words },
         )
+    }
+
+    @Test
+    fun `of two answers that held the one opens that he touched`() {
+        val answer = PagesSample.fact.answer
+        val later =
+            PagesSample.fact.copy(
+                answer = answer.copy(interaction = answer.interaction.inc(), said = "Tarn had one too."),
+            )
+        val both = file.copy(proved = persistentListOf(PagesSample.fact, later))
+        val leaf =
+            CaseSearch(both)
+                .find("tarn too")
+                .single()
+                .leads.leaf
+        assertEquals(later, both.fact(leaf as Leaf.Held))
     }
 
     @Test
