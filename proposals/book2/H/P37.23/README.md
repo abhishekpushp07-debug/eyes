@@ -4,7 +4,9 @@ P37.23 is an isolated Kotlin/JVM proposal. Use one serialized session per questi
 
 Call `show` with the confirmed display state in live and stills modes. It announces changes, exposes named choices and a checked link switch, and retires old actions. Ignore a superseded screen. On invalid input, fall back to the existing accessible detail. The next valid display announces the state again. A direct switch from live to stills in the same state retires the old controls without repeating the announcement. Call `close` on exit. The host owns stable view IDs, naming and persistence. A true action result means a request or announcement was dispatched.
 
-Eleven tests include synthetic tag, key and pair questions through actions alone. One test uses the P37.18 card draft with two pins sharing a still. When the first pin loses availability at detail, its own still, words and part actions stay accessible. Real P24.22, P37.05/.06, saved-view and pair wiring, mini-title answers, platform semantics and screen-reader checks remain open.
+Thirteen synthetic tests include tag, key and pair questions through actions alone. P37.18 checks two pins sharing a still. P37.13 restores a renamed view after an earlier view is removed, even when a closer still shows the wrong state. P37.14 submits the same lower part and reads its own entry with a JVM buffer viewer, on stills and after viewer loss. The fixture supplies the name list and maps actions to each draft. Use the P37.13 ViewPose stand-in only until the shared API is available.
+
+Real P24.22, P37.05/.06, persisted names, app wiring, mini-title answers, platform semantics and screen-reader checks remain open. Preserve CAST-01, level zero, 2D fallback, P25.25, owner GO, approved P26.01 and P35.25 GO.
 
 ## Reproduce
 
@@ -17,6 +19,6 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 \
-    -Werror -classpath "$cp" -d "$out" "$p/P37.23/src" "$p/P37.18/src/main"
+    -Werror -classpath "$cp" -d "$out" "$p/P37.23/src" "$p"/P37.{13,14,18}/src/main
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.apps.evidence.ObjectA11yIITest
 ```

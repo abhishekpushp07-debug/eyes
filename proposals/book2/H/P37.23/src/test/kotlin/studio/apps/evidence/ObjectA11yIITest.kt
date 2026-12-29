@@ -4,8 +4,11 @@ import org.junit.Assert.*
 import org.junit.Test
 import studio.apps.evidence.card.ObjectPinCard
 import studio.apps.evidence.card.ObjectPinCard.Origin
+import studio.apps.evidence.`object`.KeptViews
 import studio.apps.evidence.`object`.ObjectA11yII
 import studio.apps.evidence.`object`.ObjectA11yII.*
+import studio.apps.evidence.`object`.ObjectPair
+import studio.render.scene3d.api.ViewPose
 
 class ObjectA11yIITest {
     private val requests = mutableListOf<Request>()
@@ -81,6 +84,96 @@ class ObjectA11yIITest {
         assertTrue(now.objects.single().kept.single { it.action.label == "Side" }.action.activate())
         assertEquals(listOf(Request.Rename("b", "v1", "Side"), Request.Restore("b", "v1")), requests)
         assertTrue(speech.isEmpty())
+    }
+
+    @Test fun namedViewRestoresTheRightStateInStillsAfterAnEarlierViewIsRemoved() {
+        val views = KeptViews(1, mapOf("s1" to 1, "s2" to 2), "Full")
+        val first = ViewPose(0f, 0f, 1f, "s1", 0f, 0f)
+        val second = first.copy(state = "s2")
+        assertNull(views.keep(7, first))
+        assertNull(views.keep(7, second))
+        val names = mutableListOf(Named("v1", "First"), Named("v2", "Second"))
+        val stills = listOf(KeptViews.Still("front", first), KeptViews.Still("side", second.copy(yaw = 45f)))
+        val opened = mutableListOf<KeptViews.Still>()
+        val ui = ObjectA11yII(tag, send = { request ->
+            when (request) {
+                is Request.Rename -> {
+                    assertEquals(tag.asset, request.asset)
+                    val index = names.indexOfFirst { it.id == request.view }
+                    names[index] = names[index].copy(label = request.name)
+                }
+                is Request.Restore -> {
+                    assertEquals(tag.asset, request.asset)
+                    val index = names.indexOfFirst { it.id == request.view }
+                    assertTrue(views.restoreStill(7, index, stills, opened::add))
+                }
+                else -> error("Unexpected action")
+            }
+        }, announce = speech::add)
+        val old = ui.show(Shown("s1", kept = names))!!.objects.single().kept.last()
+        assertTrue(old.rename("Side"))
+        assertTrue(views.remove(7, 0))
+        names.removeAt(0)
+        val current = ui.show(Shown("s1", kept = names))!!.objects.single().kept.single()
+        assertFalse(old.rename("Stale"))
+        assertFalse(old.action.activate())
+        assertEquals("Side", current.action.label)
+        assertTrue(current.action.activate())
+        assertEquals(listOf("Before"), speech)
+        assertEquals("side", opened.single().id)
+        val restored = ui.show(Shown(opened.single().pose.state, kept = names))!!.objects.single()
+        assertEquals("After", restored.states.single { it.selected }.action.label)
+        assertEquals(listOf("Before", "After"), speech)
+    }
+
+    @Test fun lowerPartKeepsItsWordsAndAnswerLiveOnStillsAndAfterRendererLoss() {
+        val pose = ViewPose(0f, 0f, 1f, null, 0f, 0f)
+        fun item(id: String) = ObjectPair.Item(id, 1.0, pose, listOf(ObjectPair.Still(id, pose)), 1L)
+        for ((tier, loss) in listOf(
+            ObjectPair.Tier.Reference to false,
+            ObjectPair.Tier.Floor to false,
+            ObjectPair.Tier.Reference to true,
+        )) {
+            val viewer = ObjectPair.BufferViewer({ 0L }, { _, _ -> ObjectPair.Growth(1, 0) }) { _, _, _, _ -> true }
+            ObjectPair(item("b"), item("c"), tier, viewer).use { pair ->
+                val answers = mutableListOf<Pair<String, String>>()
+                val words = mutableListOf<String>()
+                val ui = ObjectA11yII(key, key.copy(asset = "c"), labels, send = { request ->
+                    when (request) {
+                        is Request.Link -> pair.linked = request.enabled
+                        is Request.Pick -> {
+                            val side = if (request.asset == "c") ObjectPair.Side.Lower else ObjectPair.Side.Upper
+                            pair.pick(side, 100.0, { request.hotspot }) { asset, part -> answers.add(asset to part) }
+                        }
+                        else -> error("Unexpected action")
+                    }
+                }, announce = words::add)
+                fun bind(live: Boolean): Screen {
+                    val rows = pair.frames(100.0).map { frame ->
+                        assertEquals(live, frame.live)
+                        if (!live) assertEquals(frame.asset, frame.still)
+                        Shown(entries = mapOf("p4" to if (frame.asset == "c") "0 7" else "0 4"))
+                    }
+                    return ui.show(rows.first(), rows.last(), pair.linked)!!
+                }
+                val live = tier == ObjectPair.Tier.Reference
+                val original = bind(live)
+                val old = original.objects.last().parts.first()
+                assertTrue(original.linkSwitch!!.action.activate())
+                assertFalse(pair.linked)
+                if (loss) pair.useStills()
+                val unlinked = bind(live && !loss)
+                assertFalse(unlinked.linkSwitch!!.selected)
+                assertFalse(old.readEntry!!.invoke())
+                assertFalse(old.action.activate())
+                val lower = unlinked.objects.single { it.position == "Lower" }
+                val bow = lower.parts.single { it.action.label == "Bow" }
+                assertTrue(bow.readEntry!!.invoke())
+                assertTrue(bow.action.activate())
+                assertEquals(listOf("0 7"), words)
+                assertEquals(listOf("c" to "p4"), answers)
+            }
+        }
     }
 
     @Test fun fixedLightAndStillsNeedNoViewerOrTouchCoordinates() {
