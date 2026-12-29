@@ -2,11 +2,12 @@
 set -euo pipefail
 lib=$(realpath "$1")
 base=$(realpath "$2")
-core=$(realpath "$3")
+core=${3:?supply serialization core jar or --offline}
+if [[ $core == --offline ]]; then core=""; else core=$(realpath -e "$core"); fi
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-cp="$core:$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
+cp="${core:+$core:}$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
 cp="$cp:$lib/kotlin-test-2.5.0.jar:$lib/kotlin-test-junit-2.5.0.jar"
 model="$base/script/model/src/main/kotlin/studio/script/model"
 vm="$base/engine/src/main/kotlin/studio/engine/vm"
@@ -54,12 +55,32 @@ grep -Fq '        interactions.readingPackMinor(),' "$out/EpisodePack.kt"
     sed '/^        \/\/ Insert reader/,$d' fixture/Pack.kt
     sed -n '/^        public fun decode(bytes: ByteArray)/,$p' "$out/EpisodePack.kt"
 } > "$out/Pack.kt"
+reading=script/model/src/main/kotlin
+sources=("$model"/{FrozenCollections,IdSerializers}.kt
+    "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt "$reading")
+if [[ -z $core ]]; then
+    echo "Offline model checks only. No serialization or pack compatibility evidence."
+    mkdir "$out/model"
+    grep -E '^(package |internal fun )' "$model/FrozenCollections.kt" > "$out/model/FrozenCollections.kt"
+    for file in "$model"/ir/{ArgumentTargets,Body,Interaction,LogRowTarget,Op,Target}.kt \
+        "$reading"/studio/script/model/ir/*.kt; do
+        sed -E '
+            0,/^package /{ /^package /!d; }
+            /^import (kotlinx.serialization|.*Serializer$)/d
+            s/, ExperimentalSerializationApi::class//
+            /@OptIn\(ExperimentalSerializationApi::class\)/d
+            /@(EncodeDefault|SerialName)\(/d
+            s/@Serializable(\(with = [^)]+\))? *//
+            s/@Transient *//
+        ' "$file" > "$out/model/${file##*/}"
+    done
+    sources=("$out/model")
+fi
 java -Xmx448m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
     -classpath "$cp" "$base/kernel/src/main/kotlin/studio/kernel"/{FlagExpr,Fold,Ids,Outcome,Problem,SourceRef,StoryTime}.kt \
-    "$model"/{FrozenCollections,IdSerializers}.kt \
-    "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt \
+    "${sources[@]}" \
     "$base/engine/src/main/kotlin/studio/engine/vm/Targets.kt" \
     "$kernel/Versions.kt" "$model/pack/PackHeader.kt" "$out/PackCodec.kt" \
-    script/model/src/main/kotlin engine/src/main/kotlin fixture/{Canonical,ReadingCodecTest,ReadingJournalTest,World}.kt "$out/Declarations.kt" "$out/Pack.kt" engine/src/test/kotlin -d "$out/tests.jar"
+    engine/src/main/kotlin fixture/{Canonical,ReadingCodecTest,ReadingJournalTest,World}.kt "$out/Declarations.kt" "$out/Pack.kt" engine/src/test/kotlin -d "$out/tests.jar"
 java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.engine.vm.ReadingTargetsTest studio.engine.vm.ReadingJournalTest studio.script.model.pack.ReadingCodecTest

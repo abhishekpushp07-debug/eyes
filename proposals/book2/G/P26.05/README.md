@@ -42,3 +42,10 @@ The fixture substitutes a token-based tree and typed decoder for kotlinx JSON an
 serializers. An unknown target raises an error if dispatch occurs before the version check.
 Round trips use synthetic frames only. Real serialization, memory cost of the tree,
 canonical legacy bytes and episode parity remain unverified.
+
+For a machine without serialization core use `bash check.sh LIB BASE --offline`.
+This explicit mode compiles the same JVM tests with the existing collection snapshot
+functions and copies of the model declarations stripped of serialization annotations.
+It checks equality, journal behavior, the minor selector and synthetic envelope handling.
+The tree and canonical encoder remain controlled fixtures in both modes. Neither mode
+establishes production JSON dispatch or byte identity of any real episode.
