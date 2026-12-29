@@ -385,7 +385,9 @@ Depends on: P67.13
 
 Files:
 - `script/model/src/main/kotlin/studio/script/model/words/P67Words.kt`
-- `script/model/src/test/kotlin/studio/script/model/words/P67WordsTest.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/timeline/NightSentencesTest.kt`
+- `script/model/src/test/kotlin/studio/script/model/WordsTest.kt` (was there)
 - `surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/timeline/NightCoachTest.kt`
 
@@ -393,7 +395,7 @@ Every word in Hinglish, Hindi and English; numbers with their unit in the right 
 bare stretch, and never again.
 
 Done when:
-- [JVM] P67WordsTest: every key in three languages, no key unused
+- [JVM] WordsTest: every key in three languages. NightSentencesTest: no key unused, numbers with their unit in the right form
 - [JVM] NightCoachTest: the coach is shown once and never again
 
 ## P67.22 [U] titles/_fixtures/p67: The practice night
