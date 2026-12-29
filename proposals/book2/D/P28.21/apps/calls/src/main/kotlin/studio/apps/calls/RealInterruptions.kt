@@ -75,6 +75,7 @@ internal class RealInterruptions(
     /** A loss consumes the listener. A fresh request is needed even when the caller is unchanged. */
     inner class Focus(private val grant: Grant) {
         private var window: IncomingCall.Window? = null
+        private var reply: Reply? = null
         var playing = false
             private set
 
@@ -93,6 +94,7 @@ internal class RealInterruptions(
             owner = null
             val silence = playing
             playing = false
+            reply = null
             save?.let { window?.detach(it.activeMs) }
             window = null
             if (silence && !audio(null)) {
@@ -101,18 +103,49 @@ internal class RealInterruptions(
             }
         }
 
-        /** Active deltas only. Sample the deadline before dispatching a simultaneous gesture. */
-        fun advance(ms: Long, press: Control? = null) {
-            if (!playing || owner !== this || !live(grant) || ms < 0) return
-            val frame = save ?: return
+        private fun step(ms: Long): Long? {
+            if (!playing || owner !== this || !live(grant) || ms < 0) return null
+            val frame = save ?: return null
             val state = frame.state
             val previous = if (state is Connected) state.elapsedMs else frame.activeMs
-            if (ms > Long.MAX_VALUE - previous) return loss()
+            if (ms > Long.MAX_VALUE - previous) {
+                loss()
+                return null
+            }
             if (state is Connected) selected.accept(Position(frame.open.id, previous + ms, state.speaking))
             val now = frame.activeMs + ms
             save = frame.copy(state = selected.call, activeMs = now)
-            val ring = window ?: return
-            if (press == null) ring.sample(now) else ring.press(press, now)
+            return now
+        }
+
+        /** Active deltas only. Message opens the sheet without choosing the option. */
+        fun advance(ms: Long, press: Control? = null): Reply? {
+            val now = step(ms) ?: return null
+            val ring = window ?: return null
+            when (press) {
+                null -> ring.sample(now)
+                Control.Message -> {
+                    val sheet = ring.openReply(now) ?: return null
+                    return Reply(sheet).also { reply = it }
+                }
+                else -> ring.press(press, now)
+            }
+            return null
+        }
+
+        inner class Reply(private val sheet: IncomingCall.Window.Reply) {
+            val option get() = sheet.option
+
+            fun cancel() {
+                if (reply !== this) return
+                reply = null
+                sheet.cancel()
+            }
+
+            fun confirm(ms: Long) {
+                if (reply !== this) return
+                step(ms)?.let(sheet::confirm)
+            }
         }
     }
 }

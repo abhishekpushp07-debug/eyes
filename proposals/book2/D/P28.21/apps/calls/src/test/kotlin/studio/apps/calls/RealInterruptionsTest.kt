@@ -72,11 +72,98 @@ internal class RealInterruptionsTest {
         val saved = writer.save!!
         val focus = assertNotNull(writer.request(grant, saved))
         focus.gain()
-        assertFailsWith<IllegalStateException> { focus.advance(1, Control.Message) }
+        val reply = assertNotNull(focus.advance(1, Control.Message))
+        assertTrue(inputs.isEmpty())
+        assertFailsWith<IllegalStateException> { reply.confirm(0) }
+        reply.confirm(1)
         focus.gain()
         focus.advance(18000)
         assertNull(writer.request(grant, saved))
         assertEquals(listOf<Input>(Input.Choose("1")), inputs)
+    }
+
+    @Test fun backgroundRetiresOnlyTheSheetAndResumingRequiresAFreshConfirmation() {
+        val grant = assertNotNull(host.authorize(open, choice))
+        val first = assertNotNull(host.request(grant, host.save!!))
+        first.gain()
+        val old = assertNotNull(first.advance(4300, Control.Message))
+        assertEquals("1", old.option)
+        first.loss()
+        old.confirm(90000)
+        assertTrue(inputs.isEmpty())
+        val saved = host.save!!.copy()
+        assertEquals(4300L, saved.activeMs)
+        assertNull(host.authorize(open, choice))
+        val resumed = assertNotNull(host.request(grant, saved))
+        resumed.gain()
+        val fresh = assertNotNull(resumed.advance(100, Control.Message))
+        old.confirm(Long.MAX_VALUE)
+        old.cancel()
+        assertEquals(4400L, host.save?.activeMs)
+        assertTrue(inputs.isEmpty())
+        fresh.confirm(13599)
+        fresh.confirm(0)
+        assertEquals(listOf<Input>(Input.Choose("1")), inputs)
+        assertTrue(host.paused)
+        assertNull(audio.last())
+    }
+
+    @Test fun reopeningAndOtherButtonsDoNotBypassTheSheetOrExtendTheDeadline() {
+        val grant = assertNotNull(host.authorize(open, choice))
+        val focus = assertNotNull(host.request(grant, host.save!!))
+        focus.gain()
+        val old = assertNotNull(focus.advance(10, Control.Message))
+        old.cancel()
+        val current = assertNotNull(focus.advance(10, Control.Message))
+        old.confirm(18000)
+        old.cancel()
+        current.confirm(-1)
+        assertNull(focus.advance(10, Control.Message))
+        focus.advance(10, Control.Answer)
+        assertEquals(40L, host.save?.activeMs)
+        assertTrue(inputs.isEmpty())
+        current.confirm(17960)
+        current.confirm(0)
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+        assertNull(audio.last())
+    }
+
+    @Test fun missingMessageRoleCannotChooseTheAnswerOrSuppressTimeout() {
+        val grant = assertNotNull(host.authorize(open, choice.copy(message = null)))
+        val focus = assertNotNull(host.request(grant, host.save!!))
+        focus.gain()
+        assertNull(focus.advance(17999, Control.Message))
+        assertTrue(inputs.isEmpty())
+        assertNull(focus.advance(1, Control.Message))
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+    }
+
+    @Test fun sameContactReplacementRetiresAnOpenSheetBeforeConfirmation() {
+        val grant = assertNotNull(host.authorize(open, choice))
+        val focus = assertNotNull(host.request(grant, host.save!!))
+        focus.gain()
+        val reply = assertNotNull(focus.advance(1, Control.Message))
+        director.accept(Resolve(open.id, Kind.Missed))
+        val next = open.copy(id = "another")
+        director.accept(next)
+        reply.confirm(1)
+        assertTrue(host.paused)
+        assertNull(audio.last())
+        assertTrue(inputs.isEmpty())
+        assertNotNull(host.authorize(next, choice))
+    }
+
+    @Test fun failedSilenceHoldsEvenAnExplicitlyConfirmedReply() {
+        val writer = RealInterruptions(director, { it != null }) { _, _ -> fail() }
+        val grant = assertNotNull(writer.authorize(open, choice))
+        val saved = writer.save!!
+        val focus = assertNotNull(writer.request(grant, saved))
+        focus.gain()
+        val reply = assertNotNull(focus.advance(1, Control.Message))
+        reply.confirm(1)
+        assertTrue(writer.paused)
+        assertNull(writer.request(grant, saved))
+        reply.confirm(1)
     }
 
     @Test fun connectedResumesOnTheRevealedLineWithoutAdvancingDuringLoss() {

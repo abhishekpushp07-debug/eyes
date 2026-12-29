@@ -10,5 +10,6 @@ DEV pending. No phone results yet. Use an approved test build with synthetic cal
 | Case | Expected on return | Observed |
 | --- | --- | --- |
 | Incoming waiting ring | Same contact, fresh ring cycle, full remaining active time, one timeout if untouched | Pending |
+| Incoming with reply sheet open | No submission on opening or interruption. On resume, reopen and confirm once before the original active deadline. Repeat without confirming and expect one timeout. | Pending |
 | Outgoing ring | Same contact, ringback starts a fresh cycle, no second dial | Pending |
 | Connected on the second line | Same line and speaker, elapsed time resumes, no new connect blip or repeated caption | Pending |
