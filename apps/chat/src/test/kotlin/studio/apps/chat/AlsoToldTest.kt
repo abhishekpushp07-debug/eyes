@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import org.junit.runner.RunWith
@@ -8,9 +9,16 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.ChannelFixture.Companion.ONA_TEXTS
 import studio.apps.chat.ChannelFixture.Companion.TOVE
 import studio.apps.chat.ChannelFixture.Companion.TOVE_CHAT
+import studio.apps.chat.gesture.MessageTarget
+import studio.apps.chat.list.Receipt
+import studio.apps.chat.live.MessageInfo
+import studio.apps.chat.live.alsoTold
+import studio.apps.chat.live.messageInfo
+import studio.apps.chat.live.messageTime
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.FactId
@@ -18,6 +26,7 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.Contact
+import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
@@ -26,7 +35,10 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.story.LedgerTable
 import studio.script.model.story.Told
+import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.OverlayHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -77,7 +89,7 @@ internal class AlsoToldTest {
     private val pushed = mutableListOf<AppRoute>()
 
     /** Tove's chat, with the first message sent. */
-    private fun evening(look: (MediaSession, @Composable () -> Unit) -> Unit) =
+    private fun evening(look: (MediaSession, SessionPhoneHost, @Composable () -> Unit) -> Unit) =
         started(title, pack, Pace.INSTANT).use { time ->
             time.sendIn(TOVE_CHAT)
             val graph = InstalledChat(time.director, title, pack)
@@ -89,7 +101,7 @@ internal class AlsoToldTest {
                 }
             val host = SessionPhoneHost(time.director, title, routes, graph.services) {}
             val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
-            look(time) { plugin.Screen(AppRoute(AppId("chat"), TOVE_CHAT), host) }
+            look(time, host) { plugin.Screen(AppRoute(AppId("chat"), TOVE_CHAT), host) }
         }
 
     private fun MediaSession.sendIn(thread: ThreadId) {
@@ -114,7 +126,7 @@ internal class AlsoToldTest {
 
     @Test
     fun hisOtherMessagesStandThereOnceTheyAreSentAndATapGoesThere() =
-        evening { time, screen ->
+        evening { time, _, screen ->
             withConversation(content = { StudioTheme { screen() } }) { view ->
                 view.page(MINE)
                 assertEquals(emptyList(), view.rows(), "there is no second one yet")
@@ -137,7 +149,7 @@ internal class AlsoToldTest {
 
     @Test
     fun onHerMessageThereIsNothingOfTheKind() =
-        evening { time, screen ->
+        evening { time, _, screen ->
             time.sendIn(RASK_CHAT)
             withConversation(content = { StudioTheme { screen() } }) { view ->
                 view.page(HERS)
@@ -146,7 +158,42 @@ internal class AlsoToldTest {
             }
         }
 
+    @Test
+    fun theSheetWithTwoRows() =
+        evening { time, host, _ ->
+            time.sendIn(RASK_CHAT)
+            time.sendIn(ONA_TEXTS)
+            val mine =
+                time.director.state.value.view
+                    .items(OpContext.InThread(TOVE_CHAT))
+                    .first() as Item.Bubble
+            val message = MessageTarget(TOVE_CHAT, mine.seq.toLong())
+            val tall = ShotConfig.PhoneTall
+            for (config in listOf(tall, tall.copy(dark = true), ShotConfig.PhoneSmall.copy(fontScale = LARGE))) {
+                Shot.capture("also-told", config) {
+                    StudioTheme(config.dark, reduceMotion = true) {
+                        OverlayHost(sheet(host, message, mine), onDismiss = {}) {}
+                    }
+                }
+            }
+        }
+
+    private fun sheet(
+        host: SessionPhoneHost,
+        message: MessageTarget,
+        mine: Item.Bubble,
+    ) = BottomSheet(host.lex.text(LexKeys.LIVE_MENU_INFO)) {
+        val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+        chatSheetBody {
+            Column {
+                messageInfo(message, MessageInfo("Me", mine.messageTime, Receipt.READ), host.lex, style) {}
+                alsoTold(host, message, style) {}
+            }
+        }
+    }
+
     private companion object {
+        const val LARGE = ShotConfig.ACCESSIBLE_FONT
         val HOUR = FactId("hour")
         val RASK = ContactId("rask")
         val RASK_CHAT = ThreadId("rask-chat")
