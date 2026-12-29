@@ -34,7 +34,7 @@ import studio.testkit.Fixtures
 internal object WalkSample {
     private val caller = Contact(ContactId("caller"), "Caller")
     private val player = Contact(ContactId("self"), "ME", kind = ContactKind.ME)
-    private val thread = ThreadId("caller")
+    val thread = ThreadId("caller")
     private val manifest = TitleManifest(TitleId("demo"), "Demo", 1, 1, seasons = emptyList())
     private val chat =
         ThreadDef(thread, "Caller", ThreadKind.CHAT, "Caller", AppId("messages"), listOf(player.id, caller.id))
