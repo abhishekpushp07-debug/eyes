@@ -23,6 +23,47 @@ internal class StatePreload<Id : Any>(
         fun releasePreloads(): Boolean
     }
 
+    data class Textures(val specs: List<TextureSpec>, val overlapBytes: Long)
+    data class Upload(val specs: List<TextureSpec>, val plan: TexturePlan, val peakBytes: Long)
+
+    /** Plan once per asset. Every step borrows the same layout, formats and filtering settings. */
+    class PlannedFacade<Id : Any>(
+        private val caps: TextureCaps,
+        private val reference: Boolean,
+        private val measure: () -> Long?,
+        private val describe: (Id) -> Textures?,
+        private val upload: (Id, Upload, Long) -> Step,
+        private val release: () -> Boolean,
+    ) : Facade<Id> {
+        private var pending: Pair<Id, Upload>? = null
+
+        override fun viewerBytes() = measure()
+
+        override fun peakGrowth(id: Id): Long? {
+            pending = null
+            val textures = describe(id) ?: return null
+            val specs = textures.specs.toList()
+            val plan = TextureChoice.plan(caps, reference, specs) ?: return null
+            if (textures.overlapBytes !in 0..(TextureChoice.CAP_BYTES - plan.bytes)) return null
+            val peak = plan.bytes + textures.overlapBytes
+            pending = id to Upload(specs, plan, peak)
+            return peak
+        }
+
+        override fun pump(id: Id, viewerCeiling: Long): Step {
+            val (asset, batch) = pending ?: return Step.FAILED
+            if (id != asset || viewerCeiling !in batch.peakBytes..TextureChoice.CAP_BYTES) return Step.FAILED
+            val step = upload(id, batch, viewerCeiling)
+            if (step != Step.LOADING) pending = null
+            return step
+        }
+
+        override fun releasePreloads(): Boolean {
+            pending = null
+            return release()
+        }
+    }
+
     private enum class Mode { WAITING, ACTIVE, DEMAND, CLOSED }
 
     private val queue = (listOfNotNull(secondObject) + secondaryAssets).distinct()
@@ -39,9 +80,14 @@ internal class StatePreload<Id : Any>(
     /** Call once per frame outside draw. Restart on rest if touch suspended the frame requests. */
     fun frame(atRest: Boolean): Boolean {
         if (!atRest || busy || mode != Mode.ACTIVE || cursor == queue.size) return false
+        whileActive { advance(queue[cursor]) }
+        return mode == Mode.ACTIVE && cursor < queue.size
+    }
+
+    private inline fun whileActive(action: () -> Unit) {
         busy = true
         try {
-            advance(queue[cursor])
+            action()
         } catch (_: Exception) {
             close()
         } catch (_: LinkageError) {
@@ -50,7 +96,6 @@ internal class StatePreload<Id : Any>(
             busy = false
             if (mode == Mode.CLOSED) release()
         }
-        return mode == Mode.ACTIVE && cursor < queue.size
     }
 
     private fun advance(id: Id) {
@@ -64,6 +109,8 @@ internal class StatePreload<Id : Any>(
                 return
             }
             ceiling = used + peak
+            val current = facade.viewerBytes() ?: return close()
+            if (mode == Mode.CLOSED || current !in 0..used) return close()
         }
         if (used > ceiling) return close()
         val step = facade.pump(id, ceiling)
@@ -82,7 +129,13 @@ internal class StatePreload<Id : Any>(
         val index = queue.indexOf(id)
         if (index < 0) return Route.STILLS
         if (mode == Mode.ACTIVE) {
-            if (staged[index]) return Route.STAGED
+            if (staged[index]) {
+                whileActive {
+                    val limit = if (ceiling < 0) TextureChoice.CAP_BYTES else ceiling
+                    if (facade.viewerBytes() !in 0..limit) close()
+                }
+                return if (mode == Mode.ACTIVE) Route.STAGED else Route.STILLS
+            }
             mode = Mode.DEMAND
             release()
         }
@@ -99,6 +152,7 @@ internal class StatePreload<Id : Any>(
         busy = true
         try {
             if (!facade.releasePreloads()) mode = Mode.CLOSED
+            if (mode == Mode.DEMAND && facade.viewerBytes() !in 0..TextureChoice.CAP_BYTES) mode = Mode.CLOSED
         } catch (_: Exception) {
             mode = Mode.CLOSED
         } catch (_: LinkageError) {

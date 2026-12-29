@@ -2,12 +2,17 @@ package studio.render.scene3d
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.render.scene3d.filament.StatePreload
 import studio.render.scene3d.filament.StatePreload.Route
 import studio.render.scene3d.filament.StatePreload.Step
+import studio.render.scene3d.filament.StatePreload.Textures
+import studio.render.scene3d.filament.TextureCaps
 import studio.render.scene3d.filament.TextureChoice
+import studio.render.scene3d.filament.TextureFormat
+import studio.render.scene3d.filament.TextureSpec
 
 internal class StatePreloadTest {
     private val cap = TextureChoice.CAP_BYTES
@@ -20,6 +25,7 @@ internal class StatePreloadTest {
     private var releases = 0
     private var measured = true
     private var releaseOk = true
+    private var afterRelease: () -> Unit = {}
     private var duringLoad: () -> Step = { Step.LOADING }
 
     private val facade = object : StatePreload.Facade<Int> {
@@ -47,6 +53,7 @@ internal class StatePreloadTest {
             active = null
             objects = 0
             viewer = base
+            afterRelease()
             return releaseOk
         }
     }
@@ -207,5 +214,119 @@ internal class StatePreloadTest {
         val session = start(1)
         assertFalse(session.frame(true))
         assertReleased(session)
+    }
+
+    private val caps = TextureCaps(astc = false, etc2 = true, maxAnisotropy = 8)
+    private val rgb = TextureSpec(5, 3, 3, alpha = false)
+    private val provider = rgb.copy(providerFormat = caps.providerFormat(srgb = true))
+
+    @Test
+    fun bookOneBlocksMipTailsAndOverlapFitExactlyAndTheSamePlanSurvivesTouch() {
+        val specs = mutableListOf(rgb, provider)
+        val batches = mutableListOf<StatePreload.Upload>()
+        val loader = StatePreload.PlannedFacade<Int>(
+            caps, true, { viewer }, { Textures(specs, 4) },
+            { id, batch, limit ->
+                assertEquals(1, id)
+                assertEquals(cap, limit)
+                assertEquals(96L, batch.plan.bytes)
+                assertEquals(100L, batch.peakBytes)
+                assertEquals(listOf(TextureFormat.ETC2_RGB, TextureFormat.ETC2_RGBA), batch.plan.formats)
+                assertEquals(4, batch.plan.anisotropy)
+                assertEquals(listOf(rgb, provider), batch.specs)
+                batches.add(batch)
+                if (batches.size == 1) {
+                    viewer += batch.peakBytes
+                    Step.LOADING
+                } else {
+                    viewer = base + batch.plan.bytes
+                    Step.READY
+                }
+            },
+            facade::releasePreloads,
+        )
+        val session = StatePreload(loader, listOf(1))
+        session.firstFrameDrawn()
+        assertTrue(session.frame(true))
+        specs.clear()
+        assertFalse(session.frame(false))
+        assertEquals(1, batches.size)
+        assertFalse(session.frame(true))
+        assertSame(batches[0], batches[1])
+        assertEquals(Route.STAGED, session.request(1))
+        assertReleased(session)
+        assertEquals(Step.FAILED, loader.pump(1, cap))
+    }
+
+    @Test
+    fun aByteOverInvalidPlansAndUnknownAssetsLeaveRoomForALaterState() {
+        val layout = mapOf(
+            1 to Textures(listOf(rgb, provider), 5),
+            2 to Textures(listOf(rgb.copy(levels = 4)), 0),
+            3 to Textures(listOf(provider), Long.MAX_VALUE),
+            4 to Textures(listOf(provider), -1),
+            6 to Textures(listOf(rgb), 0),
+        )
+        val loader = StatePreload.PlannedFacade<Int>(
+            caps, false, { viewer }, layout::get,
+            { id, batch, limit ->
+                calls.add(id)
+                assertEquals(1, batch.plan.anisotropy)
+                assertEquals(base + 32, limit)
+                viewer += batch.plan.bytes
+                Step.READY
+            },
+            facade::releasePreloads,
+        )
+        val session = StatePreload(loader, (1..6).toList())
+        session.firstFrameDrawn()
+        repeat(6) { session.frame(true) }
+        assertEquals(listOf(6), calls)
+        assertEquals(Route.STAGED, session.request(6))
+        assertEquals(Route.BEHIND_WIPE, session.request(1))
+        assertReleased(session)
+    }
+
+    @Test
+    fun driftBetweenPlanningAndUploadCannotSpendTheReservationTwice() {
+        val loader = StatePreload.PlannedFacade<Int>(
+            caps, true, { viewer },
+            {
+                viewer++
+                Textures(listOf(rgb, provider), 4)
+            },
+            { _, _, _ -> throw AssertionError("stale plan reached the uploader") },
+            facade::releasePreloads,
+        )
+        val session = StatePreload(loader, listOf(1))
+        session.firstFrameDrawn()
+        assertFalse(session.frame(true))
+        assertReleased(session)
+    }
+
+    @Test
+    fun aReadyAssetCannotBeBorrowedOverTheInFlightLimit() {
+        val session = start(1, 4)
+        repeat(3) { session.frame(true) }
+        viewer++
+        assertTrue(viewer < cap)
+        assertEquals(Route.STILLS, session.request(1))
+        assertReleased(session)
+    }
+
+    @Test
+    fun lostMeasurementDeniesBothStagedUseAndDemandHandoff() {
+        val ready = start(1)
+        repeat(2) { ready.frame(true) }
+        measured = false
+        assertEquals(Route.STILLS, ready.request(1))
+        assertReleased(ready)
+        releases = 0
+        measured = true
+        afterRelease = { measured = false }
+        val miss = start(1)
+        miss.frame(true)
+        assertEquals(Route.STILLS, miss.request(1))
+        assertReleased(miss)
     }
 }
