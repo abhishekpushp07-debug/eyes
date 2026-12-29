@@ -126,3 +126,31 @@ class Review(unittest.TestCase):
         record.unlink()
         self.assertEqual(2, self.invoke('--expected-lock', pin).returncode)
         self.assertEqual('previous', self.page.read_text())
+
+    def test_pair_diagnostics_follow_outline_order(self):
+        self.rows[0]["regions"] = [
+            dict(id="z", shape="rect", coords=[.6, .6, .2, .2], altLabel="Corner & edge"),
+            dict(id="a", shape="rect", coords=[.3, .3, .3, .3], altLabel="Square"),
+        ]
+        self.manifest.write_text(json.dumps(self.rows))
+        result = self.invoke()
+        self.assertEqual(0, result.returncode, result.stderr)
+        html = self.page.read_text()
+        self.assertIn("Pair with a · mismatch", html)
+        self.assertIn("Outside regions · clear · 0 px", html)
+        self.assertIn("<li>Corner &amp; edge · no visible change · 0 px</li>"
+                      "<li>Square · changed · 144 px at (24, 24)–(36, 36)</li>", html)
+
+    def test_outside_change_and_missing_partner(self):
+        self.rows[0]["regions"][0]["coords"] = [.6, .6, .2, .2]
+        self.manifest.write_text(json.dumps(self.rows))
+        result = self.invoke()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("Outside regions · unexpected change · 144 px at (24, 24)–(36, 36)", self.page.read_text())
+        (self.manifest.parent / 'assets/img/e1/a.webp').unlink()
+        result = self.invoke()
+        self.assertEqual(0, result.returncode, result.stderr)
+        html = self.page.read_text()
+        self.assertIn("Pair with a · owed", html)
+        self.assertNotIn("Outside regions", html)
+        self.assertNotIn("no visible change", html)

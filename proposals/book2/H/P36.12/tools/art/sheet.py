@@ -54,7 +54,14 @@ def tilt(image, path):
     return '<details><summary>Tilt preview</summary>' + ''.join(frames) + '</details>'
 
 
-def overlay(regions, size):
+def patch_text(patch):
+    if not patch["box"]:
+        return "0 px"
+    x, y, right, bottom = patch["box"]
+    return f'{patch["area"]} px at ({x}, {y})–({right}, {bottom})'
+
+
+def overlay(regions, size, report):
     shapes = []
     labels = []
     for i, region in enumerate(regions, 1):
@@ -69,7 +76,11 @@ def overlay(regions, size):
             shape = f'<polygon points="{points}"/>'
         shapes.append(shape)
         shapes.append(f'<text x="{min(x,.92)}" y="{max(y,.07)}" fill="black" font-size=".065">{i}</text>')
-        labels.append(f'<li>{escape(region["altLabel"])}</li>')
+        label = escape(region["altLabel"])
+        if report:
+            detail = report["details"][region["id"]]
+            label += f' · {escape(detail.get("reason", "changed"))} · {patch_text(detail["largest"])}'
+        labels.append(f'<li>{label}</li>')
     svg = '<svg viewBox="0 0 1 1" preserveAspectRatio="none">' + ''.join(shapes) + '</svg>'
     return svg, '<ol>' + ''.join(labels) + '</ol>'
 
@@ -123,6 +134,7 @@ def sheet(title, episode, output=None, expected_lock=None):
             info = f"{len(data)} / 450000 bytes · {status}<p>{source}</p>"
             if row.get("depth"):
                 info += tilt(image, assets / (name + ".depth.png"))
+        report = None
         if "pair" in row:
             other = paths[row["pair"]]
             if other == path:
@@ -132,7 +144,12 @@ def sheet(title, episode, output=None, expected_lock=None):
                 report, _ = compare(image, read_image(other), regions)
                 result = "pass" if report["passed"] else "mismatch"
             info += f'<p>Pair with {row["pair"]} · {result}</p>'
-        svg, labels = overlay(regions, image.size if image else (960, 540))
+            if report:
+                extra = report["outside"]
+                status = "unexpected change" if extra["area"] >= report["minArea"] else "clear"
+                info += (f'<p>Largest connected edits · minimum {report["minArea"]} px'
+                         f'<br>Outside regions · {status} · {patch_text(extra)}</p>')
+        svg, labels = overlay(regions, image.size if image else (960, 540), report)
         picture = embed(image, alt) if image else '<strong>OWED</strong>'
         parts.append(f'<article><figure>{picture}{svg}</figure><section><h2>{name}</h2>'
                      f'<p>{escape(row["brief"])}</p><p>Alt · {escape(alt)}</p>{info}{labels}</section></article>')

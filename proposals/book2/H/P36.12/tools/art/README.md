@@ -28,3 +28,9 @@ pins, actual output hashes and nonblank credits for each present image. Missing
 images remain owed. A failed check leaves the previous page in place. Check the
 command exit status before opening it. The compiler still validates full records.
 The tests also use P36.02 and the existing P36.23 pinned Pillow environment.
+
+For a compared pair, match the numbered outlines to the list below the
+verdict. Each line gives the largest connected edit in that region.
+The outside line flags unmarked edits at or above the same threshold.
+Bounds are original first-image pixels with the right and bottom excluded.
+An owed pair has no measurements. Thresholds await owner calibration.
