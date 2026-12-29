@@ -1,0 +1,7 @@
+# Scene hotspot validation
+
+Run `bash proposals/book2/F/P30.14/check.sh` from the checkout root with the P30.02 LIB and SERIAL classpath settings. This compiles P30.02 places, P30.03 scene runs and the extracted kernel-backed Target.Hotspot definition from the pinned model.
+
+Pass the AST choice index, resolved place, optional scene backdrop override, one decoded hotspot per option in original order, region IDs from validated art declarations and available pixel assets. An override replaces the default picture. Missing pixels with valid declarations leave the option rows usable and set artOwed. Missing or repeated region definitions fail. A right, left, centre declaration bound in that order maps right to zero even before pixels arrive.
+
+The parser must still establish option cardinality and supply verified art metadata and a resolved scene override. P30.13 gestures, coverage reporting, title data and on-device fallback remain unverified.
