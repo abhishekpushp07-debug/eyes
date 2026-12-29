@@ -91,5 +91,57 @@ fun main() {
         check(store.get(Captions, TitleId("sample")) == Follow.On)
         check(exits == listOf(opener))
     }
+    Opener.entries.forEach(::replacedReading)
     println("P41.04 synthetic | 9 sections, 3 hidden, both openers, live sample/session and reopen passed")
+}
+
+private fun replacedReading(opener: Opener) {
+    val dir = Files.createTempDirectory("settings-reading-")
+    val scope = CoroutineScope(Dispatchers.Unconfined)
+    try {
+        val store = SettingsV2(dir.resolve("settings"))
+        val input = MutableStateFlow(ComfortSnapshot())
+        val phone = object : SystemComfort by ComfortPort(scope, input) { override val reported = input }
+        val applied = mutableListOf<SettingsSample>()
+        val screens = mutableListOf<SettingsView>()
+        var replace: (() -> Unit)? = null
+        val home = SettingsHome(scope, store, phone, null, opener, MutableStateFlow(emptyMap()),
+            { applied += it }, { check(it == opener) }) { sample ->
+            val plain = get(PlainBubbles)
+            val action = replace
+            replace = null
+            action?.invoke()
+            listOf(SettingRow("Plain bubbles", "Use a solid background.", plain.toString(), sample = sample) {
+                set(PlainBubbles, !get(PlainBubbles))
+            })
+        }
+        scope.launch { home.view.collect { screens += it } }
+        fun enter() = home.view.value.rows.single { it.label == "Reading" }.activate()
+        enter()
+        val old = screens.last().rows.last()
+        val start = screens.size
+        replace = {
+            store.set(PlainBubbles, true)
+            input.value = ComfortSnapshot(fontScale = 2f, boldText = true)
+        }
+        input.value = ComfortSnapshot(fontScale = 1.5f)
+        val screen = screens.drop(start).single()
+        check(screen.rows.last().value == "true" && screen.rows.all { it.sample == screen.session })
+        check(screen.session.fontScale == 2f && screen.session.bold)
+        check(applied == listOf(screens.first().session, screen.session))
+        repeat(2) { old.activate() }
+        check(store.get(PlainBubbles) && store.changes.value == 3L)
+        val before = screens.size
+        replace = home::back
+        input.value = ComfortSnapshot()
+        check(screens.drop(before).single().section == null)
+        enter()
+        old.activate()
+        check(store.get(PlainBubbles) && store.changes.value == 3L)
+        home.back()
+        home.back()
+    } finally {
+        scope.cancel()
+        dir.toFile().deleteRecursively()
+    }
 }

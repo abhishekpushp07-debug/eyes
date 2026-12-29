@@ -96,8 +96,13 @@ class SettingsHome(
         return SettingsView(section, guarded, sample)
     }
 
-    val view = combine(current, phone.reported, store.changes, linked) { page, comfort, _, extras ->
-        render(page, comfort, extras)
+    val view = combineTransform(current, phone.reported, store.changes, linked) { page, comfort, revision, extras ->
+        fun live() = owner.isActive && page === current.value && comfort == phone.reported.value &&
+            revision == store.changes.value && extras == linked.value
+        if (!live()) return@combineTransform
+        val screen = render(page, comfort, extras)
+        // Measuring the preview can change settings or navigate. The new inputs queue their own render.
+        if (live()) emit(screen)
     }.stateIn(owner, SharingStarted.Eagerly, render(current.value, phone.reported.value, linked.value))
 
     init {
