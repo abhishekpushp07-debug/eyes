@@ -10,7 +10,7 @@ compiler=("${jvm[@]}" -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
 "${compiler[@]}" -cp "${cp%:}" -d "$out/engine" \
     "${BASE:?}/kernel/src/main/kotlin/studio/kernel"/{Ids,Outcome,Problem,SourceRef,StoryTime,Fold}.kt \
     "$BASE/engine/src/main/kotlin/studio/engine/search"/{SearchIndex,Query,Rank}.kt \
-    ../P27.05/engine/src/main ../P27.17/fixtures ../P27.17/engine/src/main fixtures
+    ../P27.05/engine/src/main ../P27.17/fixtures ../P27.17/engine/src/main ../P27.18/script/compiler/src/main fixtures
 "${compiler[@]}" -cp "$out/engine:${cp%:}" -d "$out/app" \
     ../P27.16/apps apps search
 "${jvm[@]}" -cp "$out/app:$out/engine:$cp" org.junit.runner.JUnitCore \

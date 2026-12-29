@@ -79,8 +79,24 @@ Run from the checkpoint root using the pinned source tree and existing jars.
 BASE="$PWD/tech" LIB="$PWD/lib" bash proposals/book2/D/P27.19/verify.sh
 ```
 
-MarkedHitTest uses a P27.17 engine search result with a notification before the selected
-5000 ms line. Its test host constructs the track and taps the exact row. The module boundary
-uses the P27.17 test Target double and synthetic resolved marks. Tied spoken offsets remain
-silent only. Actual P27.18 asset validation, bus, session and UI wiring, durable recovery,
-all prerequisite gates and existing holds remain open. No integration or ledger change.
+## Search selection across a question lookup
+
+For a search result, build one `selection.searchResult(occurrence, hit, resolve, openQuestion, submit)`.
+Return if the opening is stale and the result is null. Use the owner's track for the independently authorized voice grant. For silent playback,
+withdraw any voice grant before calling replaceMuted. Tied spoken rows can only use silent playback.
+If a tied track is offered a voice grant, replace returns null without claiming it. The host still
+owns the grant and must withdraw it. Tap hit.selectedRow on first open. Preserve that exact message
+when presenting a result menu even when the highlighted tick belongs to a later row.
+
+Resolve the never-reused occurrence on the serialized writer with a pure synchronous read of the
+current search index and result. Return null on uncertainty. A requery can return a new result for
+the same immutable row list and row number. Rebuilt history and a different hit both retire the
+owner, including during question resolution or a restore seek. An answer requires the original
+question object. A retry needs a new authorized opening. Still withdraw the owner on every actual
+selection change and revalidate the message and answer at the host write.
+
+MarkedHitTest compiles synthetic P27.18 branch groups and indexes the selected full branch with
+P27.17 and its Target double. A separate silent history has coincident offsets. The recorder
+consumer compiles separately. The producer combines compiler and engine drafts for this fixture
+only. Real asset and script resolution, bus, session and UI wiring, durable recovery, prerequisite
+gates and existing holds remain open. No integration or ledger change.

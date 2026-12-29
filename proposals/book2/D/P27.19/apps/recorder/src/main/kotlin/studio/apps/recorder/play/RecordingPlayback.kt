@@ -53,6 +53,8 @@ internal class RecordingPlayback private constructor(
         }
 
         val lines = buildList { addAll(captions) }
+        val hasVoiceMarks = lines.isNotEmpty() && lines.first().markMs >= 0 && lines.last().markMs < durationMs &&
+            (1 until lines.size).all { lines[it - 1].markMs < lines[it].markMs }
     }
 
     private val lines = track.lines
@@ -80,10 +82,7 @@ internal class RecordingPlayback private constructor(
 
     init {
         require(lines.all { it.text.isNotBlank() })
-        if (soundOn && clip != null) {
-            require(lines.isNotEmpty() && lines.last().markMs < durationMs)
-            require(lines.zipWithNext().all { (a, b) -> a.markMs < b.markMs })
-        }
+        if (soundOn && clip != null) require(track.hasVoiceMarks)
     }
 
     /** One serialized host retains the selection outside both restorable copies. */
@@ -128,17 +127,43 @@ internal class RecordingPlayback private constructor(
         /** Retain one host-approved finished track and its checkpoint outside screen copies. */
         inner class Finished(
             occurrence: String,
-            private val track: Track,
+            val track: Track,
             openQuestion: () -> RecordingView.Question?,
             submit: (RecordingView.Request) -> Unit,
+            private val isSelected: () -> Boolean,
         ) {
+            constructor(
+                occurrence: String,
+                track: Track,
+                openQuestion: () -> RecordingView.Question?,
+                submit: (RecordingView.Request) -> Unit,
+            ) : this(occurrence, track, openQuestion, submit, { true })
+
             private val screens = RecordingView.Selection(
-                occurrence, requireNotNull(track.rows), track.durationMs, openQuestion, submit,
+                occurrence, requireNotNull(track.rows), track.durationMs,
+                { checked(openQuestion) }, { if (selected()) submit(it) },
             )
 
+            private fun selected(): Boolean {
+                var valid = false
+                try {
+                    valid = isSelected()
+                    return valid
+                } finally {
+                    if (!valid) screens.withdraw()
+                }
+            }
+
+            // Question resolution and clip callbacks can change the selected history synchronously.
+            private inline fun <T> checked(read: () -> T): T? {
+                if (!selected()) return null
+                val result = read()
+                return if (selected()) result else null
+            }
+
             fun replace(grant: Occurrence, copy: RecordingView.Selection.Saved? = null): RecordingView? {
-                if (current !== grant || !grant.availableFor(track)) return null
-                return screens.replacePlayback(copy) { RecordingPlayback(track, grant) }
+                if (current !== grant || !grant.availableFor(track) || !track.hasVoiceMarks) return null
+                return checked { screens.replacePlayback(copy) { RecordingPlayback(track, grant) } }
             }
 
             /** After withdrawing voice, restore the same checkpoint on the silent cursor. */
@@ -147,10 +172,10 @@ internal class RecordingPlayback private constructor(
                 clockMs: () -> Long,
             ): RecordingView? {
                 if (current != null || uncertain || releasing != 0) return null
-                return screens.replace(copy, clockMs)
+                return checked { screens.replace(copy, clockMs) }
             }
 
-            fun save(view: RecordingView) = screens.save(view)
+            fun save(view: RecordingView) = checked { screens.save(view) }
 
             fun withdraw() = screens.withdraw()
         }
