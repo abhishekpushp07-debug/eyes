@@ -1,6 +1,8 @@
 # P28.06 · Incoming controls
 
-Partial JVM proposal. Twelve synthetic tests cover a performed answer, choice roles, inert controls, expiration and fallback, restored projections, withdrawn or foreign grants, loss of selection and reentry after an uncertain submission. Four cover the reply sheet boundary.
+Partial JVM proposal. Thirteen synthetic tests cover a performed answer, choice roles, inert controls, expiration and fallback, restored projections, withdrawn or foreign grants, loss of selection and reentry after an uncertain submission. Four cover the reply sheet boundary.
+
+Pass the exact resolved ring time as `Offer.Choice.durationMs` for timed choices. P28.05 accepts two through six whole three-second cycles. The default remains 18 seconds. Invalid durations are rejected before issuing a grant. The same timer retains the active budget across detach.
 
 Call `openReply` on the active window. Only the returned object can confirm the single offered option. Canceling restores the controls and leaves the ring running. Opening, closing or reopening never grants extra time. Confirmation samples the same clock and timeout wins an exact tie. A detached window loses its sheet even if the final clock sample regresses, in which case the last valid time is retained. A replacement window must open its own sheet.
 

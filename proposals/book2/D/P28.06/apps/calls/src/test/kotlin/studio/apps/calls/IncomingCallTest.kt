@@ -14,6 +14,20 @@ internal class IncomingCallTest {
     private val issuer = IncomingCall { id, input -> sent.add(id to input) }
     private fun replay(open: Open = ring) = CallSelector().apply { accept(open) }
 
+    @Test fun rejectUnsupportedWaitsBeforeIssuingAndKeepOneActiveBudgetAcrossDetach() {
+        for (ms in listOf(Long.MIN_VALUE, -1L, 0L, 3000L, 6001L, 21000L, Long.MAX_VALUE)) {
+            assertNull(issuer.authorize(ring, choice.copy(durationMs = ms)))
+        }
+        val grant = assertNotNull(issuer.authorize(ring, choice.copy(durationMs = 9000)))
+        val first = assertNotNull(issuer.attach(grant, replay(), 100))
+        first.detach(9099)
+        val last = assertNotNull(issuer.attach(grant, replay(), 30000))
+        first.press(Answer, Long.MAX_VALUE)
+        assertTrue(last.sample(30000))
+        last.press(Decline, 30001)
+        assertEquals(listOf<Pair<String, Input>>("r" to Input.Timeout), sent)
+    }
+
     @Test fun slideUpPerformsExactlyOneActAndAllOtherControlsAreInert() {
         val event = ring.copy(staged = false)
         val grant = assertNotNull(issuer.authorize(event, Offer.Performed("p")))

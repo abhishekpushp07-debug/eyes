@@ -9,8 +9,19 @@ import studio.engine.session.CallSelector
 internal enum class Control { Answer, Decline, Message }
 
 internal sealed interface Offer {
+    companion object {
+        const val CYCLE_MS = 3_000L
+        val DEFAULT_MS = CallTiming.ring(waiting = true).animationMs
+    }
+
+    val durationMs: Long get() = DEFAULT_MS
     data class Performed(val act: String) : Offer
-    data class Choice(val answer: String?, val decline: String?, val message: String?) : Offer
+    data class Choice(
+        val answer: String?,
+        val decline: String?,
+        val message: String?,
+        override val durationMs: Long = DEFAULT_MS,
+    ) : Offer
 }
 
 internal sealed interface Input {
@@ -39,8 +50,10 @@ internal class IncomingCall(private val submit: (String, Input) -> Unit) {
                 if (options.any { it.isBlank() } || options.distinct().size != options.size) return null
             }
         }
+        val duration = offer.durationMs
+        if (duration !in 2 * Offer.CYCLE_MS..Offer.DEFAULT_MS || duration % Offer.CYCLE_MS != 0L) return null
         if (!issued.add(ring.id)) return null
-        timer = CallTiming.ring(waiting = true)
+        timer = CallTiming.ring(waiting = true, cycles = (duration / Offer.CYCLE_MS).toInt())
         sheetRequired = false
         return Grant(ring, offer).also { current = it }
     }
