@@ -38,6 +38,16 @@ internal class StripTest {
         }
     }
 
+    /** Whoever changes the size of the letters gets such a density: a row is then no whole number of pixels. */
+    @Test
+    fun rowsMeetWithoutAGapWhenTheyAreNoWholeNumberOfPixels() {
+        for (density in DENSITIES + 2.5687f) {
+            val tape = Tape.strip(density, 600_000L)
+            for (row in 0..tape.lastRow) assertEquals(tape.left(row + 1), tape.left(row) + tape.width(row), "$density: $row")
+            assertEquals(tape.px(600_000L), (tape.left(tape.lastRow) + tape.width(tape.lastRow)).toFloat(), 0.51f)
+        }
+    }
+
     private fun drawnOnce(
         tape: Tape,
         from: Float,
@@ -122,14 +132,15 @@ internal class StripTest {
     @Test
     fun theFogOpensOnlyWhereAnEarComesFree() {
         val voices =
-            voices(0, 1_000L to 2_000L, 2_100L to 3_000L, 3_240L to 4_000L) + voices(1, 1_500L to 5_000L)
+            voices(0, 1_000L to 2_000L, 2_100L to 3_000L, 3_240L to 4_000L, 4_200L to 4_500L) +
+                voices(1, 1_500L to 5_000L, 2_000L to 2_200L)
         val behind = SoundMark("far", 0L, 9_000L, "long and high", 2)
         val found = recording(voices + behind).stretches()
         assertEquals(
             listOf(
                 Stretch(1_000L, 3_000L, SoundSide.LEFT),
                 Stretch(1_500L, 5_000L, SoundSide.RIGHT),
-                Stretch(3_240L, 4_000L, SoundSide.LEFT),
+                Stretch(3_240L, 4_500L, SoundSide.LEFT),
             ),
             found,
         )
