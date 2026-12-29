@@ -4,6 +4,6 @@
 4. Chat breaks: 6 of 7 red. GREEN: "at once" in Rewording.kt (state.isScrollInProgress || !moves). The state before the patch was not run as a break, so the mend under his finger is not shown red-before.
 5. Task 4: P63.18 and P63.22 done, each red under its break.
 6. Found: Social.past lost all earlier evenings when a frame changed during the read. Mended (8c4b02f1b), red before.
-7. Not run: social, chat and engine whole on the new commits. Social whole was tried twice: once killed by full memory (21:05), once stopped for the pause (21:08), no result. Also not run: 9 breaks of mine.json (all but P63.18, P63.22 and the strip; last night was seen red as a test, not as that break).
+7. Not run: social, chat and engine whole on the new commits. Social whole was tried twice: once killed by full memory (21:05), once stopped for the pause (21:08), no result. Also not run: 11 of the 14 breaks of mine.json (all but P63.18, P63.22 and the strip; last night was seen red as a test, not as that break).
 8. Red now: nothing known of ours. No break left in the source, tree clean, nothing uncommitted.
-9. Next step: `bash build/look/run.sh :apps:social:testDebugUnitTest`, then chat whole; then the two chat points of 3 and 4; then the 9 breaks left in mine.json with many.py.
+9. Next step: `bash build/look/run.sh :apps:social:testDebugUnitTest`, then chat whole; then the two chat points of 3 and 4; then the 11 breaks left in mine.json with many.py.
