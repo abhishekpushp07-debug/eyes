@@ -6,6 +6,8 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.casefile.contents
+import studio.engine.casefile.sealAtHand
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -26,6 +28,9 @@ import studio.script.model.ir.Target
 public object Cases {
     /** The kind of tool a case is. */
     public const val KIND: String = "case"
+
+    /** The kind that stands before a seal is opened. The story waits there until his finger opens it. */
+    public const val ENVELOPE: String = "envelope"
 
     /** As many papers as fit on the table. It is the same for every case, so it is no hint. */
     public const val MOST: Int = 8
@@ -124,6 +129,15 @@ public object Cases {
         if (holds) held(send) else send()
         return true
     }
+
+    /**
+     * The envelope that [frame] is about, with what lies in it: the one that waits for his finger, or the one he has just
+     * closed, until a new row stands below it. Null in every other frame, and when that evening can no longer be read.
+     */
+    public suspend fun envelope(
+        owner: TitleSession,
+        frame: SessionState,
+    ): CaseFile.Envelope? = frame.sealAtHand()?.let { seal -> owner.book(frame)?.contents(seal) }
 
     /** For a player who cannot lay papers: what he could say with the papers he holds, once he was refused often. */
     public fun labels(
