@@ -3,6 +3,7 @@ package studio.surfaces.paper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -13,21 +14,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
@@ -36,8 +40,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import studio.kernel.Graphemes
 import studio.script.model.story.PaperBar
-import studio.script.model.story.WrittenLetters
 import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 import studio.ui.phone.paper.MachineText
@@ -94,12 +98,26 @@ internal fun barLine(
         TypedLine(line, machine, style, Modifier.padding(horizontal = SIDE.dp, vertical = PAD.dp)) { layout = it }
         for (bar in laid.bars) {
             val here = bar.id == laid.chosen
-            val box = { layout?.inkBoxes(bar.range())?.firstOrNull()?.translate(edge) }
-            barTouch(sheet.tell(bar.told()), Modifier.over(TOUCH.dp, box), here) { touch(bar) }
-            if (here) barRuler(bar, Modifier.over(NONE.dp, box), laid.word, style)
+            val rows = { layout?.inkBoxes(bar.range()).orEmpty().map { it.translate(edge) } }
+            // The row where a bar begins is there at once and speaks for it. A row it breaks into can only be touched.
+            for (row in FIRST until maxOf(rows().size, ROW)) {
+                val name = sheet.tell(bar.told()).takeIf { row == FIRST }
+                barTouch(name, Modifier.over(TOUCH.dp) { rows().getOrNull(row) }, here) { touch(bar) }
+            }
+            if (!here) continue
+            val cells = {
+                layout
+                    ?.let { line ->
+                        bar.cells().flatMap(line::inkBoxes)
+                    }.orEmpty()
+                    .map { it.translate(edge) }
+            }
+            barRuler(rows, cells, laid.word, style)
         }
     }
 }
+
+private fun PaperBar.cells(): List<TextRange> = List(letters) { TextRange(start + it, start + it + ROW) }
 
 /** Lies on [box], which the line above has just laid out. It is asked for while measuring, so nothing comes a frame late. */
 private fun Modifier.over(
@@ -122,15 +140,16 @@ private fun PaperBar.told(): String = Studio.lexicon.text(P59Words.COVERED, "cou
 /** A finger needs more room than a black bar has. */
 @Composable
 private fun barTouch(
-    name: String,
+    name: String?,
     place: Modifier,
     here: Boolean,
     touch: () -> Unit,
 ) {
     Box(
         place
+            .then(if (name == null) Modifier.clearAndSetSemantics { } else Modifier)
             .semantics {
-                contentDescription = name
+                contentDescription = name.orEmpty()
                 selected = here
             }.clickable(role = Role.Button, onClick = touch),
     )
@@ -138,12 +157,12 @@ private fun barTouch(
 
 /**
  * The bar in letters. Laid over it, a word stands out behind the ink or leaves black at the end: nobody has to say it.
- * It is light on the ink and dark wherever it leaves it.
+ * It is light on the ink of the [rows] and dark wherever it leaves it. Each letter has its own of the [cells].
  */
 @Composable
-private fun barRuler(
-    bar: PaperBar,
-    place: Modifier,
+private fun BoxScope.barRuler(
+    rows: () -> List<Rect>,
+    cells: () -> List<Rect>,
     word: String?,
     style: TextStyle,
 ) {
@@ -152,17 +171,17 @@ private fun barRuler(
     val paper = Studio.colors.paper
     val letters =
         remember(word, style, measurer) {
-            WrittenLetters.of(word.orEmpty().trim()).map { measurer.measure(it, style, softWrap = false) }
+            Graphemes.split(word.orEmpty().trim()).map { measurer.measure(it, style, softWrap = false) }
         }
     Box(
-        place.drawBehind {
-            val cell = size.width / bar.letters
-            clipRect { typed(letters, paper, cell) }
-            clipRect(clipOp = ClipOp.Difference) { typed(letters, pen, cell) }
-            for (step in FIRST..bar.letters) {
-                val x = step * cell
-                val tall = if (step == FIRST || step == bar.letters) LONG else SHORT
-                drawLine(pen, Offset(x, size.height), Offset(x, size.height + tall.dp.toPx()), PEN.dp.toPx())
+        Modifier.matchParentSize().drawWithCache {
+            val places = cells()
+            val ink = Path().apply { for (row in rows()) addRect(row) }
+            onDrawBehind {
+                if (places.isEmpty()) return@onDrawBehind
+                clipPath(ink) { typed(letters, places, paper) }
+                clipPath(ink, ClipOp.Difference) { typed(letters, places, pen) }
+                marks(places, pen)
             }
         },
     )
@@ -171,19 +190,42 @@ private fun barRuler(
 /** A machine gives every letter the same room, also those of a script that has wide and narrow ones. */
 private fun DrawScope.typed(
     letters: List<TextLayoutResult>,
+    cells: List<Rect>,
     color: Color,
-    cell: Float,
 ) {
     for (index in letters.indices) {
         val letter = letters[index]
+        val last = minOf(index, cells.lastIndex)
+        val cell = cells[last]
         withTransform({
-            translate(index * cell, (size.height - letter.size.height) * HALF)
-            scale(cell / letter.getLineRight(FIRST), UNIT, Offset.Zero)
+            translate(cell.left + (index - last) * cell.width, cell.top + (cell.height - letter.size.height) * HALF)
+            scale(cell.width / maxOf(letter.getLineRight(FIRST), UNIT), UNIT, Offset.Zero)
         }) { drawText(letter, color) }
     }
 }
 
+/** A long mark where the bar begins and where it ends, a short one between two letters. */
+private fun DrawScope.marks(
+    cells: List<Rect>,
+    pen: Color,
+) {
+    for (index in cells.indices) {
+        val cell = cells[index]
+        mark(cell.left, cell.bottom, if (index == FIRST) LONG else SHORT, pen)
+        val end = index == cells.lastIndex
+        if (end || cells[index + ROW].top != cell.top) mark(cell.right, cell.bottom, if (end) LONG else SHORT, pen)
+    }
+}
+
+private fun DrawScope.mark(
+    x: Float,
+    y: Float,
+    tall: Int,
+    pen: Color,
+) = drawLine(pen, Offset(x, y), Offset(x, y + tall.dp.toPx()), PEN.dp.toPx())
+
 private const val FIRST = 0
+private const val ROW = 1
 private const val NONE = 0f
 private const val SIZE = 17
 private const val LEADING = 28

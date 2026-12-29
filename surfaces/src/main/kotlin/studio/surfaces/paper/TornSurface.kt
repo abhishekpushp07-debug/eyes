@@ -77,8 +77,9 @@ internal fun PaperDesk.tornSurface(
                 pair(table, drawn(held), loose, image) { submit(Target.File(loose.sheet.file)) }
             }
         }
-        paperTray(pieces, chosen, { chosen = it }) { paper ->
-            paper.cut(TornPiece(checkNotNull(paper.sheet.torn), paper.sheet.size), THUMB.dp, image)
+        paperTray(pieces, chosen, { chosen = it }) { paper, scale ->
+            val piece = TornPiece(checkNotNull(paper.sheet.torn), paper.sheet.size)
+            paper.cut(piece, scale * paper.sheet.size.run { if (piece.level) width else height }, image)
         }
     }
 }
@@ -179,6 +180,5 @@ private const val MIDDLE = 0.5f
 private const val SIDE = 0.86f
 private const val AIR = 0.12f
 private const val HELD = 260
-private const val THUMB = 84
 private const val NOW = 0
 private const val SETTLE_MS = 180

@@ -2,6 +2,7 @@ package studio.script.model.story
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import studio.kernel.Graphemes
 import studio.script.model.FrozenListSerializer
 import studio.script.model.frozenList
 import kotlin.math.PI
@@ -168,7 +169,7 @@ public data class PaperFolds private constructor(
 
 /**
  * Words covered with black. A bar is a run of [BLOCK] in the page's own text, so it is counted and measured from what the
- * player sees and the covered word is nowhere in the pack. One [BLOCK] stands for one of the [WrittenLetters].
+ * player sees and the covered word is nowhere in the pack. One [BLOCK] stands for one of the [Graphemes].
  */
 public data class PaperBar(
     val id: String,
@@ -179,7 +180,7 @@ public data class PaperBar(
     val letters: Int,
 ) {
     /** On a typed page every letter is equally wide, so a word fits under a bar exactly or not at all. */
-    public fun covers(word: String): Boolean = WrittenLetters.of(word.trim()).size == letters
+    public fun covers(word: String): Boolean = Graphemes.count(word.trim()) == letters
 
     public companion object {
         public const val BLOCK: Char = '█'

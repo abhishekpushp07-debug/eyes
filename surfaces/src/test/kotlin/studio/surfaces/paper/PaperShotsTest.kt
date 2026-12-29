@@ -57,8 +57,20 @@ internal class PaperShotsTest {
         shots("paper-fold-open") { desk.foldSurface(folds) }
         shots("paper-fold-one") { desk.foldSurface(folds, FoldOpening(pose = FoldPose(setOf(creases.last())))) }
         shots("paper-fold-packet") { desk.foldSurface(folds, FoldOpening("long", packet)) }
+        shot("paper-fold-half") {
+            desk.foldSurface(folds, FoldOpening("long", FoldPose(setOf(creases.last())), pushed = true))
+        }
         shots("paper-fold-in") { desk.foldSurface(folds, FoldOpening("long", packet, pushed = true)) }
         shots("paper-fold-out", large = true) { desk.foldSurface(folds, FoldOpening("small", packet, pushed = true)) }
+    }
+
+    @Test
+    fun foldedBothWays() {
+        val desk = PaperSample.desk(PaperSample.crossed)
+        val folds = checkNotNull(PaperSample.crossed.held.folds)
+        val creases = FoldedSheet(PaperSample.crossed.held.size, folds).creases
+        shot("paper-fold-crossed") { desk.foldSurface(folds, FoldOpening(pose = FoldPose(setOf(creases.first())))) }
+        shot("paper-fold-crossed-packet") { desk.foldSurface(folds, FoldOpening("small", FoldPose(creases.toSet()))) }
     }
 
     @Test
@@ -73,7 +85,7 @@ internal class PaperShotsTest {
     @Test
     fun aCoveredWordInHindi() {
         val desk = PaperSample.desk(PaperSample.hindi)
-        shots("paper-bar-hindi", tag = "hi") { desk.barSurface(BarChoice(bar = "bar-1", word = "long")) }
+        shot("paper-bar-hindi", tag = "hi") { desk.barSurface(BarChoice(bar = "bar-1", word = "long")) }
     }
 
     @Test
@@ -93,16 +105,22 @@ internal class PaperShotsTest {
     private fun shots(
         name: String,
         large: Boolean = false,
-        tag: String = "en",
         content: @Composable () -> Unit,
     ) {
         val plain = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall.copy(dark = true))
         for (screen in if (large) plain + ShotConfig.PhoneSmall.copy(fontScale = LARGE) else plain) {
-            Shot.capture(name, screen) {
-                CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
-                    StudioTheme(dark = screen.dark, reduceMotion = true) { content() }
-                }
-            }
+            shot(name, screen, content = content)
+        }
+    }
+
+    private fun shot(
+        name: String,
+        screen: ShotConfig = ShotConfig.PhoneSmall,
+        tag: String = "en",
+        content: @Composable () -> Unit,
+    ) = Shot.capture(name, screen) {
+        CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
+            StudioTheme(dark = screen.dark, reduceMotion = true) { content() }
         }
     }
 }

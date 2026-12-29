@@ -14,6 +14,10 @@ class AccessibilityManager {
 
     fun interface AccessibilityStateChangeListener { fun onAccessibilityStateChanged(enabled: Boolean) }
 
+    fun interface TouchExplorationStateChangeListener { fun onTouchExplorationStateChanged(enabled: Boolean) }
+
     fun addAccessibilityStateChangeListener(listener: AccessibilityStateChangeListener) = true
     fun removeAccessibilityStateChangeListener(listener: AccessibilityStateChangeListener) = true
+    fun addTouchExplorationStateChangeListener(listener: TouchExplorationStateChangeListener) = true
+    fun removeTouchExplorationStateChangeListener(listener: TouchExplorationStateChangeListener) = true
 }

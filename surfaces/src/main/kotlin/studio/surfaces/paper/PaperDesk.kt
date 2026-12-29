@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.engine.paper.Papers
 import studio.kernel.Lexicon
@@ -131,14 +133,15 @@ internal fun PaperDesk.answerWith(
     answerBar(text, lex.text(P59Words.USE_PLACE), body) { submit(Target.Hotspot(question.held.file, id)) }
 }
 
-/** What can be laid on the table, side by side. No paper looks better than another here. */
+/** What can be laid on the table, side by side. All of it shares one scale, so many points a millimetre, and nothing looks better. */
 @Composable
 internal fun paperTray(
     papers: List<DrawnPaper>,
     chosen: String?,
     choose: (String) -> Unit,
-    thumb: @Composable (DrawnPaper) -> Unit,
+    thumb: @Composable (DrawnPaper, scale: Dp) -> Unit,
 ) {
+    val longest = papers.maxOfOrNull { maxOf(it.sheet.size.width, it.sheet.size.height) } ?: return
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         Arrangement.spacedBy(TRAY.dp),
@@ -152,8 +155,10 @@ internal fun paperTray(
                     .background(if (here) Studio.colors.surface3 else Studio.colors.surface2)
                     .semantics { selected = here }
                     .clickable(role = Role.Button) { choose(id) }
+                    .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
                     .padding(TRAY.dp),
-            ) { thumb(paper) }
+                Alignment.Center,
+            ) { thumb(paper, THUMB.dp / longest) }
         }
     }
 }
@@ -187,5 +192,7 @@ internal fun PaperDesk.verdict(
 private const val SAME = "same"
 private const val APART = "apart"
 private const val TRAY = 8
+private const val THUMB = 84
+private const val TOUCH = 48
 private const val ANSWER = 96
 private const val EDGE = 12
