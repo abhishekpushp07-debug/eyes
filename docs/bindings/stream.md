@@ -18,10 +18,20 @@ end = 'event("Beam · The broadcast has ended")'
 | `stream` | `captions` | Lines that tell what the picture shows. They appear as written, beat by beat. |
 | `stream` | `effects` | Lines at which something happens to the picture. |
 | `stream` | `end` | The last line of it. Left out, it ends with the next scene in another place or with the episode. |
+| `stream` | `counts` | Numbers and symbols that you state yourself, see below. |
+| `stream` | `id` | A name for it. Nothing asks for it yet, so you may leave it out. |
 | `stream.effects` | `at` | The line. |
 | `stream.effects` | `show` | `lights-down`, `white-out` or `cut`. |
+| `stream.counts` | `at` | The line that says how many watch or what the chat throws in. |
+| `stream.counts` | `beat` | Which part of that line, counted from 1. A dot ` · ` begins a new part. Left out, the first. |
+| `stream.counts` | `viewers` | So many watch from this part on. |
+| `stream.counts` | `reactions` | These symbols rise beside the picture while the line is on. |
 
 - What people write in the room are ordinary messages between `open` and `end`. They need no block.
 - A scene in another place ends the broadcast. A caption or an effect below it never shows and is refused.
 - The number of viewers comes from the script alone: a number in front of the word *watching* in the notice or a caption. Symbols become
-  reactions when a caption quotes them after the word *chat*, as in `The chat fills with "🔑"`.
+  reactions when a caption quotes them after the word *chat*, as in `The chat fills with "🔑"`. The compiler counts once, part by part,
+  so the numbers stay when somebody plays the story in another language.
+- Your story does not say *watching*? Then count yourself. For the line `* Ines hält einen Schlüssel hoch · 70.000 schauen zu` write
+  `counts = [{ at = 'event("Ines hält einen Schlüssel")', beat = 2, viewers = 70000 }]`. A line that stands in `counts` is not read for
+  numbers, so this also mends a line that was counted wrongly. A part that the line does not have is refused.

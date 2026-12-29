@@ -26,7 +26,10 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.StreamCount
+import studio.script.model.StreamCue
 import studio.script.model.StreamDef
+import studio.script.model.StreamEffect
 import studio.script.model.StreamTable
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
@@ -71,12 +74,20 @@ internal class SocialRoomTest {
             say("Much later", day(1, 22, 40)),
             Op.Lock("Night", true),
         )
-    private val stream = StreamTable(listOf(StreamDef(square, pc(2), captions = listOf(pc(4)), end = pc(6))))
+    private val stream =
+        StreamDef(
+            square,
+            pc(2),
+            captions = listOf(pc(4)),
+            effects = listOf(StreamCue(pc(4), StreamEffect.LightsDown)),
+            end = pc(6),
+            counts = listOf(StreamCount(pc(2), viewers = 61), StreamCount(pc(4), viewers = 90)),
+        )
     private val pack =
         pack(1, ops).let {
             it.withTables(
                 it.tables,
-                mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(stream)),
+                mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(StreamTable(listOf(stream)))),
             )
         }
     private val opening = CheckedVm.run(pack, World.start(villageTitle, pack))
@@ -133,10 +144,17 @@ internal class SocialRoomTest {
 
     @Test
     fun aLineThatIsOnItsWayShowsItsBeatsAndNoOtherLineIsLookedUp() {
-        fun caption(room: Social.RoomView) = assertIs<StreamState.Live>(room.state).caption.toList()
+        fun live(room: Social.RoomView) = assertIs<StreamState.Live>(room.state)
+
+        fun caption(room: Social.RoomView) = live(room).caption.toList()
         assertEquals(beats.take(1), caption(room(3, beats[0])))
-        assertEquals(emptyList(), caption(room(3, "Something else")))
+        assertEquals(emptyList(), caption(room(2, "Whose is it?")), "the next line is no caption")
+        val half = live(room(3, "Ann hält einen Schlüssel hoch"))
+        val said = "whose line it is does not depend on its words"
+        assertEquals(listOf("Ann hält einen Schlüssel hoch") to 90L, half.caption.toList() to half.viewers, said)
         assertEquals(beats, caption(room(4, "Something else")))
+        assertNull(live(room(3, beats[0])).effect, "the lamp goes out with the whole line")
+        assertEquals(StreamEffect.LightsDown, live(room(4)).effect)
     }
 
     @Test

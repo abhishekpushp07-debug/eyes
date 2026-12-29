@@ -107,6 +107,9 @@ label = "Papers"
 [[eventPatterns]]
 kind = "msg.edited"
 pattern = '^(?<who>.+) changed it to "(?<text>.*)"$'
+[[eventPatterns]]
+kind = "app.notice"
+pattern = '^(?<app>Beam) · (?<text>Bruno is live.*)$'
 [phone]
 owner = "Orla"
 """

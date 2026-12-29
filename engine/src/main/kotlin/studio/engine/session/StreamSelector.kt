@@ -8,7 +8,6 @@ import studio.engine.world.storyTime
 import studio.kernel.AppId
 import studio.script.model.StreamDef
 import studio.script.model.StreamEffect
-import studio.script.model.StreamWords
 import studio.script.model.ir.OpContext
 import studio.script.model.story.StoryLine
 
@@ -16,7 +15,7 @@ import studio.script.model.story.StoryLine
 public sealed interface StreamState {
     public data object None : StreamState
 
-    /** [viewers] is the last number a line stated. [caption] holds the beats on screen, [reactions] belong to it. */
+    /** [viewers] is the last number that was told. [caption] holds the beats on screen, [reactions] belong to it. */
     @Suppress("LongParameterList")
     public data class Live(
         val open: StoryLine,
@@ -39,9 +38,8 @@ public sealed interface StreamState {
  */
 internal fun SessionState.stream(
     streams: List<StreamDef>,
-    words: StreamWords,
     line: (seq: Int) -> StoryLine?,
-): StreamState = broadcast(streams, words, line)?.state ?: StreamState.None
+): StreamState = broadcast(streams, line)?.state ?: StreamState.None
 
 /** The same with its first and its last line, for whoever shows what was said in between. */
 internal class Broadcast(
@@ -52,7 +50,6 @@ internal class Broadcast(
 
 internal fun SessionState.broadcast(
     streams: List<StreamDef>,
-    words: StreamWords,
     line: (seq: Int) -> StoryLine?,
 ): Broadcast? {
     if (streams.isEmpty()) return null
@@ -67,15 +64,15 @@ internal fun SessionState.broadcast(
         when {
             end != null && rows.any { it.clears(end) } -> return null
             end != null || status == SessionStatus.EPISODE_ENDED -> StreamState.Ended(stream.open)
-            else -> stream.live(lines, arriving(line), words)
+            else -> stream.live(lines, arriving(line))
         }
     return Broadcast(state, open, end)
 }
 
-/** Every revealed line of the episode, wherever it stands. What stood there before the episode is left out. */
+/** Every revealed line, wherever it stands. */
 private fun RevealedWorld.arrivals(): List<Item> {
     val contexts = raw.threads.keys.map { OpContext.InThread(it) } + raw.timelines.keys
-    return contexts.flatMap { items(it) }.filter { it.seq >= FIRST_LIVE }
+    return contexts.flatMap { items(it) }
 }
 
 /** Its own last line, or the first scene in another place on a road that does not have that line. */
@@ -112,33 +109,24 @@ private fun SessionState.arriving(line: (Int) -> StoryLine?): Pair<StoryLine, It
 private fun StreamDef.live(
     lines: Map<StoryLine, Item>,
     arriving: Pair<StoryLine, Item>?,
-    words: StreamWords,
 ): StreamState.Live {
     val spoken = if (arriving == null) lines else lines + arriving
-    val caption = captions.mapNotNull(spoken::get).maxByOrNull { it.seq }
-    val beats = (caption as? Item.Narration)?.beats ?: persistentListOf()
+    val caption = captions.filter(spoken::containsKey).maxByOrNull { spoken.getValue(it).seq }
+    val told =
+        counts
+            .filter { count -> spoken[count.at]?.shows(count.beat) == true }
+            .sortedWith(compareBy({ spoken.getValue(it.at).seq }, { it.beat }))
     return StreamState.Live(
         open,
         app,
-        viewers =
-            (captions + open)
-                .mapNotNull(spoken::get)
-                .sortedBy { it.seq }
-                .flatMap(Item::words)
-                .mapNotNull(words::countIn)
-                .lastOrNull(),
-        caption = beats,
-        reactions = beats.mapNotNull(words::symbolsIn).lastOrNull(),
+        viewers = told.mapNotNull { it.viewers }.lastOrNull(),
+        caption = (caption?.let(spoken::get) as? Item.Narration)?.beats ?: persistentListOf(),
+        reactions = told.filter { it.at == (caption ?: open) }.mapNotNull { it.reactions }.lastOrNull(),
         effect = effects.filter { it.at in lines }.maxByOrNull { lines.getValue(it.at).seq }?.show,
     )
 }
 
-private fun Item.words(): List<String> =
-    when (this) {
-        is Item.Narration -> beats
-        is Item.Pill -> event.fields.values.toList()
-        else -> emptyList()
-    }
+/** Whether its beat number [beat] is on the screen. What is still to come must not betray its number. */
+private fun Item.shows(beat: Int): Boolean = this !is Item.Narration || beat <= beats.size
 
-private const val FIRST_LIVE = 1
 private const val HOLD_MINUTES = 10L
