@@ -1,19 +1,22 @@
 # P46.09 · Offline collector
 
-Run in Bash from the archive root, using JDK 21, a local Kotlin distribution in KC and Node 24.
+Run in Bash from the archive root with JDK 21, JARS pointing to the local Kotlin 2.5.0 jars and Node 24.
 The generator reads the synthetic app enums and probes the canonical P46.04 codec for the five
 event shapes and their inclusive integer intervals. A new sealed variant requires a generator
 change. The comparison fails on drift. No install, account, socket or real report is involved.
 
 ```sh
-set -e
+set -eu
 p=proposals/book2/L
 s=$p/P46.09/server/collector
-mkdir -p build/l3
-"$KC/bin/kotlinc" "$p"/P46.04/fixtures "$p"/P46.0{4,5}/services/core/src/main \
-  "$s/test/GenerateSchema.kt" -d build/l3/schema.jar
-java -XX:-UsePerfData -cp "build/l3/schema.jar:$KC/lib/kotlin-stdlib.jar" GenerateSchemaKt > build/l3/schema.ts
-cmp build/l3/schema.ts "$s/src/schema.ts"
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+java -Xmx192m -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -XX:+UseSerialGC \
+  -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror \
+  -cp "$JARS/kotlin-stdlib-2.5.0.jar" "$p"/P46.04/fixtures "$p"/P46.0{4,5}/services/core/src/main \
+  "$s/test/GenerateSchema.kt" -d "$out/schema.jar"
+java -XX:-UsePerfData -cp "$out/schema.jar:$JARS/kotlin-stdlib-2.5.0.jar" GenerateSchemaKt > "$out/schema.ts"
+cmp "$out/schema.ts" "$s/src/schema.ts"
 node --test "$s/test/collector.test.ts"
 ```
 
@@ -32,6 +35,29 @@ A reference is 32 lowercase hex digits, the high then low halves of BatchId padd
 `{"ids":["0123456789abcdef0123456789abcdef"]}`. For n distinct IDs it takes 9 + 35n
 bytes, at most 935 IDs. Missing IDs are harmless on retry. The test store scans keys
 in memory. A real adapter needs bounded resolution of IDs without the original day.
+
+## Deletion during a post
+
+To reproduce, suspend a write in the fake store, let the client time out and submit
+its ID for deletion. Previously deletion could return 204 before the write committed.
+Now a conflicting write keeps the whole deletion chunk pending with 503. Retry after
+all matching writes settle, including a commit whose reply was lost. A matching post
+also receives 503 while removal runs. Unrelated writes and removals can proceed.
+
+Use one stable storage object in one handler instance. A weak map keyed by that object
+tracks only active operations. An upload whose ID is still unread remembers successful
+deletions overlapping its read. If its ID matches, it returns 503 before storage. The
+reader can hold up to 935 distinct exclusions, one full chunk. Overflow drops the set
+and refuses that upload. Validation errors still return 400. Each reader drops these
+IDs at admission or exit. A real host would need to bound read time and concurrency.
+
+No completed deletion creates a record for later requests. The store must finish all
+mutations before settling its promises, even on failure. A request first arriving after
+confirmation, a write outliving a rejected store promise, a restart or another worker
+remains outside this simulation. Resolving those cases requires storage and transport
+ordering across workers or an approved protocol change. P46.20 carries only IDs.
+There is no trusted expiry in that request or approval to keep deletion records.
+The proposed 30-day retention and aggregate rules are unchanged.
 
 The batch envelope follows P46.05 with a proposed ID encoding. Crash input accepts only
 a synthetic scrubbed shape pending P46.14 and P46.15. Event intervals assume the current

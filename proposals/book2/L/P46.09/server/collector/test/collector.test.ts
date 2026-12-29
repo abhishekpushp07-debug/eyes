@@ -113,3 +113,91 @@ test("storage errors retain retry semantics", async () => {
   await send(unavailable, "usage", batch, 503)
   await send(unavailable, "delete", { ids: [batch.id] }, 503)
 })
+
+test("client timeout cannot let deletion overtake concurrent writes or a lost reply", async () => {
+  for (const [path, body] of [["usage", batch], ["crash", crash]] as const) {
+    const memory = new Memory()
+    const keep = { ...batch, id: "c".repeat(32) }
+    await send(memory, "usage", keep, 204)
+    const started = Promise.withResolvers<void>()
+    const gates = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+    let writes = 0
+    const store: Objects = Object.freeze({
+      async put(day: number, id: string, raw: string) {
+        const index = writes++
+        if (writes === 2) started.resolve()
+        await gates[index].promise
+        const ok = await memory.put(day, id, raw)
+        if (index) throw new Error("reply lost after commit")
+        return ok
+      },
+      remove: memory.remove.bind(memory)
+    })
+    const first = send(store, path, body, 204)
+    const retry = send(store, path, body, 503)
+    await started.promise
+    await send(store, "delete", { ids: [keep.id, body.id] }, 503)
+    assert.equal(memory.rows.size, 1)
+    await send(store, "delete", { ids: [keep.id] }, 204)
+    gates[0].resolve()
+    await first
+    await send(store, "delete", { ids: [body.id] }, 503)
+    gates[1].resolve()
+    await retry
+    assert.equal(memory.rows.size, 1)
+    await send(store, "delete", { ids: [body.id] }, 204)
+    assert.equal(memory.rows.size, 0)
+  }
+})
+
+function slowPost(store: Objects, path: string, payload: unknown) {
+  const stream = new TransformStream<Uint8Array, Uint8Array>()
+  const init = { method: "POST", body: stream.readable, duplex: "half" }
+  const response = collect(new Request("https://collector.invalid/" + path, init), store)
+  return async () => {
+    const writer = stream.writable.getWriter()
+    await writer.write(new TextEncoder().encode(JSON.stringify(payload)))
+    await writer.close()
+    return (await response).status
+  }
+}
+
+test("a delete covers matching uploads still reading when removal completes", async () => {
+  const memory = new Memory()
+  const started = Promise.withResolvers<void>()
+  const finish = Promise.withResolvers<void>()
+  const store: Objects = {
+    put: memory.put.bind(memory),
+    async remove(ids) {
+      started.resolve()
+      await finish.promise
+      await memory.remove(ids)
+    }
+  }
+  const before = slowPost(store, "usage", batch)
+  const other = slowPost(store, "usage", { ...batch, id: "d".repeat(32) })
+  const deletion = send(store, "delete", { ids: [batch.id, crash.id] }, 204)
+  await started.promise
+  const during = slowPost(store, "crash", crash)
+  await send(store, "usage", batch, 503)
+  await send(new Memory(), "usage", batch, 204)
+  finish.resolve()
+  await deletion
+  assert.equal(await before(), 503)
+  assert.equal(await during(), 503)
+  assert.equal(memory.rows.size, 0)
+  assert.equal(await other(), 204)
+  assert.equal(memory.rows.size, 1)
+})
+
+test("bound overlapping IDs per unread upload, fail closed only for the overrun reader", async () => {
+  const memory = new Memory()
+  const ids = Array.from({ length: 936 }, (_, i) => i.toString(16).padStart(32, "0"))
+  const late = slowPost(memory, "usage", batch)
+  const unrelated = slowPost(memory, "crash", crash)
+  for (let i = 0; i < 2; i++) await send(memory, "delete", { ids: ids.slice(0, 935) }, 204)
+  assert.equal(await unrelated(), 204)
+  await send(memory, "delete", { ids: [ids[935]] }, 204)
+  assert.equal(await late(), 503)
+  await send(memory, "usage", batch, 204)
+})

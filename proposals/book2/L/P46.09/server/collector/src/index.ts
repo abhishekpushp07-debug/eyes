@@ -108,33 +108,75 @@ async function read(request: Request): Promise<string> {
 
 const reply = (status: number) => new Response(null, { status })
 
+// Scope concurrent requests to one stable adapter. Keep no history for future requests.
+type Upload = { writing?: string, blocked: Set<string> | null }
+type Active = { uploads: Set<Upload>, removals: Set<Set<string>> }
+const active = new WeakMap<Objects, Active>()
+
+async function remove(objects: Objects, ops: Active, ids: string[]): Promise<Response> {
+  const targets = new Set(ids)
+  for (const upload of ops.uploads) {
+    if (upload.writing && targets.has(upload.writing)) return reply(503)
+  }
+  ops.removals.add(targets)
+  try {
+    await objects.remove(ids)
+    // A slow request may still be reading its ID. Limit its exclusions to one full chunk.
+    for (const upload of ops.uploads) {
+      if (!upload.blocked) continue
+      for (const key of targets) {
+        upload.blocked.add(key)
+        if (upload.blocked.size > 935) {
+          upload.blocked = null
+          break
+        }
+      }
+    }
+    return reply(204)
+  } finally {
+    ops.removals.delete(targets)
+  }
+}
+
 export async function collect(request: Request, objects: Objects): Promise<Response> {
   const path = new URL(request.url).pathname
   if (request.method === "GET" && path === "/health") return reply(200)
   if (request.method !== "POST" || !["/usage", "/crash", "/delete"].includes(path)) return reply(404)
-  let raw: string
-  let data: unknown
-  try {
-    raw = await read(request)
-    data = JSON.parse(raw)
-    // Compact canonical JSON excludes duplicate keys and ambiguous number spellings.
-    if (JSON.stringify(data) !== raw) return reply(400)
-  } catch {
-    return reply(400)
+  let ops = active.get(objects)
+  if (!ops) {
+    ops = { uploads: new Set(), removals: new Set() }
+    active.set(objects, ops)
   }
+  const upload: Upload = { blocked: new Set() }
+  if (path !== "/delete") ops.uploads.add(upload)
   try {
+    let raw: string
+    let data: unknown
+    try {
+      raw = await read(request)
+      data = JSON.parse(raw)
+      // Compact canonical JSON excludes duplicate keys and ambiguous number spellings.
+      if (JSON.stringify(data) !== raw) return reply(400)
+    } catch {
+      return reply(400)
+    }
     if (path === "/delete") {
       if (!fields(data, ["ids"]) || !Array.isArray(data.ids) || !data.ids.length ||
           !data.ids.every(id) || new Set(data.ids).size !== data.ids.length) return reply(400)
-      await objects.remove(data.ids)
-      return reply(204)
+      return await remove(objects, ops, data.ids)
     }
     if (path === "/usage") {
       if (!usage(data)) return reply(400)
     } else if (!crash(data)) return reply(400)
     if (!id(data.id) || !int(data.appVersion) || !int(data.day)) return reply(400)
+    if (!upload.blocked || upload.blocked.has(data.id)) return reply(503)
+    for (const targets of ops.removals) if (targets.has(data.id)) return reply(503)
+    upload.blocked = null
+    upload.writing = data.id
     return reply(await objects.put(data.day, data.id, raw) ? 204 : 400)
   } catch {
     return reply(503)
+  } finally {
+    ops.uploads.delete(upload)
   }
 }
