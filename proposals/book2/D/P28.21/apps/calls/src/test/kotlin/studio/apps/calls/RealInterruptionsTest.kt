@@ -404,6 +404,7 @@ internal class RealInterruptionsTest {
         winner.sample(Control.Answer)
         assertEquals(listOf<Input>(Input.Timeout), inputs)
         assertEquals(RealInterruptions.Status.Spent, stored.status)
+        assertEquals(9000L, stored.frame.activeMs)
         for (copy in copies) assertNull(restart(copy))
         death = stored
         assertNull(restart(copies.last()))
@@ -491,9 +492,71 @@ internal class RealInterruptionsTest {
         visit.confirm()
         assertEquals(listOf<Input>(Input.Timeout), inputs)
         assertEquals(RealInterruptions.Status.Spent, stored.status)
+        assertEquals(9000L, stored.frame.activeMs)
         repeat(2) {
             val fresh = RealInterruptions(director, { fail() }) { _, _ -> fail() }
             assertNull(fresh.recover(key, savedRing.copy(), journal) { now })
+        }
+    }
+
+    @Test fun finalPressAndConfirmationCommitTheLastIntervalBeforeDispatch() {
+        for (control in listOf(Control.Answer, Control.Message)) for (elapsed in 8999L..9000L) {
+            val occurrence = key.copy(occurrence = 3 * elapsed + control.ordinal)
+            stored = RealInterruptions.Receipt(occurrence, savedRing)
+            val copies = List(2) { savedRing.copy() }
+            val writer = RealInterruptions(director, audio::add) { id, input ->
+                assertEquals(open.id, id)
+                assertNull(audio.last())
+                assertEquals(RealInterruptions.Status.Spent, stored.status)
+                assertEquals(occurrence, stored.key)
+                assertEquals(savedRing.copy(activeMs = elapsed), stored.frame)
+                inputs.add(input)
+            }
+            var samples = 0
+            val visit = assertNotNull(writer.recover(occurrence, savedRing, journal) {
+                samples++
+                now
+            })
+            assertTrue(visit.gain())
+            if (control == Control.Message) assertEquals("0", visit.sample(control))
+            now += elapsed - savedRing.activeMs
+            if (control == Control.Message) visit.confirm() else visit.sample(control)
+            visit.confirm()
+            visit.sample(Control.Answer)
+            assertEquals(if (control == Control.Message) 3 else 2, samples)
+            val expected = when {
+                elapsed == 9000L -> Input.Timeout
+                control == Control.Message -> Input.Choose("0")
+                else -> Input.Choose("2")
+            }
+            assertEquals(listOf(expected), inputs)
+            inputs.clear()
+            for (copy in copies) {
+                val restored = CallSelector().apply { accept(open) }
+                val fresh = RealInterruptions(restored, { fail() }) { _, _ -> fail() }
+                assertNull(fresh.recover(occurrence, copy, journal) { now })
+            }
+        }
+    }
+
+    @Test fun failedSilenceOrChangedOptionDuringStopCannotReleaseAConfirmedMessage() {
+        for (silent in listOf(false, true)) {
+            stored = RealInterruptions.Receipt(key, savedRing)
+            val writer = RealInterruptions(director, { frame ->
+                if (frame == null && silent) {
+                    stored = stored.copy(key = key.copy(offer = Offer.Choice("0", null, "2", 9000)))
+                }
+                frame != null || silent
+            }) { _, _ -> fail() }
+            val visit = assertNotNull(writer.recover(key, savedRing, journal) { now })
+            assertTrue(visit.gain())
+            assertEquals("0", visit.sample(Control.Message))
+            now += 5799
+            visit.confirm()
+            visit.confirm()
+            assertTrue(writer.paused)
+            assertEquals(RealInterruptions.Status.Active, stored.status)
+            assertEquals(savedRing, stored.frame)
         }
     }
 

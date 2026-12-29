@@ -31,3 +31,8 @@ selector with `host.owns(selector)`. Call `visit.finishConnected(host, key)` bef
 It samples the final interval once, stops audio and compares the full active receipt when
 writing Spent. Only true permits dispatch. On an uncertain result reconcile externally.
 Neither a restored line nor an active visit supplies a performed-end prompt.
+
+An incoming press, confirmed message or timeout retains the final sampled frame across withdrawal.
+The writer requests silence, compares the entire active receipt and writes that frame as Spent
+before dispatch. A changed option or failed stop holds the input. The synthetic clock checks
+8,999 and 9,000 active milliseconds on a nine-second choice, including two rolled-back views.

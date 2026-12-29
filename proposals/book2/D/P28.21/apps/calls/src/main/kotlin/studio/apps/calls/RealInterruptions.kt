@@ -97,7 +97,7 @@ internal class RealInterruptions(
                 save == record.frame && selected.call == record.frame.state &&
                 selected.matches(key.open) && journal.selected() == record
 
-        internal fun spend() = write(Status.Spent)
+        internal fun spend(frame: Save) = write(Status.Spent, frame)
 
         private fun write(status: Status, frame: Save = record.frame): Boolean {
             if (record.revision == Long.MAX_VALUE || record.status == Status.Spent) return false
@@ -179,8 +179,10 @@ internal class RealInterruptions(
     private var uncertain = false
     private val issued = mutableSetOf<Pair<String, Boolean>>()
     private val incoming = IncomingCall { id, input ->
-        current?.let(::withdraw)
-        if (!uncertain && recovery?.spend() != false) submit(id, input)
+        val grant = current ?: return@IncomingCall
+        val finalFrame = save ?: return@IncomingCall
+        withdraw(grant) // Clears save and requests silence before committing the terminal sample.
+        if (!uncertain && recovery?.spend(finalFrame) != false) submit(id, input)
     }
     var save: Save? = null
         private set
