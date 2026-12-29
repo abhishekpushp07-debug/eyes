@@ -243,12 +243,15 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/timeline/ClockChip.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/timeline/ClockChipTest.kt`
 
-A clock whose error has been read stands above the threads as a small dial with the paper's name: "Gate register, 7 minutes fast". A touch turns the hand; every mark of
-that paper slides to its true minute in 260 ms and leaves a pale tick where the paper put it. A second touch turns it back. The sentence that told him is one
+A clock whose error has been read stands above the threads as a small dial with the paper's name: "Gate register, 7 minutes fast". He holds the dial and turns it as he
+slides a lane of the camera wall: the marks of that paper move under his finger with the minutes beside it, the silence opens as he turns, and it comes to rest only at the
+two times he has read, the printed and the told, leaving a pale tick where the paper put them; plus, minus and a double tap do the same. The sentence that told him is one
 touch away. A clock that is wrong and has not been turned says so only when an answer misses because of it.
 
 Done when:
-- [JVM] ClockChipTest: seven minutes fast moves 21:07 to 21:00 and leaves the ghost at 21:07; only that paper's marks move; turned back everything stands as before
+- [JVM] ClockChipTest: seven minutes fast moves 21:07 to 21:00 and leaves the ghost at 21:07; only that paper's marks move; turned back everything stands as before; half way
+  the marks stand half way and the minutes beside the finger say how many; let go in between, the dial rests at the nearer of the two times and never at a third; plus, minus and
+  a double tap reach the same two times; with less motion nothing slides by itself
 - [SHOT] before, half way, after
 
 ## P67.13 [U] :surfaces: The tool

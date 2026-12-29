@@ -5,6 +5,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 jar() { find ~/.gradle/caches/modules-2 -name "$1" 2>/dev/null | head -1; }
 detekt=$(jar 'detekt-cli-*-all.jar'); ktlint=$(jar 'ktlint-cli-*-all.jar'); rules=$(ls -t tools/book3/pure/logic/build/libs/*.jar 2>/dev/null | head -1)
 [ -n "$detekt" ] && [ -n "$ktlint" ] && [ -n "$rules" ] || { echo "run once: tools/book3/p.sh detekt ktlintCheck"; exit 1; }
+[ "$1" = --fix ] && shift   # it always repairs the layout
 files=("$@")
 if [ $# = 0 ]; then
   mapfile -t files < <({ git diff --name-only --diff-filter=d "$(git merge-base HEAD "${LINT_BASE:-origin/book3/joined}")"; git ls-files -o --exclude-standard; } | grep -E '\.kt$' | grep -vE '^(tools|build-logic)/' | sort -u)
