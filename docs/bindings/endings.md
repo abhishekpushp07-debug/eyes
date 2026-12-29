@@ -37,6 +37,8 @@ faults, each with one road told in your own words. Two rows that never hold toge
 
 Every ending needs a last scene: at least one `% IF` block of the last evening that only its roads show. In it he looks, or says one thing. A question that he
 can get wrong does not belong there. Two endings that close with the same words are a warning.
+A last scene that names a pin or a paper by its title, on a road on which he never found it, is a warning with that road: he may be meant to hear of what he
+missed. A thing in a room of a last scene that opens such a pin or file is a fault, because his touch would do nothing.
 
 `studio endings <title>` says for each ending on how many kinds of road it comes and what its last scenes are, with their last words. When the title is built, it also writes
 `build/reports/season/endings.json` for the gate of the season: names and numbers, no sentence of the story.
