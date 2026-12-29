@@ -217,3 +217,11 @@ Fifteenth round, 29 December, 09:25 UTC.
 78. `watch` and `ledger` as picture tables (S03, 0d3497c15): right, on the condition of 68. `VisibleToolOptions.visibleInput` lets an answer to `leak` through only if `frame.leak()` holds it, and that
     reads the ledger. So a mended row restarts nobody any more, but an answer already given may be refused on replay until S02's next journal is joined. S03 adds the test: answer given, row
     changed, save opened, the answer stands; the same for the way chosen under `channel`. No update with a changed row goes out before that.
+
+Sixteenth round, 29 December, 09:45 UTC.
+
+79. **The ceiling of 120 public engine types stays** (ADR-3051: one public object for each phase, its results nested, everything else internal). It holds if everybody keeps to that: S08's next hash puts
+    `Clarity` and `Mix` into `Bench` and frees two; S13 nests `Slip` in `Places`; S06 makes `CustodyLine` internal or nests it; S14 has two (`SittingReader`, `Tender`) where one is meant.
+    `CallLog` is the one object of Phase 64 and stays: S10 does nothing more for the number. If S11 joins S10 before S08, the number goes to 121 for that one round, with a line in ADR-3051, and
+    back to 120 with S08.
+80. AUDIT-3 now holds all five crews. Nine more pockets are confirmed: P62.01, 02, 03, 11 · P67.02, 06, 21 · P72.08, 23. A second reader looks at the serious points now.

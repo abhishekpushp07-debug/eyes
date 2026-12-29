@@ -155,3 +155,311 @@ The only test of the whole photos app is red on the head of the branch.
 Seen: On unchanged 8ceb0f107: 'The phone is gone, and nothing opened expected:<[]> but was:<[A gate, A yard, A shed]>', also on 858ffe3ca. My copy of the test shows why: since S02's merge the phone that is given back waits for one more Intent.Unlock (director.locked = true, left = 0). After that unlock the grid is empty and the examination is null, so the app behaves and the test is out of date.
 
 Mend: Send Intent.Unlock() once more after the last swipe, as ExamSample.goOn does, and keep both assertions.
+
+## S08
+
+**Confirmed:** P62.01, P62.02, P62.03, P62.11
+
+**S08/1 · P62.12 · serious** · media/src/main/kotlin/studio/media/bench/BenchPlayer.kt:56 and 127-129 (play, speak); surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt:102 (unheard)
+
+Once the headphones have been pulled out, every later press on Play runs the strip in full silence, and the screen neither says so nor shows the words. This lasts until headphones are plugged in again. A hearing player must conclude that there is nothing behind the voice.
+
+Seen: Probe with the real TitleSound and the real BenchPlayer on the fake transport: unplug() gives PAUSED at 120 ms. play() then gives PLAYING up to 520 ms with every sample 0. After foreground(false), foreground(true) and play() it is again PLAYING up to 920 ms with every sample 0. Only headphones() brings the sound back. TitleSound.lease returns null because FocusPolicy.speakerBlocked stays true, and play() ignores the null. WordReasons.unheard knows titleSilent, broken and phone.silent, but not this case. An ordinary voice note refuses to start in the same state, so its key at least stays honest. BenchPair.play ignores the null in the same way (read, not run).
+
+Mend: Let the player tell when it runs without the speech slot (a state such as mute, set when lease returns null) and count it in WordReasons.unheard, for the bench and for the two rooms; or let a press on Play lift the speaker block. Add a test: unplug, play, then the words stand there.
+
+**S08/2 · P62.20 · serious** · surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt:186 (seam) with BenchScreen.kt:75 (a new BenchDesk stands at 0)
+
+The question about two rooms opens with an empty left half. Both recordings stand at place 0, and the left picture shows only what lies before its place. So the two hums do not touch at the line, which is the whole idea of the page, until the player happens to drag the left half.
+
+Seen: I recorded roomsPage with two fresh desks (place 0) at 360 x 640: left of the seam is only bare background, on the right the picture begins. The same page at 8000 ms is filled on both sides. Every frame and test of the crew starts at 8000 ms, so nobody saw it. With both places at the end of the recording (seen on 65c897d6e) the right half is empty instead, and the words below disappear too: page(lengthMs, ...) is empty, while PairTape still plays the last two seconds there.
+
+Mend: Open each room at a place with picture on both sides of the seam, for example a quiet second in the middle, and keep the place away from both ends. Record one picture of the page as it first opens.
+
+**S08/3 · P62.16 · small** · surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt:78 and 93
+
+Two breaks in the written sound stay green: the screen reader is no longer told at once when the words change, and the bar 'something behind the voice' is never drawn.
+
+Seen: With 'if (aloud) liveRegion = Polite' removed and somethingBehind(false), all 64 bench tests give the same result as the clean tree: only BenchShotsTest fails, as it does without any break. If pictures were recorded, the missing bar would show in the five words-smudge and both words-two-sides pictures; the lost announcement would show in none.
+
+Mend: Test on the composed screen that the written sound is a live region at rest and on a mute phone, and that the bar stands there when page.something is true. Record the pictures.
+
+**S08/4 · P62.16 · small** · surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt:35-38 with engine/src/main/kotlin/studio/engine/bench/Hearing.kt:62-65 (EDGE_MS = 120)
+
+The short pause that docs/sound-bench.md recommends to authors gives a listener the hidden sound, but gives a reader practically nothing. In a pause of 250 ms the words stand for 10 ms, less than one frame.
+
+Seen: Probe: voice 0-4000 and 4250-9000 ms, a sound behind it from 3000 to 6000, all faders up, strip running: page() shows its words only from 4120 to 4129 ms. A pause of 300 ms gives 60 ms, one of 500 ms gives 260 ms. At rest the reader would have to hit the same 10 ms. The card of P62.03 says of the pause 'both roads get that gift', and Page.kt says that words stay until they can be read.
+
+Mend: While the strip runs, keep the words of a mark that was clear in a pause until they can be read, also when the voice has come back. Or tell authors how long a pause must be for readers.
+
+**S08/5 · P62.16 · small** · surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt:35-38
+
+The words can tell a sound that no ear has heard. When a covered sound is already over and the player only then pulls the voice down, its words appear.
+
+Seen: Probe: voice 0-12000 ms, a horn behind it from 5000 to 5400. With the voice up the page never shows the horn while running. With the voice at 0 set only after 5400 ms, page(at, runs = true, Mix(voice = 0)) shows the horn's words from 5400 to 7180 ms. The rule asks whether the mark was clear at its end with today's faders, not with those that stood when it sounded.
+
+Mend: Remember what was clear while the strip ran over it and keep only those words, instead of asking the past with the present mix.
+
+**S08/6 · P62.16 · small** · surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt:74 and 235 (LINES = 4)
+
+With large letters the line at the bottom, which is the sound behind and so usually the answer, is cut off, and nothing shows that the box can be scrolled.
+
+Seen: At 360 dp and font 1.5, with 'A deep voice', 'A hum with a thin tone that rubs against it' and 'One heavy stroke of metal that rings out slowly' (texts of the crew's own fixture), the box ends in the middle of 'One heavy stroke of metal that' and the rest is hidden. In the crew's own frame words-two-sides at font 1.5 the last word of 'Something behind the voice' is cut in half. At font 1.0 everything fits.
+
+Mend: Give the box more lines when letters are large, or begin with the bottom layer in view, and look at the 1.5 picture before it becomes the reference.
+
+**S08/7 · P62.15 · small** · surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt:143 and 147
+
+The card demands 'the screen reader moves in steps of ten and says layer and level', but no test notices when it cannot move a fader at all or hears no level.
+
+Seen: With set(hands()) instead of set(hands().stepped(kind, to)), and with stateDescription removed, all 64 bench tests give the same result as the clean tree. FadersTest only tests the function stepped, not the fader on the screen.
+
+Mend: Compose the faders in a test, call setProgress on each and read the state description before and after.
+
+**S08/8 · P62.14 · small** · surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt:137; Strip.kt:230
+
+Two breaks in the strip stay green: a recording longer than 40 seconds is drawn with its first 40 seconds again and again, and the screen reader hears 'Second 0' at every place.
+
+Seen: With srcOffset always 0 all bench tests stay green, and all 67 recorded bench pictures are identical pixel for pixel, because the test recording lasts 36 seconds and has only one row. So recording the pictures will not close this hole. The code itself is right today: my picture of a recording of 100 seconds had its marks at 45 s and 85 s under the line. With tenths fixed at 0 no test turns red either.
+
+Mend: Add one frame or pixel test with a recording of more than 40 seconds standing in its second row, and one test that reads the spoken place after a move.
+
+**S08/9 · P62.19 · small** · surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt:150 and 175
+
+No test notices when the beginning and the end of the recording are swapped, neither in what the reader is told nor in what is written on the strip.
+
+Seen: With 'from' and 'to' swapped in the spoken span, and with the end time drawn at the start, all 64 bench tests give the same result as the clean tree. The beginning is exactly what the player is asked for. The drawing would show in the hours-laid pictures once they are recorded, the spoken span would not.
+
+Mend: Check the spoken span of a laid hour as a whole sentence in HourRailTest, and record the pictures.
+
+**S08/10 · P62.20 · small** · surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt:186
+
+No test notices when the two pictures are drawn away from the seam instead of up to it.
+
+Seen: With the seam of the left and the right half swapped, all 64 bench tests give the same result as the clean tree. Only recorded pictures of the rooms would show it, and none are recorded.
+
+Mend: Record the pictures, or test for a pixel of each hum directly at the seam.
+
+**S08/11 · P62.13 · small** · media/src/main/kotlin/studio/media/bench/BenchThreads.kt:123-126; LayerDecoder.kt:84
+
+The real threads and the decoder check have no test at all. Decoded recordings that are never closed, a closed bench that never wakes its sleeping thread, and a decoder that names a channel mask and is accepted anyway all stay green.
+
+Seen: All three breaks together: 52 of 52 tests in studio.media.bench passed. The code itself behaves today: my probe with the real BenchThreads and a file that does not open left no thread and no cache file, both after a failure and after closing in the middle. The mask matters because ADR-3062 says that a swapped layer would tell the player something false.
+
+Mend: BenchThreads runs on Robolectric with a source that does not open: test there that closing ends its threads and gives the file back. Make the check of the decoder's format a plain function and test it with a mask, with a wrong rate and with a wrong number of channels.
+
+**S08/12 · P62.04 · small** · tools/assets/soundscape.py:200
+
+The tool prints where each sound lies in the finished recording. No test notices when it forgets the pieces that were cut out. An author who copies these times into the marks would write the words of every later sound at the wrong second.
+
+Seen: With the subtraction of the cuts removed from 'ends', test_soundscape.py passes 5 of 5. The click at a splice also stays green, but the crew's ledger already names that one.
+
+Mend: In the test of a score with a cut, compare the printed start of a sound after the cut with where it begins in the made file.
+
+**S08/13 · P62.05 · small** · tools/assets/soundprint.py:62 and 263-265
+
+The gap that shows the cut to the eye in the picture of the hum can be missing or lie in the wrong place without any test turning red. It is the sign that a player who hears nothing looks for.
+
+Seen: With the line that blanks the picture at the break replaced by nothing, no test turned red for it, and the same when the gap was moved about 200 ms later. A tolerance for --cut of 100 ms instead of 40 ms (NEAR) also stays green; 250 ms is noticed.
+
+Mend: Export a room with a cut and check that the pitch rows are empty in the columns of the break and nowhere else; ask for --cut 60 ms beside the break and expect a refusal.
+
+## S12
+
+**Confirmed:** P67.02, P67.06, P67.21
+
+**S12/1 · P67.03 · serious** · engine/src/main/kotlin/studio/engine/query/Timelines.kt:105 (stated facts) against :124-128 (sentBy); script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineReader.kt:149-150 (lane)
+
+A message from an unknown number that the book gives a place to lands on the thread of the real person, with his name. Only messages the book does not mention are guarded by senderName and NAMELESS.
+
+Seen: Compiler probe: a thread '+44 001' whose contact kit has kind UNKNOWN_NUMBER, and in the book [[fact]] source = 'message(unknown, 21:30, "Do not open")' with place = "West Library" and no who. It is accepted with 0 problems and the table holds Lane(id=kit, contact=kit) with the fact on lane kit. Engine probe at aa9c3651e: such a fact on a message of the hidden thread, kept by the player, gives the board [Lane(id=guard, contact=guard, name=Guard)] with 'guard 20:50 Stop'. The same message without a fact in the book correctly gives [Lane(id=? guard, contact=null, name=••••)]. So one place written by the author tells the player whose number it is before the story does, and joins his messages with that person's other facts for silences and contradictions.
+
+Mend: In board(), pass every stated fact whose source is a message through the same rule as sentBy: when senderName(thread, sender) is null, lay it on the nameless lane of that thread, keeping its place and clock. Add a test to TimelinesTest with a stated message of HIDDEN. In the compiler, refuse or warn when who names the owner of an UNKNOWN_NUMBER thread.
+
+**S12/2 · P67.05 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineBook.kt:57, :71 and :124 (told, since)
+
+A clock whose learned sentence stands on only one road of an episode is written into the next episode as known to everybody.
+
+Seen: Probe: in episode 1 the line of nell at 21:20, 'The gate clock runs seven minutes fast.', stands only inside a branch (% IF ASKED). The book has learned = 'message(nell, 21:20, "The gate clock")' and a clue with clock = "gate". The book gives 0 problems. The table of episode 1 has told=Message(nell, ...), the table of episode 2 has [Clock(id=gate, name=Gate register, offset=-7, told=null)]. Timelines.board lists every clock with told == null, so a player who took the other road and never read the sentence is offered 'Gate register, 7 minutes fast' in episode 2.
+
+Mend: Carry a clock into a later episode only when every player must have read the sentence: refuse a learned source inside a branch, a choice outcome or an optional file while a later episode uses the clock, or require a clue (pin) that travels and keep told on it. Add the branch case to TimelineBookTest.
+
+**S12/3 · P67.05 · serious** · script/compiler/src/main/kotlin/studio/script/compiler/book/BookNames.kt:73, :124, :126 (PlaceId(Slug.of(written)))
+
+Two Hindi place names with the same number are one place, against decision 59.
+
+Seen: Probe C7: the script and the road know West Library and 'गोदाम 3' only. A fact with place = "थाना 3" is accepted without a problem, both facts get PlaceId("3"), and the pack names it {3=गोदाम 3}: the player is told the wrong place and the contradiction between the two places can never be found. Probe C6: a road from 'गोदाम 3' to 'थाना 3' is refused with '"गोदाम 3" and "थाना 3" are one place already'. Names without digits get different ids (xbb21f580, x9c4f5ac8).
+
+Mend: Make the id so that no letter is lost: when Slug drops any letter of the name, append the hash that it already uses for names without Latin letters. If Slug.of belongs to another crew, compare the written names as well and report a name whose id is taken by another one. Test with 'गोदाम 3' and 'थाना 3'.
+
+**S12/4 · P67.05 · small** · script/compiler/src/main/kotlin/studio/script/compiler/book/BookSources.kt:113 and :129-137 (twin)
+
+The guard against two messages that read the same looks only at plain messages of the script, not at the replies and exchanges of a choice, so another message can stand as the witness.
+
+Seen: Compiler probe: the script has nell at 21:20 'Good night.' and later in the same thread a reply whose exchange lets nell write 'Good night.' again. A fact on message(nell, 21:20, "Good night") with a place is accepted with 0 problems. Engine probe E3: the neighbour writes the same words again at 22:07 and the player keeps only that second message. The board shows 'guard 21:10 I saw him at ten past nine' instead of 'neighbour 22:07 ...'. The time and person of a message he did not keep stand on his line, and the kept one is missing.
+
+Mend: Let twin() also walk the options of the choices in that thread, both what the player says and the lines of the exchange, and give the same error. Add one case to BookWordsTest.
+
+**S12/5 · P67.03 · small** · engine/src/main/kotlin/studio/engine/query/Timelines.kt:128 (Lane(LaneId(NAMELESS + sent.thread.value), name = message.from))
+
+Two unknown numbers in one group share a single thread, named after the group.
+
+Seen: Engine probe E4: a group 'Room' with two contacts of kind UNKNOWN_NUMBER, each writes one message (20:52 'one', 20:55 'two'), both kept. The board has one lane [Lane(id=? room, contact=null, name=GROUP · Room)] with both entries, expected two. The line then measures a silence between two different people and can call them one person in two places.
+
+Mend: Make the nameless lane from the thread and a number of the sender inside it (first, second unknown), so that the id tells nothing but keeps them apart, and name it with what the bubble shows for that sender.
+
+**S12/6 · P67.03 · small** · engine/src/main/kotlin/studio/engine/query/TimelineSources.kt:123 (row)
+
+A kept row of a call record stands on the line in the raw word of the file, not in the words of the paper or in the player's language.
+
+Seen: Engine probe E6 with a log as CallRecordBook writes it (form calls, text "missed", cells 40114, –, –): the entry reads 'missed · 40114 · – · –'. The paper itself shows 'Missed' or 'छूटी' through P67Words.CALL_MISSED (CallRecord.kt:260). A Hindi player sees an English file word and two dashes, and a screen reader reads them out.
+
+Mend: Translate the first cell of a log with form = calls through the same three words and leave out cells that are only a dash, in one function that both the paper and KeptThings use.
+
+**S12/7 · P67.03 · small** · engine/src/test/kotlin/studio/engine/night/TimelinesTest.kt
+
+The check 'the board of a rebuilt session equals the live one' of the card has no test.
+
+Seen: No test in engine/src/test/kotlin/studio/engine/night or P67NightTest closes a session and opens it again to compare boards. My probe E5 did it (kept a line of a paper, a clue, a row and two messages, read the clock, closed, opened again from the save) and lanes, entries, clocks and gaps were the same, so the behaviour is right and only the guard is missing.
+
+Mend: Add that one test: play, keep, close, open from the same save, compare lanes, entries, clocks and gaps.
+
+**S12/8 · P67.05 · small** · script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineReader.kt:161-175 (begin)
+
+A time after midnight on a line of a paper silently falls on the morning before the evening.
+
+Seen: Probe C5: a paper dated 28 Feb 2028, source = "line(note, 1)", at = "0:15" gives 28 Feb 2028 00:15 with 0 problems, almost a whole day before the evening it tells of. In the same probe a row of a register of the same day printed 0:05 below the late rows becomes 29 Feb 00:05, and until past midnight is read as the next morning.
+
+Mend: When a time without a date lies ten hours or more before the evening of its paper, ask for the day: 'Write the day too: at = "29 Feb 2028 · 0:15"', or read it as the next morning like the rows do.
+
+**S12/9 · P67.15 · small** · apps/files/src/main/kotlin/studio/apps/files/calls/CallLine.kt:100-102 and :147; CallPage.kt (marks[source.file])
+
+The acts of a finger and of a screen reader on the paper have no test: five breaks at once left CallRecordTest and CallShotsTest green.
+
+Seen: In one run I removed customActions, removed the onClick action, turned the 'Kept' state round, let every touched cell fold the first column and dropped the remembered folding of the page. CallRecordTest stayed 15 of 15 and CallShotsTest 3 of 3 green. The card asks 'a screen reader has the same acts', but aScreenReaderHasTheSameActs only asks the list from record.acts(), never the drawn row. My probe with real touches and the semantics tree shows that the unbroken code is right: acts Keep, Only Out, Only 4 0 1 1 4 ..., state Kept, a touch on the number leaves rows 7, 18, 41, 59.
+
+Mend: Add one test in the way of TouchedBoard: mount callRows, read the custom actions and the state of a row, touch a number cell and the pin, then run one custom action. One more test that leaves the page and comes back.
+
+**S12/10 · P67.15 · small** · apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt:55-57 (TitleSession.keep), room = selectors.canSavePin()
+
+'Keep these 4' keeps fewer rows without a word when the notebook has fewer free places than rows.
+
+Seen: Probe on a real session: 57 of the 60 places are taken, three are free. The paper offers 'Keep these 4' for rows 7, 18, 41, 59. After the touch 7, 18 and 41 are kept, 59 is not, and the result false of setRowPin is dropped. The player believes that he holds all four.
+
+Mend: Give the paper the number of free places instead of a yes or no and offer the act only when all rows that are left fit, or say after the act how many were kept.
+
+**S12/11 · P67.21 · small** · ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionFrame.kt:118
+
+The sign of the timeline in the question bar has no test.
+
+Seen: With the line "timeline" -> Icons.Thread removed, QuestionBarTest, QuestionBarSemanticsTest, QuestionBarShotsTest and all tests of the pocket stayed green. Icons.Thread is named nowhere in the tests of the repository.
+
+Mend: One line in a test of the question bar that a question with the tool 'timeline' shows Icons.Thread, or one picture of that bar.
+
+**S12/12 · P67.22 · small** · titles/_fixtures/p67 (no book folder); sim/src/test/kotlin/studio/sim/P67NightTest.kt
+
+The practice night is still not a practice title of the new book: its facts stand in the test. The crew's ledger knows this; it is the reason why I do not confirm it.
+
+Seen: At aa9c3651e titles/_fixtures/p67 has README.md, cast.toml, files.toml, seasons and title.toml and no book/timeline.toml. Of its own merit the test is good: a register row moved by one or two minutes, a silent answer without its cost, a register opened too late and a wrong option made right turned 5 and then 4 of the 6 tests red; clean run 6 of 6.
+
+Mend: Move the lanes, clocks, roads and facts of P67NightTest to titles/_fixtures/p67/book/timeline.toml when the mended P67.05 and the door of S01 are there, and let the test read the pack.
+
+## S15
+
+**Confirmed:** P72.08, P72.23
+
+**S15/1 · P72.12 · serious** · engine/src/main/kotlin/studio/engine/session/History.kt:186 (EpisodeResult.tells), used by SeasonState.replay for the chat history and the chapters, and by ending/Cut.kt:84
+
+An update that only renames or removes one flag makes a whole finished evening disappear from the chat and from the case file, and later exhibits get other numbers. This is against decision 52 (an update may never empty a finished chat).
+
+Seen: Played p72 to the end taking the first reply, then read the same season with a pack of episode 1 in which the flag QUIET was removed, and once more with it renamed to SILENT; options and texts unchanged. Rows in the chat with olm per episode: before {1=8, 2=4, 3=7, 4=5}, after {2=4, 3=7, 4=5}. The case file went from 4 to 3 days, from 11 to 7 exhibits and from 2 to 1 proved. With tells() reduced to 'attempts == old.attempts', as it was before this branch, all 8 rows, 4 days and 11 exhibits stay, so flags.containsAll(old.flags) is the cause. The two tests of the rule (HistoryTest.anEveningThatTheScriptTellsOtherwiseIsNotShown, ChaptersTest.aPackThatTellsAnotherStoryNowIsLeftOut) only cover swapped options.
+
+Mend: Compare only those old flags that some option or op of the new pack can still set: a flag the script no longer knows proves nothing. Swapped options are then still caught. Add a red test first: p72 with one flag renamed keeps every row, day and exhibit number.
+
+**S15/2 · P72.13 · small** · engine/src/main/kotlin/studio/engine/casefile/Given.kt:65 (Chapter.given)
+
+An answer that the clock gave stands in the case file as the player's own decision. The mark beside it is read out as 'You said' / 'Tumne kaha'. A player who cannot hurry gets a record of things he never chose.
+
+Seen: Fixture p70, episode 1, the question with a deadline of 8 s and an onTimeout option: I let it run out (Input.Timeout(interaction=1), no other input). The case file shows the moment DECIDED 'Let her answer'. given() reads only pending.attempt(index).settled, which looks the same after a tap and after a timeout.
+
+Mend: Let the chapter know how the question was closed (the journal has Input.Timeout) and leave a timed-out answer out of DECIDED, or give it a mark and word of its own that do not say 'you said'. Test: the same evening once tapped and once timed out.
+
+**S15/3 · P72.16 · small** · apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt:95 (today = file.days.lastOrNull()?.date), shown in Tonight.kt:139
+
+On a new evening the page calls yesterday 'Today' until the new day has its first message, paper or answer.
+
+Seen: p72 cut at every reveal: in episode 2 with revealed 0, 1 and 2 the phone's date is 4 Mar 2031, but the newest day in the case file is 3 Mar 2031. The same happens in episode 3 (5 against 4 Mar) and episode 4 (6 against 5 Mar). The state marks the last day in the file as today, so the top sheet reads 'Today · Day 1 · 3 Mar 2031'.
+
+Mend: Take today from the frame's story date and not from the last day in the file; when that day is not in the file yet, no sheet says 'Today'. Test with a file whose last day is before the phone's date.
+
+**S15/4 · P72.16 · small** · apps/casefile/src/main/kotlin/studio/apps/casefile/{CaseFileState,CaseFilePlugin}.kt; tests CaseFileStateTest, TonightPlaceTest, TonightShotsTest
+
+Four breaks stay green, two of them against the pocket's own promise that a new reveal moves nothing he reads. (Three other breaks are caught: the line of a folded day, four owed lines, one place for all faces.)
+
+Seen: All tests of :apps:casefile stayed green with: (1) unfolded[it.date] = true instead of putIfAbsent, so a day he has folded springs open at the next reveal; (2) today taken from the filtered days, so with a face chosen an old day is called 'Today'; (3) CaseFilePlugin.kt:49 distinctUntilChangedBy { it.episode }, so the open page never shows anything new; (4) state.read(null, ...) in the plugin, so the place of one face is stored for all days.
+
+Mend: In CaseFileStateTest: fold today, show a longer file, it stays folded; choose a face whose last day is older, no sheet is today. One test that composes CaseFilePlugin: a reveal adds a row, and the place comes back for each face.
+
+**S15/5 · P72.07 · small** · surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt:87 (Cases.board(frame) without exhibits)
+
+The papers on the real table never carry their exhibit number, although the approved pictures show 'Exhibit 1', 'Exhibit 2' and so on.
+
+Seen: Cases.board gives numbers only when the exhibits are passed, and the plugin, its only caller in the main code, passes none. In the CasePluginTest set-up I laid a paper and printed all labels of the screen: 'Judge Sahab, Five names, one room', 'Take away: Five names, one room', 'Lay a paper here', 'Go and find it in the phone', and nowhere 'Exhibit'. The pictures come from CaseSample, where the numbers are typed in by hand.
+
+Mend: Pass the exhibits of the case file into Cases.board from the plugin, or take the numbers out of the sample and the pictures. Test in CasePluginTest: the laid paper says its number.
+
+**S15/6 · P72.07 · small** · surfaces/src/test/kotlin/studio/surfaces/grounds/{CasePluginTest,CaseTableStateTest}.kt
+
+Two breaks stay green: the table is lost when the process dies, and the listener answers without thinking. (Caught: an errand that lands twice, two quick taps that say it twice.)
+
+Seen: Reading the saved table under another key in CasePlugin.Table (the saved table is never found) left all tests of studio.surfaces.grounds green. The code itself is right: with a SaveableStateRegistry saved and handed to a new plugin, both papers I had laid were back. Removing delay(THINK_MS) also left twoQuickTapsSayItOnceAndOnlyAfterHeThought green; it only looks one frame after the tap. The crew's ledger already names the first gap.
+
+Mend: One test in the way of ComparisonRestoreTest: lay two papers, performSave, new registry and new plugin, both papers are there. In the test of the two taps also look shortly before the 600 ms are over: nothing has been said or closed yet.
+
+**S15/7 · P72.09 · small** · script/compiler/src/main/kotlin/studio/script/compiler/check/SealLeaks.kt:81 and :95; tests SealBindingTest, BadSeals
+
+Two breaks stay green: widgets as a leak, and the player's own line in a sealed reply.
+
+Seen: SealBindingTest stayed green when phone.widgets was dropped from the conditions in line 95 (a widget that tells the sealed answer would pass), and when reply() no longer left out the player's own Say in line 81 (every correct sealed REPLY would be refused, because the options differ in his own words). The crew already knows the widget gap; no test seals a valid REPLY.
+
+Mend: Two tests: a widget whose condition reads a flag of the sealed answer is refused with its line; a sealed REPLY whose options differ only in the player's own words is accepted.
+
+**S15/8 · P72.13 · small** · engine/src/main/kotlin/studio/engine/casefile/Envelopes.kt:31 and CaseFiles.kt:117; tests CaseFilesTest, CaseProofsTest
+
+Two breaks stay green: a closed envelope that already tells its exhibits, and an answer in a group that counts as having met its first member. (Caught: late evenings, untold proofs, masked name, wrong order, wrong weights, a question with one way.)
+
+Seen: All tests of studio.engine.casefile stayed green with a closed Envelope that carries exhibits = numbers(given), although a closed one may say its day and nothing else. They also stayed green with spoken.firstOrNull() instead of singleOrNull() in company(), which puts a person he never talked to alone among the people of that day.
+
+Mend: Two asserts: a closed envelope in p72 has empty exhibits and no words at every reveal before it opens; a reply in the group on a day when only the player wrote adds nobody to that day's people.
+
+**S15/9 · P72.13 · small** · engine/src/main/kotlin/studio/engine/query/CaseBoard.kt:179 (String.withoutKeyword), used by casefile/Given.kt:115 and by the board
+
+A question of a tool that has ' · ' in its own text loses its beginning in the case file and at the table. Hindi words and times always count as a tool's keyword, because they have no capital letters.
+
+Seen: Input and result of the function: 'रात · किसने देखा?' becomes 'किसने देखा?'; '18.45 · Who was still here?' becomes 'Who was still here?'. With 'CASE · ' in front the result is right.
+
+Mend: Cut only a prefix that is one of the known tool keywords, or let the compiler store the prompt without its keyword.
+
+**S15/10 · P73.06 · small** · titles/_fixtures/p73/seasons/s1/e4.story:25-28
+
+On one road the last scene says something untrue about what the player did: he chose the last bus, and the ending says he did not come.
+
+Seen: All 8 roads played, each with exactly one last scene. With KEPT=no, WROTE=no, BUS=yes ('Take the last bus' chosen in episode 3, and so written in the case file) the last scene is Fenn: 'I waited two minutes. I thought you might still'. It is the same scene as for the player who took the car, because the block asks only -KEPT-WROTE. Besides that, FourEndsTest, the test this pocket names, does not exist yet, so the pocket cannot be done (decision 23).
+
+Mend: Split the block by BUS, or give the bus road a last scene that is true for it, and let FourEndsTest say for each of the 8 roads which end it reaches.
+
+**S15/11 · P72.06 · small** · titles/_fixtures/p72/seasons/s1/e4.story:35, together with e2.story ('Olm removed Tarn')
+
+On one road somebody who was removed from the group writes in that group two days later, and nothing reports it.
+
+Seen: Played with second replies and 'Who could open' = 1: the group 'floor' in episode 2 ends with group.removed (actor Olm, target Tarn), and in episode 4 Tarn writes there 'So you were asked to look around. You could have said so.' No row brings him back in between. Besides that, sim/CaseMoves.kt and CaseMovesTest, the test this pocket names, do not exist yet, so the pocket cannot be done (decision 23).
+
+Mend: Let Tarn write this in his own chat, or let somebody add him again on that road. Write CaseMoves and CaseMovesTest.
+
+**S15/12 · P72.21 · small** · surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt:79; test NightPluginTest
+
+That 'nobody yet' has no face is tested only in pictures with hand-made choices, not for the plugin. The query half with its named JVM check is not there.
+
+Seen: With the exception for the last option taken out (every option gets a face, 'nobody yet' too) all tests of studio.surfaces.grounds stayed green, NightPluginTest and NightlyShotsTest included. engine/casefile/Suspicions.kt and a JVM check for 'you said so on day four' do not exist on the branch; the ledger says the same ('the screen half'). So the pocket cannot be done yet.
+
+Mend: One assert in NightPluginTest that the last choice has no face. Then Suspicions.kt with its test: only for the right name, and with the first day he said it.
