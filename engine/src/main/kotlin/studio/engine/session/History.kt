@@ -119,37 +119,18 @@ internal class History(
         return items.build()
     }
 
-    /** Missing or incompatible old content cannot change a recorded result or reveal a partial route. */
     private fun replay(
         pack: EpisodePack,
         key: EpisodeKey,
         season: SeasonState,
     ): Transcript? {
-        val result = season.results[key.episode.dec()]
-        val start = World.start(title, pack, season.carryFor(key.episode), result.replay.seed)
-        if (start.episode != key) return null
-        val journal = journal(pack, result) ?: return null
         val story = StoryRows.Builder()
-        val world = Replayer.history(pack, start, journal, story) ?: return null
-        if (world.result?.attempts != result.attempts) return null
+        val world = season.replay(title, pack, key, story) ?: return null
         val pages =
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        return Transcript(RevealedWorld(world, world.seq, pack, story.build()), pages)
-    }
-
-    private fun journal(
-        pack: EpisodePack,
-        result: EpisodeResult,
-    ) = try {
-        ReplayCodes(title, pack, result).journal()
-    } catch (_: IndexOutOfBoundsException) {
-        null
-    } catch (_: NoSuchElementException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
+        return Transcript(RevealedWorld(world, world.seq, pack.finished(), story.build()), pages)
     }
 
     private data class Transcript(
@@ -162,3 +143,42 @@ internal class History(
         val EMPTY = Transcript(null)
     }
 }
+
+/**
+ * One recorded episode at its end, with its rows written into [story].
+ * Missing or incompatible old content cannot change a recorded result or reveal a partial route.
+ */
+internal fun SeasonState.replay(
+    title: TitlePack,
+    pack: EpisodePack,
+    key: EpisodeKey,
+    story: StoryRows.Builder,
+): World? {
+    val result = results[key.episode.dec()]
+    val start = World.start(title, pack, carryFor(key.episode), result.replay.seed)
+    if (start.episode != key) return null
+    val world = result.journal(title, pack)?.let { Replayer.history(pack, start, it, story) }
+    return world?.takeIf { it.result?.attempts == result.attempts }
+}
+
+private fun EpisodeResult.journal(
+    title: TitlePack,
+    pack: EpisodePack,
+) = try {
+    ReplayCodes(title, pack, this).journal()
+} catch (_: IndexOutOfBoundsException) {
+    null
+} catch (_: NoSuchElementException) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+/** Every finished episode stays in memory, so it keeps only what a row can still lead to. Its operations weigh most. */
+private fun EpisodePack.finished(): EpisodePack {
+    val lasting = direction.filterKeys { it.substringBefore('.') !in BY_OPERATION }
+    return EpisodePack(header, emptyList(), interactions, direction = lasting, tables = tables)
+}
+
+/** Groups of the direction whose keys end in the place of an operation. */
+private val BY_OPERATION = setOf("art", "choice", "pin", "stage")
