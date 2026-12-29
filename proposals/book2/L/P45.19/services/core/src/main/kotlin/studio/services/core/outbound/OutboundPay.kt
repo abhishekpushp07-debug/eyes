@@ -16,7 +16,7 @@ class OutboundPay {
         return current()
     }
 
-    // Bind once per enabled offer. Only the latest binding can call the Buy button handler.
+    // A delayed render from a retired session must not displace a newer Buy handler.
     fun <Offer : Any> bind(
         outbound: Outbound,
         offer: Offer,
@@ -25,11 +25,14 @@ class OutboundPay {
         current: () -> Boolean,
         begin: suspend (ProductId) -> ((ProductId) -> Unit)?,
     ): suspend () -> Boolean {
+        val previous = binding
+        if (!current()) return { false }
         val id = product(offer)
+        if (!current() || binding !== previous) return { false }
         val key = Any()
         binding = key
         var used = false
-        fun active() = binding === key && current()
+        fun active() = current() && binding === key
         return press@{
             if (used || sending || id.value.isBlank()) return@press false
             used = true

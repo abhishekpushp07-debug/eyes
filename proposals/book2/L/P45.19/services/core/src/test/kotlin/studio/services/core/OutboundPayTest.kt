@@ -26,6 +26,7 @@ class OutboundPayTest {
     private var defer = false
     private var retained: (() -> Unit)? = null
     private var beforeConsent: () -> Unit = {}
+    private var afterConsent: () -> Unit = {}
     private val gate = object : Outbound {
         override fun count(kind: OutboundKind) = counts[kind] ?: 0
         override fun <T> send(kind: OutboundKind, block: () -> T): T? {
@@ -35,6 +36,7 @@ class OutboundPayTest {
                 if (!pay.consumeBuyPress()) return null
             }
             counts[kind] = count(kind) + 1
+            if (kind == Purchase) afterConsent()
             if (defer) {
                 retained = { check((block() as? Boolean) == false) }
                 return null
@@ -69,13 +71,13 @@ class OutboundPayTest {
 
     private suspend fun open(): OfferSheet.Offer {
         val request = checkNotNull(sheet.pressPassRow(TitlePage, 2, id))
-        check(line.pressBuy(sheet) == null)
+        check(line.pressBuy(sheet, request) == null)
         sheet.details(request, store.details(listOf(id)))
         return checkNotNull(sheet.visible)
     }
 
     private fun button(offer: OfferSheet.Offer) = pay.bind(
-        gate, offer, { it.product }, { if (sheet.visible === offer) line.pressBuy(sheet) else null }, session::current,
+        gate, offer, { it.product }, { line.pressBuy(sheet, offer) }, session::current,
     ) begin@{ product ->
         val handle = coordinator.begin(product) ?: return@begin null
         fun launch(bound: ProductId) {
@@ -161,6 +163,65 @@ class OutboundPayTest {
         beforeConsent = session::retire
         check(!button(open())() && !pay.consumeBuyPress())
         check(gate.count(Purchase) == 0 && calls.isEmpty())
+    }
+
+    private fun bindSession(
+        owner: RestorePurchases.Sessions.Session,
+        product: () -> ProductId = { id },
+    ): suspend () -> Boolean {
+        val offer = Any()
+        return pay.bind(gate, offer, { product() }, { offer }, owner::current) {
+            { bound -> calls += bound }
+        }
+    }
+
+    @Test fun lateRenderCannotDisplaceThePressOnReturn() = runBlocking {
+        val previous = bindSession(session)
+        val other = sessions.replace()
+        val fresh = bindSession(sessions.replace())
+        check(!previous() && !bindSession(other)() && !bindSession(session)())
+        check(calls.isEmpty() && gate.count(Purchase) == 0)
+        check(fresh() && !fresh() && calls == listOf(id) && gate.count(Purchase) == 1)
+    }
+
+    @Test fun accountChangesWhileReadingTheProduct() = runBlocking {
+        lateinit var fresh: suspend () -> Boolean
+        val stale = bindSession(session) {
+            fresh = bindSession(sessions.replace())
+            id
+        }
+        check(!stale() && calls.isEmpty() && gate.count(Purchase) == 0)
+        check(fresh() && calls == listOf(id) && gate.count(Purchase) == 1)
+    }
+
+    @Test fun newerOfferBoundDuringLookupKeepsItsHandler() = runBlocking {
+        val shown = open()
+        lateinit var fresh: suspend () -> Boolean
+        val stale = bindSession(session) {
+            fresh = button(shown)
+            id
+        }
+        check(!stale() && sheet.visible === shown && calls.isEmpty() && gate.count(Purchase) == 0)
+        check(fresh() && calls == listOf(id) && gate.count(Purchase) == 1)
+    }
+
+    @Test fun lateRenderDuringConsentLeavesTheCurrentPressIntact() = runBlocking {
+        val fresh = bindSession(sessions.replace())
+        beforeConsent = { bindSession(session) }
+        check(fresh() && !pay.consumeBuyPress())
+        check(calls == listOf(id) && gate.count(Purchase) == 1)
+    }
+
+    @Test fun sessionReplacementAfterConsentStopsTheLaunch() = runBlocking {
+        val pressed = button(open())
+        lateinit var fresh: suspend () -> Boolean
+        afterConsent = {
+            afterConsent = {}
+            fresh = bindSession(sessions.replace())
+        }
+        check(!pressed() && !pay.consumeBuyPress())
+        check(gate.count(Purchase) == 1 && calls.isEmpty())
+        check(fresh() && !pressed() && calls == listOf(id) && gate.count(Purchase) == 2)
     }
 
     @Test fun retiredSessionWhileBeginWaits() = blockedBegin(retire = true)
