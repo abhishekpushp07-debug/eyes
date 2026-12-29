@@ -3,7 +3,7 @@
 # The full `detekt ktlintCheck` still decides; this is the quick look while you write.   tools/book3/lint.sh [files]
 cd "$(git rev-parse --show-toplevel)" || exit 1
 jar() { find ~/.gradle/caches/modules-2 -name "$1" 2>/dev/null | head -1; }
-detekt=$(jar 'detekt-cli-*-all.jar'); ktlint=$(jar 'ktlint-cli-*-all.jar'); rules=$(ls -t tools/book3/pure/logic/build/libs/*.jar 2>/dev/null | head -1)
+detekt=$(jar 'detekt-cli-*-all.jar'); ktlint=$(jar 'ktlint-cli-*-all.jar'); rules=$(ls build-logic/convention/build/libs/convention.jar 2>/dev/null)
 [ -n "$detekt" ] && [ -n "$ktlint" ] && [ -n "$rules" ] || { echo "run once: tools/book3/p.sh detekt ktlintCheck"; exit 1; }
 [ "$1" = --fix ] && shift   # it always repairs the layout
 files=("$@")

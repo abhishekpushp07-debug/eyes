@@ -1,0 +1,31 @@
+# Another room, two voices on two sides, and steam.
+length = 14.0
+seed = 623
+
+[[voice]]
+kind = "babble"
+at = 0.5
+for = 5.6
+hz = 112
+level = -20
+side = -0.9
+
+[[voice]]
+kind = "babble"
+at = 6.6
+for = 6.4
+hz = 205
+level = -21
+side = 0.9
+
+[[room]]
+kind = "room"
+tones = [[50, -47], [100, -39], [143, -45], [200, -50]]
+noise = -58
+
+[[behind]]
+kind = "whistle"
+at = 8.2
+for = 2.8
+hz = 2700
+level = -32

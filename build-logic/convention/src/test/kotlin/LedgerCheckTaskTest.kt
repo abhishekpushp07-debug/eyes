@@ -101,6 +101,43 @@ class LedgerCheckTaskTest {
     }
 
     @Test
+    fun aDoneJvmCheckNeedsATestInItsOrder() {
+        val check = """"module":":engine","deps":[],"tests":[],"checks":[{"kind":"JVM","text":"runs"}]"""
+        val index = temporary.newFile("one.json")
+        index.writeText("""[{"id":"P14.01",$check},{"id":"P52.01",$check}]""")
+        task.indexes.from(index)
+        assertEquals(listOf("P52.01 is done, but its order names no test for [JVM]"), problems("s02" to "P52.01,done"))
+        assertEquals(emptyList<String>(), problems("s02" to "P52.01,built"))
+    }
+
+    @Test
+    fun aTestCountsInEveryModuleThatTheHeadOrTheFilesName() {
+        val file = "surfaces/src/main/kotlin/A.kt"
+        val index = temporary.newFile("one.json")
+        task.indexes.from(index)
+        fun found(head: String, folder: String): List<String> {
+            index.writeText(
+                """[{"id":"P14.01","module":"titles","deps":[],"tests":[]},
+                   {"id":"P52.01","module":"$head","deps":[],"files":["$file"],"tests":["PhoneTest"]}]""",
+            )
+            val report = temporary.root.resolve("$folder/build/test-results/test/TEST-PhoneTest.xml")
+            report.apply { parentFile.mkdirs() }.writeText("""<t><testcase classname="a.PhoneTest" name="b"/></t>""")
+            task.reports.setFrom(report)
+            return problems("s02" to "P52.01,done")
+        }
+        val two = listOf(":engine :sim" to "engine", ":engine, :sim" to "sim")
+        val one = listOf(":engine:" to "engine", ":engine" to "surfaces", "titles" to "kernel")
+        val build = listOf(":build-logic", "build-logic").map { it to "build-logic/convention" }
+        for ((head, folder) in two + one + build) {
+            assertEquals(head, emptyList<String>(), found(head, folder))
+        }
+        val missing = "P52.01: missing JUnit result for PhoneTest in"
+        for (head in listOf(":engine :sim", ":build-logic", "build-logic", "titles, :sim")) {
+            assertEquals(listOf("$missing $head"), found(head, "kernel"))
+        }
+    }
+
+    @Test
     fun aJoinChecksTheRowsAndLeavesTheReportsToTheWholeGate() {
         val index = temporary.newFile("one.json")
         index.writeText(

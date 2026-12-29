@@ -191,6 +191,8 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Text | `text("early")` |
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
+The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
+
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
 
 In a case, commas part the grounds and `|` parts the papers that can hold one of them. `2 of (pin(P01) | pin(P02) | pin(P03))`
