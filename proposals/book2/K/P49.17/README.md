@@ -34,7 +34,9 @@ on the owner thread. If the surface detaches and returns inside a status read, r
 the same unresolved request once more before publishing. Further changes during that second
 read wait for a callback or the next external reconciliation. A repeated true alone does
 not schedule another read. If the surface leaves and returns inside the final selection read,
-check the pin once more before publishing. A different installation drops the pending edit.
+check the pin once more before publishing. Only a stable read can drop the pending edit.
+Ignore a missing pin from a departing surface. A newer edit staged while detached
+supersedes the deferred one. Keep the previous row and history together until the new pin is stable.
 A second interruption defers the edit until the next external reconciliation. The host must
 send setAttached(true) after the surface settles.
 

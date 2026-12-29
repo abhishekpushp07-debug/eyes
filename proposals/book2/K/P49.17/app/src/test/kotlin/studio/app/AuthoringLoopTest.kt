@@ -599,6 +599,49 @@ class AuthoringLoopTest {
         assertSame(shown, owner.redraw)
     }
 
+    @Test fun detachedEditSupersedesDeferredHistoryEvenWhenTheDepartingSurfaceReportsNoPin() {
+        lateinit var owner: ReloadOwner<Snapshot, Int, Int, String>
+        var interrupts = 0
+        owner = debugOwner {
+            if (interrupts > 0) {
+                interrupts--
+                owner.setAttached(false)
+                owner.setAttached(true)
+                null
+            } else current()
+        }
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        owner.changed("generation")
+        val visible = assertNotNull(owner.redraw)
+        assertEquals("two", visible.history)
+        resolve(first)
+
+        val report = owner.bindOutput {}
+        val second = prepareCopy(original.replace("one", "three"))
+        assertNotNull(install(second))
+        owner.changed("generation")
+        report(TERMINAL)
+        interrupts = 2
+        report(DRAINED)
+        assertEquals(0, interrupts)
+        assertSame(visible, owner.redraw)
+
+        owner.setAttached(false)
+        resolve(second)
+        assertNotNull(install(prepareCopy(original.replace("one", "four"))))
+        owner.changed("generation")
+        assertSame(visible, owner.redraw)
+        interrupts = 1
+        owner.setAttached(true)
+        val latest = assertNotNull(owner.redraw)
+        assertEquals("four", latest.history)
+        assertEquals("four", latest.active.frame.rows.last().words)
+        assertEquals(visible.active.journal, latest.active.journal)
+        owner.setAttached(true)
+        assertSame(latest, owner.redraw)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }

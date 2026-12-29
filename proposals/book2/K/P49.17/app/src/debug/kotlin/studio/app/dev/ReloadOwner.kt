@@ -108,16 +108,12 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
             repeat(2) {
                 departed = false
                 val current = selected()
-                if (current !== pin) {
-                    pending = null
-                    return
-                }
                 if (!attached) return
-                if (!departed) {
-                    pending = null
-                    redraw = next
-                    return
-                }
+                // A departed surface can report a stale pin or no selection at all.
+                if (departed) return@repeat
+                pending = null
+                if (current === pin) redraw = next
+                return
             }
         } finally {
             changing = false
