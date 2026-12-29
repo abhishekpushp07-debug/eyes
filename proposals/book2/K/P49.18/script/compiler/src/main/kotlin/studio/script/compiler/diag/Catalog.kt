@@ -64,12 +64,20 @@ internal object Catalog {
             "The clip lacks its transcript.", "Add the spoken lines and sounds with their times."),
         "CLIP_WORDS_ORDER" to writer(
             "Caption times repeat or go backwards.", "Put the rows in order with a later time on each row."),
+        "FILM_INVALID" to builder(
+            "The opening film entry or asset is invalid.", "Use one title film with unique asset, words and seen keys."),
+        "FILM_IS_NOT_EVIDENCE" to builder(
+            "A story item depends on the opening film.", "Remove all story references to the film and its tracks."),
+        "FILM_TOO_LARGE" to builder(
+            "The opening film exceeds its byte budget.", "Export a file of at most 12,000,000 bytes."),
+        "FILM_TOO_LONG" to builder(
+            "The opening film runs too long.", "Trim the film to at most 120 seconds."),
     )
 
     fun markdown() = buildString {
-        appendLine("# Clip diagnostics")
+        appendLine("# Clip and opening film diagnostics")
         appendLine()
-        appendLine("This draft covers ${entries.size} literal codes from P48.07, P48.10 and P48.14.")
+        appendLine("This draft covers ${entries.size} literal codes from P48.07, P48.10, P48.14 and P48.20.")
         appendLine("Forwarded geometry results and computed codes remain outside this list.")
         appendLine()
         appendLine("| Code | What happened | What to do | Who |")

@@ -12,7 +12,7 @@ class DiagnosticsCatalogTest {
     @Test fun matchesCompilerLiteralsInBothDirections() {
         val literal = Regex("\"([A-Z][A-Z0-9_]+_[A-Z0-9]+)\"")
         val codes = sortedSetOf<String>()
-        for (id in listOf("P48.07", "P48.10", "P48.14")) {
+        for (id in listOf("P48.07", "P48.10", "P48.14", "P48.20")) {
             val source = root.resolve("$id/script/compiler/src/main")
             check(source.isDirectory)
             for (file in source.walkTopDown().filter { it.extension == "kt" }) {

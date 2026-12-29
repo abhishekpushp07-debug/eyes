@@ -1,6 +1,6 @@
-# Clip diagnostics
+# Clip and opening film diagnostics
 
-This draft covers 28 literal codes from P48.07, P48.10 and P48.14.
+This draft covers 32 literal codes from P48.07, P48.10, P48.14 and P48.20.
 Forwarded geometry results and computed codes remain outside this list.
 
 | Code | What happened | What to do | Who |
@@ -33,3 +33,7 @@ Forwarded geometry results and computed codes remain outside this list.
 | CLIP_WORDS_FORMAT | A caption row is malformed. | Check its millisecond timestamp, speaker or sound label and text. | Writer |
 | CLIP_WORDS_MISSING | The clip lacks its transcript. | Add the spoken lines and sounds with their times. | Writer |
 | CLIP_WORDS_ORDER | Caption times repeat or go backwards. | Put the rows in order with a later time on each row. | Writer |
+| FILM_INVALID | The opening film entry or asset is invalid. | Use one title film with unique asset, words and seen keys. | Builder |
+| FILM_IS_NOT_EVIDENCE | A story item depends on the opening film. | Remove all story references to the film and its tracks. | Builder |
+| FILM_TOO_LARGE | The opening film exceeds its byte budget. | Export a file of at most 12,000,000 bytes. | Builder |
+| FILM_TOO_LONG | The opening film runs too long. | Trim the film to at most 120 seconds. | Builder |

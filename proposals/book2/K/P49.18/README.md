@@ -7,8 +7,9 @@ The runner writes diagnostics.md inside the output directory. Compare it with do
 inside this pocket and copy the generated output there when deliberately updating the catalogue.
 
 The three tests compare literal code sets in both directions, verify the checked reference
-and check P49.03 caret placement with every advice line. Only P48.07, P48.10 and P48.14
-compiler main sources are in scope. The source scan matches quoted uppercase codes with
+and check P49.03 caret placement with every advice line. The draft covers 32 codes from compiler
+main sources in P48.07, P48.10, P48.14 and P48.20. The two missing track codes are shared.
+The source scan matches quoted uppercase codes with
 underscores. It can include comments and misses forwarded results such as geometry enum names,
 computed codes and other formats. The owner assignments are proposed. Watch is compiled
 alongside the tests only. Real producer wiring, diagnostic source safety, all construction
