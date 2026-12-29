@@ -30,7 +30,7 @@ public data class CaseTable private constructor(
     }
 
     public companion object {
-        /** The name of this table in an episode pack. */
-        public const val TABLE: String = "cases"
+        /** This table in an episode pack. */
+        public val TABLE: StoryTable<CaseTable> = StoryTable("cases", serializer())
     }
 }

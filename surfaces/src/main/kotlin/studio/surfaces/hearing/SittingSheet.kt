@@ -35,6 +35,7 @@ private fun WrittenPaper.Line.row(
         who = by?.let(cast::nameOf).orEmpty(),
         words = text,
         time = at?.clock?.format().orEmpty(),
+        stamp = mark.orEmpty(),
         struck = struck,
         ours = ours,
         spokenMs = minOf(text.length * LETTER_MS, LONGEST_MS),

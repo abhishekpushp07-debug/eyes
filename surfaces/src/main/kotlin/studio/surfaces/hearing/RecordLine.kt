@@ -120,7 +120,7 @@ private fun RowScope.words(
                 .alignByBaseline()
                 .besideMargin()
                 .inkedBy(row, hand.pen, look.ink, written) { rule.value },
-        style = remember(look, row) { look.words(row) },
+        style = remember(look, row) { look.words(row.words, row.struck) },
         onTextLayout = {
             written.layout = it
             audit?.invoke(it)

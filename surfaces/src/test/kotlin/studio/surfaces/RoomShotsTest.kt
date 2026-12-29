@@ -32,10 +32,10 @@ import kotlin.test.assertEquals
 @Config(sdk = [Config.NEWEST_SDK])
 internal class RoomShotsTest {
     @Test
-    fun aHearingWithFourSeats() = shoot("room-hearing") { above(hearing) }
+    fun aHearingWithFourSeats() = shoot("room-hearing") { above(hearingRoom) }
 
     @Test
-    fun aHearingBeforeAPicture() = shoot("room-hearing-still") { above(hearing) { still() } }
+    fun aHearingBeforeAPicture() = shoot("room-hearing-still") { above(hearingRoom) { still() } }
 
     @Test
     fun anInterrogation() = shoot("room-table") { above(interrogation) }
@@ -47,7 +47,7 @@ internal class RoomShotsTest {
     fun theRoomIsHeardAsOneSentence() {
         val heard = mutableListOf<String>()
         for (words in HearingWords.entries) {
-            spokenScreen({ hearingDesk(words) { room(hearing, folded = false) } }) {
+            spokenScreen({ hearingDesk(words) { room(hearingRoom, folded = false) } }) {
                 heard += nodes().map { it.description }.filter(String::isNotEmpty)
             }
         }
@@ -103,7 +103,7 @@ private fun above(
 private fun still() =
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.LightGray, Color.Gray, Color.DarkGray))))
 
-private val hearing =
+internal val hearingRoom =
     RoomPlan(
         persistentListOf(
             RoomSeat("kit", "Kit", Side.BENCH),
