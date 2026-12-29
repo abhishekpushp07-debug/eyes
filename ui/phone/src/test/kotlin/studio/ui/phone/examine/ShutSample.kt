@@ -84,6 +84,7 @@ internal fun ComposeView.touchGlass() =
 internal class ShutSample(
     follow: Boolean = false,
     minutes: Int = 16,
+    locked: Boolean = true,
 ) {
     /** Whose pages were ever put together, seen or not. */
     val composed = mutableListOf<String>()
@@ -137,7 +138,7 @@ internal class ShutSample(
                 mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("own"), player))),
                 mapOf(
                     ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(exam))),
-                    LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOf(lock))),
+                    LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOfNotNull(lock.takeIf { locked }))),
                 ),
             )
         }
