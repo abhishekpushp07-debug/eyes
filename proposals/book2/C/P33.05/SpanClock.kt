@@ -5,23 +5,25 @@ import studio.engine.director.RealtimeRun.Rate
 import studio.engine.director.SpanState
 
 /** One status-bar slot per retained visit. Only the selected director owner supplies samples. */
-class SpanClock(
+class SpanClock private constructor(
     private val firstMinute: Long,
     entered: SpanState,
     initialRate: Rate,
     private val describe: (time: String, end: String) -> String,
-    private val tick: () -> Unit
+    private val tick: () -> Unit,
+    private val visit: RealtimeRun?
 ) {
     data class Label(val time: String, val end: String, val alertEnd: Boolean, val description: String)
 
-    private var visit: RealtimeRun? = null
+    constructor(
+        firstMinute: Long, entered: SpanState, initialRate: Rate,
+        describe: (time: String, end: String) -> String, tick: () -> Unit
+    ) : this(firstMinute, entered, initialRate, describe, tick, null)
 
     constructor(
         firstMinute: Long, run: RealtimeRun,
         describe: (time: String, end: String) -> String, tick: () -> Unit
-    ) : this(firstMinute, run.entered, run.history().first().rate, describe, tick) {
-        visit = run
-    }
+    ) : this(firstMinute, run.entered, run.history().first().rate, describe, tick, run)
 
     private val end = entered.endsAt.epochMinute
     private val length = end - firstMinute
@@ -35,7 +37,9 @@ class SpanClock(
     init {
         require(firstMinute in 0L..end && capMs in 60_000..150_000)
         require(length <= Long.MAX_VALUE / 60 / capMs)
-        update(entered, initialRate, false)
+        // A replacement inherits the displayed second, so its first sample cannot replay that tick.
+        val current = visit?.checkpoint()
+        update(current?.span ?: entered, current?.rate ?: initialRate, false)
     }
 
     private fun Rate.allowance() = if (this == Rate.Untimed) 1L else Rate.Standard.units / units

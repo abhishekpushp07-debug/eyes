@@ -153,6 +153,47 @@ private fun selectedSamples() {
     }
 }
 
+private fun rebuildAtMarks() {
+    for (pause in listOf(false, true)) for (rate in Rate.entries) {
+        var run = RealtimeRun(120_000, StoryInstant(1441), emptyList(), Rate.DoubleTime)
+        var host = checkNotNull(run.restore(run.checkpoint(), 0))
+        var ticks = 0
+        fun bind() = SpanClock(1439, run, { now, end -> "$now / $end" }) { ticks++ }
+        var clock = bind()
+        var now = 60_000L
+        var remaining = 90
+        val marks = listOf(50, 40, 30, 20, 10, 5, 4, 3, 2, 1)
+        for ((index, mark) in marks.withIndex()) {
+            check(host.change(now, Rate.Extended) && clock.sample(host, run.checkpoint(), true))
+            now += (remaining - mark) * 3_000L
+            remaining = mark
+            check(host.tick(now) && clock.sample(host, run.checkpoint(), true) && ticks == index + 1)
+            check(host.change(now, rate) && clock.sample(host, run.checkpoint(), true))
+            val label = checkNotNull(clock.label)
+            val saved = if (pause) checkNotNull(host.pause(now)) else run.checkpoint()
+            val history = run.history()
+            val slot = object : Handoff {
+                var state: Snapshot? = null
+                override fun publish(snapshot: Snapshot): Boolean {
+                    state = snapshot
+                    return true
+                }
+                override fun claim() = state.also { state = null }
+            }
+            check(run.handoff(saved, slot) && !clock.sample(host, saved, true))
+            run = checkNotNull(RealtimeRun.resume(slot))
+            check(run.history() == history && run.checkpoint().span == saved.span)
+            clock = bind()
+            val restored = clock.label
+            now += 600_000
+            host = checkNotNull(run.restore(run.checkpoint(), now))
+            check(!clock.sample(host, saved, true) && clock.sample(host, run.checkpoint(), true))
+            check(ticks == index + 1) { "Repeated $mark-second tick, paused=$pause, rate=$rate" }
+            check(restored == label && clock.label === restored)
+        }
+    }
+}
+
 fun main() {
     minuteAndMarks()
     pauseReturnAndRateHistory()
@@ -160,5 +201,6 @@ fun main() {
     fractionalTurn()
     longEpochAcrossMidnight()
     selectedSamples()
-    println("P33.05 6/6, eight host switches, one label change at 60,000 ms, six motion steps, ten tick requests")
+    rebuildAtMarks()
+    println("P33.05 7/7, eight host switches, 80 director replacements, six motion steps, ten ticks per minute")
 }

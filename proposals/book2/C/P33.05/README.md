@@ -9,8 +9,10 @@ java -cp /tmp/span-clock.jar studio.ui.phone.SpanClockShotsTestKt
 ```
 
 For a visit with controller switches use SpanClock(firstMinute, run, describe, tick).
-Keep this slot and the shared Tick sink for the visit. After each edit and restore,
-sample(host, run.checkpoint(), haptics) on the same serialized UI path. The director
+Keep one slot and the shared Tick sink across host changes. If a handoff replaces
+the director, the lifecycle owner builds a new slot from RealtimeRun.resume before
+advancing time. It silently adopts the current second and rate. After each edit
+and restore call sample(host, run.checkpoint(), haptics) on the same UI path. The director
 rejects withdrawn hosts and outdated checkpoints even when times match. A pause
 freezes the slot until the selected host samples again. Zero remaining closes it.
 
@@ -26,6 +28,8 @@ the clock slot. Untimed mode removes the arc and emphasis. Request ticks at 50, 
 20, 10 and 5 through 1 story seconds remaining. Sample at least once every story second
 for all ten requests. A missed second never queues a late tick.
 
+The regression rebuilds on each tick across four rates, active and paused.
+Before the fix, sampling the first replacement repeated the 50-second tick.
 Synthetic JVM tests check label identity and arc commands. Compose recomposition counts,
 Android screenshots, on-device haptics, screen reader output, durable recovery and product
 integration remain open.
