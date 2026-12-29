@@ -3,6 +3,7 @@ package studio.script.compiler.report
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.Outcome
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryInstant
 import studio.script.compiler.CheckedSeason
@@ -25,6 +26,7 @@ import studio.script.model.ir.Op
 import studio.script.model.story.Fact
 import studio.script.model.story.Held
 import studio.script.model.story.LedgerBook
+import studio.script.model.story.LedgerTable
 import studio.script.model.story.gaps
 
 /**
@@ -37,7 +39,7 @@ public object LedgerReport {
         source: TitleSource,
         season: CheckedSeason,
     ): Outcome<String> {
-        val book = season.books.of(LedgerBook.TABLE) ?: return Outcome.Ok("")
+        val book = season.books.of(LedgerBook.TABLE) ?: return season.unread()
         val input = SeasonInput(source, season.tree, season.episodes, season.books)
         return LedgerReading(input, book).read().flatMap { rows ->
             val lines = LedgerLines(input, book)
@@ -47,6 +49,15 @@ public object LedgerReport {
                 Outcome.Err(lines.problems)
             }
         }
+    }
+
+    /** A ledger that cannot be read is not the same as none. */
+    private fun CheckedSeason.unread(): Outcome<String> {
+        val faults =
+            problems.filter {
+                it.severity == Severity.ERROR && it.ref?.file == "book/${LedgerTable.NAME}.toml"
+            }
+        return if (faults.isEmpty()) Outcome.Ok("") else Outcome.Err(faults)
     }
 }
 
