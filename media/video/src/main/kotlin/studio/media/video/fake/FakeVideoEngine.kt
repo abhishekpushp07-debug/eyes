@@ -67,8 +67,10 @@ public class FakeVideoEngine(
     }
 
     private inner class Simulated : Decks {
-        override fun open(events: DeckEvents): Deck =
-            SimDeck(events, nowMs, instant || events in ready).also { decks[events] = it }
+        override fun open(
+            events: DeckEvents,
+            small: Boolean,
+        ): Deck = SimDeck(events, nowMs, instant || events in ready).also { decks[events] = it }
 
         override fun trim(): Unit = Unit
     }
