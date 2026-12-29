@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import studio.kernel.ContactId
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
@@ -30,25 +31,32 @@ internal class DeliveryTableTest {
     private val peer = ContactId("peer")
     private val inbox = ThreadId("inbox")
     private val option = Option(
-        OptionKind.OK, emptyList(), OptionResult.RIGHT, "A", "Peer: \"  x  \" · End", emptyList(), ref,
+        OptionKind.OK, emptyList(), OptionResult.RIGHT, "Alpha", "Peer: \"  x  \" · End", emptyList(), ref,
     )
-    private val choice = Item.Choice("?", listOf(option, option.copy(label = "B")), ref)
+    private val choice = Item.Choice("?", listOf(option, option.copy(label = "Beta", outcome = "Peer: \"second\"")), ref)
     private fun row(beat: Any = 1, thread: String = "inbox") =
         JsonObject("beat" to JsonPrimitive(beat), "thread" to JsonPrimitive(thread))
     private fun block(data: JsonElement) = BindingBlock(JsonObject("deliver" to data), ref)
     private fun errors(block: BindingBlock) = mutableListOf<Problem>().also {
         BindingFile.validate("choice.option", block, it)
     }
-    private fun compile(vararg entries: Pair<Int, BindingBlock>) = DeliverBinding.bind(
-        choice, entries.toList(), ContactId("me"), mapOf("Peer" to peer)::get, mapOf(inbox to setOf(peer)),
-    )
+    private fun compile(vararg entries: Pair<String, BindingBlock>, item: Item.Choice = choice) =
+        DeliverBinding.bind(
+            item,
+            BindingBlock(JsonObject("option" to JsonArray(*entries.map { (prefix, option) ->
+                JsonObject("at" to JsonPrimitive(prefix), "deliver" to option.data.getValue("deliver"))
+            }.toTypedArray())), ref),
+            ContactId("me"),
+            mapOf("Peer" to peer)::get,
+            mapOf(inbox to setOf(peer)),
+        )
 
     @Test
     fun validatedOptionZeroKeepsTheNextBeatHere() {
         val bound = block(JsonArray(row()))
         assertTrue(errors(bound).isEmpty())
         val steps = listOf(DeliverBinding.Step.Incoming(1, inbox, peer, "  x  "), DeliverBinding.Step.Here(2, "End"))
-        assertEquals(mapOf(0 to steps), compile(1 to block(JsonArray()), 0 to bound).getOrNull())
+        assertEquals(mapOf(0 to steps), compile("B" to block(JsonArray()), "Al" to bound).getOrNull())
     }
 
     @Test
@@ -65,9 +73,32 @@ internal class DeliveryTableTest {
     fun incompleteOrDuplicateOptionsCannotPublishPartialPlans() {
         val good = block(JsonArray(row()))
         for (bad in listOf(JsonObject(), JsonObject("beat" to JsonPrimitive(1)), row(thread = "A B"))) {
-            val failure = compile(0 to good, 1 to block(JsonArray(bad)))
+            val failure = compile("A" to good, "B" to block(JsonArray(bad)))
             assertEquals(ref, failure.problemsOrEmpty().single().ref)
         }
-        assertEquals("BIND_DELIVER_DUPLICATE_OPTION", compile(0 to good, 0 to good).problemsOrEmpty().single().message)
+        assertEquals("BIND_DELIVER_DUPLICATE_OPTION", compile("A" to good, "Alpha" to good).problemsOrEmpty().single().message)
+    }
+
+    @Test
+    fun sparseAndReorderedBindingsUseTheMatchedOutcome() {
+        val route = block(JsonArray(row()))
+        val expected = listOf(DeliverBinding.Step.Incoming(1, inbox, peer, "second"))
+        assertEquals(mapOf(1 to expected), compile("Be" to route).getOrNull())
+        assertEquals(expected, compile("Beta" to route, "A" to route).getOrNull()?.get(1))
+        assertEquals(emptyMap(), compile().getOrNull())
+    }
+
+    @Test
+    fun ambiguousMissingOrBlankPrefixRejectsAllRoutes() {
+        val route = block(JsonArray(row()))
+        val item = choice.copy(options = choice.options + option.copy(label = "Alpine"))
+        for (prefix in listOf("Al", "alpha", "", " ")) {
+            val failure = compile("B" to route, prefix to route, item = item).problemsOrEmpty().single()
+            assertEquals(ProblemCode.BIND_OPTION_NOT_FOUND, failure.code)
+            assertEquals(ref, failure.ref)
+        }
+        val missing = BindingBlock(JsonObject("option" to JsonArray(route.data)), ref)
+        val result = DeliverBinding.bind(choice, missing, ContactId("me"), { peer }, mapOf(inbox to setOf(peer)))
+        assertEquals(ProblemCode.BIND_OPTION_NOT_FOUND, result.problemsOrEmpty().single().code)
     }
 }

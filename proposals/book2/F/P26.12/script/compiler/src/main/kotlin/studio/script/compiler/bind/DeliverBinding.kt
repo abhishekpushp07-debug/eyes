@@ -25,16 +25,22 @@ internal object DeliverBinding {
         ) : Step
     }
 
-    /** Validated option tables paired with resolved zero-based AST indices. */
+    /** Resolve validated tables by the same unique label prefix as InteractionBinding.options. */
     fun bind(
         choice: Item.Choice,
-        options: List<Pair<Int, BindingBlock>>,
+        block: BindingBlock,
         player: ContactId,
         resolve: (String) -> ContactId?,
         members: Map<ThreadId, Set<ContactId>>,
     ): Outcome<Map<Int, List<Step>>> {
         val deliveries = mutableMapOf<Int, List<Request>>()
-        for ((index, option) in options) {
+        for (option in block.children("option")) {
+            val prefix = option["at"].orEmpty()
+            val index = choice.options.indices.singleOrNull { choice.options[it].label.startsWith(prefix) }
+            if (prefix.isBlank() || index == null) {
+                val problem = invalid(option.ref, "BIND_DELIVER_OPTION", ProblemCode.BIND_OPTION_NOT_FOUND)
+                return Outcome.Err(listOf(problem))
+            }
             if (index in deliveries) return Outcome.Err(listOf(invalid(option.ref, "BIND_DELIVER_DUPLICATE_OPTION")))
             deliveries[index] = option.children("deliver").map { row ->
                 val beat = row["beat"]?.toIntOrNull()?.takeIf { it > 0 }

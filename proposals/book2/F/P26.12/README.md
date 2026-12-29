@@ -12,8 +12,14 @@ enter the result. For example, bind beat 3 of option 0 and leave option 1 alone.
 Any invalid sibling rejects the full plan. A skipped question consumes no plan.
 The harness includes the pinned AST and extracts its option enums from the parser.
 
-For resolved option tables, call bind with pairs of option index and validated
-BindingBlock. The registry patch accepts deliver arrays of tables under choice.option.
+Pass the validated choice BindingBlock and its resolved AST choice to bind.
+Each option table must have a nonblank at prefix matching exactly one original
+label, case sensitively. Table order never selects a reply. Two different
+prefixes for one option fail as duplicates. For labels Alpha and Beta, a
+single option table with at = "Be" binds index 1 even if it appears first.
+This follows the reference InteractionBinding option lookup. The existing
+lowerer still needs to consume the plan before enabling the registry patch.
+The registry patch accepts deliver arrays of tables under choice.option.
 For example, deliver = [{ beat = 1, thread = "inbox" }] sends the first beat.
 A duplicate option, missing field or invalid thread ID fails the whole plan.
 The Bash harness needs patch. It applies BindingFile.patch to a temporary file,
