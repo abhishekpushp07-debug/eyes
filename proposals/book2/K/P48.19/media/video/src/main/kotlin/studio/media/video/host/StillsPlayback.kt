@@ -46,7 +46,7 @@ internal class StillsPlayback(
         return report@{ reason ->
             if (!active || state.value is PlaybackState.Failed) return@report
             if (size == ClipSize.STILLS && reason != ClipFault.SURFACE_LOST) return@report
-            when (reason) {
+            val decoderFault = when (reason) {
                 ClipFault.SURFACE_LOST -> {
                     if (source == null || source !== attachment || !clock.attached) return@report
                     // A lost surface stays lost even when accounting delays the decoder refund.
@@ -60,14 +60,16 @@ internal class StillsPlayback(
                     return@report
                 }
                 ClipFault.DECODER_ERROR, ClipFault.NO_DECODER -> {
-                    if (decoder == null || decoder !== decoders.current) return@report
-                    lease.pressure()
-                    // The pause can sample natural completion before the next frame poll.
-                    if (state.value == PlaybackState.Ended) return@report
+                    if (decoder == null || decoder !== decoders.current || lease.releasePending) return@report
+                    true
                 }
-                ClipFault.DAMAGED_FILE, ClipFault.MODEL_DISABLED -> lease.pressure()
+                ClipFault.DAMAGED_FILE, ClipFault.MODEL_DISABLED -> false
             }
-            useStills(reason)
+            // Sample completion and commit any live fault before the fallible refund.
+            player.pause()
+            silence()
+            if (!decoderFault || state.value != PlaybackState.Ended) useStills(reason)
+            lease.release()
         }
     }
 
@@ -113,14 +115,19 @@ internal class StillsPlayback(
         lease.host.keepScreenOn(true)
     }
 
+    private fun silence() {
+        if (!watching) return
+        watching = false
+        lease.host.keepScreenOn(false)
+        if (size != ClipSize.STILLS) lease.host.dropVoice()
+    }
+
     private fun sync() {
         if (!active) return
-        if (watching && state.value != PlaybackState.Playing) {
-            watching = false
-            lease.host.keepScreenOn(false)
-            if (size != ClipSize.STILLS) lease.host.dropVoice()
+        if (state.value != PlaybackState.Playing) silence()
+        if (state.value == PlaybackState.Ended || attachment == null || size == ClipSize.STILLS || lease.releasePending) {
+            lease.release()
         }
-        if (state.value == PlaybackState.Ended || attachment == null || size == ClipSize.STILLS) lease.release()
     }
 
     override fun frame(): Int = player.frame().also { sync() }
@@ -133,7 +140,7 @@ internal class StillsPlayback(
 
     override fun seekTo(frame: Int) {
         player.pause()
-        if (state.value == PlaybackState.Ended) sync()
+        if (state.value == PlaybackState.Ended || lease.releasePending) sync()
         player.seekTo(frame)
         if (watching) player.play()
     }

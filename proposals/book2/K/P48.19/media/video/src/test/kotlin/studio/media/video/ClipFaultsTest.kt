@@ -30,8 +30,9 @@ class ClipFaultsTest {
         override fun trim(toBytes: Long) = Unit
     }
 
-    private fun run(fault: ClipFault?, small: Boolean = false): World {
-        val f = ClipFixture()
+    private fun run(fault: ClipFault?, small: Boolean = false, failRefund: Boolean = false): World {
+        val images = Pictures()
+        val f = ClipFixture(images)
         val ref = f.clip
         val options = bindStripTimes(ref.assetId, 120, 24, listOf(TimeForm.At("1.3", "0.5"))) { _, _ -> false }
         val option = (options as TimeBinding.Bound).options.single() as TimeOption.At
@@ -39,7 +40,7 @@ class ClipFaultsTest {
         var world = World()
         val p = f.open(lighter = small)
         p.attach(Surface())
-        f.free = fault != ClipFault.NO_DECODER
+        f.free = failRefund || fault != ClipFault.NO_DECODER
         p.play()
         var report = p.captureFaults()
         f.now = 1300
@@ -51,7 +52,27 @@ class ClipFaultsTest {
             p.play()
             report = p.captureFaults()
         }
-        if (fault != null && fault != ClipFault.NO_DECODER) report(fault)
+        if (failRefund) {
+            images.resident = -1
+            assertFailsWith<IllegalArgumentException> { report(checkNotNull(fault)) }
+            assertEquals(ClipSize.STILLS, p.size)
+            assertEquals(listOf(fault), f.diagnostics)
+            report(ClipFault.DAMAGED_FILE)
+            report(ClipFault.DECODER_ERROR)
+            assertFailsWith<IllegalArgumentException> { p.seekTo(39) }
+            assertFailsWith<IllegalArgumentException> { p.step(1) }
+            assertFailsWith<IllegalArgumentException> { p.play() }
+            assertEquals(PlaybackState.Paused(31), p.state.value)
+            assertTrue(!f.voice && !f.screen)
+            assertEquals(-1, f.releasedAt)
+            images.resident = 0
+            assertEquals(4608L, f.lease.bytes())
+            p.play()
+            assertEquals(31, f.releasedAt)
+            assertEquals(512L, f.lease.bytes())
+            assertEquals(1, f.attempts.size)
+            assertTrue(f.screen && !f.voice)
+        } else if (fault != null && fault != ClipFault.NO_DECODER) report(fault)
         p.pause()
         assertEquals(when {
             fault != null -> ClipSize.STILLS
@@ -89,6 +110,51 @@ class ClipFaultsTest {
         assertEquals(World(false, 1), expected)
         assertEquals(expected, run(null, small = true))
         for (fault in ClipFault.entries) assertEquals(expected, run(fault))
+    }
+
+    @Test fun failedRefundKeepsTheFirstFaultAndTheSameAnswer() {
+        val expected = run(null)
+        for (fault in ClipFault.entries - ClipFault.SURFACE_LOST) {
+            assertEquals(expected, run(fault, small = fault == ClipFault.NO_DECODER, failRefund = true))
+        }
+    }
+
+    @Test fun failedBackgroundRefundRetiresCallbacksBeforeAndAfterResume() {
+        for (available in listOf(true, false)) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val p = f.open()
+            p.attach(Surface())
+            p.play()
+            val old = p.captureFaults()
+            f.now = 1125
+            f.lease.focusLost()
+            images.resident = -1
+            assertFailsWith<IllegalArgumentException> { f.lease.background() }
+            old(ClipFault.DECODER_ERROR)
+            f.now += 60_000
+            f.lease.foreground()
+            assertEquals(PlaybackState.Paused(27), p.state.value)
+            assertTrue(!f.voice && !f.screen && f.diagnostics.isEmpty())
+            assertFailsWith<IllegalArgumentException> { p.play() }
+            assertEquals(1, f.attempts.size)
+            images.resident = 0
+            f.free = available
+            p.play()
+            old(ClipFault.NO_DECODER)
+            old(ClipFault.DECODER_ERROR)
+            assertEquals(27, f.releasedAt)
+            assertEquals(2, f.attempts.size)
+            assertEquals(available, f.voice)
+            assertTrue(f.screen)
+            for ((at, still) in listOf(27 to 24, 39 to 48, 119 to 96)) {
+                f.now = 60_000L + (at * 1000L + 23) / 24
+                assertEquals(ClipPicture(at, if (available) at else still, "key.$at"), p.picture())
+            }
+            assertEquals(if (available) emptyList() else listOf(ClipFault.NO_DECODER), f.diagnostics)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
     }
 
     @Test fun decoderLossBeforeTheEndPollRetiresWithTheCompletedPlayback() {

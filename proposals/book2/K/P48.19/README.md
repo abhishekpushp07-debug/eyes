@@ -48,8 +48,18 @@ Correct the pool before retrying. A poll, move or replay at completion retires t
 old decoder before admitting another, even when reopening the identical clip.
 Surface loss retires the drawing area before the refund. A second distinct loss
 selects the strip once even if cleanup must wait. Reattach only after recovery.
-For decoder error, damage or model disable, pause at the current frame, release the
-decoder and stay in 2D through replay. Poll picture on the viewer thread.
+On a live decoder failure, damaged file or model disable, pause, silence the host,
+select 2D and record the first diagnostic before attempting to refund the decoder.
+An accounting error still reaches the owner. Correct the pool before retrying.
+The decoder remains charged, its callbacks retire immediately, and a seek, step,
+poll or eligible play retries the refund at the original frame. Stay in 2D through
+replay. The fixture compares the same confirmed answer across these failures.
+
+Background alone pauses the viewer. After a failed background refund and a minute
+away, a fresh play first settles the old charge. Late decoder callbacks cannot
+change either outcome. With a refused replacement, the return test expects stills
+24, 48 and 96 while the evidence and words remain at 27, 39 and 119.
+Poll picture on the viewer thread.
 Draw the nearest one-second picture
 with earlier ties and the words key for the exact timeline frame. Present that timeline
 frame to the existing question. The P48.15 visit and shared bar own confirmation as before.
