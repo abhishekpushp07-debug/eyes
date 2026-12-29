@@ -34,6 +34,7 @@ internal class SettingsStoreTest {
                     textSizeStep = STEP,
                     quality = Quality.LOW,
                     objects3d = false,
+                    soundWords = true,
                     lastTitle = TitleId("mini"),
                 )
             assertTrue(store.update { expected })
@@ -49,7 +50,7 @@ internal class SettingsStoreTest {
         val previous = Settings(haptics = false, reduceMotion = true)
         assertEquals(
             previous,
-            JsonObject(previous.json() - setOf("objects3d", "soundEnabled", "lightHaptics")).settings(),
+            JsonObject(previous.json() - setOf("objects3d", "soundEnabled", "lightHaptics", "soundWords")).settings(),
         )
     }
 
@@ -65,7 +66,9 @@ internal class SettingsStoreTest {
                     .copy(quality = Quality.HIGH)
                     .json()
                     .toString()
-            for (flag in listOf("autoSend", "haptics", "reduceMotion", "soundEnabled", "lightHaptics", "objects3d")) {
+            val flags =
+                listOf("autoSend", "haptics", "reduceMotion", "soundEnabled", "lightHaptics", "objects3d", "soundWords")
+            for (flag in flags) {
                 val before = Settings().json().getValue(flag).toString()
                 val damage = saved.replace("\"$flag\":$before", "\"$flag\":\"trux\"")
                 assertTrue(damage != saved)
