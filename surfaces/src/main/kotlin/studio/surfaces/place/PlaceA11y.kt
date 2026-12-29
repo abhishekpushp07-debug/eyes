@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -124,8 +124,7 @@ internal fun BoxScope.PlaceList(
     slip: @Composable BoxScope.() -> Unit,
 ) {
     Column(Modifier.matchParentSize().background(Studio.colors.surface0)) {
-        // Somewhere else the list begins at its top again.
-        key(open.state.at) { Rows(open, Modifier.weight(WHOLE)) }
+        Rows(open, Modifier.weight(WHOLE))
         Box(Modifier.fillMaxWidth(), content = slip)
     }
 }
@@ -140,7 +139,8 @@ private fun Rows(
     val state = open.state
     val rows = remember(open, state, words) { open.place.told(state, words) }
     val held = state.tape ?: listOfNotNull(state.thing)
-    val scroll = rememberScrollState()
+    // Somewhere else the list begins at its top again. Its first line stays the same one, or a reader would not hear it change.
+    val scroll = rememberSaveable(state.at, saver = ScrollState.Saver) { ScrollState(NOTHING) }
     // By the names of the rows. The heading has none.
     val heights = remember { mutableMapOf<String?, Int>() }
     val foot = {
@@ -182,9 +182,18 @@ private fun Entry(
     modifier: Modifier,
     onTouch: () -> Unit,
 ) {
-    val paper = if (chosen) Studio.colors.surface2 else Studio.colors.surface1
+    val colors = Studio.colors
+    val size = Studio.dimens
     Pressable(onTouch, modifier.semantics { selected = chosen }) {
-        Text(words, Modifier.fillMaxWidth().background(paper).padding(Studio.dimens.space16, Studio.dimens.space12))
+        Text(
+            words,
+            Modifier
+                .fillMaxWidth()
+                .padding(size.space8, size.space4)
+                .background(if (chosen) colors.accent else colors.surface2, Studio.shapes.card)
+                .padding(size.space8),
+            color = if (chosen) colors.onAccent else colors.onSurfaceHigh,
+        )
     }
 }
 
@@ -198,7 +207,7 @@ private fun Modifier.shows(
     foot: () -> Int,
 ): Modifier {
     val edge = Studio.dimens.space24
-    val before = remember { intArrayOf(NOTHING) }
+    val before = remember(scroll) { intArrayOf(NOTHING) }
     return layout { list, room ->
         val shown = list.measure(room)
         layout(shown.width, shown.height) {
