@@ -136,4 +136,76 @@ class DeliveredPacksTest {
             )
         }
     }
+
+    @Test fun firstFailedAttemptReservesGenerationWithoutExposingPartialHistory() {
+        stage(1)
+        stage(Long.MAX_VALUE)
+        val bad = store.resolve("${Long.MAX_VALUE}/packs/e3.pack")
+        Files.writeString(bad, "XX")
+        assertFalse(source().install(Long.MAX_VALUE) { _, _ -> true })
+        assertNull(source().history(2))
+        assertFalse(source().install(1) { _, _ -> error("stale verification") })
+        assertNull(source().history(2))
+        stage(Long.MAX_VALUE)
+        assertTrue(source().install(Long.MAX_VALUE) { _, _ -> true })
+        assertEquals(edition, source().installed(Long.MAX_VALUE))
+    }
+
+    @Test fun changedLegacyOrMissingMarkerCannotPromoteAnotherGeneration() {
+        stage()
+        stage(2)
+        assertTrue(source().install(1) { _, _ -> true })
+        val marker = retained.toFile().listFiles()!!.single().resolve("verified")
+        val original = marker.readText()
+        for (bad in listOf(original.replaceFirst("1", "2"), "2", "-2", "", null)) {
+            if (bad == null) assertTrue(marker.delete()) else marker.writeText(bad)
+            assertNull(source().installed(2))
+            assertNull(source().history(2))
+            assertFalse(source().install(2) { _, _ -> error("untrusted floor") })
+        }
+    }
+
+    @Test fun recheckStateAndEditionAreBoundToTheReceipt() {
+        stage()
+        assertTrue(source().install(1) { _, _ -> true })
+        val marker = retained.toFile().listFiles()!!.single().resolve("verified")
+        val ready = marker.readText()
+        assertFalse(source().install(1) { _, _ -> false })
+        assertEquals("AB", source().history(2)?.decodeToString())
+        val journal = marker.parentFile.resolve("checking")
+        assertFalse(marker.exists())
+        marker.writeText(journal.readText().replace("History", "Ready"))
+        assertNull(source().installed(1))
+        assertFalse(source().install(1) { _, _ -> error("conflicting receipts") })
+        assertTrue(journal.delete())
+        assertNull(source().installed(1))
+        val other = source(edition.copy(version = 3))
+        assertFalse(other.install(1) { _, _ -> false })
+        val foreign = retained.toFile().listFiles()!!.single { it != marker.parentFile }.resolve("verified")
+        assertTrue(foreign.parentFile.resolve("checking").delete())
+        foreign.writeText(ready)
+        assertNull(other.installed(1))
+        assertNull(other.history(2))
+    }
+
+    @Test fun interruptedFirstCheckAndRecheckLeaveNoMarkerAndPermitFreshVerification() {
+        stage()
+        for (first in listOf(true, false)) {
+            assertThrows(IllegalStateException::class.java) {
+                source().install(1) { _, _ ->
+                    check(!retained.toFile().listFiles()!!.single().resolve("verified").exists())
+                    error("interrupted")
+                }
+            }
+            val folder = retained.toFile().listFiles()!!.single()
+            assertFalse(folder.resolve("verified").exists())
+            assertTrue(folder.resolve("checking").isFile)
+            assertNull(source().installed(1))
+            assertEquals(if (first) null else "AB", source().history(2)?.decodeToString())
+            assertTrue(source().install(1) { _, _ -> true })
+            assertFalse(folder.resolve("checking").exists())
+            assertTrue(folder.resolve("verified").isFile)
+            assertEquals(edition, source().installed(1))
+        }
+    }
 }

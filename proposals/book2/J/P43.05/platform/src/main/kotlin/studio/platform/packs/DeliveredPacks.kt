@@ -45,6 +45,9 @@ public class DeliveredPacks(
     public val hash: String = digest(manifest)
     private val folder: Path
     private val marker: Path
+    private val journal: Path
+    private enum class State { Pending, History, Ready }
+    private data class Receipt(val generation: Long, val state: State)
 
     init {
         require(edition.origin == Origin.Delivered && edition.version > 0 && packs.isNotEmpty())
@@ -60,43 +63,71 @@ public class DeliveredPacks(
         val key = listOf(edition.title, season, edition.version, unit, hash).joinToString("\t")
         folder = retained.resolve(digest(key.encodeToByteArray()))
         marker = folder.resolve("verified")
+        journal = folder.resolve("checking")
     }
 
     /** Caller serializes verification and publication over an immutable, exclusively owned store tree. */
     public fun install(generation: Long, verify: (Path, String) -> Boolean): Boolean = onDisk {
+        if (generation <= 0) return@onDisk false
         val prior = receipt()
-        if (generation <= 0 || (prior != null && generation < kotlin.math.abs(prior))) return@onDisk false
-        // A negative receipt keeps verified history while withdrawing access during any recheck.
-        if (prior != null) publish(marker, (-generation).toString().encodeToByteArray())
+        if (prior == null) {
+            if (!Files.notExists(folder, NOFOLLOW_LINKS)) return@onDisk false
+            Files.createDirectories(folder)
+        } else if (generation < prior.generation) return@onDisk false
+        // Persist the generation floor before verification, even on the first attempt.
+        val pending = if (prior == null || prior.state == State.Pending) State.Pending else State.History
+        publish(journal, encode(generation, pending))
+        if (prior?.state == State.Ready) Files.delete(marker)
         val root = store.resolve(generation.toString())
         if (!present(root) || !verify(root, hash)) return@onDisk false
-        Files.createDirectories(folder)
-        if (!Files.isDirectory(folder, NOFOLLOW_LINKS)) return@onDisk false
         for ((path, stamp) in packs) {
             val bytes = read(root.resolve(path), stamp.bytes) ?: return@onDisk false
             if (digest(bytes) != stamp.sha256) return@onDisk false
             publish(folder.resolve(path.substringAfter('/')), bytes)
         }
-        publish(marker, generation.toString().encodeToByteArray())
+        publish(marker, encode(generation, State.Ready))
+        Files.delete(journal)
         true
     } == true
 
     public fun installed(generation: Long): Edition? = onDisk {
-        if (generation > 0 && receipt() == generation && present(store.resolve(generation.toString())) &&
+        if (generation > 0 && receipt() == Receipt(generation, State.Ready) &&
+            present(store.resolve(generation.toString())) &&
             packs.keys.all { copyOf(it) != null }
         ) edition else null
     }
 
     /** Retained history never authorizes episode access. */
     public fun history(episode: Int): ByteArray? = onDisk {
-        if (receipt() == null) null else copyOf("packs/e$episode.pack")
+        when (receipt()?.state) {
+            State.History, State.Ready -> copyOf("packs/e$episode.pack")
+            State.Pending, null -> null
+        }
     }
 
-    private fun receipt(): Long? {
-        if (!Files.isDirectory(folder, NOFOLLOW_LINKS) || !Files.isRegularFile(marker, NOFOLLOW_LINKS)) return null
-        if (Files.size(marker) !in 1..20) return null
-        val text = Files.readString(marker)
-        return text.toLongOrNull()?.takeIf { it != 0L && it != Long.MIN_VALUE && it.toString() == text }
+    private fun encode(generation: Long, state: State): ByteArray {
+        val record = "$generation\t$state"
+        val check = digest("${folder.fileName}\t$record".encodeToByteArray())
+        return "$record\t$check".encodeToByteArray()
+    }
+
+    private fun receipt(): Receipt? {
+        if (!Files.isDirectory(folder, NOFOLLOW_LINKS)) return null
+        // Interrupted two-file transitions require reconciliation. Neither file wins a conflict.
+        val file = when {
+            Files.notExists(journal, NOFOLLOW_LINKS) -> marker
+            Files.notExists(marker, NOFOLLOW_LINKS) -> journal
+            else -> return null
+        }
+        if (!Files.isRegularFile(file, NOFOLLOW_LINKS) || Files.size(file) !in 1..92) return null
+        val raw = Files.readAllBytes(file)
+        val fields = raw.decodeToString().split('\t')
+        if (fields.size != 3) return null
+        val generation = fields[0].toLongOrNull()?.takeIf { it > 0 } ?: return null
+        val state = State.entries.find { it.name == fields[1] } ?: return null
+        if ((state == State.Ready) != (file == marker)) return null
+        if (!raw.contentEquals(encode(generation, state))) return null
+        return Receipt(generation, state)
     }
 
     private fun copyOf(path: String): ByteArray? {
