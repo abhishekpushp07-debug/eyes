@@ -174,7 +174,7 @@ internal class CustodyLabelTest {
     private fun sheet(
         count: Int,
         dark: Boolean,
-    ) = StudioTheme(dark) {
+    ) = StudioTheme(dark = dark) {
         dressed {
             Column(
                 Modifier
