@@ -23,6 +23,7 @@ internal interface LineClips {
     // Arm drained before any output. Report true for natural completion, false for interruption, only after silence.
     fun play(fromMs: Int, untilMs: Int, fadeMs: Int, drained: (finished: Boolean) -> Unit): Boolean
 
+    // After a lost stop reply, reconfirm even an inline drain on the same play after cut unwinds.
     // Throw CutRejected only when the stop was definitely refused before changing output.
     class CutRejected : Exception()
     fun cut(fadeMs: Int)
@@ -38,6 +39,8 @@ public class SpokenLinePlayer internal constructor(
         var sampleRevision = 0L
         var started = false
         var cutting = false
+        var inCut = false
+        var afterCut: (() -> Unit)? = null
         var drained = false
     }
 
@@ -95,6 +98,10 @@ public class SpokenLinePlayer internal constructor(
             return suspendCoroutine { continuation ->
                 fun finish(result: SpokenResult) {
                     if (line.drained) return
+                    if (line.inCut) {
+                        if (line.afterCut == null) line.afterCut = { finish(result) }
+                        return
+                    }
                     line.drained = true
                     last = if (result == SpokenResult.Played) 1f else 0f
                     continuation.resume(result)
@@ -124,13 +131,21 @@ public class SpokenLinePlayer internal constructor(
         if (line.owner !== owner || line.drained || line.cutting) return
         line.cutting = true
         if (!line.started) return
-        try {
+        line.inCut = true
+        val confirmed = try {
             clips.cut(FADE_MS)
+            line.afterCut
         } catch (_: LineClips.CutRejected) {
             line.cutting = false
+            line.afterCut
         } catch (_: Exception) {
-            // A lost reply can follow an accepted stop. Freeze until the original drain confirms silence.
+            // An inline drain cannot confirm silence after a lost stop reply.
+            null
+        } finally {
+            line.inCut = false
+            line.afterCut = null
         }
+        confirmed?.invoke()
     }
 
     private companion object {

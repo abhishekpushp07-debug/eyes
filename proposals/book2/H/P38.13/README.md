@@ -23,8 +23,12 @@ Only throw `LineClips.CutRejected` for a definite refusal before output changes.
 and retries can then continue. To reproduce a lost pause reply, have the fake accept a
 30 ms cut during the 275 ms read and throw afterward. The caption stays at 25%, a retry
 sends no second cut, and a new call cannot take the path until the original drain.
-For a recorder adapter, require confirmation of silence on that handle before reporting
-the drain. A missing drain deliberately leaves the grant held.
+Keep the voice grant through the entire stop call. If a drain arrives inside the stop,
+the first report takes effect when the stop returns. If the stop throws with an unknown
+outcome, discard the inline report. The adapter must independently confirm silence on
+the original handle after the stop unwinds and report it through the same callback.
+Until then the caption stays frozen and no second stop is sent. A missing confirmation
+leaves the grant held. A stale callback cannot release a following call or finish its line.
 Shown means a definite rejection, Played a drained natural finish, and Cut a drained interruption.
 
 Run from a checkout with P38.06 present. Set CALL_AUDIO to the P28.12 CallAudio.kt proposal,

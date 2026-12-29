@@ -19,6 +19,7 @@ import studio.script.model.ir.SpokenMarks
 
 internal class FakeLineClips : LineClips {
     var failPosition = false
+    var onCut: () -> Unit = {}
     var onOpen: () -> Unit = {}
     var onPosition: () -> Unit = {}
     override var positionMs = 0L
@@ -63,6 +64,7 @@ internal class FakeLineClips : LineClips {
         cuts++
         if (failCut) throw LineClips.CutRejected()
         cutMs = fadeMs
+        onCut()
         if (loseCutReply) error("lost stop reply")
     }
 
@@ -295,6 +297,54 @@ class SpokenLinePlayerTest {
         clips.drain(true)
         assertEquals(listOf(SpokenResult.Played), results)
         assertEquals(1f, player.fraction.floatValue, 0f)
+        assertSame(call, path.current.value)
+    }
+
+    @Test fun inlineDrainBeforeLostStopReplyRequiresFreshSilenceOnTheSameLine() {
+        val note = VoiceOwner(VoiceOwner.Kind.NOTE)
+        val call = VoiceOwner(VoiceOwner.Kind.CALL)
+        start(2, owner = note)
+        clips.positionMs = 225
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        val report = checkNotNull(clips.listener)
+        clips.loseCutReply = true
+        clips.onCut = {
+            report(true)
+            assertFalse(path.acquire(call))
+            assertTrue(results.isEmpty())
+        }
+        repeat(2) { player.cut(note) }
+        assertEquals(1, clips.cuts)
+        assertTrue(results.isEmpty())
+        assertSame(note, path.current.value)
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        clips.drain(false)
+        assertEquals(listOf(SpokenResult.Cut), results)
+        assertTrue(path.acquire(call))
+        report(true)
+        assertSame(call, path.current.value)
+        assertEquals(0f, player.fraction.floatValue, 0f)
+        assertEquals(1, results.size)
+    }
+
+    @Test fun inlineDrainWaitsForStopReturnAndKeepsTheBorrowedGrant() {
+        val call = VoiceOwner(VoiceOwner.Kind.CALL)
+        assertTrue(path.acquire(call))
+        start(2, owner = call)
+        val stale = checkNotNull(clips.listener)
+        clips.onCut = {
+            clips.drain(false)
+            stale(true)
+            assertTrue(results.isEmpty())
+            assertSame(call, path.current.value)
+        }
+        player.cut(call)
+        assertEquals(listOf(SpokenResult.Cut), results)
+        start(3, owner = call)
+        stale(false)
+        assertEquals(1, results.size)
+        clips.drain(true)
+        assertEquals(listOf(SpokenResult.Cut, SpokenResult.Played), results)
         assertSame(call, path.current.value)
     }
 
