@@ -35,14 +35,24 @@ internal fun SocialWords.state(story: StoryFace): String {
 
 /** The arrows of a keyboard or of a switch turn the page. At either end they are free to move the focus. */
 @Composable
-internal fun Modifier.turnedByKeys(turner: Turner): Modifier {
+internal fun Modifier.turnedByKeys(turner: Turner): Modifier = turnedBy(turner, Key.DirectionLeft, Key.DirectionRight)
+
+@Composable
+internal fun Modifier.turnedUpAndDown(turner: Turner): Modifier = turnedBy(turner, Key.DirectionUp, Key.DirectionDown)
+
+@Composable
+private fun Modifier.turnedBy(
+    turner: Turner,
+    back: Key,
+    on: Key,
+): Modifier {
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     return onKeyEvent { event ->
         val by =
             when (event.key) {
-                Key.DirectionLeft -> BACK
-                Key.DirectionRight -> ON
+                back -> BACK
+                on -> ON
                 else -> return@onKeyEvent false
             }
         val turns = event.type == KeyEventType.KeyDown && turner.can(by)

@@ -16,6 +16,7 @@ import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
 import studio.script.model.story.Post
 import studio.script.model.story.SocialTable
+import studio.script.model.story.Tally
 import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +43,7 @@ internal class SocialBudgetTest {
                 changes.map { Op.Sys(SysEvent(Edit.EDITED, mapOf(Edit.WORDS to "Post $it, changed")), at(900)) } +
                 Op.Lock("Night", true),
             SocialTable(
-                post = posts.map { Post("p$it", pc(it)) },
+                post = posts.map { Post("p$it", pc(it), listOf(Tally(at(it), 1L), Tally(at(900), it + 9L))) },
                 comment = posts.flatMap { post -> List(3) { Comment(pc(post + 1 + it), on = "p$post") } },
             ),
             EditTable(changes.mapIndexed { index, post -> Edit(pc(lines.size + 1 + index), pc(post)) }),
@@ -70,6 +71,7 @@ internal class SocialBudgetTest {
                 },
             ),
         )
+        assertEquals(posts.map { it + 9L }.sum(), shown.sumOf { it.likes ?: 0 })
         // The time of this thread alone: another build on the computer does not count (decision 45).
         val clock = ManagementFactory.getThreadMXBean()
         val times =
