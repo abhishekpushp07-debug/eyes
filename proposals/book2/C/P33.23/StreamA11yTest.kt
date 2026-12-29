@@ -266,10 +266,72 @@ private fun directorActionsOnReturn() {
     check(heard == listOf("Length 8000", "Length 8000", "Length 8000", "Length 1200"))
 }
 
+private fun controllerTransfer(reader: Boolean, untimed: Boolean) {
+    val boundary = if (reader) 1_200L else 600L
+    val run = RealtimeRun(60_000, StoryInstant(1), emptyList())
+    val first = checkNotNull(run.restore(run.checkpoint(), 0))
+    check(first.open(0, 5, 8_000) && first.change(200, if (untimed) Rate.Untimed else Rate.DoubleTime))
+    val before = checkNotNull(first.fuse(boundary - 1, 5))
+    val sheet = FuseChoice(listOf("A"), "Pass", FuseChoice.Position.SceneRowsTop, before.sample())
+    val touch = sheet.bind(!reader)
+    val row = sheet.rows.first()
+    check(touch.down(1, row, before.sample()) == null)
+    val heard = mutableListOf<String>()
+    val old = visit(heard)
+    val host = old.attach()
+    host.caption(0, "B")
+    host.span(0, "01:02", true)
+    host.effect(0, Cut)
+    val stale = host.fuse(0, before.prompt.initialMs, listOf("A"), { error("Stale sample") }) { error("Stale") }
+    val saved = checkNotNull(first.pause(boundary - 1))
+    touch.pause()
+    host.pause()
+    val now = 900_000L
+    val owner = checkNotNull(run.restore(saved, now))
+    check(owner.fuse(now, 5) == before)
+    val fresh = checkNotNull(sheet.replace())
+    val next = checkNotNull(old.replace { heard.add("New $it") })
+    old.attach().caption(1, "Stale")
+    check(!stale.click("A") && touch.up(1, row, before.sample()) == null)
+    check(old.replace {} == null && sheet.replace() == null)
+    finishTransfer(next, fresh, owner, now, reader, untimed)
+    val result = run.journal().single() as Decision
+    check(result == Decision(5, boundary, if (untimed) null else 0))
+    check(owner.consume(result) && !owner.consume(result))
+    check(heard == listOf("B", "Until 01:02", "Last minute", "End", "Length 8000", "New B"))
+}
+
+private fun finishTransfer(
+    visit: StreamA11y, sheet: FuseChoice, owner: RealtimeRun.Host, start: Long, reader: Boolean, untimed: Boolean
+) {
+    var now = start
+    val touch = sheet.bind(reader)
+    val host = visit.attach()
+    host.caption(0, "B")
+    host.span(0, "01:02", true)
+    host.effect(0, Cut)
+    host.caption(1, "B")
+    fun sample() = checkNotNull(owner.fuse(now, 5)).sample()
+    val row = sheet.rows.first()
+    check(touch.down(2, row, sample()) == null)
+    val buttons = host.fuseAt(0, 8_000, listOf("A"), reader, { now }, { owner.prompt(it, 5)?.ageMs }) { at, option ->
+        check(visit.replace {} == null)
+        owner.choose(at, 5, option).also { if (it) touch.pause() }
+    }
+    val action = if (untimed) "Let the moment pass" else "A"
+    check(!buttons.click(action))
+    now++
+    check(touch.up(2, row, sample()) == null)
+    check(buttons.click(action) && !buttons.click(action) && sheet.rows.isEmpty())
+    val done = checkNotNull(visit.replace { error("Repeated announcement") }).attach()
+    check(done.fuse(0, 8_000, listOf("A"), { null }) { false }.isEmpty())
+}
+
 fun main() {
     editedFuseOnReturn()
     directorActionsOnReturn()
     miniEvening()
     oldInputsAndFreshOccurrences()
-    println("P33.23 JVM 4/4 synthetic scenarios, 3 caption occurrences, 3 effects, 600/1200 ms")
+    for (reader in listOf(false, true)) for (untimed in listOf(false, true)) controllerTransfer(reader, untimed)
+    println("P33.23 JVM 4 synthetic scenarios and 4 controller returns, 3 caption occurrences, 3 effects, 600/1200 ms")
 }

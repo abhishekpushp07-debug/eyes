@@ -1,9 +1,11 @@
 # P33.23 · Stream access
 
-Run the combined synthetic probes from this directory with Bash, Kotlin/JVM 2.x and a JDK.
+Run the combined synthetic probes from this directory with Bash, Kotlin/JVM 2.5 and a JDK.
+Set TECH to the unmodified technical tree used by P33.06 at 5318a2bce38e7d2a08aaed51390d89613e977155.
 
 ```sh
-kotlinc ../P33.04/RealtimeRun.kt ../P33.05/SpanClock.kt ../P33.06/{Streams,StreamCue}.kt \
+kernel=("$TECH"/kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef}.kt)
+kotlinc "${kernel[@]}" ../P33.04/RealtimeRun.kt ../P33.05/SpanClock.kt ../P33.06/{Streams,StreamCue}.kt \
   ../P33.09/{StreamPlugin,StreamPage}.kt ../P33.10/{FloatDock,FloatingStream}.kt \
   ../P33.11/StreamEffects.kt ../P33.13/FuseChoice.kt *.kt -include-runtime -d /tmp/stream-access.jar
 java -cp /tmp/stream-access.jar studio.apps.stream.StreamA11yTestKt
@@ -16,6 +18,13 @@ Give each caption beat its own ordinal even for equal text. The latest selector 
 alone loses intermediate occurrences. Supply lexicon words and one ordered polite sink
 outside the floating layer. Bind a single merged window button and clear it when hidden.
 Use the selected story-minute boundary and formatted end from the director's clock.
+
+When the controller changes, call replace with the new polite sink on the
+lifecycle writer. This preserves the per-channel announcement positions and
+resolved prompt, with no attached window or actions. Lexicon functions must
+be independent of the host. A transfer during a submission or from a retired
+controller returns null. Do not use the old controller again. Attach to the
+successor, replay the ordered committed prefix and bind fresh buttons.
 
 Use fuseAt for a semantics action. Bind only the decision labels. Capture the
 selected director host, item and reader setting. Pass prompt(now, item).initialMs
@@ -40,6 +49,13 @@ action at the same age. One receipt closes both sets of rows. For a custom
 confirmation flow use fuse with an explicit Press. Keep one confirmation owner.
 Return false while arming, refresh the labels, and return true only on terminal
 acceptance. Dismiss rows on outside exit.
+
+On a paused replacement, wait for the recap, resume notice and heading to
+finish before restoring the director. Transfer the sampled FuseChoice with
+replace and bind it with the current reader setting. Four synthetic returns
+switch the reader setting at 599 or 1,199 ms of active time under DoubleTime
+and Untimed. A new press opens the gate one foreground millisecond later.
+The test also transfers the resolved prompt and rejects duplicate speech.
 
 Only the combined tests access the other proposals' internals. The 24 plans cover 12
 states per theme for PhoneSmall at 1.3. The tray reserves a synthetic 144 dp below the

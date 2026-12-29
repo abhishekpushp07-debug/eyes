@@ -27,8 +27,24 @@ internal class StreamA11y(
     private var prompt = -1L
     private var resolved = false
     private var submitting = false
+    private var retired = false
 
-    fun attach() = Host().also { selected = it }
+    fun attach() = Host().also { if (!retired) selected = it }
+
+    /** Keep committed announcements and the decision across controller changes, never buttons or gestures. */
+    fun replace(polite: (String) -> Unit): StreamA11y? {
+        if (retired || submitting) return null
+        val next = StreamA11y(live, pass, effectWords, endsAt, lastMinute, fuseLength, polite)
+        next.caption = caption
+        next.effect = effect
+        next.span = span
+        next.warned = warned
+        next.prompt = prompt
+        next.resolved = resolved
+        retired = true
+        selected = null
+        return next
+    }
 
     inner class Host internal constructor() {
         private var window: Button? = null
