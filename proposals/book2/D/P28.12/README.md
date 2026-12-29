@@ -1,6 +1,6 @@
 # P28.12 · Call audio
 
-Partial JVM proposal. Twelve fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
+Partial JVM proposal. Fifteen fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
 
 Use one serialized host per voice path. The trusted director selects an independent occurrence, never creates one from either saved projection, and withdraws it with select(null). A new call needs a new grant. This supersedes the earlier P28.21 README mapping through show, ring and connect. Bind that same occurrence to the P28.21 writer. On loss use pause(call). On fresh focus use resumeRing(call) or resumeConnected(call, bed, line) for the selected opening and revealed line. Retire each old listener before granting another, even on the same occurrence. A rejected busy connection stays silent until fresh focus. End or withdraw on final departure. Background silence retains the connected reservation. Output must synchronously replace the previous mix without throwing.
 
@@ -31,3 +31,24 @@ argument. The check reads only this host's selection and voice path. It never
 acquires, releases or starts output. A transition in progress, a different host
 or a replaced grant fails the check. The supervisor still has to confirm silence
 and exclude the previous writer independently.
+
+## Replacing a listener on the same call
+
+Use `listen(call, bed, line)` for a connected writer. Retain its opaque listener
+for one focus interval. A null result grants no playback. Check
+`listening(call, listener)` after the last read. For callbacks use only
+`pause(call, listener)`. It can stop this listener's remaining output even
+after a lost reservation. A second stop or an old listener cannot stop its
+successor. The director can still force silence with `pause(call)` before
+certifying a stopped writer. Keep that unscoped operation out of delayed
+callbacks. No listener belongs in a save.
+
+Two fake-output checks replace an identical incoming mix on the
+same voice grant, then separately take the grant away before stopping.
+The new listener keeps playing in the first case. In the second, stopping
+the old mix leaves the new voice owner's grant alone.
+
+If the voice grant changes during the output callback itself, both connected
+entry points immediately request silence and refuse the start. The third
+check transfers the path to a recording during output, then ends the call.
+Only the recording keeps the grant.

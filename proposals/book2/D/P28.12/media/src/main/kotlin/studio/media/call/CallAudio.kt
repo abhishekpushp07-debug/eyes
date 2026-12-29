@@ -55,6 +55,8 @@ class CallAudio(
     private var visible = true
     private var changing = false
     private var mix = CallMix()
+    class Listener internal constructor()
+    private var listener: Listener? = null
 
     private inline fun change(block: () -> Boolean): Boolean {
         if (changing) return false
@@ -88,7 +90,18 @@ class CallAudio(
         !call.answered && resume(call) { ring(call) }
 
     fun resumeConnected(call: CallOccurrence, bed: String?, line: String?): Boolean =
-        resume(call) { connect(call, bed, line) }
+        listener == null && resume(call) { connect(call, bed, line) }
+
+    /** Each connected focus interval owns its stop, even on the same occurrence and clip. */
+    fun listen(call: CallOccurrence, bed: String?, line: String?): Listener? {
+        if (call.connected && visible || !resumeConnected(call, bed, line)) return null
+        return Listener().also { listener = it }
+    }
+
+    fun listening(call: CallOccurrence, owner: Listener): Boolean =
+        listener === owner && holdsVoice(call)
+
+    fun pause(call: CallOccurrence, owner: Listener): Boolean = listener === owner && pause(call)
 
     private inline fun resume(call: CallOccurrence, play: () -> Boolean): Boolean {
         if (selected !== call || !show(true)) return false
@@ -100,7 +113,10 @@ class CallAudio(
     internal fun show(show: Boolean): Boolean = change {
         if (visible == show) return@change true
         visible = show
-        if (!show) apply(CallMix())
+        if (!show) {
+            listener = null
+            apply(CallMix())
+        }
         true
     }
 
@@ -114,7 +130,7 @@ class CallAudio(
     }
 
     internal fun connect(call: CallOccurrence, bed: String?, line: String?): Boolean = change {
-        if (!visible || selected !== call) return@change false
+        if (!visible || selected !== call || listener != null) return@change false
         val first = !call.connected
         call.answered = true
         if (first && !path.acquire(call.grant)) {
@@ -125,6 +141,11 @@ class CallAudio(
         call.connected = true
         if (first || mix.voiceBed != bed || mix.line != line) {
             apply(CallMix(blip = if (first) "connect" else null, voiceBed = bed, line = line))
+            if (path.current.value !== call.grant) {
+                visible = false
+                apply(CallMix())
+                return@change false
+            }
         }
         true
     }
@@ -137,6 +158,7 @@ class CallAudio(
 
     private fun stop(call: CallOccurrence, audible: Boolean) {
         selected = null
+        listener = null
         apply(CallMix(blip = if (audible) "end" else null))
         if (call.connected) path.release(call.grant)
     }

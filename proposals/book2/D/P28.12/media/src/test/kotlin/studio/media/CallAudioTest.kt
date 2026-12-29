@@ -10,6 +10,65 @@ class CallAudioTest {
     private val audio = CallAudio(path) { frames.add(it) }
     private val incoming = CallOccurrence(true, "custom")
 
+    @Test fun aGrantLostInsideOutputStopsBeforeEitherConnectionCanSucceed() {
+        for (scoped in listOf(true, false)) {
+            val voice = VoicePath()
+            val other = VoiceOwner(VoiceOwner.Kind.RECORDING)
+            val call = CallOccurrence(true)
+            val output = mutableListOf<CallMix>()
+            val host = CallAudio(voice) {
+                output += it
+                if (it.line != null) {
+                    voice.release(requireNotNull(voice.current.value))
+                    assertTrue(voice.acquire(other))
+                }
+            }
+            assertTrue(host.select(call))
+            assertTrue(host.resumeRing(call))
+            if (scoped) assertNull(host.listen(call, "bed", "line"))
+            else assertFalse(host.resumeConnected(call, "bed", "line"))
+            assertEquals(listOf(CallMix("ring", true), CallMix(blip = "connect", voiceBed = "bed", line = "line"),
+                CallMix()), output)
+            assertTrue(host.end(call))
+            assertSame(other, voice.current.value)
+        }
+    }
+
+    @Test fun aDelayedStopCannotSilenceAnIdenticalConnectedMixOnFreshFocus() {
+        assertTrue(audio.select(incoming))
+        val old = requireNotNull(audio.listen(incoming, "bed", "line"))
+        val grant = requireNotNull(path.current.value)
+        assertTrue(audio.listening(incoming, old))
+        assertNull(audio.listen(incoming, "bed", "line"))
+        assertFalse(audio.resumeConnected(incoming, "bed", "stale"))
+        assertTrue(audio.pause(incoming))
+        assertFalse(audio.listening(incoming, old))
+        val fresh = requireNotNull(audio.listen(incoming, "bed", "line"))
+        assertNotSame(old, fresh)
+        assertFalse(audio.pause(incoming, old))
+        assertFalse(audio.pause(CallOccurrence(true), fresh))
+        assertTrue(audio.listening(incoming, fresh))
+        assertSame(grant, path.current.value)
+        val line = CallMix(voiceBed = "bed", line = "line")
+        assertEquals(listOf(line.copy(blip = "connect"), CallMix(), line), frames)
+        assertTrue(audio.pause(incoming, fresh))
+        assertFalse(audio.pause(incoming, fresh))
+        assertEquals(CallMix(), frames.last())
+    }
+
+    @Test fun aLostReservationStillLetsOnlyItsListenerStopTheOldOutput() {
+        assertTrue(audio.select(incoming))
+        val owner = requireNotNull(audio.listen(incoming, null, "line"))
+        path.release(requireNotNull(path.current.value))
+        val other = VoiceOwner(VoiceOwner.Kind.NOTE)
+        assertTrue(path.acquire(other))
+        assertFalse(audio.listening(incoming, owner))
+        assertTrue(audio.pause(incoming, owner))
+        assertNull(audio.listen(incoming, "bed", "line"))
+        assertSame(other, path.current.value)
+        assertEquals(CallMix(), frames.last())
+    }
+
     @Test fun onlyTheSelectedHostCanConfirmThePausedCallsLiveReservation() {
         val rival = CallAudio(path) { fail("another host played") }
         assertTrue(audio.select(incoming))
