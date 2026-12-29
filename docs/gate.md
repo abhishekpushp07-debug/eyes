@@ -45,10 +45,10 @@ Use the full gate for release evidence.
 
 ## Without Google's repository
 
-`STUDIO_PURE=1 ./gradlew ...` builds `:kernel`, `:script:*`, `:engine`, `:sim`, `:testkit` and `build-logic` alone, with the real build
-files, checks and tests. The Android plugins stay out; `build-logic/pure` holds the few names of the Android plugin that the other checks
-mention, as empty interfaces. `tools/book3/g.sh` chooses this road by itself while the computer has no Android SDK. A green pure run says
-nothing about Android modules: their pockets stay `pending-build`.
+`STUDIO_PURE=1 ./gradlew ...` builds `:kernel`, `:script:*`, `:engine`, `:sim`, `:testkit`, `:desk`, `:panel` and `build-logic` alone,
+with the real build files, checks and tests. The Android plugins stay out; `build-logic/pure` holds the few names of the Android plugin
+that the other checks mention, as empty interfaces. `tools/book3/g.sh` chooses this road by itself while the computer has no Android
+SDK, `tools/book3/p.sh` always. A green pure run says nothing about Android modules: their pockets stay `pending-build`.
 
 ## After a merge
 
