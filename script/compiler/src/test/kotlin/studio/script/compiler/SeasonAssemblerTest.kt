@@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonAssembler
+import studio.script.compiler.sem.StoryNote
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import kotlin.test.Test
@@ -84,6 +85,36 @@ internal class SeasonAssemblerTest {
         assertNull(result.episodes.first().ast)
         assertEquals(SECOND, assertNotNull(result.episodes.last().ast).number)
         assertTrue(Compiler.compile(title).problems.containsAll(result.problems))
+    }
+
+    @Test
+    fun aTitleReportsWhatIsWrongWithTheWritersNotes() {
+        val root = fixture(listOf(FIRST, SECOND)).titleDir
+        val cast = root.resolve("cast.toml")
+        Files.writeString(cast, Files.readString(cast) + "\n[[contacts]]\nid = \"asha\"\nname = \"Asha\"\n")
+        val first = "@ Asha\n# SAME: M0101\n09:00 Asha: Here.\n! Done"
+        val second = "@ Asha\n# SAME: M0101\n09:00 Asha: There.\n# PHNE: Asha\n# PHONE: Asja\n* Next\n! Done"
+        for ((name, body) in listOf("e1" to first, "e2" to second)) {
+            val file = root.resolve("seasons/s1/$name.story")
+            Files.writeString(file, Files.readString(file) + "\n" + body)
+        }
+        val title = assertNotNull(ManifestReader.read(root).getOrNull())
+        val tree = SeasonAssembler.assemble(title, title.manifest.seasons.single())
+        assertEquals(
+            tree.episodes
+                .last()
+                .story
+                .notes<StoryNote.Same>()
+                .single()
+                .note.id,
+            "M0101",
+        )
+        val notes = tree.problems.filter { it.code == ProblemCode.BIND_INVALID }
+        val lines = Files.readAllLines(root.resolve("seasons/s1/e2.story"))
+        val named = notes.map { lines[assertNotNull(it.ref).line.dec()].substringBefore(':') }
+        assertEquals(listOf("# PHNE", "# PHONE", "09"), named)
+        assertTrue(notes.all { it.ref?.file == "seasons/s1/e2.story" })
+        assertTrue(Compiler.compile(title).problems.containsAll(notes))
     }
 
     private fun fixture(numbers: List<Int>): TitleSource {
