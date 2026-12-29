@@ -2,6 +2,7 @@ package studio.sim
 
 import org.junit.Test
 import studio.engine.world.Carry
+import studio.script.compiler.sem.EventKinds
 import studio.script.model.ir.Op
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -28,6 +29,7 @@ internal class MiniExhaustiveGateTest {
         val ops = data.episodes.flatMap { it.ops }
         val options = data.episodes.flatMap { it.interactions }.flatMap { it.options }
         val defaults = MiniRoutes.defaults()
+        delivered.addAll(ring())
         complete("ops", reports.sumOf { it.executed }, ops.size)
         complete(
             "branch sides",
@@ -42,6 +44,14 @@ internal class MiniExhaustiveGateTest {
         val authored = Op::class.java.permittedSubclasses.toSet() - Op.Jump::class.java
         val used: Set<Class<*>> = (ops + options.flatMap { it.outcome }).map { it.javaClass }.toSet()
         assertTrue(used.containsAll(authored), "Mini misses ${authored - used}")
+    }
+
+    /** Mini is older than a ringing phone. The small title of the calls brings the ring, and only that. */
+    private fun ring(): Set<String> {
+        val data = LocalSimulation.calls
+        val routes = MiniRoutes(data.title, data.episodes.first())
+        assertEquals(setOf(Stop.ENDED), routes.explore(Carry()).endings.keys)
+        return routes.delivered.intersect(setOf(EventKinds.CALL_INCOMING))
     }
 
     private fun complete(

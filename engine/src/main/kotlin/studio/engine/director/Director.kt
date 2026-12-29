@@ -11,6 +11,7 @@ import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
+import studio.script.model.story.CallScript
 
 public interface Director {
     public val state: StateFlow<DirectorState>
@@ -99,6 +100,9 @@ public data class DirectorState(
     val span: SpanState? = null,
     @IntroducedAt("1.4")
     val call: CallState = CallState.Idle,
+    /** Where the words of [call] stand in the pack. Null when it has none. */
+    @IntroducedAt("1.4")
+    internal val callScript: CallScript? = null,
 ) {
     public data class PeerStatus(
         public val online: Boolean,

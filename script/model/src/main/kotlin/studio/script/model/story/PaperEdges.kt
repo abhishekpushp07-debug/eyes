@@ -5,7 +5,6 @@ import kotlinx.serialization.Serializable
 import studio.script.model.FrozenListSerializer
 import studio.script.model.frozenList
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.tan
 
@@ -51,30 +50,39 @@ public data class TornEdge private constructor(
     public fun faces(other: TornEdge): Boolean = other.side == side.opposite
 
     /**
-     * Two pieces pushed together stop at the first tooth that touches. This is the mean light left between them then, for a
-     * piece that lies [slip] of the length to the side and is turned by [lean] degrees. Null when the sides do not face.
+     * Two pieces pushed together stop at the first tooth that touches. The other piece lies [slip] of the length to the side
+     * and is turned by [lean] degrees about the middle of its tear. Null when the sides do not face or hardly overlap.
      */
-    public fun gap(
+    public fun touch(
         other: TornEdge,
         slip: Double = NONE,
         lean: Double = NONE,
-    ): Double? {
+    ): Touch? {
         if (!faces(other)) return null
+        // The piece above, or on the left, looks along the line as it is written, the other one from the far side.
+        val sign = if (side == Side.BOTTOM || side == Side.RIGHT) END else -END
         val slope = tan(lean * PI / HALF_TURN)
         val room =
             (FIRST..STEPS).mapNotNull { step ->
                 val at = step.toDouble() / STEPS
                 val mine = height(at)
                 val theirs = height(at - slip, other.teeth)
-                if (mine == null || theirs == null) null else mine - theirs - slope * at
+                if (mine == null || theirs == null) null else sign * (mine - theirs - slope * (at - MIDDLE))
             }
         if (room.size <= STEPS / HALF) return null
-        // The piece above, or on the left, is stopped by its deepest tooth, the other one by its highest.
-        val touch = if (side == Side.BOTTOM || side == Side.RIGHT) room.max() else room.min()
-        return abs(touch - room.average())
+        val rest = room.max()
+        return Touch(rest, room.map { rest - it })
     }
 
-    public fun fits(other: TornEdge): Boolean = gap(other)?.let { it <= CLOSED } == true
+    /** [rest] is how far the other piece stays away, [light] the space left along the tear, all in parts of its length. */
+    public data class Touch(
+        val rest: Double,
+        val light: List<Double>,
+    ) {
+        public val gap: Double get() = light.average()
+    }
+
+    public fun fits(other: TornEdge): Boolean = touch(other)?.let { it.gap <= CLOSED } == true
 
     /** Null beside the sheet. */
     private fun height(
@@ -96,6 +104,7 @@ public data class TornEdge private constructor(
         private const val NONE = 0.0
         private const val FIRST = 0
         private const val HALF = 2
+        private const val MIDDLE = 0.5
         private const val STEPS = 96
         private const val HALF_TURN = 180.0
         private const val DEEPEST = 0.25

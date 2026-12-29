@@ -95,12 +95,12 @@ internal class PaperTableTest {
         val lower = TornEdge(TornEdge.Side.TOP, tear(1))
         val stranger = TornEdge(TornEdge.Side.TOP, tear(2))
         assertTrue(upper.fits(lower) && lower.fits(upper))
-        assertNull(upper.gap(upper))
+        assertNull(upper.touch(upper))
         assertFalse(upper.fits(stranger))
-        assertEquals(assertNotNull(upper.gap(stranger)), assertNotNull(stranger.gap(upper)), 1e-9)
-        assertTrue(assertNotNull(upper.gap(lower, slip = 0.05)) > TornEdge.CLOSED)
-        assertTrue(assertNotNull(upper.gap(lower, lean = 4.0)) > TornEdge.CLOSED)
-        assertTrue(assertNotNull(upper.gap(stranger)) > 3 * TornEdge.CLOSED)
+        assertEquals(upper.light(stranger), stranger.light(upper), 1e-9)
+        assertTrue(upper.light(lower, slip = 0.05) > TornEdge.CLOSED)
+        assertTrue(upper.light(lower, lean = 4.0) > TornEdge.CLOSED)
+        assertTrue(upper.light(stranger) > 3 * TornEdge.CLOSED)
     }
 
     @Test
@@ -126,6 +126,12 @@ internal class PaperTableTest {
         )
         assertEquals(listOf("Baldev"), listOf("Baldev", "Ram", "Kishori").filter(bars.first()::covers))
     }
+
+    private fun TornEdge.light(
+        other: TornEdge,
+        slip: Double = 0.0,
+        lean: Double = 0.0,
+    ) = assertNotNull(touch(other, slip, lean)).gap
 
     private fun tear(seed: Int): List<Double> =
         List(33) { 0.03 * sin(it / (3.0 + seed)) + 0.02 * sin(it * (1.7 + seed)) }
