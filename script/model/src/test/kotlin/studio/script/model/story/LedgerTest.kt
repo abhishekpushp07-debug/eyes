@@ -58,4 +58,16 @@ internal class LedgerTest {
             text.substringAfter("told\":[").substringBefore(",{"),
         )
     }
+
+    @Test
+    fun whoActedIsWrittenOnlyWhereSomebodyDid() {
+        fun text(table: LedgerTable) = CanonicalJson.encode(LedgerTable.serializer(), table).decodeToString()
+        assertEquals("""{"held":[],"told":[],"watched":[]}""", text(LedgerTable()))
+        val table = LedgerTable(acted = listOf(Acted(FactId("door"), porter, at = 12)))
+        assertEquals(
+            """{"acted":[{"at":12,"fact":"door","who":"porter"}],"held":[],"told":[],"watched":[]}""",
+            text(table),
+        )
+        assertEquals(table, Json.decodeFromString(LedgerTable.serializer(), text(table)))
+    }
 }

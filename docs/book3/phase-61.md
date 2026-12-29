@@ -56,15 +56,14 @@ Done when:
 Depends on: P61.01
 
 Files:
-- `script/model/src/main/kotlin/studio/script/model/story/Acted.kt`
 - `script/model/src/main/kotlin/studio/script/model/story/Ledger.kt`
 - `script/model/src/test/kotlin/studio/script/model/story/LedgerTest.kt`
 
-`Acted(fact, who, at, given)`: at this op somebody does or says what only that fact explains. `Fact(id, words, holds)` gives a fact its short name for the writer's reports and says whether it is true in the story; a fact with
-`holds = false` is a bait. The name of a fact is the writer's and never travels in the pack: only id and truth do, and the truth of a fact travels only in an episode in which it has been acted on.
+`Acted(fact, who, at, given)`: at this op somebody does or says what only that fact explains. The table of an episode carries these rows beside the others. What a fact is about, and whether it is true, stays in the writer's file: a pack holds its id and nothing else, so nobody who opens a pack reads
+that a message was a lie.
 
 Done when:
-- [JVM] LedgerTest: old wire form still reads; the words of a fact are nowhere in the encoded table
+- [JVM] LedgerTest: a table without such rows keeps its form; one with them stands word for word
 
 ## P61.03 [S] :script:compiler: The writer's file of facts
 
@@ -212,7 +211,7 @@ Files:
 - `engine/src/main/kotlin/studio/engine/query/Bait.kt`
 - `engine/src/test/kotlin/studio/engine/query/BaitTest.kt`
 
-`acted(frame, fact)`: who has acted on a fact so far, at which item, and by which of the player's messages it can have reached him. Empty until it is revealed. Whether a fact is false is answered only for facts the player sent himself.
+`acted(frame, fact)`: who has acted on a fact so far, at which item, and by which of the player's messages it can have reached him. Empty until it is revealed. It never says whether a fact is true.
 
 Done when:
 - [JVM] BaitTest: on the watched way one name after his line and none before; on the other way nobody, ever
