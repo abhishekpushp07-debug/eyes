@@ -100,9 +100,10 @@ private val shipped = setOf(ProblemCode.STORY_WATCH_UNFAIR)
   branch `Args` has another shape; the only line that counts there is `"ledger"` in the set of commands. `PrivateLines` needs nothing: no line of the page can stand in a pack.
 
 ## S14 · could he have seen the paper he quotes? (HOLES G58, G59; P71.12)
-We build one internal function in `script/compiler`, package `check`, on `Readable` (`WatchBooks.readable(input)` gives it once a season):
+Built (b8cd7c0a5): one internal function in `script/compiler`, package `check`, on `Readable` (`WatchBooks.readable(input)` gives it once a season):
 `fun signed(ask: SourceRef, person: ContactId, by: SourceRef): Reach`: was he there, or did he read along, when the question at `ask` was answered for good, before `by` is played?
 You pass the line of `[[statement]] at`, the speaker of the quoting line, and that line. `Yes` is silent, `No` and `Unless(flags)` are a **warning** with the road, never an error.
 A road on which the player did not sign is left out, because your own check speaks there already. A scene that names nobody counts as "anybody can have been there".
 What the ledger cannot know is who was shown the paper later. The writer needs one word for it. Our proposal, the name is yours: an optional `through = 'e2 message(rask, "I gave it
 to Kit")'` in the row of the quote. With it you call `reaches(through, speaker, at)`, which exists, and `signed` is not asked. Whether the sentence stood on the page stays with you.
+Every answer that settles the question counts as signing, because your `signed()` makes a paper of each. If "I don't sign" stands as an option on the same question, tell us.
