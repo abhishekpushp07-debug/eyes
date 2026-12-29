@@ -104,12 +104,12 @@ internal fun SessionState.proceedings(
     sitting: Sitting,
     origins: Origins,
 ): Proceedings? {
-    val rest = rows(origins).dropWhile { it.origin == null || it.origin.pc !in sitting.from until sitting.until }
+    val rest = rows(origins).dropWhile { it.origin == null || it.origin.pc !in sitting.from.pc until sitting.until.pc }
     if (rest.firstOrNull()?.seen != true) return null
-    val inside = rest.takeWhile { it.origin == null || it.origin.pc < sitting.until }
+    val inside = rest.takeWhile { it.origin == null || it.origin.pc < sitting.until.pc }
     val world = view.raw
     val coming = inside.filter { it.item.seq > view.revealed }.mapNotNullTo(mutableSetOf()) { it.origin }
-    val passed = inside.size < rest.size || world.cursor.pc >= sitting.until || world.status == Status.ENDED
+    val passed = inside.size < rest.size || world.cursor.pc >= sitting.until.pc || world.status == Status.ENDED
     val over = passed && coming.isEmpty()
     // The rest of an outcome in which he still has a line to send.
     world.cursor.frame?.let { coming.add(Origin(world.cursor.pc, it.interaction, it.option)) }

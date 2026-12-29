@@ -22,10 +22,11 @@ import studio.script.model.story.Sitting.MoveKind
 internal class RecordMarks(
     private val frame: SessionState,
     private val pack: EpisodePack,
-    private val sitting: Sitting,
+    private val entry: BookedSitting,
     private val names: PaperNames,
     private val words: Lexicon,
 ) {
+    private val sitting = entry.sitting
     private val player = frame.view.raw.player
     private val numbered = LinkedHashMap<Target, SittingView.Exhibit>()
 
@@ -37,7 +38,7 @@ internal class RecordMarks(
         proceedings: Proceedings,
         answers: (Int) -> List<Answered>,
     ) {
-        val acts = sitting.moves.flatMap { acts(it, answers(it.ask)) }.sortedBy { it.answer.seq }
+        val acts = entry.moves.flatMap { acts(it, answers(it.ask)) }.sortedBy { it.answer.seq }
         for (act in acts.takeWhile { it.answer.seq <= frame.view.revealed.inc() }) {
             record.enter(act)
             val after = if (act.option == null) null else proceedings.after(act.move.ask, act.answer)
@@ -49,7 +50,7 @@ internal class RecordMarks(
 
     /** One answer to one move. There is no [option] when the time ran out and the writer gave the silence none. */
     private class Act(
-        val move: Sitting.Move,
+        val move: PlayedMove,
         val answer: Answered,
         val option: OptionDef?,
     ) {
@@ -58,7 +59,7 @@ internal class RecordMarks(
     }
 
     private fun acts(
-        move: Sitting.Move,
+        move: PlayedMove,
         answers: List<Answered>,
     ): List<Act> {
         val options =
@@ -126,7 +127,7 @@ internal class RecordMarks(
         return option == null || answer.option == pass
     }
 
-    private fun theirs(reply: Sitting.Answer): WrittenPaper.Line =
+    private fun theirs(reply: PlayedMove.Reply): WrittenPaper.Line =
         WrittenPaper.Line(names.of(reply.item), reply.by, mark = number(reply.item, reply.by))
 
     private fun tendered(

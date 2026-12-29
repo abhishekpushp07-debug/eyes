@@ -20,7 +20,8 @@ internal class SittingBook(
             .of(pack)
             .orEmpty()
             .entries
-            .sortedByDescending { it.value.from }
+            .map { (id, sitting) -> BookedSitting(id, sitting, pack.played(sitting)) }
+            .sortedByDescending { it.sitting.from.pc }
     val origins by lazy { Origins(pack) }
 
     /** The sitting that is going on, until something after it is on the screen. */
@@ -29,25 +30,31 @@ internal class SittingBook(
         files: FileDirectory? = null,
         answers: (Int) -> List<Answered> = { emptyList() },
     ): SittingReading? {
-        for ((id, sitting) in sittings) {
-            val proceedings = frame.proceedings(sitting, origins) ?: continue
-            return if (proceedings.left) null else SittingReading(this, frame, id, sitting, proceedings, files, answers)
+        for (entry in sittings) {
+            val proceedings = frame.proceedings(entry.sitting, origins) ?: continue
+            return if (proceedings.left) null else SittingReading(this, frame, entry, proceedings, files, answers)
         }
         return null
     }
 }
+
+internal class BookedSitting(
+    val id: String,
+    val sitting: Sitting,
+    val moves: List<PlayedMove>,
+)
 
 /** One sitting at one frame. [answers] are the player's to a question, in order, also those not yet on the screen. */
 @Suppress("LongParameterList")
 internal class SittingReading(
     val book: SittingBook,
     val frame: SessionState,
-    private val id: String,
-    val sitting: Sitting,
+    private val entry: BookedSitting,
     private val proceedings: Proceedings,
     files: FileDirectory?,
     private val answers: (Int) -> List<Answered>,
 ) {
+    val sitting = entry.sitting
     private val words = frame.words()
     val names = PaperNames(frame, files, words)
     val view: SittingView = read()
@@ -55,19 +62,19 @@ internal class SittingReading(
     private fun read(): SittingView {
         val record = recordLines(frame, sitting, proceedings).toMutableList()
         val speaker = record.lastOrNull()?.line?.by
-        val marks = RecordMarks(frame, book.pack, sitting, names, words)
+        val marks = RecordMarks(frame, book.pack, entry, names, words)
         marks.write(record, proceedings, answers)
         val custody = sitting.custody
         custody?.overLine(proceedings.rows, words.text(RecordWords.HOURS_OVER))?.let(record::insert)
         val outcome = if (proceedings.over) outcome() else null
         val lines = record.onPaper().addingAll(listOfNotNull(outcome?.let { WrittenPaper.Line(it) }))
-        val paper = WrittenPaper(AssetId("record.$id"), WrittenPaper.Kind.RECORD, sitting.name, frame.episode, lines)
+        val paper =
+            WrittenPaper(AssetId("record.${entry.id}"), WrittenPaper.Kind.RECORD, sitting.name, frame.episode, lines)
         return SittingView(
-            id = id,
+            id = entry.id,
             name = sitting.name,
             kind = sitting.kind,
-            // How the script calls somebody can say who hides behind a number.
-            seats = sitting.seats.map { it.copy(names = emptyList()) }.toPersistentList(),
+            seats = sitting.seats.toPersistentList(),
             floor = floor(),
             speaker = speaker,
             record = paper,
@@ -81,7 +88,7 @@ internal class SittingReading(
     /** A question has no row. It has been reached when it is open, for the machine stands at it, or when it was answered. */
     private fun floor(): ContactId? {
         val rows = proceedings.rows.mapNotNull { it.origin?.pc }
-        val answered = sitting.moves.filter { move -> answers(move.ask).any { it.seq <= frame.view.revealed.inc() } }
+        val answered = entry.moves.filter { move -> answers(move.ask).any { it.seq <= frame.view.revealed.inc() } }
         val open =
             listOfNotNull(
                 frame.view.raw.cursor.pc
@@ -89,14 +96,14 @@ internal class SittingReading(
             )
         val reached = (rows + open + answered.mapNotNull { book.origins.asks[it.ask] }).maxOrNull() ?: return null
         return sitting.floors
-            .filter { it.from <= reached }
-            .maxByOrNull { it.from }
+            .filter { it.from.pc <= reached }
+            .maxByOrNull { it.from.pc }
             ?.who
     }
 
     private fun move(): SittingView.Move? {
         val open = frame.interaction?.index ?: return null
-        return sitting.moves.firstOrNull { it.ask == open }?.let { SittingView.Move(it.ask, it.kind, it.voices) }
+        return entry.moves.firstOrNull { it.ask == open }?.let { SittingView.Move(it.ask, it.kind, it.voices) }
     }
 
     private fun outcome(): String? {
@@ -109,7 +116,7 @@ internal class SittingReading(
         val world = frame.view.raw
         val (before, after) =
             book.origins.asks.entries
-                .partition { it.value < sitting.until }
+                .partition { it.value < sitting.until.pc }
 
         fun List<Map.Entry<Int, Int>>.flags() =
             flatMap { (ask, _) ->

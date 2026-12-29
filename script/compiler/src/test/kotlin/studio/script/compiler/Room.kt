@@ -1,68 +1,59 @@
 package studio.script.compiler
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import studio.kernel.Outcome
-import studio.kernel.SourceRef
+import studio.kernel.Problem
 import studio.script.compiler.bind.Anchors
-import studio.script.compiler.bind.Binder
-import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.BindingFile
-import studio.script.compiler.bind.BoundSitting
-import studio.script.compiler.bind.SittingScope
 import studio.script.compiler.bind.fileDeclarations
-import studio.script.compiler.bind.readSitting
+import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.check.SittingCheck
 import studio.script.compiler.lower.LoweredEpisode
-import studio.script.compiler.lower.Lowering
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
-import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
+import studio.script.model.story.Sitting
+import studio.script.model.story.Sittings
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.name
 import kotlin.io.path.writeText
-import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** One episode, bound and lowered like any other. Its `[[sitting]]` blocks stand in a file of their own. */
+/** One episode of a small title, compiled like any other. */
 internal class Room(
     title: Path,
     number: Int = ONE,
 ) {
-    val source: TitleSource = assertNotNull(ManifestReader.read(title).getOrNull())
-    private val tree = Binder.bind(source, storyTree(source))
-    private val part = tree.episodes.single { it.number == number }
-    private val folder = title.resolve("seasons/${tree.season.id}")
-    val episode: LoweredEpisode = assertNotNull(Lowering.lower(source, tree, part).getOrNull(), "${tree.problems}")
-    val scope: SittingScope =
-        SittingScope(
-            Anchors(tree, part, source.fileDeclarations().getOrNull()),
-            assertNotNull(BindingFile.read(folder.resolve("e$number.bind.toml")).getOrNull()),
-            source.cast,
-            episode,
-        )
-    val blocks: List<BindingBlock> = sittingBlocks(folder.resolve("e$number.sitting.toml"))
+    private val source: TitleSource = assertNotNull(ManifestReader.read(title).getOrNull())
+    private val season = checkSeason(source, source.manifest.seasons.single())
+    val problems: List<Problem> = season.problems
+    val episode: LoweredEpisode? = season.episodes.find { it.pack.header.episode == number }
+    val pack: EpisodePack get() = assertNotNull(episode, "$problems").pack
+    val sittings: Map<String, Sitting> get() = Sittings.TABLE.of(pack).orEmpty()
+    val cast = source.cast
+    private val script = season.tree.episodes.single { it.number == number }
+    val anchors = Anchors(season.tree, script, source.fileDeclarations().getOrNull())
+    val file: BindingFile = script.bindings.overrides.file ?: BindingFile.none
 
-    init {
-        assertEquals(emptyList(), tree.problems.map { it.message })
+    /** The place of the instruction that plays the first line with these words. */
+    fun pc(words: String): Int {
+        val lines = script.ast?.items.orEmpty()
+        val line = lines.first { words in it.toString() }.ref
+        return pack.ops.indices.first { pack.ops[it] !is Op.Enter && episode?.sources?.refs?.get(it) == line }
     }
 
-    fun read(block: BindingBlock = blocks.single()): Outcome<BoundSitting> = scope.readSitting(block)
-
-    /** The same episode, with [target] as what the first answer of the first question takes. */
-    fun taking(target: Target): SittingScope {
-        val pack = episode.pack
+    /** What the sittings are told when the first answer of the first question takes [target]. */
+    fun taking(target: Target): List<Problem> {
         val table = pack.interactions.first()
         val first = with(table.options.first()) { OptionDef(label, say, result, pins, listOf(target), flags) }
         val options = table.options.drop(ONE) + first
         val asked = with(table) { InteractionDef(present, tool, resolve, prompt, anchor, options, closesAt) }
         val questions = listOf(asked) + pack.interactions.drop(ONE)
         val changed = with(pack) { EpisodePack(header, ops, questions, pages, pins, places, assets, direction) }
-        return SittingScope(scope.anchors, scope.file, scope.cast, episode.copy(pack = changed))
+        val episodes = listOfNotNull(episode?.copy(pack = changed))
+        return SittingCheck.check(SeasonInput(source, season.tree, episodes))
     }
 
     companion object {
@@ -126,27 +117,14 @@ internal class Room(
         fun of(
             folder: Path,
             story: String,
-            sitting: String,
-            binding: String = "",
+            binding: String,
         ): Room {
             val season = Files.createDirectories(folder.resolve("seasons/s1"))
             folder.resolve("title.toml").writeText(TITLE)
             folder.resolve("cast.toml").writeText(CAST)
             season.resolve("e1.story").writeText(story.trimIndent() + "\n")
             season.resolve("e1.bind.toml").writeText(binding.trimIndent())
-            season.resolve("e1.sitting.toml").writeText(sitting.trimIndent())
             return Room(folder)
-        }
-
-        /** Until the binding reader knows the table, its blocks are taken straight from the parsed file. */
-        fun sittingBlocks(path: Path): List<BindingBlock> {
-            val source = assertNotNull(TomlSource.read(path).getOrNull(), path.name)
-            return (source.data["sitting"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed {
-                i,
-                row,
-                ->
-                BindingBlock(row, SourceRef(path.name, source.line("sitting[$i]")))
-            }
         }
     }
 }

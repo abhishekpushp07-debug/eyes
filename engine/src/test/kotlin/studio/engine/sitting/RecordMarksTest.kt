@@ -22,8 +22,8 @@ internal class RecordMarksTest {
     private val exhibit =
         Round(
             move(MoveKind.EXHIBIT).copy(
-                strikes = listOf(FIRST),
-                answers = listOf(Sitting.Answer(FIRST, nell, Target.File(slip))),
+                strikes = listOf("One"),
+                answers = listOf(Sitting.Answer("One", nell, Target.File(slip))),
             ),
             listOf(
                 OptionDef(

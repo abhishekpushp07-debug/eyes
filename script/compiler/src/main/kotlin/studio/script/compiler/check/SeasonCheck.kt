@@ -98,6 +98,7 @@ internal class SeasonRules(
                 // 67
                 // 68
                 // 70
+                SittingCheck,
                 // 71
                 // 72
                 // 73

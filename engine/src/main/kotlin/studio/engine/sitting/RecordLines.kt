@@ -7,6 +7,7 @@ import studio.engine.query.MediaProjection
 import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.engine.world.storyTime
+import studio.kernel.ContactId
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
@@ -31,15 +32,18 @@ internal fun recordLines(
 ): PersistentList<RecordLine> {
     val words = frame.words()
     val rows = proceedings?.rows.orEmpty()
+    val names =
+        frame.view.raw.cast
+            .called(sitting.seats)
     val home = rows.firstOrNull()?.context
     return rows
         .filter { it.context == home || it.context == OpContext.InScene }
-        .flatMap { row -> row.said(sitting.seats, words).map { RecordLine(row.item.seq, it) } }
+        .flatMap { row -> row.said(names, words).map { RecordLine(row.item.seq, it) } }
         .toPersistentList()
 }
 
 private fun Row.said(
-    seats: List<Sitting.Seat>,
+    names: Map<String, ContactId>,
     words: Lexicon,
 ): List<WrittenPaper.Line> =
     when (item) {
@@ -48,7 +52,7 @@ private fun Row.said(
         }
 
         is Item.Narration -> {
-            item.beats.mapNotNull { spoken(it, seats) }.map { WrittenPaper.Line(it.words, it.who, item.at) }
+            item.beats.mapNotNull { spoken(it, names) }.map { WrittenPaper.Line(it.words, it.who, item.at) }
         }
 
         else -> {

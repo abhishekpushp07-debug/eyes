@@ -23,7 +23,7 @@ internal val nobody = ClaimId("nobody")
 internal val home = ClaimId("home")
 private val claims = mapOf(closed to "closed at six", nobody to "Nobody came", home to "at home")
 
-internal fun move(kind: MoveKind): Sitting.Move = Sitting.Move(ANY, kind)
+internal fun move(kind: MoveKind): Sitting.Move = Sitting.Move(line(ANY), kind)
 
 /** One question of the hearing, with the writer's notes for it. */
 internal data class Round(
@@ -58,7 +58,7 @@ internal fun hearing(
         ) + before
     val ops =
         opening + rounds.withIndex().flatMap { (ask, round) -> listOf(Op.Ask(ask), round.next) } + Op.Lock("End", true)
-    val moves = rounds.mapIndexed { ask, round -> round.move.copy(ask = ask) }
+    val moves = rounds.mapIndexed { ask, round -> round.move.copy(at = line(ops.indexOf(Op.Ask(ask)))) }
     val notes =
         rounds.withIndex().associate { (ask, round) ->
             "choice.${ops.indexOf(Op.Ask(ask))}" to
@@ -69,7 +69,7 @@ internal fun hearing(
             floors =
                 listOfNotNull(
                     floor?.let {
-                        Sitting.Floor(OPENING, it)
+                        Sitting.Floor(line(OPENING), it)
                     },
                 ),
         )
