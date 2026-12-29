@@ -2,6 +2,7 @@ package studio.engine.social
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.query.eventText
 import studio.engine.query.unreadCount
@@ -105,7 +106,7 @@ public object Social {
     public fun pages(
         cast: Cast,
         app: AppId,
-    ): List<ThreadId> = cast.pages(app).map { it.id }
+    ): PersistentList<ThreadId> = cast.pages(app).map { it.id }.toPersistentList()
 
     /** Lines of others on the pages of [app] that the player has not had before him. */
     public fun unread(
@@ -229,14 +230,19 @@ public object Social {
         val entries: PersistentList<Entry>,
         val stories: PersistentList<StoryView>,
         val kept: PersistentList<Thing>,
+        /** The line whose words another line changed. */
+        internal val changed: Map<PlayerPin, PlayerPin> = emptyMap(),
     ) {
         /** Where a link to one line leads: the thing itself, the one it is a comment on, or the one whose words it changed. */
-        public fun at(place: PlayerPin): Thing? =
-            (entries.filterIsInstance<PostView>() + stories).find { thing ->
-                thing.line.holds(place) || thing.comments.any { it.line.holds(place) }
+        public fun at(place: PlayerPin): Thing? {
+            val first = first(place)
+            return (entries.filterIsInstance<PostView>() + stories).find { thing ->
+                thing.line.place == first || thing.comments.any { it.line.place == first }
             }
+        }
 
-        private fun Line.holds(pin: PlayerPin) = pin == place || pin == keep
+        /** The line that was put up, for one that changed its words and for a part of it. Every other line is its own. */
+        public fun first(place: PlayerPin): PlayerPin = place.copy(part = null).let { changed[it] ?: it }
     }
 
     private const val GONE = 0

@@ -78,10 +78,7 @@ abstract class LedgerCheckTask : DefaultTask() {
                 problems.add("$id is not in pockets.json")
                 continue
             }
-            val open = openKinds[status]
-            if (id.phase() > LAST_OF_BOOK_1 && open != null && open !in pocket.kinds) {
-                problems.add("$id is $status, but no check of it is [$open]")
-            }
+            problems += pocket.contradictions(id, status)
             if (status != "done") continue
             for (dependency in pocket.dependencies) {
                 val ground = rows[dependency] ?: "missing"
@@ -126,18 +123,32 @@ internal fun unconfirmed(rows: Map<String, String>): List<String> =
 private fun String.phase(): String = removePrefix("P").substringBefore('.')
 
 private data class Pocket(
-    val module: String,
+    val head: String,
+    // Where its tests may lie. Empty when the head names no module, as in `titles`: then they may lie anywhere.
+    val modules: Set<String>,
     val dependencies: List<String>,
     val tests: List<String>,
     val kinds: Set<Any?>,
 )
 
+/** What a row says and its order does not bear out. The orders of Book 1 are older than these two rules. */
+private fun Pocket.contradictions(id: String, status: String): List<String> {
+    if (id.phase() <= LAST_OF_BOOK_1) return emptyList()
+    val open = openKinds[status]
+    return buildList {
+        if (open != null && open !in kinds) add("$id is $status, but no check of it is [$open]")
+        if (status == "done" && "JVM" in kinds && tests.isEmpty()) {
+            add("$id is done, but its order names no test for [JVM]")
+        }
+    }
+}
+
 private fun Pocket.unproven(id: String, results: Map<String, List<Evidence>>): List<String> =
     tests.mapNotNull { test ->
-        val runs = results[test].orEmpty().filter { !module.startsWith(':') || it.module == module }
+        val runs = results[test].orEmpty().filter { modules.isEmpty() || it.module in modules }
         when {
             runs.any { it.failed } -> "$id: $test failed"
-            runs.none { it.ran } -> "$id: missing JUnit result for $test in $module"
+            runs.none { it.ran } -> "$id: missing JUnit result for $test in $head"
             else -> null
         }
     }
@@ -146,10 +157,26 @@ private fun pockets(index: File): Map<String, Pocket> {
     val entries = JsonSlurper().parse(index, "UTF-8") as List<*>
     return entries.associate { item ->
         val fields = item as Map<*, *>
-        fun strings(key: String) = (fields[key] as List<*>).map { it as String }
-        val kinds = (fields["checks"] as? List<*>).orEmpty().map { (it as Map<*, *>)["kind"] }.toSet()
-        fields["id"] as String to Pocket(fields["module"] as String, strings("deps"), strings("tests"), kinds)
+        fun list(key: String) = (fields[key] as? List<*>).orEmpty()
+        fun strings(key: String) = list(key).map { it as String }
+        val kinds = list("checks").map { (it as Map<*, *>)["kind"] }.toSet()
+        val head = fields["module"] as String
+        val modules = modules(head, strings("files"))
+        fields["id"] as String to Pocket(head, modules, strings("deps"), strings("tests"), kinds)
     }
+}
+
+/** A head may name several modules, `:engine :surfaces`. The files of the pocket name the rest. */
+private fun modules(head: String, files: List<String>): Set<String> {
+    val named = head.split(' ', ',').filter { it.startsWith(':') || it == "build-logic" }
+    if (named.isEmpty()) return emptySet()
+    return (named + files.filter { "/src/" in it }.map { it.substringBefore("/src/") }).map(::modulePath).toSet()
+}
+
+/** `:engine` for `:engine`, `:engine:` and `engine`, and one name for the build inside build-logic. */
+private fun modulePath(text: String): String {
+    val path = ":" + text.replace('/', ':').trim(':')
+    return if (path.startsWith(":build-logic")) ":build-logic" else path
 }
 
 private fun joinedRows(ledgers: Set<File>, problems: MutableSet<String>): Map<String, String> {
@@ -226,7 +253,7 @@ private fun testEvidence(reports: Set<File>, root: File): Map<String, List<Evide
     val results = mutableMapOf<String, MutableList<Evidence>>()
     for (report in reports) {
         val path = report.relativeTo(root).invariantSeparatorsPath
-        val module = ":" + path.substringBefore("/build/test-results/").replace('/', ':')
+        val module = modulePath(path.substringBefore("/build/test-results/"))
         val document = builder.parse(report)
         val cases = document.getElementsByTagName("testcase")
         for (index in 0 until cases.length) {

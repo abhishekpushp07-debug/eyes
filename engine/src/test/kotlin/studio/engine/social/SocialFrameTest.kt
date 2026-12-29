@@ -2,6 +2,7 @@ package studio.engine.social
 
 import kotlinx.collections.immutable.persistentSetOf
 import studio.engine.CheckedVm
+import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
@@ -9,6 +10,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
 import studio.engine.vm.StoryRows
 import studio.engine.world.Inventory
+import studio.engine.world.PLAYER_PIN_LIMIT
 import studio.engine.world.PlayerPin
 import studio.engine.world.World
 import studio.kernel.AppId
@@ -51,6 +53,7 @@ import studio.script.model.story.Story
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -90,7 +93,7 @@ internal class SocialFrameTest {
     }
 
     private fun frame(view: RevealedWorld) =
-        SessionState(view, DirectorState(revealed = view.revealed), SessionStatus.PLAYING)
+        SessionState(view, DirectorState(revealed = view.revealed, locked = false), SessionStatus.PLAYING)
 
     private fun SessionState.visit(past: Social.Past = Social.Past.None) =
         Social
@@ -130,6 +133,31 @@ internal class SocialFrameTest {
         assertEquals(films.films.single(), Social.film(now, past, reel))
         assertNull(Social.film(now, Social.Past.None, reel))
         assertNull(Social.film(now, past, reel.copy(clip = AssetId("other"))))
-        assertNull(Social.keep(now, now.visit(past).line, watch), "a line of an earlier episode cannot be kept yet")
+        assertEquals(Input.SavePin(pond, 1, watch, episode = 1), Social.keep(now, now.visit(past).line, watch))
+    }
+
+    /** The session takes nothing from him then, so no button may promise it. */
+    @Test
+    fun whenTheEveningIsOverNothingCanBeKeptOrGivenBack() {
+        for (view in listOf(played(evening), played(evening, PlayerPin(pond, 1, 1)))) {
+            val open = frame(view)
+            val over = open.copy(director = open.director.copy(mode = DirectorMode.ENDED))
+            assertNotNull(Social.keep(open, open.visit().line))
+            assertNull(Social.keep(over, over.visit().line))
+        }
+    }
+
+    @Test
+    fun everyEveningHasItsOwnPlaces() {
+        val full = Array(PLAYER_PIN_LIMIT) { PlayerPin(pond, 1, 1, watch.copy(frame = it)) }
+        val now = frame(played(morning, *full))
+        val past = Social.Past(listOf(played(evening)))
+        val today =
+            Social.feed(now, square, past).entries.filterIsInstance<Social.PostView>().single {
+                it.reel == null &&
+                    it.line.place.seq == 1
+            }
+        assertNull(Social.keep(now, now.visit(past).line), "last night is full")
+        assertEquals(Input.SavePin(pond, 1), Social.keep(now, today.line))
     }
 }
