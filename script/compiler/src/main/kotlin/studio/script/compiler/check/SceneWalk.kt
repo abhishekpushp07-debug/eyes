@@ -184,7 +184,7 @@ internal class SceneWalk(
     }
 }
 
-private fun Op.beats(): List<String> =
+internal fun Op.beats(): List<String> =
     when (this) {
         is Op.Scene -> beats
         is Op.Narrate -> beats
@@ -192,7 +192,7 @@ private fun Op.beats(): List<String> =
     }
 
 /** What the phone shows of a message. */
-private fun Body.printed(): String =
+internal fun Body.printed(): String =
     when (this) {
         is Body.Text -> text
         is Body.Doc -> name

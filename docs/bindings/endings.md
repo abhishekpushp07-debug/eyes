@@ -35,5 +35,8 @@ The table stands in the packs from the last evening on. Whoever opens an earlier
 The build walks every road to the last evening and asks the table there. A road without an end, a road with two and an end that no road reaches are
 faults, each with one road told in your own words. Two rows that never hold together are no fault.
 
-`studio endings <title>` says for each ending on how many kinds of road it comes. When the title is built, it also writes
+Every ending needs a last scene: at least one `% IF` block of the last evening that only its roads show. In it he looks, or says one thing. A question that he
+can get wrong does not belong there. Two endings that close with the same words are a warning.
+
+`studio endings <title>` says for each ending on how many kinds of road it comes and what its last scenes are, with their last words. When the title is built, it also writes
 `build/reports/season/endings.json` for the gate of the season: names and numbers, no sentence of the story.

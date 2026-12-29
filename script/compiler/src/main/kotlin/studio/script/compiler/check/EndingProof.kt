@@ -38,8 +38,7 @@ internal class EndingProof(
             limit: Int = Roads.MAX_STATES,
         ): EndingProof {
             val season = input.episodes.map { it.pack }.filter { it.header.episode <= table.after }
-            val watched = table.flags.map(Fact::Flagged) + table.chose.map(Fact::Chose)
-            return when (val roads = Roads.of(season, watched, input.source.player, limit)) {
+            return when (val roads = Roads.of(season, table.watched(), input.source.player, limit)) {
                 is Outcome.Ok -> Ends(table, roads.value.end, RoadWords(input.episodes)).proof()
                 is Outcome.Err -> EndingProof(ONE.dec(), emptyMap(), roads.problems.map { unproven(it.message) })
             }
@@ -94,14 +93,18 @@ private class Ends(
 
 private fun RoadWords.shortest(roads: List<Road>) = example(roads.minBy { it.turns.size })
 
-private fun Road.flags() = facts.filterIsInstance<Fact.Flagged>().map { it.flag }.toSet()
+/** All that decides how it ends. */
+internal fun EndingTable.watched(): List<Fact> = flags.map(Fact::Flagged) + chose.map(Fact::Chose)
 
-private fun Road.settled() = facts.filterIsInstance<Fact.Chose>().map { it.answer }.toSet()
+internal fun Road.flags() = facts.filterIsInstance<Fact.Flagged>().map { it.flag }.toSet()
 
-/** What the writer has to mend in `book/endings.toml`, first in the rows and then in what they come to. */
+internal fun Road.settled() = facts.filterIsInstance<Fact.Chose>().map { it.answer }.toSet()
+
+/** What the writer has to mend in `book/endings.toml`, first in the rows, then in what they come to and what stands there. */
 internal fun endingProblems(input: SeasonInput): List<Problem> {
     val read = input.endings() ?: return emptyList()
     val table = read.getOrNull() ?: return read.problemsOrEmpty()
     val book = checkNotNull(input.books.of(EndingBook.TABLE))
-    return EndingProof.of(input, table).faults.map { invalid(book.at(it.at), it.message) }
+    return EndingProof.of(input, table).faults.map { invalid(book.at(it.at), it.message) } +
+        lastSceneProblems(input, table)
 }

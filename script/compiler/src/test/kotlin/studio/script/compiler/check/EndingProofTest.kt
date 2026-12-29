@@ -30,7 +30,7 @@ internal class EndingProofTest {
     fun whatNeverStandsTogetherIsNoOverlap() {
         val rows =
             arrayOf("KEPT+WROTE" to "KEPT", "KEPT-WROTE, $LAST_BUS" to "BACK+WROTE", "WROTE-KEPT" to "BACK-WROTE", REST)
-        assertEquals(emptyList(), put(*rows).faults())
+        assertEquals(emptyList(), proof(put(*rows)).faults)
     }
 
     @Test
@@ -79,7 +79,7 @@ internal class EndingProofTest {
         val title = sound().remove(ENDINGS)
         val report = EndingReport(title.source, listOf(title.season()))
         assertEquals("""{"title":"p73","hash":"$HASH","seen":0,"faults":[],"numbers":{}}""" + "\n", report.json(INDEX))
-        assertEquals(emptyList(), report.lines)
+        assertEquals("# How it ends · The Last Bus\n", report.page())
     }
 
     private fun input(title: WrittenTitle): SeasonInput =

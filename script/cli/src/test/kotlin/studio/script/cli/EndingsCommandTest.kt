@@ -23,7 +23,7 @@ internal class EndingsCommandTest {
         assertEquals(false, Files.exists(page))
         run("compile", "p73")
         val said = run("endings", "p73", "--json")
-        assertContains(said, "names \"Six names\" on 2 of 8 kinds of road")
+        assertContains(said, "**names** \"Six names\" · 2 of 8 kinds of road")
         assertContains(said, "$page")
         assertContains(Files.readString(page), "\"seen\":8,\"faults\":[]")
         assertEquals(said, run("endings", "p73"))

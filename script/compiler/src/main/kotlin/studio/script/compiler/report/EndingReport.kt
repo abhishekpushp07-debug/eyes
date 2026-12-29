@@ -7,6 +7,8 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.bind.endings
 import studio.script.compiler.check.EndingFault
 import studio.script.compiler.check.EndingProof
+import studio.script.compiler.check.LastScene
+import studio.script.compiler.check.LastScenes
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.read.TitleSource
 import studio.script.model.story.EndingTable
@@ -16,19 +18,33 @@ public class EndingReport(
     private val source: TitleSource,
     seasons: List<CheckedSeason>,
 ) {
-    private val proofs: List<Pair<EndingTable, EndingProof>> =
+    private val proofs: List<Triple<SeasonInput, EndingTable, EndingProof>> =
         seasons.mapNotNull { season ->
             val input = SeasonInput(source, season.tree, season.episodes, season.books)
-            input.endings()?.getOrNull()?.let { it to EndingProof.of(input, it) }
+            input.endings()?.getOrNull()?.let { Triple(input, it, EndingProof.of(input, it)) }
         }
 
-    /** One line for each ending, for the writer. */
-    public val lines: List<String> =
-        proofs.flatMap { (table, proof) ->
-            table.endings.map {
-                "${it.id} \"${it.name}\" on ${proof.roads[it.id] ?: NONE} of ${proof.seen} kinds of road"
+    /** For the writer: on how many roads each ending comes, and what the last evening shows there and nowhere else. */
+    public fun page(): String =
+        buildString {
+            appendLine("# How it ends · ${source.manifest.name}")
+            for ((input, table, proof) in proofs) {
+                val scenes =
+                    LastScenes
+                        .of(input, table)
+                        ?.scenes
+                        .orEmpty()
+                        .groupBy { it.ending }
+                for (ending in table.endings) {
+                    val roads = "${proof.roads[ending.id] ?: NONE} of ${proof.seen} kinds of road"
+                    appendLine("\n**${ending.id}** \"${ending.name}\" · $roads")
+                    scenes[ending].orEmpty().forEach { appendLine("- ${it.said(table.after)}") }
+                }
             }
         }
+
+    private fun LastScene.said(evening: Int) =
+        "e$evening line ${ref.line} · $place · ${if (length == ONE) "1 row" else "$length rows"} · ${words ?: "no words"}"
 
     /**
      * For the gate of the season, in the form of P75.02: names and numbers, no word of the story. [index] is the
@@ -39,9 +55,9 @@ public class EndingReport(
             Form(
                 source.manifest.id.value,
                 Hash.sha256(index).hex,
-                proofs.sumOf { (_, proof) -> proof.seen },
-                proofs.flatMap { (table, proof) -> proof.faults.map { row(it, table.after) } },
-                proofs.flatMap { (_, proof) -> proof.roads.map { (id, roads) -> "roads_$id" to roads } }.toMap(),
+                proofs.sumOf { (_, _, proof) -> proof.seen },
+                proofs.flatMap { (_, table, proof) -> proof.faults.map { row(it, table.after) } },
+                proofs.flatMap { (_, _, proof) -> proof.roads.map { (id, roads) -> "roads_$id" to roads } }.toMap(),
             )
         return Json.encodeToString(form) + "\n"
     }
@@ -70,5 +86,6 @@ public class EndingReport(
 
     private companion object {
         const val NONE = 0
+        const val ONE = 1
     }
 }

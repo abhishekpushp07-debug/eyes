@@ -144,18 +144,18 @@ Done when:
 
 ## P73.07 [U] :script:compiler: Every ending has a last scene
 
-Depends on: P73.03. Builder: A.
+Depends on: P73.03. Builder: lead (A checks).
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt`
 
-For each ending the rows that only its roads show, from the last fork to the lock, are its last scene. The report for the writer lists them: how long, on which surface, with which last sentence. Faults: an ending whose last scene is empty (it is only a name), a last scene that needs a tool the
-player could fail, a clip or paper that is not in the package, and a thing that some road to that ending never found: a last look at a paper he never held is no last look.
-A warning when two endings share their last sentence.
+For each ending the rows that only its roads show, from the last fork to the lock, are its last scene. The report for the writer lists them: how long, on which surface, with which last sentence. Faults: an ending whose last scene is empty on one of its roads (it is only a name), and a question in a last scene that
+the player could get wrong. That covers the paper he never held too (G64): the only row that asks for a thing in his hand is a proof, and none stands there. What the
+script shows, it sends in the same row. A warning when two endings share their last sentence. A clip or paper without a file is told by `studio missing` (S04), not twice.
 
 Done when:
-- [JVM] LastScenesTest: four scenes of the fixture; an empty one; one with a tool in it; a paper that one road to the ending never found, named with that road; the report byte for byte
+- [JVM] LastScenesTest: four scenes of the fixture; an empty one; one that is empty on one road only, named with that road; one with a tool in it; two that close with the same words; the page byte for byte
 
 ## P73.08 [U] :ui:phone: The last second
 

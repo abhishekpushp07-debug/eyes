@@ -1,0 +1,88 @@
+package studio.script.compiler.check
+
+import org.junit.Test
+import studio.script.compiler.bind.WrittenTitle
+import studio.script.compiler.report.EndingReport
+import kotlin.test.assertEquals
+
+internal class LastScenesTest {
+    @Test
+    fun thePageShowsHowEachEndLooks() {
+        val title = WrittenTitle("p73")
+        assertEquals(PAGE, EndingReport(title.source, listOf(title.season())).page())
+    }
+
+    @Test
+    fun anEndIsMoreThanAName() {
+        val found =
+            bad.mapValues { (_, change) ->
+                WrittenTitle("p73").change(LAST_EVENING, *change.toTypedArray()).faults()
+            }
+        assertEquals(expected, found.mapValues { (_, faults) -> faults.joinToString("\n") })
+    }
+
+    /** What every road shows belongs to no end, and neither does what two ends share. */
+    @Test
+    fun aSceneForTwoEndsBelongsToNone() {
+        val shared = WrittenTitle("p73").change(LAST_EVENING, "% IF WROTE-KEPT " to "% IF WROTE ")
+        val page = EndingReport(shared.source, listOf(shared.season())).page()
+        assertEquals(PAGE.lines().filterNot { "lodd" in it }, page.lines())
+    }
+
+    private companion object {
+        const val LAST_EVENING = "seasons/s1/e4.story"
+        const val WAITS = "23:44 Fenn: You had it in your pocket all the time."
+        const val BOARD = "For example: e1 line 9 > Say: \"Put it back on the board.\", then e2 line 9 > Say:"
+        const val MUSEUM = "My mother says they will keep the bus. In a museum, with your letter beside it."
+        val PAGE =
+            """
+            # How it ends · The Last Bus
+
+            **names** "Six names" · 2 of 8 kinds of road
+            - e4 line 9 · scene · 2 rows · you read the names twice
+
+            **seat** "The seat behind the driver" · 1 of 8 kinds of road
+            - e4 line 14 · fenn · 2 rows · You had it in your pocket all the time.
+
+            **museum** "In a museum" · 2 of 8 kinds of road
+            - e4 line 19 · lodd · 1 row · $MUSEUM
+
+            **stop** "Two minutes at stop four" · 3 of 8 kinds of road
+            - e4 line 23 · fenn · 1 row · I waited two minutes. I thought you might still
+            - e4 line 27 · fenn · 1 row · I waited two minutes, and you were the only one. I thought the others might still
+            - e4 line 31 · fenn · 1 row · I waited two minutes. I thought you might still
+
+            """.trimIndent()
+        val bad =
+            mapOf(
+                "only a name" to
+                    listOf(
+                        "% IF WROTE-KEPT | He wrote without the letter\n@ Lodd\n23:44 Lodd: $MUSEUM\n% END\n" to "",
+                    ),
+                "one of its roads shows nothing" to listOf("% IF -KEPT-WROTE-BUS " to "% IF KEPT-WROTE-BUS "),
+                "he could fail" to
+                    listOf(
+                        WAITS to "$WAITS\n? What was in the pocket?\n- [ok] The letter => Yes.\n- [x] A ticket => No.",
+                    ),
+                "the same words twice" to
+                    listOf(
+                        WAITS to "23:44 Fenn: I waited two minutes. I thought you might still",
+                    ),
+            )
+        val expected =
+            mapOf(
+                "only a name" to
+                    "endings.toml:17 \"In a museum\" is only a name here: the last evening shows nothing of its own. " +
+                    "$BOARD \"I will write to them.\", then e3 line 6 > Take the last bus",
+                "one of its roads shows nothing" to
+                    "endings.toml:22 \"Two minutes at stop four\" is only a name here: the last evening " +
+                    "shows nothing of its own. $BOARD \"I have to think.\", then e3 line 6 > Take the car",
+                "he could fail" to
+                    "e4.story:16 He can get this wrong, and it is the last scene of \"The seat behind the driver\". " +
+                    "Let him only look, or say one thing",
+                "the same words twice" to
+                    "e4.story:31 \"The seat behind the driver\" and \"Two minutes at stop four\" " +
+                    "close with the same words",
+            )
+    }
+}

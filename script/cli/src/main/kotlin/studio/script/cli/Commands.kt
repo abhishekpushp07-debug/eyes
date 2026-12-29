@@ -183,7 +183,7 @@ internal class Commands(
     private fun endings(source: TitleSource): List<Problem> {
         val seasons = source.manifest.seasons.map { checkSeason(source, it) }
         val report = EndingReport(source, seasons)
-        report.lines.forEach(output::appendLine)
+        output.append(report.page())
         val index = root.resolve("build/titles/${source.manifest.id}/index.json")
         if (Files.isRegularFile(index)) {
             val page = root.resolve("build/reports/season/endings.json")
