@@ -37,11 +37,11 @@ fun main() {
             val grid = checkNotNull(size.picker(actual.width))
             check(grid.columns == if (bigger) 2 else 3)
             val nodes = buildList {
-                add(AuditNode("glyph", 0, 0, area.widthPx, area.heightPx, clickable = true))
+                add(LargeTextNode("glyph", 0, 0, area.widthPx, area.heightPx, clickable = true))
                 val y = area.heightPx + size.gapPx
                 repeat(grid.columns) {
                     val x = it * (grid.tilePx + size.gapPx)
-                    add(AuditNode("tile$it", x, y, x + grid.tilePx, y + grid.tilePx, clickable = true))
+                    add(LargeTextNode("tile$it", x, y, x + grid.tilePx, y + grid.tilePx, clickable = true))
                 }
                 var offset = y + grid.tilePx + size.gapPx
                 for ((group, count) in listOf("interval" to 5, "chips" to 4, "blanks" to 3, "picture" to 6)) {
@@ -54,7 +54,7 @@ fun main() {
                     for ((index, box) in row.withIndex()) {
                         check(box.right - box.left >= maxOf(size.minimumPx, labels[index].widthPx))
                         check(box.bottom - box.top >= maxOf(size.minimumPx, labels[index].heightPx))
-                        add(AuditNode("$group$index", box.left, offset + box.top, box.right, offset + box.bottom,
+                        add(LargeTextNode("$group$index", box.left, offset + box.top, box.right, offset + box.bottom,
                             clickable = true, visualOverflow = false))
                         controls++
                     }
