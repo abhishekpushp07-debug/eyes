@@ -63,7 +63,7 @@ public class DoorKeysTest {
         val ways =
             listOf<() -> Unit>(
                 { file.writeBytes(good.copyOf(PracticeFolder.DOOR)) },
-                { file.writeBytes(ByteArray(0)) },
+                { file.writeBytes(byteArrayOf()) },
                 { vault.phone = vault.phone.inc() },
                 { vault.works = false },
             )
@@ -94,7 +94,7 @@ public class DoorKeysTest {
     public fun oneInvitationOpensThisBuildAndTheNext(): Unit =
         runTest {
             val studio = PracticeFolder(app)
-            studio.install(studio.sealed(studio.plain(version = 2)))
+            studio.install(studio.sealed(studio.plain(SECOND)))
             val dispatchers = TestDispatchers(testScheduler).dispatchers
             val first = AssetPackSource(app, dispatchers, release = false, studio.seal(null, nextStart()))
             val stranger = Invitation.create(PracticeFolder.DOOR, ByteArray(Invitation.RANDOM_BYTES))
@@ -104,16 +104,19 @@ public class DoorKeysTest {
             assertNotNull(first.title(title).getOrNull())
             assertFalse(first.admit(title, studio.invitation))
 
-            studio.install(studio.sealed(studio.plain(version = 3)))
+            studio.install(studio.sealed(studio.plain(SECOND.inc())))
             val next = AssetPackSource(app, dispatchers, release = false, studio.seal(null, nextStart()))
             assertEquals(
-                "3",
+                SECOND.inc(),
                 next
                     .title(title)
                     .getOrNull()
                     ?.manifest
-                    ?.version
-                    .toString(),
+                    ?.version,
             )
         }
+
+    private companion object {
+        const val SECOND = 2
+    }
 }

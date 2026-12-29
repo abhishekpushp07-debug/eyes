@@ -26,7 +26,8 @@ public sealed interface SealVerdict {
 
 /**
  * The one road by which a phone reads a title folder. First the signature over the statement, then the digest of the
- * index, then each file when it is asked for: nothing is believed before the thing that vouches for it was.
+ * index: nothing is believed before the thing that vouches for it was. The index holds the digest of every plain file;
+ * whoever asks for a file compares it, sealed or not.
  *
  * Without [trusted] keys, as in every build that has no seal, a folder is read as it lies there. With them an unsigned
  * folder is refused, so the seal cannot be walked round by deleting two files.
@@ -38,7 +39,10 @@ public class SealedFolder(
     private val trusted: TrustedKeys?,
     private val load: (String) -> ByteArray,
 ) {
-    /** @param key the stored key of a door, if this phone has one for it. */
+    /**
+     * @param key the stored key of a door, if this phone has one for it.
+     * @throws IOException when the folder has no index, which is a missing title and not a broken seal.
+     */
     public fun open(key: (Door) -> ByteArray?): SealVerdict {
         if (trusted == null) return SealVerdict.Open(null, load)
         val (statement, fault) = statement(trusted)

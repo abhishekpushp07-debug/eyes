@@ -49,7 +49,7 @@ internal object PhoneVault : Vault {
     ): ByteArray? =
         guarded {
             val cipher = Cipher.getInstance(CIPHER)
-            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, closed, 0, NONCE))
+            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, closed.copyOf(NONCE)))
             cipher.updateAAD(name.encodeToByteArray())
             cipher.doFinal(closed, NONCE, closed.size - NONCE)
         }

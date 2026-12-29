@@ -40,7 +40,8 @@ public data class SealStatement(
     public fun encode(): ByteArray = CanonicalJson.encode(serializer(), this)
 
     private fun sound(): Boolean =
-        version > UNSET && doors.size <= Invitation.DOORS && doors.distinctBy { it.number }.size == doors.size
+        version > UNSET && episodes.distinct() == episodes && doors.distinctBy { it.number } == doors &&
+            doors.all { it.number in UNSET.inc()..Invitation.DOORS && BuildMark.of(it.mark)?.value == it.mark }
 
     public companion object {
         public const val FILE: String = "seal.json"
