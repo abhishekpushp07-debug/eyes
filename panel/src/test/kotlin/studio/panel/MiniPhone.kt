@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
+import studio.engine.director.TimePolicy
 import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
 import studio.engine.session.FileSpace
@@ -209,6 +210,12 @@ internal class MiniPhone(
 
     fun act(intent: Intent) {
         session.intent(intent)
+        settle()
+    }
+
+    /** Nothing runs out any more. Without it every clock of the story runs to its end while he reads. */
+    fun takeYourTime() {
+        session.setTimePolicy(TimePolicy.Untimed)
         settle()
     }
 

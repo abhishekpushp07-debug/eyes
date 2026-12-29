@@ -68,12 +68,15 @@ class PanelAnswerTest {
     /** The clock ran out, and the story chose for him or went on without an answer. He did nothing at all. */
     @Test
     fun aQuestionThatRanOutOfTimeWasNotAnswered() {
-        val timeIsUp = """{"type":"timeout","interaction":1}"""
         for (instead in listOf(null, NOTHING, ONE)) {
-            val late = played(FIRST_CHAT.lines()[ONE] + "\n" + timeIsUp) { it.waitsBriefly(SECOND_QUESTION, instead) }
+            val late = played(FIRST_CHAT.lines()[ONE]) { it.waitsBriefly(SECOND_QUESTION, instead) }
             assertEquals(listOf("solved 6"), late.briefs(" "), "$instead")
         }
-        val inTime = played(FIRST_CHAT) { it.waitsBriefly(SECOND_QUESTION, ONE) }
+        val inTime = Kept()
+        MiniPhone(inTime) { it.waitsBriefly(SECOND_QUESTION, ONE) }.use {
+            it.takeYourTime()
+            it.playAll(FIRST_CHAT)
+        }
         assertEquals(listOf("solved 14"), inTime.briefs(" 14"))
     }
 
