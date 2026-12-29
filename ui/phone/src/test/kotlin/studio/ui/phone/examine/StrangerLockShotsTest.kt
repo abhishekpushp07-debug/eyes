@@ -1,6 +1,5 @@
 package studio.ui.phone.examine
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +34,7 @@ class StrangerLockShotsTest {
                 strangerLock(
                     StrangerSample.phone(List(count) { StrangerSample.row(it, 1 + it % 3) }, previews),
                     null,
-                ) { Box(it) }
+                ) {}
             }
         }
     }

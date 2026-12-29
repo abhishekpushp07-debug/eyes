@@ -37,17 +37,23 @@ import studio.kernel.Lexicon
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Device
 import studio.script.model.story.PhonesTable
 import studio.script.model.words.P58Words
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeTop
+import studio.ui.phone.plugin.ImageSlot
 import studio.ui.phone.shell.PageBackHandler
 
-/** Around the whole phone. A phone that nobody examines is drawn as it is. [phone] keeps its place in both cases. */
+/**
+ * Around the whole phone. A phone that nobody examines is drawn as it is. [phone] keeps its place in both cases.
+ * [images] draws the owner's wallpaper on the glass of a phone that is still shut.
+ */
 @Composable
 public fun examinedPhone(
     session: TitleSession,
     title: TitlePack,
+    images: ImageSlot? = null,
     phone: @Composable () -> Unit,
 ) {
     val visits = remember(session, title) { session.examinations(title) }
@@ -56,7 +62,14 @@ public fun examinedPhone(
         remember(session, visit?.exam, visit?.since) {
             if (visit == null) null else ExamGate { session.intent(Intent.Look(session.state.value.playback, it)) }
         }
-    CompositionLocalProvider(LocalExamGate provides gate) {
+    val shut =
+        remember(
+            session,
+            images,
+            visit?.shut(title),
+        ) { visit?.shut(title)?.let { ShutPhone(session, title, it, images) } }
+    shut?.passNotices()
+    CompositionLocalProvider(LocalExamGate provides gate, LocalShutPhone provides shut) {
         tapedPhone(session, title, visit, phone)
     }
     val shown = visit
@@ -131,6 +144,9 @@ private fun TitleSession.examinations(title: TitlePack): Flow<Examination?> =
             val visit = examination(frame, title)
             if (state.value === frame) emit(visit)
         }.distinctUntilChanged()
+
+private fun Examination.shut(title: TitlePack): Device? =
+    if (locked) PhonesTable.TABLE.of(title)?.device(exam.phone) else null
 
 /** What is written on the bag. Without a note the phone is called by its owner. */
 private fun Examination.note(title: TitlePack): String {

@@ -14,7 +14,7 @@ internal object P58Wiring : PhaseWiring {
     override fun apps(at: PlayingTitle) =
         listOf(photosApp(at.owner, at.title, GalleryMedia(at.pack, at.images, P54Wiring.slot(at)), at.tools.background))
 
-    override fun tools(at: PlayingTitle) = listOf(unlockSurface(at.owner, at.title, at.images))
+    override fun tools(at: PlayingTitle) = listOf(unlockSurface(at.owner))
 
     override fun catalog(title: TitlePack?) = listOf(PlaceholderApp("photos", "Photos") { Icons.Image })
 
@@ -22,7 +22,7 @@ internal object P58Wiring : PhaseWiring {
     override fun Around(
         at: PlayingTitle,
         content: @Composable () -> Unit,
-    ) = examinedPhone(at.owner, at.title, content)
+    ) = examinedPhone(at.owner, at.title, at.images, content)
 
     private val PlayingTitle.images
         get() =

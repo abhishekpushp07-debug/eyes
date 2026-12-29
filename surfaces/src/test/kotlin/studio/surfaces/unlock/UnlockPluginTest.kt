@@ -101,11 +101,7 @@ internal class UnlockPluginTest {
                             val frame by tool.session.state.collectAsState()
                             Box(Modifier.fillMaxSize()) {
                                 frame.interaction?.let {
-                                    unlockSurface(
-                                        tool.session,
-                                        tool.title,
-                                        null,
-                                    ).Surface(SurfaceRequest("unlock", it), host)
+                                    unlockSurface(tool.session).Surface(SurfaceRequest("unlock", it), host)
                                 }
                             }
                         }
