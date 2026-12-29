@@ -127,7 +127,8 @@ private fun BoardEditor.previousMiss(
     }
 }
 
-private fun ArgumentView.sources(
+/** Everything that he may lay before a listener, under keys that survive a restart. */
+internal fun ArgumentView.sources(
     session: TitleSession,
     state: SessionState,
     separator: String,

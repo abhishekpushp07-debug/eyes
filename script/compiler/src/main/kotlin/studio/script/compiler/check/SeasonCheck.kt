@@ -4,6 +4,9 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.makeSeals
+import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
 import studio.script.compiler.read.TitleSource
@@ -63,8 +66,13 @@ internal class SeasonRules(
 ) {
     fun check(input: SeasonInput): List<Problem> = checks.flatMap { rule -> guarded { rule.check(input) }.reported() }
 
-    fun make(input: SeasonInput): Outcome<MadeTables> {
+    /** The parts of the [shared] files stand in the packs before a maker adds its own. */
+    fun make(
+        input: SeasonInput,
+        shared: List<WriterTable<*>> = emptyList(),
+    ): Outcome<MadeTables> {
         val made = MadeTables(input)
+        val makers = shared.map { TableMaker(it::share) } + makers
         val problems = makers.flatMap { maker -> guarded { maker.make(input, made) }.problemsOrEmpty() }
         return if (problems.isEmpty()) Outcome.Ok(made) else Outcome.Err(problems)
     }
@@ -98,11 +106,16 @@ internal class SeasonRules(
                 PhoneCheck,
                 SameCheck, // 52
                 // 53
+                WatchBooks,
+                WatcherQuoteCheck,
+                Channels,
                 // 54
                 // 57
                 // 58
+                PhotoCheck,
                 // 59
                 // 61
+                LedgerBooks,
                 // 62
                 // 63
                 SocialRules,
@@ -112,12 +125,15 @@ internal class SeasonRules(
                 FindRules,
                 // 64
                 // 65
+                SeasonCheck(::fieldProblems),
                 // 67
                 // 68
                 // 70
+                SittingCheck,
                 // 71
                 // 72
-                SeasonCheck { caseProblems(it.source, it.tree, it.episodes) },
+                SeasonCheck { caseProblems(it.source, it.tree, it.episodes, it.sealed()) },
+                SeasonCheck(::sealProblems),
                 // 73
                 // 74
             )
@@ -127,21 +143,26 @@ internal class SeasonRules(
             listOf<TableMaker>(
                 PhoneTurnsMaker, // 52
                 // 53
+                WatchBooks,
+                Channels,
                 // 54
                 // 57
                 // 58
                 // 59
                 // 61
+                LedgerBooks,
                 // 62
                 // 63
                 SocialEvenings,
                 // 64
                 // 65
+                TableMaker(::fieldTables),
                 // 67
                 // 68
                 // 70
                 // 71
                 // 72
+                TableMaker(::makeSeals),
                 // 73
             )
 

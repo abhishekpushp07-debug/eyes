@@ -1,0 +1,222 @@
+package studio.script.compiler.bind
+
+import kotlinx.serialization.Serializable
+import studio.kernel.AssetId
+import studio.script.model.ir.Target
+import studio.script.model.nearestKey
+import studio.script.model.story.FieldBrief
+import studio.script.model.story.FieldScene
+import studio.script.model.story.FieldTruth
+import studio.script.model.story.Order
+import studio.script.model.story.RadioCall
+import studio.script.model.story.StoryLine
+import studio.script.model.story.StoryTable
+
+/**
+ * The scenes of an episode as the writer types them. What the player may know stands beside what is true, corner by
+ * corner, so the two cannot fall apart. The compiler parts them before anything is packed.
+ */
+@Serializable
+internal data class FieldSpecs(
+    val field: List<FieldSpec> = emptyList(),
+) {
+    companion object {
+        val TABLE: StoryTable<FieldSpecs> = StoryTable("field", serializer())
+    }
+}
+
+/** [at] is the question. One of the three blocks says what kind of scene it is. */
+@Serializable
+internal data class FieldSpec(
+    val at: StoryLine,
+    val watch: WatchSpec? = null,
+    val walk: WalkSpec? = null,
+    val raid: RaidSpec? = null,
+    val call: List<RadioCall> = emptyList(),
+) {
+    /** Null when the writer named no kind of scene, or several. */
+    val scene: FieldScene?
+        get() = listOfNotNull(watch?.scene(call), walk?.scene(call), raid?.scene(call)).singleOrNull()
+}
+
+@Serializable
+internal data class WatchSpec(
+    val clip: String,
+    val fps: Int,
+    val shots: Int,
+    val sight: List<FieldBrief.Sight>,
+    val window: List<FieldTruth.Window>,
+) {
+    fun scene(calls: List<RadioCall>): FieldScene {
+        val brief = FieldBrief.Watch(AssetId(clip), shots, sight.sortedBy { it.frame })
+        return FieldScene(brief, FieldTruth.Watch(window), calls)
+    }
+}
+
+@Serializable
+internal data class WalkSpec(
+    val plan: String,
+    val sight: Int,
+    val patience: Int,
+    val corner: List<CornerSpec>,
+) {
+    fun scene(calls: List<RadioCall>): FieldScene {
+        val brief = FieldBrief.Follow(plan, corner.map { FieldBrief.Corner(it.at, it.cue, it.ways) })
+        val turns = corner.map { FieldTruth.Turn(it.right, it.crowded, it.eyes) }
+        return FieldScene(brief, FieldTruth.Follow(turns, sight, patience), calls)
+    }
+}
+
+/** The rows of a table are flat, so every key of a corner stands here. */
+@Suppress("LongParameterList")
+@Serializable
+internal data class CornerSpec(
+    val at: String,
+    val cue: String,
+    val ways: Map<String, String>,
+    val right: String,
+    val crowded: Boolean = false,
+    val eyes: String? = null,
+)
+
+@Serializable
+internal data class RaidSpec(
+    val plan: String,
+    val doors: Map<String, String>,
+    val unit: List<FieldBrief.Unit>,
+    val runner: List<FieldTruth.Runner>,
+) {
+    fun scene(calls: List<RadioCall>) = FieldScene(FieldBrief.Raid(plan, doors, unit), FieldTruth.Raid(runner), calls)
+}
+
+/** `order(gate: two, yard: one)`: where, and who or what. `order()` sends nobody and keeps nothing. */
+internal object FieldTargets {
+    fun order(call: TargetCall): Target? {
+        if (call.arg.isEmpty()) return Order(emptyList()).target()
+        val moves = call.parts.map { it.split(':').map(String::trim) }
+        if (moves.any { it.size != MOVE || it.any(String::isEmpty) }) return null
+        return Order(moves.map { (at, what) -> Order.Move(at, what) }).target()
+    }
+
+    fun written(order: Order): String = "order(${order.moves.joinToString { "${it.at}: ${it.what}" }})"
+
+    private const val MOVE = 2
+}
+
+/** [path] is what is wrong, inside the row of the scene. */
+internal class FieldFault(
+    val path: String,
+    val text: String,
+)
+
+/** What cannot be right however the player decides. */
+internal fun FieldSpec.faults(): List<FieldFault> {
+    val mute = call.indices.filter { call[it].line.isBlank() }
+    return watch?.faults().orEmpty() + walk?.faults().orEmpty() + raid?.faults().orEmpty() +
+        mute.map { FieldFault("call[$it].line", "This call is only a sound. Write what is said.") }
+}
+
+private fun WatchSpec.faults(): List<FieldFault> {
+    val few =
+        listOfNotNull(
+            FieldFault("watch.clip", "'$clip' is no name of a clip. Write small letters, digits and hyphens.")
+                .takeIf { AssetId.of(clip).getOrNull() == null },
+            atLeast(ONE, shots, "watch.shots", "The roll holds"),
+            atLeast(ONE, fps, "watch.fps", "A second of the clip has"),
+        ) +
+            sight.withIndex().mapNotNull {
+                atLeast(
+                    FIRST,
+                    it.value.frame,
+                    "watch.sight[${it.index}].frame",
+                    "This is frame",
+                )
+            }
+    if (few.isNotEmpty()) return few
+    val blank = sight.indices.filter { sight[it].line.isBlank() }
+    return blank.map { FieldFault("watch.sight[$it].line", "This sight has no words. Write what can be seen.") } +
+        window.indices.mapNotNull { index ->
+            val shown = window[index]
+            val open = shown.to - maxOf(shown.from, FIRST) + ONE
+            val least = fps * LONG_ENOUGH
+            val best = { frame: Int -> window.filter { frame in it.from..it.to }.minOfOrNull { it.degree } }
+            val text =
+                when {
+                    shown.to < shown.from -> "This window ends before it begins. Write from first and to last."
+                    open < least -> "This window is open for $open frames. Give it four seconds, that is $least."
+                    sight.none { it.frame in shown.from..shown.to && best(it.frame) == shown.degree } -> UNSEEN
+                    else -> return@mapNotNull null
+                }
+            FieldFault("watch.window[$index]", text)
+        }
+}
+
+private fun WalkSpec.faults(): List<FieldFault> =
+    listOfNotNull(
+        atLeast(ONE, sight, "walk.sight", "Out of sight as often as this he is lost:"),
+        atLeast(ONE, patience, "walk.patience", "Noticed as often as this he gives up:"),
+    ) +
+        corner.flatMapIndexed { index, corner ->
+            val ways = corner.ways.keys
+            listOfNotNull(
+                FieldFault("walk.corner[$index].cue", NO_CUE).takeIf { corner.cue.isBlank() },
+                FieldFault(
+                    "walk.corner[$index].right",
+                    "This corner has no way '${corner.right}'. Write one of ${ways.joinToString()}.",
+                ).takeIf { corner.right !in ways },
+            )
+        }
+
+private fun RaidSpec.faults(): List<FieldFault> {
+    val shut = doors.keys.filter { door -> unit.none { door in it.walk } }
+
+    fun known(
+        path: String,
+        door: String,
+    ): FieldFault? {
+        val text = "The plan has no door '$door'.${near(door, doors.keys)}"
+        return FieldFault(path, text).takeIf { door !in doors }
+    }
+    return shut.map { FieldFault("raid.doors.$it", "No unit can reach this door. Give one its minutes.") } +
+        unit.flatMapIndexed { index, unit ->
+            val path = "raid.unit[$index]"
+            val twin = this.unit.take(index).any { it.sign == unit.sign }
+            unit.walk.flatMap { (door, minutes) ->
+                listOfNotNull(
+                    known("$path.walk.$door", door),
+                    atLeast(FIRST, minutes, "$path.walk.$door", "The way to $door takes"),
+                )
+            } +
+                listOfNotNull(
+                    atLeast(ONE, unit.strength, "$path.strength", "A unit counts"),
+                    FieldFault("$path.sign", "Two units answer to this name. Give each its own sign.").takeIf { twin },
+                )
+        } +
+        runner.flatMapIndexed { index, runner ->
+            val path = "raid.runner[$index]"
+            runner.doors.mapNotNull { known("$path.doors", it) } +
+                listOfNotNull(
+                    atLeast(FIRST, runner.minute, "$path.minute", "He leaves in minute"),
+                    atLeast(ONE, runner.strength, "$path.strength", "To stop him takes"),
+                )
+        }
+}
+
+private fun atLeast(
+    least: Int,
+    value: Int,
+    path: String,
+    what: String,
+): FieldFault? = FieldFault(path, "$what $value. Write $least or more.").takeIf { value < least }
+
+internal fun near(
+    word: String,
+    known: Collection<String>,
+): String = nearestKey(word, known)?.let { " Did you mean '$it'?" }.orEmpty()
+
+private const val FIRST = 0
+private const val ONE = 1
+private const val NO_CUE = "The cue is empty, so the right way could only be guessed. Write what he can be seen to do."
+private const val UNSEEN =
+    "No sight tells of this window, so nobody can keep it who plays in words. Write a [[field.watch.sight]] in it."
+private const val LONG_ENOUGH = 4

@@ -1,0 +1,9 @@
+# Tove's account stands open at Rask's until somebody logs it out.
+[[watch]]
+id = "desk"
+reader = "rask"
+through = "tove"
+way = "linked"
+over = ["tove"]
+from = 'e2 Her account on his laptop?'
+given = "-CUT"

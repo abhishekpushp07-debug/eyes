@@ -9,10 +9,8 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.story.EditTable
-import studio.script.model.story.FilmTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryLine
-import studio.script.model.story.StoryTable
 
 /** Reads the pages of [app] out of the episodes that were played and out of the running one, up to its last revealed line. */
 internal fun SessionState.feedSource(
@@ -26,6 +24,7 @@ internal fun SessionState.feedSource(
     return FeedSource(
         lines =
             lines
+                .seedsFirst()
                 .worded(
                     packs.flatMap {
                         EditTable.TABLE
@@ -34,7 +33,7 @@ internal fun SessionState.feedSource(
                             .orEmpty()
                     },
                     view.raw.cast,
-                ).seedsFirst(),
+                ),
         tables = packs.mapNotNull(SocialTable.TABLE::of),
         minute = view.storyClock,
         kept = view.raw.inventory.playerPins,
@@ -62,6 +61,3 @@ private fun List<FeedLine>.seedsFirst() = sortedBy { if (it.place.seq < FIRST_LI
 
 internal const val FIRST_LIVE = 1
 private const val BEFORE = 0
-
-/** Read once for each pack, like every table. The films are S04's, and so is their type. */
-internal val FILMS = StoryTable(FilmTable.NAME, FilmTable.serializer())

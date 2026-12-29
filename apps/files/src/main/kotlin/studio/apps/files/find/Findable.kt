@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,25 +19,32 @@ import studio.apps.files.doc.DocumentLocation
 import studio.engine.find.Finds
 import kotlin.coroutines.CoroutineContext
 
+/** A paper to look in, and where to look so that no frame waits for it. */
+@Immutable
+internal data class Searched(
+    val paper: Finds.Paper,
+    val background: CoroutineContext,
+)
+
 /**
  * Searching inside the paper that [reader] draws. It gets the place to stand at, or null while nothing is looked for.
- * [actions] stand beside the result: keep it, or answer with it. "Nowhere" can be kept like any other result.
+ * [actions] stand beside the result: keep it, or hand it in. "Nowhere" can be kept like any other result.
  */
 @Composable
 internal fun findable(
-    paper: Finds.Paper,
-    background: CoroutineContext,
+    searched: Searched,
     actions: @Composable RowScope.(FindView) -> Unit = {},
     reader: @Composable (DocumentLocation?) -> Unit,
 ) {
     val input = rememberTextFieldState()
-    var view by remember(paper) { mutableStateOf<FindView?>(null) }
+    var view by remember(searched) { mutableStateOf<FindView?>(null) }
     val words = input.text.toString()
-    LaunchedEffect(paper, words) {
+    LaunchedEffect(searched, words) {
         val from = view?.place?.line ?: FIRST_LINE
-        view = withContext(background) { paper.find(words) }?.let { FindView(words, it, it.from(from)) }
+        view =
+            withContext(searched.background) { searched.paper.find(words) }?.let { FindView(words, it, it.from(from)) }
     }
-    findFrame(input, view, paper.lines, actions, { view = it }) { reader(view?.location()) }
+    findFrame(input, view, searched.paper.lines, actions, { view = it }) { reader(view?.location()) }
 }
 
 @Composable

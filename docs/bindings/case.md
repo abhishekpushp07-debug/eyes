@@ -1,0 +1,20 @@
+# Sealed questions: `book/case.toml`
+
+He answers, and nobody says whether he was right. Evenings later the envelope opens and he reads his own words again.
+
+```toml
+[[seal]]
+id = "tuesday"
+at = "e2 Put a name in the drawer."
+opens = ['e4 message(olm, 08:41, "Here is what you wrote")']
+```
+
+| table | key | meaning |
+|---|---|---|
+| `seal` | `id` | A name of its own. The player never sees it. |
+| `seal` | `at` | The question, with its episode in front. A list, a proof or a whole case, with `resolve = "commit"`. |
+| `seal` | `opens` | The lines before which the envelope opens, with their episodes. Several when the roads differ. |
+
+Until the envelope opens nothing may tell him what he has: every option gets the same replies and moves the same meters, and a flag
+that only some options set may not be read. In a case give one option the rest, `against(self, grounds(*))` or `grounds(*)`: papers that
+fit no option would come back to him. In a proof every pin he can hold needs an option for the same reason.

@@ -1,0 +1,62 @@
+# `book/watch.toml`: who reads along
+
+One file for the whole title. A window is somebody who can read a conversation he is not in. Write it once and the phone does the rest:
+the second "online", the read marks, the unread count, the page of open devices. Nothing of it stands in the script.
+
+```toml
+[[watch]]
+id = "laptop"
+reader = "rask"                            # who reads
+through = "tove"                           # on whose account, or on whose phone
+way = "linked"
+over = ["app:chat"]
+from = 'e1 message(tove, "Where did")'     # without it: he read along before the story began
+given = "-CUT"                             # an answer that sets CUT shuts the window
+```
+
+The player can only cut what stands open on the phone in his hand, that is through himself. Any other window he notices by small signs, or
+not at all: then `told` names the line that tells him, and the check refuses a plot that hangs on a window nobody could notice.
+
+`[[watch]]` is one window. `[[device]]` is a second device of the player's own: it stands on the same page, so a row there is no verdict.
+
+| Block | Key | Meaning |
+|---|---|---|
+| `watch` | `id` | Its name for the studio, small letters with hyphens. The player never sees it. |
+| `watch` | `reader` | Who reads along, a contact. |
+| `watch` | `through` | Whose account or phone stands open, a contact of that conversation. |
+| `watch` | `way` | `linked` a second device on the account, `granted` an app that was allowed to, `in-hand` he holds the phone itself. |
+| `watch` | `over` | What he can read: conversations by id, `app:chat` for a whole app, `all` for everything. Never one he is in himself. |
+| `watch` | `from` | The first line he reads. Leave it out if he read along before the story began. |
+| `watch` | `until` | The first line he no longer reads. |
+| `watch` | `given` | Open only while this holds, `-CUT` or `KEPT_LEFT`. |
+| `watch` | `past` | `true` if he can scroll up to what was written before. |
+| `watch` | `told` | The line by which the player can find out when the phone itself shows nothing. |
+| `watch` | `name` | What the page of open devices calls it. Needed for a window through the player himself. |
+| `watch` | `place` | Where that page says it is, or what the app may do. |
+| `device` | `id` | Its name for the studio. |
+| `device` | `name` | What the page calls it. |
+| `device` | `place` | Where the page says it is. |
+| `device` | `from` | The line at which it appears. |
+| `device` | `until` | The line at which it is gone. |
+| `device` | `given` | On the page only while this holds. |
+| `quote` | `at` | A line that repeats another one without quotation marks. |
+| `quote` | `of` | The line it repeats. Left out, the words between quotation marks at `at` are nobody's, and nothing is asked. |
+
+A line that is played in one branch only opens or shuts the window in that branch only. When a later answer could still change that branch,
+the file is refused and `given` has to say it.
+
+## Nobody quotes what he could not have read
+
+Four or more words between quotation marks that stand in an earlier line are a quotation, if at least two of them are no everyday words
+and no names. The words must have come to whoever says them: he wrote them, he was in that conversation then, he stood there when they were
+said, a window was open, or somebody passed them on in a line of the script. Otherwise the check names both lines and the world in which it
+cannot be: "not if CUT". A scene that names nobody counts as heard by anybody. When the words came to him on a way the script does not
+show, or are a saying, write `[[quote]]` with `at` alone.
+
+## One message, two ways
+
+A question with `tool = "channel"` asks only how the player says it. Each option names its way in `targets`: `thread(<id>)`, or
+`contact(<id>)` for telling it to a face. The words are not written here. They are the first line the player writes in that thread because he
+took this option, in the answer itself or in its branch, and they must be the same for every written way. Different words, no line, a single
+way, an option without a way, a thread nobody can write in and a group the player has never seen are named. Whoever is told to the face counts as
+standing in the first scene of that branch, even when it names nobody. Without `targets` the question stays a list of answers.

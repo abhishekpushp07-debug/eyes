@@ -1,0 +1,29 @@
+# An answer is the space between two lines that stand under each other.
+[[choice]]
+at = "CLOCK"
+present = "tool"
+tool = "clock"
+artifact = "log(bag-31)"
+[[choice.option]]
+at = "08.05"
+targets = ["time(07:20,08:05)"]
+[[choice.option]]
+at = "12.45"
+targets = ["time(08:05,12:45)"]
+[[choice.option]]
+at = "13.20"
+targets = ["time(12:45,13:20)"]
+[[choice.option]]
+at = "15.00"
+targets = ["time(13:20,15:00)"]
+
+[[log]]
+id = "bag-31"
+columns = ["Taken by", "Until"]
+rows = [
+  {time="07:20", text="From the counter", cells=["Harm", "08:05"]},
+  {time="08:05", text="Front desk", cells=["Lund", "11:30"]},
+  {time="12:45", text="Front desk", cells=["Harm", "13:20"]},
+  {time="13:20", text="Cupboard", cells=["Lund", "15:00"]},
+  {time="15:00", text="Opened", cells=["Harm", "still here"]},
+]

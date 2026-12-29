@@ -125,6 +125,9 @@ public class RevealedWorld internal constructor(
     /** The question and the option whose answer this row belongs to, the player's own line included. */
     internal fun answerOf(seq: Int): Input.Choose? = if (seq > revealed) null else story.answerOf(seq)
 
+    /** Whether he has read all that an answer brought. Its rows stand in one piece, so the next row knows. */
+    internal fun isTold(answer: Input.Choose): Boolean = story.answerOf(revealed.inc()) != answer
+
     /** The row that an operation came with, or the first one after it. Null until then, and for a branch not taken. */
     internal fun playedAt(pc: Int): Int? = story.playedAt(pc)?.takeIf { it <= revealed }
 
@@ -136,6 +139,8 @@ public class RevealedWorld internal constructor(
 
     /** The main operation of the last visible row, or of the last one before it that has any. */
     internal val reached: Int? get() = story.reached(revealed)
+
+    internal fun same(item: Item): Item = story.same(item)
 
     /** The row after which a flag counts, zero for one that was carried in. */
     internal fun setAt(flag: FlagId): Int? =
