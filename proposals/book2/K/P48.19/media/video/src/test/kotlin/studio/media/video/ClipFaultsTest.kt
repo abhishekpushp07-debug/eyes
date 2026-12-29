@@ -81,6 +81,71 @@ class ClipFaultsTest {
         for (fault in ClipFault.entries) assertEquals(expected, run(fault))
     }
 
+    @Test fun decoderLossBeforeTheEndPollRetiresWithTheCompletedPlayback() {
+        for (fault in listOf(ClipFault.DECODER_ERROR, ClipFault.NO_DECODER)) {
+            val f = ClipFixture()
+            val p = f.open()
+            p.attach(Surface())
+            p.play()
+            val ended = p.captureFaults()
+            f.now = 5000
+            ended(fault)
+            assertEquals(PlaybackState.Ended, p.state.value)
+            assertEquals(ClipPicture(119, 119, "key.119"), p.picture())
+            assertEquals(512L, f.lease.bytes())
+            assertTrue(!f.voice && !f.screen && f.diagnostics.isEmpty())
+
+            f.focusAvailable = false
+            p.play()
+            assertEquals(PlaybackState.Ended, p.state.value)
+            assertEquals(512L, f.lease.bytes())
+            assertTrue(!f.voice && !f.screen)
+            f.focusAvailable = true
+            p.play()
+            ended(fault)
+            assertEquals(3, f.attempts.size)
+            assertEquals(0, p.frame())
+            assertEquals(ClipSize.LARGE, p.size)
+            assertTrue(f.voice && f.screen && f.diagnostics.isEmpty())
+            p.captureFaults()(fault)
+            assertEquals(ClipSize.STILLS, p.size)
+            assertEquals(listOf(fault), f.diagnostics)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
+    @Test fun finalFrameStillNeedsADecoderUntilItsDurationElapses() {
+        val f = ClipFixture()
+        val p = f.open(lighter = true)
+        p.attach(Surface())
+        p.speed(0.5f)
+        p.play()
+        val report = p.captureFaults()
+        f.now = 9999
+        report(ClipFault.DECODER_ERROR)
+        assertEquals(PlaybackState.Paused(119), p.state.value)
+        assertEquals(ClipPicture(119, 96, "key.119"), p.picture())
+        assertEquals(listOf(ClipFault.DECODER_ERROR), f.diagnostics)
+        assertTrue(!f.voice && !f.screen)
+        p.close()
+    }
+
+    @Test fun replayAdmissionFailureStillUsesTheStripFromFrameZero() {
+        val f = ClipFixture()
+        val p = f.open()
+        p.attach(Surface())
+        p.play()
+        f.now = 5000
+        f.free = false
+        p.play()
+        assertEquals(ClipSize.STILLS, p.size)
+        assertEquals(ClipPicture(0, 0, "key.0"), p.picture())
+        assertEquals(listOf(ClipFault.NO_DECODER), f.diagnostics)
+        assertTrue(!f.voice && f.screen)
+        p.close()
+    }
+
     @Test fun retiredDecoderCannotBreakItsReplacementOnTheSameAttachment() {
         val f = ClipFixture()
         val p = f.open()

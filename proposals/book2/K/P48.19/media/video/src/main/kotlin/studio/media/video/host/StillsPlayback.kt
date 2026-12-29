@@ -43,28 +43,30 @@ internal class StillsPlayback(
     fun captureFaults(): (ClipFault) -> Unit {
         val source = attachment
         val decoder = decoders.current
-        return { reason ->
-            val valid = when (reason) {
-                ClipFault.SURFACE_LOST -> source != null && source === attachment
-                ClipFault.DECODER_ERROR, ClipFault.NO_DECODER -> decoder != null && decoder === decoders.current
-                ClipFault.DAMAGED_FILE, ClipFault.MODEL_DISABLED -> true
+        return report@{ reason ->
+            if (!active || size == ClipSize.STILLS || state.value is PlaybackState.Failed) return@report
+            when (reason) {
+                ClipFault.SURFACE_LOST -> {
+                    if (source == null || source !== attachment || !clock.attached) return@report
+                    detach()
+                    if (!lost) {
+                        lost = true
+                        return@report
+                    }
+                }
+                ClipFault.DECODER_ERROR, ClipFault.NO_DECODER -> {
+                    if (decoder == null || decoder !== decoders.current) return@report
+                    lease.pressure()
+                    // The pause can sample natural completion before the next frame poll.
+                    if (state.value == PlaybackState.Ended) return@report
+                }
+                ClipFault.DAMAGED_FILE, ClipFault.MODEL_DISABLED -> lease.pressure()
             }
-            if (valid) fault(reason)
+            useStills(reason)
         }
     }
 
-    private fun fault(reason: ClipFault) {
-        if (!active || size == ClipSize.STILLS || state.value is PlaybackState.Failed) return
-        if (reason == ClipFault.SURFACE_LOST) {
-            if (!clock.attached) return
-            detach()
-            if (!lost) {
-                lost = true
-                return
-            }
-        } else {
-            lease.pressure()
-        }
+    private fun useStills(reason: ClipFault) {
         size = ClipSize.STILLS
         clock.loseDecoder()
         diagnose(reason)
@@ -96,7 +98,7 @@ internal class StillsPlayback(
         val at = frame()
         if (watching) return
         val start = if (state.value == PlaybackState.Ended) 0 else at
-        if (size != ClipSize.STILLS && !lease.acquire(clip, start)) fault(ClipFault.NO_DECODER)
+        if (size != ClipSize.STILLS && !lease.acquire(clip, start)) useStills(ClipFault.NO_DECODER)
         if (size != ClipSize.STILLS && !lease.host.takeVoice()) {
             lease.release()
             return

@@ -26,7 +26,11 @@ Call captureFaults() after each attach for surface events. Call it again for dec
 events at each host acquisition, or after play before any queued callbacks run. Bind
 the function to the originating operation. Never look it up inside a delayed callback.
 Each release retires decoder errors and no-decoder reports, even on the same Surface.
-Focus loss alone keeps that decoder. A surface loss still applies across reacquisition.
+When one arrives before the last frame poll, sample playback first. Natural completion
+retires the report. A fault during the final frame still counts until its duration elapses.
+Replay needs fresh decoder admission and current voice focus. Admission failure starts
+the strip at zero. Denied focus returns the decoder and waits for another play request.
+Focus loss alone during playback keeps the decoder. A surface loss still applies across reacquisition.
 Damage and model disable still apply to the whole active visit. Reopening the same clip
 retires all old sources. Separate routine detach from actual
 loss. After one loss reattach a surface. After two, attachStrip() when the 2D drawing

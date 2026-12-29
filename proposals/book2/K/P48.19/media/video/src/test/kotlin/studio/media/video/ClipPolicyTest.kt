@@ -19,6 +19,7 @@ internal class ClipFixture : ClipHost {
     val clip = ClipRef(AssetId("sample"), true, true, 120, 24)
     var now = 0L
     var free = true
+    var focusAvailable = true
     var voice = false
     var screen = false
     val attempts = mutableListOf<ClipRef>()
@@ -28,7 +29,7 @@ internal class ClipFixture : ClipHost {
     private val clock = FakeVideoEngine { now }
     override fun acquire(clip: ClipRef, frame: Int) = free.also { attempts += clip }
     override fun release(frame: Int) = check(!voice && !screen)
-    override fun takeVoice() = true.also { voice = true }
+    override fun takeVoice() = focusAvailable.also { voice = it }
     override fun dropVoice() { voice = false }
     override fun keepScreenOn(enabled: Boolean) { screen = enabled }
     override fun clearPicture() = Unit
