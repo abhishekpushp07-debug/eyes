@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.RevealedWorld
 import studio.engine.perform
 import studio.engine.phone.ExamSample
@@ -148,6 +149,20 @@ internal class GalleryViewTest {
             time.perform(Intent.Play(Input.Choose(0, 0)))
             assertEquals(listOf("secret"), view().bin.names())
             assertEquals(1, view().albums.single().count)
+        }
+    }
+
+    /** It says not even that there is an album, or how many days a picture has left. */
+    @Test
+    fun aLockedPhoneGivesOutNothingUntilItIsOpen() {
+        val rows = arrayOf(photo("thrown").copy(deleted = sample.at(500)), photo("inside", "trip"), photo("outside"))
+        val pack = sample.episode(photos = table(*rows, albums = listOf(trip)), lock = sample.lock())
+        sample.open(pack).use { time ->
+            fun view() = GalleryPictures(sample.contents(time.director.state.value, sample.spare), pack).view()
+            assertEquals(GalleryView(sample.spare, persistentListOf(), persistentListOf(), persistentListOf()), view())
+            time.perform(Intent.Play(Input.Choose(0, 0)))
+            assertEquals(listOf("photo-one", "inside", "outside"), view().pictures.names())
+            assertEquals(listOf(1, 1), listOf(view().albums.single().count, view().bin.size))
         }
     }
 

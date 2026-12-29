@@ -17,7 +17,6 @@ internal fun PhoneContents.looked(
     looks: List<Look>,
     target: Target,
 ): Target? {
-    val hand = Phones.inHand(frame) ?: return null
     val examination = frame.examination(title, looks)
     if (examination?.over == true) return null
     val thing =
@@ -29,7 +28,7 @@ internal fun PhoneContents.looked(
 
             else -> target.thing()?.takeIf(::holds)
         }
-    return thing?.takeIf { it !in looks.during(frame.view, hand) }
+    return thing?.takeIf { frame.lookAt(it) !in looks }
 }
 
 /** The lock in front of which the story waits right now. */
