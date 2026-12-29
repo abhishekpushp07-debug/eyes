@@ -70,7 +70,7 @@ internal class RecordLinesTest {
     @Test
     fun theTimeStandsInTheMarginOnlyWhereItChanges() {
         val times = listOf("10:00", null, "10:02", null, null, "10:05")
-        assertEquals(times.map { it?.let(::at) }, lines().map { it.line.at })
+        assertEquals(times.map { it?.let(::at) }, lines().onPaper().map { it.at })
     }
 
     @Test

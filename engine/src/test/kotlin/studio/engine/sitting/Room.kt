@@ -8,6 +8,8 @@ import studio.engine.sample
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.Replayer
 import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.ContactId
@@ -28,6 +30,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PinDef
 import studio.script.model.story.Sitting
+import studio.script.model.story.Sittings
 import kotlin.test.assertNotNull
 
 internal val ash = ContactId("ash")
@@ -56,7 +59,8 @@ internal fun says(
     who: ContactId,
     words: String,
     time: String? = null,
-): Op.Say = Op.Say(who, Body.Text(words), time?.let(::at))
+    day: String = DAY,
+): Op.Say = Op.Say(who, Body.Text(words), time?.let { at(it, day) })
 
 internal fun enter(thread: ThreadId): Op.Enter = Op.Enter(OpContext.InThread(thread))
 
@@ -64,6 +68,7 @@ internal fun enter(thread: ThreadId): Op.Enter = Op.Enter(OpContext.InThread(thr
 internal fun sitting(
     from: Int,
     until: Int,
+    moves: List<Sitting.Move> = emptyList(),
 ): Sitting =
     Sitting(
         name = "First sitting",
@@ -76,7 +81,7 @@ internal fun sitting(
                 Sitting.Seat(nell, "Witness", Sitting.Side.THEIRS, mark = "P-", names = listOf("Nell")),
                 Sitting.Seat(ash, "Counsel", Sitting.Side.OURS, mark = "D-", names = listOf("Ash", "ME")),
             ),
-        moves = emptyList(),
+        moves = moves,
         degrees = emptyList(),
     )
 
@@ -86,6 +91,7 @@ internal class Room(
     questions: List<InteractionDef> = emptyList(),
     notes: Map<String, JsonObject> = emptyMap(),
     pins: Map<String, String> = emptyMap(),
+    sittings: Map<String, Sitting> = emptyMap(),
 ) {
     val title =
         sample().first.copy(
@@ -112,12 +118,22 @@ internal class Room(
             questions,
             pins = pins.keys.map { PinDef(PinId(it), "Pin $it", "") },
             direction = notes + sources(ops, pins),
+            tables = mapOf("sittings" to Sittings.TABLE.encode(sittings)),
         )
-    var world: World = Vm.run(pack, World.start(title, pack)).world
+    private val start = World.start(title, pack)
+    private var journal = Journal()
+    var world: World = Vm.run(pack, start).world
         private set
 
     fun play(input: Input) {
-        world = assertNotNull(Vm.apply(pack, world, input).getOrNull()).world
+        val step = assertNotNull(Vm.apply(pack, world, input).getOrNull())
+        journal = journal.append(input, world, step)
+        world = step.world
+    }
+
+    /** The world as a restart finds it: nothing is left but the inputs. */
+    fun rebuild() {
+        world = Replayer.replay(pack, start, journal).step.world
     }
 
     fun frame(revealed: Int = world.seq): SessionState =
