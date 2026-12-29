@@ -38,6 +38,17 @@ class PaperAnswer<T : Any> private constructor(
         return Page().also { active = it }
     }
 
+    /** Transfer only the selection and prompt. The new controller must supply its own writers. */
+    fun replace(miss: (T) -> Unit, submit: (T) -> Boolean): PaperAnswer<T>? {
+        if (!open || submitting) return null
+        val next = PaperAnswer(document, options, nothing, closeQuestion, documentOf, miss, submit)
+        next.selected = selected
+        next.asking = asking
+        active?.pause()
+        open = false
+        return next
+    }
+
     inner class Page internal constructor() {
         var bar: Bar<T>? = currentBar()
             private set

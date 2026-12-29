@@ -3,7 +3,7 @@
 From this directory with Kotlin/JVM 2.x and a JDK
 
 ```sh
-kotlinc *.kt -include-runtime -d /tmp/paper-answer.jar
+kotlinc ../P33.04/RealtimeRun.kt *.kt -include-runtime -d /tmp/paper-answer.jar
 java -cp /tmp/paper-answer.jar studio.surfaces.PaperAnswerTestKt
 ```
 
@@ -27,11 +27,20 @@ blocks further attempts until the host reconciles the outcome. Retire the
 page on an external decision. Rebinding restores the selection or prompt
 with fresh callbacks.
 
-Keep the same foreground director throughout a timed visit. Pause it with
-the paper and restore its checkpoint on return so rate edits survive.
-Submit Nothing as its bound option index. A null option means timeout.
+When replacing the controller, the lifecycle writer calls replace with fresh
+miss and submit callbacks for the selected host. Keep documentOf pure and
+independent of the host. This transfers the selection and any close prompt
+once, invalidates the old page, and requires a new bind and a fresh hold.
+A closed, transferred or submitting controller returns null. A page-only
+change with unchanged writers still uses bind.
 
-The standalone test uses synthetic targets and drives confirmation at 400 ms.
+Keep one director throughout a timed visit. Pause it with the paper.
+Restore its checkpoint after the recap, resume notice and heading. Then
+replace and bind. Submit Nothing as its bound option index. A null option
+means timeout. The synthetic probe uses the P33.04 director with a rate edit
+and checks six receipt paths across immediate and paused replacements.
+
+The test uses synthetic targets and drives confirmation at 400 ms.
 It does not exercise the real mini title, P26.05 targets, P31.07 scan adapter,
 tool policy, lexicon, or P32.11 gesture, retry and accessibility controls.
 Those integrations and Android lifecycle wiring remain open.

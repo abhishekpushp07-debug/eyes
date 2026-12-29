@@ -1,5 +1,9 @@
 package studio.surfaces
 
+import studio.engine.director.RealtimeRun
+import studio.engine.director.RealtimeRun.Decision
+import studio.engine.director.RealtimeRun.Rate
+import studio.engine.director.StoryInstant
 import studio.surfaces.answer.PaperAnswer
 
 private sealed interface Target {
@@ -11,6 +15,72 @@ private sealed interface Target {
 
 // Synthetic P32.11 driver. The real bar owns gesture timing.
 private fun PaperAnswer.Bar<Target>.hold(ms: Int) = ms >= 400 && onConfirmed()
+
+private fun restoredBar(
+    fresh: PaperAnswer<Target>, page: PaperAnswer<Target>.Page, pending: PaperAnswer.Bar<Target>,
+    expected: Target, misses: List<Target>
+): PaperAnswer.Bar<Target> {
+    val current = checkNotNull(fresh.bind())
+    val bar = checkNotNull(current.bar)
+    check(bar !== pending && bar.target == pending.target && bar.prompt == pending.prompt)
+    page.pause()
+    current.cancelClose(pending)
+    check(current.bar === bar && !pending.hold(400) && !page.tap(expected) && !page.requestClose())
+    when (expected) {
+        is Target.Row -> current.cancelClose(bar)
+        is Target.Line -> {
+            val miss = Target.Line("d", 2)
+            check(current.tap(miss) && misses == listOf(miss) && current.bar == null)
+            check(current.tap(expected))
+        }
+        Target.Nothing -> check(current.requestClose() && current.bar === bar)
+        Target.Other -> error("Unexpected target")
+    }
+    return checkNotNull(current.bar)
+}
+
+private fun controllerReturn(): Int {
+    val row = Target.Row("d", 3)
+    val line = Target.Line("d", 1)
+    val none = Target.Nothing
+    val options = listOf(row, line, none)
+    var decisions = 0
+    for (pause in listOf(false, true)) for (expected in options) {
+        val run = RealtimeRun(60_000, StoryInstant(1), emptyList())
+        val first = checkNotNull(run.restore(run.checkpoint(), 0))
+        check(first.open(0, 7, 2_000, options.size) && first.change(100, Rate.Extended))
+        val old = checkNotNull(PaperAnswer.open(options, none, "LEX_DONE", { "d" },
+            { error("Old miss") }, { error("Old submit") }))
+        val page = checkNotNull(old.bind())
+        check(page.tap(if (expected == line) line else row))
+        if (expected != line) check(page.requestClose())
+        val pending = checkNotNull(page.bar)
+        check(!pending.hold(399) && first.tick(399))
+        val checkpoint = if (pause) {
+            page.pause()
+            checkNotNull(first.pause(399))
+        } else run.checkpoint()
+        // No director samples during recap, resume notice or heading.
+        val now = if (pause) 900_399L else 399L
+        val selected = checkNotNull(run.restore(checkpoint, now))
+        check(!first.tick(now + 10_000) && selected.prompt(now, 7)?.ageMs == 399L)
+        val misses = mutableListOf<Target>()
+        lateinit var fresh: PaperAnswer<Target>
+        fresh = checkNotNull(old.replace(misses::add) { target ->
+            check(fresh.replace({}, { true }) == null && target == expected)
+            selected.choose(now + 400, 7, options.indexOf(target))
+        })
+        check(!old.open && old.bind() == null && old.replace({}, { true }) == null)
+        val answer = restoredBar(fresh, page, pending, expected, misses)
+        check(answer.target == expected && !answer.hold(399) && run.journal().isEmpty())
+        check(answer.hold(400) && !answer.hold(400) && fresh.replace({}, { true }) == null)
+        val receipt = run.journal().single() as Decision
+        check(receipt == Decision(7, 799, options.indexOf(expected)))
+        check(selected.consume(receipt) && !selected.consume(receipt))
+        decisions++
+    }
+    return decisions
+}
 
 fun main() {
     val sent = mutableListOf<Target>()
@@ -98,6 +168,7 @@ fun main() {
         paper = checkNotNull(PaperAnswer.open(listOf(line, none), none, lexicon, { "d" }, {}) {
             val bar = checkNotNull(host.bar)
             check(it == target && !bar.onConfirmed() && paper.bind() == null)
+            check(paper.replace({}, { true }) == null)
             check(!host.tap(line) && host.requestClose())
             host.cancelClose(bar)
             check(host.bar === bar)
@@ -111,5 +182,7 @@ fun main() {
         check(shown.onConfirmed() && !paper.open && host.bar == null)
         check(!shown.onConfirmed() && attempts == 2)
     }
-    println("P33.14 synthetic selection, prompt identity, pause, replacement, refusal and one-shot retry for line and close")
+    val decisions = controllerReturn()
+    check(decisions == 6)
+    println("P33.14 synthetic selection, prompt identity, refusal, retry and $decisions controller transfers with receipts")
 }
