@@ -1,0 +1,18 @@
+id,status,commit,date,checks,notes
+P54.01,built,c12704354,2026-12-29,"JVM FakeVideoEngineTest 11/11, FrameClockTest 3/3; the real Android build compiles ClipSurface, VideoSlot and the app","the fake is B's engine since P54.12; done together with it, when all 25 breaks fall"
+P54.02,done,de72606e3,2026-12-29,JVM WallTableTest on the merge; broken by A with the wall (a64fae4ca),"ways out need three cameras, ids have to be slugs, a clock stays inside the wall"
+P54.03,done,530e8baef,2026-12-29,"JVM WallClockTest, WallTableTest, SpokenFilmTest, FrameClockTest 23/23 on the merge; A broke the code in 23 places, 21 fell, 2 got a test (a64fae4ca)",six faults mended by the checker
+P54.04,done,530e8baef,2026-12-29,"JVM WallClockTest, WallTableTest, SpokenFilmTest, FrameClockTest 23/23 on the merge; A broke the code in 23 places, 21 fell, 2 got a test (a64fae4ca)",six faults mended by the checker
+P54.05,done,530e8baef,2026-12-29,"JVM WallClockTest, WallTableTest, SpokenFilmTest, FrameClockTest 23/23 on the merge; A broke the code in 23 places, 21 fell, 2 got a test (a64fae4ca)",six faults mended by the checker
+P54.07,done,1c2c00371,2026-12-29,unittest 16/16 in 64 s; broken in 7 places by the lead and a test fell each time,every drawn film carries its frame number in the picture
+P54.08,built,cf73de994,2026-12-29,"JVM FilmHeaderTest 10/10: films of ffmpeg read as ffprobe reads them, 35,000 broken copies",the lead found: a film with the place of the phone in it was let through; mended
+P54.12,built,78d43300e,2026-12-29,"JVM StudioVideoTest, StudioVideoOrdersTest, FakeVideoEngineTest 25/25","broken by the lead in 25 places: 20 fell, 5 stand and wait for a test of B"
+P54.22,pending-build,cc3fd7a92,2026-12-29,"JVM SpokenFilmTest 3/3: the list says what the picture shows at 85,000 places",the pure half only; the screen half waits for the pages
+P56.01,built,4ea7b6bf2,2026-12-29,JVM WallTableTest 6/6,"`opening` is a field of the table films, no table of its own; the bands of the standard come with P56.17"
+P56.02,built,4ea7b6bf2,2026-12-29,"JVM OpeningPlayTest 5/5: 20,000 random orders end in the phone","fade 300 ms, ten minutes of patience"
+P56.06,built,ca0984b52,2026-12-29,SIM FirstChoiceTest 5/5: the time is the sum by hand; a longer line makes itself dearer and no other,the small fixture asks after 11.5 s
+P56.08,built,114167abb,2026-12-29,"JVM MissingTest 3/3, CliTest 4/4: one of each lack found, a release stops at the first with its line",films join the list with P54.09; a file without its record stops a release
+P56.10,done,779fcb189,2026-12-29,unittest test_price 13/13: 200 records to the last paisa; C found files without a record left out of the sum and mended it,"a tool in Python beside the other makers' tools, not in the compiler"
+P56.11,pending-story,50f0165c7,2026-12-29,"DOC the page of an invented episode read by C, who found four wrong sums and mended them",the page of the real episode waits for the story
+P56.12,built,this,2026-12-29,"JVM TwinsTest 3/3: twelve planted faults found, good tables quiet",an answer that is a word is left to the phrase maps of P42.07 and is not checked here
+P56.16,done,b43805380,2026-12-29,"unittest test_measure 17/17 on drawn recordings with known times, right to one frame; C found four misreadings and mended them",no recording of a real phone has been measured yet

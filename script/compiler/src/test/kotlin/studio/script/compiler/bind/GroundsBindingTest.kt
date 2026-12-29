@@ -17,6 +17,7 @@ private const val FIRST = "seasons/s1/e1.bind.toml"
 private const val THIRD = "seasons/s1/e3.bind.toml"
 private const val FIRST_STORY = "seasons/s1/e1.story"
 private const val THIRD_STORY = "seasons/s1/e3.story"
+private const val QUIET_FOR_EXAMPLE = "For example: e1 line 12 > Say: \"I will tell nobody that you asked.\""
 private const val SECOND_GROUND = "pin(P02) | pin(P03)"
 
 internal class GroundsBindingTest {
@@ -57,6 +58,12 @@ internal class GroundsBindingTest {
 
     private fun first(vararg changes: Pair<String, String>) = WrittenTitle().change(FIRST, *changes)
 
+    /** What the porter said reaches him only when he named somebody and did not keep silent. */
+    private fun heardOnOneRoad(grounds: Pair<String, String>) =
+        WrittenTitle()
+            .change(THIRD_STORY, "+ P09 |" to "% IF WICK-QUIET | Named\n+ P09 |", "@ Files" to "% END\n@ Files")
+            .change(THIRD, grounds)
+
     private fun withSentences(vararg changes: Pair<String, String>): WrittenTitle {
         val more = changes.fold(sentences) { text, (old, new) -> text.replace(old, new) }
         val last = "targets = [\"lacks(3)\"]"
@@ -70,6 +77,11 @@ internal class GroundsBindingTest {
         val all = listOf(null, NONE, ONE).map { listOf(Grounds(legs, it)) }
         assertEquals(all, title.season().targets(ONE, "Who could open it"))
         assertEquals(emptyList(), title.faults())
+        assertEquals(
+            emptyList(),
+            first(SECOND_GROUND to "$SECOND_GROUND$more").faults(),
+            "eight papers are not too many",
+        )
     }
 
     @Test
@@ -85,6 +97,8 @@ internal class GroundsBindingTest {
             )
         assertEquals(SetOf(setOf(paper("P02"), paper("P03"), paper("P04")), enough = TWO), right.legs.last())
         assertEquals(emptyList(), title.faults())
+        val spare = heardOnOneRoad("pin(P08) | pin(P09)" to "2 of (pin(P08) | pin(P09) | pin(P10))")
+        assertEquals(emptyList(), spare.faults(), "two of the three are sure on every road")
     }
 
     @Test
@@ -116,6 +130,25 @@ internal class GroundsBindingTest {
                 .id
         val rules = CaseRules(season.tree, season.episodes, me)
         assertEquals(emptyList(), rules.check(sealed = setOf(THREE to ONE)))
+    }
+
+    /** A paper that lies in the files holds a ground from the moment it can be seen there. */
+    @Test
+    fun aFileHoldsAGroundFromTheMomentItIsSeen() {
+        fun withFile(visible: String): List<String> {
+            val file = "[[file]]\nid = \"sheet\"\nfolder = \"papers\"\nname = \"Sheet\"\nkind = \"old-chat\"\n"
+            val directory = "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n$file"
+            return heardOnOneRoad("pin(P08) | pin(P09)" to "file(sheet)")
+                .write("files.toml", directory + "date = \"05 Mar 2031\"\nthread = \"tarn\"\nvisibleFrom = $visible\n")
+                .faults()
+        }
+        val ground = "e3.bind.toml:1 Ground 3 of \"The one from the workshop\""
+        assertEquals(emptyList(), withFile("\"always\""))
+        assertEquals(emptyList(), withFile("{episode = 3, anchor = \"pin(P08)\"}"))
+        val later = "$ground can never be held: file(sheet) comes after this question (e4 line 6)."
+        assertEquals(listOf(later), withFile("{episode = 4, anchor = \"pin(P11)\"}"))
+        val road = "file(sheet) comes only on the road WICK-QUIET (e3 line 17). $QUIET_FOR_EXAMPLE"
+        assertEquals(listOf("$ground cannot be held on the road QUIET: $road"), withFile("\"P09\""))
     }
 
     @Test
@@ -154,10 +187,21 @@ internal class GroundsBindingTest {
             "two that are right" to
                 "e1.bind.toml:1 $wick and \"No time\" are both met by pin(P01) with pin(P03). " +
                 "Give one of them a paper that the other does not take.",
+            "a wrong one that takes the right papers" to
+                "e1.bind.toml:1 $wick and \"No time\" are both met by pin(P01) with pin(P03). " +
+                "Give one of them a paper that the other does not take.",
+            "only one of the two is sure" to
+                "e3.bind.toml:1 Ground 3 of \"The one from the workshop\" cannot be held on the road QUIET: " +
+                "pin(P09) comes only on the road WICK-QUIET (e3 line 17); " +
+                "pin(P11) comes after this question (e4 line 6). " +
+                QUIET_FOR_EXAMPLE,
             "on one road only" to
                 "e3.bind.toml:1 Ground 3 of \"The one from the workshop\" cannot be held on the road QUIET: " +
                 "pin(P09) comes only on the road WICK-QUIET (e3 line 17). " +
-                "For example: e1 line 12 > Say: \"I will tell nobody that you asked.\"",
+                QUIET_FOR_EXAMPLE,
+            "others said it before" to
+                "e1.bind.toml:1 Ground 2 of $wick can never be held: " +
+                "message(olm, \"keep the sheet i have to answer\") comes after this question (e1 line 30).",
             "comes later" to
                 "e1.bind.toml:1 Ground 2 of $wick can never be held: pin(P05) comes after this question (e2 line 7).",
             "left lying" to
@@ -179,16 +223,15 @@ internal class GroundsBindingTest {
                 "e1.bind.toml:1 No right option of this question stands on grounds(...), so nobody can make the case.",
         )
 
+    /** Five messages of the first evening, after another paper. */
     private val more =
         listOf(
-            "08:41" to "The blue",
-            "08:42" to "Not me",
-            "08:43" to "Nor me",
-            "08:45" to "You were",
-            "08:46" to "I will",
-        ).joinToString(
-            "",
-        ) { (time, words) -> " | message(${if (time < "08:44") "floor" else "olm"},$time,\\\"$words\\\")" }
+            "floor,08:41" to "The blue",
+            "floor,08:42" to "Not me",
+            "floor,08:43" to "Nor me",
+            "olm,08:45" to "You were",
+            "olm,08:46" to "I will",
+        ).joinToString("") { (row, words) -> " | message($row,\\\"$words\\\")" }
 
     private val bad: Map<String, WrittenTitle> by lazy {
         mapOf(
@@ -200,10 +243,14 @@ internal class GroundsBindingTest {
             "two that are right" to
                 first("lacks(2)" to "grounds(pin(P01), pin(P03) | pin(P04))", "\"lacks(1)\"" to "")
                     .change(FIRST_STORY, "[x] No time" to "[ok] No time"),
-            "on one road only" to
-                WrittenTitle()
-                    .change(THIRD_STORY, "+ P09 |" to "% IF WICK-QUIET | Named\n+ P09 |", "@ Files" to "% END\n@ Files")
-                    .change(THIRD, "pin(P08) | pin(P09)" to "pin(P09)"),
+            "a wrong one that takes the right papers" to
+                first("lacks(2)" to "grounds(pin(P01), pin(P03) | pin(P04))"),
+            "only one of the two is sure" to
+                heardOnOneRoad("pin(P08) | pin(P09)" to "2 of (pin(P08) | pin(P09) | pin(P11))"),
+            "on one road only" to heardOnOneRoad("pin(P08) | pin(P09)" to "pin(P09)"),
+            "others said it before" to
+                first(SECOND_GROUND to "message(olm,08:58,\\\"Keep the sheet\\\")")
+                    .change(FIRST_STORY, "Wick: Nor me." to "Wick: Keep the sheet. I have to answer upstairs."),
             "comes later" to first(SECOND_GROUND to "pin(P05)"),
             "left lying" to
                 first(SECOND_GROUND to "pin(P02)", "\"lacks(2)\"]" to "\"lacks(2)\"]\n${offered("P02")}"),

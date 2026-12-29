@@ -114,17 +114,12 @@ internal class EpisodeWalk(
     ) {
         val inside = States()
         val past = States()
-        val sure = op.expr.flags.all { Fact.Flagged(it) in bits }
-        for ((state, trail) in here.trails) {
-            val possible = op.expr.canHold(state)
-            if (possible) inside.add(state, trail)
-            if (!possible || !sure) past.add(state, trail)
-        }
+        for ((state, trail) in here.trails) (if (op.expr.canHold(state)) inside else past).add(state, trail)
         if (inside.trails.isNotEmpty()) pass(pc.inc(), inside)
         if (past.trails.isNotEmpty()) pass(op.to, past)
     }
 
-    /** True unless a flag that is watched speaks against it. */
+    /** True unless a flag that is watched speaks against it. Behind the flags that are not watched nothing comes true. */
     private fun FlagExpr.canHold(state: Long): Boolean =
         terms.all { term ->
             val bit = bits[Fact.Flagged(term.flag)]
@@ -138,7 +133,7 @@ internal class EpisodeWalk(
     ): States {
         val here = close(arriving) { pc >= it.until }
         if (!pack.waits(pc, player)) return here
-        return open.filter { it.op < pc && pc < it.until }.fold(here, ::late)
+        return open.fold(here, ::late)
     }
 
     private fun late(
