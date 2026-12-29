@@ -74,6 +74,34 @@ internal class WordConfirmationTest {
         assertEquals("A", sent.single().words)
     }
 
+    @Test fun theLastAuthorityLookupCanUnmountTheBarWithoutChangingItsSource() {
+        val picker = owner.pick()
+        val preview = checkNotNull(picker.preview())
+        val old = Any()
+        var mount = old
+        onCheck = { mount = Any() }
+        assertFalse(preview.press { mount === old })
+        assertNull(owner.outstanding)
+        assertTrue(sent.isEmpty())
+        val next = mount
+        assertTrue(checkNotNull(picker.preview()).press { mount === next })
+        assertEquals(1, sent.size)
+    }
+
+    @Test fun aWithdrawnOrEditedSelectionCannotDispatchInsideTheMountCheck() {
+        val picker = owner.pick()
+        assertFalse(checkNotNull(picker.preview()).press {
+            picker.state.beginDrag(0)
+            true
+        })
+        assertFalse(checkNotNull(picker.preview()).press {
+            owner.dismiss()
+            true
+        })
+        assertNull(owner.outstanding)
+        assertTrue(sent.isEmpty())
+    }
+
     @Test fun equalReplacementRetryWithdrawalAndReopeningCannotReviveAnAnswerBar() {
         for (other in listOf(null, Source(attempt, line, text), Source(Attempt(7, 0), line, text))) {
             val preview = checkNotNull(owner.pick().preview())

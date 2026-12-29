@@ -28,6 +28,9 @@ to the returned Selection.state. Bind the answer bar and its deliberate press to
 Read preview.text at delivery and hide the bar on null. Resizing or reselecting requires rebinding.
 Each valid selection edit produces a fresh range even at the same offsets. Submission uses the
 original slice, including internal punctuation and line breaks. A stale press does nothing.
+For a page or accessibility action use `preview.press { ... }` with a pure local comparison of the
+captured mount and selection to their current values. It runs after the final authority callback.
+Drop withdrawn actions even when the underlying Source remains eligible.
 
 Dispatch hands the writer a fresh Child, the captured Attempt and the typed Phrase. A successful
 press reports handoff only. A callback failure leaves the child outstanding. Keep the writer

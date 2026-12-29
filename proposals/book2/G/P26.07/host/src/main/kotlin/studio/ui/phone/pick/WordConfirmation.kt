@@ -86,8 +86,15 @@ internal class WordConfirmation(
                     return source.text.substring(spans[marked.first].first, spans[marked.last].last + 1)
                 }
 
-            fun press(): Boolean {
-                val phrase = Phrase(source.item, text ?: return false)
+            fun press(): Boolean = press { true }
+
+            /** Read the host's local mount after the final authority callback, without invoking it again. */
+            fun press(mounted: () -> Boolean): Boolean {
+                val words = text ?: return false
+                if (!mounted() || active !== this@Selection || state.range !== marked || source.attempt.committed) {
+                    return false
+                }
+                val phrase = Phrase(source.item, words)
                 val child = Child(source.attempt)
                 outstanding = child
                 dismiss()
