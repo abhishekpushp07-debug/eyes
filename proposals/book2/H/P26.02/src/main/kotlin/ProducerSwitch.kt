@@ -92,12 +92,11 @@ internal class ProducerSwitch : AutoCloseable {
                 val missing = slot.expected.toMutableSet()
                 for (leaf in leaves) if (!leaf.passed || !missing.remove(leaf.caseId)) return@event false
                 if (missing.isNotEmpty()) return@event false
-                val module = path.substringBeforeLast(':').ifEmpty { ":" }
                 for (leaf in leaves) {
                     val id = leaf.caseId
                     val size = id.substringBefore(':').toIntOrNull() ?: continue
                     val body = id.substringAfter(':', "")
-                    if (size in 1 until body.length) suites.add(module to body.take(size))
+                    if (size in 1 until body.length) suites.add(path to body.take(size))
                 }
                 waiting.remove(task)
                 true

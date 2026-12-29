@@ -74,3 +74,8 @@ only to before and after using the same task and descriptor instances.
 Only a successful leaf may pass true. Reject runners whose names cannot be
 matched exactly. A changed name, path or failing accessor cancels the run.
 The JVM tests use synthetic descriptors. Real Gradle listeners remain pending.
+
+Use Definition.producers to bind a test to the nonempty set of exact Gradle task
+paths required by the build. All must report that class unambiguously. Without
+a binding, variants may repeat a unique module and class as before. The build
+must supply the variant inventory independently of the reports.

@@ -4,7 +4,10 @@ class ProducerBindingTest {
     private val owner = ProducerSwitch()
     private val row = LedgerEligibility.Row("item", "done")
 
-    private fun verify(tasks: Map<String, List<String>>, module: String, vararg tests: String): Boolean {
+    private fun verify(
+        tasks: Map<String, List<String>>, module: String, vararg tests: String,
+        required: Map<String, Set<String>> = emptyMap(),
+    ): Boolean {
         val producers = tasks.map { (path, classes) ->
             ProducerSwitch.Producer(path, Any(), classes.map { reportId(it, "case:1") })
         }
@@ -18,7 +21,9 @@ class ProducerBindingTest {
             check(run.drained(producer.task, path, ProducerSwitch.Outcome.FRESH, leaves))
         }
 
-        val definition = LedgerEligibility.Definition("item", setOf("JVM"), module = module, tests = tests.toList())
+        val definition = LedgerEligibility.Definition(
+            "item", setOf("JVM"), module = module, tests = tests.toList(), producers = required,
+        )
         val inputs = ProducerSwitch.Inputs(listOf(listOf(definition)), listOf(row))
         var applied = false
         try {
@@ -55,5 +60,22 @@ class ProducerBindingTest {
         val tasks = mapOf(":a:test" to listOf("x.Check"), ":b:test" to listOf("x.Check"))
         check(!verify(tasks, "repo", "x.Check"))
         check(verify(tasks, ":b", "x.Check"))
+    }
+
+    private val both = mapOf("Check" to setOf(":a:debug", ":a:release"))
+    private val debug = mapOf(":a:debug" to listOf("x.Check"))
+
+    @Test fun debugAloneCannotProveBothVariants() {
+        check(!verify(debug, ":a", "Check", required = both))
+        check(verify(debug + (":a:release" to listOf("x.Check")), ":a", "Check", required = both))
+    }
+
+    @Test fun variantsCannotSubstituteAnUnrelatedPackage() {
+        check(!verify(debug + (":a:release" to listOf("y.Check")), ":a", "Check", required = both))
+    }
+
+    @Test fun emptyOrMisspelledObligationsAreRejected() {
+        check(!verify(debug, ":a", "Check", required = mapOf("Check" to emptySet())))
+        check(!verify(debug, ":a", "Check", required = mapOf("Chekc" to setOf(":a:debug"))))
     }
 }

@@ -6,6 +6,7 @@ internal object LedgerEligibility {
         val dependencies: List<String> = emptyList(),
         val module: String = "repo",
         val tests: List<String> = emptyList(),
+        val producers: Map<String, Set<String>> = emptyMap(),
     )
     data class Row(val id: String, val status: String, val proof: String = "")
 
@@ -44,12 +45,23 @@ internal object LedgerEligibility {
                     require(kind in item.kinds) { "$id: $status requires a $kind check" }
                 }
             }
+            require(item.tests.containsAll(item.producers.keys)) { "$id: unknown test producer" }
             for (test in item.tests) {
-                val matches = suites.count { (module, name) ->
+                val matches = suites.filter { (task, name) ->
+                    val module = task.substringBeforeLast(':').ifEmpty { ":" }
                     (!item.module.startsWith(':') || item.module == module) &&
                         (name == test || name.substringAfterLast('.') == test)
                 }
-                require(matches == 1) { "$id: expected one producer module and class for $test in ${item.module}" }
+                val required = item.producers[test]
+                if (required == null) {
+                    val unique = matches.map { (task, name) -> task.substringBeforeLast(':') to name }.toSet()
+                    require(unique.size == 1) { "$id: expected one producer for $test in ${item.module}" }
+                } else {
+                    val selected = matches.filter { it.first in required }
+                    require(selected.map { it.first }.toSet() == required &&
+                        selected.map { it.second }.distinct().size == 1
+                    ) { "$id: missing or ambiguous producer for $test in $required" }
+                }
             }
             credited.add(id)
         }
