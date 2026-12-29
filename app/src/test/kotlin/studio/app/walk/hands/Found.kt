@@ -65,8 +65,12 @@ private fun Glass.line(
     target: Target,
 ) {
     val paper =
-        asked.files().firstOrNull { file -> file.passages.any { it.first == target } }
-            ?: throw Lost("The player cannot see the paper that answers")
+        asked.files().run {
+            firstOrNull { file -> file.passages.any { it.first == target } }
+                ?: throw Lost(
+                    "The player cannot see the paper that answers. Open to him are ${map { it.file.details.name }}",
+                )
+        }
     val words = paper.passages.first { it.first == target }.second
     val name = paper.file.details.name
     asked.open(FILES)
