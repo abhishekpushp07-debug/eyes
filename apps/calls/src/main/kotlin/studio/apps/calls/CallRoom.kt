@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -46,8 +50,13 @@ private const val SHORTEST = 1
 private const val NAME_LINES = 2
 private const val REST = 1f
 
-/** What is left of the height stands a little above the name, and mostly between the caller and the thumb. */
-private const val ABOVE = 0.12f
+/** A part of the height that is not needed stands above the name. */
+private const val ABOVE = 0.28f
+private const val NEEDED = 560
+private const val NO_AIR = 0
+
+/** The place of the dots and the arrow. It is kept when there are none, so that the picture stays where it is. */
+private const val SIGNS = 48
 
 /** Enough for the quieter white on a white film. */
 private const val SHADE = 0.78f
@@ -55,18 +64,23 @@ private const val FADE = 96
 private const val FAR = 1_000
 private const val NOTHING = 0f
 
-/** What stands at the top of a call: the name, and the one line under it that changes. */
+/** What stands at the top of a call: the name, and the one line under it that changes. A [clock] stands in its place. */
 internal class CallHeading(
     val name: String,
     val line: String,
     val makeSmall: () -> Unit,
+    val clock: (@Composable () -> Unit)? = null,
 )
 
 /** A film behind the words, from edge to edge. Without one the picture stands in the middle and the same call is heard. */
 internal typealias CallFilmSlot = @Composable BoxScope.() -> Unit
 
-/** What the phone can show of a caller. Without [images] it is the first letter of the name. */
+/**
+ * What the phone can show of a caller. Without [images] it is the first letter of the name. The picture breathes with the
+ * [rounds] of the sound.
+ */
 internal class CallLook(
+    val rounds: IntState,
     val images: ImageSlot? = null,
     val film: CallFilmSlot? = null,
 )
@@ -81,7 +95,7 @@ internal fun callRoom(
     film: CallFilmSlot?,
     picture: @Composable () -> Unit,
     signs: @Composable () -> Unit,
-    foot: @Composable () -> Unit,
+    foot: @Composable ColumnScope.() -> Unit,
 ) {
     // The empty touch node keeps every tap that misses a control away from the app underneath.
     Box(
@@ -104,13 +118,13 @@ internal fun callRoom(
                 .padding(vertical = Studio.dimens.space16),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.weight(ABOVE))
+            Spacer(Modifier.above())
             shadedWords(ground, top = true) {
                 headingText(heading)
-                signs()
+                Box(Modifier.heightIn(min = SIGNS.dp), Alignment.Center) { signs() }
             }
-            Box(Modifier.weight(REST).fillMaxWidth().padding(top = Studio.dimens.space32), Alignment.TopCenter) {
-                if (film == null) picture()
+            Box(Modifier.weight(REST).fillMaxWidth().padding(top = Studio.dimens.space8), Alignment.TopCenter) {
+                picture()
             }
             shadedWords(ground, top = false, foot)
         }
@@ -121,8 +135,15 @@ internal fun callRoom(
 private fun shadedWords(
     ground: Color?,
     top: Boolean,
-    words: @Composable () -> Unit,
+    words: @Composable ColumnScope.() -> Unit,
 ) = Column(Modifier.fillMaxWidth().shaded(ground, top), horizontalAlignment = Alignment.CenterHorizontally) { words() }
+
+/** As much air as the phone can spare. It asks nobody what stands below, so the name never moves while the call goes on. */
+private fun Modifier.above() =
+    layout { _, room ->
+        val spare = room.maxHeight.toDp() / fontScale - NEEDED.dp
+        layout(room.minWidth, (spare * ABOVE).roundToPx().coerceAtLeast(NO_AIR)) {}
+    }
 
 private fun Modifier.pane(heading: CallHeading) = semantics { paneTitle = "${heading.name}, ${heading.line}" }
 
@@ -160,7 +181,9 @@ private fun headingText(heading: CallHeading) {
         val reads = Modifier.heading().action(small, heading.makeSmall)
         Text(heading.name, reads, nameStyle(heading.name, maxWidth), maxLines = NAME_LINES)
     }
-    Text(heading.line, Modifier.padding(top = space.space4), Studio.type.body, Studio.colors.onSurfaceMedium)
+    Box(Modifier.padding(top = space.space4)) {
+        heading.clock?.invoke() ?: Text(heading.line, style = Studio.type.body, color = Studio.colors.onSurfaceMedium)
+    }
 }
 
 /** As large as the longest word allows. A name is never broken in the middle of a word. */
@@ -170,15 +193,25 @@ private fun nameStyle(
     width: Dp,
 ): TextStyle {
     val title = Studio.type.title
+    val large =
+        with(LocalDensity.current) {
+            title.copy(fontSize = minOf((title.fontSize * NAME).toDp(), LARGEST_NAME.dp).toSp())
+        }
+    return large.fitting(name.split(' '), width)
+}
+
+/** The same hand, a little smaller when the longest of these [words] has no room. */
+@Composable
+internal fun TextStyle.fitting(
+    words: List<String>,
+    width: Dp,
+): TextStyle {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    return remember(name, width, title, density) {
-        with(density) {
-            val style = title.copy(fontSize = minOf((title.fontSize * NAME).toDp(), LARGEST_NAME.dp).toSp())
-            val longest = name.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
-            val fits = (width.toPx() / longest.coerceAtLeast(SHORTEST)).coerceAtMost(REST)
-            val size = style.fontSize * fits
-            style.copy(fontSize = size, lineHeight = size * NAME_LEADING, textAlign = TextAlign.Center)
-        }
+    return remember(this, words, width, density) {
+        val longest = words.maxOf { measurer.measure(it, this, softWrap = false).size.width }
+        val fits = with(density) { width.toPx() } / longest.coerceAtLeast(SHORTEST)
+        val size = fontSize * fits.coerceAtMost(REST)
+        copy(fontSize = size, lineHeight = size * NAME_LEADING, textAlign = TextAlign.Center)
     }
 }

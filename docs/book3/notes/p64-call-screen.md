@@ -9,7 +9,7 @@ things have a fixed place and only their content changes. That is the "one scree
 | **Name**, first and largest | Ravi | Ravi | Ravi | Ravi | Ravi | Ravi |
 | **Line** under it | Voice call, three dots | Calling… | 0:12 | 0:12 | 0:12 | Call ended · 0:52 |
 | **Picture and words**, under it | breathes with the ring | a ring goes out from it | her last two lines, picture awake | her line stays, slow breath | same | her last line stays |
-| **Foot**, under the thumb | the rail, Message | empty | furniture | his line, "tap to say" | the lines he could say | empty |
+| **Foot**, under the thumb | the rail, Message | furniture | furniture | his line, "tap to say" | the lines he could say | furniture, pale |
 
 Who it is stands together at the top, what his thumb can do stands at the bottom, and the room between them stays empty. The name is `type.title` times
 1.5, never above 48 dp, and small enough that its longest word stays whole. Behind a film the words keep a dark ground to the edge of the screen,
@@ -34,9 +34,13 @@ With a deadline three hollow dots fill one after another. Without one, or under 
 **Decline.** `soft`, the room lets go at once. **Message.** The lines the writer wrote in our `BottomSheet`, as `OptionChip`; one tap sends one and ends the ring.
 **Her turn.** A line comes whole, at `type.title`, fading in 150 ms. The line before it stays above in `onSurfaceLow`, and leaves with the next one.
 No dots, no letters running in: this is a voice. A tap anywhere goes on.
-**My turn.** Her picture settles into a slow breath (4 s, 2 %). His line stands at the foot in `type.header` with "tap to say" above it. A tap says it
+**Earlier words.** As soon as a line has gone, a small arrow stands under the clock. A tap on it, or a thumb that pulls the picture down, lays all the
+words of this call in the place of the picture, the last ones in sight. Pushed up at the last word they go again. They live as long as the call.
+**More time.** Under Extended a line stays three times as long, and the clock runs three times as slowly with it. Under Untimed every line stays until
+a tap, and a quiet "Go on" says so, for a finger as for a screen reader.
+**My turn.** Her picture settles into a slow breath (4 s, 2 %). For the first 400 ms his line is deaf: a tap that hurried her must not speak for him. His line stands at the foot in `type.header` with "tap to say" above it. A tap says it
 (`soft`): it moves up into the words, on the right, and is part of the conversation.
-**A choice over the call.** The same foot with two or more lines, `OptionChip`, at most half the room, scrolling. With a deadline the `FuseLine` of P64.15 above.
+**A choice over the call.** The same foot with two or more lines, `OptionChip`, at most half the room, scrolling. With a deadline the three dots of the ring above.
 **End.** The clock stops on the written length, "Call ended · 0:52", `soft`. 1.8 s later the room lets go (`motion.screenSleep`) and he is where he was.
 **Lapse.** The same room without words: the clock runs from 0:00 to 6:40 in 4 s and slows down at the end, the picture is still. Then the end as above.
 **Chip.** Back, or six rings without an answer, shrink the room into the status bar: `Icons.Phone` and the name on `colors.pill`. It rests, it does not
@@ -67,7 +71,7 @@ state changes: awake, refused, sheet, settled, a new line. A ring of ten seconds
 - The room is a pane: "Ravi, voice call". In this order: name (heading) with its line, Answer, Decline, Message. Three buttons, nothing to slide.
 - The handle, the halo and the chevrons are silent. The dots say once "It rings for a while". The clock never speaks by itself.
 - Making the room small is a custom action of the name, for hands that have no back gesture.
-- Her line is a polite live region, spoken once. When it is his turn the button says the line and "tap to say".
+- Her line is a polite live region, spoken once. His own is not spoken again. "Go on" is a custom action of her line. When it is his turn the button says the line and "tap to say".
 - Reduced motion: no breath, halo, lean or shake. The dots fill whole, one at a time. The handle still follows the thumb, because that is his own motion.
 - At font 1.5 on 360 dp the picture gives up its room first, then the name takes a second line. The rail never shrinks.
 

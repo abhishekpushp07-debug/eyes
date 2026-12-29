@@ -27,6 +27,8 @@ private const val OUT = 1f
 private const val STILL = 0f
 private const val OUT_MS = 600
 private const val BACK_MS = 1_400
+private const val WAITS = 0.4f
+private const val WAITS_MS = 2_000
 private const val NOBODY_RINGS = 0
 private const val DOT = 8
 private const val DOT_LINE = 1.5f
@@ -56,9 +58,27 @@ internal fun rememberBreath(
     return remember(breath) { { breath.value } }
 }
 
-/** The time a ring has left, without a number. The frame clock counts it, so a phone without animations tells the truth. */
+/** She waits and it is his turn: four seconds for a breath, and hardly to be seen. */
 @Composable
-internal fun ringDots(fuse: RingFuse) {
+internal fun rememberWaiting(alive: Boolean): () -> Float {
+    val breath = remember { Animatable(STILL) }
+    val moves = alive && !Studio.reduceMotion
+    LaunchedEffect(moves) {
+        while (moves) {
+            breath.animateTo(WAITS, MotionTokens.timed(WAITS_MS))
+            breath.animateTo(STILL, MotionTokens.timed(WAITS_MS))
+        }
+        breath.animateTo(STILL, MotionTokens.timed(OUT_MS))
+    }
+    return remember(breath) { { breath.value } }
+}
+
+/** The time that is left, without a number. The frame clock counts it, so a phone without animations tells the truth. */
+@Composable
+internal fun ringDots(
+    fuse: RingFuse,
+    word: String = P64Words.RINGS_FOR_A_WHILE,
+) {
     val spent = remember(fuse) { mutableFloatStateOf(fuse.spent) }
     val whole = Studio.reduceMotion
     LaunchedEffect(fuse) {
@@ -70,8 +90,8 @@ internal fun ringDots(fuse: RingFuse) {
     val step = DOT.dp + Studio.dimens.space12
     Spacer(
         Modifier
-            .padding(top = Studio.dimens.space12)
-            .say(Studio.lexicon.text(P64Words.RINGS_FOR_A_WHILE))
+            .padding(vertical = Studio.dimens.space12)
+            .say(Studio.lexicon.text(word))
             .size(step * RingFuse.DOTS.dec() + DOT.dp, DOT.dp)
             .drawBehind {
                 val line = DOT_LINE.dp.toPx()
