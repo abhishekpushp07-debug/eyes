@@ -61,6 +61,8 @@ internal class PlaceRulesTest {
                 SetOf(setOf(ends.first())),
                 SetOf(ends.take(2).toSet(), 1),
                 SetOf(ends.toSet()),
+                Target.Sequence(ends.take(2)),
+                Target.Sequence(things),
             )
         val sentence = "Name a thing or a stand of a bound place, or two different points of its tape"
         for (target in wrong) assertEquals(sentence, said(things.first(), target), "$target")

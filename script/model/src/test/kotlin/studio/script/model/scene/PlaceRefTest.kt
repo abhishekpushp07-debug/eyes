@@ -74,6 +74,23 @@ internal class PlaceRefTest {
     }
 
     @Test
+    fun aThingOutOfReachOrAboveTheCeilingIsNamed() {
+        val high = lamp.at.copy(up = twoRooms.frame.height + 1)
+        val outside = "lamp: the point lies outside every floor"
+        val broken =
+            mapOf(
+                lamp.copy(reach = 0) to "lamp: a thing needs a reach",
+                lamp.copy(at = high) to outside,
+                lamp.copy(at = high.copy(up = -1)) to outside,
+                lamp.copy(at = high.copy(up = 0, at = PlanPoint(twoRooms.frame.width + 1, 0))) to outside,
+            )
+        for ((thing, sentence) in broken) {
+            val place = PlaceRef(room.id, room.label, room.floors, room.stands, RoomThings(listOf(thing), listOf(sill)))
+            assertEquals(sentence, place.faults().single())
+        }
+    }
+
+    @Test
     fun aPartWithoutALabelAndAPictureWithTwoMeaningsAreNamed() {
         val things = RoomThings(listOf(lamp.copy(label = " ")), listOf(sill.copy(label = "")))
         val mute = PlaceRef(room.id, "", room.floors, listOf(stand.copy(label = "")), things).faults()

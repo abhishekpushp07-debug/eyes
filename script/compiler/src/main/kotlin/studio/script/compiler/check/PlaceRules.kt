@@ -9,6 +9,7 @@ import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Op
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 import studio.script.model.scene.PlaceRef
 import studio.script.model.story.PlaceRows
 import studio.script.model.story.PlaceTable
@@ -74,8 +75,7 @@ internal fun LoweredEpisode.mixedQuestions(places: List<PlaceRef>): List<Problem
 private const val ONE_FORM = 1
 private const val PAIR = 2
 
-private fun Target.spots(): List<Target.Hotspot> =
-    if (this is SetOf) items.filterIsInstance<Target.Hotspot>() else listOfNotNull(this as? Target.Hotspot)
+private fun Target.spots(): List<Target.Hotspot> = (parts() + this).filterIsInstance<Target.Hotspot>()
 
 private fun PlaceRef.form(target: Target): String? {
     val names = target.spots().filter { it.asset == id }.map { it.region }
@@ -83,6 +83,10 @@ private fun PlaceRef.form(target: Target): String? {
         target is SetOf -> {
             val whole = names.size == PAIR && target.items.size == PAIR && target.enough == PAIR
             "a length".takeIf { whole && names.all { name -> things.tape.any { it.id == name } } }
+        }
+
+        target !is Target.Hotspot -> {
+            null
         }
 
         things.spots.any { it.id in names } -> {
