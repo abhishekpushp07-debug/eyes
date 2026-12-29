@@ -32,21 +32,34 @@ internal data class FeedLine(
     val place: PlayerPin,
     val op: StoryLine?,
     val item: Item,
-    val wordings: Wordings? = null,
+    val words: LineWords? = null,
 )
+
+/** What the line with [number] among all [lines] of the season says, by whatever line and episode it was changed. */
+internal class LineWords(
+    private val wordings: Wordings,
+    private val number: Int,
+    private val lines: List<FeedLine>,
+) {
+    val now: Wording? get() = wordings.now(number)
+
+    /** The lines that gave it words, its own first, each with what it said from there on. */
+    val all: List<Pair<PlayerPin, Wording?>>
+        get() = wordings.sources(number).map { lines[it].place to wordings.asOf(number, it) }
+}
 
 /** Puts every change to the message it belongs to. The line that brought it is no entry of its own. */
 internal fun List<FeedLine>.worded(
     edits: List<Edit>,
     cast: Cast,
 ): List<FeedLine> {
-    val threads =
-        groupBy { it.place.episode to it.place.thread }.mapValues { (_, lines) ->
-            Wordings(lines.map { EditLine(it.op, it.item) }, edits, cast)
+    val pages =
+        withIndex().groupBy { it.value.place.thread }.mapValues { (_, lines) ->
+            Wordings(lines.map { (number, line) -> EditLine(line.op, line.item, number) }, edits, cast)
         }
-    return mapNotNull { line ->
-        val words = threads.getValue(line.place.episode to line.place.thread)
-        line.takeUnless { it.place.seq in words.spent }?.copy(wordings = words)
+    return mapIndexedNotNull { number, line ->
+        val page = pages.getValue(line.place.thread)
+        if (number in page.spent) null else line.copy(words = LineWords(page, number, this))
     }
 }
 
@@ -101,7 +114,7 @@ internal fun FeedSource.feed(): Social.Feed {
         changed =
             lines
                 .flatMap { line ->
-                    line.sources().map { it to line.place }
+                    line.wordings().map { (at) -> at to line.place }
                 }.filter { (at, of) -> at != of }
                 .toMap(),
     )
@@ -111,8 +124,8 @@ internal fun FeedSource.shown(
     line: FeedLine,
     bubble: Item.Bubble,
 ): Line {
-    val now = line.wordings?.now(bubble.seq)
-    val sources = line.sources()
+    val now = line.words?.now
+    val sources = line.wordings().map { it.first }
     return Line(
         place = line.place,
         from = bubble.from,
@@ -130,12 +143,11 @@ private fun FeedSource.held(
     bubble: Item.Bubble,
     shown: Line,
 ): List<Line> =
-    line.sources().filter { it in kept }.map { pin ->
-        shown.copy(body = bubble.body.saying(line.wordings?.asOf(bubble.seq, pin.seq)), keep = pin)
+    line.wordings().filter { (at) -> at in kept }.map { (at, words) ->
+        shown.copy(body = bubble.body.saying(words), keep = at)
     }
 
-private fun FeedLine.sources(): List<PlayerPin> =
-    wordings?.sources(place.seq)?.map { place.copy(seq = it) }?.ifEmpty { null } ?: listOf(place)
+private fun FeedLine.wordings(): List<Pair<PlayerPin, Wording?>> = words?.all ?: listOf(place to null)
 
 private fun Body.saying(words: Wording?): Body? {
     if (words == null || words.before.isEmpty()) return this
