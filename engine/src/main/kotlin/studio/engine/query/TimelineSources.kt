@@ -47,6 +47,7 @@ internal class KeptThings(
     private val pins = frame.visiblePins()
     private val directory: FileDirectory? = session.revealedFiles(frame)
     private val pages = mutableMapOf<AssetId, ArgumentFile?>()
+    private val calls = mutableMapOf<AssetId, List<List<String>>?>()
     private val words by lazy { Lexicon.layered(ENGLISH, Lexicon(frame.view.raw.lexicon)) }
     val messages: List<Kept> =
         if (all) {
@@ -63,7 +64,7 @@ internal class KeptThings(
             is Target.Message -> messages.firstOrNull { it.says(source) }
             is Target.Pin -> clue(source)
             is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins }
-            is LogRowTarget -> row(source).takeIf { all || source in frame.viewState.player.rowPins }
+            is LogRowTarget -> if (all || source in frame.viewState.player.rowPins) row(source) else null
             else -> null
         }
 
@@ -129,11 +130,17 @@ internal class KeptThings(
     /** The time of a row stands on the line already, so its words begin behind it. */
     private fun row(source: LogRowTarget): Kept? {
         val row = passage(source.file, source) ?: return null
-        val log = page(source.file)?.file?.source as? FileContent.Log
-        val call = CallWords.printed(log?.let { pack.direction["log.${it.id}"] }, source.number)
+        val call = calls(source.file)?.getOrNull(source.number.dec())
         val text = call?.let { CallWords.line(it, words) } ?: row.text.substringAfter(BEHIND_TIME)
         return Kept(source, text, row.from, call = call)
     }
+
+    /** An operator's list is read once for a frame, and not again for each of its rows. */
+    private fun calls(file: AssetId): List<List<String>>? =
+        calls.getOrPut(file) {
+            val log = page(file)?.file?.source as? FileContent.Log
+            log?.let { CallWords.printed(pack.direction["log.${it.id}"]) }
+        }
 
     /** The rows of an old chat lie in the thread before he has the file that opens it. */
     private fun bubbles(thread: ThreadId) =

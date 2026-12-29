@@ -145,9 +145,12 @@ public class Timelines private constructor(
         return lane to entry(TimelineTable.Fact(message.source, lane.id, sent.at), message)
     }
 
-    /** A number without a name has a lane of its own in each chat, and two of them in one chat are two people. */
+    /**
+     * A number without a name has a lane of its own in each chat, and two of them in one chat are two people. What the
+     * player writes to it is still his own.
+     */
     private fun SessionState.nameless(sent: Sent): Lane? {
-        if (senderName(sent.thread, sent.by) != null) return null
+        if (sent.by == view.raw.player || senderName(sent.thread, sent.by) != null) return null
         val members =
             view.raw.cast.threads
                 .find { it.id == sent.thread }

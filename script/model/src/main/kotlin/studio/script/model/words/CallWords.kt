@@ -23,18 +23,13 @@ public object CallWords {
         words: Lexicon,
     ): String = ways[written]?.let { words.text(it) } ?: written
 
-    /** What row [number] of a list of calls prints behind its time. Null for every other register. */
-    public fun printed(
-        register: JsonObject?,
-        number: Int,
-    ): List<String>? {
+    /** What each row of a list of calls prints behind its time. Null for every other register. */
+    public fun printed(register: JsonObject?): List<List<String>>? {
         if (!lists(register)) return null
-        val row =
-            FileContent.Log.Table
-                .read(register)
-                ?.rows
-                ?.getOrNull(number.dec()) ?: return null
-        return listOf(row.text) + row.cells.filter { it != BLANK }
+        return FileContent.Log.Table
+            .read(register)
+            ?.rows
+            ?.map { row -> listOf(row.text) + row.cells.filter { it != BLANK } }
     }
 
     public fun line(

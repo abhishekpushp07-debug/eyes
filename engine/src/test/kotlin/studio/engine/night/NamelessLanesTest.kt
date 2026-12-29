@@ -36,6 +36,23 @@ internal class NamelessLanesTest {
         }
     }
 
+    /** The chat has no name, and still he knows which of the two he is. */
+    @Test
+    fun whatHeWritesToANumberIsHisOwn() {
+        val pack = nightPack()
+        val at = checkNotNull(pack.ops.firstNotNullOf { (it as? Op.Say)?.at })
+        val mine = Op.Say(nightCast.contacts.first().id, Body.Text(MINE), at)
+        val behind = pack.ops.indexOfFirst { it is Op.Say }.inc()
+        val ops = pack.ops.take(behind) + mine + pack.ops.drop(behind)
+        val grown = with(pack) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
+        Night(grown).use { night ->
+            night.focus(OpContext.InThread(HIDDEN))
+            night.play(Input.Send)
+            for (words in listOf(STOP, MINE)) night.play(Input.SavePin(HIDDEN, night.seq(words, HIDDEN)))
+            assertEquals(listOf("••••", "Me"), night.board().lanes.map { it.name })
+        }
+    }
+
     /** A tip from a number about somebody else is a word about that person. */
     @Test
     fun whatANumberSaysAboutSomebodyElseStandsOnThatPersonsLane() =
@@ -79,5 +96,6 @@ internal class NamelessLanesTest {
 
     private companion object {
         const val STOP = "Stop"
+        const val MINE = "Who is this?"
     }
 }

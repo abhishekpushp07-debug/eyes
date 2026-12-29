@@ -93,9 +93,7 @@ internal class Night(
     init {
         session.intent(Intent.SetPace(Pace.INSTANT))
         session.intent(Intent.Unlock())
-        focus(OpContext.InThread(NEIGHBOUR))
-        focus(OpContext.InThread(HIDDEN))
-        focus(OpContext.InThread(NEIGHBOUR))
+        for (chat in listOf(NEIGHBOUR, HIDDEN, NEIGHBOUR)) focus(OpContext.InThread(chat))
     }
 
     fun focus(context: OpContext) {
@@ -136,7 +134,10 @@ internal class Night(
 
     fun keepLine() = inFiles { session.setLinePin(frame, GATE, true) }
 
-    fun keepRow(saved: Boolean = true) = inFiles { session.setRowPin(frame, RING, saved) }
+    fun keepRow(
+        saved: Boolean = true,
+        row: LogRowTarget = RING,
+    ) = inFiles { session.setRowPin(frame, row, saved) }
 
     private fun inFiles(act: suspend () -> Boolean) {
         focus(OpContext.InApp(FILES.id))
