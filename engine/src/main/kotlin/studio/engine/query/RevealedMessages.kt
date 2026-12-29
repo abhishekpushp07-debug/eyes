@@ -14,6 +14,8 @@ import studio.engine.search.submitSearchOption
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.firstMessageSequence
+import studio.engine.vm.messageSequences
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.engine.world.World
@@ -22,7 +24,9 @@ import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 import java.lang.ref.WeakReference
 
 /** Identifiers only. Seeds, archive conversations, player output and control events never raise a badge. */
@@ -167,12 +171,43 @@ private fun TitleSession.validMessage(
     frame: SessionState,
     input: Input.Submit,
 ): Boolean {
-    val target = input.target as? Target.Message ?: return !input.saved
+    val target = input.target as? Target.Message ?: return !input.saved && shows(frame, input.target, input.seq)
     val seq = input.seq ?: return false
-    val rows = frame.view.items(OpContext.InThread(target.thread))
-    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
     if (input.saved && !frame.holdsRow(input, target.thread, seq)) return false
-    return seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, target.thread, row) != null
+    return shows(frame, target, seq)
+}
+
+/** A message inside a phrase, a panel or a set is no more visible than alone. Its row is the one the machine will read. */
+private fun TitleSession.shows(
+    frame: SessionState,
+    target: Target,
+    seq: Int?,
+): Boolean {
+    val world = frame.view.raw
+    return when (target) {
+        is Target.Message -> {
+            showsRow(frame, target.thread, seq ?: world.firstMessageSequence(target) ?: return false)
+        }
+
+        is SetOf -> {
+            val rows = world.messageSequences(target.items.filterIsInstance<Target.Message>())
+            target.items.all { shows(frame, it, rows[it]) }
+        }
+
+        else -> {
+            target.parts().all { shows(frame, it, seq.takeIf { target !is Target.Sequence }) }
+        }
+    }
+}
+
+private fun TitleSession.showsRow(
+    frame: SessionState,
+    thread: ThreadId,
+    seq: Int,
+): Boolean {
+    val rows = frame.view.items(OpContext.InThread(thread))
+    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
+    return seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null
 }
 
 private fun SessionState.holdsRow(
