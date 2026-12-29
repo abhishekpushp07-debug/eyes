@@ -20,6 +20,7 @@ import studio.apps.files.log.LogFace
 import studio.apps.files.log.logScreen
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
+import studio.script.model.story.RecordKind
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ViewFrames
 import kotlin.test.Test
@@ -32,7 +33,28 @@ internal class WideLogTest {
     private val frames = ViewFrames()
 
     @Test
-    fun theLastColumnAndItsHeadingPanTogetherOnANarrowScreen() {
+    fun theLastColumnAndItsHeadingPanTogetherOnANarrowScreen() =
+        panned(kind = null) { nodes ->
+            val heading = nodes.cell("Gate")
+            val value = nodes.cell("West")
+            assertTrue(value.width > ZERO && heading.width > ZERO)
+            assertEquals(heading.left, value.left)
+        }
+
+    @Test
+    fun theDrawingHasNoColumnsAndStandsStill() =
+        panned(RecordKind.CARS) { nodes ->
+            val said = SemanticsProperties.ContentDescription
+            val drawing = nodes.single { !it.config.getOrNull(said).isNullOrEmpty() }
+            assertEquals(ZERO.toFloat(), drawing.boundsInRoot.left)
+            assertEquals(WIDTH.toFloat(), drawing.boundsInRoot.right)
+        }
+
+    /** The table lies at its right end. */
+    private fun panned(
+        kind: RecordKind?,
+        check: (List<SemanticsNode>) -> Unit,
+    ) {
         val id = AssetId("desk")
         val row = LogEntry(StoryClock(NOON), "Entry", persistentListOf("North", "Blue", "West"))
         val headers = persistentListOf("Time", "Action", "Desk", "Tag", "Gate")
@@ -40,7 +62,7 @@ internal class WideLogTest {
             view.setContent {
                 CompositionLocalProvider(LocalDensity provides Density(SCALE, LARGE)) {
                     StudioTheme(dark = false) {
-                        logScreen(id, persistentListOf(row), LogFace(headers))
+                        logScreen(id, persistentListOf(row), LogFace(headers, kind))
                     }
                 }
             }
@@ -53,10 +75,7 @@ internal class WideLogTest {
             frames.advance(SETTLE_MS)
             val nodes = view.nodes()
             assertTrue(range.value() > ZERO)
-            val heading = nodes.cell("Gate")
-            val value = nodes.cell("West")
-            assertTrue(value.width > ZERO && heading.width > ZERO)
-            assertEquals(heading.left, value.left)
+            check(nodes)
         }
     }
 

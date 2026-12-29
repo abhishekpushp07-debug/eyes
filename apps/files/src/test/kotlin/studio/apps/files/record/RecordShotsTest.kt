@@ -88,6 +88,13 @@ internal class RecordShotsTest {
         shoot(RecordKind.CARS, listOf("09:20 | Van | 10:05", "14:00 | Small car | 14:25", "21:50 | Van | 00:40"))
 
     @Test
+    fun fiveCarsOnAPhoneThatLiesOnItsSide() {
+        val side = ShotConfig(640, 360)
+        val rows = List(12) { "${at(420 + it * 55)} | Car ${it % 5 + 1} | ${at(450 + it * 55)}" }
+        shoot(RecordKind.CARS, rows, listOf(side, side.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)), name = "side")
+    }
+
+    @Test
     fun theScreenHasOneLane() =
         shoot(
             RecordKind.SCREEN,
