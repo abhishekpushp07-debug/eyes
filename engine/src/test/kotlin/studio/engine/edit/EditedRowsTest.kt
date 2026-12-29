@@ -11,12 +11,15 @@ import studio.engine.query.unreadCount
 import studio.engine.search.Query
 import studio.engine.search.RevealedSearch
 import studio.engine.session.SessionState
+import studio.engine.vm.evidenceId
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
+import studio.kernel.AssetId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.StoryInstant
 import studio.script.model.Lexicons
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -94,11 +97,33 @@ internal class EditedRowsTest {
         assertNull(Night(evening).at(2).kept(3))
     }
 
+    /** Where the board and the picker go from a pin on line [seq], and the picture they show with it. */
+    private fun Night.origin(seq: Int): Pair<Int?, String?> {
+        val pin = PlayerPin(well, seq, 1)
+        val origin = Selectors(MutableStateFlow(at(world.seq, pin))).pinOrigin(pin.evidenceId)
+        return origin?.seq to origin?.image?.id
+    }
+
+    @Test
+    fun aPinOnAnEditLeadsToTheMessageItChanged() {
+        val night = Night(evening)
+        val view = night.at().view
+        assertEquals(
+            listOf(1, 2, 2, null, 2, null),
+            (1..6).map { view.messageBehind(open, it) },
+            "line 4 is another chat",
+        )
+        assertEquals(listOf(1, 2, 2, 2), listOf(1, 2, 3, 5).map { night.origin(it).first })
+        assertNull(night.at(4).view.messageBehind(open, 5), "not revealed")
+    }
+
     @Test
     fun whatWasTakenDownLeavesItsPlaceAndIsNotFound() {
-        val photo = Op.Say(ann.id, Body.Media("photo", caption = "Bring the lamp"), dusk + 1)
-        val ops = evening.ops.take(2) + photo + Op.Sys(SysEvent(Edit.DELETED), dusk + 4)
-        val night = Night(episode(1, ops, Edit(line(3), line(2))))
+        val lamp = AssetRef("lamp", "image", placeholder = false)
+        val photo = Body.Media("photo", caption = "Bring the lamp", assets = listOf(AssetId(lamp.id)))
+        val ops = evening.ops.take(2) + Op.Say(ann.id, photo, dusk + 1) + Op.Sys(SysEvent(Edit.DELETED), dusk + 4)
+        val night = Night(episode(1, ops, Edit(line(3), line(2))).withAssets(false, listOf(lamp)))
+        assertEquals(listOf(2 to lamp.id, 2 to null), listOf(2, 3).map { night.origin(it) }, "the line has no picture")
         val previews =
             listOf(2, 3).map { seq ->
                 val state = night.at(seq)
@@ -128,6 +153,7 @@ internal class EditedRowsTest {
         val state = Night(episode(1, ops, Edit(line(4), line(2)))).at()
         assertEquals(listOf("The gate is open", "(Under the wall)"), state.timeline(open).items.words())
         assertTrue(state.view.editedAt(open).isEmpty())
+        assertNull(state.view.messageBehind(open, 2))
         search = search.update(state.view, setOf(open))
         assertEquals(listOf(0, 1), listOf("wall", "gate").map { search.query(Query(it)).size })
     }

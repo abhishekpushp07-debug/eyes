@@ -40,6 +40,19 @@ public fun RevealedWorld.sources(
         .ifEmpty { listOf(seq) }
 
 /**
+ * The message to open for line [seq]: itself, or the message it changed, where its words stand now. Null for any other line,
+ * also for an edit whose message is not known here.
+ */
+public fun RevealedWorld.messageBehind(
+    ctx: Ctx,
+    seq: Int,
+): Int? {
+    val rows = items(ctx)
+    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) ?: return null
+    return if (row is Item.Bubble) seq else changes(ctx)?.wordings?.behind(seq)
+}
+
+/**
  * What the player holds with [pin]: a message with its first words, or, for the line of an edit, the message with the words
  * and the minute of that edit. It never changes afterwards.
  */

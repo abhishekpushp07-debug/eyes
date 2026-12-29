@@ -17,6 +17,7 @@ import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.engine.world.SeasonState
 import studio.engine.world.World
+import studio.engine.world.save
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.EpisodeId
@@ -151,8 +152,12 @@ internal class Night(
     private val rows = StoryRows.Builder().record(step).build()
     val world get() = step.world
 
-    fun at(revealed: Int = world.seq): SessionState {
-        val view = RevealedWorld(world, revealed, pack, rows)
+    fun at(
+        revealed: Int = world.seq,
+        vararg pins: PlayerPin,
+    ): SessionState {
+        val held = world.copy(inventory = pins.fold(world.inventory) { all, pin -> all.save(pin) })
+        val view = RevealedWorld(held, revealed, pack, rows)
         return SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING)
     }
 }

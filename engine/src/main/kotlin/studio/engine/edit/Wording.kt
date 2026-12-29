@@ -75,6 +75,9 @@ internal class Wordings(
         event: SysEvent,
     ): ContactId? = merged[seq]?.from ?: cast.contact(event)
 
+    /** The message that the line [seq] changed. */
+    fun behind(seq: Int): Int? = merged[seq]?.seq
+
     /** What message [seq] said when the line [moment] had just been revealed. A kept message holds these words. */
     fun asOf(
         seq: Int,
@@ -110,7 +113,7 @@ internal class Wordings(
 
     private class Message(
         item: Item.Bubble,
-        seq: Int,
+        val seq: Int,
     ) {
         val from = item.from
         val plain = item.body is Body.Text
