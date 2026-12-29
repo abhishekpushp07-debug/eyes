@@ -65,11 +65,40 @@ internal class WayOutTest {
         }
 
     @Test
+    fun aQuestionNobodyAnsweredIsGoneWithTheNextTouch() =
+        hands {
+            state.walk.leave(
+                state.front.exits
+                    .single(),
+            )
+            state.walk.choose(state.walk.behind.first())
+            show(state, give = given::add)
+            tap(GIVE)
+            find("Confirm")
+            tap(WallHands.QUESTION)
+            tap(GIVE)
+            assertEquals(emptyList(), given, "it has to be asked again")
+            state.walk.leave(
+                state.front.exits
+                    .single(),
+            )
+            state.walk.choose(state.walk.behind.last())
+            tap(GIVE)
+            assertEquals(emptyList(), given, "another answer was never asked about")
+            tap("Confirm")
+            assertEquals(listOf(way("yard", "stairs", "gate")), given)
+        }
+
+    @Test
     fun onlyTheCamerasBehindTheWayCanBeChosen() =
         hands {
             show(state)
-            tap("$OUT Door")
-            assertFalse(state.playing)
+            state.toggle()
+            state.walk.leave(
+                state.front.exits
+                    .single(),
+            )
+            assertFalse(state.playing, "his moment is not lost")
             assertEquals(LEAVES, state.place)
             assertTrue(SemanticsProperties.Disabled in find("Corridor").config)
             tap("Corridor")
@@ -148,6 +177,50 @@ internal class WayOutTest {
         assertEquals(told.first(), told.last())
     }
 
+    /** The strip beside the line says as little as the words: the same dark in both cameras until somebody is seen. */
+    @Test
+    fun theStripDoesNotTellFirst() {
+        val right = strips("Stairs")
+        val wrong = strips("Gate")
+        val waited = right.takeWhile { it.first < 409 * SECOND }
+        assertTrue(waited.size in 30..60, "${waited.size} frames")
+        assertEquals(waited.map { it.second }, wrong.take(waited.size).map { it.second })
+        assertEquals(
+            1,
+            waited
+                .last()
+                .second
+                .toSet()
+                .size,
+            "one dark",
+        )
+        assertTrue(right[waited.size + 1].second.toSet().size > 9, "as always from the moment he is seen")
+        assertEquals(1, wrong[59].second.toSet().size, "still dark: nobody was seen")
+        assertTrue(
+            wrong
+                .last()
+                .second
+                .toSet()
+                .size > 9,
+            "a finger brings it back",
+        )
+    }
+
+    /** Place and strip of sixty frames after the choice, and of one after a touch. */
+    private fun strips(name: String): List<Pair<Long, List<Int>>> {
+        val wall = WallState(WallSample.clock(4)).apply { go(LEAVES) }
+        val strips = mutableListOf<Pair<Long, List<Int>>>()
+        hands {
+            show(wall, WallSample.stills, give = given::add)
+            tap("$OUT Door")
+            tap("Look in $name")
+            repeat(60) { strips += paint().besideTheLine().let { wall.place to it } }
+            tap("Pause")
+            strips += wall.place to paint().besideTheLine()
+        }
+        return strips
+    }
+
     @Test
     fun theMovementAsPictures() {
         film("way-right", "Stairs", TEN, reduced = false)
@@ -183,8 +256,11 @@ internal class WayOutTest {
         }
     }
 
+    private fun Bitmap.besideTheLine(): List<Int> =
+        (290 until 320 step 3).flatMap { y -> (184 until 360 step 4).map { x -> getPixel(x, y) } }
+
     private fun WallHands.press(ms: Long) {
-        val at = find("This is my answer").boundsInRoot.center
+        val at = find(GIVE).boundsInRoot.center
         touch(MotionEvent.ACTION_DOWN, at)
         pass(ms)
         touch(MotionEvent.ACTION_UP, at)
@@ -195,6 +271,7 @@ internal class WayOutTest {
 
     private companion object {
         const val OUT = "Way out:"
+        const val GIVE = "This is my answer"
         const val LEAVES = 408 * SECOND
         val TEN = listOf(60L, 200, 60, 100, 100, 300, 1_000, 2_000, 3_000)
     }

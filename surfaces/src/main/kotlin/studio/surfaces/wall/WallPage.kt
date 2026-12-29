@@ -29,6 +29,8 @@ import studio.script.model.ir.Target
 import studio.script.model.story.FeedPicture
 import studio.script.model.story.WallSpec
 import studio.script.model.words.P54Words
+import studio.surfaces.answer.Asked
+import studio.surfaces.answer.forgets
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 
@@ -42,6 +44,7 @@ internal fun WallPage(
     give: ((Target) -> Unit)? = null,
 ) {
     val motion = remember { WayMotion() }
+    val asked = remember { Asked() }
     MoveAlong(state, motion)
     LaunchedEffect(state.playing) {
         if (!state.playing) return@LaunchedEffect
@@ -53,11 +56,17 @@ internal fun WallPage(
             }
         }
     }
-    Box(modifier.fillMaxSize().background(Studio.colors.surface0).onPlaced { motion.page = it }) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Studio.colors.surface0)
+            .onPlaced { motion.page = it }
+            .forgets(asked),
+    ) {
         Column {
             Column(Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4)) {
                 Text(question, style = Studio.type.body)
-                TrailBar(state, look, give)
+                TrailBar(state, look, asked, give)
             }
             FrontCamera(state, look, motion)
             CameraStrip(state, look)
