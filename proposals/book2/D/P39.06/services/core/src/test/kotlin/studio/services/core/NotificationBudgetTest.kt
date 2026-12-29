@@ -268,4 +268,49 @@ class NotificationBudgetTest {
         assertNull(owner.authorize(batch.last().wake))
         assertNotNull(owner.authorize(moved))
     }
+
+    @Test fun zoneChangeRechecksShiftUnderFreshAuthorityEvenWhenDueTimeRepeats() {
+        val budget = RetainedBudget()
+        val at = ms("2024-01-01T23:00:00Z")
+        val original = Wake(1, "a", Kind.Arrival, at)
+        var posts = 0
+        assertTrue(budget.scheduleArrival(original, at - 100) { posts++ })
+        val old = budget.authorize(original)!!
+        val shift = Shift(ms("2024-01-02T07:00:00Z"))
+        assertEquals(shift, budget.fire(original, old, at, ZoneId.of("UTC"), first))
+        val shifted = original.copy(due = shift.toEpochMs, revision = 1)
+        val unused = budget.authorize(shifted)!!
+        val live = budget.rearmArrival(shifted, at, clockChanged = true)!!
+        assertEquals(original.copy(revision = 2), live)
+        val west = ZoneId.of("America/Los_Angeles")
+        repeat(2) {
+            assertNull(budget.authorize(original.copy()))
+            assertNull(budget.rearmArrival(shifted.copy(), at, true))
+            assertNull(budget.fire(live, unused, at, west, first))
+            assertNull(budget.fire(original, old, at, west, first))
+        }
+        val grant = budget.authorize(live)!!
+        assertEquals(Post, budget.fire(live, grant, at, west, first))
+        assertNull(budget.fire(live, grant, at, west, first))
+        assertNull(budget.rearmArrival(live, at, true))
+        assertEquals(1, posts)
+    }
+
+    @Test fun rollbackUsesOriginalIntervalAndEarlyRetriesDoNotMoveTheCap() {
+        val budget = RetainedBudget()
+        val original = Wake(1, "a", Kind.Arrival, 100)
+        assertFalse(budget.scheduleArrival(original, 101) {})
+        assertFalse(budget.scheduleArrival(original.copy(revision = 1), 50) {})
+        assertTrue(budget.scheduleArrival(original, 50) { fail() })
+        val rolled = budget.rearmArrival(original, 10, true)!!
+        assertEquals(60L, rolled.due)
+        val retry = budget.rearmArrival(rolled, 5, false)!!
+        assertEquals(rolled.copy(revision = 2), retry)
+        assertNull(budget.rearmArrival(retry, 60, false))
+        val live = budget.rearmArrival(retry, 75, true)!!
+        assertEquals(60L, live.due)
+        val off = first.copy(notificationsEnabled = false)
+        assertEquals(Drop, budget.fire(live, budget.authorize(live), 75, ZoneId.of("UTC"), off))
+        assertNull(budget.authorize(live))
+    }
 }

@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import studio.services.core.access.CadenceMath.effectiveEnd
 import studio.services.core.access.CadenceMath.firstInstant
 
 sealed interface BudgetVerdict {
@@ -105,9 +106,13 @@ class RetainedBudget {
         val kind: Kind,
         val due: Long,
         val chosenNight: LocalDate? = null,
+        val revision: Long = 0,
     )
     class Grant internal constructor()
-    private class Slot(var wake: Wake, val send: () -> Unit, var grant: Grant? = null)
+    private class Slot(var wake: Wake, val send: () -> Unit, val setAt: Long?) {
+        val until = wake.due
+        var grant: Grant? = null
+    }
 
     private var retired = false
     private var dispatching = false
@@ -115,12 +120,30 @@ class RetainedBudget {
     private val slots = mutableMapOf<Long, Slot>()
     private val history = mutableListOf<Posted>()
 
-    fun schedule(wake: Wake, send: () -> Unit): Boolean {
+    fun schedule(wake: Wake, send: () -> Unit): Boolean = register(wake, null, send)
+
+    fun scheduleArrival(wake: Wake, setAt: Long, send: () -> Unit): Boolean =
+        wake.kind == Kind.Arrival && setAt <= wake.due && register(wake, setAt, send)
+
+    private fun register(wake: Wake, setAt: Long?, send: () -> Unit): Boolean {
+        if (wake.revision != 0L) return false
         if (retired || wake.id <= high || wake.title.isBlank()) return false
         if ((wake.kind == Kind.StoryHour) != (wake.chosenNight != null)) return false
         high = wake.id
-        slots[wake.id] = Slot(wake, send)
+        slots[wake.id] = Slot(wake, send, setAt)
         return true
+    }
+
+    /** Writer only. Mirror an early retry or clock change using the same clock sample as the alarm host. */
+    fun rearmArrival(current: Wake, now: Long, clockChanged: Boolean): Wake? {
+        val slot = slots[current.id] ?: return null
+        val setAt = slot.setAt ?: return null
+        if (slot.wake != current || dispatching || current.revision == Long.MAX_VALUE) return null
+        if (!clockChanged && now >= current.due) return null
+        val due = if (clockChanged) minOf(current.due, effectiveEnd(setAt, slot.until, now)) else current.due
+        slot.grant = null
+        slot.wake = current.copy(due = due, revision = current.revision + 1)
+        return slot.wake
     }
 
     // Trusted live authorization only. A snapshot carries no grant.
@@ -192,7 +215,12 @@ class RetainedBudget {
             NotificationBudget.decide(now, zone, history, listOf(current)).single()
         }
         if (verdict is BudgetVerdict.Shift) {
-            slot.wake = wake.copy(due = verdict.toEpochMs)
+            if (wake.revision == Long.MAX_VALUE) {
+                slots.remove(wake.id)
+                return BudgetVerdict.Drop
+            }
+            val revision = if (slot.setAt == null) wake.revision else wake.revision + 1
+            slot.wake = wake.copy(due = verdict.toEpochMs, revision = revision)
             return verdict
         }
         slots.remove(wake.id)
