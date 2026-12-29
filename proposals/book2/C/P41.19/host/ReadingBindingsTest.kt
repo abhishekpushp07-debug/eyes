@@ -13,6 +13,8 @@ import studio.ui.hub.settings.readingComfort
 import studio.ui.hub.settings.readingControls
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import studio.ui.kit.jvmType
 import studio.platform.a11y.ComfortPort
 import studio.ui.hub.settings.observeReadingControls
 import studio.ui.kit.type.Line
@@ -66,6 +68,7 @@ fun main() {
         Files.delete(file)
         liveControls(SettingsV2(file), type)
         pairedViews(SettingsV2(file), type)
+        restoredReading(file)
     } finally {
         Files.deleteIfExists(file)
         Files.delete(folder)
@@ -174,6 +177,61 @@ private fun pairedViews(store: SettingsV2, type: ScaledType) {
         observed.forEach { it.row.activate() }
         home.back()
         check(store.changes.value == revision + 1 && rows() === retired)
+    } finally {
+        scope.cancel()
+    }
+}
+
+private fun restoredReading(file: java.nio.file.Path) = runBlocking {
+    SettingsV2(file).apply {
+        set(LineSpacing, SpacingChoice.Widest)
+        set(PlainBubbles, true)
+        set(AlwaysShowTime, true)
+        set(ReadingPace, PaceChoice.Slow)
+        set(TextScale, 1.5f)
+        set(BoldText, Follow.System)
+    }
+    val type = jvmType()
+    val store = SettingsV2(file)
+    val scope = CoroutineScope(Dispatchers.Unconfined)
+    try {
+        val input = MutableStateFlow(ComfortSnapshot(fontScale = 1.5f, boldText = true))
+        val phone = ComfortPort(scope, input)
+        val cluster = "W\u0301"
+        val text = "\n$cluster\n\n\uD83D\uDE00  Next\n"
+        var plans = 0
+        for (surface in listOf("Conversation", "Caption", "Reader", "Notebook")) {
+            val target = surface to 8_399L
+            val entry = Entry(target, text, 301, 80, "12:30 PM")
+            for (width in listOf(180, 16, 96)) {
+                input.value = input.value.copy(boldText = width != 96)
+                val controls = store.observeReadingControls(entry, type, width, phone).first()
+                val preview = controls.first().preview
+                check(controls.all { it.preview === preview })
+                val sample = controls.first().row.sample!!
+                check(sample.fontScale == 2f && sample.bold == (width != 96))
+                check(preview.entry.source === target && target.second == 8_399L && preview.gapMs == 452L)
+                check(preview.spoken == "$text\n12:30 PM" && preview.solid)
+                val visible = StringBuilder()
+                val clock = StringBuilder()
+                var previousBottom = -1
+                preview.forEachLine { line, start ->
+                    check(line.baseline - line.ascent > previousBottom && line.width <= width)
+                    previousBottom = line.baseline + line.descent
+                    if (start < 0) clock.append(line.text) else {
+                        check(clock.isEmpty() && text.startsWith(line.text, start))
+                        if (line.text.isEmpty()) check(start in listOf(0, 4, text.length))
+                        if (start == 1 && width == 16) check(line.text == cluster && line.drawScale < 1f)
+                        visible.append(line.text)
+                    }
+                }
+                check(visible.toString() == text.replace("\n", "") && clock.toString() == entry.timestamp)
+                if (width == 16) check(preview.block.lines.count { it.drawScale < 1f } >= 2)
+                plans++
+            }
+        }
+        check(store.changes.value == 0L)
+        println("Restored reading OK • $plans plans, 4 surfaces, 3 widths, fitted clusters and source offsets")
     } finally {
         scope.cancel()
     }

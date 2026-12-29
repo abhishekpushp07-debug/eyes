@@ -1,6 +1,7 @@
 package studio.ui.hub.settings
 
 import studio.ui.kit.type.Block
+import studio.ui.kit.type.Line
 import studio.ui.kit.type.ScaledType
 
 /** Apply edits through the existing settings owner. One snapshot serves all reading surfaces. */
@@ -36,6 +37,17 @@ data class ReadingComfort(
         inline fun background(base: () -> Unit, decorate: () -> Unit) {
             base()
             if (!solid) decorate()
+        }
+
+        /** UTF-16 offsets in the original entry. -1 marks non-selectable time labels. */
+        inline fun forEachLine(draw: (line: Line, sourceOffset: Int) -> Unit) {
+            var offset = 0
+            for (index in block.lines.indices) {
+                val line = block.lines[index]
+                draw(line, if (offset <= entry.text.length) offset else -1)
+                offset += line.text.length
+                if (offset < spoken.length && spoken[offset] == '\n') offset++
+            }
         }
     }
 

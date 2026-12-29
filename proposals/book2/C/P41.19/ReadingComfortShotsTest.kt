@@ -53,7 +53,6 @@ fun main() {
             canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
             canvas.color = Color(0xe3e9eb)
             canvas.fillRect(0, 0, image.width, image.height)
-            canvas.font = font(scale, bold)
             var top = 12
             for ((index, plan) in plans.withIndex()) {
                 val left = if (index == 0) 12 else 40
@@ -66,10 +65,13 @@ fun main() {
                     canvas.fillRoundRect(left, top, block.width + 24, block.height + 24, 16, 16)
                 }, { error("Plain messages must skip decoration") })
                 canvas.color = Color(0x172a32)
-                for (line in block.lines) {
+                plan.forEachLine { line, offset ->
+                    if (offset < 0) check(line.text == plan.entry.timestamp)
+                    else check(plan.entry.text.startsWith(line.text, offset))
                     val y = top + 12 + line.baseline
                     check(line.width <= block.width && y + line.descent <= top + 12 + block.height)
-                    canvas.drawString(line.text, left + 12, y)
+                    canvas.font = font(scale * line.drawScale, bold)
+                    canvas.drawString(line.text, left + 12 + line.x, y)
                     check((y - line.ascent until y + line.descent).any { row ->
                         (left + 12 until left + 12 + block.width).any { image.getRGB(it, row) != base.rgb }
                     })
