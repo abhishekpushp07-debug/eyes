@@ -139,7 +139,7 @@ internal fun paperTray(
             val here = id == chosen
             Box(
                 Modifier
-                    .background(if (here) Studio.colors.surface3 else Studio.colors.surface1)
+                    .background(if (here) Studio.colors.surface3 else Studio.colors.surface2)
                     .semantics { selected = here }
                     .clickable(role = Role.Button) { choose(id) }
                     .padding(TRAY.dp),
@@ -148,17 +148,22 @@ internal fun paperTray(
     }
 }
 
-/** What the player says about the places he found. Too few of them cost nothing: the tool says so and nothing is sent. */
+/**
+ * What the player says about the places he found. Too few of them cost nothing: the tool says so and nothing is sent.
+ * Before he has any, [start] tells what the hands can do. Its line stays when it is empty, so that nothing jumps.
+ */
 @Composable
 internal fun PaperDesk.verdict(
     proof: List<Target.Hotspot>,
     same: String,
     apart: String,
+    start: String? = null,
 ) {
     val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     var few by remember(proof) { mutableStateOf(false) }
-    if (few) BasicText(lex.text(P59Words.FEW), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
+    val told = if (few) P59Words.FEW else start.takeIf { proof.isEmpty() }
+    BasicText(told?.let { lex.text(it) }.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TRAY.dp)) {
         for ((claim, word) in listOf(SAME to same, APART to apart)) {
             answerAction(lex.text(word), body) {

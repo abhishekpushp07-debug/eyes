@@ -212,16 +212,31 @@ public class TitleSession(
     }
 
     @JvmSynthetic
-    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> {
-        if (state.value !== frame || frame.status != SessionStatus.PLAYING) return persistentListOf()
+    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> =
+        if (frame.status != SessionStatus.PLAYING) {
+            persistentListOf()
+        } else {
+            past(frame) { archive.pages(frame.episode, it) }
+        }
+
+    /** Every finished episode at its end, for the same readers that take the running one. */
+    @JvmSynthetic
+    internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> =
+        past(frame) { archive.episodes(frame.episode, it) }
+
+    private suspend fun <T> past(
+        frame: SessionState,
+        read: suspend (SeasonState) -> PersistentList<T>,
+    ): PersistentList<T> {
+        if (state.value !== frame) return persistentListOf()
         var snapshot: SeasonState? = null
         actor.mailbox.barrier(actor.reader) {
             if (state.value === frame) snapshot = actor.saving?.season
             true
         }
         val season = snapshot ?: return persistentListOf()
-        val pages = withContext(storage?.io ?: EmptyCoroutineContext) { archive.pages(frame.episode, season) }
-        return if (state.value === frame) pages else persistentListOf()
+        val found = withContext(storage?.io ?: EmptyCoroutineContext) { read(season) }
+        return if (state.value === frame) found else persistentListOf()
     }
 
     // StateFlow may retain the published instance after an equal focus update. Reject a different

@@ -1,0 +1,59 @@
+[[contacts]]
+id = "ash"
+name = "Ash"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "olm"
+name = "Olm"
+brushOffs = ["What has that to do with it?"]
+exhausted = "Ask me tomorrow."
+[[contacts]]
+id = "tarn"
+name = "Tarn"
+brushOffs = ["Not that one."]
+exhausted = "I have to go."
+[[contacts]]
+id = "wick"
+name = "Wick"
+[[contacts]]
+id = "sedge"
+name = "Sedge"
+aliases = ["+44 072"]
+kind = "UNKNOWN_NUMBER"
+
+[[threads]]
+id = "olm"
+written = "Olm"
+title = "Olm"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "olm"]
+[[threads]]
+id = "tarn"
+written = "Tarn"
+title = "Tarn"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "tarn"]
+[[threads]]
+id = "floor"
+written = "GROUP · Second Floor"
+title = "Second Floor"
+kind = "GROUP"
+host = "chat"
+members = ["ash", "olm", "tarn", "wick"]
+[[threads]]
+id = "unknown"
+written = "+44 072"
+title = "+44 072"
+kind = "UNKNOWN_NUMBER"
+host = "messages"
+members = ["ash", "sedge"]
+[[threads]]
+id = "files"
+written = "Files"
+title = "Files"
+kind = "APP"
+host = "files"
+members = ["ash"]

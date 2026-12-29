@@ -15,10 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import studio.engine.query.argumentView
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
+import studio.surfaces.compare.label
+import studio.surfaces.paper.paperForms
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
@@ -60,6 +63,9 @@ private class CoachedSurface(
     ) {
         val current = owner.state.value
         if (current.playback != playback || request.interaction != current.interaction) return
+        val form = remember(current, request) { current.argumentView(request.interaction)?.fields?.label("form") }
+        // A paper tool says on its own table what the hands can do. The finger that pulls a divider would show it wrongly.
+        if (kind == "compare" && form in paperForms) return surface.Surface(request, host)
         val still = Studio.reduceMotion
         val caption = Studio.lexicon.text(gesture.caption())
         var showing by remember(request.interaction.index) { mutableStateOf<CoachHint?>(null) }

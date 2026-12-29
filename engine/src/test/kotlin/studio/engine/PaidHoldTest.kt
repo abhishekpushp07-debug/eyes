@@ -36,7 +36,7 @@ internal class PaidHoldTest {
     private val chat = OpContext.InThread(threads.first().id)
     private val next = OpContext.InThread(threads.first { it.id != chat.id }.id)
     private val sender = title.cast.contacts.first { it.kind == ContactKind.PERSON && it.typing.indicator }
-    private val message = Op.Sys(SysEvent("message"))
+    private val message = Op.Sys(SysEvent("ledger.open"))
     private val reply = Op.Say(sender.id, Body.Text("Ready"))
     private val ops = listOf(Op.Enter(chat), message, Op.Enter(next), reply, Op.Lock("End", true))
     private val episode = program(NOW)

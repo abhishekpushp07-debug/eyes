@@ -99,17 +99,24 @@ internal object PaperSample {
         )
     }
 
+    /** Ink over a name that nobody offers. */
+    val sealed: Papers.Question by lazy { Papers.Question("bars", sheet("receipt", "Receipt", receipt)) }
+
     val machines: Papers.Question by lazy {
-        val one = TypeHabits(14, 150, 2, "e", "t", "1.")
-        val two = TypeHabits(9, 150, 2, "e", null, "1)")
+        machines(TypeHabits(14, 150, 2, "e", "t", "1."), TypeHabits(9, 150, 2, "e", null, "1)"))
+    }
+
+    fun machines(
+        first: TypeHabits,
+        second: TypeHabits,
+    ): Papers.Question =
         Papers.Question(
             "machine",
-            sheet("first", "Letter", letter, machine = one),
-            listOf(sheet("second", "Statement", letter.reversed(), machine = two)),
+            sheet("first", "Letter", letter, machine = first),
+            listOf(sheet("second", "Statement", letter.reversed(), machine = second)),
             emptyList(),
             2,
         )
-    }
 
     /** A sheet from under the pad: `tools/assets/paper/relief.py` pressed the two lines into it. */
     val pressed: Papers.Question by lazy {

@@ -5,6 +5,10 @@ public object P59Words {
     public const val LIFT: String = "paper.lift"
     public const val PUT_DOWN: String = "paper.putDown"
     public const val FEW: String = "paper.few"
+    public const val START_MACHINE: String = "paper.start.machine"
+    public const val START_TEAR: String = "paper.start.tear"
+    public const val START_FOLD: String = "paper.start.fold"
+    public const val START_BAR: String = "paper.start.bar"
     public const val USE_PLACE: String = "paper.usePlace"
     public const val ONE_HAND: String = "paper.hand.one"
     public const val TWO_HANDS: String = "paper.hand.two"
@@ -71,6 +75,25 @@ public object P59Words {
             LIFT to Line("Uthao", "उठाओ", "Lift"),
             PUT_DOWN to Line("Rakh do", "रख दो", "Put down"),
             FEW to Line("Itne se abhi pakka nahi hota.", "इतने से अभी पक्का नहीं होता।", "Too little to be sure yet."),
+            START_MACHINE to
+                Line(
+                    "Ek aadat chhuo, dono panne dekho",
+                    "एक आदत छुओ, दोनों पन्ने देखो",
+                    "Touch a habit and look at both pages",
+                ),
+            START_TEAR to
+                Line(
+                    "Ek tukda uthao aur phate kinare se lagao",
+                    "एक टुकड़ा उठाओ और फटे किनारे से लगाओ",
+                    "Pick up a piece and lay it against the tear",
+                ),
+            START_FOLD to
+                Line(
+                    "Mod par modo, phir ek lifafa lo",
+                    "मोड़ पर मोड़ो, फिर एक लिफ़ाफ़ा लो",
+                    "Fold it along a crease, then take an envelope",
+                ),
+            START_BAR to Line("Ek kaali patti chhuo", "एक काली पट्टी छुओ", "Touch a black bar"),
             USE_PLACE to Line("Yeh jagah chuno", "यह जगह चुनो", "Use this place"),
             ONE_HAND to Line("Ek hi likhawat", "एक ही लिखावट", "One hand"),
             TWO_HANDS to Line("Do alag likhawat", "दो अलग लिखावट", "Two hands"),

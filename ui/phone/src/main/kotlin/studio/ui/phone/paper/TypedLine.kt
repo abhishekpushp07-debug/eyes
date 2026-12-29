@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -19,22 +20,31 @@ import studio.script.model.story.PaperBar
 import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 
-/** One typed line. Every letter is equally wide, so its black bars show how many letters they cover. */
-@Suppress("LongParameterList") // The last two are for one caller each.
+/** One typed line. Every letter is equally wide, so its black bars show how many letters they cover. [marks] lie over it. */
+@Suppress("LongParameterList") // The last three are for one caller each.
 @Composable
 public fun TypedLine(
     text: String,
     machine: MachineText,
     style: TextStyle,
     modifier: Modifier = Modifier,
+    marks: List<AnnotatedString.Range<SpanStyle>> = emptyList(),
     wraps: Boolean = true,
     placed: (TextLayoutResult) -> Unit = {},
 ) {
     val lex = Studio.lexicon
     val ink = style.color
-    val line = remember(text, machine, ink) { machine.print(text, ink) }
+    val line =
+        remember(text, machine, ink, marks) {
+            machine.print(text, ink).let { AnnotatedString(it.text, it.spanStyles + marks) }
+        }
     val bars = remember(text) { PaperBar.of(listOf(text)) }
-    val spoken = remember(text, lex) { bars.spoken(text) { lex.text(P59Words.COVERED, "count" to "${it.letters}") } }
+    val aloud =
+        remember(bars, lex) {
+            if (bars.isEmpty()) return@remember Modifier
+            val spoken = bars.spoken(text) { lex.text(P59Words.COVERED, "count" to "${it.letters}") }
+            Modifier.clearAndSetSemantics { this.text = AnnotatedString(spoken) }
+        }
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
     BasicText(
         line,
@@ -44,7 +54,7 @@ public fun TypedLine(
                 for (bar in bars) {
                     for (box in shown.inkBoxes(bar.range())) drawRect(ink, box.topLeft, box.size)
                 }
-            }.clearAndSetSemantics { this.text = AnnotatedString(spoken) },
+            }.then(aloud),
         style,
         onTextLayout = {
             layout = it

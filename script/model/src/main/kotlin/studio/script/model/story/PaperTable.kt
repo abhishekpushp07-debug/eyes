@@ -11,6 +11,9 @@ import studio.script.model.frozenList
 public object PaperTable {
     public const val NAME: String = "papers"
 
+    /** The forms of the tool `compare` that ask about sheets. Compiler, engine and screens each have an answer for all of them. */
+    public val FORMS: Set<String> = setOf("hand", "machine", "light", "layers", "fit", "bars")
+
     /** A record that contradicts itself is left out. The page then opens as a plain page, and the compiler has said why. */
     public fun read(table: JsonObject?): Map<AssetId, PaperSheet> =
         buildMap {
