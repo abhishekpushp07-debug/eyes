@@ -67,6 +67,7 @@ private class LoweringRun(
     private val problems = mutableListOf<Problem>()
     private val grammar = EventGrammar(source.manifest)
     private val narration = Narration()
+    private val phones = PhoneRows(source.phones, episode, season.resolved.times)
     private val ledger by lazy { LedgerPages(source, ast, season, grammar) }
     private val player = source.player
     private val contexts = season.resolved.contexts
@@ -87,6 +88,7 @@ private class LoweringRun(
         var index = ast.items.indices.first
         while (index < ast.items.size) {
             val item = ast.items[index]
+            phones.before(item, ast.items.getOrNull(index.inc()))?.let { emit(item, listOf(it)) }
             if (item is Item.BranchOpen) {
                 beforeBranch = entered
                 branches.open(ops.size)

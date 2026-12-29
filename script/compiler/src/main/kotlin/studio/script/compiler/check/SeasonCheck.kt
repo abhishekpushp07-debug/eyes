@@ -84,7 +84,7 @@ internal class SeasonRules(
         private val rules =
             listOf<SeasonCheck>(
                 // 51
-                // 52
+                PhoneCheck, // 52
                 // 53
                 // 54
                 // 57
@@ -108,7 +108,7 @@ internal class SeasonRules(
         /** The same, for tables that are worked out. */
         private val derived =
             listOf<TableMaker>(
-                // 52
+                PhoneTurnsMaker, // 52
                 // 53
                 // 54
                 // 57
