@@ -8,13 +8,18 @@ import studio.apps.chat.media.PhotoTimes
 import studio.apps.chat.media.PhotoTimes.Art
 import studio.apps.chat.media.PhotoTimes.Choice
 import studio.apps.chat.media.PhotoTimes.Field
-import studio.apps.chat.media.PhotoTimes.Shutter
+import studio.apps.chat.media.PhotoTimes.Grant
 import studio.apps.chat.media.PhotoTimes.Words
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
 
 internal class PhotoTimesTest {
     private val sent = StoryInstant(900)
     private val words = Words("Taken", "Sent", "Device", "No capture data")
+    private val pin = PinId("AX")
+
+    private fun shutter(device: String? = null, labels: Words = words) =
+        requireNotNull(PhotoTimes.shutter(42, pin, sent, labels, listOf(Grant(pin, 42, sent, device))))
 
     @Test fun artKeepsTwoTimesAndTheBoundDeviceInDetailsOrder() {
         val panel = PhotoTimes(42, sent, words, Art("14:45", "A"))
@@ -42,14 +47,43 @@ internal class PhotoTimesTest {
     @Test fun syntheticShutterKeepsItsStoryInstantWhenSharedAfterMidnight() {
         val taken = StoryInstant(1439)
         val sentLater = taken + 3
-        val panel = PhotoTimes(42, sentLater, words, Shutter(taken))
+        val panel = requireNotNull(PhotoTimes.shutter(42, pin, sentLater, words, listOf(Grant(pin, 42, taken))))
         assertEquals(listOf(taken, sentLater), panel.rows.map { it.storyTime })
         assertEquals(listOf("23:59", "00:02"), panel.rows.map { it.value })
         assertEquals(Choice(42, Field.TAKEN), panel.select(panel.rows.first()))
     }
 
+    @Test fun shutterRequiresOneRevealedGrantForBothPinAndOccurrenceBeforeFormatting() {
+        val grant = Grant(pin, 42, sent, "A")
+        val mismatches = listOf(grant.copy(occurrence = 41), grant.copy(pin = PinId("BX")))
+        val conflicts = listOf(grant, grant.copy(device = "B"))
+        for (revealed in listOf(emptyList(), mismatches, listOf(grant, grant), conflicts)) {
+            assertNull(PhotoTimes.shutter(42, pin, sent, words, revealed) { error("unresolved shutter") })
+        }
+    }
+
+    @Test fun restoredPanelUsesTheExactOccurrenceAmongReusedPinsAndEqualClocks() {
+        val taken = StoryInstant(12)
+        val sentLater = taken + 1440
+        val occurrence = 42 to 2
+        val grant = Grant(pin, occurrence, taken, "A")
+        val revealed = listOf(
+            grant.copy(occurrence = 42 to 1, storyTime = sentLater, device = "B"),
+            grant.copy(pin = PinId("BX"), storyTime = sentLater, device = "C"),
+            grant,
+        )
+        fun open() = requireNotNull(PhotoTimes.shutter(42 to 2, pin, sentLater, words, revealed) { "X" })
+        val first = open()
+        first.dismiss()
+        val restored = open()
+        assertEquals(listOf(taken, sentLater, null), restored.rows.map { it.storyTime })
+        assertEquals(listOf("X", "X", "A"), restored.rows.map { it.value })
+        assertEquals(Choice(occurrence, Field.TAKEN), restored.select(restored.rows[0]))
+        assertNull(restored.select(first.rows[0]))
+    }
+
     @Test fun equalClocksAndIdenticalTranslationsStillOfferDifferentFields() {
-        val panel = PhotoTimes(42, sent, Words("X", "X", "X", "X"), Shutter(sent, "15:00"))
+        val panel = shutter("15:00", Words("X", "X", "X", "X"))
         assertEquals(listOf("15:00", "15:00", "15:00"), panel.rows.map { it.value })
         assertEquals(listOf(Choice(42, Field.TAKEN), Choice(42, Field.SENT), null), panel.rows.map(panel::select))
     }
@@ -72,12 +106,12 @@ internal class PhotoTimesTest {
     }
 
     @Test fun closingThenReopeningTheSamePictureRetiresCapturedRowActions() {
-        val first = PhotoTimes(42, sent, words, Shutter(sent))
+        val first = shutter()
         val queuedTap = first::select
         val attempt = DetailsAnswer.Attempt()
         val pending = requireNotNull(first.prepare(first.rows.first(), attempt))
         first.dismiss()
-        val next = PhotoTimes(42, sent, words, Shutter(sent))
+        val next = shutter()
         assertNull(queuedTap(first.rows.first()))
         assertNull(queuedTap(first.rows.last()))
         assertNull(pending(attempt))
@@ -86,7 +120,7 @@ internal class PhotoTimesTest {
     }
 
     @Test fun changingRowsAtAnIdenticalClockRetiresEvenAnEqualEarlierChoice() {
-        val panel = PhotoTimes(42, sent, words, Shutter(sent, "A"))
+        val panel = shutter("A")
         val (taken, shared, device) = panel.rows
         val attempt = DetailsAnswer.Attempt()
         val old = requireNotNull(panel.prepare(taken, attempt))

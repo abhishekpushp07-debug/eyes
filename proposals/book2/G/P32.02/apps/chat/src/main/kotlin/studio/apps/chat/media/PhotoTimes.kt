@@ -1,16 +1,25 @@
 package studio.apps.chat.media
 
 import studio.apps.chat.answer.DetailsAnswer
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
 
 /** One opening of one revealed message. Reuse neither rows nor callbacks across openings. */
-internal class PhotoTimes<M : Any>(
+internal class PhotoTimes<M : Any> private constructor(
     private val message: M,
     sent: StoryInstant,
     words: Words,
-    capture: Capture = Art(),
-    format: (StoryInstant) -> String = { it.clock.format() },
+    format: (StoryInstant) -> String,
+    capture: Capture,
 ) {
+    constructor(
+        message: M,
+        sent: StoryInstant,
+        words: Words,
+        capture: Art = Art(),
+        format: (StoryInstant) -> String = { it.clock.format() },
+    ) : this(message, sent, words, format, capture)
+
     data class Words(val taken: String, val sent: String, val device: String, val noCapture: String)
 
     sealed interface Capture {
@@ -19,7 +28,27 @@ internal class PhotoTimes<M : Any>(
 
     // The optional art "sent" string cannot override the message's story time.
     data class Art(val taken: String? = null, override val device: String? = null) : Capture
-    data class Shutter(val storyTime: StoryInstant, override val device: String? = null) : Capture
+    data class Grant<M : Any>(
+        val pin: PinId,
+        val occurrence: M,
+        val storyTime: StoryInstant,
+        override val device: String? = null,
+    ) : Capture
+
+    companion object {
+        /** The host supplies only revealed grants. A pin can recur, even at the same clock time. */
+        fun <M : Any> shutter(
+            message: M,
+            pin: PinId,
+            sent: StoryInstant,
+            words: Words,
+            revealed: Iterable<Grant<M>>,
+            format: (StoryInstant) -> String = { it.clock.format() },
+        ): PhotoTimes<M>? {
+            val grant = revealed.singleOrNull { it.pin == pin && it.occurrence == message } ?: return null
+            return PhotoTimes(message, sent, words, format, grant)
+        }
+    }
 
     enum class Field { TAKEN, SENT }
     data class Choice<M : Any>(val message: M, val field: Field)
@@ -33,7 +62,7 @@ internal class PhotoTimes<M : Any>(
                 if (taken != null) add(Row(words.taken, taken, Field.TAKEN))
                 else if (device == null) add(Row(words.noCapture, null))
             }
-            is Shutter -> add(Row(words.taken, format(capture.storyTime), Field.TAKEN, capture.storyTime))
+            is Grant<*> -> add(Row(words.taken, format(capture.storyTime), Field.TAKEN, capture.storyTime))
         }
         add(Row(words.sent, format(sent), Field.SENT, sent))
         if (device != null) add(Row(words.device, device))
