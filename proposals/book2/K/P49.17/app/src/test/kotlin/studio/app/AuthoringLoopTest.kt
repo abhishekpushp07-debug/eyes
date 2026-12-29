@@ -642,6 +642,42 @@ class AuthoringLoopTest {
         assertSame(latest, owner.redraw)
     }
 
+    @Test fun unavailableSelectionDefersUntilAStableDifferentPinRetiresTheEdit() {
+        lateinit var owner: ReloadOwner<Snapshot, Int, Int, String>
+        var probe: () -> Snapshot? = ::current
+        owner = debugOwner { probe() }
+        val first = prepareCopy(original.replace("one", "two"))
+        val previous = assertNotNull(install(first))
+        owner.changed("generation")
+        val visible = assertNotNull(owner.redraw)
+        resolve(first)
+
+        val report = owner.bindOutput {}
+        val waiting = assertNotNull(install(prepareCopy(original.replace("one", "three"))))
+        owner.changed("generation")
+        report(TERMINAL)
+        probe = { throw java.io.IOException("selection unavailable") }
+        report(DRAINED)
+        assertSame(visible, owner.redraw)
+
+        var reads = 0
+        probe = {
+            if (++reads == 1) {
+                owner.setAttached(false)
+                owner.setAttached(true)
+                waiting
+            } else previous
+        }
+        owner.setAttached(true)
+        assertEquals(2, reads)
+        assertSame(visible, owner.redraw)
+        probe = { error("The superseded edit must not be probed again") }
+        owner.setAttached(false)
+        owner.setAttached(true)
+        assertSame(visible, owner.redraw)
+        assertEquals("two", visible.history)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }

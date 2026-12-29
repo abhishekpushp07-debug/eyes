@@ -94,3 +94,7 @@ lower endpoint and includes its upper endpoint. A wording interval straddling tw
 is uncertain. The other edits have no timing threshold. Clock alignment, frame choice,
 pixel content and the edit outcomes require separate evidence. This calculator does
 not capture, verify or publish a device recording.
+
+A failed final selection read leaves the last visible row and history intact.
+Retry on the next attachment notification. Only a stable read can publish the
+same installation or permanently discard a superseded edit. No background retry.

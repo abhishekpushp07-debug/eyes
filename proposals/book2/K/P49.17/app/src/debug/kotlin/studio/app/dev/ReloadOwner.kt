@@ -107,7 +107,12 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
             // A returning surface needs its own selection read. Bound synchronous churn.
             repeat(2) {
                 departed = false
-                val current = selected()
+                val current = try {
+                    selected()
+                } catch (_: IOException) {
+                    // An unavailable selection proves neither withdrawal nor permission to draw.
+                    return
+                }
                 if (!attached) return
                 // A departed surface can report a stale pin or no selection at all.
                 if (departed) return@repeat
