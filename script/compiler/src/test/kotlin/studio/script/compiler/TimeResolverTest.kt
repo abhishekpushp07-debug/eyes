@@ -27,7 +27,7 @@ internal class TimeResolverTest {
         val source = data.source
         val result = ResolveEpisodes.resolve(data.episodes, source.manifest, source.cast, strict = true)
         // Two lines after a branch have no minute of their own (decision 86). Only the writer knows it.
-        val places = listOf("e1.txt:321", "e5.txt:199")
+        val places = listOf("e5.txt:199", "e6.txt:171")
         assertEquals(
             places.map { ProblemCode.STORY_ROAD_CLOCK to it },
             result.problems.map { it.code to "${it.ref?.file?.substringAfterLast('/')}:${it.ref?.line}" },
