@@ -1,20 +1,35 @@
 package studio.script.cli
 
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.LocalDate
 import java.util.concurrent.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import studio.script.cli.Handoff.Audience
+import studio.script.cli.Handoff.Destination
 import studio.script.cli.Handoff.Diff
 import studio.script.cli.Handoff.Ids
 import studio.script.cli.Handoff.Kind
 import studio.script.cli.Handoff.Revision
 
 class HandoffTest {
+    @get:Rule val scratch = TemporaryFolder()
     private val writer = listOf("--to", "writer")
     private val builder = listOf("--to", "builder")
+    private val day = LocalDate.of(2030, 1, 2)
+
+    private fun destination(): Destination {
+        val checkout = scratch.newFolder("work").toPath().toRealPath()
+        val build = scratch.newFolder("work-private").toPath().toRealPath()
+        return Destination(checkout, build, build.resolve("handoff-writer-$day.zip"), day)
+    }
 
     private class Fixture : Handoff.Inputs {
         override var revision = Revision()
@@ -39,7 +54,7 @@ class HandoffTest {
         var diff: Diff? = Diff(revision, "tag1", true)
         var current: () -> Boolean = { true }
         val reads = mutableListOf<Audience>()
-        val handoff = Handoff { this }
+        val handoff = Handoff(revision) { this }
 
         override fun expected(kind: Kind) = expected[kind].also { reads += kind.audience }
         override fun listed(kind: Kind) = listed[kind].also { reads += kind.audience }
@@ -122,11 +137,12 @@ class HandoffTest {
         f.listed[kind] = f.expected.getValue(kind)
         f.current = { false }
         assertNull(f.handoff.index(writer))
-        f.current = {
-            f.revision = Revision()
+        val other = Fixture()
+        other.current = {
+            other.revision = Revision()
             true
         }
-        assertNull(f.handoff.index(builder))
+        assertNull(other.handoff.index(builder))
     }
 
     @Test fun paceAndStoryboardsNeedSameNonemptyEpisodes() {
@@ -139,7 +155,7 @@ class HandoffTest {
     }
 
     @Test fun noPathsAndNoUnknownAudience() {
-        val unopened = Handoff { throw AssertionError() }
+        val unopened = Handoff(Revision()) { throw AssertionError() }
         for (args in listOf(emptyList(), listOf("writer"), listOf("--to", "other"), writer + "docs/file")) {
             assertNull(unopened.index(args))
         }
@@ -153,11 +169,77 @@ class HandoffTest {
     }
 
     @Test fun unavailableOrThrowingSourcesYieldNothingAndCancellationPropagates() {
-        assertNull(Handoff { null }.index(writer))
+        assertNull(Handoff(Revision()) { null }.index(writer))
         val f = Fixture()
         f.current = { error("unavailable") }
         assertNull(f.handoff.index(writer))
-        f.current = { throw CancellationException() }
-        assertFailsWith<CancellationException> { f.handoff.index(writer) }
+        f.current = { true }
+        assertNull(f.handoff.index(writer))
+        val other = Fixture()
+        other.current = { throw CancellationException() }
+        assertFailsWith<CancellationException> { other.handoff.index(writer) }
+    }
+
+    @Test fun datedTargetsInPrivateSiblingNeedNoOutput() {
+        val d = destination()
+        val f = Fixture()
+        assertNotNull(f.handoff.index(writer, d))
+        val other = d.copy(target = d.build.resolve("handoff-builder-$day.zip"))
+        assertNotNull(f.handoff.index(builder, other))
+        for (dir in listOf(d.checkout, d.build)) Files.list(dir).use { assertEquals(0L, it.count()) }
+    }
+
+    @Test fun trackedAmbiguousAndMisdirectedPathsFailBeforeEnrollment() {
+        val d = destination()
+        val unopened = Handoff(Revision()) { throw AssertionError() }
+        fun at(dir: Path) = d.copy(build = dir, target = dir.resolve(d.target.fileName))
+        val link = Files.createSymbolicLink(d.build.resolveSibling("alias"), d.build)
+        for (bad in listOf(
+            d.copy(checkout = d.build.parent), at(d.checkout), at(d.build.parent),
+            at(d.build.resolveSibling("missing")), at(link), at(d.checkout.resolve("../work-private")),
+            at(Path.of("work-private")), d.copy(checkout = link),
+            d.copy(target = d.checkout.resolve(d.target.fileName)), d.copy(day = day.plusDays(1)),
+        )) assertNull(unopened.index(writer, bad))
+        assertNull(unopened.index(builder, d))
+        Files.createSymbolicLink(d.target, d.build.resolve("absent"))
+        assertNull(unopened.index(writer, d))
+    }
+
+    @Test fun replacingBuildDuringCollectionDiscardsTheIndex() {
+        val d = destination()
+        val f = Fixture()
+        var replaced = false
+        f.current = {
+            if (f.reads.isNotEmpty() && !replaced) {
+                Files.move(d.build, d.build.resolveSibling("old"))
+                Files.createDirectory(d.build)
+                replaced = true
+            }
+            true
+        }
+        assertNull(f.handoff.index(writer, d))
+        assertTrue(replaced)
+    }
+
+    @Test fun independentPinAndPermanentRetirementGuardEveryRead() {
+        val f = Fixture()
+        assertNull(Handoff(Revision()) { f }.index(writer))
+        assertTrue(f.reads.isEmpty())
+        f.current = { f.reads.isEmpty() }
+        assertNull(f.handoff.index(writer))
+        assertEquals(1, f.reads.size)
+        f.current = { true }
+        assertNull(f.handoff.index(writer))
+        assertEquals(1, f.reads.size)
+    }
+
+    @Test fun retirementAtLastCheckSuppressesEvenCompleteEvidence() {
+        val f = Fixture()
+        f.current = {
+            if (f.reads.size == 7) f.revision.retire()
+            true
+        }
+        assertNull(f.handoff.index(builder))
+        assertEquals(7, f.reads.size)
     }
 }

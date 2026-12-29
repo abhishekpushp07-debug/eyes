@@ -1,16 +1,28 @@
-# P49.23 · In-memory handoff index
+# P49.23 · Handoff index and destination checks
 
 Run `bash K/P49.23/run.sh lib build-index` from the checkpoint with a fresh output path.
 In a checkout use `proposals/book2/K` for `K`. Supply Bash, JDK 17+ and existing Kotlin
 2.5.0 and JUnit 4.13.2 jars with their supporting jars. Main and friend tests compile separately.
 
-Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. No paths,
-content, output sink or archive. Null means unavailable. Counts derive from sorted ID lists.
-Eight local JVM tests exercise the proposal.
+Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
+unavailable. Counts derive from sorted ID lists. Thirteen local JVM tests use temporary
+directories on a filesystem with symbolic links and stable file keys. No archive is written.
 
-- Enroll before reads. Pin one authorized immutable revision of one subject with one serialized
-  owner. Use a fresh identity per occurrence. Retire it permanently on loss or change, including
-  edits later undone. Return false from current on loss. Drop the index before any further use.
+- Pass a Destination to index for a read-only check before enrollment and after collection.
+  Omit it for inventory alone. Supply the canonical checkout root and an independently
+  authorized private build directory outside it, both existing and absolute. Keep the
+  trees disjoint. Use exactly `handoff-writer-YYYY-MM-DD.zip` or `handoff-builder-YYYY-MM-DD.zip`
+  directly in the build directory for the supplied date. Existing entries, including dangling
+  links, fail. The check compares directory identities and rejects noncanonical paths.
+- A successful check never authorizes a write. Assume one local checkout, no mount aliases
+  and exclusive control of the directories. The host must prove private access and complete
+  worktree coverage. Recheck through creation under that control. Two snapshots cannot
+  establish continuous identity or prevent a concurrent replacement.
+
+- Before enrollment, pin one authorized immutable revision independently of the input provider.
+  Use one serialized owner and a fresh identity per occurrence. Call retire on loss or change,
+  including edits later undone. The draft verifies the live pin before each producer and after
+  collection. A mismatch, false or throwing current check retires it. Drop stale results.
 - Supply independent complete expected inventories and collected lists for that occurrence.
   A missing batch fails even for an empty category. Keep duplicates until validation. Namespace
   IDs by kind. Use one combined voice and sound list. Include every outstanding item, even if
@@ -23,8 +35,8 @@ Eight local JVM tests exercise the proposal.
   season-break flag. Status zero cannot clear it. No signature or permission is inferred.
 
 Open P49.14, P49.15, P31.20 and P36.19 adapters, enrollment, actual data and approval evidence,
-mini, CLI, dated private archive, tracked-tree refusal and release checks. Rejecting extra arguments
-does not prove filesystem safety. No title, archive, integration, ledger or formal acceptance.
+mini, CLI, dated private archive, actual tracked-tree discovery and release checks.
+No title, archive, integration, ledger or formal acceptance.
 Keep F0 inventory and enrollment, H3 recovery and dispatch holds, P25.25, Book 1 owner GO,
 approved immutable P26.01, P26.25, CAST-01, LOG_ROW, level 0, 2D fallback, independent P35/P42
 reviews, P42.25 GO, chapter holds and P50 owner GO.

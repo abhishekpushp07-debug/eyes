@@ -1,9 +1,15 @@
 package studio.script.cli
 
+import java.nio.file.FileSystems
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+import java.time.LocalDate
 import java.util.concurrent.CancellationException
 
-/** In-memory index only. Each enrollment pins one occurrence through the last current check. */
-internal class Handoff(private val enroll: (Audience) -> Inputs?) {
+/** Read-only. The caller pins the requested occurrence independently of the inventory provider. */
+internal class Handoff(private val revision: Revision, private val enroll: (Audience) -> Inputs?) {
     enum class Audience { WRITER, BUILDER }
     enum class Kind(val audience: Audience) {
         WRITING(Audience.WRITER),
@@ -19,7 +25,32 @@ internal class Handoff(private val enroll: (Audience) -> Inputs?) {
         DIFF(Audience.BUILDER),
     }
 
-    class Revision
+    class Revision {
+        var active = true
+            private set
+
+        fun retire() {
+            active = false
+        }
+    }
+
+    data class Destination(val checkout: Path, val build: Path, val target: Path, val day: LocalDate) {
+        // Compare directory identities across collection. This snapshot never grants permission to write.
+        fun inspect(audience: Audience): List<Any> {
+            require(target == build.resolve("handoff-${audience.name.lowercase()}-$day.zip"))
+            require(!build.startsWith(checkout) && !checkout.startsWith(build))
+            val keys = listOf(checkout, build).map { dir ->
+                require(dir.fileSystem == FileSystems.getDefault() && dir.isAbsolute && dir == dir.normalize())
+                require(dir == dir.toRealPath())
+                val attrs = Files.readAttributes(dir, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                require(attrs.isDirectory)
+                requireNotNull(attrs.fileKey())
+            }
+            require(keys[0] != keys[1] && Files.notExists(target, NOFOLLOW_LINKS))
+            return keys
+        }
+    }
+
     class Ids(val revision: Revision, val kind: Kind, val values: List<String>)
     class Diff(val revision: Revision, val tag: String, val seasonBreak: Boolean)
 
@@ -37,17 +68,31 @@ internal class Handoff(private val enroll: (Audience) -> Inputs?) {
         val counts = buildMap { for ((kind, ids) in lists) put(kind, ids.size) }
     }
 
-    fun index(args: List<String>): Index? {
+    fun index(args: List<String>, destination: Destination? = null): Index? {
         val audience = when (args) {
             listOf("--to", "writer") -> Audience.WRITER
             listOf("--to", "builder") -> Audience.BUILDER
             else -> return null
         }
         return try {
+            if (!revision.active) return null
+            val directories = destination?.inspect(audience)
             val input = enroll(audience) ?: return null
-            val revision = input.revision
 
-            fun checked(batch: Ids?, kind: Kind): Set<String> {
+            fun verify() {
+                fun matches() = input.revision === revision && revision.active
+                var valid = false
+                try {
+                    valid = matches() && input.current() && matches()
+                } finally {
+                    if (!valid) revision.retire()
+                }
+                check(valid)
+            }
+
+            fun checked(kind: Kind, read: () -> Ids?): Set<String> {
+                verify()
+                val batch = read()
                 require(batch != null && batch.revision === revision && batch.kind == kind)
                 val ids = mutableSetOf<String>()
                 for (id in batch.values) require(token.matches(id) && ids.add(id))
@@ -57,28 +102,30 @@ internal class Handoff(private val enroll: (Audience) -> Inputs?) {
             val lists = buildMap {
                 for (kind in Kind.entries) {
                     if (kind.audience != audience) continue
-                    val expected = checked(input.expected(kind), kind)
-                    val rows = checked(input.listed(kind), kind)
+                    val expected = checked(kind) { input.expected(kind) }
+                    val rows = checked(kind) { input.listed(kind) }
                     require(rows == expected)
                     put(kind, buildList { addAll(rows.sorted()) })
                 }
             }
             val seasonBreak = when (audience) {
                 Audience.WRITER -> {
-                    require(lists.getValue(Kind.WRITING).containsAll(checked(input.paperWriting(), Kind.WRITING)))
-                    require(lists.getValue(Kind.ART).containsAll(checked(input.paperScans(), Kind.ART)))
+                    require(lists.getValue(Kind.WRITING).containsAll(checked(Kind.WRITING, input::paperWriting)))
+                    require(lists.getValue(Kind.ART).containsAll(checked(Kind.ART, input::paperScans)))
                     val episodes = lists.getValue(Kind.PACE)
                     require(episodes.isNotEmpty() && episodes == lists.getValue(Kind.STORYBOARDS))
                     null
                 }
                 Audience.BUILDER -> {
+                    verify()
                     val diff = input.diff() ?: return null
                     require(diff.revision === revision && lists.getValue(Kind.DIFF) == listOf(diff.tag))
                     diff.seasonBreak
                 }
             }
             val index = Index(audience, lists, seasonBreak)
-            index.takeIf { input.current() && input.revision === revision }
+            verify()
+            index.takeIf { destination?.inspect(audience) == directories }
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
             throw interrupted
