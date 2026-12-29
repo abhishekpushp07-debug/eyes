@@ -2,6 +2,7 @@ package studio.app.cloud
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import studio.engine.save.Order
 import studio.engine.save.SaveFile
 import studio.kernel.TitleId
@@ -14,9 +15,12 @@ import studio.services.core.cloud.CloudResult.Success
 import studio.services.core.cloud.CloudVerify
 import studio.services.core.cloud.SaveDecision
 import studio.services.core.cloud.SavePolicy
+import studio.services.core.cloud.UploadDispatch
 import studio.services.core.identity.Identity
 import studio.services.core.identity.IdentityState
 import studio.services.core.identity.PlayerRef
+import studio.services.core.outbound.Outbound
+import studio.services.core.outbound.OutboundKind
 
 /** One serialized app owner per title, surviving foreground, account and edition changes. */
 internal class SyncCoordinator(
@@ -47,6 +51,7 @@ internal class SyncCoordinator(
     class Selection(
         val player: PlayerRef,
         val client: CloudOffers,
+        val outbound: Outbound,
         val title: TitleId,
         val edition: String,
         val local: Local?,
@@ -144,13 +149,29 @@ internal class SyncCoordinator(
                 SaveDecision.Upload -> {
                     if (!writing || !eligible() || tooSoon(window.lastAttempt)) return null
                     window.lastAttempt = elapsedMs()
+                    val context = currentCoroutineContext()
+                    var pending = true
+                    var submitted = false
+                    val dispatch = object : UploadDispatch {
+                        override fun <T : Any> submit(send: () -> T): T? {
+                            if (!pending) return null
+                            pending = false
+                            if (!context.isActive || !eligible()) return null
+                            return original.outbound.send(OutboundKind.CloudSave) {
+                                submitted = true
+                                send()
+                            }
+                        }
+                    }
                     try {
-                        val uploaded = offer.upload(local.bytes(), local.meta)
-                        if (uploaded is Success) local.confirmed = true
+                        val uploaded = offer.upload(local.bytes(), local.meta, dispatch)
+                        val confirmed = submitted && uploaded is Success
+                        if (confirmed) local.confirmed = true
                         currentCoroutineContext().ensureActive()
-                        if (uploaded !is Success) window.failedAt = elapsedMs()
+                        if (!confirmed) window.failedAt = elapsedMs()
                         else if (current()) quiet = original
                     } finally {
+                        pending = false
                         // A lost response may already have committed. Never retry immediately.
                         window.lastAttempt = elapsedMs()
                     }

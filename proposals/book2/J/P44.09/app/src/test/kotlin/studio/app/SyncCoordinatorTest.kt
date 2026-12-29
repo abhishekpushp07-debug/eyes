@@ -27,9 +27,13 @@ import studio.services.core.cloud.CloudResult
 import studio.services.core.cloud.CloudResult.Failure
 import studio.services.core.cloud.CloudResult.Success
 import studio.services.core.cloud.SaveDecision
+import studio.services.core.cloud.UploadDispatch
 import studio.services.core.fake.FakeCloud
 import studio.services.core.identity.IdentityState
 import studio.services.core.identity.PlayerRef
+import studio.services.core.outbound.OutboundGate
+import studio.services.core.outbound.OutboundKind.CloudSave
+import studio.services.core.outbound.OutboundKind.AchievementUnlock
 
 class SyncCoordinatorTest {
     private val title = TitleId("demo")
@@ -45,10 +49,27 @@ class SyncCoordinatorTest {
     private var reads = 0
     private var proof: Order? = Order.Descendant
     private var inspect: suspend () -> Unit = {}
+    private var allowed = true
+    private fun gate(host: FakeCloud.Phone, client: FakeCloud) = OutboundGate(
+        host.identity, { host.identity.state.value }, { allowed && client.consent(title) == true }, { false },
+    )
+    private val outbound = gate(phone, cloud)
+    private var afterCommit: suspend () -> Unit = {}
     private val observed = object : CloudOffers by cloud {
         override suspend fun offer(title: TitleId): CloudResult<CloudOffer> {
             reads++
-            return cloud.offer(title)
+            val result = cloud.offer(title)
+            if (result !is Success) return result
+            val offer = result.value
+            return Success(object : CloudOffer by offer {
+                override suspend fun upload(
+                    bytes: ByteArray, meta: CloudMeta, dispatch: UploadDispatch,
+                ): CloudResult<Unit> {
+                    val receipt = offer.upload(bytes, meta, dispatch)
+                    if (receipt is Success) afterCommit()
+                    return receipt
+                }
+            })
         }
     }
 
@@ -57,7 +78,7 @@ class SyncCoordinatorTest {
         return Local(profile, owner, edition, CloudMeta(n, 1f, 5L, 0L, "test", bytes.size), bytes)
     }
 
-    private fun select(local: Local?) = Selection(player, observed, title, "1", local)
+    private fun select(local: Local?) = Selection(player, observed, outbound, title, "1", local)
     private var active = select(local(1))
     private val window = SyncCoordinator.Window(title)
     private var edition = "1"
@@ -98,6 +119,7 @@ class SyncCoordinatorTest {
             now += 60_000
             sync.on(Moment.Background)
             assertEquals(it + 1, cloud.uploadAttempts)
+            assertEquals(it + 1, outbound.count(CloudSave))
         }
         assertEquals(8, reads)
         assertArrayEquals(local(6).bytes(), (cloud.download(title) as Success).value)
@@ -125,6 +147,7 @@ class SyncCoordinatorTest {
         assertEquals(0, reads)
         assertEquals(0, cloud.uploadAttempts)
         assertEquals(0, phone.identity.requests)
+        assertEquals(0, outbound.count(CloudSave))
     }
 
     @Test fun simultaneousMomentsShareOneAttempt() = runBlocking {
@@ -300,10 +323,10 @@ class SyncCoordinatorTest {
         assertTrue(client.firstAnswer(title)!!(true))
         val next = coordinator(phone, client)
         now += 60_000
-        active = Selection(other, client, title, "1", saved)
+        active = Selection(other, client, gate(phone, client), title, "1", saved)
         next.on(Moment.Background)
         assertEquals(0, client.uploadAttempts)
-        active = Selection(other, client, title, "1", local(1, profile = other))
+        active = Selection(other, client, gate(phone, client), title, "1", local(1, profile = other))
         next.on(Moment.Background)
         assertEquals(1, client.uploadAttempts)
         phone.identity.publish(signed)
@@ -323,15 +346,15 @@ class SyncCoordinatorTest {
         val next = coordinator(host, client)
         host.identity.publish(signed)
         val original = active.local
-        active = Selection(player, client, title, "1", local(2))
+        active = Selection(player, client, gate(host, client), title, "1", local(2))
         now = 59_999
         next.on(Moment.Background)
         assertEquals(0, client.uploadAttempts)
         now++
-        active = Selection(player, client, title, "1", original)
+        active = Selection(player, client, gate(host, client), title, "1", original)
         next.on(Moment.Background)
         assertEquals(0, client.uploadAttempts)
-        active = Selection(player, client, title, "1", local(2))
+        active = Selection(player, client, gate(host, client), title, "1", local(2))
         sync.on(Moment.Background)
         assertEquals(0, client.uploadAttempts)
         next.on(Moment.Background)
@@ -360,12 +383,12 @@ class SyncCoordinatorTest {
     @Test fun successAfterReplacementMarksOnlyTheOriginalLocal() = runBlocking {
         val original = active.local!!
         lateinit var next: SyncCoordinator
-        cloud.enqueue { null }
-        cloud.enqueue {
+        afterCommit = {
+            afterCommit = {}
+            kotlinx.coroutines.yield()
             active = select(local(2))
             next = coordinator(phone, cloud)
             next.on(Moment.Background)
-            null
         }
         sync.on(Moment.Background)
         assertTrue(cloud.delete(title) is Success)
@@ -377,5 +400,70 @@ class SyncCoordinatorTest {
         active = select(changed)
         next.on(Moment.Background)
         assertEquals(2, cloud.uploadAttempts)
+    }
+
+    @Test fun outboundDenialAfterPreparationHasNoWriteOrUngatedRetry() = runBlocking {
+        cloud.enqueue { null }
+        cloud.enqueue {
+            assertEquals(0, outbound.count(CloudSave))
+            allowed = false
+            null
+        }
+        sync.on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+        assertEquals(0, outbound.count(CloudSave))
+        assertNull((cloud.peek(title) as Success).value)
+        allowed = true
+        sync.on(Moment.Background)
+        assertEquals(1, reads)
+        now += 60_000
+        sync.on(Moment.EpisodeEnd)
+        assertEquals(1, outbound.count(CloudSave))
+        assertEquals(0, outbound.count(AchievementUnlock))
+        assertArrayEquals(active.local!!.bytes(), (cloud.download(title) as Success).value)
+    }
+
+    @Test fun invalidationDuringUploadPreparationBlocksTheActualSubmission() = runBlocking {
+        for (change in 0..6) {
+            cloud.enqueue { null }
+            cloud.enqueue {
+                when (change) {
+                    0 -> input = true
+                    1 -> playing = true
+                    2 -> link.set(Link.None)
+                    3 -> active = select(local(2))
+                    4 -> {
+                        assertTrue(cloud.editConsent(title)!!(false))
+                        assertTrue(cloud.editConsent(title)!!(true))
+                    }
+                    5 -> {
+                        phone.identity.publish(IdentityState.SignedIn(PlayerRef(), "test"))
+                        phone.identity.publish(signed)
+                    }
+                    6 -> coordinator(phone, cloud)
+                }
+                null
+            }
+            sync.on(Moment.Background)
+            assertEquals(change + 1, cloud.uploadAttempts)
+            assertEquals(0, outbound.count(CloudSave))
+            assertNull((cloud.peek(title) as Success).value)
+            input = false
+            playing = false
+            link.set(Link.Metered)
+            now += 60_000
+        }
+    }
+
+    @Test fun failedSubmissionCountsOnceAndDoesNotConfirmTheRevision() = runBlocking {
+        cloud.enqueue { null }
+        cloud.enqueue { Failure.Quota }
+        sync.on(Moment.EpisodeEnd)
+        assertEquals(1, outbound.count(CloudSave))
+        assertNull((cloud.peek(title) as Success).value)
+        now += 60_000
+        sync.on(Moment.Background)
+        assertEquals(2, outbound.count(CloudSave))
+        assertEquals(active.local!!.meta, (cloud.peek(title) as Success).value)
     }
 }

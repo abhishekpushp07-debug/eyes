@@ -18,6 +18,6 @@ jvm=(java -XX:-UsePerfData -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC 
 src=src/main/kotlin
 "${jvm[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
     -jvm-target 17 -Werror -classpath "$cp" -d "$work/classes" "$kernel"/{Ids,Outcome,Problem,SourceRef,Versions}.kt \
-    "../P43.09/platform/$src" "../P44.03/engine/$src" ../P44.0{2,4,5,6}/services/core/"$src" \
+    "../P43.09/platform/$src" "../P44.03/engine/$src" ../P44.{02,04,05,06,21}/services/core/"$src" \
     "$work/SaveCodec.kt" ../P44.06/fixture/Payload.kt "app/$src" app/src/test/kotlin
 "${jvm[@]}" -cp "$work/classes:$cp" org.junit.runner.JUnitCore studio.app.SyncCoordinatorTest

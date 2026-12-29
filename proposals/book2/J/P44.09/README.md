@@ -3,7 +3,7 @@
 Isolated JVM draft. Export `CODEC=/checkout/engine/src/main/kotlin/studio/engine/save/SaveCodec.kt`.
 Run `JARS=/absolute/jars KERNEL=/checkout/kernel/src/main/kotlin/studio/kernel bash check.sh`
 here. Use the JDK 21 and existing jars listed in P44.04 and its four kernel sources plus Versions.kt at
-`5318a2bce38e7d2a08aaed51390d89613e977155`. Keep P43.09 and P44.02 through P44.06
+`5318a2bce38e7d2a08aaed51390d89613e977155`. Keep P43.09, P44.02 through P44.06 and P44.21
 alongside. This isolated JVM build uses their proposal sources including Order.
 
 Keep one Window per title and install on a serialized app writer, with the
@@ -39,6 +39,24 @@ before acting. Preserve both copies until a verified decision, retention and
 successful atomic installation. This draft does no local writes or deletion.
 It never initiates sign-in or achievement reporting.
 
+## Upload dispatch
+
+Supply a P44.21 OutboundGate for the same player session, title version and
+client as the Selection. Retire both on a session change, including leaving
+and returning to the same account. Never share a grant with another kind
+of send. Keep readers synchronous and on the same serialized writer.
+
+Use the P44.04 guarded conditional upload only. Preparation can suspend.
+After preparation, the fake checks the exact offer, profile and consent
+revision. The coordinator rechecks cancellation, selection, network, input,
+title session and permission before the gate encloses the immediate write.
+A submission callback expires on first use or return. No queue or suspension
+is allowed between admission and submission. Count the admitted CloudSave
+once even on a transport failure. A denial consumes no send and never
+triggers an unguarded retry. The coordinator confirms a revision only when
+the gate submitted and the adapter returned success. A later receipt still
+belongs to the original committed revision if the host changes meanwhile.
+
 ## Open before activation
 
 A newly empty remote can be an intentional deletion. P44.05 normally permits
@@ -55,9 +73,6 @@ deletion from first use after loss of in-memory confirmation. Durable receipts,
 account changes and process recovery still need a coordinated deletion policy.
 
 Durable throttling, actual lifecycle callbacks, verification and same-edition
-evidence, retention, presentation, P44.08 conditional operations, P44.21 enforcement
-at dispatch, and the real module graph remain open. The synchronous P44.21
-gate must enclose adapter submission itself. Wrapping job creation would
-leave a later suspended send unguarded. The fake checks profile,
-consent and remote revision again before committing. A real transport must
-recheck policy before dispatch and reconcile unknown outcomes.
+evidence, retention, presentation, P44.08 conditional operations, the
+P44.21 build scan and real module graph remain open. A live adapter must
+enforce the same submission boundary and reconcile unknown outcomes.
