@@ -1,5 +1,5 @@
-base 597cd3d64e021c16b3ef81f2b37f0f522554d52b
-Chat rows that have left the list offer nothing to press (39 of 48 findings of A11yAuditTest). Seen: a probe over episode one, 39 to 0. Not run: GoneRowTest, any other test of :apps:chat, A11yAuditTest. Open: whether TalkBack ever found them, see GoneRowTest on the old code. Apply: tail -n +3 FILE | git apply
+base 3d64dfb0861f5b2ec8702a09f6a59c397554262b
+NOT NEEDED FOR THE PLAYER, probably never to be landed. Chat rows that have left the list offer nothing to press (39 of the 48 findings of A11yAuditTest go away in the probe). But GoneRowTest on the old code, 21:04: the reader's own node of such a row has the rectangle (0,0-0,0), for text, photo, recording and quote, while the same rows have a real one as long as they are in the list. So TalkBack never found them; the truer mend is that JourneyAudit does not count a control that is placed nowhere (MeasuredLine.kt fullyPlaced). Never run with the mend: GoneRowTest, A11yAuditTest, :apps:chat. Apply: tail -n +3 FILE | git apply
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt b/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt
 index 3a74d4bb4..13c8d9307 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt
@@ -260,10 +260,10 @@ index 272004fa3..975be6aca 100644
      val reserved get() = reservation?.takeIf { it.first === selection?.press?.token }?.second ?: NO_TEXT_GAP
 diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/GoneRowTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/GoneRowTest.kt
 new file mode 100644
-index 000000000..f301124ab
+index 000000000..e4a6f46f1
 --- /dev/null
 +++ b/apps/chat/src/test/kotlin/studio/apps/chat/GoneRowTest.kt
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,111 @@
 +package studio.apps.chat
 +
 +import android.graphics.Rect
@@ -348,6 +348,7 @@ index 000000000..f301124ab
 +            }
 +        }) { view ->
 +            assertEquals(offered, view.offers().size)
++            assertTrue(view.offers().none { view.found(it.first).isEmpty }, "The reader finds the row while it is there")
 +            for (steps in listOf(listOf(-220, -100), listOf(-320))) {
 +                for (step in steps) view.shift(list, step)
 +                view.settleChat(3)
@@ -366,7 +367,9 @@ index 000000000..f301124ab
 +        }
 +
 +    private fun ComposeView.found(node: SemanticsNode): Rect =
-+        Rect().also { accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)?.getBoundsInScreen(it) }
++        Rect().also {
++            getChildAt(0).accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)?.getBoundsInScreen(it)
++        }
 +
 +    private companion object {
 +        val PRESSED = setOf("OnClick", "OnLongClick", "CustomActions")
