@@ -27,55 +27,10 @@ class ClosingPreloadTest {
     @Test fun coveredDrawSurvivesStagedCloseAndWorkerRetry() = replace(51, true)
     @Test fun coveredDrawAfterStillsSurvivesWorkerRetry() = replace(50, true)
 
-    private class ViewerClose(capacity: Long, private val scratch: Long) {
-        val budget = MemoryBudget(DeviceTier.Reference)
-        val baseline = budget.hardBytes - capacity
-        val offline = IllegalStateException("Engine meter offline")
-        var readable = true
-        val pool = object : Pool {
-            override val name = "engine-resources"
-            override fun bytes() = if (readable) baseline else throw offline
-            override fun trim(toBytes: Long) = Unit
-        }
-        init { budget.register(pool) }
-        private val slots = BufferViewer({ 0 }, { _, _ -> Growth(8, 4) }) { _, _, _, _ -> true }
-        private val upper = checkNotNull(budget.tryReserve(pool, 12))
-        init {
-            assertEquals(Growth(8, 4), slots.peakGrowth(Side.Upper, "s"))
-            check(slots.open(Side.Upper, "s", upper.bytes))
-            check(upper.retain(8))
-        }
-        val draw = checkNotNull(upper.share())
-        val worker = checkNotNull(budget.tryReserve(pool, scratch))
-
-        fun closeAndFailRefund(whileBorrowed: () -> Unit = {}) {
-            val entered = CountDownLatch(1)
-            val finish = CountDownLatch(1)
-            val work = CompletableFuture.supplyAsync {
-                slots.withSharedBytes(scratch) {
-                    entered.countDown()
-                    check(finish.await(60, SECONDS))
-                }
-            }
-            try {
-                check(entered.await(60, SECONDS))
-                worker.cancel()
-                slots.close()
-                upper.release()
-                assertEquals(Usage(0, 0, 0, scratch), slots.measure())
-                whileBorrowed()
-            } finally {
-                finish.countDown()
-                check(work.get(60, SECONDS))
-            }
-            assertEquals(Usage(0, 0, 0), slots.measure())
-            readable = false
-            assertSame(offline, assertThrows(IllegalStateException::class.java) { worker.release() })
-            readable = true
-            assertEquals(scratch, worker.bytes)
-            assertFalse(worker.retain(1))
-        }
-    }
+    @Test fun idlePreloadFitsWhileBothRefundsAreOwed() = compete(75, false)
+    @Test fun idlePreloadOneByteShortWaitsForOnlyTheWorker() = compete(74, false)
+    @Test fun coveredPreloadFitsWhileBothRefundsAreOwed() = compete(75, true)
+    @Test fun coveredPreloadOneByteShortWaitsForOnlyTheWorker() = compete(74, true)
 
     private fun close(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 4)) {
         // Each attempt uses a fresh viewer. Pressure must leave a refused load on stills.
@@ -136,10 +91,58 @@ class ClosingPreloadTest {
         assertEquals(budget.hardBytes, budget.peakBytes)
     }
 
-    private fun replace(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 7)) {
-        closeAndFailRefund()
+    private class ViewerClose(capacity: Long, private val scratch: Long) {
+        val budget = MemoryBudget(DeviceTier.Reference)
+        val baseline = budget.hardBytes - capacity
+        val offline = IllegalStateException("Engine meter offline")
+        var readable = true
+        val pool = object : Pool {
+            override val name = "engine-resources"
+            override fun bytes() = if (readable) baseline else throw offline
+            override fun trim(toBytes: Long) = Unit
+        }
+        init { budget.register(pool) }
+        private val slots = BufferViewer({ 0 }, { _, _ -> Growth(8, 4) }) { _, _, _, _ -> true }
+        private val upper = checkNotNull(budget.tryReserve(pool, 12))
+        init {
+            assertEquals(Growth(8, 4), slots.peakGrowth(Side.Upper, "s"))
+            check(slots.open(Side.Upper, "s", upper.bytes))
+            check(upper.retain(8))
+        }
+        val draw = checkNotNull(upper.share())
+        val worker = checkNotNull(budget.tryReserve(pool, scratch))
+
+        fun closeAndFailRefund(whileBorrowed: () -> Unit = {}) {
+            val entered = CountDownLatch(1)
+            val finish = CountDownLatch(1)
+            val work = CompletableFuture.supplyAsync {
+                slots.withSharedBytes(scratch) {
+                    entered.countDown()
+                    check(finish.await(60, SECONDS))
+                }
+            }
+            try {
+                check(entered.await(60, SECONDS))
+                worker.cancel()
+                slots.close()
+                upper.release()
+                assertEquals(Usage(0, 0, 0, scratch), slots.measure())
+                whileBorrowed()
+            } finally {
+                finish.countDown()
+                check(work.get(60, SECONDS))
+            }
+            assertEquals(Usage(0, 0, 0), slots.measure())
+            readable = false
+            assertSame(offline, assertThrows(IllegalStateException::class.java) { worker.release() })
+            readable = true
+            assertEquals(scratch, worker.bytes)
+            assertFalse(worker.retain(1))
+        }
+
         var staged: MemoryBudget.Reservation? = null
         var visible: MemoryBudget.Reservation? = null
+        var attempts = 0
         var uploads = 0
         var fallbacks = 0
         var frames = 0
@@ -154,7 +157,8 @@ class ClosingPreloadTest {
             override fun stills() { fallbacks++ }
         }
 
-        fun publish(): ObjectStates<String> {
+        fun publish(covered: Boolean): ObjectStates<String> {
+            check(staged == null && visible == null)
             val facade = StatePreload.PlannedFacade<String>(
                 TextureCaps(false, true, 4), true,
                 { TextureChoice.CAP_BYTES - 36 + (staged?.bytes ?: visible?.bytes ?: 0L) },
@@ -163,6 +167,7 @@ class ClosingPreloadTest {
                     assertEquals("s", id)
                     assertEquals(TextureChoice.CAP_BYTES, ceiling)
                     assertEquals(36L, batch.peakBytes)
+                    attempts++
                     val slot = budget.tryReserve(pool, batch.peakBytes)
                     if (slot == null) Step.FAILED else {
                         uploads++
@@ -187,8 +192,11 @@ class ClosingPreloadTest {
             }
             return states
         }
+    }
 
-        var states = publish()
+    private fun replace(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 7)) {
+        closeAndFailRefund()
+        var states = publish(covered)
         if (capacity == 50L) {
             assertEquals(1, fallbacks)
             assertEquals(0, uploads)
@@ -197,7 +205,7 @@ class ClosingPreloadTest {
             assertEquals(baseline + 15, budget.check().remainingBytes)
             states.close()
             draw.release() // The matching still now covers the completed old draw.
-            states = publish()
+            states = publish(covered)
         }
         val hidden = checkNotNull(staged)
         val replacement = checkNotNull(visible)
@@ -233,6 +241,79 @@ class ClosingPreloadTest {
         assertFalse(probe.tryGrow(1))
         probe.release()
         assertEquals(baseline, budget.check().remainingBytes)
+        assertEquals(budget.hardBytes, budget.peakBytes)
+    }
+
+    private fun compete(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 7)) {
+        fun charged(bytes: Long) = assertEquals(baseline + bytes, budget.check().remainingBytes)
+        closeAndFailRefund()
+        val first = publish(covered)
+        draw.release()
+        charged(39)
+        val retired = checkNotNull(visible)
+        first.close()
+        visible = null // The matching still covers the completed draw. Keep its refund handle.
+        readable = false
+        assertSame(offline, assertThrows(IllegalStateException::class.java) { retired.release() })
+        assertEquals(32L, retired.bytes)
+        assertNull(retired.share())
+        assertFalse(retired.tryGrow(1))
+        assertFalse(retired.retain(1))
+        readable = true
+        budget.onPressure(PressureLevel.CRITICAL)
+        charged(39)
+
+        var next = publish(covered)
+        if (capacity == 74L) {
+            assertEquals(1, fallbacks)
+            assertEquals(1, uploads)
+            assertEquals(1, frames)
+            assertEquals(2, attempts)
+            assertNull(staged)
+            assertNull(visible)
+            charged(39)
+            worker.release()
+            charged(32)
+            next.close()
+            next = publish(covered)
+        }
+        val current = checkNotNull(visible)
+        assertNotSame(retired, current)
+        assertEquals(if (capacity == 74L) 3 else 2, attempts)
+        assertEquals(2, uploads)
+        assertEquals(2, frames)
+        assertEquals(if (capacity == 74L) 1 else 0, fallbacks)
+        assertEquals(baseline + if (capacity == 74L) 68 else 75, budget.peakBytes)
+        val owed = if (capacity == 74L) 0L else 7L
+        assertEquals(owed, worker.bytes)
+        charged(64 + owed)
+
+        readable = false
+        next.close()
+        assertNull(staged)
+        assertSame(offline, assertThrows(IllegalStateException::class.java) { retired.release() })
+        readable = true
+        budget.onPressure(PressureLevel.CRITICAL)
+        charged(64 + owed)
+        retired.release()
+        assertEquals(0L, retired.bytes)
+        charged(32 + owed)
+        worker.release()
+        charged(32)
+
+        val reused = checkNotNull(budget.tryReserve(pool, capacity - 32))
+        val lastDraw = checkNotNull(current.share())
+        current.release()
+        first.close()
+        retired.release()
+        worker.release()
+        assertFalse(reused.tryGrow(1))
+        assertEquals(32L, lastDraw.bytes)
+        charged(capacity)
+        lastDraw.release()
+        charged(capacity - 32)
+        reused.release()
+        charged(0)
         assertEquals(budget.hardBytes, budget.peakBytes)
     }
 }

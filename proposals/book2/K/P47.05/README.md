@@ -112,7 +112,7 @@ old completion even when the original asset appears again.
 With the same `h` and `texture`, point `pair` at H P37.14 from
 `f8efc366edcae0e28d7d420b7975dd7c9fab041a` and run
 `bash K/P47.05/visible.sh lib build-pair-visible "$h" "$texture" "$pair"`.
-This also runs H's ObjectPair tests, the ten Mid allocation cases and fourteen
+This also runs H's ObjectPair tests, the ten Mid allocation cases and eighteen
 Reference cases. The first two leave 19 bytes under the pair ceiling
 and 27 under the platform ceiling. An eight-byte upper slot and a seven-byte
 worker force a swap to admit eight retained and four staging bytes. The worker
@@ -165,6 +165,24 @@ staged handle twice and fail the worker refund again. After recovery and
 critical pressure, four bytes fit beside both draws, or eleven after stills.
 Retrying the worker frees seven bytes exactly once. Late callbacks cannot
 release the replacement. Its last draw returns all 32 bytes.
+
+Four more cases retire the original eight-byte draw first. The worker still owes
+seven bytes. The replacement's last draw then fails to refund 32 bytes after
+teardown. Keep its closed handle for retry. Both idle and covered loads open
+the same asset in a fresh viewer with 36 bytes of local room.
+
+| Platform room | First competing load | Charged after publication | After old draw refund |
+| ---: | --- | ---: | ---: |
+| 75 | Exact fit | 71 | 39 |
+| 74 | Stills, retry after worker refund | 64 | 32 |
+
+Totals exclude the pinned baseline. The 74-byte case has room for only 35
+bytes at first. Returning the worker alone lets the next viewer publish.
+Both paths fail the old draw refund again after publication. Critical pressure
+keeps both 32-byte charges. Retry the retired draw and settle any outstanding
+worker. The fresh draw alone still costs 32 bytes. Reuse every free byte,
+hand that draw to its last reader and deliver duplicate callbacks. Even one
+extra byte remains unavailable until the last reader releases its own handle.
 
 The draws and teardown notifications are synthetic. No pixel reference escapes
 the viewer. Native resource disposal, production wiring and device pressure
