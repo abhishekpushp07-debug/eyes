@@ -50,12 +50,14 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
         apply(host, if (liveAllowed && !budgetFailed) peak else Level.THROTTLED)
     }
 
-    /** Also feed observations while closed. A queued downgrade survives a transient recovery. */
-    fun update(nowMs: Long, governorStepsLost: Int, gestureActive: Boolean) {
+    /** Also feed observations while closed. Forward any one-shot global stills request for this viewer. */
+    fun update(nowMs: Long, governorStepsLost: Int, gestureActive: Boolean, requestStills: Boolean = false) {
         sample(nowMs, governorStepsLost)
         val host = viewer ?: return
         val current = applied ?: return
         if (current == Level.THROTTLED) return
+        // The global owner may already have trimmed the excess before reporting the crossing.
+        if (requestStills) budgetFailed = true
         if (!budgetFailed && peak != Level.THROTTLED && (gestureActive || peak == current)) {
             budgetFailed = !tryLive { host.budget?.withinLimit() ?: true }
         }

@@ -28,7 +28,17 @@ and releases once. A fresh open clears the pressure decision and checks again. T
 heat during the failed reading, so a fresh open cannot bypass the cool minute.
 
 Three injected signal failures reproduced an escaping error on open, at rest and during a gesture.
-A fourth test verifies that an unrelated `AssertionError` still propagates. The class has 23 JVM tests.
+A fourth test verifies that an unrelated `AssertionError` still propagates.
+
+Forward the global memory owner's one-shot stills decision to `update` as `requestStills`
+for the active viewer. A trim may already have removed the excess before this signal arrives.
+At rest the guard shows the still and releases the renderer once. During a gesture it remembers
+the decision through lift, even if later readings fit. This also applies to hosts that enforce
+their own limits. For a new open, check admission again and set `liveAllowed` accordingly.
+
+The class has 25 synthetic JVM tests. Ignoring `requestStills` leaves one viewer live after lift
+and resizes a second viewer instead of releasing it. The separate P37.17 pressure fixture checks
+the one-shot signal from an actual draft budget owner with an outstanding preload.
 
 Android signal and lifecycle wiring, real governor and renderer integration, device heat and frame measurements remain open.
 

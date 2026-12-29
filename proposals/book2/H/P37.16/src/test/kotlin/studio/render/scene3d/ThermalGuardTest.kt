@@ -44,6 +44,30 @@ internal class ThermalGuardTest {
         if (scale == 1.0) 12L else 8L
     }
 
+    @Test fun globalStillsRequestSurvivesGestureEvenWhenLocalUsageFits() {
+        host.budget = measured(20)
+        guard.open(host, true, 0, 0)
+        guard.update(1, 0, gestureActive = true, requestStills = true)
+        guard.update(2, 0, gestureActive = true)
+        assertEquals(listOf(full), events)
+        assertEquals(12, host.pixels?.size)
+        guard.update(3, 0, gestureActive = false)
+        assertEquals(listOf(full, "still", "release"), events)
+        guard.close()
+        guard.open(host, true, 4, 0)
+        guard.close()
+        assertEquals(listOf(full, "still", "release", full, "release"), events)
+    }
+
+    @Test fun globalStillsRequestAtRestPreemptsResizeEvenWithHostManagedMemory() {
+        guard.open(host, true, 0, 0)
+        level = Level.LIGHT
+        guard.update(1, 0, gestureActive = false, requestStills = true)
+        guard.update(2, 0, gestureActive = false, requestStills = true)
+        guard.close()
+        assertEquals(listOf(full, "still", "release"), events)
+    }
+
     @Test fun laterGrowthAtTheLimitStaysLiveButOneMoreByteRetiresWithoutHeat() {
         var extra = 0L
         host.budget = Budget(20, { extra + (host.pixels?.size ?: 0) }) { 12 }
