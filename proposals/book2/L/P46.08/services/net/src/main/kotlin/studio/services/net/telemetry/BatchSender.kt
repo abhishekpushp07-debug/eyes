@@ -4,7 +4,6 @@ import kotlin.random.Random
 import studio.services.core.consent.ConsentState.Granted
 import studio.services.core.consent.ConsentStore
 import studio.services.core.consent.Purpose.Usage
-import studio.services.core.telemetry.BatchId
 import studio.services.core.telemetry.BatchQueue
 
 private const val FIVE_MINUTES = 300_000L
@@ -52,11 +51,11 @@ class BatchSender(
         try {
             if (!eligible(window())) return
             val grant = consent.state(Usage) as? Granted ?: return
-            val id = queue.pending(Usage).firstOrNull() ?: return
+            val selection = queue.selectUsage() ?: return
             gate.send {
                 if (!active) return@send
                 active = false
-                dispatch(id, grant)
+                dispatch(selection, grant)
             }
         } finally {
             active = false
@@ -64,14 +63,15 @@ class BatchSender(
         }
     }
 
-    private fun dispatch(id: BatchId, grant: Granted) {
+    private fun dispatch(selection: BatchQueue.UsageSelection, grant: Granted) {
         // The same day, words and batch ID can recur after withdrawal.
         if (!eligible(window()) || consent.state(Usage) !== grant) return
-        val reservation = queue.reserveUsage(id) ?: return
+        queue.reserveUsage(selection) ?: return
+        val id = selection.id
         val ready = window()
-        val body = if (eligible(ready) && consent.state(Usage) === grant) queue.body(Usage, id) else null
+        val body = if (eligible(ready) && consent.state(Usage) === grant) queue.usageBody(selection) else null
         if (body == null) {
-            if (reservation == BatchQueue.Reservation.First) queue.forget(setOf(id))
+            queue.cancelUsage(selection)
             return
         }
         lastAttempt = ready.elapsedMillis
@@ -80,7 +80,7 @@ class BatchSender(
             400 -> {
                 queue.discard(Usage, id)
                 // An earlier attempt may already have reached the collector.
-                if (reservation == BatchQueue.Reservation.First) queue.forget(setOf(id))
+                queue.cancelUsage(selection)
                 rejected++
             }
             else -> {

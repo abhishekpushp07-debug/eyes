@@ -206,6 +206,31 @@ object BatchSenderTest {
             sender.trigger()
             check(bodies == listOf(2))
         }
-        println("BatchSenderTest PASS 11 trials including late, repeated, nested and re-granted sends")
+        with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            atGate = {
+                check(queue.discard(Usage, id(1)))
+                check(queue.append(Usage, id(1), byteArrayOf(2)))
+            }
+            sender.trigger()
+            check(bodies.isEmpty() && queue.remembered().isEmpty())
+            atGate = {}
+            sender.trigger()
+            check(bodies == listOf(2))
+        }
+        for (retry in listOf(false, true)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            if (retry) check(queue.reserveUsage(id(1)) == BatchQueue.Reservation.First)
+            var reads = 0
+            BatchSender(queue, consent, {
+                if (++reads == 3) check(queue.discard(Usage, id(1)))
+                now
+            }, gate, { error("cancelled after reservation") }).trigger()
+            check(reads == 3 && queue.pending(Usage).isEmpty())
+            check(queue.remembered() == if (retry) listOf(id(1)) else emptyList())
+        }
+        println("BatchSenderTest PASS 14 trials including callback lifetime, re-grant, cancellation and ID reuse")
     }
 }
