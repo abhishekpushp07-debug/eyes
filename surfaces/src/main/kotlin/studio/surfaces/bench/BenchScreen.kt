@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -21,7 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -92,13 +95,14 @@ public class BenchMemory {
 /**
  * The bench: the recording above, what sounds in it below, and everything a thumb moves at the bottom, where it never shifts.
  * The question itself stands in the bar of the phone, and [bar] answers it. Known [hours] can be laid on any recording at any
- * time: a player may date one that nobody asks about.
+ * time: a player may date one that nobody asks about. Only where the question [asksHour] do they stand before the faders.
  */
 @Composable
 internal fun benchScreen(
     desk: BenchDesk,
     phone: BenchPhone,
     hours: PersistentList<SoundHour>,
+    asksHour: Boolean = false,
     bar: @Composable () -> Unit,
 ) {
     val sounds = phone.sounds()
@@ -113,6 +117,7 @@ internal fun benchScreen(
             phone.titleSilent(),
             words,
         ).copy(broken = desk.run == BenchRun.BROKEN || desk.mute)
+    SideEffect { desk.byWords = reasons.unheard }
     val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
     val side = Modifier.padding(horizontal = Studio.dimens.space16)
     val parts =
@@ -121,18 +126,18 @@ internal fun benchScreen(
             words = { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) },
             map = {
                 Column(side) {
-                    if (reasons.lost(desk.mute)) whyMute()
+                    whySilent(reasons.why(desk.run == BenchRun.BROKEN, desk.mute))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         playKey(desk)
                         Column(Modifier.weight(WHOLE)) {
                             stripMap(scene, desk.reel, { desk.hands }) { desk.mark }
-                            if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs)
+                            if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs, asked = asksHour)
                         }
                         wordsSwitch(reasons, { words.ask(!reasons.shown) })
                     }
                 }
             },
-            tools = { tools(desk, hours, side) },
+            tools = { tools(desk, hours, asksHour, side) },
             key = { Column(side.padding(bottom = Studio.dimens.space8)) { bar() } },
         )
     val slip = figuresHigh() + Studio.dimens.space8
@@ -144,7 +149,9 @@ private fun tape(
     desk: BenchDesk,
     scene: StripScene,
 ) {
-    strip(scene, desk.reel, { desk.hands }, Modifier.fillMaxSize()) { desk.mark }
+    val next = Studio.lexicon.text(P62Words.NEXT_SOUND)
+    val reader = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(next, desk::next)) }
+    strip(scene, desk.reel, { desk.hands }, Modifier.fillMaxSize().then(reader)) { desk.mark }
     laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
 }
 
@@ -153,6 +160,7 @@ private fun tape(
 private fun tools(
     desk: BenchDesk,
     hours: PersistentList<SoundHour>,
+    asksHour: Boolean,
     side: Modifier,
 ) {
     val kinds =
@@ -163,8 +171,13 @@ private fun tools(
                 .toPersistentList()
         }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        hourRail(hours, desk.clock, desk::lay, Modifier.padding(top = Studio.dimens.space8))
+        val space = Modifier.padding(top = Studio.dimens.space8)
+        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)
         faders(kinds, { desk.hands }, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
+        if (!asksHour && hours.isNotEmpty()) {
+            slipsSay(side)
+            hourRail(hours, desk.clock, desk::lay, space)
+        }
     }
 }
 
@@ -186,23 +199,27 @@ private fun sounding(
     reasons: WordReasons,
     modifier: Modifier,
 ) {
-    val caught = remember(desk) { Caught(desk.bench) }
-    val page by remember(caught) {
-        derivedStateOf { caught.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
+    val page by remember(desk) {
+        derivedStateOf { desk.caught.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
     }
     val aloud = desk.run != BenchRun.RUNS || reasons.unheard
     writtenSound(desk.bench, page, aloud, modifier, desk.said)
 }
 
-/** The strip runs and the ear gets nothing. Without this line a listener would think that there is nothing to hear. */
+/** The ear gets nothing. Without this line a listener would think that there is nothing to hear. */
 @Composable
-internal fun whyMute(modifier: Modifier = Modifier) =
+internal fun whySilent(
+    why: String?,
+    modifier: Modifier = Modifier,
+) {
+    if (why == null) return
     Text(
-        Studio.lexicon.text(P62Words.MUTED),
+        Studio.lexicon.text(why),
         modifier.semantics { liveRegion = LiveRegionMode.Polite },
         Studio.type.label,
         Studio.colors.onSurfaceHigh,
     )
+}
 
 @Composable
 private fun playKey(desk: BenchDesk) {

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
@@ -40,14 +42,19 @@ internal class AnswerMiss(
 
     private class Hint(
         val index: Int,
+        val tool: String?,
         val line: String?,
-    )
+    ) {
+        /** The author's own line, then the word of this tool, and only then the one that serves them all. */
+        fun text(words: Lexicon): String =
+            line ?: words.snapshot()[TOOL_MISS + tool] ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
+    }
 
     private fun report(frame: SessionState) {
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
-        pending = Hint(prompt.index, frame.toolMissLine)
+        pending = Hint(prompt.index, prompt.tool, frame.toolMissLine)
     }
 
     @Composable
@@ -73,8 +80,9 @@ internal class AnswerMiss(
             if (pending === hint) pending = null
         }
         if (current) {
+            val words = Studio.lexicon
             Text(
-                hint.line ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT),
+                remember(hint, words) { hint.text(words) },
                 Modifier
                     .fillMaxWidth()
                     .background(Studio.colors.surface2)
@@ -87,6 +95,7 @@ internal class AnswerMiss(
     }
 
     private companion object {
+        const val TOOL_MISS = "tool.miss."
         const val HINT_LINES = 2
         const val HINT_MS = 2_000L
     }

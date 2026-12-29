@@ -184,6 +184,33 @@ internal class WrittenSoundTest {
         )
     }
 
+    /** The knock begins at 3.0. Whoever reads of it and presses is late, and means the knock all the same. */
+    @Test
+    fun whoGoesByWordsStopsWhereTheyBegan() {
+        fun stopped(
+            atMs: Long,
+            byWords: Boolean = true,
+            fromMs: Long = 0L,
+            stop: BenchDesk.() -> Unit = BenchDesk::press,
+        ): BenchDesk {
+            val desk = BenchDesk(bench, fromMs)
+            desk.open { _, at -> QuietAudio(at) }
+            desk.byWords = byWords
+            desk.press()
+            for (at in fromMs..atMs step 16) {
+                desk.reel.follow(at)
+                desk.caught.page(at, true, alone)
+            }
+            return desk.apply(stop)
+        }
+        assertEquals(3_003L, stopped(3_600L).reel.placeMs)
+        assertEquals(3_000L, stopped(3_600L) { pin() }.mark.pinMs)
+        assertEquals(3_600L, stopped(3_600L, byWords = false).reel.placeMs, "an ear is on time")
+        assertEquals(3_104L, stopped(3_104L).reel.placeMs, "nobody can have read that yet")
+        assertEquals(4_800L, stopped(4_800L).reel.placeMs, "that was something else")
+        assertEquals(3_600L, stopped(3_600L, fromMs = 3_040L).reel.placeMs, "it stood there before the strip ran")
+    }
+
     @Test
     fun aNewSoundTakesThePlaceOfTheOneBefore() {
         val next = SoundMark("next", 3_150L, 5_000L, "Steps", 3)

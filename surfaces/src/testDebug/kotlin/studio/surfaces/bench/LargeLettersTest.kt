@@ -18,6 +18,8 @@ import org.robolectric.annotation.Config
 import studio.engine.bench.Bench
 import studio.script.model.Words
 import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundMark
 import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
 import studio.surfaces.SpokenScreen
@@ -44,7 +46,7 @@ internal class LargeLettersTest {
     fun aSide() = everywhere(Bench.Form.SIDE, P62Words.FROM_RIGHT) { set(Hands(turn = 100)) }
 
     @Test
-    fun anHour() = everywhere(Bench.Form.CLOCK, P62Words.BEGAN) { if (clock == null) lay(knownHours.first()) }
+    fun anHour() = everywhere(Bench.Form.CLOCK, P62Words.ANSWER) { if (clock == null) lay(knownHours.first()) }
 
     @Test
     fun aRoom() {
@@ -81,6 +83,33 @@ internal class LargeLettersTest {
                 nodes()
                 assertEquals(page.copy(something = false), bench.page(desk.reel.placeMs, desk.hands.mix()))
                 assertEquals(0, desk.said.maxValue, "$language at $scale: the same words without the hidden one")
+            }
+        }
+    }
+
+    /** Three sounds at once, each in a sentence that needs more than one line. */
+    @Test
+    fun longWordsOfThreeSoundsAtOnceAreWhole() {
+        val texts =
+            listOf(
+                "A deep voice" to 0,
+                "A hum with a thin tone that rubs against it" to 2,
+                "One heavy stroke of metal that rings out slowly" to 3,
+            )
+        val marks = texts.map { (text, channel) -> SoundMark("sound-$channel", 0L, 8_000L, text, channel) }
+        val full = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, marks)
+        for (scale in listOf(1f, 1.5f)) {
+            loudPhone()
+            val desk = BenchDesk(full, 4_000L).apply { set(Hands(voice = 40f)) }
+            small(scale, "en", {
+                questionFrame("Where was a piece cut out?", "bench") {
+                    askedBench(desk, BenchFixture.phone(), Bench.Form.MOMENT, SoundTable(emptyList(), emptyList())) {}
+                }
+            }) {
+                val page = full.page(desk.reel.placeMs, desk.hands.mix())
+                assertEquals(Page(marks), page, "all three are plain")
+                nodes()
+                assertEquals(0, desk.said.maxValue, "at $scale")
             }
         }
     }

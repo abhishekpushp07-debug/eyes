@@ -190,8 +190,9 @@ private fun room(
             .fillMaxHeight()
             .clipToBounds()
             .semantics { contentDescription = side.name }
-            .place(side.reel, side.bench.lengthMs, Studio.lexicon)
-            .pointerInput(tape, side.reel) { slide(tape, side.reel, scope) }
+            .place(side.reel, side.bench.lengthMs, Studio.lexicon) { here, there ->
+                side.bench.stop(here, there, RoomOnly.mix())
+            }.pointerInput(tape, side.reel) { slide(tape, side.reel, scope) }
             .drawWithCache {
                 val brush = TapeBrush(side.scene, tape, density, ORIGIN)
                 onDrawBehind {

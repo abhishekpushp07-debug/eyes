@@ -49,7 +49,7 @@ internal fun roomsPage(
         twoRooms(here, there, { desk.heard }, reasons.shown, Modifier.weight(WHOLE))
         roomNames(names, chosen, { desk.choose(others[it]) })
         val side = Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16)
-        if (reasons.lost(desk.mute)) whyMute(side)
+        whySilent(reasons.why(desk.broken, desk.mute), side)
         Row(side, Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
             Box(Modifier.weight(WHOLE)) {
                 if (other != null && !desk.broken) turnKey(desk.heard != null, desk::press, Modifier.fillMaxWidth())
