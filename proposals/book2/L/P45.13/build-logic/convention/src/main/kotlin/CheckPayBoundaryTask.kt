@@ -13,10 +13,28 @@ object CheckPayBoundaryTask {
     fun forbiddenSource(module: String, source: String): Boolean {
         if (!restricted(module)) return false
         val code = StringBuilder()
+        // Template expressions contain Kotlin code. Each nested brace saves the surrounding quote, if any.
+        val templates = ArrayDeque<String>()
+        var quote = ""
         var depth = 0
         var i = 0
         while (i < source.length) {
             when {
+                quote.isNotEmpty() -> when {
+                    quote != "\"\"\"" && source[i] == '\\' -> i += 2
+                    source.startsWith(quote, i) -> {
+                        i += quote.length
+                        // In a raw string, the last three quotes of a run close the literal.
+                        if (quote == "\"\"\"") while (i < source.length && source[i] == '"') i++
+                        quote = ""
+                    }
+                    quote != "'" && source.startsWith("\${", i) -> {
+                        templates.addLast(quote)
+                        quote = ""
+                        i += 2
+                    }
+                    else -> i++
+                }
                 source.startsWith("/*", i) -> {
                     if (depth++ == 0) code.append(' ')
                     i += 2
@@ -29,22 +47,29 @@ object CheckPayBoundaryTask {
                 source.startsWith("//", i) -> {
                     while (i < source.length && source[i] != '\n' && source[i] != '\r') i++
                 }
-                source.startsWith("\"\"\"", i) -> {
-                    val end = source.indexOf("\"\"\"", i + 3)
-                    if (end < 0) return true
-                    code.append(' ')
-                    i = end + 3
+                source[i] == '{' && templates.isNotEmpty() -> {
+                    templates.addLast("")
+                    code.append(source[i++])
+                }
+                source[i] == '}' && templates.isNotEmpty() -> {
+                    quote = templates.removeLast()
+                    code.append(source[i++])
                 }
                 source[i] == '"' || source[i] == '\'' -> {
-                    val quote = source[i++]
-                    while (i < source.length && source[i] != quote) i += if (source[i] == '\\') 2 else 1
-                    i++
+                    quote = if (source.startsWith("\"\"\"", i)) "\"\"\"" else source[i].toString()
+                    i += quote.length
                     code.append(' ')
                 }
-                source[i] == '`' -> i++
+                source[i] == '`' -> {
+                    val end = source.indexOf('`', i + 1)
+                    if (end < 0) return true
+                    code.append(source, i + 1, end)
+                    i = end + 1
+                }
                 else -> code.append(source[i++])
             }
         }
+        if (depth > 0 || quote.isNotEmpty() || templates.isNotEmpty()) return true
         return payPackage.containsMatchIn(code.toString().replace(dotted, "."))
     }
 

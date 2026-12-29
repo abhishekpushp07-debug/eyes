@@ -42,6 +42,17 @@ class NothingElseForSaleTest {
         assertNull(NothingElseForSale.checkStory(access, row, row, row, row, row))
     }
 
+    @Test fun repeatedAliasesAreBoundedAndDoNotHideProductReferences() {
+        val cycle = mutableListOf<Any>()
+        val row = mutableMapOf<String, Any>("next" to cycle)
+        cycle.add(row)
+        var shared: Any = row
+        repeat(40) { shared = listOf(shared, shared) }
+        assertNull(NothingElseForSale.checkStory(access, shared, null, null, null, null))
+        row["condition"] = "store.pass"
+        assertEquals("PAY_NOT_FOR_SALE", NothingElseForSale.checkStory(access, shared, null, null, null, null))
+    }
+
     @Test fun deeplyNestedInputStillReturnsADiagnostic() {
         var data: Any = mapOf("product" to "unknown")
         repeat(10_000) { data = listOf(data) }
