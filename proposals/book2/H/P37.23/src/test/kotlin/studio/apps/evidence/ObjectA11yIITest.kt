@@ -628,6 +628,132 @@ class ObjectA11yIITest {
         }
     }
 
+    private fun stillPair(): ObjectPair {
+        val pose = ViewPose(0f, 0f, 1f, null, 0f, 45f)
+        fun item(asset: String) = ObjectPair.Item(
+            asset, 1.0, pose, listOf(
+                ObjectPair.Still("one", pose),
+                ObjectPair.Still("two", pose.copy(lightElevation = 5f)),
+            ), null,
+        )
+        val slots = ObjectPair.BufferViewer({ throw AssertionError("measure") }, { _, _ ->
+            throw AssertionError("quote")
+        }) { _, _, _, _ ->
+            throw AssertionError("load")
+        }
+        return ObjectPair(item("b"), item("c"), ObjectPair.Tier.Floor, slots)
+    }
+
+    private val bound = mapOf(
+        StillKey("b", null, "one") to Shown(entries = mapOf("p4" to "1 0")),
+        StillKey("c", null, "one") to Shown(entries = mapOf("p4" to "2 0")),
+        StillKey("b", null, "two") to Shown(entries = mapOf("p4" to "1 1")),
+        StillKey("c", null, "two") to Shown(entries = mapOf("p4" to "2 1")),
+    )
+
+    @Test fun readerCrossesThePairBothWaysAndKeepsTheLowerPartThroughFallbackAndRelighting() {
+        stillPair().use { pair ->
+            val ui = ObjectA11yII(key, key.copy(asset = "c"), labels, light, send = { request ->
+                when (request) {
+                    is Request.Link -> pair.linked = request.enabled
+                    is Request.SetLight -> {
+                        assertEquals(Direction.Low, request.direction)
+                        pair.light(0f, 5f)
+                    }
+                    is Request.Pick -> {
+                        val side = if (request.asset == "c") ObjectPair.Side.Lower else ObjectPair.Side.Upper
+                        pair.pick(side, 100.0, { request.hotspot }) { asset, part ->
+                            requests.add(Request.Pick(asset, part))
+                        }
+                    }
+                    else -> error("Unexpected action")
+                }
+            }, announce = speech::add)
+            fun shown() = ui.showPairStills(pair.frames(100.0), pair.linked, bound)!!
+            val screen = shown()
+            assertNull(screen.focusedPart())
+            assertNull(screen.previousPart())
+            assertEquals("Bow", screen.nextPart()!!.action.label)
+            assertNull(screen.previousPart())
+            assertTrue(screen.focusedPart()!!.readEntry!!.invoke())
+            assertEquals(listOf("Upper", "Key", "Bow", "1 0"), speech)
+            speech.clear()
+            assertEquals(listOf("Tooth", "Tip", "Bow"), List(3) { screen.nextPart()!!.action.label })
+            val old = screen.focusedPart()!!
+            assertTrue(old.readEntry!!.invoke())
+            assertEquals(listOf("Lower", "Key", "Bow", "2 0"), speech.takeLast(4))
+            assertTrue(screen.linkSwitch!!.action.activate())
+            pair.useStills()
+            val fallback = shown()
+            assertFalse(fallback.linkSwitch!!.selected)
+            assertTrue(fallback.lights.single { it.label == "Low" }.activate())
+            val low = shown()
+            speech.clear()
+            assertNull(screen.nextPart())
+            assertNull(fallback.previousPart())
+            assertNull(fallback.focusedPart())
+            assertFalse(old.action.activate())
+            assertFalse(old.readEntry.invoke())
+            assertTrue(speech.isEmpty() && requests.isEmpty())
+            val current = low.focusedPart()!!
+            assertTrue(current.readEntry!!.invoke())
+            assertEquals(listOf("2 1"), speech)
+            assertTrue(current.action.activate())
+            assertEquals(listOf(Request.Pick("c", "p4")), requests)
+            assertEquals("Tip", low.previousPart()!!.action.label)
+            assertEquals(listOf("Upper", "Key", "Tip"), speech.takeLast(3))
+            assertEquals(listOf("Bow", "Tooth", "Tip"), List(3) { low.nextPart()!!.action.label })
+            assertNull(low.nextPart())
+            assertEquals("Tip", low.focusedPart()!!.action.label)
+            ui.close()
+            assertNull(low.previousPart())
+            assertFalse(current.action.activate())
+        }
+    }
+
+    @Test fun invalidOrUnboundPairRetiresFocusWordsAndPicksUntilAValidDisplay() {
+        val ui = session(key, key.copy(asset = "c"), labels)
+        stillPair().use { pair ->
+            val frames = pair.frames(100.0)
+            val upper = frames.first()
+            val lower = frames.last()
+            for (invalid in listOf(
+                frames.reversed(), frames.take(1), frames + lower,
+                listOf(upper, lower.copy(live = true)), listOf(upper, lower.copy(still = null)),
+                listOf(upper, lower.copy(still = "missing")), listOf(upper, lower.copy(spanPx = Double.NaN)),
+                listOf(upper, lower.copy(spanPx = 0.0)), listOf(upper, lower.copy(pose = lower.pose.copy(state = "s"))),
+            )) {
+                val old = ui.showPairStills(frames, true, bound)!!
+                assertNull(old.focusedPart())
+                val first = old.nextPart()!!
+                speech.clear()
+                assertNull(ui.showPairStills(invalid, true, bound))
+                assertNull(old.nextPart())
+                assertFalse(first.readEntry!!.invoke())
+                assertFalse(first.action.activate())
+                assertFalse(old.linkSwitch!!.action.activate())
+                assertTrue(speech.isEmpty() && requests.isEmpty())
+            }
+            pair.close()
+            assertNull(ui.showPairStills(pair.frames(100.0), true, bound))
+        }
+    }
+
+    @Test fun leavingDuringPositionAnnouncementCannotSpeakOrSelectTheRemainingPart() {
+        lateinit var ui: ObjectA11yII
+        ui = ObjectA11yII(key, key.copy(asset = "c"), labels, send = requests::add) {
+            speech.add(it)
+            ui.close()
+        }
+        stillPair().use { pair ->
+            val screen = ui.showPairStills(pair.frames(100.0), true, bound)!!
+            assertNull(screen.nextPart())
+            assertNull(screen.focusedPart())
+            assertEquals(listOf("Upper"), speech)
+            assertTrue(requests.isEmpty())
+        }
+    }
+
     @Test fun fixedLightAndStillsNeedNoViewerOrTouchCoordinates() {
         val source = parts.toMutableList()
         val ui = session(tag.copy(parts = source))

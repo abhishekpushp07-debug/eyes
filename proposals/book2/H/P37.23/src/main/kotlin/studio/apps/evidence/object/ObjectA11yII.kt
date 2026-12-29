@@ -17,6 +17,7 @@ internal class ObjectA11yII(
         val states: List<Named> = emptyList(),
     )
     data class PairLabels(val upper: String, val lower: String, val link: String)
+    data class StillKey(val asset: String, val state: String?, val still: String)
     data class LightLabels(val left: String, val right: String, val above: String, val low: String)
     data class Shown(
         val state: String? = null,
@@ -53,7 +54,16 @@ internal class ObjectA11yII(
         val parts: List<Part>,
         val kept: List<View>,
     )
-    class Screen(val objects: List<Group>, val lights: List<Action>, val linkSwitch: Choice?)
+    class Screen(
+        val objects: List<Group>,
+        val lights: List<Action>,
+        val linkSwitch: Choice?,
+        private val navigate: (Int) -> Part?,
+    ) {
+        fun nextPart() = navigate(1)
+        fun previousPart() = navigate(-1)
+        fun focusedPart() = navigate(0)
+    }
 
     private val items = listOfNotNull(first, second).map {
         it.copy(parts = it.parts.toList(), states = it.states.toList())
@@ -68,6 +78,8 @@ internal class ObjectA11yII(
     }.orEmpty()
     private val validLights = directions.map { it.first }.distinctLabels()
     private var token: Any? = null
+    // The ordered part catalogs are immutable for this question. Both sides can use the same hotspot IDs.
+    private var focus = -1
     private val previous = arrayOfNulls<String>(items.size)
     private var bound: StateSwitch? = null
     private var pendingLight: Pair<Float, Float>? = null
@@ -132,6 +144,30 @@ internal class ObjectA11yII(
     fun show(first: Shown, second: Shown? = null, linked: Boolean? = null): Screen? =
         bind(first, second, linked, null)
 
+    /** Use the two confirmed P37.14 still frames. Never refresh the pair or open a viewer while exploring. */
+    fun showPairStills(
+        frames: List<ObjectPair.Frame>,
+        linked: Boolean,
+        authorized: Map<StillKey, Shown>,
+    ): Screen? {
+        fun row(index: Int): Shown? {
+            val frame = frames.getOrNull(index) ?: return null
+            val still = frame.still ?: return null
+            if (frame.live || still.isBlank() || frame.asset != items.getOrNull(index)?.asset ||
+                !frame.spanPx.isFinite() || frame.spanPx <= 0
+            ) return null
+            val key = StillKey(frame.asset, frame.pose.state, still)
+            return authorized[key]?.takeIf { it.state == key.state }
+        }
+        val upper = row(0)
+        val lower = row(1)
+        if (frames.size != 2 || upper == null || lower == null) {
+            close()
+            return null
+        }
+        return show(upper, lower, linked)
+    }
+
     private fun bind(first: Shown, second: Shown?, linked: Boolean?, viewer: StateSwitch?): Screen? {
         token = null
         if (bound !== viewer) pendingLight = null
@@ -148,8 +184,9 @@ internal class ObjectA11yII(
 
         val current = Any()
         token = current
+        fun isCurrent() = current === token && (viewer == null || boundFrame(viewer) != null)
         fun runIfCurrent(block: () -> Unit): Boolean {
-            if (current !== token || (viewer != null && boundFrame(viewer) == null)) return false
+            if (!isCurrent()) return false
             block()
             return true
         }
@@ -174,10 +211,15 @@ internal class ObjectA11yII(
             }
             Group(position, item.title, states, parts, views)
         }
-        return publish(groups, linked, ::action)
+        return publish(groups, linked, ::action, ::isCurrent)
     }
 
-    private fun publish(groups: List<Group>, linked: Boolean?, action: (String, Request) -> Action): Screen? {
+    private fun publish(
+        groups: List<Group>,
+        linked: Boolean?,
+        action: (String, Request) -> Action,
+        isCurrent: () -> Boolean,
+    ): Screen? {
         val current = token
         val lights = directions.map { (label, request) -> action(label, request) }
         val link = pair?.let { Choice(action(it.link, Request.Link(linked != true)), linked == true) }
@@ -189,11 +231,25 @@ internal class ObjectA11yII(
                 if (token !== current) return null
             }
         }
-        return Screen(groups, lights, link)
+        val order = groups.flatMap { group -> group.parts.map { group to it } }
+        return Screen(groups, lights, link) navigate@{ delta ->
+            if (!isCurrent()) return@navigate null
+            val index = focus + delta
+            val (group, part) = order.getOrNull(index) ?: return@navigate null
+            if (delta != 0) {
+                focus = index
+                for (label in listOfNotNull(group.position, group.title, part.action.label)) {
+                    announce(label)
+                    if (!isCurrent() || focus != index) return@navigate null
+                }
+            }
+            part
+        }
     }
 
     fun close() {
         token = null
+        focus = -1
         bound = null
         pendingLight = null
         previous.fill(null)

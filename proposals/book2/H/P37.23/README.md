@@ -6,7 +6,28 @@ Call `show` with the confirmed display state in live and stills modes. It announ
 
 For a single stateful object, route `Request.Select` to the current P37.05 switch. Once the host displays a change, call `showState` with that switch, authorized entries by state and the current kept views. The host advances the wipe. Bind only on display changes that affect controls, including the transition to stills. Until the switch settles, speech and selected labels stay on the previous state. A closed switch, a different asset or a mismatch in ordered IDs or labels retires the actions and returns null. Use a fresh session after a pack change.
 
-Twenty-nine synthetic tests include tag, key and pair questions through actions alone. A loss halfway through a wipe preserves the original text until the new still appears. Reduced motion on stills switches both ways by name and submits the same part. A mismatched or closed switch retires old choices, reading and picks.
+The synthetic tests include tag, key and pair questions through actions alone. A loss halfway through a wipe preserves the original text until the new still appears. Reduced motion on stills switches both ways by name and submits the same part. A mismatched or closed switch retires old choices, reading and picks.
+
+## Navigating paired stills
+
+Call `showPairStills` after drawing both P37.14 stills. Pass the displayed frames in upper then lower order,
+the confirmed link state and authorized rows keyed by asset, state and still ID. Supply a row with empty
+entries for an image without text. Missing rows, unavailable frames and mismatches retire the controls.
+Return to accessible detail on null. Rebind immediately on any display or authorization change.
+Call `close` on leaving the question. The host owns these display and lifetime notifications.
+
+Start with `nextPart()`. Each movement announces the position, title and part name, in that order.
+`previousPart()` reverses the traversal. Movement stops at either boundary without wrapping.
+`focusedPart()` returns the current part silently. Its optional `readEntry` reads only the bound words.
+Its primary action sends the asset and hotspot. Route that request through the corresponding
+P37.14 side using the displayed span. Navigation itself makes no pick and requests no new frame.
+
+For the same question the fixed upper and lower catalogs keep the focus position stable across valid
+rebinds. A different question or catalog requires a fresh session. Run
+`readerCrossesThePairBothWaysAndKeepsTheLowerPartThroughFallbackAndRelighting` to reproduce.
+Both sides share part IDs, labels and still IDs. Navigate to the first lower part, unlink, fall back,
+then choose low light. The old action stays silent. The focused part now reads the second lower
+entry and submits only the lower hotspot. This uses Floor and synthetic metadata throughout.
 
 P37.18 checks two pins sharing a still. P37.13 restores a renamed view after an earlier view is removed, even when a closer still shows the wrong state. P37.14 submits the same lower part and reads its own entry with a JVM buffer viewer, on stills and after viewer loss. The fixture supplies the name list and maps actions to each draft. Use the P37.13 ViewPose stand-in only until the shared API is available.
 
