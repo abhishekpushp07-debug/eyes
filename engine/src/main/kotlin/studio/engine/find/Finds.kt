@@ -37,8 +37,9 @@ public object Finds {
         public fun from(line: Int): Int = places.indexOfFirst { it.line >= line }.coerceAtLeast(NONE)
     }
 
-    /** One paper, read once for any number of searches. Build it off the main thread. */
+    /** One paper of so many [lines], read once for any number of searches. Build it off the main thread. */
     public class Paper internal constructor(
+        public val lines: Int,
         private val words: List<Word>,
         private val flows: Boolean,
         private val excerpt: Excerpt?,
@@ -91,7 +92,7 @@ public object Finds {
         lines: List<String>,
         flows: Boolean = true,
         excerpt: Excerpt? = null,
-    ): Paper = Paper(lines.flatMapIndexed { index, line -> line.words(index.inc()) }, flows, excerpt)
+    ): Paper = Paper(lines.size, lines.flatMapIndexed { index, line -> line.words(index.inc()) }, flows, excerpt)
 
     private const val NONE = 0
 }
