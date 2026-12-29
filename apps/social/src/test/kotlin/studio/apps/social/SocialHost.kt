@@ -1,6 +1,8 @@
 package studio.apps.social
 
 import android.os.Looper
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
@@ -19,6 +21,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import androidx.compose.ui.input.key.KeyEvent as KeyPress
 
 private const val WIDTH = 360
 private const val HEIGHT = 640
@@ -26,6 +29,8 @@ private const val FRAME_MS = 16L
 private const val NANOS = 1_000_000L
 private const val ORIGIN = 0
 private const val START = 0L
+private const val HALF = 2f
+private const val NO_META = 0
 
 /** One screen in virtual time. The test asks for what is read out and lets the clock run. */
 internal class SocialHost(
@@ -36,6 +41,24 @@ internal class SocialHost(
 
     fun nodes(): List<SemanticsNode> =
         checkNotNull(view.composeRoot()).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+
+    /** One finger in the middle of the screen. */
+    fun touch(action: Int) {
+        val event = MotionEvent.obtain(time, time, action, WIDTH / HALF, HEIGHT / HALF, NO_META)
+        view.dispatchTouchEvent(event)
+        event.recycle()
+    }
+
+    /** Down and up again, as a keyboard sends it. */
+    fun key(code: Int) {
+        val root = checkNotNull(view.composeRoot())
+        for (action in listOf(
+            KeyEvent.ACTION_DOWN,
+            KeyEvent.ACTION_UP,
+        )) {
+            root.sendKeyEvent(KeyPress(KeyEvent(action, code)))
+        }
+    }
 
     fun advance(durationMs: Long) {
         val end = time + durationMs

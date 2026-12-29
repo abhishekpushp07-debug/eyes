@@ -2,7 +2,6 @@ package studio.script.compiler.lower
 
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.SourceRef
@@ -11,6 +10,8 @@ import studio.script.compiler.bind.StoryNames
 import studio.script.compiler.bind.StoryReader
 import studio.script.compiler.bind.StoryToml
 import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.decodeAt
+import studio.script.compiler.bind.invalid
 import studio.script.compiler.read.TomlSource
 import studio.script.model.story.StoryTable
 
@@ -60,6 +61,7 @@ public class StoryData internal constructor(
 internal class StoryDataReader(
     private val names: StoryNames,
     private val words: ScriptWords,
+    private val ofTitle: Boolean = false,
 ) {
     private val tables = mutableMapOf<StoryTable<*>, Written<*>>()
     private val packed = mutableMapOf<String, JsonObject>()
@@ -68,22 +70,9 @@ internal class StoryDataReader(
 
     /** The blocks of a binding file. Older blocks in it are not for us. */
     fun episode(toml: StoryToml) {
-        val data = toml.source.data
         for (table in toml.tables.episode) {
-            val own = JsonObject(data.filterKeys(table.keys::contains))
-            if (own.isEmpty()) continue
-            val name = table.table.name
-            if (table.map) {
-                read(
-                    table,
-                    toml.file,
-                    toml.source,
-                    own.getValue(name),
-                    name,
-                )
-            } else {
-                read(table, toml.file, toml.source, own)
-            }
+            val (data, path) = table.written(toml.source.data) ?: continue
+            read(table, toml.file, toml.source, data, path)
         }
     }
 
@@ -96,13 +85,20 @@ internal class StoryDataReader(
         path: String = "",
     ) {
         val reader = StoryReader(names, words) { SourceRef(file, source.line(it)) }
-        val entry = reader.read(table.table.format, data, path)
+        val value = reader.read(table.table.format, data, path)
         problems.addAll(reader.problems)
-        if (entry == null) return
-        tables[table.table] = Written(entry.value, file, source)
+        if (value == null) return
+        tables[table.table] = Written(value, file, source)
         if (!table.packed) return
-        val target = if (table.table.picture) pictures else packed
-        target[table.table.name] = entry.packed.jsonObject
+        val pack = table.table.encode(value)
+        val alone = decodeAt(table.table.format, pack, "").fault
+        if (alone != null) {
+            val message = "A rule of this table needs a field that never reaches the player: ${alone.second}"
+            problems.add(invalid(SourceRef(file, source.line(alone.first)), message))
+            return
+        }
+        // A title has no saves to protect, so it keeps all its tables in one place.
+        (if (table.table.picture && !ofTitle) pictures else packed)[table.table.name] = pack
     }
 
     fun result(): Outcome<StoryData> =
