@@ -55,6 +55,11 @@ internal class ReelDeck(
         if (starts) here?.play()
     }
 
+    /** What was taken down is not heard any longer either. */
+    fun hold() {
+        here?.pause()
+    }
+
     fun leave() {
         listOfNotNull(next, here).forEach(ClipPlayback::close)
         page = NOWHERE
