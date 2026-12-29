@@ -1,5 +1,5 @@
-base d825c3f28ac201f553d95a2b7e4da282b04a713c
-WATCH, the Android part of walk point 6 (the page), P61.18 (label and sheet wait for whom he met) and P61.08 (the key wakes with the strip). Written and linted, never compiled.
+base 3d64dfb0861f5b2ec8702a09f6a59c397554262b
+WATCH, the Android part of walk point 6 (the page), P61.18 (label and sheet wait for whom he met) and P61.08 (the key wakes with the strip). Linted, NEVER COMPILED, no test has run. The ten pictures watcher-half, -none, -all, -lined change on purpose (a line under the heading, minutes): recordShots, look at each, then commit.
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatchedEvenings.kt b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatchedEvenings.kt
 new file mode 100644
 index 000000000..0598dbd4b

@@ -1,0 +1,318 @@
+base 3d64dfb0861f5b2ec8702a09f6a59c397554262b
+WATCH, R P61.04 / G09 with its test LeadsKnowTest (sim), and two expressions of WatcherQuoteCheck.kt made readable (asked by the second reader). NEVER COMPILED, not linted, no test has run. Titles with three phones exist here (_fixtures/three). Whoever holds the phone now counts as knowing what comes on it, and another lead's words are not his own (Ledgers.versions).
+diff --git a/engine/src/main/kotlin/studio/engine/query/Ledger.kt b/engine/src/main/kotlin/studio/engine/query/Ledger.kt
+index bd2418a..6a7131d 100644
+--- a/engine/src/main/kotlin/studio/engine/query/Ledger.kt
++++ b/engine/src/main/kotlin/studio/engine/query/Ledger.kt
+@@ -3,6 +3,7 @@ package studio.engine.query
+ import kotlinx.collections.immutable.PersistentList
+ import kotlinx.collections.immutable.toPersistentList
+ import studio.engine.director.RevealedWorld
++import studio.engine.phone.Phones
+ import studio.engine.session.SessionState
+ import studio.engine.vm.Input
+ import studio.engine.world.Item
+@@ -32,11 +33,14 @@ internal class Ledger(
+         return told.sortedBy { it.seq }.toPersistentList()
+     }
+ 
++    /** Another lead's words are not his own, although both are the player. */
+     fun versions(fact: FactId): PersistentList<Ledgers.Version> {
+         val player = frame.view.raw.player
++        val lead = Phones.inHand(frame)?.holder
+         return table.told
+             .filter { it.fact == fact && it.by == player && it.on != null }
+             .mapNotNull { row -> moment(row)?.let { version(row, it) } }
++            .filter { Phones.handAt(frame, it.seq)?.holder == lead }
+             .distinctBy { it.seq }
+             .sortedBy { it.seq }
+             .toPersistentList()
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/ReadRoads.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/ReadRoads.kt
+index 0c40499..1f014b7 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/ReadRoads.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/ReadRoads.kt
+@@ -20,7 +20,7 @@ internal class ReadRoads(
+         val here = talk.given(at)
+         val inside =
+             speech.readers().flatMap { person ->
+-                val thread = speech.thread?.takeIf { person != speech.from && person != talk.player }
++                val thread = speech.thread?.takeIf { person !in setOf(speech.from, speech.holder, talk.player) }
+                 val seat = thread?.let { Door.Seat(it, person) }
+                 val ways = (seat?.let { standing(it, at) } ?: everywhere).map { here + it }
+                 if (seat == null || !speech.delivered) ways.roads(person, at, null) else ways.opened(seat, at, here)
+@@ -45,7 +45,7 @@ internal class ReadRoads(
+     private val first = talk.chapters.firstOrNull()?.number ?: BEFORE_EPISODE
+ 
+     private fun Speech.readers(): Set<ContactId> =
+-        setOfNotNull(from, talk.player) + near.orEmpty() + seats[thread].orEmpty()
++        setOfNotNull(from, holder, talk.player) + near.orEmpty() + seats[thread].orEmpty()
+ 
+     private fun watchers(
+         thread: ThreadId,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Readable.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Readable.kt
+index d0a1419..e2be3ee 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Readable.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Readable.kt
+@@ -4,6 +4,7 @@ import studio.kernel.ContactId
+ import studio.kernel.FlagExpr
+ import studio.kernel.SourceRef
+ import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.resolve.PhoneCast
+ import studio.script.compiler.resolve.SeasonTree
+ import studio.script.model.Cast
+ import studio.script.model.story.BEFORE_EPISODE
+@@ -72,7 +73,8 @@ internal class Readable(
+         season: SeasonTree,
+         episodes: List<LoweredEpisode>,
+         watch: Map<Int, WatchTable> = emptyMap(),
+-    ) : this(TalkReader(cast, season, watch).read(episodes))
++        phones: PhoneCast? = null,
++    ) : this(TalkReader(cast, season, watch, phones).read(episodes))
+ 
+     private val roads = ReadRoads(talk)
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Talk.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Talk.kt
+index 48b4156..dafd489 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Talk.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Talk.kt
+@@ -34,6 +34,8 @@ internal class Speech(
+     val words: List<String>,
+     /** It has come to the phones of the others, and nobody has opened it yet. The writer says so with `TICKS`. */
+     val delivered: Boolean = false,
++    /** Whoever holds the phone it stands on. In a title of several phones he is the player here, and nowhere else. */
++    val holder: ContactId? = null,
+ )
+ 
+ /** What lets somebody read: a seat in a conversation, or a window onto the account of somebody else. */
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/TalkReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/TalkReader.kt
+index 131701c..a7fddcb 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/TalkReader.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/TalkReader.kt
+@@ -8,6 +8,7 @@ import studio.script.compiler.ast.Item
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.blocks
+ import studio.script.compiler.resolve.Context
++import studio.script.compiler.resolve.PhoneCast
+ import studio.script.compiler.resolve.SeasonTree
+ import studio.script.compiler.sem.EventKinds
+ import studio.script.compiler.sem.StoryNote
+@@ -27,12 +28,14 @@ internal class TalkReader(
+     private val cast: Cast,
+     private val season: SeasonTree,
+     private val watch: Map<Int, WatchTable>,
++    private val phones: PhoneCast? = null,
+ ) {
+     /** A line and the conversation it stands in, if it stands in one. */
+     private class Place(
+         val ref: SourceRef,
+         val thread: ThreadId?,
+         val near: Set<ContactId>?,
++        val holder: ContactId?,
+     )
+ 
+     private val faces = Faces(cast)
+@@ -97,16 +100,18 @@ internal class TalkReader(
+         chapters.add(chapter)
+         val blocks = pack.ops.blocks()
+         val halls = Halls(faces, pack, blocks)
++        val story = season.episodes.first { it.number == pack.header.episode }.story
+         for ((pc, op) in pack.ops.withIndex()) {
+             val question = (op as? Op.Ask)?.let { pack.interactions[it.interaction] }
+             steps.add(Step(op, blocks[pc]?.plus(base), question, lapses(pack.direction["choice.$pc"])))
+             if (op is Op.Enter) continue
+             val ref = lowered.sources.refs[pc]
+             val thread = (halls.contexts[pc] as? OpContext.InThread)?.id
+-            line(Moment(base + pc), Place(ref, thread, halls.near(pc, null)), listOf(op))
++            val holder = phones?.turnAt(story, ref.line)?.holder
++            line(Moment(base + pc), Place(ref, thread, halls.near(pc, null), holder), listOf(op))
+             question?.options?.forEachIndexed { index, option ->
+                 val own = options[ref]?.getOrNull(index) ?: ref
+-                val place = Place(own, thread, halls.near(pc, index))
++                val place = Place(own, thread, halls.near(pc, index), holder)
+                 line(Moment(base + pc, index), place, option.outcome)
+                 if (question.settles(index)) {
+                     answers.getOrPut(ref) { mutableListOf() }.add(place.silent(Moment(base + pc, index, AT_ONCE)))
+@@ -115,7 +120,8 @@ internal class TalkReader(
+         }
+     }
+ 
+-    private fun Place.silent(at: Moment) = Speech(ref, at, player, thread, near.takeIf { thread == null }, emptyList())
++    private fun Place.silent(at: Moment) =
++        Speech(ref, at, player, thread, near.takeIf { thread == null }, emptyList(), holder = holder)
+ 
+     private fun line(
+         at: Moment,
+@@ -136,7 +142,16 @@ internal class TalkReader(
+                 place.thread?.let { people.getOrPut(it) { mutableSetOf() }.add(op.from) }
+                 val near = place.near.takeIf { place.thread == null }
+                 speeches.add(
+-                    Speech(place.ref, at, op.from, place.thread, near, op.body.words, place.ref in delivered),
++                    Speech(
++                        place.ref,
++                        at,
++                        op.from,
++                        place.thread,
++                        near,
++                        op.body.words,
++                        place.ref in delivered,
++                        place.holder,
++                    ),
+                 )
+                 place.thread?.let { wakes.getOrPut(Door.Seat(it, op.from)) { mutableListOf() }.add(at) }
+             }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/WatchRows.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/WatchRows.kt
+index cdcbdec..75203e9 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/WatchRows.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/WatchRows.kt
+@@ -152,7 +152,7 @@ internal object WatchBooks : SeasonCheck, TableMaker {
+                 .getOrNull()
+                 .orEmpty()
+                 .mapValues { it.value.table }
+-        return Readable(input.source.cast, input.tree, input.episodes, rules)
++        return Readable(input.source.cast, input.tree, input.episodes, rules, input.source.phones)
+     }
+ 
+     private fun lower(input: SeasonInput): Outcome<Map<Int, EpisodeWatch>> {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/WatcherQuoteCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/WatcherQuoteCheck.kt
+index 2eeb082..31bef73 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/WatcherQuoteCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/WatcherQuoteCheck.kt
+@@ -18,11 +18,8 @@ internal object WatcherQuoteCheck : SeasonCheck {
+         // While the file of watchers has faults nobody knows who reads along, and nobody is accused.
+         if (WatchBooks.check(input).isNotEmpty()) return emptyList()
+         val talk = WatchBooks.readable(input).talk
+-        val chats =
+-            (input.tree.resolved.threads.threads.values + input.source.cast.threads).associate {
+-                it.id to
+-                    it.written
+-            }
++        val threads = input.tree.resolved.threads.threads.values + input.source.cast.threads
++        val chats = threads.associate { it.id to it.written }
+         val rows =
+             input.books
+                 .of(WatchBook.TABLE)
+@@ -220,10 +217,9 @@ private fun stolen(
+             is Reach.Unless -> reach.flags?.let { "not if $it" } ?: "not in every game"
+             else -> "not by then"
+         }
++    val place = if (chat == null) "said face to face" else "in '$chat'"
+     val message =
+-        "'$person' quotes ${line.file}:${line.line}, ${chat?.let {
+-            "in '$it'"
+-        } ?: "said face to face"}, but those words have reached '$person' $how. " +
++        "'$person' quotes ${line.file}:${line.line}, $place, but those words have reached '$person' $how. " +
+             "Let somebody pass them on, or say in book/watch.toml how they came to him"
+     return Problem(WatchCodes.QUOTE, Severity.ERROR, message, at)
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Worlds.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Worlds.kt
+index b77463f..2c4c668 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Worlds.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Worlds.kt
+@@ -231,7 +231,7 @@ internal class Worlds(
+     ): World {
+         if (watched != null && line.thread != null) return next(line, line.thread, op, watched)
+         val hears =
+-            person == line.from || person == talk.player ||
++            person == line.from || person == line.holder || person == talk.player ||
+                 if (line.thread == null) line.near == null || person in line.near else reads(line, line.thread, op)
+         if (hears) return knowing()
+         val his = line.thread?.takeIf { Door.Seat(it, person) in open }
+diff --git a/sim/src/test/kotlin/studio/sim/LeadsKnowTest.kt b/sim/src/test/kotlin/studio/sim/LeadsKnowTest.kt
+new file mode 100644
+index 0000000..e595348
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/LeadsKnowTest.kt
+@@ -0,0 +1,93 @@
++package studio.sim
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.engine.phone.Phones
++import studio.engine.query.Ledgers
++import studio.engine.session.SessionState
++import studio.engine.world.Carry
++import studio.kernel.ContactId
++import studio.kernel.FactId
++import studio.kernel.FlagId
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.read.ManifestReader
++import studio.testkit.Fixtures
++import java.nio.file.Files
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** One key goes round three phones, `titles/_fixtures/three`. Each lead knows what came to him, and no more. */
++internal class LeadsKnowTest {
++    @get:Rule
++    val folder = TemporaryFolder()
++
++    /** What a frame says of the four, who holds the phone in it, and which words he can call his own. */
++    private data class Moment(
++        val holder: String?,
++        val knows: Map<String, Set<String>>,
++        val mine: List<String>,
++    )
++
++    private fun moment(frame: SessionState) =
++        Moment(
++            Phones.inHand(frame)?.holder?.value,
++            LEADS.associateWith { lead ->
++                Ledgers.known(frame, ContactId(lead)).mapTo(mutableSetOf()) { it.fact.value }
++            },
++            Ledgers.versions(frame, FactId(FENCE)).map { it.words },
++        )
++
++    @Test
++    fun aChangeOfPhoneTellsNobodyAnything() {
++        val title = three()
++        val road = EveryRoad()
++        val boxes = mutableSetOf<Set<String>>()
++        do {
++            val moments = mutableListOf<Moment>()
++            val end =
++                title.evening(title.episodes.first(), Carry(), SEED, policy = road) { _, frame -> moments += moment(frame) }
++            for ((before, after) in moments.zipWithNext().filter { (one, next) -> one.holder != next.holder }) {
++                assertEquals(before.knows, after.knows, "${before.holder} gives way to ${after.holder}")
++                assertEquals(emptyList(), after.mine, "Those are the words of ${before.holder}")
++            }
++            val steps = moments.map { it.who(FENCE) }.distinct()
++            assertEquals(listOf(emptySet(), setOf("nell", "joe"), setOf("kit", "nell", "joe")), steps, "Ash never hears of it")
++            val spoken = moments.filter { it.mine.isNotEmpty() }
++            assertEquals(setOf("joe" to listOf(JOE)), spoken.map { it.holder to it.mine }.toSet())
++            val box = moments.last().who(BOX)
++            assertEquals(if (FlagId("LOCKED") in end.flags) setOf("ash", "kit") else emptySet(), box)
++            boxes += box
++        } while (road.turn())
++        assertEquals(setOf(setOf("ash", "kit"), emptySet()), boxes)
++    }
++
++    private fun Moment.who(fact: String): Set<String> = knows.filterValues { fact in it }.keys
++
++    /** The title of the three phones with two things that can be known, compiled as a writer does it. */
++    private fun three(): CompiledInputs {
++        val root = folder.newFolder("three").toPath()
++        Fixtures
++            .repoRoot()
++            .resolve("titles/_fixtures/three")
++            .toFile()
++            .copyRecursively(root.toFile(), overwrite = true)
++        Files.writeString(root.resolve("book/ledger.toml"), LEDGER)
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val emitted = Emitter.emit(source, folder.newFolder("out").toPath())
++        val built = assertNotNull(emitted.getOrNull(), "${emitted.problemsOrEmpty()}")
++        return checkNotNull(CompiledInputs.read(built).getOrNull())
++    }
++
++    private companion object {
++        const val SEED = 3L
++        const val BOX = "box"
++        const val FENCE = "fence"
++        const val JOE = "This is Joe. The key is on the fence."
++        val LEADS = listOf("ash", "kit", "nell", "joe")
++        const val LEDGER =
++            "[[fact]]\nid = 'box'\nis = 'Somebody looked in the box'\ntold = ['e1 message(kit-ash, \"Look in the\")']\n" +
++                "[[fact]]\nid = 'fence'\nis = 'Where the key hangs'\n" +
++                "told = ['e1 message(nell-joe, \"The key hangs\")', 'e1 message(nell-kit, \"This is Joe\")']\n"
++    }
++}
