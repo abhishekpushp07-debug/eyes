@@ -286,27 +286,30 @@ Done when:
 
 ## P64.18 [U] :script:compiler: A face for a call
 
-Depends on: P64.07, S01's `clip` asset kind. Builder W2.
+Depends on: P64.07, P64.19, S01's `clip` asset kind. Builder W2.
 
 Files: `script/compiler/.../bind/VideoCallBinding.kt`, `script/compiler/src/test/.../VideoCallBindingTest.kt`, `docs/bindings.md`
 
-`[[call]] at = ...` with `still`, `kept` and `[[call.piece]] at, clip, loop`. The compiler checks that every piece stands inside its call, that a line has at most one, that every point where the player thinks has a loop in front of it, that a filmed call has a still, and that
-every speaker who is filmed has the owner's yes in the cast file. It lists the seconds of film per road.
+`[[call]] at = ...` with `still`, `kept` and `[[call.piece]] at, clip, loop`. A looping piece is the face that waits: one at the beginning is enough for a whole call, another one changes her mood from there on. A spoken piece
+carries her lines up to the next piece, a fork or his turn, and falls back to the face by itself. The compiler writes the length of each clip (`ms`) beside it. It checks that every piece stands inside its call, that a line has at
+most one, that a face stands in front of every point where the player thinks, that no fork lies inside a piece, that a filmed call has a still, and that every speaker who is filmed has the owner's yes in the cast file. It lists the
+seconds of film per road.
 
 Done when:
 - [JVM] VideoCallBindingTest: each refusal with its code; the call without its pictures has the same ops, interactions and structure hash
 
-## P64.19 [U] :apps:calls: Joined at the choice
+## P64.19 [U] :script:model: :engine: :apps:calls: Joined at the choice
 
-Depends on: P64.18, S04's `ClipSequence`. Builder L.
+Depends on: P64.01, S04's `ClipSequence`. Builder L.
 
-Files: `apps/calls/.../video/CallReel.kt`, `apps/calls/src/test/.../CallReelTest.kt`
+Files: `script/model/.../story/CallReel.kt`, `engine/.../director/FilmTrack.kt`, `apps/calls/.../video/CallFilm.kt`, one test for each
 
-A pure plan: which piece shows now, which loop waits, which pieces may come next, so that the next one is ready before the thumb falls. A loop is left only at its own joint, at most 400 ms after the choice, and the voice begins with the picture. A piece that is missing, late or broken is the still,
-and the call goes on.
+The film never chases the story. The director knows how long a pass of the waiting face is, and lets the player's own line last until the pass that ends closest to it: she listens while he speaks, and answers on the frame where the face ends.
+Her captions share the length of their piece, with the camera on or off, so that both forms take the same time. Whoever hurries gets a cut, and only then. A clip that is missing or broken is the still, and the next good one brings the film back.
 
 Done when:
-- [JVM] CallReelTest with the fake engine: over every road of `p64` the frame after each cut is frame 0 of the next piece; two decoders are never asked for without a permit; a failed clip falls back to the still in the same frame
+- [JVM] CallReelTest: the next pieces on each road, the lines of a piece; FilmTrackTest: every joint of a long call is hit, a new mood waits until she has spoken, no film changes no wait
+- [JVM] CallFilmTest with S04's fake engine: over every road the frame after a joint is frame 0 of the next piece, on one and the same surface; a missing and a broken clip
 
 ## P64.20 [U] :apps:calls: The face
 

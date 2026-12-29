@@ -4,7 +4,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import studio.kernel.AssetId
 import studio.script.model.CallDef
 import studio.script.model.Cast
@@ -13,6 +15,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 
 /**
  * A connected call as it stands in the pack: from the instruction that opens the line to the one that ends it.
@@ -27,35 +30,66 @@ public data class CallScript(
 ) {
     public companion object {
         public const val ENDED: String = "call.ended"
-        private val length = Regex("""(\d+) min (\d+) sec""")
+        private val length = Regex("""(\d{1,4}) min (\d{1,4}) sec""")
         private const val MINUTE_SEC = 60
 
         /** Every connected call of an episode, in the order it was written. */
         public fun of(
             cast: Cast,
             pack: EpisodePack,
-        ): List<CallScript> {
-            val lines = cast.threads.filter { it.kind == ThreadKind.CALL }.associateBy { it.id }
-            return pack.ops.mapIndexedNotNull { pc, op ->
-                val context = (op as? Op.Enter)?.context as? OpContext.InThread
-                context?.let { lines[it.id] }?.let { read(it, pack, pc) }
-            }
-        }
+        ): List<CallScript> = CallReader(cast, pack).also { pack.ops.forEachIndexed(it::read) }.calls
 
-        private fun read(
-            line: ThreadDef,
-            pack: EpisodePack,
-            from: Int,
-        ): CallScript? {
-            val with = line.members.singleOrNull() ?: return null
-            val end = pack.ops.drop(from).indexOfFirst { (it as? Op.Sys)?.event?.kind == ENDED }
-            if (end < 0) return null
-            val written = (pack.ops[from + end] as Op.Sys).event.fields["dur"]?.let(length::matchEntire)
-            val seconds = written?.destructured?.let { (min, sec) -> min.toInt() * MINUTE_SEC + sec.toInt() }
-            val fields = pack.direction["call.$from"]
-            val kept = (fields?.get("kept") as? JsonPrimitive)?.booleanOrNull == true
-            return CallScript(CallDef(line.id, with, seconds), from, from + end, kept, fields?.let(VideoCall::read))
+        /** The length as the script writes it. */
+        public fun seconds(ended: SysEvent): Int? {
+            val (minutes, seconds) = ended.fields["dur"]?.let(length::matchEntire)?.destructured ?: return null
+            return minutes.toInt() * MINUTE_SEC + seconds.toInt()
         }
+    }
+}
+
+/** A message in the middle does not begin a call again. Who calls back at once never left the line. */
+private class CallReader(
+    cast: Cast,
+    private val pack: EpisodePack,
+) {
+    val calls = mutableListOf<CallScript>()
+    private val lines = cast.threads.filter { it.kind == ThreadKind.CALL }.associateBy { it.id }
+    private var here: ThreadDef? = null
+    private var open: IndexedValue<ThreadDef>? = null
+
+    fun read(
+        pc: Int,
+        op: Op,
+    ) {
+        if (op is Op.Enter) {
+            here = (op.context as? OpContext.InThread)?.let { lines[it.id] }
+            here?.takeIf { it != open?.value }?.let { open = IndexedValue(pc, it) }
+        }
+        val event = (op as? Op.Sys)?.event ?: return
+        if (event.kind in rings) open = here?.let { IndexedValue(pc.inc(), it) }
+        if (event.kind == CallScript.ENDED) end(pc, CallScript.seconds(event))
+    }
+
+    private fun end(
+        pc: Int,
+        seconds: Int?,
+    ) {
+        val (from, line) = open ?: return otherRoad(pc)
+        open = null
+        val with = line.members.singleOrNull() ?: return
+        val fields = pack.direction["call.$from"]
+        val kept = (fields?.get("kept") as? JsonPrimitive)?.booleanOrNull == true
+        calls.add(CallScript(CallDef(line.id, with, seconds), from, pc, kept, fields?.let(VideoCall::read)))
+    }
+
+    /** Two roads of one call may each have their end. The call reaches to the last of them. */
+    private fun otherRoad(pc: Int) {
+        val last = calls.lastOrNull()?.takeIf { it.call.thread == here?.id } ?: return
+        calls[calls.lastIndex] = last.copy(until = pc)
+    }
+
+    private companion object {
+        val rings = setOf("call.incoming", "call.dialing")
     }
 }
 
@@ -64,14 +98,20 @@ public data class VideoCall(
     val still: AssetId,
     val pieces: List<Piece>,
 ) {
-    /** The clip that begins with the instruction [at]. A [loop] is the face that waits while the player thinks. */
+    /**
+     * The clip that begins with the instruction [at]. A [loop] is the face that waits while the player thinks.
+     * [lengthMs] is written by the compiler from the clip's frames; 0 when nobody knows it.
+     */
     public data class Piece(
         val at: Int,
         val clip: AssetId,
         val loop: Boolean = false,
+        val lengthMs: Long = UNKNOWN,
     )
 
     internal companion object {
+        const val UNKNOWN = 0L
+
         fun read(fields: JsonObject): VideoCall? {
             val still = fields.asset("still") ?: return null
             val pieces = (fields["pieces"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::piece) }
@@ -82,10 +122,11 @@ public data class VideoCall(
             val at = (fields["at"] as? JsonPrimitive)?.intOrNull
             val clip = fields.asset("clip")
             if (at == null || clip == null) return null
-            return Piece(at, clip, (fields["loop"] as? JsonPrimitive)?.booleanOrNull == true)
+            val lengthMs = (fields["ms"] as? JsonPrimitive)?.longOrNull?.coerceAtLeast(UNKNOWN) ?: UNKNOWN
+            return Piece(at, clip, (fields["loop"] as? JsonPrimitive)?.booleanOrNull == true, lengthMs)
         }
 
         private fun JsonObject.asset(key: String): AssetId? =
-            (get(key) as? JsonPrimitive)?.content?.let { AssetId.of(it).getOrNull() }
+            (get(key) as? JsonPrimitive)?.contentOrNull?.let { AssetId.of(it).getOrNull() }
     }
 }

@@ -39,9 +39,9 @@ public data class SpanState(
 /** Exact in thirds of a millisecond, so that a change of policy in the middle never rounds a player's time away. */
 internal data class Countdown(
     val totalMs: Long,
-    val left: Long = totalMs * THIRDS,
+    val left: Long = totalMs.contained() * THIRDS,
 ) {
-    val spent: Boolean get() = left == NOTHING
+    val spent: Boolean get() = left <= NOTHING
 
     fun total(policy: TimePolicy): Long = totalMs * policy.allowance
 
@@ -51,12 +51,17 @@ internal data class Countdown(
     fun spend(
         ms: Long,
         policy: TimePolicy,
-    ): Countdown = copy(left = (left - ms * policy.rate).coerceAtLeast(NOTHING))
+    ): Countdown = copy(left = (left - ms.contained() * policy.rate).coerceAtLeast(NOTHING))
 }
 
 private const val NOTHING = 0L
 private const val ONCE = 1L
 private const val THIRDS = 3L
+
+// A damaged save or a clock that jumps neither gives time nor runs over. Room for thirds and for three times the time.
+private const val LONGEST = Long.MAX_VALUE / (THIRDS * THIRDS)
+
+private fun Long.contained(): Long = coerceIn(NOTHING, LONGEST)
 
 private val TimePolicy.allowance: Long get() = if (this == TimePolicy.Extended) THIRDS else ONCE
 
