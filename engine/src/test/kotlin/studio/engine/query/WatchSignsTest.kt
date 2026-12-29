@@ -123,6 +123,24 @@ internal class WatchSignsTest {
     }
 
     @Test
+    fun theSignOfAnAnsweredMessageMayStayUntilTheWindowShuts() {
+        fun WatchStory.stays(message: Int) = (1..world.seq).map { at(it).stays(ONA_CHAT, message) }
+        val answered = arrayOf(say(PLAYER), say(ONA), say(PLAYER))
+        assertEquals(listOf(true, true, true), played(listOf(rule()), *answered).stays(1))
+        assertEquals(
+            listOf(false, true, true),
+            played(listOf(rule()), *answered.drop(1).toTypedArray(), say(ONA)).stays(2),
+        )
+        assertEquals(listOf(true, false, false), played(listOf(rule(until = 2)), *answered).stays(1))
+        assertEquals(List(3) { false }, played(listOf(rule()), *answered).stays(2), "her own message has no sign")
+        assertEquals(List(3) { false }, played(listOf(rule(way = WatchWay.IN_HAND)), *answered).stays(1))
+        val gone = pill("contact.gone", "who" to "Ona")
+        assertEquals(listOf(true, false), played(listOf(rule()), say(PLAYER), gone).stays(1))
+        val ended = played(listOf(rule()), say(PLAYER)).run { of(frame().copy(status = SessionStatus.EPISODE_ENDED)) }
+        assertEquals(false, ended.stays(ONA_CHAT, 1))
+    }
+
+    @Test
     fun aWindowThatOpensLaterShowsOnlyWhatItCanScrollBackTo() {
         val opens = pill("watch.opened", "rule" to "lamp")
         assertEquals("..", played(listOf(rule(from = 9)), say(PLAYER), opens).signs())

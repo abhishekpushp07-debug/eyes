@@ -21,6 +21,8 @@ dependencies {
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))
+    implementation(project(":render:fx"))
+    implementation(project(":render:scene3d"))
 }
 
 // The fallback route deliberately uses the compiler's binding-free episode fixtures.

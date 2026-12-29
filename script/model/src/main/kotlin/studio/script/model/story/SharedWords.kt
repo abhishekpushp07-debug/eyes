@@ -31,10 +31,21 @@ public fun wordsOf(text: String): List<String> = words(text).map { it.key }
 
 private const val TELLING_LETTERS = 4
 private const val ALONE = 1
-private val spaces = Regex("""\S+""")
+private const val FIRST = 0
+
+/** What hangs together between two spaces. A coin belongs to its sum, with a space or without. */
+private val parts = Regex("""\p{Sc}\s+\d\S*|\S+""")
 
 /** What a search may pass over and a comparison may not: पिता is not पति, and ₹500 is not $500. */
 private val signs = Regex("""[\p{M}\p{Sc}]""")
+
+private val coin = Regex("""(\p{Sc})\s+""")
+
+/** They only say how what stands beside them is drawn. */
+private val drawing = Regex("""[\uFE00-\uFE0F\u20E3\u200C\u200D]""")
+
+/** A sign rides through the folding as a letter that no language of ours has, and so keeps its place in the word. */
+private const val SIGNS = 0x20000
 
 private class Word(
     val key: String,
@@ -53,9 +64,10 @@ private class Run(
 
 /** Everything that hangs together between two spaces is lit as one, with its comma. */
 private fun words(text: String): List<Word> =
-    spaces.findAll(text).toList().flatMap { part ->
-        val marks = signs.findAll(Normalizer.normalize(part.value, Normalizer.Form.NFKD)).joinToString("") { it.value }
-        Fold.tokens(part.value).map { Word(it + marks, it.length, part.range) }
+    parts.findAll(text).toList().flatMap { part ->
+        val plain = Normalizer.normalize(part.value.replace(drawing, ""), Normalizer.Form.NFKD).replace(coin, "$1")
+        val spelled = signs.replace(plain) { Character.toString(SIGNS + it.value.codePointAt(FIRST)) }
+        Fold.tokens(spelled).map { word -> Word(word, word.count { !it.isSurrogate() }, part.range) }
     }
 
 /** Equal runs are told apart by their place and then by their words, so that both directions choose the same one. */

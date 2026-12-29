@@ -3,9 +3,12 @@ package studio.script.compiler
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.Severity
+import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.bindCalls
+import studio.script.compiler.bind.callProblems
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SeasonRules
 import studio.script.compiler.lower.IrVerifier
@@ -15,6 +18,7 @@ import studio.script.compiler.lower.StoryData
 import studio.script.compiler.lower.readBooks
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.CheckReport
+import studio.script.compiler.resolve.CallResolver
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.SeasonDef
@@ -94,6 +98,7 @@ internal fun checkBoundSeason(
     authorRules: Path? = null,
 ): CheckedSeason {
     val problems = tree.problems.toMutableList()
+    problems.addAll(CallResolver.check(tree, source.manifest, source.cast))
     val episodes = verifyEpisodes(source, tree, problems, history)
     val report = CheckReport.run(source, tree, authorRules)
     problems.addAll(report.problems)
@@ -112,6 +117,7 @@ internal fun verifyEpisodes(
         problems.addAll(result.problemsOrEmpty())
         val lowered = result.getOrNull() ?: return@mapNotNull null
         problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
-        lowered
+        problems.addAll(lowered.callProblems(source, episode.bindings.overrides))
+        lowered.bindCalls(source, Anchors(tree, episode), problems)
     }
 }

@@ -24,6 +24,7 @@ internal class FoldedWordsTest {
     @Test
     fun vowelSignsKeepWordsApart() {
         assertNotEquals(foldedWords("की"), foldedWords("का"))
+        assertNotEquals(foldedWords("पिता"), foldedWords("पति"))
         assertNotEquals(foldedWords("good"), foldedWords("god"))
     }
 }

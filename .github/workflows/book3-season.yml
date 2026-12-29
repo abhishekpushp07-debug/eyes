@@ -1,0 +1,43 @@
+# Where the season of one title stands, asked for by hand. The page holds ids and numbers and no line of a story.
+name: Season gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Folder of the title
+        default: p75
+      seasons:
+        description: Seasons the robots play, 10000 or more for the gate
+        default: "10000"
+
+permissions:
+  contents: read
+
+jobs:
+  season:
+    name: Season gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - name: Play the season and print the page
+        env:
+          STUDIO_PURE: "1"
+          TITLE: ${{ inputs.title }}
+          SEASONS: ${{ inputs.seasons }}
+        run: |
+          [[ "$TITLE" =~ ^[a-z0-9][a-z0-9-]*$ && "$SEASONS" =~ ^[0-9]{1,6}$ ]] || { echo "::error::A folder and a number, please."; exit 2; }
+          code=0
+          ./gradlew --no-daemon seasonGate "-Pstudio.title=$TITLE" "-Pstudio.seasons=$SEASONS" >"$RUNNER_TEMP/season.log" 2>&1 || code=$?
+          python3 tools/book3/season_report.py "build/titles/$TITLE" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          [ "$code" = 0 ] || echo "::error::The season is not finished. The page says why; without a page the build itself broke, run it on a computer."
+          exit "$code"

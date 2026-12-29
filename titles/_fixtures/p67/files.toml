@@ -1,0 +1,39 @@
+[[folder]]
+id = "evening-papers"
+name = "Evening papers"
+
+[[file]]
+id = "loans"
+folder = "evening-papers"
+name = "Loan ledger, 14 March"
+kind = "log"
+date = "14 Mar 2028"
+log = "loans"
+visibleFrom = { episode = 1, anchor = 'event("Mrs Rao sent a document")' }
+
+[[file]]
+id = "gate"
+folder = "evening-papers"
+name = "Gate register, 14 March"
+kind = "log"
+date = "14 Mar 2028"
+log = "gate"
+visibleFrom = { episode = 1, anchor = 'event("Mrs Rao sent a document")' }
+
+[[file]]
+id = "desk-phone"
+folder = "evening-papers"
+name = "Desk phone, calls of 14 March"
+kind = "log"
+date = "14 Mar 2028"
+log = "desk-phone"
+visibleFrom = { episode = 1, anchor = 'event("Mrs Rao sent a document")' }
+
+[[file]]
+id = "receipt"
+folder = "evening-papers"
+name = "Wet receipt"
+kind = "document"
+date = "14 Mar 2028"
+doc = "receipt"
+visibleFrom = "P01"

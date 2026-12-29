@@ -17,6 +17,7 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
+import studio.media.video.api.VideoEngine
 import studio.script.model.AppDef
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
@@ -25,12 +26,15 @@ import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PackHeader
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.FilmDef
+import studio.script.model.story.FilmTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryLine
 import studio.testkit.VirtualDirector
@@ -90,9 +94,13 @@ internal fun lineAt(row: Int) = StoryLine(SeasonId("winter"), EPISODE, row)
 internal fun evening(
     vararg ops: Op,
     social: SocialTable = SocialTable(),
+    films: List<FilmDef> = emptyList(),
 ): EpisodePack {
-    val pack = EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, ""), ops.toList())
-    return pack.withTables(mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social)))
+    val sheets = films.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
+    val pack =
+        EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = sheets), ops.toList())
+    val shown = FilmTable.TABLE.name to FilmTable.TABLE.encode(FilmTable(films))
+    return pack.withTables(mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social), shown))
 }
 
 /** The mounted app in front of a running session, in the virtual time of both. */
@@ -144,6 +152,8 @@ internal fun Social.Thing.words() = (line.body as? Body.Text)?.text
 
 internal fun played(
     pack: EpisodePack,
+    video: VideoEngine? = null,
+    still: Boolean = false,
     check: RunningPhone.() -> Unit,
 ) {
     val time =
@@ -160,9 +170,14 @@ internal fun played(
         session.intent(Intent.Unlock())
         it.advanceUntilIdle()
         val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
-        val plugin = socialApp(sampleTitle, session)
+        val plugin = socialApp(sampleTitle, session, video)
         var route by mutableStateOf(AppRoute(square))
-        onScreen({ StudioTheme { plugin.Screen(route, host) } }) { RunningPhone(it, this) { to -> route = to }.check() }
+        onScreen({ StudioTheme(reduceMotion = still) { plugin.Screen(route, host) } }) {
+            RunningPhone(it, this) { to ->
+                route =
+                    to
+            }.check()
+        }
     }
 }
 

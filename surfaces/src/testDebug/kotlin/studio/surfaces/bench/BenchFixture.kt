@@ -2,12 +2,17 @@ package studio.surfaces.bench
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import kotlinx.coroutines.flow.MutableStateFlow
+import studio.engine.bench.Bench.Mix
 import studio.kernel.AssetId
 import studio.script.model.Words
 import studio.script.model.story.LayerKind
@@ -39,7 +44,7 @@ internal object BenchFixture {
                 SoundLayer(LayerKind.BEHIND, 3, 3, AssetId("back")),
             ),
             spoken.mapIndexed { row, at ->
-                SoundMark("said-$row", at.first, at.last, "Someone says he will be late", row % 2)
+                SoundMark("said-$row", at.first, at.last, "Someone will be late", row % 2)
             } +
                 listOf(
                     SoundMark("tone", 8_000L, 10_400L, "A long high tone, far away", 3),
@@ -65,6 +70,23 @@ internal object BenchFixture {
             LayerKind.BEHIND to paint { ms -> behind(ms) },
         )
     }
+
+    /** A phone that shows the painted pictures and makes no sound. */
+    fun phone(
+        sounds: BenchSounds = BenchSounds { _, at -> QuietAudio(at) },
+        rooms: RoomSounds = RoomSounds { _, _, _, _ -> QuietTurns() },
+        wish: Boolean? = true,
+    ): BenchPhone =
+        BenchPhone(
+            { sounds },
+            { rooms },
+            { picture, _, _ -> pictures[bench.layers.first { it.picture == picture }.kind] },
+            { false },
+            {
+                var asked by remember { mutableStateOf(wish) }
+                BenchWords(asked, false) { asked = it }
+            },
+        )
 
     private fun Column.voice(at: Float) {
         val loud = abs(sin(at * 9)) * (0.55f + 0.4f * sin(at * 2.3f)) + 0.08f
@@ -110,6 +132,78 @@ internal object BenchFixture {
         }
 
         fun wave(level: Float) = line(32 - (30 * level).toInt(), 1 + (60 * level).toInt(), 0.95f)
+    }
+}
+
+/** The sound of a bench without the sound: it writes down what it was told and stands where it was put. */
+internal class QuietAudio(
+    override var placeMs: Long,
+) : BenchAudio {
+    override val run = MutableStateFlow(BenchRun.RESTS)
+    override var now: BenchRun by run::value
+        private set
+    val told = mutableListOf<String>()
+
+    override fun play() {
+        if (now != BenchRun.BROKEN) now = BenchRun.RUNS
+    }
+
+    override fun pause() {
+        if (now != BenchRun.BROKEN) now = BenchRun.RESTS
+    }
+
+    override fun seek(toMs: Long) {
+        placeMs = toMs
+    }
+
+    override fun round(span: LongRange?) {
+        told += "round ${span?.first} ${span?.last}"
+    }
+
+    override fun under(atMs: Long) {
+        placeMs = atMs
+        told += "under $atMs"
+    }
+
+    override fun off() {
+        told += "off"
+    }
+
+    override fun hear(mix: Mix) {
+        told += "voice ${mix.voice}"
+    }
+
+    override fun close() {
+        told += "closed"
+    }
+}
+
+/** Two rooms in turn without a sound. The test says which of them the ear has. */
+internal class QuietTurns : RoomTurns {
+    override val heard = MutableStateFlow<Int?>(null)
+    override val broken = MutableStateFlow(false)
+    var places = START to START
+        private set
+    var open = true
+        private set
+
+    override fun play() {
+        heard.value = Heard.HERE.ordinal
+    }
+
+    override fun stop() {
+        heard.value = null
+    }
+
+    override fun move(
+        hereMs: Long,
+        otherMs: Long,
+    ) {
+        places = hereMs to otherMs
+    }
+
+    override fun close() {
+        open = false
     }
 }
 

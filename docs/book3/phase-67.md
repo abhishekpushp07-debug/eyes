@@ -25,7 +25,7 @@ thing that vouches for her and the next one. Only then a number appears: 19 minu
 **Reads.** `docs/book3/survey/apps-surfaces.md` (67, clock, log), `docs/bindings.md`, Book 2 `phase-32.md` P32.01 to P32.05, `phase-34.md` P34.01.
 
 **Stands on.** `Target`, `LogRowTarget`, `FileContent.Log.Table`, `PlayerPin`, `RevealedWorld`, `Selectors.pins`, `ArgumentFiles`, `routeAnswer`, `SurfacePlugin`,
-`AnswerMiss`, `LogScreen` of Book 1. From S02: `EpisodePack.tables`, `Span`, `SetOf`, `ToolKinds`, `rowPins`, `SessionStoryIndex`. From S01: `TableSpec`,
+`AnswerMiss`, `LogScreen` of Book 1. From S02: `EpisodePack.tables`, `StoryTable`, `SpanTarget`, `SetOf`, `ToolKinds`, `rowPins`, `SessionStoryIndex`. From S01: `TableSpec`,
 `book/*.toml`. From S14: `WrittenPaper`. The old `clock` tool stays as it is: it answers with a time on one paper. This one answers with a stretch of a life.
 
 **Gives**, frozen: `LaneId`, `LaneFact`, `Gap`, `Clash`, `Way`, `gaps`, `clashes`, `lanes`, `Chronology` (P67.01), `TimelineTable` (P67.02), `Timelines` (P67.03).
@@ -49,7 +49,9 @@ Files:
 
 The one rule everybody uses: compiler, engine, tool, hearing. A longer fact covers what lies inside it. A pair of places clashes when both hold the lane at
 once, or in the same minute; a stated road asks for its minutes too; a road of zero joins two names of one spot; no stated road means nobody knows, and the
-benefit of the doubt. Sorting once and one sweep a lane.
+benefit of the doubt. Two names of one spot share all their roads. Sorting once and one sweep a lane. The list names, for each fact and each other spot, only the
+closest earlier fact; to ask about one pair, give the function that pair alone (P67.05, P67.14, P67.18 and P67.19 must). Facts of one minute keep the order they were
+given in: always the table's, so that row four of the paper is row four for everybody.
 
 Done when:
 - [JVM] TimelineTest: 19 minutes between 21:10 and 21:29; midnight; a long stay is not hidden by a short sighting inside it; a corrected clock brings out a
@@ -92,9 +94,15 @@ fact: it goes on its sender's thread at its own minute, with no place. An unknow
 
 Contract:
 ```kotlin
-object Timelines {
-    fun read(session: TitleSession, frame: SessionState): Board?
-    class Board(val lanes: PersistentList<Lane>, val entries: PersistentList<Entry>, val clocks: PersistentList<Clock>) { fun facts(set: Set<String>): PersistentList<LaneFact> }
+class Timelines private constructor(table: TimelineTable, pack: EpisodePack) {
+    fun board(session: TitleSession, frame: SessionState): Board
+    class Entry(val source: Target, val text: String, val from: String, val clock: String?)
+    class Board(val lanes: PersistentList<Lane>, val entries: PersistentList<Entry>, val clocks: PersistentList<Clock>) {
+        fun facts(set: Set<String> = emptySet()): PersistentList<LaneFact>   // one for each entry, in the same order
+        fun gaps(set: Set<String> = emptySet()): List<Gap>
+        fun clashes(set: Set<String> = emptySet()): List<Clash>
+    }
+    companion object { fun of(pack: EpisodePack): Timelines? }               // null: this title keeps no timeline
 }
 ```
 
@@ -131,7 +139,7 @@ two could differ. Every message names the line and says what to write instead.
 
 Done when:
 - [JVM] TimelineBookTest: one good book gives the exact table; unknown lane, unknown place, `fast` with `slow`, an end before its start, a time on a row and an anchor
-  that is not in the script are `BIND_TIMELINE_INVALID` at their line
+  that is not in the script, a second length for one road and a road from a place to itself are `BIND_TIMELINE_INVALID` at their line
 
 ## P67.06 [U] :script:compiler: An operator's call record
 
@@ -235,12 +243,15 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/timeline/ClockChip.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/timeline/ClockChipTest.kt`
 
-A clock whose error has been read stands above the threads as a small dial with the paper's name: "Gate register, 7 minutes fast". A touch turns the hand; every mark of
-that paper slides to its true minute in 260 ms and leaves a pale tick where the paper put it. A second touch turns it back. The sentence that told him is one
+A clock whose error has been read stands above the threads as a small dial with the paper's name: "Gate register, 7 minutes fast". He holds the dial and turns it as he
+slides a lane of the camera wall: the marks of that paper move under his finger with the minutes beside it, the silence opens as he turns, and it comes to rest only at the
+two times he has read, the printed and the told, leaving a pale tick where the paper put them; plus, minus and a double tap do the same. The sentence that told him is one
 touch away. A clock that is wrong and has not been turned says so only when an answer misses because of it.
 
 Done when:
-- [JVM] ClockChipTest: seven minutes fast moves 21:07 to 21:00 and leaves the ghost at 21:07; only that paper's marks move; turned back everything stands as before
+- [JVM] ClockChipTest: seven minutes fast moves 21:07 to 21:00 and leaves the ghost at 21:07; only that paper's marks move; turned back everything stands as before; half way
+  the marks stand half way and the minutes beside the finger say how many; let go in between, the dial rests at the nearer of the two times and never at a third; plus, minus and
+  a double tap reach the same two times; with less motion nothing slides by itself
 - [SHOT] before, half way, after
 
 ## P67.13 [U] :surfaces: The tool
@@ -373,15 +384,17 @@ Done when:
 Depends on: P67.13
 
 Files:
-- one lexicon file of this phase (S11's form)
-- `surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt`
-- its test
+- `script/model/src/main/kotlin/studio/script/model/words/P67Words.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt` and `NightCoach.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/timeline/NightSentencesTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/timeline/NightCoachTest.kt`
 
 Every word in Hinglish, Hindi and English; numbers with their unit in the right form. A sign for the question bar: a thread with a bare stretch. The first use is shown once by a finger that touches the
 bare stretch, and never again.
 
 Done when:
-- [JVM] every key in three languages; no key unused; the coach is shown once
+- [JVM] WordsTest of `:script:model`, which was there: every key in three languages. NightSentencesTest: no key unused, numbers with their unit in the right form
+- [JVM] NightCoachTest: the coach is shown once and never again
 
 ## P67.22 [U] titles/_fixtures/p67: The practice night
 
@@ -428,5 +441,5 @@ Files:
 - `docs/decisions/ADR-3067-timeline.md`
 
 Done when:
-- [JVM] every test of the phase, and those of the modules it touched, before and after
+- [DOC] the report names every test of the phase and of the modules it touched, with the numbers before and after
 - [DOC] one page: what is there, measured numbers, what is open; ADR-3067: the rule in the model, time falls, the table in the episode

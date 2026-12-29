@@ -68,17 +68,33 @@ internal class PageFaces(
         return (feed.kept.filterIsInstance<Social.StoryView>() + feed.stories).distinctBy { it.id }
     }
 
+    /** Those that stand now. Beside one that only he still has stand the others he has. */
+    fun reels(first: String): List<Social.PostView> {
+        val standing = posts.filter { it.moves() }
+        if (standing.any { it.id == first }) return standing
+        return (feed.kept.filterIsInstance<Social.PostView>().filter { it.moves() } + standing).distinctBy { it.id }
+    }
+
+    /** A post that moves fills the page. Every other one opens with what people wrote. */
+    fun open(id: String): Place = Place(if (reels(id).any { it.id == id }) Kind.REEL else Kind.POST, id)
+
+    private fun Social.PostView.moves() = reel != null && line.body != null
+
     /** Where a thing of the shelf can be seen again. */
     fun shelved(kept: String): Place? = feed.kept.find { it.key() == kept }?.let(::shelved)
 
     private fun shelved(thing: Social.Thing): Place? = place(thing) ?: at(thing.line.place)
 
     /** Where one line is shown. A comment stands under its post, and what is over has no page. */
-    fun at(line: PlayerPin): Place? = feed.at(line)?.let(::place)
+    fun at(line: PlayerPin): Place? {
+        val thing = feed.at(line) ?: return null
+        val said = thing.line.place != feed.first(line)
+        return if (said && thing is Social.PostView) Place(Kind.POST, thing.id) else place(thing)
+    }
 
     private fun place(thing: Social.Thing): Place? =
         when (thing) {
-            is Social.PostView -> Place(Kind.POST, thing.id)
+            is Social.PostView -> open(thing.id)
             is Social.StoryView -> Place(Kind.STORY, thing.id).takeIf { thing.line.body != null }
             is Social.CommentView -> null
         }

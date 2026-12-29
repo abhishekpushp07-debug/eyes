@@ -76,7 +76,7 @@ internal fun ReelPage(
             ) {
                 if (look.hand != null) Under(look, look.hand, words, acts)
                 Told(look, words)
-                Print(look.reel.post, words) { acts.open(look.reel.post.id) }
+                Print(look.reel.post, words) { acts.open(look.reel.post.id, look.hand?.at) }
             }
         }
     }
@@ -123,7 +123,7 @@ private fun Under(
         Step(words[P63Words.CLIP_FORWARD], STRAIGHT) { hand.step(ONE) }
         val has = hand.at in look.reel.kept
         if (has) KeptMark()
-        if (look.reel.take) {
+        if (look.reel.take || has) {
             QuietButton(
                 words[if (has) P63Words.RELEASE else P63Words.CLIP_FRAME],
                 { acts.keep(look.reel.post.id, hand.at) },

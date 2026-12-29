@@ -234,3 +234,23 @@ Seventeenth round, 29 December, 09:50 UTC. The second reader of AUDIT-3 is throu
     another option. That is wanted, since his answer would then stand for something he never said.
 82. **`Slug` is not touched** (S12/3): its ids stand in saves. Whoever makes an id from a written name compares the written names and reports the second one that gets a taken id, with both lines:
     `BookNames` and `Narration`.
+
+83. S07 carries its 15 lines in `Placeholders.kt` and `FilesReader.kt` itself: a picture that only `files.toml` names must reach the pack, or the page in Files is a title over nothing (found by the walk
+    P59.24). With its test that was red, and with the proof that every title without such a file comes out byte for byte as before. S01 is told. The rule behind 63, 77 and 83: **a crew may carry a small
+    line into S01's compiler itself** if it blocks its own pocket, S01 is told, the test was red before, and the other titles keep their bytes. More than about twenty lines goes to S01 as a patch.
+
+Eighteenth round, 29 December, 10:00 UTC.
+
+78 is met: `MendedRowTest` (S03) answers `channel` and `leak`, takes the whole table out of the pack, opens the save at every stop, and the world is the same. A replay asks the question itself and never the page
+that offered the answer, so a mended row of `watch` or `ledger` may go out without waiting for S02.
+
+84. **A pack says the number of what it needs.** `requiredMinor` looks at the lines too: a pack that holds a message set for later says minor 2, or an older reader sends it at once and nobody hears of it (S09
+    adds it with its hook, 77). An edit makes no noise (4): S09 changes `Attention.alertsFor`, S02 has agreed. The 10 ms of `HistoryTest` are measured as 45 says, not by the wall clock (S15).
+
+Nineteenth round, 29 December, 10:15 UTC.
+
+85. **What a finger can press must not silence what lies under it** (found by S03, d357abb42): a row that lies wholly under something pressable is not read by TalkBack, and the semantics tree does not show
+    it. `View.readAloud()` in `:ui:testkit` says what the phone's own reader finds. As soon as it is in `joined`, every crew with a screen puts one line with it into its screen test and mends what falls
+    out. It belongs to the gate of each phase.
+86. **The story's clock never runs back in silence** (S07, P59.24): a line after `% IF … % END` without a minute of its own takes the time from before the branch, so 22:41 follows 22:55 on one road. The
+    compiler warns at that line and names the road; it does not change the minute, or titles that are finished would change their bytes. The writer puts the minute in. S01.

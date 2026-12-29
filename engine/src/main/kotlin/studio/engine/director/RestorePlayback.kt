@@ -7,7 +7,6 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.vm.away
 import studio.engine.world.Ctx
-import studio.engine.world.World
 import studio.script.model.ir.OpContext
 
 internal class Progress(
@@ -19,35 +18,40 @@ internal class Progress(
 }
 
 /** Rebuild transient state from the visible prefix only. This path runs once per restore. */
-internal fun Playback.rehydrate(world: World) {
+internal fun Playback.rehydrate(step: Step) {
+    val world = step.world
     require(current.revealed <= world.seq)
-    val visible = RevealedWorld(world, current.revealed, pack)
-    val contexts = world.threads.keys.map { OpContext.InThread(it) } + world.timelines.keys
-    // Seeded history is visible but never played as an arrival.
-    val events =
-        contexts.flatMap { ctx ->
-            visible.items(ctx).mapNotNull { if (it.seq > START) Emit.ItemAdded(ctx, it) else null }
-        }
-    for (event in events.sortedBy { it.item.seq }) replay(event, away = world.cameAway(event.item.seq))
+    val places = calls.book.Places(step)
+    for (event in RevealedWorld(world, current.revealed, pack).arrivals()) {
+        if (world.cameAway(event.item.seq)) settle(event.context, event.item) else replay(event, places)
+    }
     previous = world.lastChange(current.revealed)?.takeIf { it.seq > (previous?.seq ?: START) } ?: previous
     current.scene?.let { scene ->
         val beat = scene.partialBeats.lastOrNull()
         unreadMs = if (beat != null) pacing.readingFor(beat) else previous?.let(::readingAfter) ?: ZERO_MS
     }
     midLock = current.locked && current.lockText != null && current.ending == null
-    current = current.copy(typing = dots.active, presence = presence.states)
+    current =
+        current.copy(typing = dots.active, presence = presence.states, call = calls.state, callScript = calls.script)
 }
+
+/** Seeded history is visible but never played as an arrival. */
+private fun RevealedWorld.arrivals(): List<Emit.ItemAdded> =
+    (raw.threads.keys.map { OpContext.InThread(it) } + raw.timelines.keys)
+        .flatMap { ctx -> items(ctx).filter { it.seq > START }.map { Emit.ItemAdded(ctx, it) } }
+        .sortedBy { it.item.seq }
 
 private fun Playback.replay(
     event: Emit.ItemAdded,
-    away: Boolean,
+    places: CallBook.Places,
 ) {
     val (context, item) = event
-    if (away) return settle(context, item)
     dots.reveal(context, item)
     receipts.reveal(context, item, current.pace)
     presence.reveal(context, item, Pace.INSTANT)
+    calls.reveal(context, item, current.pace) { places.of(item) }
     previous = item
+    passed(context, item)
     lastContext = context
 }
 
@@ -58,9 +62,12 @@ internal fun Playback.scheduleEmits(step: Step) {
     val lockIndex = point?.displayedLockIndex(step.emits)
     if (point != null) {
         restoreLabels(step, lockIndex?.let { step.emits[it] as Emit.Locked })
-        rehydrate(step.world)
+        rehydrate(step)
+        point.clocks?.let(::restoreClocks)
         restoreHandOver(step)
+        resumeCall()
     }
+    decide(step)
     val reply = step.proofReply(pack)
     val skip = point?.completedEmits ?: START
     progress.completed = skip
@@ -99,10 +106,22 @@ private fun Playback.scheduleEvent(
     alreadyDisplayed: Boolean,
 ) {
     when (event) {
-        is Emit.ItemAdded -> enqueueItem(event, reply?.takeIf { it.seq == event.item.seq })
-        is Emit.Locked -> enqueueLock(event, alreadyDisplayed)
-        is Emit.Held -> enqueueSilence(ctx, event.storyMinutes)
-        else -> return
+        is Emit.ItemAdded -> {
+            enqueueItem(event, reply?.takeIf { it.seq == event.item.seq })
+        }
+
+        is Emit.Locked -> {
+            if (!alreadyDisplayed) enqueueLastRing()
+            enqueueLock(event, alreadyDisplayed)
+        }
+
+        is Emit.Held -> {
+            enqueueSilence(ctx, event.storyMinutes)
+        }
+
+        else -> {
+            return
+        }
     }
 }
 
@@ -149,6 +168,7 @@ private fun Playback.legacyReply(items: List<Emit.ItemAdded>): Notice? {
     val next = current.revealed.toLong().inc()
     if (notices.any { it.seq?.toLong() == next }) return null
     val event = items.firstOrNull { it.item.seq.toLong() == next } ?: return null
+    if (calls.book.onTheLine(event.context) != null) return null
     if (!attention(event).waitForFocus) return null
     return title.notice(event.context, event.item)
 }
