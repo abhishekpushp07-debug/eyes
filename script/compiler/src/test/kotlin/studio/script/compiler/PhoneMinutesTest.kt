@@ -54,6 +54,21 @@ internal class PhoneMinutesTest {
         assertEquals(emptyList(), rig.errors("$road% IF -SEEN | no\n${kit("09:20")}% END\n$end"))
     }
 
+    /** After an `% END` a phone goes on without a note, and there too it has shown what it has shown. */
+    @Test
+    fun aLineWithoutANoteOfItsOwnIsAskedToo() {
+        val start =
+            ash + reply +
+                "09:02 Kit: And now?\n? Reply\n- [ok] Fine => Kit: \"Good.\" {FINE}\n- [ok] Bad => Kit: \"Pity.\"\n" +
+                "${kit(
+                    "09:03",
+                )}% IF SEEN | yes\n# PHONE: Ash, from 09:05\n@ Kit\n09:06 Kit: Look.\n${kit("09:30")}% END\n"
+        val early = "@ Ash\n09:10 Ash: Early.\n% END\n$end"
+        assertClock(25, "has already shown 09:31", rig.errors("$start% IF FINE | fine\n$early"))
+        assertEquals(emptyList(), rig.errors("$start% IF -SEEN | no\n$early"))
+        assertEquals(emptyList(), rig.errors("$start% IF FINE | fine\n${early.replace("09:10", "09:31")}"))
+    }
+
     /** Whether two flags can stand together is asked of the story and not of their names. */
     @Test
     fun roadsThatNeverMeetAreNotCompared() {

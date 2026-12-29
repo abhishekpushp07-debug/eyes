@@ -235,7 +235,8 @@ Files:
 `[[phone]]` with id, owner, skin, wall, lock wall, carrier, battery, sounds, grid, dock and the names under which it keeps its contacts. Everything but
 id and owner has a default. `guests` names who may hold the phone without owning it. Without the file, everybody named in a `# PHONE` note gets a plain phone. The conversations are not listed by hand: they follow from the script (P52.10).
 
-Contract: `BIND_PHONE_INVALID`, `BIND_PHONE_THREAD_SHARED`, `BIND_TABLE_REFERENCE`, each with file and line and one sentence that says what to do.
+Contract: `BIND_PHONE_INVALID` for a rule of phones, `BIND_INVALID` for a name or value the title does not have, `BIND_DUPLICATE_KEY` for an id given twice, as in every other
+table, each with file and line and one sentence that says what to do.
 
 Done when:
 - [JVM] a table with only ids and owners compiles; each kind of mistake gives its code at its line
@@ -252,8 +253,8 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
 Every heading `@ Name` under a phone becomes the conversation of that phone. The phone's owner becomes `ME` there and leaves the list of the others.
-Each change becomes one silent row with phone, holder and minute. A walk over every road checks that all roads into a line carry the same phone:
-if not, `STORY_PHONE_UNSURE` names both changes. The same code says that a line has no phone yet. Who may hold a phone that is not his stands in `guests` (P52.09), so the note stays short.
+Each change becomes one silent row with phone, holder and minute. A change inside an `% IF` ends with it: the phone from before is back in the hand, so all roads into a line carry the
+same phone. `STORY_PHONE_UNSURE` says that a line has no phone yet, or that a chat does not belong on the one in the hand. Who may hold a phone that is not his stands in `guests` (P52.09), so the note stays short.
 
 Contract:
 ```kotlin
@@ -261,7 +262,7 @@ internal class PhoneCast { val cast: Cast; fun table(written: PhonesTable?): Pho
 ```
 Done when:
 - [JVM] `@ Ravi` on two phones gives two conversations with the right members; a group loses the holder and keeps the others
-- [JVM] a change behind a flag compiles when both roads meet again on one phone, and is refused at the meeting line when they do not
+- [JVM] after a change behind a flag the phone from before is back in the hand; where the next note follows at once, it is handed on without that
 - [JVM] a chapter that begins without a phone, and a message sent as `ME` by somebody who does not hold one, are errors with their line
 
 ## P52.11 [U] :script:compiler: One clock across all phones

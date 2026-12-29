@@ -24,6 +24,7 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 - A chat in `cast.toml` whose id begins so, `asha-ravi`, is for this phone alone. A group for everybody must not begin like a phone.
 - `members` of a group names everybody who is in it, the owners of the phones too: `members = ["asha", "ravi", "nana"]`. Each phone leaves
   its owner out by itself. Who is not named has to be brought in before the first message: `* Ravi added Nana`.
+- Notes that somebody writes to oneself need a line in `cast.toml`, with `members = ["self"]`. Else a chat with nobody but the owner is refused.
 - After `# AWAY END` the last heading goes on. After a new note, and after the `% END` of an `% IF` with a note, write the heading again;
   a question without one is refused.
 - A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that

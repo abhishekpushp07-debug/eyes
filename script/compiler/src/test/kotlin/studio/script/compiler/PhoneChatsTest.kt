@@ -120,6 +120,24 @@ internal class PhoneChatsTest {
         )
     }
 
+    /** Notes that somebody writes to oneself. Nobody else is in them, so cast.toml has to say that this is meant. */
+    @Test
+    fun aChatWithOneselfIsDeclared() {
+        val notes = "# PHONE: Kit, from 09:00\n@ My notes\n09:01 ME: Milk.\n$end"
+        for ((id, member) in listOf("kit-notes" to "'self'", "kit-notes" to "'kit'", "notes" to "'self'")) {
+            assertEquals(
+                emptyList(),
+                rig.errors(notes, cast = cast(chat(id, "My notes", "CHAT", member))),
+                "$id $member",
+            )
+        }
+        val said = rig.errors(notes, cast = cast()).single()
+        assertEquals(ProblemCode.STORY_PHONE_UNSURE to 3, said.code to said.ref?.line)
+        assertContains(said.message, "members = ['self'] for notes")
+        val own = notes.replace("My notes", "Kit")
+        assertEquals(1, rig.errors(own, cast = cast(chat("kit", "Kit", "CHAT", "'kit'"))).size)
+    }
+
     /** The id of a chat decides where it is, so a group for all of them must not begin like a phone. */
     @Test
     fun aGroupThatItsIdKeepsOnOnePhoneIsNamed() {

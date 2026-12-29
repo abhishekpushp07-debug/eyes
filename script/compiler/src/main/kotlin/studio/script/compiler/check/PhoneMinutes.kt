@@ -28,35 +28,40 @@ internal class PhoneMinutes(
         val rows =
             lowered.sources.refs.mapIndexedNotNull { pc, ref ->
                 val turn = scene.turn(ref) ?: return@mapIndexedNotNull null
-                times[ref]?.let { Shown(pc, turn, it) }
+                times[ref]?.let { Shown(pc, turn, ref, it) }
             }
         val blocks =
             scene.episode.story
                 .notes<StoryNote.Away>()
                 .associate { scene.turn(it.note.ref)?.note to it.note.ref }
-        return rows.distinctBy { it.turn.note }.mapNotNull { start ->
-            val before =
-                rows
-                    .filter {
-                        it.pc < start.pc && it.turn.device == start.turn.device
-                    }.sortedByDescending { it.at }
-            val places = listOfNotNull(start.turn.note.ref, blocks[start.turn.note])
-            places.firstNotNullOfOrNull { early(it, start, before, lowered.pack) }
+        return rows.groupBy { it.turn.note }.mapNotNull { (note, own) ->
+            val opening = listOfNotNull(note.ref, blocks[note]).mapNotNull { ref -> times[ref]?.let { Place(ref, it) } }
+            val first = opening.map { own.first() to it }
+            // After an `% END` a phone goes on without a note of its own.
+            (first + own.map { it to Place(it.ref, it.at) }).firstNotNullOfOrNull { (row, place) ->
+                early(place, row, rows, lowered.pack)
+            }
         }
     }
 
     private fun early(
-        ref: SourceRef,
-        start: Shown,
-        before: List<Shown>,
+        place: Place,
+        row: Shown,
+        rows: List<Shown>,
         pack: EpisodePack,
     ): Problem? {
-        val at = times[ref] ?: return null
-        val last = before.find { it.at > at && pack.meet(it.pc, start.pc) } ?: return null
+        val at = place.at
+        val last =
+            rows
+                .filter {
+                    it.pc < row.pc && it.at > at && it.turn.device == row.turn.device &&
+                        it.turn.note != row.turn.note
+                }.sortedByDescending { it.at }
+                .find { pack.meet(it.pc, row.pc) } ?: return null
         val message =
             "This phone has already shown ${last.at.clock} of ${last.at.date}, so nothing on it can begin " +
                 "at ${at.clock} of ${at.date}. Give it a later hour, or tell this on the other phone."
-        return fault(ProblemCode.STORY_PHONE_CLOCK, message, ref)
+        return fault(ProblemCode.STORY_PHONE_CLOCK, message, place.ref)
     }
 
     /** Whether one road comes by both places. Where that cannot be proven, it counts as if one did. */
@@ -75,6 +80,12 @@ internal class PhoneMinutes(
     private class Shown(
         val pc: Int,
         val turn: Turn,
+        val ref: SourceRef,
+        val at: StoryInstant,
+    )
+
+    private class Place(
+        val ref: SourceRef,
         val at: StoryInstant,
     )
 
