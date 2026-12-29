@@ -1,7 +1,12 @@
 package studio.app
 
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
@@ -48,7 +53,7 @@ class PurchaseCoordinatorTest {
             if (stop == point) throw Stop()
         }
 
-        private val observed = object : Store by store {
+        val observed = object : Store by store {
             override suspend fun owned() = store.owned().also { after(Point.Query) }
 
             override suspend fun acknowledge(token: String): StoreResult<Unit> {
@@ -58,14 +63,14 @@ class PurchaseCoordinatorTest {
             }
         }
 
-        fun host(source: Store = observed) = PurchaseCoordinator(
+        fun host(source: Store = observed, current: () -> Boolean = { active }) = PurchaseCoordinator(
             source, disk(),
             verify = { (it == paid).also { after(Point.Verify) } },
             acknowledged = {
                 after(Point.Record)
                 it.token in store.acknowledgements
             },
-            current = { active },
+            current = current,
             pending = { product, pending ->
                 check(product == id)
                 if (pending) Files.writeString(waiting, product.value) else Files.deleteIfExists(waiting)
@@ -199,6 +204,56 @@ class PurchaseCoordinatorTest {
             }
             check(host(stale).refresh() == Failure(StoreFailure.Rejected))
             check(!Files.exists(held) && store.acknowledgements.isEmpty() && published == null)
+        }
+    }
+
+    private enum class Reply { Success, Unavailable, Io }
+
+    @Test fun lateStoreRepliesRespectCancellationAndSessionReplacement() = runBlocking {
+        for (point in listOf(Point.Query, Point.Acknowledge)) {
+            for (reply in Reply.entries) {
+                for (cancelCaller in listOf(true, false)) with(Fixture()) {
+                    buy(BuyState.Pending)
+                    check(host().update(id, BuyState.Pending) is Value)
+                    published = null
+                    store.settle(paid)
+                    lateinit var callback: Continuation<Unit>
+                    suspend fun <T> delayReply(at: Point, result: StoreResult<T>): StoreResult<T> {
+                        if (point != at) return result
+                        // A callback can outlive cancellation, including after the store accepted an ack.
+                        suspendCoroutine<Unit> { callback = it }
+                        return when (reply) {
+                            Reply.Success -> result
+                            Reply.Unavailable -> Failure(StoreFailure.Unavailable)
+                            Reply.Io -> throw IOException()
+                        }
+                    }
+                    val old = host(object : Store by observed {
+                        override suspend fun owned() = delayReply(Point.Query, observed.owned())
+                        override suspend fun acknowledge(token: String) =
+                            delayReply(Point.Acknowledge, observed.acknowledge(token))
+                    })
+                    var returned: StoreResult<Entitlements>? = null
+                    val call = launch(start = CoroutineStart.UNDISPATCHED) { returned = old.refresh() }
+                    val replacement = Fixture()
+                    if (cancelCaller) call.cancel() else active = false
+                    check(replacement.host().refresh() is Value)
+                    callback.resume(Unit)
+                    call.join()
+                    val expected = if (cancelCaller) null else Failure(StoreFailure.Rejected)
+                    check(returned == expected) { "$point $reply cancelled=$cancelCaller returned $returned" }
+                    check(published == null && Files.readString(waiting) == id.value)
+                    check(Files.exists(held) == (point == Point.Acknowledge))
+                    check(replacement.published?.purchased()?.isEmpty() == true)
+                    check(!Files.exists(replacement.held) && replacement.calls == 0)
+
+                    val retry = host(current = { true })
+                    repeat(2) { check(retry.refresh() is Value) }
+                    check(!Files.exists(waiting) && published?.purchased() == setOf(id))
+                    check(disk().read().purchased() == setOf(id))
+                    check(calls == 1 && store.acknowledgements == setOf(paid.token))
+                }
+            }
         }
     }
 }

@@ -27,22 +27,26 @@ class PurchaseCoordinator(
 
     private val writer = Mutex()
 
+    private suspend fun isCurrent(): Boolean {
+        currentCoroutineContext().ensureActive()
+        return current()
+    }
+
     suspend fun refresh(): StoreResult<Entitlements> = query(null, null)
 
     suspend fun update(id: ProductId, state: BuyState): StoreResult<Entitlements> = query(id, state)
 
     private suspend fun query(id: ProductId?, state: BuyState?): StoreResult<Entitlements> = writer.withLock {
         try {
-            currentCoroutineContext().ensureActive()
-            if (!current()) return Failure(StoreFailure.Rejected)
+            if (!isCurrent()) return Failure(StoreFailure.Rejected)
             if (id != null && state == BuyState.Pending) pending(id, true)
             if (id != null && state == BuyState.Cancelled) pending(id, false)
-            val rows = when (val query = store.owned()) {
+            val query = store.owned()
+            if (!isCurrent()) return Failure(StoreFailure.Rejected)
+            val rows = when (query) {
                 is Failure -> return query
                 is Value -> query.value.toList()
             }
-            currentCoroutineContext().ensureActive()
-            if (!current()) return Failure(StoreFailure.Rejected)
             val ids = mutableSetOf<ProductId>()
             val tokens = mutableSetOf<String>()
             for (row in rows) {
@@ -52,8 +56,7 @@ class PurchaseCoordinator(
             }
             val proofs = rows.associate { it.product to Purchase(it.receipt, it.signature) }
             val decision = plan?.invoke(disk.read(), ids.toSet())
-            currentCoroutineContext().ensureActive()
-            if (!current() || !disk.reconcile(proofs, decision?.removals.orEmpty())) {
+            if (!isCurrent() || !disk.reconcile(proofs, decision?.removals.orEmpty())) {
                 return Failure(StoreFailure.Rejected)
             }
             decision?.committed?.invoke()
@@ -61,7 +64,7 @@ class PurchaseCoordinator(
             if (saved.purchased() != ids) return Failure(StoreFailure.Rejected)
             publishAfterAcknowledgement(rows, saved)
         } catch (_: IOException) {
-            Failure(StoreFailure.Error)
+            Failure(if (isCurrent()) StoreFailure.Error else StoreFailure.Rejected)
         }
     }
 
@@ -71,20 +74,18 @@ class PurchaseCoordinator(
     ): StoreResult<Entitlements> {
         for (row in rows) {
             val known = acknowledged(row)
-            currentCoroutineContext().ensureActive()
-            if (!current()) return Failure(StoreFailure.Rejected)
+            if (!isCurrent()) return Failure(StoreFailure.Rejected)
             if (!known) {
-                when (val result = store.acknowledge(row.token)) {
+                val result = store.acknowledge(row.token)
+                if (!isCurrent()) return Failure(StoreFailure.Rejected)
+                when (result) {
                     is Failure -> return result
                     is Value -> Unit
                 }
-                currentCoroutineContext().ensureActive()
-                if (!current()) return Failure(StoreFailure.Rejected)
             }
             pending(row.product, false)
         }
-        currentCoroutineContext().ensureActive()
-        if (!current()) return Failure(StoreFailure.Rejected)
+        if (!isCurrent()) return Failure(StoreFailure.Rejected)
         publish(saved)
         return Value(saved)
     }
