@@ -1,6 +1,6 @@
 package studio.render.scene3d.filament
 
-/** Renderer-thread prefetch only. The visible state and its pickable still remain with the viewer. */
+/** One renderer-thread loader. The viewer owns the visible state and its pickable still. */
 internal class StatePreload<Id : Any>(
     private val facade: Facade<Id>,
     secondaryAssets: List<Id>,
@@ -19,7 +19,7 @@ internal class StatePreload<Id : Any>(
         /** Start or advance one hidden load. Enforce the absolute ceiling before every allocation. */
         fun pump(id: Id, viewerCeiling: Long): Step
 
-        /** Cancel and destroy all prefetch work, including partially started and staged assets. */
+        /** Cancel all partial and staged loads. On success the same facade can start a fresh load. */
         fun releasePreloads(): Boolean
     }
 
@@ -64,7 +64,7 @@ internal class StatePreload<Id : Any>(
         }
     }
 
-    private enum class Mode { WAITING, ACTIVE, DEMAND, CLOSED }
+    private enum class Mode { WAITING, ACTIVE, AWAITING_WIPE, DEMAND, CLOSED }
 
     private val queue = (listOfNotNull(secondObject) + secondaryAssets).distinct()
     private val staged = BooleanArray(queue.size)
@@ -105,6 +105,7 @@ internal class StatePreload<Id : Any>(
             val peak = facade.peakGrowth(id)
             if (mode == Mode.CLOSED) return
             if (peak == null || peak !in 0..(TextureChoice.CAP_BYTES - used)) {
+                if (mode == Mode.DEMAND) return close()
                 cursor++
                 return
             }
@@ -118,32 +119,52 @@ internal class StatePreload<Id : Any>(
         val measured = facade.viewerBytes() ?: return close()
         if (measured !in 0..ceiling || mode == Mode.CLOSED) return close()
         if (step == Step.READY) {
-            staged[cursor++] = true
+            staged[cursor] = true
+            if (mode == Mode.ACTIVE) cursor++
             ceiling = -1L
         }
     }
 
-    /** A miss hands the single loader to foreground work only after successful teardown. */
+    /** A miss drops hidden assets before the wipe. The viewer must pin any visible asset separately. */
     fun request(id: Id): Route {
         if (busy || mode == Mode.WAITING || mode == Mode.CLOSED) return Route.STILLS
         val index = queue.indexOf(id)
         if (index < 0) return Route.STILLS
-        if (mode == Mode.ACTIVE) {
-            if (staged[index]) {
-                whileActive {
-                    val limit = if (ceiling < 0) TextureChoice.CAP_BYTES else ceiling
-                    if (facade.viewerBytes() !in 0..limit) close()
-                }
-                return if (mode == Mode.ACTIVE) Route.STAGED else Route.STILLS
+        if (staged[index]) {
+            whileActive {
+                val limit = if (ceiling < 0) TextureChoice.CAP_BYTES else ceiling
+                if (facade.viewerBytes() !in 0..limit) close()
             }
-            mode = Mode.DEMAND
-            release()
+            return if (mode == Mode.CLOSED) Route.STILLS else Route.STAGED
         }
-        return if (mode == Mode.DEMAND) Route.BEHIND_WIPE else Route.STILLS
+        if (mode == Mode.DEMAND && index == cursor) return Route.BEHIND_WIPE
+        if (mode != Mode.AWAITING_WIPE) {
+            mode = Mode.AWAITING_WIPE
+            release()
+            if (mode == Mode.CLOSED) return Route.STILLS
+            staged.fill(false)
+            ceiling = -1L
+        }
+        cursor = index
+        return Route.BEHIND_WIPE
+    }
+
+    /** Advance only the requested asset, once per covered frame. Stale wipe callbacks cannot switch targets. */
+    fun wipeFrame(id: Id, atRest: Boolean): Route {
+        if (busy || (mode != Mode.AWAITING_WIPE && mode != Mode.DEMAND) || id != queue[cursor]) return Route.STILLS
+        if (staged[cursor]) return request(id)
+        if (!atRest) return Route.BEHIND_WIPE
+        mode = Mode.DEMAND
+        whileActive { advance(id) }
+        return when {
+            mode == Mode.CLOSED -> Route.STILLS
+            staged[cursor] -> Route.STAGED
+            else -> Route.BEHIND_WIPE
+        }
     }
 
     override fun close() {
-        val ownsPreloads = mode == Mode.ACTIVE || mode == Mode.WAITING
+        val ownsPreloads = mode != Mode.CLOSED && mode != Mode.AWAITING_WIPE
         mode = Mode.CLOSED
         if (ownsPreloads && !busy) release()
     }
@@ -152,7 +173,7 @@ internal class StatePreload<Id : Any>(
         busy = true
         try {
             if (!facade.releasePreloads()) mode = Mode.CLOSED
-            if (mode == Mode.DEMAND && facade.viewerBytes() !in 0..TextureChoice.CAP_BYTES) mode = Mode.CLOSED
+            if (mode == Mode.AWAITING_WIPE && facade.viewerBytes() !in 0..TextureChoice.CAP_BYTES) mode = Mode.CLOSED
         } catch (_: Exception) {
             mode = Mode.CLOSED
         } catch (_: LinkageError) {

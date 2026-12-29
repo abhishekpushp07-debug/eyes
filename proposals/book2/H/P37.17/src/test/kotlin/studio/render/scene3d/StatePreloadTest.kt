@@ -60,12 +60,13 @@ internal class StatePreloadTest {
 
     private fun start(vararg ids: Int) = StatePreload(facade, ids.toList()).also { it.firstFrameDrawn() }
 
-    private fun assertReleased(session: StatePreload<Int>) {
+    private fun assertReleased(session: StatePreload<Int>, expectedReleases: Int = 1) {
         session.close()
         session.firstFrameDrawn()
         assertFalse(session.frame(atRest = true))
         assertEquals(Route.STILLS, session.request(1))
-        assertEquals(1, releases)
+        assertEquals(Route.STILLS, session.wipeFrame(1, true))
+        assertEquals(expectedReleases, releases)
         assertEquals(0, objects)
         assertEquals(null, active)
         assertEquals(base, viewer)
@@ -151,6 +152,78 @@ internal class StatePreloadTest {
     }
 
     @Test
+    fun missReplansAfterEvictionAndNeverPumpsUntilCoveredAndAtRest() {
+        val session = start(1, 2)
+        repeat(3) { session.frame(true) }
+        assertEquals(listOf(1, 1), calls)
+        assertEquals(Route.STILLS, session.wipeFrame(2, true))
+        assertEquals(Route.BEHIND_WIPE, session.request(2))
+        assertEquals(base, viewer)
+        quotes[2] = 100
+        assertFalse(session.frame(true))
+        assertEquals(Route.BEHIND_WIPE, session.wipeFrame(2, false))
+        assertEquals(listOf(1, 1), calls)
+        assertEquals(Route.BEHIND_WIPE, session.wipeFrame(2, true))
+        assertEquals(cap, viewer)
+        assertEquals(Route.BEHIND_WIPE, session.request(2))
+        assertEquals(Route.BEHIND_WIPE, session.wipeFrame(2, false))
+        assertEquals(Route.STAGED, session.wipeFrame(2, true))
+        assertEquals(Route.STAGED, session.request(2))
+        assertEquals(Route.STAGED, session.wipeFrame(2, true))
+        assertEquals(listOf(1, 1, 2, 2), calls)
+        assertReleased(session, 2)
+    }
+
+    @Test
+    fun unknownOverflowAndAnotherByteAtWipeTimeSelectStillsWithoutAnUpload() {
+        for (bytes in listOf(null, -1L, Long.MAX_VALUE, 101L, 100L)) {
+            releases = 0
+            val session = start(1)
+            assertEquals(Route.BEHIND_WIPE, session.request(1))
+            if (bytes == null) quotes.remove(1) else quotes[1] = bytes
+            if (bytes == 100L) viewer++
+            assertEquals(Route.STILLS, session.wipeFrame(1, true))
+            assertTrue(calls.isEmpty())
+            assertReleased(session, 2)
+        }
+    }
+
+    @Test
+    fun replacementCancelsPartialWipeLoadAndOldCallbackCannotPublish() {
+        val session = start(1, 2)
+        assertEquals(Route.BEHIND_WIPE, session.request(1))
+        assertEquals(Route.BEHIND_WIPE, session.wipeFrame(1, true))
+        assertEquals(1, objects)
+        assertEquals(Route.BEHIND_WIPE, session.request(2))
+        assertEquals(0, objects)
+        assertEquals(base, viewer)
+        assertEquals(Route.STILLS, session.wipeFrame(1, true))
+        assertEquals(Route.BEHIND_WIPE, session.wipeFrame(2, true))
+        assertEquals(listOf(1, 2), calls)
+        assertReleased(session, 3)
+    }
+
+    @Test
+    fun closeFailureAndReservationBreachInsideWipeReturnToBaseline() {
+        for (failure in 0..3) {
+            releases = 0
+            val session = start(1)
+            assertEquals(Route.BEHIND_WIPE, session.request(1))
+            duringLoad = {
+                when (failure) {
+                    0 -> session.close()
+                    1 -> error("read")
+                    2 -> viewer++
+                    else -> measured = false
+                }
+                Step.READY
+            }
+            assertEquals(Route.STILLS, session.wipeFrame(1, true))
+            assertReleased(session, 2)
+        }
+    }
+
+    @Test
     fun failedTeardownNeverPermitsAnotherUpload() {
         releaseOk = false
         val session = start(1)
@@ -219,6 +292,36 @@ internal class StatePreloadTest {
     private val caps = TextureCaps(astc = false, etc2 = true, maxAnisotropy = 8)
     private val rgb = TextureSpec(5, 3, 3, alpha = false)
     private val provider = rgb.copy(providerFormat = caps.providerFormat(srgb = true))
+
+    @Test
+    fun wipeRequotesActualMipBytesAndKeepsPinnedUsageInTheBudget() {
+        val described = mutableListOf<Int>()
+        afterRelease = { if (releases == 1) viewer += 4 }
+        val loader = StatePreload.PlannedFacade<Int>(
+            caps, false, { viewer },
+            { id ->
+                described.add(id)
+                Textures(if (id == 1) listOf(rgb) else listOf(rgb, provider), 0)
+            },
+            { id, batch, limit ->
+                calls.add(id)
+                viewer += batch.plan.bytes
+                assertEquals(limit, viewer)
+                Step.READY
+            },
+            facade::releasePreloads,
+        )
+        val session = StatePreload(loader, listOf(1, 2))
+        session.firstFrameDrawn()
+        repeat(2) { session.frame(true) }
+        assertEquals(listOf(1), calls)
+        assertEquals(Route.BEHIND_WIPE, session.request(2))
+        assertEquals(Route.STAGED, session.wipeFrame(2, true))
+        assertEquals(listOf(1, 2, 2), described)
+        assertEquals(listOf(1, 2), calls)
+        assertEquals(cap, viewer)
+        assertReleased(session, 2)
+    }
 
     @Test
     fun bookOneBlocksMipTailsAndOverlapFitExactlyAndTheSamePlanSurvivesTouch() {

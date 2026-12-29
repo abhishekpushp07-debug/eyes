@@ -12,15 +12,21 @@ Measure the whole viewer's GPU texture bytes, including both objects, mipmaps, p
 
 For texture-backed loading give one `StatePreload` exclusive control of one `PlannedFacade`. Never call its pumps independently. A quote can exist for a skipped asset. Supply device caps and tier, whole-viewer measurement and a description of all new texture allocations in upload order. Include the actual provider format when the provider chooses the encoding. Add simultaneous temporary texture bytes in `overlapBytes`. Return null for unknown inputs. Description must perform no uploads.
 
-Book 1's `TextureChoice.plan` checks the copied layout and selects formats and filtering. The session measures again before the first pump. If usage grew during planning, it cancels. Each upload step borrows the same read-only layout and plan. Honor both its additional peak and the absolute viewer ceiling. Recheck the ceiling at allocation time. Return `READY` only when staging has ended. The release callback owns loader teardown. Keep measurements available after prefetch release so the first foreground handoff can verify the remaining viewer.
+Book 1's `TextureChoice.plan` checks the copied layout and selects formats and filtering. The session measures again before the first pump. If usage grew during planning, it cancels. Each upload step borrows the same read-only layout and plan. Honor both its additional peak and the absolute viewer ceiling. Recheck the ceiling at allocation time. Return `READY` only when staging has ended. The release callback owns loader teardown. A successful release must leave the facade reusable with measurements available.
 
-Call `request(id)` for secondary assets. `STAGED` permits P37.04 to borrow the ready asset after rechecking the cap and any active reservation. Preserve pose and wait for its first frame before switching. Pin visible resources independently of `releasePreloads()` and continue charging them to `viewerBytes()`. A miss cancels prefetch and returns `BEHIND_WIPE` only after successful teardown and a valid measurement. For this viewer the foreground loader now owns all subsequent requests. It must replan under the same cap, fall back to the pickable same-state still on failure and handle its own cancellation. `STILLS` permits no upload. Closing, trimming or losing the viewer must close both owners. A close inside a load step defers destruction until the step returns.
+Call `request(id)` for secondary assets. Keep the pickable still for the requested state available throughout.
+
+- `STAGED` lets P37.04 borrow a ready asset. Preserve the pose and wait for its first frame before switching. Pin visible resources independently of `releasePreloads()` and keep charging them to `viewerBytes()`.
+- `BEHIND_WIPE` means prefetch has stopped. Once the wipe covers the view, call `wipeFrame(id, atRest)` on the same session once per covered frame until it returns `STAGED` or `STILLS`. At rest the session measures and plans again after releasing hidden assets. It uses the same peak and per-step checks. A different bound request releases the old work before starting another. Drop obsolete callbacks when replacing a wipe.
+- `STILLS` permits no upload. If the fresh demand plan still cannot fit, the session retires to stills. Close on trim, loss or viewer exit. A close inside a step defers destruction until that step returns.
 
 ## Evidence and limits
 
 The fake starts at 47,999,900 bytes. Adding 40 then 61 exceeds the limit by one byte. The second load waits for demand and a later 60-byte state fits exactly. A one-byte refund instead admits 61. Tests cover first draw, touch and rest, order, malformed measurements, cancellation at each fake stage, partial failures and reentrant close.
 
-The 17 JVM tests include a pair of 5 × 3 textures with three mip levels. Book 1 charges 32 bytes for ETC2 RGB and 64 for provider-selected ETC2 RGBA. Four temporary bytes fit exactly. Five defer the state and allow a smaller one through. Other cases cover planning drift, mutable input lists, lost measurements at handoff and a one-byte breach of the active reservation while still below the global cap.
+The JVM tests include a pair of 5 × 3 textures with three mip levels. Book 1 charges 32 bytes for ETC2 RGB and 64 for provider-selected ETC2 RGBA. Four temporary bytes fit exactly. Five defer the state and allow a smaller one through. Other cases cover planning drift, mutable input lists, lost measurements at handoff and a one-byte breach of the active reservation while still below the global cap.
+
+The demand tests also cover a fresh 96-byte plan with four pinned bytes, rejection one byte over, touch and resume, replacement, close, a failed read, lost measurement and reservation breach.
 
 P37.04 state switching, P24.09 staged loader wiring, real GPU counters, wipe playback, still picking, renderer teardown and device timing remain unverified. No gate or acceptance is claimed.
 
