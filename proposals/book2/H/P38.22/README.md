@@ -4,7 +4,16 @@ Use one `SpokenA11yHost(readerOn, soundOn, defaultOutput)` on the UI thread for 
 
 A replacement snapshots its text and descriptions immediately. If the previous surface is still speaking or fading, the host waits for confirmed silence before choosing how to present the new line. Turning the reader on during that wait includes each queued sound description. Unmuting before the first display allows a voiced line to play. Skipping a queued occurrence retires it, even if the same ID is submitted again.
 
-Pass all candidate descriptions in order and a complete caption with any speaker label. Before presenting and whenever settings change, call `output(readerOn, soundOn, soundCaptions)` with P38.08's resolved visibility, including its zero-volume override. The two-argument form retains the last visibility, initially true for already filtered descriptions. A pending line samples visibility when the previous output drains. Later changes apply to the next occurrence so they cannot split a sequence or replay a sound. Reader enablement and playback remain independent.
+Pass all candidate descriptions in order and a complete caption with any speaker label. Use the host's optional `sample` callback for a fresh read at first display. For P38.08, read media volume once and use it for both playback and visibility.
+
+```kotlin
+val host = SpokenA11yHost(readerOn, soundOn, defaultOutput, sample = {
+    val volume = mediaVolume()
+    SpokenA11yHost.Settings(readerOn, soundOn && volume > 0, captions.visible(volume))
+})
+```
+
+Keep this read synchronous on the UI thread. A thrown exception keeps the last reader setting, shows descriptions and disables playback for this start. The next occurrence retries. A skipped or replaced line discards its sample. Continue sending `output(readerOn, soundOn, soundCaptions)` on changes to interrupt current playback when necessary. Without a sampler send it before presenting as well. The two-argument form retains the last visibility, initially true for already filtered descriptions. Changes to visibility after first display apply to the next occurrence so they cannot split a sequence or replay a sound.
 
 Keep visual updates silent. Route each reader request once to the polite region and acknowledge it when speech ends. Posting the announcement cannot establish completion. Each visible sound description precedes the line. A playing recording suppresses the caption announcement. Muted, unvoiced or rejected recordings allow one polite caption if enabled.
 
@@ -22,7 +31,9 @@ Bind each accepted start to its own `SpokenOutput.Request`. For a suspending pla
 
 The old output owns cancellation and status until silent, including across surface changes. Stop only that request, with a requested 30 ms voice fade or 0 ms reader cancellation. Acknowledge when no queued speech or fade remains. Call `host.reconcile()` after a missed callback. A nonblocking request status may return an independent signal or `null` when uncertain. A timeout cannot establish silence.
 
-Only synthetic JVM fixtures ran. In `SpokenVoiceTest`, run `enablingReaderDuringMuteFadeReadsTheCurrentCaptionOnceAfterSilence` for the same-line case. The recorder-to-call test also checks visibility during a replacement. Platform completion and drain signals, measured fade, Android integration and wiring to P38.08, P38.13, P27.23 and P28.23 remain open.
+To reproduce, run `SpokenVoiceTest.zeroVolumeBeforeTheNotificationArrivesReadsTheSoundThenTheMutedCaption`. Queue a described call during a recorder fade with captions off, then drop volume to zero before drain without delivering a volume notification. Cached flags started the second recording. The sample now reveals the sound and waits for its reader to finish and drain before reading the caption once.
+
+Only synthetic JVM fixtures ran. Platform completion and drain signals, measured fade, Android integration and wiring to P38.08, P38.13, P27.23 and P28.23 remain open.
 
 From this directory in Bash with JDK 21 and LIB pointing to the Kotlin 2.5.0 compiler and runtime jars plus JUnit 4.13.2 and Hamcrest 1.3, run
 

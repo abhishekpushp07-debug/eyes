@@ -29,7 +29,7 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
     private var line: Line? = null
     private var nextSound = 0
     private var active: Playback? = null
-    var pending = false
+    var pending: Line? = null
         private set
 
     fun present(next: Line): List<Command> {
@@ -46,15 +46,14 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
         active = null
         line = copy
         nextSound = 0
-        pending = true
+        pending = copy
         return true
     }
 
     // Resolve reader and sound settings at the first display, after any previous output has gone silent.
     fun begin(soundCaptions: Boolean = true): List<Command> {
-        if (!pending) return emptyList()
-        pending = false
-        val current = checkNotNull(line)
+        val current = pending ?: return emptyList()
+        pending = null
         if (!soundCaptions) nextSound = current.sounds.size
         return buildList { advance(current) }
     }
@@ -118,7 +117,7 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
     }
 
     fun skip(occurrence: Long): List<Command> {
-        if (line?.occurrence == occurrence) pending = false
+        if (pending?.occurrence == occurrence) pending = null
         val playing = active?.takeIf { it.occurrence == occurrence } ?: return emptyList()
         active = null
         return listOf(Stop(playing))
@@ -133,7 +132,10 @@ internal class SpokenA11yHost(
     readerOn: Boolean,
     soundOn: Boolean,
     output: Output,
+    private val sample: (() -> Settings)? = null,
 ) {
+    data class Settings(val readerOn: Boolean, val soundOn: Boolean, val soundCaptions: Boolean)
+
     enum class Signal(val silent: Boolean) {
         FINISHED(true), CANCELLED(true), NOT_STARTED(true), FAILED(false), AUDIO_FOCUS_LOST(false)
     }
@@ -163,7 +165,7 @@ internal class SpokenA11yHost(
     private var playing: Active? = null
     private var stopping = false
     private var draining = false
-    private var soundCaptions = true
+    private var settings = Settings(readerOn, soundOn, soundCaptions = true)
 
     // Share the host across surfaces. A replacement can arrive while the old surface is still fading.
     fun present(line: SpokenA11y.Line, output: Output = defaultOutput) {
@@ -179,12 +181,12 @@ internal class SpokenA11yHost(
         apply(policy.skip(occurrence))
     }
 
-    fun output(readerOn: Boolean, soundOn: Boolean) = apply(policy.output(readerOn, soundOn, playing?.token))
+    fun output(readerOn: Boolean, soundOn: Boolean, soundCaptions: Boolean = settings.soundCaptions) =
+        output(Settings(readerOn, soundOn, soundCaptions))
 
-    // P38.08 resolves the preference and volume. Sample once at the first display of each occurrence.
-    fun output(readerOn: Boolean, soundOn: Boolean, soundCaptions: Boolean) {
-        this.soundCaptions = soundCaptions
-        output(readerOn, soundOn)
+    private fun output(next: Settings) {
+        settings = next
+        apply(policy.output(next.readerOn, next.soundOn, playing?.token))
     }
 
     fun voiceUnavailable(voice: SpokenA11y.PlayVoice) = receive(voice, Signal.FAILED)
@@ -232,13 +234,22 @@ internal class SpokenA11yHost(
             while (!stopping) {
                 val current = playing
                 val next = wanted
+                val pending = policy.pending
                 when {
                     current != null -> {
                         if (current.token === next) return
                         stopping = true
                         current.output.cut(current.token) { ended(current.token) }
                     }
-                    policy.pending -> apply(policy.begin(soundCaptions))
+                    pending != null -> {
+                        if (sample != null) {
+                            // The volume notification may still be queued when the preceding fade drains.
+                            val fresh = speechReply(sample) ?: Settings(settings.readerOn, false, true)
+                            if (policy.pending !== pending) continue
+                            output(fresh)
+                        }
+                        apply(policy.begin(settings.soundCaptions))
+                    }
                     displays.isNotEmpty() -> surface.display(displays.removeFirst())
                     next != null -> {
                         playing = Active(next, surface)

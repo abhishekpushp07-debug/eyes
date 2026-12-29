@@ -10,6 +10,7 @@ import studio.ui.phone.speech.PoliteReader
 import studio.ui.phone.speech.PoliteReader.Event
 import studio.ui.phone.speech.SpokenA11y
 import studio.ui.phone.speech.SpokenA11yHost
+import studio.ui.phone.speech.SpokenA11yHost.Settings
 import studio.ui.phone.speech.SpokenA11yHost.Signal
 import studio.ui.phone.speech.SpokenOutput
 import studio.ui.phone.speech.SpokenVoice
@@ -886,6 +887,71 @@ class SpokenVoiceTest {
     )
     private fun surface(show: (Display) -> Unit = {}) = SpokenOutput(show, reader::read, voice::speak)
     private val host = SpokenA11yHost(true, true, surface())
+
+    @Test fun zeroVolumeBeforeTheNotificationArrivesReadsTheSoundThenTheMutedCaption() {
+        var volume = 1
+        val samples = mutableListOf<Int>()
+        val current = SpokenA11yHost(true, true, surface(), sample = {
+            samples.add(volume)
+            Settings(readerOn = true, soundOn = volume > 0, soundCaptions = volume == 0)
+        })
+        val call = line.copy(occurrence = 2, sounds = listOf("[tone]"))
+        current.present(line)
+        current.present(call, surface { log.add("show ${it.text}") })
+        voices.getValue(1)(Event.CANCELLED)
+        assertEquals(listOf(1), samples)
+        volume = 0
+        repeat(2) { voices.getValue(1)(Event.DRAINED) }
+        assertEquals(listOf("play 1", "cut 1 30", "show [tone]", "read [tone]"), log)
+        val sound = readers.single()
+        sound(Event.DRAINED)
+        current.present(call)
+        assertEquals(4, log.size)
+        sound(Event.FINISHED)
+        assertEquals(listOf("show caption", "read caption"), log.drop(4))
+        assertEquals(listOf(1, 0), samples)
+    }
+
+    @Test fun failedSettingsReadKeepsDescriptionsAndCannotReuseThePreviousVoicePermission() {
+        var count = 0
+        val current = SpokenA11yHost(true, true, surface(), sample = {
+            if (++count == 2) error("preference unavailable")
+            Settings(true, true, false)
+        })
+        val described = line.copy(sounds = listOf("[tone]"))
+        current.present(described)
+        current.present(described.copy(occurrence = 2))
+        val old = voices.getValue(1)
+        old(Event.DRAINED)
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        old(Event.CANCELLED)
+        repeat(2) {
+            val read = readers.last()
+            read(Event.FINISHED)
+            read(Event.DRAINED)
+        }
+        current.present(described.copy(occurrence = 3))
+        assertEquals(listOf("read [tone]", "read caption", "play 3"), log.drop(2))
+    }
+
+    @Test fun replacementDuringSamplingDiscardsTheOldSettingsAndSkipRetiresTheNextLine() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(true, true, surface(), sample = {
+            when (++samples) {
+                1 -> current.present(line.copy(occurrence = 2, caption = "second"))
+                3 -> current.skip(3)
+            }
+            Settings(true, samples != 2, false)
+        })
+        current.present(line)
+        val read = readers.single()
+        read(Event.FINISHED)
+        read(Event.DRAINED)
+        repeat(2) { current.present(line.copy(occurrence = 3)) }
+        assertEquals(listOf("read second"), log)
+        assertEquals(3, samples)
+    }
 
     @Test fun playThrowsAfterQueueingAndTheCaptionWaitsForTheActualOutcomeAndDrain() {
         val player = SpokenVoice(
