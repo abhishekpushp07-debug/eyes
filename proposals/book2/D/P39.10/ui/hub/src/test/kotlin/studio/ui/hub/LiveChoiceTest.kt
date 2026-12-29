@@ -67,6 +67,24 @@ class LiveChoiceTest {
         assertNotNull(choice.show())
     }
 
+    @Test fun losingReadyRetiresCardsAndExplanationEvenIfReadyReturns() {
+        val sheet = assertNotNull(choice.show())
+        current = page(access = EpisodeAccess.Unavailable(object : NoNextReason {}))
+        assertNull(choice.choose(sheet, Pace.Own))
+        current = page()
+        assertNull(choice.choose(sheet, Pace.Live))
+        assertNull(choice.preference("one"))
+        assertNull(choice.show())
+
+        current = page(title = "two")
+        val screen = assertNotNull(choice.choose(assertNotNull(choice.show()), Pace.Live))
+        current = page(title = "two", access = EpisodeAccess.Waiting(10, WaitReason.StoryHour))
+        assertFalse(choice.request(screen))
+        current = page(title = "two")
+        assertFalse(choice.request(screen))
+        assertEquals(Preference(Pace.Live, default.opening), choice.preference("two"))
+    }
+
     @Test fun disabledOrMalformedCadenceDoesNotSpendAnOffer() {
         for (cadence in listOf(null, default.copy(offered = false), default.copy(opening = LocalTime.of(6, 59)),
             default.copy(quietEnd = LocalTime.of(5, 59)), default.copy(quietStart = default.quietEnd),

@@ -50,10 +50,7 @@ class LiveChoice(private val current: () -> Visit?, alreadyAsked: Boolean) {
         val visit = current() ?: return null
         if (visit.surface != Surface.TitlePage || visit.completedEpisode != 1) return null
         if (visit.title.isBlank() || visit.title in choices) return null
-        when (visit.access) {
-            EpisodeAccess.Ready -> Unit
-            is EpisodeAccess.Unavailable, is EpisodeAccess.Waiting, null -> return null
-        }
+        if (visit.access !== EpisodeAccess.Ready) return null
         val cadence = visit.cadence ?: return null
         if (!cadence.offered || !cadence.permits(cadence.opening)) return null
         val order = when (cadence.suggested) {
