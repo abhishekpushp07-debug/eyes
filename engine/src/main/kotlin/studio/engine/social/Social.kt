@@ -19,6 +19,8 @@ import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
+import studio.script.model.ir.Moment
+import studio.script.model.story.FilmDef
 import studio.script.model.story.Reel
 import studio.script.model.story.Watcher
 
@@ -68,6 +70,29 @@ public object Social {
         frame: SessionState,
         line: Line,
     ): Input? = frame.touchKeep(line.keep)
+
+    /** The same touch for one picture of the clip that [line] brought. */
+    public fun keep(
+        frame: SessionState,
+        line: Line,
+        moment: Moment,
+    ): Input? = frame.touchKeep(line.place.copy(part = moment))
+
+    /** The pictures the player kept out of the clip of [line], by the number of their frame. */
+    public fun frames(
+        frame: SessionState,
+        line: Line,
+    ): Set<Int> =
+        frame.view.raw.inventory.playerPins
+            .filter { it.copy(part = null) == line.place }
+            .mapNotNullTo(sortedSetOf()) { (it.part as? Moment)?.frame }
+
+    /** The clip of a reel with its frames and its words. Null when no episode has brought it. */
+    public fun film(
+        frame: SessionState,
+        past: Past,
+        reel: Reel,
+    ): FilmDef? = (listOf(frame.view) + past.episodes).firstNotNullOfOrNull { it.pack?.let(FILMS::of)?.get(reel.clip) }
 
     /** The conversations that are pages of [app]. */
     public fun pages(
