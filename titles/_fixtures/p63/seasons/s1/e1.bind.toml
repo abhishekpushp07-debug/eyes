@@ -1,0 +1,72 @@
+[[account]]
+who = "tove"
+about = "Paint, nails, string"
+followers = [{ at = "7 Mar 2031, 18.00", count = 212 }, { at = "8 Mar 2031, 07.30", count = 640 }]
+
+[[post]]
+id = "hook"
+at = 'message(page, 18:20, "Shop is shut")'
+likes = [{ at = "7 Mar 2031, 18.25", count = 4 }, { at = "8 Mar 2031, 07.00", count = 31 }]
+
+[[comment]]
+id = "which"
+at = 'message(page, 18:31, "Which hook")'
+on = "hook"
+
+[[comment]]
+at = 'message(page, 18:40, "She never locks")'
+on = "hook"
+
+[[edit]]
+at = 'event("Rasmus changed it to")'
+of = 'message(page, 18:31, "Which hook")'
+
+[[edit]]
+at = 'event("This message was deleted")'
+of = 'message(page, 18:40, "She never locks")'
+
+[[pin]]
+id = "P05"
+source = 'message(page, 18:20, "Shop is shut")'
+
+[[pin]]
+id = "P06"
+source = 'message(page, 18:31, "Which hook")'
+grant = "manual"
+
+[[reel]]
+id = "counter"
+at = 'message(page, 22:40, "Closing the counter")'
+clip = "counter"
+poster = "counter-still"
+words = "Hands count coins into a bag. The clock over the door says ten to seven."
+
+[[pin]]
+id = "P01"
+source = 'message(page, 22:40, "Closing the counter")'
+grant = "manual"
+
+# The hand of the clock can be read from frame 284 to frame 292.
+[[pin]]
+id = "P07"
+source = 'moment(counter, 288, 4)'
+grant = "manual"
+
+# Up until 07.10. In the morning only somebody who kept it still has the list.
+[[story]]
+id = "quay"
+at = 'message(page, 23:10, "Walking home")'
+minutes = 480
+watchers = [{ who = "rasmus", at = "7 Mar 2031, 23.14" }, { who = "pia", at = "8 Mar 2031, 06.50" }]
+
+[[pin]]
+id = "P02"
+source = 'message(page, 23:10, "Walking home")'
+grant = "manual"
+
+[[stream]]
+app = "beam"
+open = 'event("23:31 · Beam · Pia is live")'
+captions = ['event("Pia holds up a brass key")']
+effects = [{ at = 'event("The lamp goes out")', show = "lights-down" }]
+end = 'event("Beam · The broadcast has ended")'

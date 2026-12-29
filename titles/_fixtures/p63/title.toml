@@ -1,0 +1,45 @@
+# The small title of Phase 63. Everybody and everything in it is invented.
+id = "p63"
+name = "The Brass Hook"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A shop closes, its keys are gone, and somebody watched her walk home."
+
+[[seasons]]
+id = "s1"
+name = "One Night"
+episodes = [
+  { id = "e1", number = 1, file = "e1.story", name = "The Hook" },
+  { id = "e2", number = 2, file = "e2.story", name = "The Empty Ring" },
+]
+
+[vocab]
+me = "ME"
+tools = {}
+replyPrompts = ["Reply"]
+appNames = ["Pinboard", "Beam"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Talk"
+[[apps]]
+id = "board"
+kind = "social"
+label = "Pinboard"
+[[apps]]
+id = "beam"
+kind = "stream"
+label = "Beam"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Drawer"
+
+[[eventPatterns]]
+kind = "msg.edited"
+pattern = '^(?<who>.+) changed it to "(?<text>.+)"$'
+
+[phone]
+owner = "Nell"
