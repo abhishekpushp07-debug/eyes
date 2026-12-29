@@ -258,60 +258,72 @@ class CompileCacheTest {
         assertEquals(listOf("1", "2"), compiled)
     }
 
-    @Test fun deletingOrRestoringBindingsDuringRejectionKeepsTheCapturedDiagnostic() {
-        val cache = CompileCache(File(temp.root, "packs"), "rejection")
-        val source = episodes[1].copy(
-            sourceNames = SourceNames("moved/s", "moved/b"), inventory = input("members", "peer"),
+    private inner class BindingSeason {
+        private val source = episodes[1].copy(
+            sourceNames = SourceNames("moved/s", "moved/b"), inventory = input("members", "peer\nally"),
         )
-        val sources = listOf(episodes.first(), source)
-        val binding = source.bindings
+        private val sources = episodes.map { if (it.id == source.id) source else it }
         val good = "targets = [\r\n  'peer'\r\n# note\r\n]"
         val bad = "targets = [\r\n# note\r\n  'gone'\r\n]"
-        binding.writeText(good)
-        val stamp = binding.lastModified()
+        val binding = source.bindings.apply { writeText(good) }
+        private val stamp = binding.lastModified()
+
         fun save(text: String) {
             binding.writeText(text)
             assertEquals(good.length.toLong(), binding.length())
             assertTrue(binding.setLastModified(stamp))
         }
-        fun lower(beforeReport: () -> Unit = {}): Map<String, WitnessedPack> {
+
+        fun matches(result: Map<String, WitnessedPack>, summaries: Map<String, EpisodeSummary>): Boolean {
+            val plan = result.map { it.key to it.value.witness.generation }
+            return CompileCache(File(temp.root, "packs"), "rejection").matchesPlan(
+                manifest, cast, sources, plan, summaries,
+            )
+        }
+
+        fun lower(output: String = "packs", beforeReport: () -> Unit = {}): Map<String, WitnessedPack> {
             compiled.clear()
+            val cache = CompileCache(File(temp.root, output), "rejection")
             return cache.buildWithWitness(manifest, cast, sources, { row, key ->
                 compiled += row.id
+                var exports = EpisodeSummary()
                 val ref = row.inventory?.let { members ->
                     val target = row.bindings.bytes().decodeToString().substringAfter('\'').substringBefore('\'')
-                    val valid = target == members.bytes().decodeToString()
+                    val valid = target in members.bytes().decodeToString().lines()
                     if (!valid) beforeReport()
                     // Resolve the excerpt after a save or withdrawal, still from this capture.
                     val lines = row.bindings.bytes().decodeToString().lines()
                     val line = lines.indexOfFirst { it.contains('\'') }
                     val path = checkNotNull(row.sourceNames).bindings
-                    val location = "$path:${line + 1}:${lines[line].indexOf('\'') + 1}"
-                    require(valid) { "$location ${lines[line].trim()}" }
-                    location
+                    val entry = "$path:${line + 1}:${lines[line].indexOf('\'') + 1} ${lines[line].trim()}"
+                    require(valid) { entry }
+                    if (target == "ally") exports = EpisodeSummary(flags = setOf("x"))
+                    entry
                 } ?: row.id
-                val pack = row.script.bytes()
+                val pack = row.script.bytes() + row.earlier.toString().encodeToByteArray()
                 val witness = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), ref.encodeToByteArray())
-                CompiledEpisode(pack, EpisodeSummary(), witness)
+                CompiledEpisode(pack, exports, witness)
             }, { checks += it })
         }
+    }
+
+    @Test fun deletingOrRestoringBindingsDuringRejectionKeepsTheCapturedDiagnostic() = with(BindingSeason()) {
         val first = lower()
-        val plan = first.map { it.key to it.value.witness.generation }
-        fun matches() = cache.matchesPlan(manifest, cast, sources, plan, checks.first())
-        assertTrue(matches())
+        fun current() = matches(first, checks.first())
+        assertTrue(current())
         for (restore in listOf(false, true)) {
             save(bad)
-            assertTrue(!matches())
+            assertTrue(!current())
             val failure = assertThrows(IllegalArgumentException::class.java) {
                 lower {
                     assertTrue(binding.delete())
-                    assertTrue(!matches())
+                    assertTrue(!current())
                     if (restore) save(good)
                 }
             }
             assertEquals("moved/b:3:3 'gone'", failure.message)
             assertEquals(listOf("2"), compiled)
-            assertEquals(restore, matches())
+            assertEquals(restore, current())
             if (!restore) {
                 assertThrows(java.io.IOException::class.java) { lower() }
                 assertTrue(compiled.isEmpty())
@@ -321,9 +333,55 @@ class CompileCacheTest {
         val restored = lower()
         assertTrue(compiled.isEmpty())
         assertEquals(2, checks.size)
-        assertEquals(plan, restored.map { it.key to it.value.witness.generation })
-        assertEquals("moved/b:2:3", restored.getValue("2").witness.bytes().decodeToString())
+        assertEquals(first.map { it.value.witness.generation }, restored.map { it.value.witness.generation })
+        assertEquals("moved/b:2:3 'peer'", restored.getValue("2").witness.bytes().decodeToString())
         assertArrayEquals(first.getValue("2").pack, restored.getValue("2").pack)
+    }
+
+    @Test fun differentTargetSavedDuringRejectionMatchesCleanDiagnosticAndWitness() = with(BindingSeason()) {
+        val first = lower()
+        save(bad)
+        val cleanFailure = assertThrows(IllegalArgumentException::class.java) { lower("clean-bad") }
+        assertEquals(listOf("1", "2"), compiled)
+        assertEquals("moved/b:3:3 'gone'", cleanFailure.message)
+        val failure = assertThrows(IllegalArgumentException::class.java) {
+            lower { save(good.replace("peer", "ally")) }
+        }
+        assertEquals(cleanFailure.message, failure.message)
+        assertEquals(listOf("2"), compiled)
+        assertEquals(1, checks.size)
+        assertTrue(!matches(first, checks.first()))
+
+        val repaired = lower()
+        assertEquals(listOf("2", "3", "6"), compiled)
+        assertEquals(setOf("x"), checks.last().getValue("2").flags)
+        assertTrue(matches(repaired, checks.last()))
+        val previous = first.getValue("2")
+        val current = repaired.getValue("2")
+        assertArrayEquals(previous.pack, current.pack)
+        assertTrue(previous.witness.generation != current.witness.generation)
+        assertEquals("moved/b:2:3 'peer'", previous.witness.bytes().decodeToString())
+        assertEquals("moved/b:2:3 'ally'", current.witness.bytes().decodeToString())
+        for (reader in listOf("3", "6")) {
+            assertTrue(!first.getValue(reader).pack.contentEquals(repaired.getValue(reader).pack))
+        }
+
+        val warm = lower()
+        assertTrue(compiled.isEmpty())
+        val clean = lower("clean-good")
+        assertEquals(episodes.map { it.id }, compiled)
+        assertEquals(4, checks.size)
+        assertEquals(1, checks.drop(1).distinct().size)
+        for (result in listOf(repaired, warm)) {
+            assertEquals(clean.keys.toList(), result.keys.toList())
+            for ((id, expected) in clean) {
+                val actual = result.getValue(id)
+                assertArrayEquals(id, expected.pack, actual.pack)
+                assertEquals(id, expected.witness.generation, actual.witness.generation)
+                assertEquals(id, expected.witness.packDigest, actual.witness.packDigest)
+                assertArrayEquals(id, expected.witness.bytes(), actual.witness.bytes())
+            }
+        }
     }
 
     @Test fun oneLineEditOnlyRebuildsTheEditedPack() {
