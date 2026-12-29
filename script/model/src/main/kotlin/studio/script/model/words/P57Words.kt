@@ -123,9 +123,9 @@ public object P57Words {
                 ),
             CODE_OTHER to
                 Line(
-                    "Yeh code kisi aur build ka hai. Sabse naye message wala code lo.",
-                    "यह कोड किसी और बिल्ड का है। सबसे नए मैसेज वाला कोड लो।",
-                    "This code belongs to another build. Use the one from the newest message.",
+                    "Yeh code kisi aur version ka hai. Sabse naye message wala code lo.",
+                    "यह कोड किसी और वर्ज़न का है। सबसे नए मैसेज वाला कोड लो।",
+                    "This code belongs to another version. Use the one from the newest message.",
                 ),
             *P57AfterWords.lines,
             *P57PageWords.lines,
