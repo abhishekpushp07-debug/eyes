@@ -68,3 +68,45 @@ class CrashReport private constructor(
         }
     }
 }
+
+// One matched incident on the app writer. Delay only the scrubbed report, never a raw record.
+internal class PendingCrash private constructor(
+    private var report: CrashReport?,
+    private val active: () -> Boolean
+) {
+    fun take(): CrashReport? {
+        val captured = report ?: return null
+        report = null
+        return captured.takeIf { active() }
+    }
+
+    companion object {
+        fun <Grant : Any> capture(
+            context: CrashContext,
+            previousReadMillis: Long,
+            readMillis: Long,
+            history: List<HistoryExit>?,
+            guardCrashMillis: Long? = null,
+            exceptionClass: String? = null,
+            stack: List<StackTraceElement> = emptyList(),
+            currentWindow: () -> DiagnosticsWindow<Grant>?,
+            currentGrant: () -> Grant?
+        ): PendingCrash? {
+            val window = currentWindow() ?: return null
+            val grant = currentGrant() ?: return null
+            fun active() = currentGrant() === grant && currentWindow() === window
+            val event = if (history == null) null else history.singleOrNull() ?: return null
+            val selected = window.read(
+                previousReadMillis, readMillis, event?.let(::listOf), guardCrashMillis, currentWindow
+            ) {
+                currentGrant()?.takeIf { it === grant }
+            } ?: return null
+            val exit = selected.records.singleOrNull() ?: return null
+            val scrubbed = if (event == null || event.atMillis == guardCrashMillis) {
+                CrashReport.scrub(context, exit, exceptionClass, stack)
+            } else CrashReport.scrub(context, exit)
+            if (scrubbed == null || !active()) return null
+            return PendingCrash(scrubbed, ::active)
+        }
+    }
+}
