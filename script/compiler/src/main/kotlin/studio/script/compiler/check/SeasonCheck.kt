@@ -87,6 +87,7 @@ internal class SeasonRules(
                 // 52
                 // 53
                 WatchBooks,
+                WatcherQuoteCheck,
                 // 54
                 // 57
                 // 58

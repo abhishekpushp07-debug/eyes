@@ -39,6 +39,16 @@ not at all: then `told` names the line that tells him, and the check refuses a p
 | `device` | `from` | The line at which it appears. |
 | `device` | `until` | The line at which it is gone. |
 | `device` | `given` | On the page only while this holds. |
+| `quote` | `at` | A line that repeats another one without quotation marks. |
+| `quote` | `of` | The line it repeats. Left out, the words between quotation marks at `at` are nobody's, and nothing is asked. |
 
 A line that is played in one branch only opens or shuts the window in that branch only. When a later answer could still change that branch,
 the file is refused and `given` has to say it.
+
+## Nobody quotes what he could not have read
+
+Four or more words between quotation marks that stand in an earlier line are a quotation, if at least two of them are no everyday words
+and no names. The words must have come to whoever says them: he wrote them, he was in that conversation then, he stood there when they were
+said, a window was open, or somebody passed them on in a line of the script. Otherwise the check names both lines and the world in which it
+cannot be: "not if CUT". A scene that names nobody counts as heard by anybody. When the words came to him on a way the script does not
+show, or are a saying, write `[[quote]]` with `at` alone.

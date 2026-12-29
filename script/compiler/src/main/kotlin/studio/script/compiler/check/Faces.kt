@@ -7,15 +7,16 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 
-/** Finds the people whom a narration names, by name, alias or first name. */
+/** Finds the people whom a narration names, by name, alias or first name, and the words it lets them say. */
 internal class Faces(
     cast: Cast,
 ) {
+    private val player = cast.contacts.find { it.kind == ContactKind.ME }?.id
     private val names: Map<String, ContactId> =
         buildMap {
-            val people = cast.contacts.filter { it.kind != ContactKind.ME }
-            for (person in people) (person.aliases + person.name).forEach { put(it, person.id) }
-            for ((first, all) in people.groupBy { it.name.substringBefore(' ') }) {
+            if (player != null) listOf("You", "you").forEach { put(it, player) }
+            for (person in cast.contacts) (person.aliases + person.name).forEach { put(it, person.id) }
+            for ((first, all) in cast.contacts.groupBy { it.name.substringBefore(' ') }) {
                 all.singleOrNull()?.let { putIfAbsent(first, it.id) }
             }
         }.filterKeys(String::isNotBlank)
@@ -27,22 +28,51 @@ internal class Faces(
             .toRegex()
 
     fun named(text: String): Set<ContactId> =
-        if (names.isEmpty()) {
-            emptySet()
-        } else {
-            pattern.findAll(text).mapNotNullTo(mutableSetOf()) { names[it.value] }
+        mentions(text).mapNotNullTo(mutableSetOf()) { names[it.value] }.also { it.remove(player) }
+
+    /** Every piece of direct speech with its speaker, as in `Name: "words"` or `"Words," says Name.` */
+    fun spoken(text: String): List<Pair<ContactId?, String>> {
+        val quotes = spoken.findAll(text).toList()
+        return quotes.mapIndexed { index, quote ->
+            val from =
+                quotes
+                    .getOrNull(index.dec())
+                    ?.range
+                    ?.last
+                    ?.inc() ?: text.indices.first
+            val until = quotes.getOrNull(index.inc())?.range?.first ?: text.length
+            val lead = text.substring(from, quote.range.first).split(sentence).last()
+            val tail = text.substring(quote.range.last.inc(), until).split(sentence).first()
+            (speaker(lead) ?: speaker(tail)) to quote.value.trim { it in MARKS }
         }
+    }
+
+    /** Whoever is named first in a sentence speaks. Somebody's sister does not. */
+    private fun speaker(sentence: String): ContactId? =
+        mentions(sentence).firstOrNull()?.let { mention ->
+            names[mention.value].takeUnless { owner.matchesAt(sentence, mention.range.last.inc()) }
+        }
+
+    private fun mentions(text: String): Sequence<MatchResult> =
+        if (names.isEmpty()) emptySequence() else pattern.findAll(text)
+
+    private companion object {
+        const val MARKS = "\"“”«»"
+        val spoken = Regex(""""[^"]+"|“[^”]+”|«[^»]+»""")
+        val sentence = Regex("""[.!?…·\n]""")
+        val owner = Regex("['’]s")
+    }
 }
 
-/** Where each op of an episode happens and, for a scene, who stands near. */
+/** Where each op of an episode happens and who stands near. A scene goes on through every narration up to the next message. */
 internal class Halls(
     private val faces: Faces,
     private val pack: EpisodePack,
     private val blocks: List<Int?>,
 ) {
-    /** One stretch of a scene, and the branch of it. */
+    /** One stretch of narration, and the branch of it. */
     private data class Hall(
-        val scene: Int,
+        val began: Int,
         val block: Int?,
     )
 
@@ -51,36 +81,30 @@ internal class Halls(
             for (op in pack.ops) add((op as? Op.Enter)?.context ?: lastOrNull() ?: OpContext.InScene)
         }
 
-    /** The op at which the scene began that this op belongs to. */
-    private val scenes =
+    private val began =
         pack.ops.indices.runningReduce { began, pc ->
-            if (pack.ops[pc] is Op.Scene || contexts[pc] != contexts[began]) pc else began
+            if (pack.ops[pc] is Op.Scene || pack.ops[pc] is Op.Say || pack.ops[began] is Op.Say) pc else began
         }
 
     private val named: Map<Hall, Set<ContactId>> =
         pack.ops.indices
-            .filter { contexts[it] == OpContext.InScene }
-            .groupBy { Hall(scenes[it], blocks[it]) }
-            .mapValues { (_, ops) -> ops.flatMapTo(mutableSetOf()) { faces.named(pack.ops[it].told) } }
+            .groupBy { Hall(began[it], blocks[it]) }
+            .mapValues { (_, ops) -> ops.flatMapTo(mutableSetOf()) { pc -> faces.named(pack.ops[pc].about) } }
 
-    /** Everybody who is named in the scene, in this branch of it or with this option. Null when that is nobody. */
+    /** Everybody who is named in this stretch, in this branch of it or with this option. Null when that is nobody. */
     fun near(
         pc: Int,
         option: Int?,
     ): Set<ContactId>? {
         val ask = (pack.ops[pc] as? Op.Ask)?.let { pack.interactions[it.interaction] }
         val answer = option?.let { ask?.options?.get(it) }?.outcome.orEmpty()
-        val here = faces.named((answer + pack.ops[pc]).joinToString("\n") { it.told })
-        val hall =
-            if (contexts[pc] ==
-                OpContext.InScene
-            ) {
-                listOf(null, blocks[pc]).map { Hall(scenes[pc], it) }
-            } else {
-                emptyList()
-            }
-        return (here + hall.flatMap { named[it].orEmpty() }).takeIf { it.isNotEmpty() }
+        val here = faces.named(answer.joinToString("\n") { it.about })
+        val stretch = setOf(null, blocks[pc]).flatMap { named[Hall(began[pc], it)].orEmpty() }
+        return (here + stretch).takeIf { it.isNotEmpty() }
     }
+
+    /** A call names its people in the event. */
+    private val Op.about: String get() = if (this is Op.Sys) event.fields.values.joinToString("\n") else told
 }
 
 /** The words of a narration. */

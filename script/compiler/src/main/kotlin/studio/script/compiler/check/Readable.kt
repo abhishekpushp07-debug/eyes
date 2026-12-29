@@ -61,4 +61,10 @@ internal class Readable(
         val moment = talk.moment(by) ?: return Reach.Yes
         return Worlds(talk, talk.said(line), person, moment).verdict().reach
     }
+
+    internal companion object {
+        /** Null while the file of watchers has faults: who reads along is not known then, and nobody is accused. */
+        fun of(input: SeasonInput): Readable? =
+            WatchBooks.windows(input)?.let { Readable(input.source.cast, input.tree, input.episodes, it) }
+    }
 }

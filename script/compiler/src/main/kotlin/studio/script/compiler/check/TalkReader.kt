@@ -113,10 +113,11 @@ internal class TalkReader(
             }
 
             is Op.Narrate, is Op.Scene -> {
-                val words = spoken.findAll(op.told).map { quote -> quote.value.trim { it in MARKS } }.toList()
+                val said = faces.spoken(op.told).groupBy({ it.first }, { it.second })
+                said.mapTo(speeches) { (from, words) -> Speech(place.ref, at, from, null, place.near, words) }
                 // A gesture beside the words of an option is no way to hear them.
-                if (words.isNotEmpty() || at.option == null) {
-                    speeches.add(Speech(place.ref, at, null, null, place.near, words))
+                if (said.isEmpty() && at.option == null) {
+                    speeches.add(Speech(place.ref, at, null, null, place.near, emptyList()))
                 }
             }
 
@@ -171,8 +172,6 @@ internal class TalkReader(
     }
 
     private companion object {
-        const val MARKS = "\"“”«»"
-        val spoken = Regex(""""[^"]+"|“[^”]+”|«[^»]+»""")
         val windowTurns = mapOf("watch.opened" to true, "watch.closed" to false)
         val groupTurns =
             mapOf(

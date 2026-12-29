@@ -14,6 +14,7 @@ import studio.script.model.ir.FlagExprSerializer
 public data class WatchBook(
     val watch: List<ReadsAlong> = emptyList(),
     val device: List<OwnDevice> = emptyList(),
+    val quote: List<Repeats> = emptyList(),
 ) {
     public companion object {
         public val TABLE: StoryTable<WatchBook> = StoryTable(WatchTable.NAME, serializer())
@@ -53,4 +54,12 @@ public data class OwnDevice(
     val from: StoryLine? = null,
     val until: StoryLine? = null,
     val given: FlagExpr? = null,
+)
+
+/** A line that repeats another one without quotation marks, or one whose quotation marks repeat nobody. */
+@Serializable
+public data class Repeats(
+    val at: StoryLine,
+    /** The line it repeats. Without it the words are nobody's, and nothing is asked. */
+    val of: StoryLine? = null,
 )
