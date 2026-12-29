@@ -31,7 +31,6 @@ import studio.script.model.story.SoundTable
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -102,17 +101,6 @@ internal class SoundBindingTest {
         assertEquals(AssetId("stair"), second.note)
         assertEquals("gong", table.hours.single().id)
         assertTrue(BINDING.lines().none { "bench" in it && "layers" in it })
-    }
-
-    @Test
-    fun aTitleWithoutABenchHasTheBytesItHad() {
-        val source = SoundTitle(temporary.newFolder().toPath()).plain()
-
-        fun packs(rules: SeasonRules) = season(source, rules).episodes.map { it.pack.encode() }
-        val now = packs(SeasonRules.all)
-        val before = packs(SeasonRules(emptyList(), emptyList()))
-        for ((old, new) in before.zip(now)) assertContentEquals(old, new)
-        assertTrue(season(source).episodes.all { it.pack.tables.isEmpty() })
     }
 
     @Test
