@@ -1,0 +1,293 @@
+# base 69dc21bb1f57eba2077cdec9dab001409bbd9eef, worker c, in work
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/PagesTest.kt b/apps/social/src/test/kotlin/studio/apps/social/PagesTest.kt
+index 111e2f220..bf50cb2d6 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/PagesTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/PagesTest.kt
+@@ -97,8 +97,8 @@ internal class PagesTest {
+             repeat(STORIES.dec()) { touch("Next story") }
+             assertFalse(sees("Next story"))
+             touch("Back")
+-            val last = screen.said().last { "Story by" in it }
+-            assertTrue(screen.places(last).single().width > 0f, "what is out of sight has no width")
++            val last = screen.places("Story by Ann, seen. 10 hours left.").single()
++            assertTrue(last.width > 0f, "what is out of sight has no width: ${screen.said()}")
+         }
+ 
+     @Test
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/RunningPhone.kt b/apps/social/src/test/kotlin/studio/apps/social/RunningPhone.kt
+index fe356414d..fe8313175 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/RunningPhone.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/RunningPhone.kt
+@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonObject
+ import studio.engine.director.Pace
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
++import studio.engine.session.SessionStorage
+ import studio.engine.session.TitleSession
+ import studio.engine.social.Social
+ import studio.kernel.AppId
+@@ -51,6 +52,8 @@ import studio.ui.phone.plugin.SessionPhoneHost
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.shell.PhoneNavigator
+ import kotlin.coroutines.ContinuationInterceptor
++import kotlin.coroutines.CoroutineContext
++import kotlin.coroutines.EmptyCoroutineContext
+ 
+ private const val ROUNDS = 12
+ private const val STEP = 64L
+@@ -59,6 +62,7 @@ private const val YEAR = 2030
+ private const val MARCH = 3
+ private const val EPISODE = 1
+ private val day = StoryDate(YEAR, MARCH, EPISODE)
++private val winter = SeasonId("winter")
+ 
+ /** One social app with one page and one chat: a title as small as it can be. */
+ internal val square = AppId("square")
+@@ -109,11 +113,13 @@ internal fun at(
+ ) = StoryInstant(day, StoryClock(hour * HOUR + minute))
+ 
+ /** [row] is the place of a line in the list of operations. */
+-internal fun lineAt(row: Int) = StoryLine(SeasonId("winter"), EPISODE, row)
++internal fun lineAt(row: Int) = StoryLine(winter, EPISODE, row)
+ 
++/** The first episode plays on the first of March, the second on the day after. */
+ @Suppress("LongParameterList")
+ internal fun evening(
+     vararg ops: Op,
++    episode: Int = EPISODE,
+     social: SocialTable = SocialTable(),
+     streams: StreamTable = StreamTable(),
+     edits: EditTable = EditTable(),
+@@ -123,7 +129,7 @@ internal fun evening(
+     val pictured = sheets.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
+     val pack =
+         EpisodePack(
+-            PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = pictured),
++            PackHeader(manifest.id, winter, episode, "", day.copy(day = episode), "", assetRefs = pictured),
+             ops.toList(),
+         )
+     val rows =
+@@ -202,12 +208,15 @@ internal fun played(
+     pace: Pace = Pace.FAST,
+     video: VideoEngine? = null,
+     still: Boolean = false,
++    background: CoroutineContext = EmptyCoroutineContext,
++    next: NextDay? = null,
+     check: RunningPhone.() -> Unit,
+-) = running(pack, pace) { time ->
++) = running(pack, pace, next) { time ->
+     val session = time.director
+     time.advanceUntilIdle()
+     val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
+-    val plugin = if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video)
++    val plugin =
++        if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video, background)
+     var route by mutableStateOf(AppRoute(app))
+     var pages by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
+     onScreen({
+@@ -226,17 +235,32 @@ internal fun played(
+     }
+ }
+ 
++/** What is played after this evening, and where the phone writes down what was played. */
++internal class NextDay(
++    val pack: EpisodePack,
++    val storage: (CoroutineDispatcher) -> SessionStorage,
++)
++
+ /** The story alone, unlocked. Nothing has been told yet. */
+ internal fun running(
+     pack: EpisodePack,
+     pace: Pace,
++    next: NextDay? = null,
+     check: (VirtualDirector<TitleSession, SessionState>) -> Unit,
+ ) {
+     val time =
+         VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                TitleSession(scope, sampleTitle, pack, clock, dispatcher = dispatcher)
++                TitleSession(
++                    scope,
++                    sampleTitle,
++                    pack,
++                    clock,
++                    dispatcher = dispatcher,
++                    episodes = { if (it == EPISODE) pack else next?.pack },
++                    storage = next?.storage?.invoke(dispatcher),
++                )
+             },
+             { it.state },
+         )
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt b/apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt
+index ac4418d58..b81ee85a4 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt
+@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
+ import androidx.compose.ui.text.AnnotatedString
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.Runnable
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+@@ -30,6 +32,8 @@ import studio.script.model.story.EditTable
+ import studio.script.model.story.Post
+ import studio.script.model.story.SocialTable
+ import studio.script.model.story.Story
++import kotlin.coroutines.CoroutineContext
++import kotlin.coroutines.EmptyCoroutineContext
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -60,12 +64,14 @@ internal class SocialFindRoadTest {
+             edits = EditTable(listOf(Edit(lineAt(6), lineAt(5)))),
+         )
+ 
+-    private fun looking(check: RunningPhone.() -> Unit) =
+-        played(pack) {
+-            turnTo(OpContext.InApp(square))
+-            touch("Search")
+-            check()
+-        }
++    private fun looking(
++        background: CoroutineContext = EmptyCoroutineContext,
++        check: RunningPhone.() -> Unit,
++    ) = played(pack, background = background) {
++        turnTo(OpContext.InApp(square))
++        touch("Search")
++        check()
++    }
+ 
+     @Test
+     fun aWordLeadsToACommentAndBackToWhatHeFound() =
+@@ -82,10 +88,53 @@ internal class SocialFindRoadTest {
+             assertFalse(field().focused(), "now he reads")
+             touch("Back")
+             assertTrue(sees("Square") && sees(HOME))
+-            touch("Search")
+-            assertFalse(sees(ASKS), "a new search begins with nothing")
++            screen.press("Search")
++            repeat(3) {
++                screen.advance(16)
++                assertFalse(sees(ASKS) || sees("Found"), "a new search begins with nothing, from its first picture")
++            }
++        }
++
++    @Test
++    fun thePhonesOwnWayBackLeadsToTheFeed() =
++        looking {
++            write("light")
++            screen.back()
++            settle()
++            assertTrue(sees("Square") && sees(HOME), "${screen.said()}")
+         }
+ 
++    @Test
++    fun aBlankIsNoWord() =
++        looking {
++            write("  ")
++            assertFalse(sees("nowhere") || sees("Found") || sees(HOME), "${screen.said()}")
++        }
++
++    /** A long feed takes its time, and the letters under his thumb do not wait for it. */
++    @Test
++    fun whileThePhoneLooksHeCanWriteOn() {
++        val asked = ArrayDeque<Runnable>()
++        val away =
++            object : CoroutineDispatcher() {
++                override fun dispatch(
++                    context: CoroutineContext,
++                    block: Runnable,
++                ) {
++                    asked += block
++                }
++            }
++        looking(away) {
++            write("li")
++            write("light")
++            assertEquals("light", field().config.getOrNull(SemanticsProperties.EditableText)?.text)
++            assertFalse(sees(ASKS) || sees("Found"), "${screen.said()}")
++            while (asked.isNotEmpty()) asked.removeFirst().run()
++            settle()
++            assertTrue(sees("Found: 1") && sees(ASKS), "${screen.said()}")
++        }
++    }
++
+     @Test
+     fun whatHeTypesFollowsEveryLetterNewestFirst() =
+         looking {
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt b/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt
+index 3aeb025e5..e6d3bfc80 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt
+@@ -1,6 +1,7 @@
+ package studio.apps.social.reel
+ 
+ import android.view.KeyEvent
++import android.view.accessibility.AccessibilityManager
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
+@@ -8,6 +9,8 @@ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.collections.immutable.persistentSetOf
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
+ import org.robolectric.annotation.Config
+ import studio.apps.social.ENGLISH
+ import studio.apps.social.Show
+@@ -75,6 +78,37 @@ internal class ReelScreenTest {
+             assertEquals(PlaybackState.Playing, state())
+         }
+ 
++    /** The clip would talk over the voice that reads the page to him. So each of them waits for him. */
++    @Test
++    fun whoIsReadToStartsEveryClipHimself() {
++        val phone = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
++        shadowOf(phone).setTouchExplorationEnabled(true)
++        watching {
++            assertEquals(PlaybackState.Ready, state())
++            key(KeyEvent.KEYCODE_DPAD_DOWN)
++            advance(1_000)
++            assertEquals(PlaybackState.Ready, state(), "the next one waits too")
++            clip("Play")
++            advance(64)
++            assertEquals(PlaybackState.Playing, state())
++        }
++    }
++
++    /** A voice that names the moment as it goes by would tell him where to stop. */
++    @Test
++    fun aRunningClipSaysNothingAboutTheMomentThatGoesBy() =
++        watching {
++            now += 1_640
++            repeat(3) {
++                advance(64)
++                assertEquals(PlaybackState.Playing, state())
++                assertEquals(emptyList(), states(), "frame 41 has words of its own")
++            }
++            clip("Hold still")
++            advance(64)
++            heard(ReelSamples.SEEN)
++        }
++
+     @Test
+     fun withoutAPlayerTheHandsAreThereAndTheWordsAreOnThePage() =
+         watching(player = false) {
+@@ -135,10 +169,12 @@ internal class ReelScreenTest {
+ 
+     /** What stands on this picture is told to the ear and never printed: print would show everybody where to look. */
+     private fun SocialHost.heard(words: String) {
+-        assertEquals(listOf(words), nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) })
++        assertEquals(listOf(words), states())
+         assertFalse(words in said())
+     }
+ 
++    private fun SocialHost.states() = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
++
+     /** The clip answers a touch, and the touch has a name. */
+     private fun SocialHost.clip(label: String) {
+         val touch = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick) }.first { it.label == label }
