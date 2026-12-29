@@ -31,6 +31,7 @@ import studio.apps.photos.Open
 import studio.apps.photos.PhotoRows
 import studio.apps.photos.Picture
 import studio.engine.query.GalleryView
+import studio.script.model.ir.Target
 import studio.script.model.words.P58Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
@@ -41,6 +42,7 @@ import studio.ui.kit.components.QuietButton
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.tokens.minimumTouchTarget
+import studio.ui.phone.examine.mayShow
 import studio.ui.phone.media.ImagePoint
 import studio.ui.phone.media.PhotoBounds
 import studio.ui.phone.media.ZoomState
@@ -75,6 +77,11 @@ internal fun pictureDeck(
 ) {
     val shown = rows.page(open.picture)?.let(rows.pictures::get) ?: return
     val frame = shown.frame(open.frame)
+    if (!mayShow(Target.File(frame.asset))) {
+        // The time with this phone is over. The grid may be read on, without a picture that hides it from the ear.
+        LaunchedEffect(open) { table.look(null) }
+        return
+    }
     var details by remember(open) { mutableStateOf(false) }
     val flight = rememberFlight({ table.tile(open.picture) }) { table.look(null) }
     evidenceViewer()
