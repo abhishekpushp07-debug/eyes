@@ -43,6 +43,7 @@ class DeliveryCoordinatorTest {
     private val starts = mutableListOf<UnitId>()
     private var free = 51_000_000L
     private var checked = 0
+    private var physicalGeneration = 0L
     private var epoch = 0L
     private var stops = 0
     private var now = 0L
@@ -104,14 +105,13 @@ class DeliveryCoordinatorTest {
                     scanning()
                     if (interruptScan) throw java.io.IOException("interrupted scan")
                     val folder = temp.root.toPath().resolve(generation.toString())
-                    installationsCurrent && original === issued &&
+                    installationsCurrent && original === issued && this.generation(id) == generation &&
                         Files.notExists(folder, java.nio.file.LinkOption.NOFOLLOW_LINKS)
                 }
             }
             if (!settled) return false
             bound = bound.filterNot { it.attempt.id == id }
             generations.remove(id)
-            check(owner.clear(id))
             state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
             return true
         }
@@ -171,6 +171,7 @@ class DeliveryCoordinatorTest {
     @org.junit.Before fun install() {
         DispatchReceipts(temp.root.toPath()).provision()
         owner = SettledGenerations(Files.createDirectory(settledDir))
+        owner.provision()
     }
 
     private fun restore() = check(restore(port.transport.pending()))
@@ -230,7 +231,8 @@ class DeliveryCoordinatorTest {
         check(port.active == null || port.active?.id == id && !stopping)
         val n = id.chapter
         val bytes = byteArrayOf(1, n.toByte())
-        val generation = ++epoch
+        val generation = ++physicalGeneration
+        check(owner.register(id, generation))
         val root = temp.root.toPath().resolve(generation.toString())
         Files.createDirectories(root.resolve("packs"))
         Files.writeString(root.resolve("manifest.tsv"), "packs/e$n.pack\t2\t${hash(bytes)}\n")
@@ -870,6 +872,7 @@ class DeliveryCoordinatorTest {
         check(!book.bind(id, Any(), transfer, dispatch, 2, 3))
         check(!book.bind(id.copy(version = "2"), client, transfer, dispatch, 2, 3))
         check(!book.bind(id, client, transfer, dispatch, 0, 3))
+        check(owner.register(id, 2))
         check(book.bind(id, client, transfer, dispatch, 2, 3))
         check(!book.bind(id, client, transfer, Any(), 2, 3))
         val event = book.discards.single()
@@ -1169,7 +1172,7 @@ class DeliveryCoordinatorTest {
         files[0] = storage(id)
         check(files[0].storage.installed(pending.generation) != null)
         for (stale in listOf(null, pending.generation + 1)) {
-            check(if (stale == null) owner.clear(id) else owner.attest(id, stale))
+            check(if (stale == null) owner.clear(id) else !owner.attest(id, stale))
             val fresh = open()
             check(port.installationsCurrent && port.transport.pending().isEmpty())
             check(port.generation(id) == null)
@@ -1321,7 +1324,7 @@ class DeliveryCoordinatorTest {
         check(port.transport.pending().isEmpty() && checked == 1)
         val other = id.copy(version = "2")
         check(!owner.confirms(other, generation) && !owner.confirms(id, generation + 1))
-        check(owner.attest(other, generation))
+        check(owner.register(other, generation + 1) && owner.attest(other, generation + 1))
         val foreign = Files.list(settledDir).use { it.toList().single { file -> file != path } }
         for (bad in listOf(Files.readAllBytes(foreign), proof.copyOf(8), proof + 0, proof.clone().also { it[32]++ })) {
             Files.write(path, bad)
@@ -1352,5 +1355,100 @@ class DeliveryCoordinatorTest {
         check(owner.attest(id, pending.generation))
         check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
         check(checked == 1 && starts == listOf(id))
+    }
+
+    @Test fun forgottenSettlementCannotRestoreAStaleGenerationOnColdEntry() = runBlocking {
+        val id = file(1)
+        val next = file(2)
+        val first = open()
+        arrive(id)
+        check(first.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        val previous = generations.getValue(id)
+        arrive(id)
+        val actual = generations.getValue(id)
+        check(actual > previous && owner.clear(id))
+        generations[id] = previous
+        files[0] = storage(id)
+        val fresh = open()
+        val stale = select(next, Trigger.Entered)
+        check(!owner.attest(id, previous)) { "lost settlement allowed a retired generation" }
+        check(fresh.reconcile(stale) == null && starts.isEmpty() && checked == 1)
+        generations[id] = actual
+        check(owner.attest(id, actual))
+        fresh.reconcile(stale)
+        check(starts.isEmpty() && checked == 2)
+        fresh.reconcile(select(next, Trigger.Entered))
+        check(starts == listOf(next) && port.active?.current == false)
+    }
+
+    @Test fun lostPublicationCannotRestoreAnEarlierPhysicalInstallation() = runBlocking {
+        val id = file(1)
+        val old = open()
+        arrive(id)
+        check(old.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        val previous = generations.getValue(id)
+        port.state(id).value = DeliveryState.NotInstalled(2)
+        old.reconcile(select(id, Trigger.CurrentRequested))
+        arrive(id)
+        val pending = port.transport.pending().single()
+        beforeVerdict = { Files.delete(settledDir) }
+        check(old.reconcile(select(id, Trigger.CurrentRequested)) == null)
+        beforeVerdict = {}
+        check(port.transport.pending().isEmpty() && checked == 2)
+        Files.createDirectory(settledDir)
+        generations[id] = previous
+        val fresh = open()
+        check(port.client !== pending.attempt.client)
+        check(!owner.attest(id, previous)) { "lost publication allowed a retired generation" }
+        check(fresh.reconcile(select(id, Trigger.CurrentRequested)) == null)
+        generations[id] = pending.generation
+        check(fresh.reconcile(select(id, Trigger.CurrentRequested)) == null)
+        check(owner.attest(id, pending.generation))
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(checked == 2 && starts == listOf(id))
+    }
+
+    @Test fun physicalRegistrationNeverReusesAClaimAcrossWriters() {
+        val id = file(1)
+        val other = file(1, 2)
+        check(owner.register(id, 4))
+        check(owner.attest(id, 4) && owner.clear(id))
+        open()
+        check(!owner.register(id, 4) && !owner.register(other, 4) && !owner.register(id, 3))
+        check(!owner.attest(other, 4) && owner.register(id, 5))
+        check(!owner.attest(id, 4) && owner.attest(id, 5))
+    }
+
+    @Test fun supersededPendingGenerationCannotSettleByReplayingTheInventory() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        arrive(id)
+        val original = port.transport.pending().single()
+        check(owner.register(id, original.generation + 1))
+        val cold = open()
+        check(port.installationsCurrent && port.generation(id) == null)
+        check(cold.reconcile(select(id, Trigger.CurrentRequested)) == null)
+        check(!port.recordVerification(port.installationWriter, id, original.generation, true))
+        check(port.transport.pending().single().attempt === original.attempt && checked == 0)
+        check(!port.beginForeground(1) && starts == listOf(id))
+    }
+
+    @Test fun physicalLossCannotBeRepairedBySettlementOrReusedNumbers() = runBlocking {
+        val id = file(1)
+        val app = open()
+        arrive(id)
+        val n = generations.getValue(id)
+        check(app.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        val directory = temp.root.toPath().resolve("settled.physical")
+        val index = Files.list(directory).use { it.toList().single { file -> file.fileName.toString() != "consumed" } }
+        Files.delete(index)
+        val cold = open()
+        check(!owner.register(id, n) && !owner.attest(id, n))
+        check(cold.reconcile(select(id, Trigger.CurrentRequested)) == null)
+        check(checked == 1 && starts.isEmpty())
+        Files.delete(directory.resolve("consumed"))
+        open()
+        check(!owner.register(id, n + 1))
     }
 }

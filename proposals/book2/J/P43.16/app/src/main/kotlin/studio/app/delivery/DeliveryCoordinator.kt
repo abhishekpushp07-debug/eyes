@@ -63,7 +63,7 @@ private fun publishReceipt(path: Path, bytes: ByteBuffer) {
     }
 }
 
-/** One replaceable record per versioned unit. The trusted storage owner must never reuse a generation. */
+/** Settlement and physical inventory have distinct failure domains on the serialized storage writer. */
 internal class SettledGenerations(private val directory: Path) {
     private fun key(id: UnitId): ByteArray = with(id) {
         val value = "$chapter:${title.length}:$title${file.length}:$file${version.length}:$version"
@@ -82,16 +82,45 @@ internal class SettledGenerations(private val directory: Path) {
         false
     }
 
-    fun confirms(id: UnitId, generation: Long) = generation > 0 && access(id) { path, key ->
+    private val physical = directory.resolveSibling("${directory.fileName}.physical")
+    private val sequence = DispatchReceipts(physical)
+
+    /** Only on a new installation. Loss of an existing sequence requires independent recovery. */
+    fun provision() {
+        Files.createDirectory(physical)
+        sequence.provision()
+    }
+
+    /** Claim before exposing a new immutable tree. Failed writes can leave gaps, never reusable numbers. */
+    fun register(id: UnitId, generation: Long) = sequence.consume(generation) && access(id) { path, key ->
+        publishReceipt(physical.resolve(path.fileName), record(key, generation))
+        true
+    }
+
+    private fun matches(path: Path, key: ByteArray, generation: Long): Boolean {
         val expected = record(key, generation).array()
-        Files.isRegularFile(path, NOFOLLOW_LINKS) && Files.newInputStream(path, NOFOLLOW_LINKS).use {
+        return Files.isRegularFile(path, NOFOLLOW_LINKS) && Files.newInputStream(path, NOFOLLOW_LINKS).use {
             it.readNBytes(expected.size + 1).contentEquals(expected)
         }
     }
 
+    fun current(id: UnitId, generation: Long) = generation > 0 && access(id) { path, key ->
+        matches(physical.resolve(path.fileName), key, generation)
+    }
+
+    fun confirms(id: UnitId, generation: Long) = current(id, generation) && access(id) { path, key ->
+        matches(path, key, generation)
+    }
+
     /** Only after exact transport settlement, or independent positive confirmation of a base or settled unit. */
-    fun attest(id: UnitId, generation: Long) = generation > 0 && access(id) { path, key ->
+    fun attest(id: UnitId, generation: Long) = current(id, generation) && access(id) { path, key ->
         publishReceipt(path, record(key, generation))
+        true
+    }
+
+    fun retire(id: UnitId, generation: Long) = current(id, generation) && access(id) { path, _ ->
+        Files.delete(physical.resolve(path.fileName))
+        Files.deleteIfExists(path)
         true
     }
 
@@ -118,13 +147,15 @@ internal class InstallationReceipts<D : Any>(val owner: SettledGenerations) {
     fun generation(id: UnitId, current: Long?): Long? {
         if (current == null || current <= 0) return null
         val prior = pending[id]
-        return current.takeIf { if (prior == null) owner.confirms(id, it) else prior.generation == it }
+        return current.takeIf {
+            if (prior == null) owner.confirms(id, it) else prior.generation == it && owner.current(id, it)
+        }
     }
 
     fun discard(event: Discard, current: Long?, now: Long, confirm: (D) -> Boolean): Boolean {
         val id = event.attempt.id
         val prior = pending[id] ?: return false
-        if (prior.discard !== event || current != prior.generation || now < event.at) return false
+        if (prior.discard !== event || generation(id, current) != prior.generation || now < event.at) return false
         try {
             if (!confirm(prior.dispatch)) return false
         } catch (_: IOException) {
@@ -133,15 +164,15 @@ internal class InstallationReceipts<D : Any>(val owner: SettledGenerations) {
             return false
         }
         pending.remove(id)
-        return true
+        return owner.retire(id, prior.generation)
     }
 
     fun verify(id: UnitId, expected: Long, current: Long?, valid: Boolean, confirm: (D) -> Boolean): Boolean {
         if (expected != generation(id, current)) return false
-        val prior = pending[id] ?: return valid || owner.clear(id)
+        val prior = pending[id] ?: return valid || owner.retire(id, expected)
         if (prior.discard != null || !confirm(prior.dispatch)) return false
         pending.remove(id)
-        return if (valid) owner.attest(id, expected) else owner.clear(id)
+        return if (valid) owner.attest(id, expected) else owner.retire(id, expected)
     }
 }
 
