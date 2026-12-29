@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import studio.kernel.AppId
 import studio.script.model.WatchAppearance
 
 /** One immutable decoration for the simulated phone. Plain clears both fields on every redraw. */
@@ -32,6 +33,21 @@ internal class WatchSurface(private val plainLabel: String) {
     private var current: Visit? = null
     var frame = plain
         private set
+
+    /** Project each committed shell change. Covered apps can still be at the top of the stack. */
+    fun bind(
+        state: PhoneUiState<*>,
+        appearance: WatchAppearance<AppId>?,
+        active: Boolean,
+        legacyLabel: String = plainLabel,
+    ): Visit? {
+        val route = state.current as? PhoneRoute.App
+        if (route == null || state.locked || state.scene != null || state.modal?.coversContext == true) {
+            current?.interrupt()
+            return null
+        }
+        return show(route.app, appearance, legacyLabel, active)
+    }
 
     /** Capture this visit in the condition subscription, including on re-entry to the same app. */
     fun <AppId : Any> show(

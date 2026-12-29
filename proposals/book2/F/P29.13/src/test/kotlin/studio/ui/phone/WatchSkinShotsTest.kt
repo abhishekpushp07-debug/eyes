@@ -8,9 +8,17 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.kernel.AppId
+import studio.kernel.PlaceId
 import studio.script.model.WatchAppearance
+import studio.ui.phone.shell.Overlay
+import studio.ui.phone.shell.OverlayOwner
+import studio.ui.phone.shell.PhoneAction
+import studio.ui.phone.shell.PhoneReducer
+import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.WatchSkin
 import studio.ui.phone.shell.WatchSurface
 
@@ -85,6 +93,40 @@ class WatchSkinShotsTest {
         capture("clean")
         assertArrayEquals(watched, draw(WatchSkin.resolve(mini, "chat", true)))
         assertArrayEquals(plain, draw(WatchSkin.resolve(mini, "chat", false)))
+    }
+
+    @Test
+    fun shellCoverAndLockRetireTheVisitEvenWhenTheAppStaysOnTheStack() {
+        val phone = WatchSurface("Space")
+        val mini = WatchAppearance("Mini", "dot", clean = listOf(AppId("notes")))
+        val plain = draw(WatchSkin.Plain)
+        val watched = draw(WatchSkin.Watched("Mini", "dot"))
+        var state = PhoneUiState<String>(locked = false)
+        fun commit(action: PhoneAction<String>, expected: IntArray): WatchSurface.Visit? {
+            state = PhoneReducer.reduce(state, action)
+            val visit = phone.bind(state, mini, active = true, legacyLabel = "Mini")
+            assertArrayEquals(expected, draw(phone.frame))
+            return visit
+        }
+
+        val old = checkNotNull(commit(PhoneAction.OpenApp(AppId("chat"), "inbox"), watched))
+        val cover = Overlay("sheet", required = true, coversContext = true, owner = OverlayOwner())
+        assertNull(commit(PhoneAction.ShowOverlay(cover), plain))
+        old.update(true)
+        assertArrayEquals(plain, draw(phone.frame))
+        assertNull(commit(PhoneAction.HideOverlay(cover.key, OverlayOwner()), plain))
+        assertNull(commit(PhoneAction.Lock, plain))
+        assertNull(commit(PhoneAction.HideOverlay(cover.key, cover.owner), plain))
+        assertNull(commit(PhoneAction.EnterScene(PlaceId("room")), plain))
+        assertNull(commit(PhoneAction.Unlock, plain))
+        val back = checkNotNull(commit(PhoneAction.LeaveScene, watched))
+        old.interrupt()
+        assertArrayEquals(watched, draw(phone.frame))
+        commit(PhoneAction.ShowOverlay(cover.copy(pinned = true)), watched)
+        commit(PhoneAction.OpenApp(AppId("notes"), "list"), plain)
+        back.update(true)
+        assertArrayEquals(plain, draw(phone.frame))
+        assertNull(commit(PhoneAction.Home, plain))
     }
 
     @Test
