@@ -1,4 +1,4 @@
-base 37392377aac8b6f40f349a0d198cd67b0192319b, branch of a worker, NOT PROVED, saved at the pause: git apply after the first line
+base 37392377a (book3/s11 of 11:00), two commits of the worker, P75.06 .09 .10, NOT PROVED: git apply --3way --binary
 diff --git a/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt b/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt
 index 3120a2b5a..a7c467f34 100644
 --- a/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt
@@ -79,21 +79,8 @@ index 2b113e59a..e1709da96 100644
  private fun Context.memory(): Long {
      val info = ActivityManager.MemoryInfo()
      getSystemService(ActivityManager::class.java)?.getMemoryInfo(info)
-diff --git a/app/src/test/kotlin/studio/app/SliceChat.kt b/app/src/test/kotlin/studio/app/SliceChat.kt
-index 919a0f9e5..e3fe75be8 100644
---- a/app/src/test/kotlin/studio/app/SliceChat.kt
-+++ b/app/src/test/kotlin/studio/app/SliceChat.kt
-@@ -120,7 +120,7 @@ internal fun SlicePlayer.findRow(match: (SemanticsNode) -> Boolean): SemanticsNo
-         nodes().firstOrNull(match)?.let { return it }
-         scroll(LIST_STEP)
-     }
--    error("Missing row at input ${state.committedInputs}")
-+    error("Missing row at input ${state.committedInputs} TMPDBG ${state.viewState.route} ${nodes().flatMap { it.labels() }}")
- }
- 
- private fun SemanticsNode.containsLabel(words: String): Boolean =
 diff --git a/app/src/test/kotlin/studio/app/SlicePlayer.kt b/app/src/test/kotlin/studio/app/SlicePlayer.kt
-index 9629c1fdc..3a346fa1d 100644
+index 9629c1fdc..3e3367305 100644
 --- a/app/src/test/kotlin/studio/app/SlicePlayer.kt
 +++ b/app/src/test/kotlin/studio/app/SlicePlayer.kt
 @@ -1,5 +1,6 @@
@@ -115,18 +102,6 @@ index 9629c1fdc..3a346fa1d 100644
      val activity: StudioActivity get() = owner.get()
      val host: RootHost get() = checkNotNull(activity.host)
      internal var afterBlank: ((Int) -> Unit)? = null
-@@ -76,7 +78,10 @@ internal class SlicePlayer(
-             if (ready()) return
-             Thread.yield()
-         }
--        error("Timeout at $stage")
-+        error(
-+            "Timeout at $stage" + " TMPDBG ${host.state.value} " +
-+                nodes().flatMap { it.labels() },
-+        )
-     }
- 
-     @OptIn(ExperimentalCoroutinesApi::class)
 diff --git a/app/src/test/kotlin/studio/app/book3/CountedDecoders.kt b/app/src/test/kotlin/studio/app/book3/CountedDecoders.kt
 new file mode 100644
 index 000000000..27def9df6
@@ -446,10 +421,10 @@ index 000000000..c49ff284a
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/FilmTitle.kt b/app/src/test/kotlin/studio/app/book3/FilmTitle.kt
 new file mode 100644
-index 000000000..feae33313
+index 000000000..8c813738f
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/FilmTitle.kt
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,226 @@
 +package studio.app.book3
 +
 +import android.app.ActivityManager
@@ -647,12 +622,10 @@ index 000000000..feae33313
 +/** A film over a conversation: he comes from the chat to the feed and touches the first post. */
 +internal fun SlicePlayer.reel() {
 +    enter(FilmTitle.ID)
-+    println("TMPDBG in ${state.viewState.route} ${nodes().flatMap { it.labels() }}")
 +    session.intent(Intent.Unlock())
 +    for (app in listOf(FilmTitle.feed, FilmTitle.chat, FilmTitle.feed)) {
 +        session.intent(Intent.Route("app/${app.value}", null, state.playback))
 +        settle(OPENING)
-+        println("TMPDBG ${app.value} ${state.viewState.route} ${nodes().flatMap { it.labels() }}")
 +    }
 +    press("reel", findRow { row -> row.action() != null && row.labels().any { FilmTitle.FIRST in it } })
 +}
