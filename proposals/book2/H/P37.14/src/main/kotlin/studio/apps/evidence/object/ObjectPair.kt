@@ -215,6 +215,8 @@ internal class ObjectPair(
                 }
                 if (tier == Tier.Mid) return
             }
+        } catch (_: OutOfMemoryError) {
+            useStills()
         } catch (_: Exception) {
             useStills()
         }

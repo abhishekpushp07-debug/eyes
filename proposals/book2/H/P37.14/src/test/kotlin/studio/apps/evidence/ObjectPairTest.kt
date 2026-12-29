@@ -430,4 +430,48 @@ internal class ObjectPairTest {
         pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add("$asset/$id") }
         assertEquals(listOf("b/b1"), answers)
     }
+
+    @Test fun outOfMemoryReadingLiveUsageRetiresBothSlotsUntilClose() {
+        var unavailable = false
+        val viewer = BufferViewer(
+            { if (unavailable) throw OutOfMemoryError("shared counter") else 12L },
+            { _, _ -> Growth(8, 0) },
+        ) { _, _, _, _ -> true }
+        val pair = ObjectPair(upper, lower, Tier.Reference, viewer)
+        pair.orbit(Side.Upper, -30f, -10f)
+        val before = pair.frames(400.0)
+        assertTrue(before.all { it.live })
+        assertEquals(Usage(12, 8, 8), viewer.measure())
+        unavailable = true
+        val fallback = pair.frames(400.0)
+        assertEquals(before.map { it.pose }, fallback.map { it.pose })
+        assertEquals(listOf("a0", "b0"), fallback.map { it.still })
+        for (side in Side.entries) assertNull(viewer.pixels(side))
+        unavailable = false
+        assertEquals(Usage(12, 0, 0), viewer.measure())
+        assertEquals(fallback, pair.frames(400.0))
+        pair.close()
+    }
+
+    @Test fun outOfMemoryDuringSecondLoadReleasesFirstSlotAndPreservesLowerPick() {
+        val viewer = BufferViewer({ 0L }, { _, _ -> Growth(8, 4) }) { side, _, _, _ ->
+            if (side == Side.Lower) throw OutOfMemoryError("lower load")
+            true
+        }
+        val pair = ObjectPair(upper, lower, Tier.Reference, viewer)
+        assertEquals(listOf(false, false), pair.live())
+        assertEquals(Usage(0, 0, 0), viewer.measure())
+        val answers = mutableListOf<String>()
+        pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add("$asset/$id") }
+        assertEquals(listOf("b/b1"), answers)
+        pair.close()
+    }
+
+    @Test fun unrelatedErrorsAreNotViewerFailures() {
+        val viewer = Fake()
+        viewer.quote = { throw AssertionError("broken quote") }
+        val pair = ObjectPair(upper, lower, Tier.Reference, viewer)
+        assertThrows(AssertionError::class.java) { pair.frames(400.0) }
+        pair.close()
+    }
 }
