@@ -79,6 +79,40 @@ internal class KeptForTomorrowTest {
         assertEquals(setOf(offered), kept.playerPins.toSet())
     }
 
+    /** Both evenings count their lines from one. What he kept last night must not pass for the line that stands there tonight. */
+    @Test
+    fun lastNightsLineIsNoEvidenceForTheOneInItsPlaceTonight() {
+        val gate = PinId("P03")
+        val source = mapOf("source" to JsonPrimitive("message(pond, 08:00, \"The gate\")"))
+        val next =
+            pack(
+                2,
+                listOf(
+                    Op.Enter(OpContext.InThread(pond)),
+                    say("The gate is open", day(2, 8)),
+                    Op.Grant(gate, GrantMode.MANUAL),
+                    Op.Lock("Day", true),
+                ),
+            ).run {
+                val pins = listOf(PinDef(gate, "The gate", "Open at eight"))
+                EpisodePack(header, ops, pins = pins, direction = mapOf("pin.2" to JsonObject(source)))
+            }
+
+        fun kept(vararg tonight: Input): Set<PinId> {
+            val carry = assertNotNull(after(Input.SavePin(pond, 1)).result).carry
+            val start = CheckedVm.run(next, World.start(villageTitle, next, carry)).world
+            val end =
+                tonight.fold(
+                    start,
+                ) { world, input -> assertNotNull(Vm.applyRecorded(next, world, input).getOrNull()).world }
+            return assertNotNull(end.result)
+                .carry.inventory.pins.keys
+                .toSet()
+        }
+        assertEquals(setOf(pin), kept(), "the line has the same number, and nobody kept it")
+        assertEquals(setOf(pin, gate), kept(Input.SavePin(pond, 1)))
+    }
+
     @Test
     fun whatHeLetGoAgainIsNotInTheBag() {
         val dropped = after(Input.SavePin(pond, 1), Input.DropPin(pond, 1))

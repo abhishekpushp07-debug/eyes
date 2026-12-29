@@ -144,8 +144,8 @@ internal class PagesTest {
     fun hisWordsSayWhereTheyGoWhateverPageIsOpen() =
         played(answering) {
             turnTo(OpContext.InApp(square))
-            touch("Open the page of Ben")
-            assertTrue(sees("Comment to Ann") && sees(MINE), "${screen.said()}")
+            touch(BEFORE)
+            assertTrue(sees("Comments") && sees("Comment to Ann") && sees(MINE), "under Ben's post: ${screen.said()}")
             touch("Post")
             assertTrue(sees("New post") && sees(LATER), "${screen.said()}")
             touch("Post")
