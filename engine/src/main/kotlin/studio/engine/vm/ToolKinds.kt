@@ -23,10 +23,12 @@ internal object ToolKinds {
             "cross" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "field" to Kind(),
+            "film" to Kind(counted = true, missLimit = MISSES),
             "leak" to Kind(counted = true, roaming = true, missLimit = MISSES),
             "place" to Kind(counted = true, missLimit = MISSES),
             "search" to Kind(missLimit = MISSES),
             "timeline" to Kind(counted = true, roaming = true, missLimit = MISSES),
+            "unlock" to Kind(counted = true, missLimit = MISSES),
         )
 
     /** The player builds the answer from things he already holds. */

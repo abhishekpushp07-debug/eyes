@@ -191,6 +191,8 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Text | `text("early")` |
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
+The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
+
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
 
 In a case, commas part the grounds and `|` parts the papers that can hold one of them. `2 of (pin(P01) | pin(P02) | pin(P03))`
@@ -409,6 +411,7 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_CASE_INVALID` — check the claims and grounds of the case.
 - `BIND_ENDING_INVALID` — give every ending an ID and a condition over flags of this season.
 - `BIND_CREDITS_INVALID` — check the sections and names of the credits.
+- `BIND_CHANNEL_INVALID` — check the channel, its films and the posts under them.
 
 ## Minimum coverage
 

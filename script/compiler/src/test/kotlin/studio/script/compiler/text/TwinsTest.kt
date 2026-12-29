@@ -57,11 +57,63 @@ internal class TwinsTest {
     }
 
     @Test
+    fun aGoodLineIsNotCalledFaulty() {
+        val twice =
+            listOf(
+                TwinLine("a", "Theek hai, chalo.", "ठीक है, चलो।"),
+                TwinLine("b", "Theek hai, chalo.", "अच्छा, चलते हैं।"),
+                TwinLine("c", "Usne “Theek hai, chalo” likha", "उसने “ठीक है, चलो” लिखा"),
+                TwinLine("d", "Aur woh “Theek hai, chalo” bola", "और वो “अच्छा, चलते हैं” बोला"),
+            )
+        assertEquals(emptyList(), rules(twice, "hi"), "one line said twice may have two translations")
+        val typed =
+            listOf(
+                TwinLine("a", "pdf dekho, kal wali", "pdf देखो, कल वाली"),
+                TwinLine("b", "Sadak pe aao", "सड़क पर आओ"),
+                TwinLine("c", "“Sadak pe aao” kisne likha?", "“सड\u093cक पर आओ” किसने लिखा?"),
+                TwinLine("d", "Kiran Bada bola", "किरण बड\u093cा बोला"),
+            )
+        assertEquals(emptyList(), rules(typed, "hi", Glossary(mapOf("Kiran Bada" to "किरण बड़ा"), setOf("PDF"))))
+        val english =
+            listOf(
+                TwinLine("a", "Woh gate khul gaya.", "The gate opened."),
+                TwinLine("b", "Tumne likha “Woh gate khul gaya”", "You wrote that “the gate opened”"),
+                TwinLine("c", "Not my problem yaar.", "Not my problem yaar."),
+            )
+        assertEquals(emptyList(), rules(english, "en", Glossary(fixed = setOf("not my problem yaar"))))
+        assertEquals(emptyList(), rules(good, "hi-IN", glossary))
+    }
+
+    @Test
+    fun whatIsEasilyOverlookedIsFound() {
+        val lines =
+            listOf(
+                TwinLine("clock", "Jaldi ⏰", "जल्दी"),
+                TwinLine("star", "Mast ⭐", "मस्त"),
+                TwinLine("play", "▶ Suno", "सुनो"),
+                TwinLine("a", "Kahan ho tum?", "कहाँ हो तुम?"),
+                TwinLine("small letters", "Usne “kahan ho tum” poocha", "उसने “तुम कहाँ” पूछा"),
+                TwinLine("single marks", "Usne ‘Kahan ho tum?’ poocha", "उसने ‘तुम कहाँ’ पूछा"),
+                TwinLine("inside a word", "Ram so gaya", "वो आराम से सो गया"),
+            )
+        assertEquals(
+            listOf("clock", "star", "play", "small letters", "single marks", "inside a word"),
+            Twins(lines, Glossary(mapOf("Ram" to "राम")), "hi").faults().map { it.line.key },
+        )
+    }
+
+    @Test
     fun aFaultSaysWhereItStandsAndWhatIsWrong() {
         val line = TwinLine("a", "Rs 40 do", "Rs 400 दो", "message 7")
         val fault = Twins(listOf(line), Glossary(), "hi").faults().single()
         assertEquals("message 7 · a · does not carry the same numbers, times and sums · [40] became [400]", "$fault")
     }
+
+    private fun rules(
+        table: List<TwinLine>,
+        locale: String,
+        words: Glossary = Glossary(),
+    ) = Twins(table, words, locale).faults().map { "$it" }
 
     private fun find(
         key: String,

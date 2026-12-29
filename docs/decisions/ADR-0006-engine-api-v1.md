@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 112. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 371 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 122. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 403 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -16,11 +16,20 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 
 ## Public JVM inventory
 
-### director (49)
+### bench (3)
+
+- `studio.engine.bench.Clarity`
+- `studio.engine.bench.HearingKt`
+- `studio.engine.bench.Mix`
+
+### director (52)
 
 - `studio.engine.director.Ambient`
 - `studio.engine.director.Ambient$$serializer`
 - `studio.engine.director.Ambient$Companion`
+- `studio.engine.director.ClockSnapshot`
+- `studio.engine.director.ClockSnapshot$$serializer`
+- `studio.engine.director.ClockSnapshot$Companion`
 - `studio.engine.director.Composing`
 - `studio.engine.director.Cue`
 - `studio.engine.director.DeadlineState`
@@ -97,12 +106,15 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.paper.WrittenPaper$Signature`
 - `studio.engine.paper.WrittenPapers`
 
-### phone (2)
+### phone (5)
 
+- `studio.engine.phone.Examination`
+- `studio.engine.phone.ExaminationKt`
+- `studio.engine.phone.LookEntry`
 - `studio.engine.phone.Phones`
 - `studio.engine.phone.Phones$Hand`
 
-### query (55)
+### query (66)
 
 - `studio.engine.query.AnchorView`
 - `studio.engine.query.CaseFile`
@@ -124,6 +136,15 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.Cases$Weak$Foreign`
 - `studio.engine.query.Cases$Weak$Missing`
 - `studio.engine.query.ConversationRow`
+- `studio.engine.query.FilmAsk`
+- `studio.engine.query.FilmQueryKt`
+- `studio.engine.query.FilmQuestion`
+- `studio.engine.query.GalleryView`
+- `studio.engine.query.GalleryView$Album`
+- `studio.engine.query.GalleryView$Frame`
+- `studio.engine.query.GalleryView$Picture`
+- `studio.engine.query.GalleryView$Sender`
+- `studio.engine.query.GalleryViewKt`
 - `studio.engine.query.InteractionView`
 - `studio.engine.query.InteractionView$ArgumentView`
 - `studio.engine.query.InteractionView$ClockInputs`
@@ -133,6 +154,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.InteractionView$DecisionInfo`
 - `studio.engine.query.InteractionView$FileAnswers`
 - `studio.engine.query.InteractionViewKt`
+- `studio.engine.query.LockView`
+- `studio.engine.query.LockViewKt`
 - `studio.engine.query.MediaPreviewQueryKt`
 - `studio.engine.query.OptionView`
 - `studio.engine.query.Pins`
@@ -174,7 +197,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile$Companion`
 - `studio.engine.save.SaveSlot`
 
-### session (85)
+### session (87)
 
 - `studio.engine.session.CallSelectorKt`
 - `studio.engine.session.CallState`
@@ -215,6 +238,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$Unlock`
 - `studio.engine.session.Intent$View`
 - `studio.engine.session.Intent$View$Companion`
+- `studio.engine.session.Intent$Watch`
+- `studio.engine.session.Intent$Write`
 - `studio.engine.session.Loader`
 - `studio.engine.session.PackSource`
 - `studio.engine.session.PackSourceKt`
@@ -262,7 +287,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.ViewState$Writing$$serializer`
 - `studio.engine.session.ViewState$Writing$Companion`
 
-### sitting (10)
+### sitting (17)
 
 - `studio.engine.sitting.ChainVerdict`
 - `studio.engine.sitting.ChainVerdict$Companion`
@@ -274,8 +299,15 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.sitting.SittingView$Custody`
 - `studio.engine.sitting.SittingView$Exhibit`
 - `studio.engine.sitting.SittingView$Move`
+- `studio.engine.sitting.Tender`
+- `studio.engine.sitting.Tender$Late`
+- `studio.engine.sitting.Tender$OutOfTurn`
+- `studio.engine.sitting.Tender$Refused`
+- `studio.engine.sitting.Tender$Sent`
+- `studio.engine.sitting.Tender$Unmoved`
+- `studio.engine.sitting.TenderKt`
 
-### social (11)
+### social (13)
 
 - `studio.engine.social.Social`
 - `studio.engine.social.Social$Change`
@@ -284,12 +316,14 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.social.Social$Feed`
 - `studio.engine.social.Social$Line`
 - `studio.engine.social.Social$Note`
+- `studio.engine.social.Social$Past`
+- `studio.engine.social.Social$Past$Companion`
 - `studio.engine.social.Social$PostView`
 - `studio.engine.social.Social$StoryView`
 - `studio.engine.social.Social$Thing`
 - `studio.engine.social.Social$Thing$DefaultImpls`
 
-### vm (75)
+### vm (76)
 
 - `studio.engine.vm.Block`
 - `studio.engine.vm.Block$Ended`
@@ -364,6 +398,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.vm.Replayer`
 - `studio.engine.vm.ResolveToolKt`
 - `studio.engine.vm.Step`
+- `studio.engine.vm.TargetsKt`
 - `studio.engine.vm.Vm`
 - `studio.engine.vm.WorldHash`
 

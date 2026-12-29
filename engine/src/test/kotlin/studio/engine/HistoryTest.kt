@@ -1,6 +1,7 @@
 package studio.engine
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import studio.engine.director.RevealedWorld
@@ -11,13 +12,22 @@ import studio.engine.session.HistoryItem
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
+import studio.kernel.ContactId
+import studio.kernel.FlagId
+import studio.kernel.PhoneId
+import studio.kernel.StoryClock
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.StoryTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.measureTimedValue
@@ -134,6 +144,52 @@ internal class HistoryTest {
             assertEquals(result.carry, season.results.single().carry)
         }
 
+    /** Two options that changed places have the same numbers and leave other things behind. One thing more is an update. */
+    @Test
+    fun anEveningThatTheScriptTellsOtherwiseIsNotShown() =
+        runTest {
+            val (title, pack) = sample()
+            val prior = finishedEpisode(title.manifest.id.value, SECONDS)
+            val result =
+                prior.after.season.results
+                    .single()
+            val (thread) =
+                prior.world.threads.entries
+                    .first { it.value.items.any { row -> row.seq > NONE } }
+
+            suspend fun shown(flags: Set<FlagId>): Boolean {
+                val recorded = result.copy(carry = result.carry.copy(flags = flags.toPersistentSet()))
+                val view = RevealedWorld(prior.world, prior.world.seq, pack)
+                return History(title) { pack }.thread(thread, SeasonState().record(recorded), view).isNotEmpty()
+            }
+            assertTrue(result.flags.isNotEmpty())
+            assertTrue(shown(result.flags))
+            assertTrue(shown(result.flags.drop(FIRST).toSet()))
+            assertFalse(shown(result.flags + FlagId("ELSEWHERE")))
+        }
+
+    @Test
+    fun aFinishedEpisodeGivesUpItsOperationsButNotItsTables() =
+        runTest {
+            val (title, pack) = sample()
+            val picture = StoryTable("picture", PhoneTurns.serializer(), picture = true)
+            val turns = PhoneTurns(PhoneId("ash"), ContactId("ash"))
+            val tables = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(turns))
+            val pictures = mapOf(picture.name to picture.encode(turns), "stage.1" to picture.encode(turns))
+            val full = pack.withTables(tables, pictures).withFirstAuthoredTime(StoryClock(NINE))
+            val season = finishedEpisode(title.manifest.id.value, SECONDS).after.season
+            val next = EpisodeKey(title.manifest.id, pack.header.season, NEXT)
+            val past = History(title) { full }.episodes(next, season).single()
+            val kept = assertNotNull(past.pack)
+            assertTrue(kept.ops.isEmpty())
+            assertTrue(kept.direction.keys.none { it.startsWith("stage.") })
+            assertEquals(turns, PhoneTurns.TABLE.of(kept))
+            assertEquals(turns, picture.of(kept))
+            assertEquals(full.interactions, kept.interactions)
+            assertEquals(StoryClock(NINE), past.openingMinute?.clock)
+            assertEquals(full.header.date, past.episodeDate)
+        }
+
     @Test
     fun oneFreshEpisodeOfHistoryLoadsInUnderTenMilliseconds() =
         runTest {
@@ -174,6 +230,7 @@ internal class HistoryTest {
         const val FIRST = 1
         const val NEXT = 2
         const val SECONDS = 70L
+        const val NINE = 540
         const val WARMUP = 8
         const val SAMPLES = 11
         const val HALF = 2

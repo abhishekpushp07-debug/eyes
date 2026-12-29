@@ -19,7 +19,10 @@ public sealed interface SayMode {
             context: Context,
             vocab: Vocab,
         ): SayMode {
-            if (context !is Context.InThread || present == Present.Proof || present is Present.Tool) return None
+            // Under a proof or a tool an answer is a thing pointed at, and its quotes belong to somebody else.
+            if (present == Present.Proof || present is Present.Tool) return None
+            if (vocab.quotedSpeech) return speech(label)?.let(::Quoted) ?: None
+            if (context !is Context.InThread) return None
             quotedLine(label)?.let { return Quoted(it) }
             return if (present == Present.Reply || looksSpoken(label, vocab)) Label else None
         }
