@@ -431,6 +431,112 @@ internal class ObjectPairTest {
         assertEquals(listOf("b/b1"), answers)
     }
 
+    private fun failedMidRelease(retained: Boolean, drop: (BufferViewer, Side) -> Unit) {
+        val loads = mutableListOf<Side>()
+        val slots = BufferViewer({ 12L }, { _, _ -> Growth(8, 4) }) { side, _, _, _ -> loads.add(side) }
+        val releases = mutableListOf<Side>()
+        val closing = mutableListOf<Usage?>()
+        val host = object : Viewer by slots {
+            override fun release(side: Side) {
+                releases.add(side)
+                drop(slots, side)
+            }
+
+            override fun close() {
+                closing.add(slots.measure())
+                slots.close()
+            }
+        }
+        ObjectPair(upper, lower, Tier.Mid, host).use { pair ->
+            pair.orbit(Side.Upper, -30f, -10f)
+            val before = pair.frames(400.0)
+            assertEquals(Usage(12, 8, 0), slots.measure())
+            pair.touch(Side.Lower)
+            val fallback = pair.frames(400.0)
+            assertTrue(fallback.none { it.live })
+            assertEquals(before.map { it.pose }, fallback.map { it.pose })
+            assertEquals(listOf("a0", "b0"), fallback.map { it.still })
+            assertEquals(Usage(12, 0, 0), slots.measure())
+            val answers = mutableListOf<Pair<String, String>>()
+            pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add(asset to id) }
+            assertEquals(listOf("b" to "b0"), answers)
+            pair.touch(Side.Upper)
+            assertEquals(fallback, pair.frames(400.0))
+        }
+        assertEquals(listOf(Side.Upper), loads)
+        assertEquals(listOf(Side.Upper), releases)
+        assertEquals(listOf(Usage(12, if (retained) 8 else 0, 0)), closing)
+    }
+
+    @Test fun silentMidReleaseFailureKeepsOldBytesChargedUntilClose() {
+        failedMidRelease(retained = true) { _, _ -> }
+    }
+
+    @Test fun midReleaseExceptionBeforeFreeKeepsOldBytesChargedUntilClose() {
+        failedMidRelease(retained = true) { _, _ -> error("slot busy") }
+    }
+
+    @Test fun midReleaseMemoryExhaustionRetiresTheChargedSlot() {
+        failedMidRelease(retained = true) { _, _ -> throw OutOfMemoryError("release") }
+    }
+
+    @Test fun midReleaseExceptionAfterFreeCannotOpenReplacement() {
+        failedMidRelease(retained = false) { slots, side ->
+            slots.release(side)
+            error("lost rig")
+        }
+    }
+
+    @Test fun missingMeasurementAfterMidReleaseStopsBeforeReplacementQuote() {
+        var readable = true
+        val quotes = mutableListOf<Side>()
+        val slots = BufferViewer({ if (readable) 12L else null }, { side, _ ->
+            quotes.add(side)
+            Growth(8, 4)
+        }) { _, _, _, _ -> true }
+        val host = object : Viewer by slots {
+            override fun release(side: Side) {
+                slots.release(side)
+                readable = false
+            }
+        }
+        ObjectPair(upper, lower, Tier.Mid, host).use { pair ->
+            assertEquals(listOf(true, false), pair.live())
+            pair.touch(Side.Lower)
+            assertEquals(listOf("a0", "b1"), pair.frames(400.0).map { it.still })
+            assertFalse(readable)
+            readable = true
+            assertEquals(Usage(12, 0, 0), slots.measure())
+            assertEquals(listOf(false, false), pair.live())
+            assertEquals(listOf(Side.Upper, Side.Lower), quotes)
+            assertNull(slots.peakGrowth(Side.Lower, "b"))
+        }
+    }
+
+    @Test fun midReleaseRechecksSharedUsageBeforeSpendingTheOldSlotsBytes() {
+        for (increase in 1L..2L) {
+            var shared = 109_999_986L
+            val loads = mutableListOf<Side>()
+            val slots = BufferViewer({ shared }, { _, _ -> Growth(8, 4) }) { side, _, _, _ -> loads.add(side) }
+            val host = object : Viewer by slots {
+                override fun release(side: Side) {
+                    slots.release(side)
+                    shared += increase
+                }
+            }
+            ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), Tier.Mid, host).use { pair ->
+                pair.touch(Side.Lower)
+                assertEquals(listOf(false, true), pair.live())
+                pair.touch(Side.Upper)
+                val fits = increase == 1L
+                assertEquals(listOf(fits, false), pair.live())
+                assertEquals(Usage(shared, if (fits) 8 else 0, 0), slots.measure())
+                assertEquals(if (fits) listOf(Side.Lower, Side.Upper) else listOf(Side.Lower), loads)
+            }
+            assertEquals(Usage(shared, 0, 0), slots.measure())
+        }
+    }
+
     @Test fun outOfMemoryReadingLiveUsageRetiresBothSlotsUntilClose() {
         var unavailable = false
         val viewer = BufferViewer(
