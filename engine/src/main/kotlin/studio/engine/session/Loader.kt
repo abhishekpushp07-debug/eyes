@@ -14,6 +14,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.TitleId
 import studio.kernel.WallClock
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import java.io.IOException
 
@@ -144,9 +145,32 @@ internal suspend fun PackSource.restore(
     return if (key.title != manifest.id || key.episode < FIRST) {
         issue(ProblemCode.SAVE_CORRUPT, "Invalid saved episode")
     } else {
-        episode(key).flatMap { pack -> rebuild(title, pack, file, seed) }
+        when (val installed = episode(key)) {
+            is Outcome.Err -> installed
+            is Outcome.Ok -> begun(title, installed.value, file, seed) ?: rebuild(title, installed.value, file, seed)
+        }
     }
 }
+
+/** A corrected build must not cost him his evening: he finishes the episode in the edition in which he began it. */
+private suspend fun PackSource.begun(
+    title: TitlePack,
+    installed: EpisodePack,
+    file: SaveFile?,
+    seed: Long,
+): Outcome<Restored>? {
+    val current = file?.current ?: return null
+    if (current.structureHash.isEmpty() || current.update(installed) != Update.RESTART) return null
+    val pack = earlier(current.key, current.structureHash)?.takeIf { it.isEpisode(current.key) } ?: return null
+    // An edition in which his answers do not play is as good as none. Then he starts the installed one again.
+    val restored =
+        rebuild(title, pack, file, seed).takeIf { it is Outcome.Ok && it.value.notice == null } ?: return null
+    (this as? CachedPacks)?.begun = pack
+    return restored
+}
+
+internal fun EpisodePack.isEpisode(key: EpisodeKey): Boolean =
+    header.title == key.title && header.season == key.season && header.episode == key.episode
 
 internal fun issue(
     code: ProblemCode,

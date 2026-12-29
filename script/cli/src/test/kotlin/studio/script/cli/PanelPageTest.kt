@@ -1,0 +1,260 @@
+package studio.script.cli
+
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.panel.PanelBook
+import studio.panel.PanelDay
+import studio.panel.PanelReply
+import studio.panel.PanelYes
+import studio.panel.lineAt
+import studio.script.model.pack.PackCodec
+import studio.script.model.seal.BuildMark
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import kotlin.concurrent.thread
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class PanelPageTest {
+    @get:Rule val temporary = TemporaryFolder()
+    private val evening by lazy { PanelEvening(temporary.newFolder().toPath(), temporary.newFolder().toPath()) }
+    private val folder get() = evening.folder
+    private val title get() = evening.title
+    private val sheet get() = evening.sheet
+
+    @Test
+    fun aPlayersFileStandsBesideTheLinesWithinAMinute() {
+        val output = ByteArrayOutputStream()
+        val watch =
+            thread {
+                runCli(arrayOf("panel", "page", "$folder", "$title", "--watch"), folder, PrintStream(output, true))
+            }
+        until { Files.exists(folder.resolve(PanelFolder.PAGE)) }
+        val names = listOf("Quartz", "Basalt", "Slate")
+        names.forEach { evening.panel("invite", "$folder", "--name", it) }
+        val marks =
+            checkNotNull(
+                PanelBook.read(Files.readString(folder.resolve(PanelFolder.BOOK))),
+            ).guests.map { it.door.mark }
+        val start = System.nanoTime()
+        for (mark in marks) {
+            val yes = PanelYes(FIRST, FIRST, FIRST)
+            evening.player(
+                "3, stop, Someone just returned, DAY",
+                "2, lost, CLOCK, WHO",
+                yes = yes,
+                mark = checkNotNull(BuildMark.of(mark)),
+            )
+        }
+        until { names.all { "The road of $it" in evening.page } }
+        val seconds = (System.nanoTime() - start) / NANOS
+        watch.interrupt()
+        watch.join()
+        println("three files on the page after $seconds s")
+        assertTrue(seconds < MINUTE, "$seconds s")
+        assertContains(evening.page, "<q>23:50 Nell: Someone just returned the book we lost last year.</q>")
+        assertContains(evening.page, "Quartz: ${PanelDay(evening.today - THREE).spoken()}: stopped, back the next day")
+        assertContains(evening.page, "said: this lost me, who is this?")
+        assertFalse("who came that far" in evening.page || "lost here" in evening.page, "a number over three players")
+        assertContains("$output", "3 files")
+    }
+
+    @Test
+    fun fiveFilesGiveCountsAndTheWorstLineComesFirst() {
+        evening.nine()
+        val all = evening.write()
+        assertContains(all, "Most were lost in episode 1 at 23:50, line 17: 8 of the 9 who came that far.")
+        val worst =
+            all
+                .substringAfter("<ol class=worst>")
+                .substringBefore("</ol>")
+                .split("<li>")
+                .drop(FIRST)
+        assertEquals(listOf("line 17", "line 53"), worst.map { it.substringAfter(", ").substringBefore("</small>") })
+        assertContains(all, "<li>6 came back the next day</li><li>2 said: this lost me</li>")
+        assertContains(all, "<li>2 chose “Cart B”</li>")
+        assertContains(all, "<li>1 got past it with hint 1</li>")
+        assertContains(all, "9 opened it, 7 finished it</p><p class=soft>the next one tonight? 1 yes</p>")
+        assertEquals(linked(all), linked(all).filter { "id=\"$it\"" in all }.toSet())
+        assertFalse("The road of" in all)
+        folder
+            .toFile()
+            .listFiles()
+            .orEmpty()
+            .filter { "player" in it.name }
+            .sorted()
+            .drop(FOUR)
+            .forEach { it.delete() }
+        val four = evening.write()
+        assertContains(four, "4 players")
+        assertFalse(Regex("[0-9] of|who came|opened it").containsMatchIn(four), "a number over four players")
+    }
+
+    @Test
+    fun aLineOfTwoStepsIsOnePlace() {
+        repeat(FOUR) { evening.player("1, stop, ^Please tell me, DAY") }
+        evening.player("1, stop, Please tell me, DAY")
+        assertContains(evening.write(), "line 12: 5 of the 5 who came that far.")
+    }
+
+    private fun linked(all: String) = Regex("href=\"#(.*?)\"").findAll(all).map { it.groupValues.last() }.toSet()
+
+    @Test
+    fun hostileTextIsShownAsText() {
+        val bad =
+            "</textarea></script><script>alert(1)</script>" +
+                "<img src=x onerror='alert(2)'>\" onclick=\"alert(3) &lt; \u202e"
+        evening.player("3, left, Someone just returned", yes = PanelYes(FIRST), remark = bad)
+        val at =
+            sheet.at.copy(
+                line =
+                    sheet.rows
+                        .first { "Someone just" in it.text }
+                        .steps
+                        .first(),
+            )
+        Files.writeString(
+            folder.resolve(PanelReply.FILE),
+            PanelReply.write(listOf(PanelReply(at, clock = bad, text = bad))),
+        )
+        assertEquals(CONTENT_ERROR, evening.panel("invite", "$folder", "--name", bad, "--language", "none").first)
+        val all = evening.write()
+        assertContains(
+            all,
+            "&lt;/textarea&gt;&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=&#39;",
+        )
+        assertContains(all, "&amp;lt; \u202e</bdi></blockquote>")
+        assertEquals(FIRST, Regex("<script").findAll(all).count())
+        val tags = all.replace(Regex("\"[^\"]*\""), "")
+        assertFalse(Regex("<img|<[^>]* on[a-z]+=|https?:|url\\(|@import|<link").containsMatchIn(tags))
+        assertContains(all, "default-src 'none'")
+    }
+
+    @Test
+    fun aRoadStandsUnderItsNameAsText() {
+        val all = evening.roadOf("<i>Quartz")
+        assertContains(all, "The road of &lt;i&gt;Quartz")
+        assertFalse("<i>Q" in all)
+    }
+
+    private fun PanelEvening.roadOf(name: String): String {
+        panel("invite", "$folder", "--name", name)
+        val book = checkNotNull(PanelBook.read(Files.readString(folder.resolve(PanelFolder.BOOK))))
+        val mark =
+            checkNotNull(
+                BuildMark.of(
+                    book.guests
+                        .single()
+                        .door.mark,
+                ),
+            )
+        player("3, option, Which number, 1", yes = PanelYes(FIRST, FIRST, FIRST), mark = mark)
+        return write()
+    }
+
+    @Test
+    fun whatTheWriterAnswersIsTheFileTheNextBuildTakes() {
+        evening.nine()
+        val boxes = Regex("data-reply=\"(.*?)\"").findAll(evening.write()).map { plain(it.groupValues.last()) }.toList()
+        val lost = evening.record("0, lost, Someone just returned, WHO")
+        val blank = boxes.flatMap(PanelReply::read).single { it.at.line <= lost.at.line && lost.at.line <= it.until }
+        assertEquals("23:50", blank.clock)
+        assertEquals(blank.at, blank.at.copy(line = lost.at.line), "one line, one operation")
+        val said = blank.copy(text = "She says her name now.")
+        Files.writeString(folder.resolve(PanelReply.FILE), PanelReply.write(listOf(said)))
+        assertContains(evening.write(), ">She says her name now.</textarea>")
+        Files.writeString(folder.resolve(PanelReply.FILE), "[")
+        assertEquals(CONTENT_ERROR, evening.panel("page", "$folder", "$title").first)
+    }
+
+    private fun plain(text: String) = text.replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+
+    @Test
+    fun anOlderBuildKeepsItsOwnLines() {
+        evening.nine()
+        evening.write()
+        val script = title.resolve("seasons/s1/e1.story")
+        val old = Files.readAllLines(script)
+        val new = "23:49 Nell: Are you there?"
+        Files.write(
+            script,
+            old.take(SIXTEEN) + new + old.drop(SIXTEEN).map { it.replace("the book we lost", "a book") },
+        )
+        assertEquals(
+            sheet.at.copy(
+                edition =
+                    ScriptSheet
+                        .all(title)
+                        .first()
+                        .at.edition,
+            ),
+            ScriptSheet.all(title).first().at,
+        )
+        val all = evening.write()
+        assertContains(all, "As it was in an earlier build.")
+        assertContains(all, "<q>23:50 Nell: Someone just returned the book we lost last year.</q>")
+        assertFalse(new in all, "nobody has played the new script yet")
+        folder
+            .toFile()
+            .listFiles()
+            .orEmpty()
+            .filter { ScriptSheet.NAME in it.name }
+            .forEach { it.delete() }
+        val lost = evening.write()
+        assertContains(lost, "From an unknown build")
+        assertContains(lost, "in episode 1, step 13")
+        assertFalse("<q>" in lost, "a line that may be the wrong one")
+    }
+
+    @Test
+    fun thePageSpeaksOfTheSameLinesAsThePhone() {
+        val out = temporary.newFolder().toPath()
+        assertEquals(
+            SUCCESS,
+            runCli(arrayOf("compile", "$title", "--out", "$out"), folder, PrintStream(ByteArrayOutputStream())),
+        )
+        val packs =
+            Files
+                .walk(out)
+                .use { it.toList() }
+                .filter { "$it".endsWith(".pack") && "e0" in "$it" }
+                .sorted()
+        val played =
+            packs.map {
+                checkNotNull(
+                    PackCodec.V1.decode(Files.readAllBytes(it)).getOrNull(),
+                ).lineAt(sheet.at.line)
+            }
+        assertEquals(played, ScriptSheet.all(title).map { it.at })
+    }
+
+    @Test
+    fun thePageIsRefusedInsideARepository() {
+        Files.createDirectory(folder.resolve(".git"))
+        val (code, said) = evening.panel("page", "$folder", "$title")
+        assertEquals(CONTENT_ERROR to true, code to ("git work tree" in said), said)
+        assertFalse(Files.exists(folder.resolve(PanelFolder.PAGE)))
+    }
+
+    private fun until(done: () -> Boolean) {
+        val end = System.nanoTime() + MINUTE * NANOS.toLong()
+        while (!done()) {
+            check(System.nanoTime() < end) { "It took more than a minute" }
+            Thread.sleep(PAUSE_MS)
+        }
+    }
+
+    private companion object {
+        const val FIRST = 1
+        const val THREE = 3
+        const val FOUR = 4
+        const val SIXTEEN = 16
+        const val MINUTE = 60
+        const val NANOS = 1e9
+        const val PAUSE_MS = 20L
+    }
+}

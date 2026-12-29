@@ -38,6 +38,8 @@ public data class HistoryItem(
 /** Only opened threads get row lists. Each completed episode is replayed once, on the first request. */
 internal class History(
     val title: TitlePack,
+    /** The episode as an earlier build had it, by its structure. */
+    private val earlier: suspend (EpisodeKey, String) -> EpisodePack? = { _, _ -> null },
     private val load: suspend (EpisodeKey) -> EpisodePack?,
 ) {
     private val mutex = Mutex()
@@ -112,8 +114,7 @@ internal class History(
         for (index in episodes.size until results.size) {
             val number = index.inc()
             val episode = key.copy(episode = number)
-            val pack = load(episode)
-            val transcript = (pack?.let { replay(it, episode, season) } ?: EMPTY).copy(date = pack?.header?.date)
+            val transcript = asHePlayedIt(episode, results[index].edition, season)
             episodes.add(transcript)
             priorCount += transcript.end?.revealed ?: NONE
         }
@@ -132,6 +133,19 @@ internal class History(
             offset += end.revealed
         }
         return items.build()
+    }
+
+    /** A correction takes nothing from what he has seen: the edition of that evening comes first, if it is still here. */
+    private suspend fun asHePlayedIt(
+        key: EpisodeKey,
+        edition: String,
+        season: SeasonState,
+    ): Transcript {
+        val installed = load(key)
+        val corrected = edition.isNotEmpty() && installed?.header?.structureHash != edition
+        val played = if (corrected) earlier(key, edition)?.takeIf { it.isEpisode(key) } else null
+        val transcript = played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season) }
+        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date)
     }
 
     private fun replay(
