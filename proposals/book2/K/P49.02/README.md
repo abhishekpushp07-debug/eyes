@@ -11,6 +11,13 @@ names relative to the writer's project. Read these same names from `CompileInput
 file invalidates its episode even with identical bytes. Omit names for path-independent outputs.
 A missing required history file stops the entire build before lowering, including on a warm cache.
 
+For separate question registers, supply `EpisodeSource.questionInventories` keyed by the
+zero-based position of each choice in the episode AST. Look up the matched choice at that
+same position in `CompileInputs.questionInventories`. Repeated prompts can have different
+facts and binding tables can be reversed. The cache sorts by position and preserves each
+file's complete bytes, including duplicate rows. Missing files stop capture. The producer
+still owns scope, row validation and diagnostics. Omit the map for a single combined register.
+
 Supply all possible reads, including names that do not exist yet. Omit the selector to observe
 everything or use an empty summary to observe nothing. Matching preserves producer order and
 separates flags, pins and threads. A changed export reaches an indirect reader only when an
@@ -30,7 +37,8 @@ From a directory containing `lib/` with the existing Kotlin 2.5.0 compiler, stdl
 and supporting jars, run `bash K/P49.02/run.sh` with JDK 17 or newer. If the proposal is nested,
 use `bash proposals/book2/K/P49.02/run.sh`. Scratch goes under `build/k3/`.
 
-Twelve synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
-concurrent edits, shared inventory, shared buffers and input isolation. The six-episode timing assertion measures
-synthetic recompile only. Real lowering, title byte equality and title latency remain unverified.
+Thirteen synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
+concurrent edits, shared and scoped inventories, shared buffers and input isolation. The six-episode
+timing assertion measures synthetic recompile only. Real lowering, title byte equality and title
+latency remain unverified.
 P49.01, P04.01, P06.13, P25.25, Book 1 GO, immutable approved P26.01 and P42.25 GO remain open.

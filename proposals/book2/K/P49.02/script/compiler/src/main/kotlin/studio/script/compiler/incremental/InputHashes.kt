@@ -22,6 +22,15 @@ internal object InputHashes {
     fun key(version: String, inputs: CompileInputs, witnessed: Boolean = false): ByteArray {
         val buffer = ByteArrayOutputStream()
         DataOutputStream(buffer).use { out ->
+            // Capture sorted the questions. Keep the original key for episodes without scoped inputs.
+            if (inputs.questionInventories.isNotEmpty()) {
+                out.writeUTF("question-inventories-v1")
+                out.writeInt(inputs.questionInventories.size)
+                inputs.questionInventories.forEach { (index, snapshot) ->
+                    out.writeInt(index)
+                    out.write(snapshot.digest)
+                }
+            }
             // A legacy pack-only entry cannot satisfy a request for producer evidence.
             out.writeUTF(when {
                 witnessed -> "episode-cache-witness-v1"

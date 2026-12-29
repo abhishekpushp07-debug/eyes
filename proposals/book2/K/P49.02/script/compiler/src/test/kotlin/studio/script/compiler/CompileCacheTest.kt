@@ -106,6 +106,62 @@ class CompileCacheTest {
         assertPacks(changed, lower())
     }
 
+    @Test fun repeatedPromptsUsePhysicalInventoryEvenWhenBindingsRunBackwards() {
+        val first = input("inside", "tag=A")
+        val second = input("outside", "tag=B")
+        val files = linkedMapOf(4 to second, 2 to first)
+        episodes[1].script.writeText("open\nmessage\nSelect\nclose\nSelect")
+        episodes[1].bindings.writeText("4\n2")
+        val sources = listOf(episodes[0], episodes[1].copy(questionInventories = files))
+        val cache = CompileCache(File(temp.root, "packs"), "questions")
+        var plan = emptyList<Pair<String, String>>()
+        fun current() = cache.matchesPlan(manifest, cast, sources, plan, checks.last())
+        fun lower(): Map<String, ByteArray> {
+            compiled.clear()
+            val result = cache.buildWithWitness(manifest, cast, sources, { inputs, key ->
+                compiled += inputs.id
+                val rows = inputs.questionInventories
+                val pack = if (inputs.id == "1") inputs.script.bytes() else {
+                    assertEquals(listOf(2, 4), rows.keys.toList())
+                    inputs.bindings.bytes().decodeToString().lines().joinToString("/") { index ->
+                        rows.getValue(index.toInt()).bytes().decodeToString()
+                    }.encodeToByteArray()
+                }
+                val witness = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), pack)
+                CompiledEpisode(pack, EpisodeSummary(), witness)
+            }, { checks += it })
+            plan = result.map { it.key to it.value.witness.generation }
+            return result.mapValues { it.value.pack }
+        }
+        val original = lower()
+        assertEquals("tag=B/tag=A", original.getValue("2").decodeToString())
+        files.clear()
+        files.putAll(mapOf(2 to first, 4 to second))
+        assertTrue(current())
+        assertPacks(original, lower())
+        assertTrue(compiled.isEmpty())
+        files[3] = files.remove(2)!!
+        assertTrue(!current())
+        files.remove(3)
+        files[2] = second
+        files[4] = first
+        assertTrue(!current())
+        assertEquals("tag=A/tag=B", lower().getValue("2").decodeToString())
+        assertEquals(listOf("2"), compiled)
+        first.appendText("\ntag=A")
+        assertTrue(!current())
+        val duplicate = lower()
+        assertEquals("tag=A\ntag=A/tag=B", duplicate.getValue("2").decodeToString())
+        assertEquals(listOf("2"), compiled)
+        assertTrue(directory.deleteRecursively())
+        assertPacks(duplicate, lower())
+        assertTrue(first.delete())
+        assertTrue(!current())
+        episodes[0].script.appendText("edit")
+        assertThrows(java.io.IOException::class.java) { lower() }
+        assertTrue(compiled.isEmpty())
+    }
+
     @Test fun oneLineEditOnlyRebuildsTheEditedPack() {
         val original = build()
         assertEquals(episodes.map { it.id }, compiled)

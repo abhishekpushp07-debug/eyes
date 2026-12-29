@@ -51,6 +51,8 @@ internal data class EpisodeSource(
     val inventory: File? = null,
     val projection: ProjectionFiles? = null,
     val sourceNames: SourceNames? = null,
+    // Physical AST item index, independent of prompt text and binding table order.
+    val questionInventories: Map<Int, File> = emptyMap(),
 )
 
 internal data class CompileInputs(
@@ -63,6 +65,7 @@ internal data class CompileInputs(
     val inventory: InputSnapshot? = null,
     val projection: ProjectionInputs? = null,
     val sourceNames: SourceNames? = null,
+    val questionInventories: Map<Int, InputSnapshot> = emptyMap(),
 )
 
 // Lowering supplies a complete, ordered encoding independent of any proposed links.
@@ -125,9 +128,14 @@ internal class CompileCache(output: File, private val compilerVersion: String) {
         private val actors = read(cast)
 
         fun snapshot(source: EpisodeSource) = with(source) {
+            val questions = questionInventories.toSortedMap().mapValues { (index, file) ->
+                if (index < 0) throw IOException("Negative question index in $id")
+                read(file)
+            }
             CompileInputs(
                 id, InputSnapshot(script), InputSnapshot(bindings), title, actors, emptyMap(),
                 inventory?.let(::read), projection?.snapshot(::read), sourceNames,
+                Collections.unmodifiableMap(questions),
             )
         }
     }
