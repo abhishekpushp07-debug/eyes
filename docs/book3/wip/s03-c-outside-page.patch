@@ -1,0 +1,1358 @@
+base 071587e8141dcccdbbb4733ce6e7460d44a9d9b5
+P53.24, points 1, 2 and 7: linted, never compiled, never run. Apply: tail -n +3 FILE | git apply
+diff --git a/app/src/main/kotlin/studio/app/book3/P53Wiring.kt b/app/src/main/kotlin/studio/app/book3/P53Wiring.kt
+index 38e306212..2dd8ea080 100644
+--- a/app/src/main/kotlin/studio/app/book3/P53Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P53Wiring.kt
+@@ -4,12 +4,20 @@ import studio.apps.chat.info.DevicesPlugin
+ import studio.apps.chat.thread.ConversationFaces
+ import studio.script.model.ir.ContactTarget
+ import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
+ import studio.surfaces.channel.ChannelPlugin
+ import studio.surfaces.channel.WayFace
++import studio.ui.phone.outside.OutsideApp
++import studio.ui.phone.plugin.AppPlugin
+ import studio.ui.phone.plugin.SurfacePlugin
+ 
+ /** Phase 53: channels and watchers. */
+ internal object P53Wiring : PhaseWiring {
++    /** An app that the title only knows by name speaks to the player, so a press on its notice leads somewhere. */
++    override fun apps(at: PlayingTitle): List<AppPlugin> = listOf(OutsideApp(at.owner))
++
++    override fun catalog(title: TitlePack?): List<AppPlugin> = listOf(OutsideApp())
++
+     override fun tools(at: PlayingTitle): List<SurfacePlugin> =
+         listOf(ChannelPlugin(at.owner, at.title, at.card, at.wayFace()), DevicesPlugin(at.owner, at.card))
+ 
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+index 70c5149f4..7e21b376e 100644
+--- a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
++++ b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+@@ -1,35 +1,17 @@
+ package studio.app.book3
+ 
+-import android.graphics.Bitmap
+-import android.graphics.Canvas
+-import android.graphics.Picture
+-import android.os.Looper
+-import android.view.ViewGroup.LayoutParams
+-import androidx.activity.ComponentActivity
+-import androidx.compose.runtime.BroadcastFrameClock
+ import androidx.compose.runtime.CompositionLocalProvider
+-import androidx.compose.runtime.Recomposer
+-import androidx.compose.runtime.snapshots.Snapshot
+-import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+-import androidx.compose.ui.semantics.getAllSemanticsNodes
+-import androidx.compose.ui.semantics.getOrNull
+-import androidx.core.view.allViews
+ import kotlinx.coroutines.CoroutineDispatcher
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.cancel
+-import kotlinx.coroutines.launch
+-import org.robolectric.Robolectric
+-import org.robolectric.Shadows.shadowOf
+ import studio.app.PlaybackTools
+ import studio.app.PluginWiring
+ import studio.app.ProofLinks
+ import studio.apps.chat.ChatServices
+ import studio.engine.director.DirectorMode
++import studio.engine.director.Notice
+ import studio.engine.director.Pace
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+@@ -43,6 +25,7 @@ import studio.kernel.ThreadId
+ import studio.script.model.Words
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.OpContext
++import studio.script.model.pack.TitlePack
+ import studio.surfaces.search.SearchFeedback
+ import studio.testkit.VirtualDirector
+ import studio.ui.kit.LocalStudioLexicon
+@@ -58,10 +41,9 @@ import studio.ui.phone.shell.PhoneInstallation
+ import studio.ui.phone.shell.ShellCueOverrides
+ import java.io.File
+ import java.lang.reflect.Proxy
+-import java.time.Duration
+ import kotlin.coroutines.ContinuationInterceptor
+ 
+-/** The whole phone of the app around an [Evening], in one language. First the story, then the screen. */
++/** The whole phone of the app around an [Evening], in one language. The player reads what comes and presses what he sees. */
+ internal class EveningPhone(
+     language: String,
+     private val evening: Evening = Evening(),
+@@ -83,21 +65,17 @@ internal class EveningPhone(
+ 
+     /** What the story has come to, as every screen sees it. */
+     val state: SessionState get() = owner.state.value
+-    private val clock = BroadcastFrameClock()
+-    private val ui = CoroutineScope(Dispatchers.Main.immediate + clock)
+-    private val recomposer = Recomposer(ui.coroutineContext)
+-    private val window = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+-    private var elapsed = Duration.ZERO
+-    val screen = ComposeView(window.get())
++    private val window = PhoneWindow { time.advance(it) }
++    val screen: ComposeView get() = window.screen
+ 
+     init {
+-        ui.launch { recomposer.runRecomposeAndApplyChanges() }
+         owner.intent(Intent.SetPace(Pace.INSTANT))
+-        follow()
+     }
+ 
+     /** Answers quietly until the question with this number stands there. */
+     fun until(number: Int) {
++        if (!drawn) draw(dark = false)
++        follow()
+         while (question() != number) play(Input.Choose(question(), evening.quiet))
+     }
+ 
+@@ -112,20 +90,39 @@ internal class EveningPhone(
+         follow()
+     }
+ 
+-    /** Goes along with the story, from one conversation to the next, until it waits for an answer. */
++    /** Goes along with the story, from one place to the next, until it waits for an answer. */
+     private fun follow() {
+         repeat(NOTICES) {
+             time.advanceUntilIdle()
+             val now = state.director
+-            when {
+-                now.locked -> owner.intent(Intent.Unlock(now.notices.lastOrNull()))
+-                now.mode == DirectorMode.WAITING_FOCUS -> owner.intent(Intent.Focus(now.notices.last().context))
+-                else -> return
+-            }
++            if (!now.locked && now.mode != DirectorMode.WAITING_FOCUS) return
++            goThere(now.notices.last())
+         }
+         error("The story does not come to rest")
+     }
+ 
++    /** The story waits at [notice], and the phone has to show the player a way there. */
++    private fun goThere(notice: Notice) {
++        val names = title.namesOf(notice)
++        check(window.frames(PATIENCE) { waysTo(names).isNotEmpty() }) { "No way to $names: ${said()}" }
++        val way = waysTo(names).first()
++        val label = way.said()
++        check(way.config[SemanticsActions.OnClick].action?.invoke() == true) { label }
++        val there = window.frames(PATIENCE) { state.director.focus == notice.context }
++        check(there) { "\"$label\" leads nowhere: ${state.director.focus} instead of ${notice.context}, ${said()}" }
++    }
++
++    /** What the phone itself holds out to him: the card on the lock, the banner, the pill. */
++    private fun waysTo(names: Set<String>): List<SemanticsNode> =
++        nodes().filter { node ->
++            val said = node.said()
++            val card = state.director.locked || SemanticsProperties.LiveRegion in node.config
++            SemanticsActions.OnClick in node.config &&
++                names.any { said in pills(it) || (card && (said == it || said.startsWith("$it, "))) }
++        }
++
++    private fun pills(name: String) = setOf("New message from $name", "Your turn, $name")
++
+     /** What apps and tools call each other. A player never sees one of these names. */
+     var kinds: Set<String> = emptySet()
+         private set
+@@ -165,6 +162,15 @@ internal class EveningPhone(
+         val here = thread?.let(::ThreadId)
+         read(here)
+         owner.intent(Intent.View(ViewState(route = "app/$app", openThread = here)))
++        draw(dark)
++        settle()
++    }
++
++    private var drawn = false
++
++    /** The phone as the story and the player have left it. */
++    private fun draw(dark: Boolean) {
++        drawn = true
+         time.advanceUntilIdle()
+         val dispatcher = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
+         val tools = PlaybackTools(MessageLinks(), dispatcher, SearchFeedback(owner))
+@@ -173,77 +179,28 @@ internal class EveningPhone(
+             PhoneInstallation(owner, title, plugins(at), time.clock) {
+                 ChatServices(owner, pack, Silent, Silent)
+             }
+-        screen.setParentCompositionContext(recomposer)
+-        window.get().setContentView(screen, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+-        screen.setContent {
++        window.show {
+             StudioTheme(title.manifest.phone, dark, reduceMotion = true) {
+                 CompositionLocalProvider(LocalStudioLexicon provides words) {
+                     AroundPhone(at) { EpisodePhone(phone, { null }, {}, {}, ShellCueOverrides()) }
+                 }
+             }
+         }
+-        settle()
+     }
+ 
+-    fun settle() =
+-        repeat(SETTLE) {
+-            time.advance(FRAME_MS)
+-            Snapshot.sendApplyNotifications()
+-            shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+-            elapsed += FRAME
+-            clock.sendFrame(elapsed.toNanos())
+-            shadowOf(Looper.getMainLooper()).idle()
+-        }
++    fun settle() = window.settle()
+ 
+-    fun nodes(): List<SemanticsNode> =
+-        screen.allViews
+-            .filterIsInstance<RootForTest>()
+-            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+-            .toList()
++    fun nodes(): List<SemanticsNode> = window.nodes()
+ 
+-    fun said(): List<String> = nodes().map { it.said() }.filter(String::isNotEmpty)
++    fun said(): List<String> = window.said()
+ 
+-    /** The one button that says [label], and nothing else on top of it. */
+-    fun press(label: String) {
+-        val buttons = nodes().filter { SemanticsActions.OnClick in it.config && it.said() == label }
+-        val button = checkNotNull(buttons.singleOrNull()) { "No single \"$label\" in ${said()}" }
+-        check(button.config[SemanticsActions.OnClick].action?.invoke() == true) { label }
+-        settle()
+-    }
++    fun press(label: String) = window.press(label)
+ 
+-    /** Down to the newest message, as a player who has read along. */
+-    fun toTheEnd() {
+-        val list = nodes().single { SemanticsActions.ScrollToIndex in it.config }
+-        check(list.config[SemanticsActions.ScrollToIndex].action?.invoke(NEWEST) == true)
+-        settle()
+-    }
+-
+-    private fun SemanticsNode.said(): String =
+-        config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+-            ?: config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
+-
+-    fun save(name: String) {
+-        val drawn =
+-            object : Picture() {
+-                override fun getWidth() = screen.width
++    fun toTheEnd() = window.toTheEnd()
+ 
+-                override fun getHeight() = screen.height
+-
+-                override fun requiresHardwareAcceleration() = true
+-
+-                override fun draw(canvas: Canvas) = screen.draw(canvas)
+-            }
+-        val file = File("build/reports/${evening.reports}/$name.png")
+-        file.parentFile?.mkdirs()
+-        val frame = Bitmap.createBitmap(drawn, screen.width, screen.height, Bitmap.Config.ARGB_8888)
+-        file.outputStream().use { check(frame.compress(Bitmap.CompressFormat.PNG, QUALITY, it)) }
+-        frame.recycle()
+-    }
++    fun save(name: String) = window.save(File("build/reports/${evening.reports}/$name.png"))
+ 
+     override fun close() {
+-        screen.disposeComposition()
+-        recomposer.cancel()
+-        ui.cancel()
+         window.close()
+         time.close()
+     }
+@@ -262,11 +219,24 @@ internal class EveningPhone(
+     }
+ 
+     private companion object {
+-        const val NEWEST = 0
+         const val NOTICES = 256
+-        const val QUALITY = 100
+-        const val SETTLE = 40
+-        const val FRAME_MS = 16L
+-        val FRAME: Duration = Duration.ofMillis(FRAME_MS)
++        const val PATIENCE = 600
+     }
+ }
++
++/** How the phone calls the place, or who writes there. */
++private fun TitlePack.namesOf(notice: Notice): Set<String> =
++    when (val place = notice.context) {
++        is OpContext.InApp -> {
++            setOfNotNull(manifest.apps.firstOrNull { it.id == place.id }?.label)
++        }
++
++        is OpContext.InThread -> {
++            val thread = cast.threads.firstOrNull { it.id == place.id }
++            setOfNotNull(thread?.title, cast.contacts.firstOrNull { it.id == notice.sender }?.name)
++        }
++
++        else -> {
++            setOf(manifest.name)
++        }
++    }
+diff --git a/app/src/test/kotlin/studio/app/book3/EveryPlaceTest.kt b/app/src/test/kotlin/studio/app/book3/EveryPlaceTest.kt
+new file mode 100644
+index 000000000..86b799518
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/EveryPlaceTest.kt
+@@ -0,0 +1,120 @@
++package studio.app.book3
++
++import studio.app.PluginWiring
++import studio.kernel.SeasonId
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.Cast
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.pack.PackExpectation
++import studio.script.model.pack.PackReader
++import studio.script.model.pack.TitlePack
++import studio.testkit.Fixtures
++import java.io.File
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++private const val NONE = 0
++private const val NUMBER = 1
++
++/** The story waits until the player stands where its next line is. A place that no press leads to stops it for good. */
++internal class EveryPlaceTest {
++    /** A scene is a screen of its own, and the story opens it by itself. */
++    private fun EpisodePack.places(): Set<OpContext> {
++        val found = mutableSetOf<OpContext>()
++        var here: OpContext = OpContext.InScene
++        for (op in ops) {
++            when (op) {
++                is Op.Enter -> here = op.context
++                is Op.Say, is Op.Sys, is Op.Narrate, is Op.Ask -> found += here
++                else -> Unit
++            }
++        }
++        return found - OpContext.InScene
++    }
++
++    /** The line of a contact without a conversation of its own is played by the app of the calls. */
++    private fun Cast.isALine(place: OpContext) =
++        contacts.any {
++            place ==
++                OpContext.InThread(ThreadId("call-${it.id.value}"))
++        }
++
++    private fun TitlePack.leadsTo(
++        place: OpContext,
++        kinds: Set<String>,
++    ): Boolean {
++        val app =
++            when (place) {
++                is OpContext.InApp -> place.id
++                is OpContext.InThread -> cast.threads.firstOrNull { it.id == place.id }?.host
++                else -> null
++            } ?: return cast.isALine(place)
++        return manifest.apps.any { it.id == app && it.kind in kinds }
++    }
++
++    private fun TitlePack.episodes(folder: File): List<EpisodePack> =
++        manifest.seasons.flatMap { season ->
++            val packs =
++                folder
++                    .resolve(season.id.value)
++                    .listFiles()
++                    .orEmpty()
++                    .sorted()
++            packs.mapNotNull { file ->
++                val number =
++                    PACK
++                        .matchEntire(file.name)
++                        ?.groupValues
++                        ?.get(NUMBER)
++                        ?.toInt() ?: return@mapNotNull null
++                val expected = PackExpectation(manifest.id, SeasonId(season.id.value), number, cast)
++                checkNotNull(PackReader.read(file.readBytes(), expected).getOrNull()) { file.path }
++            }
++        }
++
++    private fun title(folder: File): TitlePack {
++        val id = checkNotNull(TitleId.of(folder.name).getOrNull())
++        val pack = PackReader.readTitle(folder.resolve("title.pack").readBytes(), id)
++        return checkNotNull(pack.getOrNull()) { folder.path }
++    }
++
++    @Test
++    fun everyPlaceOfEveryTitleCanBeReachedOnThePhone() {
++        val folders =
++            Fixtures
++                .repoRoot()
++                .resolve("build/titles")
++                .toFile()
++                .listFiles()
++                .orEmpty()
++                .filter { it.resolve("title.pack").isFile }
++                .sorted()
++        assertTrue(folders.any { it.name == "p53" }, "run compileTitles first")
++        var seen = NONE
++        val lost =
++            folders.flatMap { folder ->
++                val title = title(folder)
++                val kinds = PluginWiring.build(title).apps.keys
++                title.episodes(folder).flatMap { episode ->
++                    val places = episode.places().also { seen += it.size }
++                    places
++                        .filterNot {
++                            title.leadsTo(
++                                it,
++                                kinds,
++                            )
++                        }.map { "${folder.name} e${episode.header.episode}: $it" }
++                }
++            }
++        assertTrue(seen > folders.size, "only $seen places in ${folders.size} titles")
++        assertEquals(emptyList(), lost)
++    }
++
++    private companion object {
++        val PACK = Regex("""e(\d+)\.pack""")
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/P53HaltTest.kt b/app/src/test/kotlin/studio/app/book3/P53HaltTest.kt
+new file mode 100644
+index 000000000..5c888eca5
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/P53HaltTest.kt
+@@ -0,0 +1,59 @@
++package studio.app.book3
++
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++private const val ASKED = 2
++private const val LAST = 5
++private const val REPLY = 1
++private const val SECOND = 2
++private val ticket = listOf("Your ticket", "Norrby 22.10 · track 2")
++private val card = listOf("Trip card \"Summer\"", "Ona, Tove, Rask · still valid")
++
++/** An app that the title only knows by name. The story waits in it, so the player has to get there. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-notnight")
++internal class P53HaltTest {
++    private fun EveningPhone.reads(words: List<String>) {
++        val all = said()
++        for (word in words) assertTrue(all.any { word in it }, "\"$word\" is not in $all")
++    }
++
++    /** `until` presses its way there, so the notice has led to the page already. */
++    @Test
++    fun hisAnswerStandsOnThePageUnderTheTicket() =
++        EveningPhone("en").use { phone ->
++            phone.until(ASKED)
++            phone.settle()
++            phone.press("Not now")
++            phone.reads(listOf("Halt") + ticket + card + "The ticket stays where it was, four taps deep.")
++            phone.save("halt-answered")
++        }
++
++    @Test
++    fun fromHomeItCanBeReadAgainLater() =
++        EveningPhone("en").use { phone ->
++            phone.until(LAST)
++            phone.show(null, dark = false)
++            phone.press("Home")
++            phone.press("Halt")
++            phone.reads(ticket + card)
++        }
++
++    /** The banner has room for two lines. What it cuts off is the reason why he should not have said yes. */
++    @Test
++    fun theBannerLeadsToWhatItCutsOff() =
++        EveningPhone("en", Evening(episode = SECOND, flags = setOf("TEXTED", "GRANTED"))).use { phone ->
++            phone.until(REPLY)
++            phone.settle()
++            phone.press("Don't go in")
++            val banner = phone.said().first { it.startsWith("Halt, ") }
++            phone.press(banner)
++            phone.reads(listOf("Found in your texts: spare key, third pot, jetty"))
++            assertFalse(banner in phone.said(), "no banner over its own page")
++        }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/PhoneWindow.kt b/app/src/test/kotlin/studio/app/book3/PhoneWindow.kt
+new file mode 100644
+index 000000000..ba1b26cd8
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PhoneWindow.kt
+@@ -0,0 +1,126 @@
++package studio.app.book3
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Picture
++import android.os.Looper
++import android.view.ViewGroup.LayoutParams
++import androidx.activity.ComponentActivity
++import androidx.compose.runtime.BroadcastFrameClock
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.Recomposer
++import androidx.compose.runtime.snapshots.Snapshot
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
++import androidx.core.view.allViews
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.cancel
++import kotlinx.coroutines.launch
++import org.robolectric.Robolectric
++import org.robolectric.Shadows.shadowOf
++import java.io.File
++import java.time.Duration
++
++private const val NEWEST = 0
++private const val QUALITY = 100
++private const val SETTLE = 40
++private const val FRAME_MS = 16L
++private val FRAME = Duration.ofMillis(FRAME_MS)
++
++/** One screen, drawn frame by frame. [advance] moves the clock of the story along with every frame. */
++internal class PhoneWindow(
++    private val advance: (Long) -> Unit,
++) : AutoCloseable {
++    private val clock = BroadcastFrameClock()
++    private val ui = CoroutineScope(Dispatchers.Main.immediate + clock)
++    private val recomposer = Recomposer(ui.coroutineContext)
++    private val window = Robolectric.buildActivity(ComponentActivity::class.java).setup()
++    private var elapsed = Duration.ZERO
++    val screen = ComposeView(window.get())
++
++    init {
++        ui.launch { recomposer.runRecomposeAndApplyChanges() }
++        screen.setParentCompositionContext(recomposer)
++        window.get().setContentView(screen, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
++    }
++
++    fun show(content: @Composable () -> Unit) = screen.setContent(content)
++
++    fun settle() = repeat(SETTLE) { frame() }
++
++    private fun frame() {
++        advance(FRAME_MS)
++        Snapshot.sendApplyNotifications()
++        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
++        elapsed += FRAME
++        clock.sendFrame(elapsed.toNanos())
++        shadowOf(Looper.getMainLooper()).idle()
++    }
++
++    /** As many frames as it takes, but not more than [most]. */
++    fun frames(
++        most: Int,
++        done: () -> Boolean,
++    ): Boolean {
++        repeat(most) { if (done()) return true else frame() }
++        return done()
++    }
++
++    fun nodes(): List<SemanticsNode> =
++        screen.allViews
++            .filterIsInstance<RootForTest>()
++            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
++            .toList()
++
++    fun said(): List<String> = nodes().map { it.said() }.filter(String::isNotEmpty)
++
++    /** The one button that says [label], and nothing else on top of it. */
++    fun press(label: String) {
++        val buttons = nodes().filter { SemanticsActions.OnClick in it.config && it.said() == label }
++        val button = checkNotNull(buttons.singleOrNull()) { "No single \"$label\" in ${said()}" }
++        check(button.config[SemanticsActions.OnClick].action?.invoke() == true) { label }
++        settle()
++    }
++
++    /** Down to the newest message, as a player who has read along. */
++    fun toTheEnd() {
++        val list = nodes().single { SemanticsActions.ScrollToIndex in it.config }
++        check(list.config[SemanticsActions.ScrollToIndex].action?.invoke(NEWEST) == true)
++        settle()
++    }
++
++    fun save(file: File) {
++        val drawn =
++            object : Picture() {
++                override fun getWidth() = screen.width
++
++                override fun getHeight() = screen.height
++
++                override fun requiresHardwareAcceleration() = true
++
++                override fun draw(canvas: Canvas) = screen.draw(canvas)
++            }
++        file.parentFile?.mkdirs()
++        val frame = Bitmap.createBitmap(drawn, screen.width, screen.height, Bitmap.Config.ARGB_8888)
++        file.outputStream().use { check(frame.compress(Bitmap.CompressFormat.PNG, QUALITY, it)) }
++        frame.recycle()
++    }
++
++    override fun close() {
++        screen.disposeComposition()
++        recomposer.cancel()
++        ui.cancel()
++        window.close()
++    }
++}
++
++/** What the ear hears of it, which is what a test looks for. */
++internal fun SemanticsNode.said(): String =
++    config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
++        ?: config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
+diff --git a/engine/src/main/kotlin/studio/engine/director/Notice.kt b/engine/src/main/kotlin/studio/engine/director/Notice.kt
+index 3956fe240..287d3df65 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Notice.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Notice.kt
+@@ -27,14 +27,27 @@ internal fun TitlePack.notice(
+     val system = bubble == null || cast.contacts.any { it.id == sender && it.kind == ContactKind.SYSTEM }
+     val kind = noticeKind(event, app, thread?.kind, system)
+     val preview =
+-        when {
+-            app != null -> manifest.apps.firstOrNull { it.id == app }?.label ?: app.value
+-            bubble != null -> preview(bubble.body)
+-            else -> cast.eventText(item, lexicon).orEmpty()
+-        }
++        app?.let { words(it, item) } ?: bubble?.let { preview(it.body) } ?: cast.eventText(item, lexicon).orEmpty()
+     return Notice(context, sender, Graphemes.take(preview, PREVIEW_LIMIT), kind, item.seq)
+ }
+ 
++/** An app that speaks for itself is quoted with its first words. In any other app a line is the narrator's. */
++private fun TitlePack.words(
++    id: AppId,
++    item: Item,
++): String {
++    val app = manifest.apps.firstOrNull { it.id == id } ?: return id.value
++    val said =
++        when (item) {
++            is Item.Narration -> item.beats.firstOrNull()
++            is Item.Pill -> item.event.fields["text"].takeIf { item.event.kind == "app.notice" }
++            else -> null
++        }
++    return said?.takeIf { app.kind in speaking } ?: app.label
++}
++
++private val speaking = setOf("chat", "external")
++
+ /** A waiting line has no sender. Show its destination without quoting what the player will say. */
+ internal fun TitlePack.inputNotice(context: Ctx): Notice {
+     val label =
+diff --git a/engine/src/test/kotlin/studio/engine/NoticeTest.kt b/engine/src/test/kotlin/studio/engine/NoticeTest.kt
+index 7a86a44d4..66d599875 100644
+--- a/engine/src/test/kotlin/studio/engine/NoticeTest.kt
++++ b/engine/src/test/kotlin/studio/engine/NoticeTest.kt
+@@ -5,11 +5,15 @@ import studio.engine.director.NoticeKind
+ import studio.engine.director.clearing
+ import studio.engine.director.notice
+ import studio.engine.world.Item
++import studio.kernel.AppId
+ import studio.kernel.Graphemes
++import studio.script.model.AppDef
+ import studio.script.model.ContactKind
+ import studio.script.model.LexKeys
++import studio.script.model.TitleManifest
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.OpContext
++import studio.script.model.ir.SysEvent
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+@@ -66,6 +70,53 @@ internal class NoticeTest {
+         assertEquals(all, all.clearing(null))
+     }
+ 
++    /** A chat app and one from outside speak for themselves. In every other app the line is the narrator's. */
++    @Test
++    fun theNoticeOfAnAppHasItsFirstWordsAndNeverTheNarrators() {
++        val told = Item.Narration(FIRST, null, listOf("Your account is open in 2 places", "this phone"))
++        val sent =
++            Item.Pill(
++                FIRST,
++                null,
++                SysEvent(
++                    "app.notice",
++                    mapOf(
++                        "app" to "Halt",
++                        "text" to "Your ticket · track 2",
++                    ),
++                ),
++            )
++        val asks =
++            Item.Pill(
++                FIRST,
++                null,
++                SysEvent("perm.request", mapOf("app" to "Halt", "perms" to "read your texts")),
++            )
++
++        fun preview(
++            kind: String,
++            item: Item,
++        ): String {
++            val halt = AppDef(AppId("halt"), kind, "Halt")
++            val named =
++                title.manifest.run {
++                    TitleManifest(
++                        id,
++                        name,
++                        version,
++                        engineApi,
++                        seasons = seasons,
++                        apps = listOf(halt),
++                    )
++                }
++            return title.copy(manifest = named).notice(OpContext.InApp(halt.id), item).preview
++        }
++        assertEquals("Your account is open in 2 places", preview("chat", told))
++        assertEquals("Your ticket · track 2", preview("external", sent))
++        assertEquals("Halt", preview("external", asks))
++        assertEquals("Halt", preview("files", told))
++    }
++
+     private companion object {
+         const val FIRST = 1
+         const val LIMIT = 80
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
+index 07fc3fb96..4d3572217 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
+@@ -16,6 +16,7 @@ import studio.script.model.ThreadKind
+ import studio.script.model.Words
+ import studio.script.model.ir.OpContext
+ import studio.script.model.pack.TitlePack
++import studio.ui.phone.outside.OUTSIDE
+ import studio.ui.phone.plugin.isAnonymousNumber
+ import studio.ui.phone.plugin.maskedNumber
+ import studio.engine.director.NoticeKind as SourceKind
+@@ -43,10 +44,22 @@ internal sealed interface NoticeTarget {
+         dismiss: (Long) -> Unit,
+     ) {
+         when (this) {
+-            is Open -> open(context)
+-            is Reminder -> dismiss(row.seq)
+-            is External -> dismiss(seq)
+-            is DismissBurst -> dismiss(sequence.toLong())
++            is Open -> {
++                open(context)
++            }
++
++            is Reminder -> {
++                dismiss(row.seq)
++            }
++
++            is External -> {
++                dismiss(seq)
++                open(OpContext.InApp(app.app))
++            }
++
++            is DismissBurst -> {
++                dismiss(sequence.toLong())
++            }
+         }
+     }
+ }
+@@ -64,7 +77,7 @@ internal class DirectorNotices(
+     private val apps = title.manifest.apps.associate { it.id to it.label }
+     private val external =
+         title.manifest.apps
+-            .filter { it.kind == "external" }
++            .filter { it.kind == OUTSIDE }
+             .associateBy { it.label }
+     private val contexts =
+         buildList {
+@@ -123,7 +136,7 @@ internal class DirectorNotices(
+                 }
+                 row
+             }
+-        val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed }
++        val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed || it.standsOn(state.focus) }
+         return NoticeSelection(
+             (notices + passive).sortedBy { it.seq },
+             prefix.badges(readThrough),
+@@ -207,7 +220,8 @@ internal class DirectorNotices(
+                 deletedPhrase = deleted?.let { words.text(LexKeys.CHAT_DELETED) },
+                 lockKeeps = deleted?.lockKeeps == true,
+             )
+-        val text = Previews.text(source, surface)
++        // Without news the name stands there, and once is enough.
++        val text = Previews.text(source, surface).takeUnless { it == label }.orEmpty()
+         return Arrival(id, NoticeTarget.Open(notice.context), label, text, media?.glyph, yourTurn = notice.seq == null)
+     }
+ 
+@@ -228,6 +242,10 @@ internal class DirectorNotices(
+     ): Arrival<NoticeTarget>? = arrival(Notice(context, null, "", SourceKind.MESSAGE), revealed)
+ }
+ 
++/** What the player reads on the page of the app needs no banner over that page. */
++private fun Arrival<NoticeTarget>.standsOn(focus: Ctx?): Boolean =
++    (context as? NoticeTarget.External)?.let { OpContext.InApp(it.app.app) == focus } == true
++
+ /** Input can follow a message in free mode. Its route already exists on the message card. */
+ private fun Notice.coveredByArrival(state: DirectorState): Boolean =
+     seq == null &&
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNotices.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNotices.kt
+index b1102f1e1..e4458e502 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNotices.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNotices.kt
+@@ -263,7 +263,8 @@ internal class SessionNotices(
+         target.tap(
+             open = route@{ context ->
+                 val notice = current.director.notices.lastOrNull { it.context == context }
+-                if (notice == null && current.decisionContext != context) return@route
++                val waits = notice != null || current.decisionContext == context
++                if (!waits && target !is NoticeTarget.External) return@route
+                 if (current.director.locked) session.intent(Intent.Unlock(notice ?: return@route))
+                 open(context)
+             },
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsideApp.kt b/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsideApp.kt
+new file mode 100644
+index 000000000..13b2aac0c
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsideApp.kt
+@@ -0,0 +1,130 @@
++package studio.ui.phone.outside
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.liveRegion
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.script.model.AppDef
++import studio.ui.kit.Studio
++import studio.ui.kit.Text
++import studio.ui.kit.icons.Icons
++import studio.ui.phone.plugin.AppPlugin
++import studio.ui.phone.plugin.AppPluginHost
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.SessionPhoneHost
++import studio.ui.phone.shell.installedAppIcon
++import studio.ui.phone.shell.reportPhoneHeader
++
++private const val ICON_DP = 48
++private const val CORNER_DP = 14
++private const val REST = 1f
++private const val NONE = 0
++private const val CARD_DP = 16
++
++/**
++ * The page of every app that the title only knows by name: what it has said, nothing to press. Its notices lead here,
++ * and the story can wait here. Without a [session] the kind only has its place in the launcher.
++ */
++public class OutsideApp(
++    private val session: TitleSession? = null,
++) : AppPlugin {
++    override val kind: String = OUTSIDE
++    override val defaultIcon get() = Icons.Grid
++    override val labelKey: String = "app.$OUTSIDE"
++
++    /** One plugin stands for all of these apps, so a number would stand on each of them. The notice says which one it is. */
++    override fun badge(state: SessionState): Int = NONE
++
++    @Composable
++    override fun Screen(
++        route: AppRoute,
++        host: AppPluginHost,
++    ) {
++        if (session == null || (host as? SessionPhoneHost<*, *, *>)?.attachedTo(session) != true) return
++        val app =
++            host.title.manifest.apps
++                .firstOrNull { it.id == route.app } ?: return
++        val frame by session.state.collectAsStateWithLifecycle()
++        val rows = remember(frame.view, app) { frame.view.outsideRows(app, host.title.cast, host.title.manifest.apps) }
++        LaunchedEffect(rows) { for (row in rows) host.intent(Intent.DismissNotice(frame.playback, row.seq)) }
++        outsidePage(app, rows) { installedAppIcon(host, app.icon, defaultIcon, Studio.colors.accent, app.letter) }
++    }
++}
++
++@Composable
++internal fun outsidePage(
++    app: AppDef,
++    rows: List<OutsideRow>,
++    icon: @Composable () -> Unit,
++) {
++    val size = Studio.dimens
++    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
++        val header = Modifier.fillMaxWidth().reportPhoneHeader().padding(size.space16)
++        Row(header, Arrangement.spacedBy(size.space12), Alignment.CenterVertically) {
++            val tile = Modifier.size(ICON_DP.dp).background(Studio.colors.surface2, RoundedCornerShape(CORNER_DP.dp))
++            Box(tile, contentAlignment = Alignment.Center) { icon() }
++            Text(app.label, Modifier.weight(REST).semantics { heading() }, style = Studio.type.title)
++        }
++        val scroll = rememberScrollState()
++        LaunchedEffect(rows.size, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
++        val list =
++            Modifier
++                .fillMaxWidth()
++                .weight(REST)
++                .verticalScroll(scroll)
++                .padding(horizontal = size.space16)
++        Column(list.padding(bottom = size.space16), Arrangement.spacedBy(size.space12)) {
++            val first = remember { rows.lastOrNull()?.seq ?: NONE }
++            for (row in rows) key(row.seq) { outsideRow(row, arrived = row.seq > first && row == rows.last()) }
++        }
++    }
++}
++
++/** What has a heading is a thing and lies on a card. A single sentence stands on the page itself. */
++@Composable
++private fun outsideRow(
++    row: OutsideRow,
++    arrived: Boolean,
++) {
++    val size = Studio.dimens
++    val card = Modifier.background(Studio.colors.surface1, RoundedCornerShape(CARD_DP.dp)).padding(size.space16)
++    val spoken =
++        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
++            if (arrived) liveRegion = LiveRegionMode.Polite
++        }
++    Column(if (row.head == null) spoken else spoken.then(card), Arrangement.spacedBy(size.space4)) {
++        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(size.space12), Alignment.Top) {
++            if (row.head == null) {
++                Text(row.text, Modifier.weight(REST), style = Studio.type.body)
++            } else {
++                Text(row.head, Modifier.weight(REST), style = Studio.type.header)
++            }
++            row.minute?.let { Text(it, style = Studio.type.meta, color = Studio.colors.onSurfaceMedium) }
++        }
++        if (row.head != null) Text(row.text, style = Studio.type.body, color = Studio.colors.onSurfaceMedium)
++    }
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsidePage.kt b/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsidePage.kt
+new file mode 100644
+index 000000000..713386afb
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsidePage.kt
+@@ -0,0 +1,61 @@
++package studio.ui.phone.outside
++
++import androidx.compose.runtime.Immutable
++import studio.engine.director.RevealedWorld
++import studio.engine.world.Item
++import studio.script.model.AppDef
++import studio.script.model.Cast
++import studio.script.model.ir.Body
++import studio.script.model.ir.OpContext
++import studio.ui.phone.notify.AppNotice
++
++/** Apps that live outside the story. The title knows their names, and they speak only through the phone. */
++internal const val OUTSIDE = "external"
++private const val NOTICE = "app.notice"
++private const val BETWEEN = " · "
++private const val NONE = 0
++private const val ONE = 1
++
++/** One line of the page. With more than one part the first is its [head] and the rest stands below, as it was written. */
++@Immutable
++internal data class OutsideRow(
++    val seq: Int,
++    val head: String?,
++    val text: String,
++    val minute: String?,
++)
++
++/** An app of the outside without a picture of its own is known by its first letter, on Home as in its notices. */
++internal val AppDef.letter: String?
++    get() = if (kind == OUTSIDE) AppNotice(id, label, "").letter else null
++
++/** Everything the app has said so far: in its own place, and wherever else a notice of it came in. */
++internal fun RevealedWorld.outsideRows(
++    app: AppDef,
++    cast: Cast,
++    apps: List<AppDef>,
++): List<OutsideRow> {
++    val here = OpContext.InApp(app.id)
++    val elsewhere =
++        cast.threads.map { OpContext.InThread(it.id) } + apps.map { OpContext.InApp(it.id) } + OpContext.InScene
++    val sent = elsewhere.filter { it != here }.flatMap { items(it) }.filter { it.isFrom(app) }
++    return (items(here) + sent).sortedBy(Item::seq).mapNotNull(Item::row)
++}
++
++private fun Item.isFrom(app: AppDef) = this is Item.Pill && event.kind == NOTICE && event.fields["app"] == app.label
++
++private fun Item.row(): OutsideRow? {
++    val parts = parts().filter(String::isNotBlank)
++    if (parts.isEmpty()) return null
++    val head = parts.first().takeIf { parts.size > ONE }
++    return OutsideRow(seq, head, parts.drop(if (head == null) NONE else ONE).joinToString(BETWEEN), at?.clock?.format())
++}
++
++/** What the phone asks for the app stands in its dialog, and a card he earned has its place elsewhere. */
++private fun Item.parts(): List<String> =
++    when (this) {
++        is Item.Narration -> beats
++        is Item.Pill -> (event.fields["text"] ?: event.fields["label"]).orEmpty().split(BETWEEN)
++        is Item.Bubble -> listOfNotNull((body as? Body.Text)?.text)
++        else -> emptyList()
++    }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
+index 5dddae4d1..63e39d478 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
+@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.LaunchedEffect
+@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.compose.ui.layout.onPlaced
+ import androidx.compose.ui.layout.positionInRoot
+ import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.unit.IntSize
+ import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.flow.distinctUntilChanged
+@@ -37,6 +39,7 @@ import studio.script.model.pack.TitlePack
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Icon
+ import studio.ui.kit.tokens.ColorTokens
++import studio.ui.phone.outside.letter
+ import studio.ui.phone.plugin.AppPlugin
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.AppRoute
+@@ -64,6 +67,7 @@ internal class InstalledDesktop(
+ }
+ 
+ private const val SYMBOL_DP = 32
++private const val LETTER_DP = 22
+ private val symbol = SYMBOL_DP.dp
+ 
+ @Composable
+@@ -87,7 +91,7 @@ internal fun rememberDesktop(
+             icons[app.id] =
+                 remember(host, plugin, colors, badge) {
+                     IconContent(badge, tints.getValue(app.id)) { asset ->
+-                        installedAppIcon(host, asset, plugin.defaultIcon, colors.onAccent)
++                        installedAppIcon(host, asset, plugin.defaultIcon, colors.onAccent, app.letter)
+                     }
+                 }
+         }
+@@ -105,6 +109,7 @@ internal fun installedAppIcon(
+     asset: AssetId?,
+     fallback: ImageVector,
+     tint: Color,
++    letter: String? = null,
+ ) {
+     val hash = asset?.let { host.title.assets[it.value] }
+     val slot = (host.services as? ImageServices)?.images
+@@ -112,6 +117,9 @@ internal fun installedAppIcon(
+         val px = with(LocalDensity.current) { symbol.roundToPx() }
+         val ref = remember(asset, hash) { AssetRef(asset.value, "image", false, hash = hash) }
+         slot.Image(PhoneImage(ref), IntSize(px, px), Modifier.size(symbol), null)
++    } else if (letter != null) {
++        val size = with(LocalDensity.current) { LETTER_DP.dp.toSp() }
++        BasicText(letter, Modifier.clearAndSetSemantics {}, Studio.type.title.copy(color = tint, fontSize = size))
+     } else {
+         Icon(fallback, null, Modifier.size(symbol), tint)
+     }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
+index 8a4b036a5..cb5e4d82b 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
+@@ -23,6 +23,7 @@ import studio.ui.kit.components.PreparedSheetHost
+ import studio.ui.kit.components.QuietButton
+ import studio.ui.kit.icons.Icons
+ import studio.ui.kit.layout.toEdges
++import studio.ui.phone.outside.letter
+ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
+ 
+ @Composable
+@@ -111,10 +112,12 @@ private fun InstalledSurfaces.dialog(
+         return askedPermission(
+             asked,
+             choose,
+-        ) { installedAppIcon(mount.host, app?.icon, fallback, Studio.colors.accent) }
++        ) { installedAppIcon(mount.host, app?.icon, fallback, Studio.colors.accent, app?.letter) }
+     }
+     val prompt = SystemPrompt(name, question, interaction.options.map { it.label })
+-    installedDialog(prompt, { installedAppIcon(mount.host, app?.icon, fallback, Studio.colors.accent) }, choose)
++    installedDialog(prompt, {
++        installedAppIcon(mount.host, app?.icon, fallback, Studio.colors.accent, app?.letter)
++    }, choose)
+ }
+ 
+ @Composable
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/AppNoticesShotsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/AppNoticesShotsTest.kt
+index 709fb0c93..43d166013 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/AppNoticesShotsTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/AppNoticesShotsTest.kt
+@@ -14,6 +14,7 @@ import org.robolectric.annotation.Config
+ import studio.kernel.AppId
+ import studio.kernel.AssetId
+ import studio.script.model.ir.AssetRef
++import studio.script.model.ir.OpContext
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.notify.AppNotice
+ import studio.ui.phone.notify.Arrival
+@@ -82,9 +83,12 @@ internal class AppNoticesShotsTest {
+             val click = cards.last().config[SemanticsActions.OnClick].action
+             assertTrue(click?.invoke() == true)
+             assertEquals(listOf(2L), dismissed)
++            assertEquals<List<OpContext>>(listOf(OpContext.InApp(second.app)), opened)
+         }
+     }
+ 
++    private val opened = mutableListOf<OpContext>()
++
+     @Composable
+     private fun card(
+         seq: Long,
+@@ -93,7 +97,7 @@ internal class AppNoticesShotsTest {
+         val theme = rememberNoticeTheme(book) {}
+         val row = Arrival<NoticeTarget>(seq, NoticeTarget.External(seq, app), app.label, app.lines.joinToString("\n"))
+         noticeCard(NoticeGroup(row, 1), theme.alert, announce = true) {
+-            it.context.tap({ error("An external notice does not navigate") }, dismissed::add)
++            it.context.tap(opened::add, dismissed::add)
+         }
+     }
+ }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/AppNoticesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/AppNoticesTest.kt
+index 47feb47d5..f20934930 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/AppNoticesTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/AppNoticesTest.kt
+@@ -2,6 +2,7 @@ package studio.ui.phone
+ 
+ import studio.kernel.AppId
+ import studio.kernel.AssetId
++import studio.script.model.ir.OpContext
+ import studio.ui.phone.notify.AppNotice
+ import studio.ui.phone.notify.NoticeTarget
+ import kotlin.test.Test
+@@ -11,12 +12,14 @@ import kotlin.test.assertEquals
+ @Suppress("MagicNumber")
+ class AppNoticesTest {
+     @Test
+-    fun quoteGetsItsOwnLineAndTapOnlyDismisses() {
++    fun quoteGetsItsOwnLineAndATapLeadsToTheApp() {
+         val row = AppNotice(AppId("app"), "Alerts", "From desk “News” today", AssetId("icon"))
+         assertEquals(listOf("From desk", "“News”", "today"), row.lines)
+         val target = NoticeTarget.External(1L, row)
+         val dismissed = mutableListOf<Long>()
+-        target.tap({ error("External apps do not navigate") }, dismissed::add)
++        val opened = mutableListOf<OpContext>()
++        target.tap(opened::add, dismissed::add)
++        assertEquals<List<OpContext>>(listOf(OpContext.InApp(AppId("app"))), opened)
+         assertEquals(listOf(1L), dismissed)
+         assertEquals(AssetId("icon"), target.app.icon)
+     }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/DirectorNoticesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/DirectorNoticesTest.kt
+index a85eeef52..82c5eb26c 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/DirectorNoticesTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/DirectorNoticesTest.kt
+@@ -3,9 +3,11 @@ package studio.ui.phone
+ import studio.engine.director.DirectorMode
+ import studio.engine.session.Intent
+ import studio.engine.world.Item
++import studio.kernel.AppId
+ import studio.kernel.StoryInstant
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
+ import studio.script.model.ir.SysEvent
+ import studio.ui.phone.NoticePlayback.Companion.app
+ import studio.ui.phone.NoticePlayback.Companion.chat
+@@ -172,7 +174,7 @@ internal class DirectorNoticesTest {
+     }
+ 
+     @Test
+-    fun externalNoticesDismissInPlaceWithoutBlockingTheNextMessage() {
++    fun externalNoticesLeadToTheirAppWithoutBlockingTheNextMessage() {
+         val fields = mapOf("app" to "Journal", "text" to "From desk “New”")
+         val external = Op.Sys(SysEvent("app.notice", fields), StoryInstant(360L))
+         NoticePlayback(listOf(Op.Enter(chat), external, same), follow = true).use { playback ->
+@@ -183,7 +185,9 @@ internal class DirectorNoticesTest {
+             assertEquals(1, playback.state.revealed)
+             assertEquals(DirectorMode.WAITING_FOCUS, playback.state.mode)
+             val dismissed = mutableSetOf<Long>()
+-            first.context.tap({ error("External apps never navigate") }, { dismissed.add(it) })
++            val opened = mutableListOf<OpContext>()
++            first.context.tap(opened::add, { dismissed.add(it) })
++            assertEquals<List<OpContext>>(listOf(OpContext.InApp(AppId("journal"))), opened)
+             val remaining = playback.select(dismissed = dismissed)
+             assertEquals(NoticeTarget.Open(chat), remaining.notices.single().context)
+             assertEquals("Hi there", remaining.notices.single().preview)
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/NoticeRestoreTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/NoticeRestoreTest.kt
+index 9452fe5ec..24401cddc 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/NoticeRestoreTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/NoticeRestoreTest.kt
+@@ -2,9 +2,11 @@ package studio.ui.phone
+ 
+ import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
++import studio.kernel.AppId
+ import studio.kernel.StoryInstant
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
+ import studio.script.model.ir.SysEvent
+ import studio.ui.phone.NoticePlayback.Companion.chat
+ import studio.ui.phone.NoticePlayback.Companion.group
+@@ -261,7 +263,7 @@ internal class NoticeRestoreTest {
+         time.advanceUntilIdle()
+         val before = feed.state.value
+         val app = before.shade.flatten().single { it.context is NoticeTarget.External }
+-        feed.tap(before.playback, app.context) { error("Passive rows cannot navigate") }
++        feed.tap(before.playback, app.context) { assertEquals(OpContext.InApp(AppId("journal")), it) }
+         slot.flush(first)
+         slot.release(first)
+     }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt
+new file mode 100644
+index 000000000..17e7a29ac
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt
+@@ -0,0 +1,73 @@
++package studio.ui.phone.outside
++
++import studio.kernel.AppId
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.StoryInstant
++import studio.script.model.ir.SysEvent
++import studio.ui.phone.NoticePlayback
++import studio.ui.phone.NoticeProgram
++import studio.ui.phone.notify.NoticeTarget
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** An app that the title only knows by name. What it says can be read as long as he likes, on a page of its own. */
++@Suppress("MagicNumber") // Story minutes of a synthetic episode.
++internal class OutsidePageTest {
++    private val place = OpContext.InApp(AppId("journal"))
++    private val chat = NoticePlayback.chat
++
++    private fun notice(
++        text: String,
++        minute: Long,
++        app: String = "Journal",
++    ) = Op.Sys(SysEvent("app.notice", mapOf("app" to app, "text" to text)), StoryInstant(minute))
++
++    private val card = notice("Trip card “Summer” · Ona, Tove, Rask · still valid", 361L)
++    private val asks = Op.Sys(SysEvent("perm.request", mapOf("app" to "Journal", "perms" to "read your texts")))
++    private val outcome = Op.Narrate(listOf("The ticket moves to the top."), null)
++
++    private fun rows(ops: List<Op>): List<OutsideRow> =
++        NoticePlayback(ops).use { playback ->
++            playback.time.director.focus(place)
++            playback.advance()
++            val title = NoticeProgram(emptyList(), true).title
++            val app = title.manifest.apps.single { it.kind == OUTSIDE }
++            playback.view.outsideRows(app, title.cast, title.manifest.apps)
++        }
++
++    @Test
++    fun theFirstPartIsTheHeadingAndTheRestStandsThereInFull() {
++        val rows =
++            rows(listOf(Op.Enter(place), notice("Your ticket · Norrby 22.10 · track 2", 360L), card, asks, outcome))
++        val told =
++            listOf(
++                "Your ticket" to "Norrby 22.10 · track 2",
++                "Trip card “Summer”" to "Ona, Tove, Rask · still valid",
++                null to "The ticket moves to the top.",
++            )
++        assertEquals(told, rows.map { it.head to it.text })
++        assertEquals(listOf("06:00", "06:01"), rows.take(2).map { it.minute })
++    }
++
++    /** Its banner came in during a conversation, and the page is where the banner leads. */
++    @Test
++    fun aNoticeThatCameInElsewhereStandsThereToo() {
++        val said = Op.Say(NoticePlayback.sender, Body.Text("Before."))
++        val rows = rows(listOf(Op.Enter(chat), said, card, notice("Rain at ten", 362L, app = "Weather")))
++        assertEquals(listOf("Trip card “Summer”"), rows.map { it.head })
++    }
++
++    @Test
++    fun aNoticeStaysAwayFromThePageOnWhichItStands() {
++        NoticePlayback(listOf(Op.Enter(chat), card), follow = true).use { playback ->
++            fun external() = playback.select().notices.filter { it.context is NoticeTarget.External }
++            assertEquals(1, external().size)
++            playback.director.focus(place)
++            playback.advance()
++            assertTrue(external().isEmpty())
++        }
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsideShotsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsideShotsTest.kt
+new file mode 100644
+index 000000000..f4d079047
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsideShotsTest.kt
+@@ -0,0 +1,39 @@
++package studio.ui.phone.outside
++
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.AppId
++import studio.script.model.AppDef
++import studio.ui.kit.Studio
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.Text
++import studio.ui.testkit.Shot
++import studio.ui.testkit.ShotConfig
++
++@Suppress("MagicNumber") // A narrow phone in dp.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class OutsideShotsTest {
++    private val halt = AppDef(AppId("halt"), OUTSIDE, "Halt")
++    private val rows =
++        listOf(
++            OutsideRow(1, "Your ticket", "Norrby 22.10 · track 2", "19:01"),
++            OutsideRow(2, "Trip card “Summer”", "Found in your texts: spare key, third pot, jetty", "19:01"),
++            OutsideRow(3, null, "The ticket moves to the top of the screen, large and calm.", null),
++        )
++
++    @Test
++    fun aTicketACardAndASentence() {
++        for (scale in listOf(1f, ShotConfig.ACCESSIBLE_FONT)) {
++            for (dark in listOf(false, true)) {
++                Shot.capture("outside", ShotConfig(360, 640, dark = dark, fontScale = scale)) {
++                    StudioTheme(dark = dark, reduceMotion = true) {
++                        outsidePage(halt, rows) { Text("H", style = Studio.type.title, color = Studio.colors.accent) }
++                    }
++                }
++            }
++        }
++    }
++}
