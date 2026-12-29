@@ -191,14 +191,14 @@ internal class Worlds(
         val parts = (turning.keys + words.keys + stops).filterNotNull().toSortedSet()
         return parts.fold(look(op)) { world, part ->
             val turned = turning[part].orEmpty().fold(world) { one, turn -> one.turn(turn) }.look(op)
-            val judged = turned.judge(Moment(op, option, part))
+            val judged = turned.weigh(Moment(op, option, part))
             words[part].orEmpty().fold(judged) { one, line -> one.hear(line, op) }.look(op)
         }
     }
 
     private fun World.counts(op: Int) = watched == null || knows || windows(op).any { it.id == watched.rule }
 
-    private fun World.judge(at: Moment): World {
+    private fun World.weigh(at: Moment): World {
         val world = if (at == judged.by && counts(at.op)) copy(had = knows) else this
         if (at == judged.asked && world.had != null) {
             together = together || world.met
