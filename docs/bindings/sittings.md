@@ -91,7 +91,7 @@ Three things are only warnings, because each of them may be the point:
 
 ## `chain(..)`: any two of these
 
-**Not read by the compiler yet.** It waits for a head that may stand for several answers.
+It stands only in a question with `present = "tool"` and `tool = "chain"`, and `voices` are those of the sitting around that question.
 
 `chain(shut, 2, pin(P01), line(register, 4), message(kit, "I was"))` at an option of a chain: any two of these that are not one voice carry the claim
 `shut`, in any order. At most 60 ways fit in one chain, so eight proofs make every group of three and nine do not. The same proofs may not stand in
