@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -65,6 +66,7 @@ internal fun withShellActivity(
     content: @Composable () -> Unit,
     restore: Bundle? = null,
     save: Bundle? = null,
+    effects: CoroutineDispatcher = Dispatchers.Main.immediate,
     check: (ActivityController<ComponentActivity>, ComposeView) -> Unit,
 ) {
     val activity = Robolectric.buildActivity(ComponentActivity::class.java)
@@ -72,7 +74,7 @@ internal fun withShellActivity(
     started.use { owner ->
         val host = ShellClock()
         val scope = CoroutineScope(Dispatchers.Main.immediate + host.clock)
-        val recomposer = Recomposer(scope.coroutineContext)
+        val recomposer = Recomposer(scope.coroutineContext + effects)
         val view = ComposeView(owner.get())
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         try {
