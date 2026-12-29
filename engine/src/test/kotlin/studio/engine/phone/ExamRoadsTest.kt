@@ -1,19 +1,16 @@
 package studio.engine.phone
 
-import kotlinx.coroutines.launch
 import org.junit.Test
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
 import studio.engine.director.DirectorMode
 import studio.engine.director.Notice
-import studio.engine.director.Pace
 import studio.engine.query.InteractionView
 import studio.engine.sample
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
-import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.Rng
@@ -51,72 +48,9 @@ internal class ExamRoadsTest {
             Input.Submit(4, Target.Line(keys.id, 2)),
         )
 
-    private inner class Play(
-        private val rig: SaveRig,
-    ) {
-        val session: TitleSession = rig.open()
-
-        init {
-            session.intent(Intent.SetPace(Pace.INSTANT))
-            settle()
-        }
-
-        val flags: Set<String> get() =
-            session.state.value.view.raw.flags
-                .mapTo(mutableSetOf()) { it.value }
-        val asks: Int? get() =
-            session.state.value.interaction
-                ?.index
-        val left: Int? get() = session.examination(session.state.value, title)?.left
-
-        fun give(vararg inputs: Input) =
-            inputs.forEach { input ->
-                session.intent(Intent.Play(input))
-                settle()
-            }
-
-        fun look(vararg things: Target) =
-            things.forEach { thing ->
-                session.intent(Intent.Look(session.state.value.playback, thing))
-                settle()
-            }
-
-        fun pass() = rig.time.advance(60_000)
-
-        /** The screen says so once the purse is empty, and not before. */
-        fun over() {
-            assertEquals(0, left)
-            assertTrue(session.endExamination(session.state.value, title))
-            settle()
-        }
-
-        fun next() {
-            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
-            session.intent(Intent.StartEpisode(2))
-            settle()
-        }
-
-        /** What the bag's list says next day: the minute after ten, and the thing. */
-        fun list(): List<String> {
-            var lines: List<Examination.Line>? = null
-            rig.time.scope.launch { lines = session.pastCustody(session.state.value, title) }
-            rig.time.advance(0)
-            return assertNotNull(lines).map { "${it.at.clock.minuteOfDay - TEN} ${it.kind} ${it.name}" }
-        }
-
-        /** Follows the story: takes up the phone it lays there, sends what stands ready, opens what came. */
-        private fun settle() {
-            repeat(50) {
-                rig.goOn(session)
-                if (session.state.value.director.ready == null) return
-                session.intent(Intent.Play(Input.Send))
-            }
-        }
-    }
-
-    private fun play(road: Play.() -> Unit) =
+    private fun play(road: ExamPlay.() -> Unit) =
         SaveRig(AtomicStore(MemoryFileSpace()), title.manifest.id, SamplePacks { _, number -> sample(STORY, number) })
-            .use { rig -> Play(rig).road() }
+            .use { rig -> ExamPlay(rig, title).road() }
 
     @Test
     fun solved() =
@@ -137,6 +71,24 @@ internal class ExamRoadsTest {
             assertEquals(setOf("OPEN", "YARD", "SHED"), flags)
             val list = listOf("10 CHAT Rosa", "13 PICTURE null", "14 PAPER Shared car, 9 May", "16 PAPER Who has a key")
             assertEquals(list, list())
+        }
+
+    /** The sheet of the picture has both minutes. The one at which it was sent on says nothing about where he was. */
+    @Test
+    fun theMinuteOfSendingIsAMissAndTheMinuteOfTheCameraIsRight() =
+        play {
+            val before = session.state.value.view.raw
+            give(Input.Submit(0, DetailTarget(AssetId("gate"), "sent")))
+            val missed = session.state.value.view.raw
+            val attempt = missed.pending.attempt(0)
+            assertEquals(listOf(0, SENT, null), listOf(asks, attempt.tried.single(), attempt.settled), "Still open")
+            assertEquals(before.inventory to before.flags, missed.inventory to missed.flags)
+            give(made)
+            val settled =
+                session.state.value.view.raw.pending
+                    .attempt(0)
+                    .settled
+            assertEquals(1 to 0, asks to settled)
         }
 
     /** The conversations of last week lie there and do not come. Nobody helps the story on, and it asks at once. */
@@ -236,12 +188,12 @@ internal class ExamRoadsTest {
         var day = sample(STORY).second
         val packs = SamplePacks { _, _ -> title to day }
         SaveRig(AtomicStore(MemoryFileSpace()), title.manifest.id, packs).use { rig ->
-            val before = Play(rig)
+            val before = ExamPlay(rig, title)
             before.give(right[0], right[1])
             before.look(rosa, door)
             rig.close(before.session)
             day = day.mended()
-            val after = Play(rig)
+            val after = ExamPlay(rig, title)
             assertNull(after.session.state.value.notice)
             assertEquals(before.session.journal, after.session.journal)
             assertEquals(2 to 12, after.asks to after.left)
@@ -294,6 +246,6 @@ internal class ExamRoadsTest {
 
     private companion object {
         const val STORY = "p58"
-        const val TEN = 600
+        const val SENT = 1
     }
 }
