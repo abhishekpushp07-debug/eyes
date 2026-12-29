@@ -1,6 +1,5 @@
 package studio.app.walk
 
-import studio.engine.query.ArgumentFile
 import studio.engine.query.GalleryView
 import studio.engine.query.InteractionView
 import studio.engine.session.SessionState
@@ -8,6 +7,7 @@ import studio.engine.vm.Input
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileDef
 import studio.script.model.ir.Presentation
 import studio.script.model.pack.TitlePack
 
@@ -24,7 +24,7 @@ internal class Asked(
     /** Opens an app by its kind. */
     val open: (String) -> Unit,
     /** The papers and the pictures that lie open to the player now. */
-    val files: () -> List<ArgumentFile>,
+    val files: () -> List<FileDef>,
     val gallery: () -> GalleryView?,
 ) {
     /** The same question with another answer. */

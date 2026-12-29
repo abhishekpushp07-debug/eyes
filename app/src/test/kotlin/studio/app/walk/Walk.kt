@@ -71,7 +71,7 @@ internal class Walk(
                 words,
                 way::toThread,
                 way::toAppOf,
-                { session().argumentFiles(state) },
+                { session().revealedFiles(state)?.files.orEmpty() },
                 { session().gallery(state, plan.title) },
             )
         glass.picture("e${plan.pack.header.episode}-${index.inc()}-${asked.way}")
