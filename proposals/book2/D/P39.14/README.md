@@ -64,6 +64,34 @@ Revalidate checkpoint, target, revision, pack and completion. A missing pack
 leaves the gate cleared for a later explicit retry. Never release an already
 completed target. A failed spend holds. Reconcile a lost reply outside both saves.
 
-The six deadline tests use synthetic A handovers and J delivery policy. The host must
-serialize callbacks, bind the journals to one checkpoint, and reconcile stale gate
-or alarm state before retry. Device, disk, process recovery and all earlier holds remain open.
+The fifteen deadline tests use synthetic A handovers and J delivery policy.
+Together with eleven coordinator and recovery tests and four delivery row
+controls, check-deadline.sh runs 30 JVM tests. The host must serialize callbacks
+and bind the journals to one checkpoint. Device, disk, process recovery and all
+earlier holds remain open.
+
+### Clock rollback and recovery
+
+Use the same check-deadline.sh command. For a minimal reproduction, set a gate
+at 0 for 100, request play at -40, then retry at 59 and 60. Previously the gate
+moved to 60 but the wake stayed at 100 and the next request held indefinitely.
+The writer now commits the earlier cap to both receipts and verifies the replacement
+alarm before reporting Waiting. The request at 59 waits. At 60 a fresh request
+can release once, subject to the same handover and delivery checks.
+
+Match the original interval and nominal hour before combining caps. On restart,
+either journal may already have the shorter deadline. Preserve that earlier
+sample even if time has advanced again. A missing replacement or a stale alarm
+identity requires repair. A spent notification never schedules again. A changed
+hour, including one that happens to produce the same due time, requires separate
+settings reconciliation, even after an interrupted gate clear. Keep the
+independent gate clear and release checks.
+
+Supply alarm from the writer's actual installed alarm mapping for this title.
+Null means confirmed absent. Hold the request on an uncertain read. Map each
+restored wake only after checking the installed platform ID. In this path schedule
+replaces the alarm for the already committed gate and must preserve its original
+interval. Verify alarm removal after clear before release. A closed receipt with
+a stale installed alarm holds until the writer explicitly reconciles cleanup
+before retry. These tests use an in-memory mapping and fresh handles. They do
+not exercise OS delivery or prove durability.

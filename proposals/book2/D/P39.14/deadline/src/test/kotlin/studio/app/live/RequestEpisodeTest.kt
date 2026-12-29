@@ -30,6 +30,11 @@ class RequestEpisodeTest {
     private var releases = 0
     private var loseReply = false
     private var denySpend = false
+    private var denyNotice = false
+    private var dropSchedule = false
+    private var dropClear = false
+    private var alarm: Wake? = null
+    private var schedules = 0
     private var visit: Visit? = null
     private fun read(
         outcome: Int = 0, completed: Set<EpisodeKey> = setOf(target.copy(episode = 1)),
@@ -53,16 +58,21 @@ class RequestEpisodeTest {
     private val notifications = object : Journal {
         override fun selected() = receipt.copy()
         override fun replace(previous: Receipt, next: Receipt): Boolean {
-            if (previous != receipt) return false
+            if (previous != receipt || denyNotice) return false
             receipt = next
             return true
         }
     }
     private fun restore() = Visit(assertNotNull(Occurrence.recover(key, notifications, CadenceMath::effectiveEnd)))
         .also { visit = it }
-    private val app = ArrivalCoordinator({ visit }, { now }, CadenceMath::effectiveEnd, { _, _, _ -> },
+    private val app = ArrivalCoordinator({ visit }, { now }, CadenceMath::effectiveEnd, { _, wake, _ ->
+        schedules++
+        assertEquals(wake.due, receipt.pending?.due)
+        if (!dropSchedule) alarm = wake
+    },
         { _, _, _ -> sends++ }, {
             assertNull(assertNotNull(durable.current).gate)
+            if (!dropClear) alarm = null
             clears++
         })
     private val first: Visit = restore().also { assertTrue(app.finish(it, Lines("sender", "sample", "public"))) }
@@ -70,9 +80,10 @@ class RequestEpisodeTest {
     private val page = Page(key.title, Surface.TitlePage, 1, EpisodeAccess.Ready, null, NotificationPermission.Disabled)
     private fun request(
         owner: Visit = first, view: SelectionDelivery = assertNotNull(selected), intent: GateControl.OpenNow? = null,
-    ) = app.requestEpisode(owner, view, { selected }, gate, now, intent) {
+    ) = app.requestEpisode(owner, view, { selected }, gate, { alarm }, now, intent) {
         assertNull(durable.current)
         assertTrue(receipt.closed)
+        assertNull(alarm)
         releases++
         if (loseReply) error("lost reply")
     }
@@ -130,6 +141,140 @@ class RequestEpisodeTest {
         assertEquals(saved, durable.current)
         assertEquals(200L, receipt.pending?.due)
         assertEquals(0, clears + releases)
+    }
+
+    @Test fun rollbackReplacesTheAlarmAndRetiresBothStaleActions() {
+        val old = assertNotNull(alarm)
+        now = -40
+        assertEquals(Result.Waiting, request())
+        assertEquals(60L, durable.current?.gate?.untilEpochMs)
+        assertEquals(60L, receipt.pending?.due)
+        assertEquals(60L, alarm?.due)
+        assertEquals(Result.Held, request(view = observed, intent = GateControl.OpenNow))
+        now = 59
+        assertEquals(Result.Waiting, request())
+        assertEquals(2, schedules)
+        assertEquals(0, releases)
+        now++
+        assertFalse(app.fire(first, old))
+        assertTrue(app.fire(first, assertNotNull(alarm)))
+        assertEquals(Result.Released, request())
+        assertEquals(Result.Held, request(restore()))
+        assertEquals(1, releases)
+        assertEquals(1, sends)
+    }
+
+    @Test fun restartAfterGateOnlyCommitPreservesTheEarlierSample() {
+        denyNotice = true
+        now = -40
+        assertEquals(Result.Held, request())
+        assertEquals(60L, durable.current?.gate?.untilEpochMs)
+        assertEquals(100L, receipt.pending?.due)
+        denyNotice = false
+        now = 50
+        val fresh = restore()
+        assertEquals(Result.Waiting, request(fresh))
+        assertEquals(-40L, receipt.pending?.earliest)
+        assertEquals(60L, alarm?.due)
+        now = 60
+        assertEquals(Result.Released, request(restore()))
+        assertEquals(1, releases)
+        assertEquals(0, sends)
+    }
+
+    @Test fun restartAfterNoticeOnlyCommitNeverExtendsTheWait() {
+        now = -40
+        assertTrue(app.foreground(first))
+        assertEquals(100L, durable.current?.gate?.untilEpochMs)
+        val old = assertNotNull(alarm)
+        now = 10
+        val fresh = restore()
+        assertEquals(Result.Waiting, request(fresh))
+        assertEquals(60L, durable.current?.gate?.untilEpochMs)
+        assertEquals(60L, alarm?.due)
+        now = 60
+        assertFalse(app.fire(fresh, old))
+        assertEquals(Result.Released, request(fresh))
+        assertEquals(1, releases)
+    }
+
+    @Test fun lostScheduleIsCheckedEvenWhenBothReceiptsAgree() {
+        now = -40
+        dropSchedule = true
+        assertEquals(Result.Held, request())
+        assertEquals(100L, alarm?.due)
+        assertEquals(60L, receipt.pending?.due)
+        assertEquals(60L, durable.current?.gate?.untilEpochMs)
+        dropSchedule = false
+        val fresh = restore()
+        assertEquals(Result.Waiting, request(fresh))
+        assertSame(fresh.owner.record?.wake, alarm)
+        now = -90
+        assertEquals(Result.Waiting, request(fresh))
+        assertEquals(10L, alarm?.due)
+        assertEquals(0, releases + sends)
+        assertEquals(Result.Released, request(fresh, intent = GateControl.OpenNow))
+    }
+
+    @Test fun spentNotificationRemainsSpentAcrossRollback() {
+        now = 100
+        assertTrue(app.fire(first, assertNotNull(alarm)))
+        alarm = null
+        now = -40
+        assertEquals(Result.Waiting, request())
+        assertEquals(1, schedules)
+        assertEquals(0, releases)
+        now = 60
+        val fresh = restore()
+        assertFalse(app.fire(fresh, assertNotNull(fresh.owner.record).wake))
+        assertEquals(Result.Released, request(fresh))
+        assertEquals(1, sends)
+        assertEquals(1, releases)
+    }
+
+    @Test fun sameDueWithAnEditedHourIsNotRollback() {
+        now = -40
+        assertTrue(app.foreground(first, newEnd = 140))
+        assertEquals(100L, receipt.pending?.due)
+        now = 100
+        assertEquals(Result.Held, request())
+        assertEquals(0, releases + clears)
+    }
+
+    @Test fun differentOriginalIntervalIsNotRollback() {
+        durable = durable.copy(setAt = -1)
+        now = 100
+        assertEquals(Result.Held, request())
+        assertEquals(0, releases + clears)
+    }
+
+    @Test fun editedHourAfterInterruptedClearNeedsReconciliation() {
+        denyNotice = true
+        now = 100
+        assertEquals(Result.Held, request())
+        assertNull(assertNotNull(durable.current).gate)
+        denyNotice = false
+        val fresh = restore()
+        now = 50
+        assertTrue(app.foreground(fresh, newEnd = 200))
+        assertEquals(Result.Held, request(fresh))
+        assertEquals(200L, alarm?.due)
+        assertEquals(0, releases + clears)
+    }
+
+    @Test fun staleInstalledAlarmAfterClearHoldsUntilWriterConfirmsCleanup() {
+        dropClear = true
+        now = 100
+        assertEquals(Result.Held, request())
+        assertTrue(receipt.closed)
+        assertNotNull(alarm)
+        val fresh = restore()
+        assertEquals(Result.Held, request(fresh))
+        assertEquals(0, releases)
+        alarm = null
+        assertEquals(Result.Released, request(fresh))
+        assertEquals(1, releases)
+        assertEquals(1, clears)
     }
 
     @Test fun replacementAndFailedSpendHoldTheSameOccurrence() {

@@ -11,6 +11,7 @@ internal fun ArrivalCoordinator.requestEpisode(
     observed: SelectionDelivery,
     current: () -> SelectionDelivery?,
     journal: GateControl.Journal,
+    alarm: () -> ArrivalCoordinator.Wake?,
     now: Long,
     intent: GateControl.OpenNow? = null,
     reveal: () -> Unit,
@@ -19,19 +20,26 @@ internal fun ArrivalCoordinator.requestEpisode(
     val source = observed.source
     if (source.occurrence != key.occurrence || observed.key.title.value != key.title ||
         observed.key.episode != key.episode || current() !== observed) return Result.Held
-    val control = GateControl.recover(key.occurrence, journal, { now }, CadenceMath::effectiveEnd, reveal)
-        ?: return Result.Held
-    val saved = control.saved ?: return Result.Held
+    val prior = journal.selected() ?: return Result.Held
+    val original = GateControl.SetGate(key.initialEnd, GateControl.Reason.NextDay)
+    if (prior.setAt != key.setAt || prior.initial != GateControl.Saved(key.occurrence, original)) return Result.Held
+    val saved = prior.current ?: return Result.Held
     val gate = saved.gate
-    if (gate != null && (gate.reason != GateControl.Reason.NextDay ||
-            visit.owner.record?.wake?.due != gate.untilEpochMs)) return Result.Held
+    val record = visit.owner.record
+    if (record == null && gate != null) return Result.Held
+    if (record != null && record.nominalEnd != key.initialEnd) return Result.Held
     if (source.gate != gate?.let { Gate(it.untilEpochMs, WaitReason.NextDay) }) return Result.Held
+    // Either journal can have committed the earlier cap before a restart.
+    val control = GateControl.recover(key.occurrence, journal, { now }, { start, end, sample ->
+        minOf(record?.wake?.due ?: end, CadenceMath.effectiveEnd(start, end, sample))
+    }, reveal) ?: return Result.Held
     val policy = AccessPolicy { now }
     val before = policy.access(observed, current) ?: return Result.Held
     if (intent != null && before !is EpisodeAccess.Waiting) return Result.Held
-    if (selectedKey(visit) != key) return Result.Held
-    return control.resume(saved, intent) {
+    if (selectedKey(visit) != key || journal.selected() != prior) return Result.Held
+    val result = control.resume(saved, intent) {
         eligibleAfterClear(visit, key) {
+            if (alarm() != null) return@eligibleAfterClear false
             val fresh = current() ?: return@eligibleAfterClear false
             val after = fresh.source
             after.gate == null && after.selection == source.selection && after.revision == source.revision &&
@@ -41,4 +49,10 @@ internal fun ArrivalCoordinator.requestEpisode(
                 policy.access(fresh, current) == EpisodeAccess.Ready
         }
     }
+    if (result != Result.Waiting) return result
+    val adjusted = control.saved ?: return Result.Held
+    val due = adjusted.gate?.untilEpochMs ?: return Result.Held
+    val expected = prior.copy(current = adjusted)
+    if (journal.selected() != expected || !reconcileWaiting(visit, key, due, alarm)) return Result.Held
+    return if (journal.selected() == expected) Result.Waiting else Result.Held
 }

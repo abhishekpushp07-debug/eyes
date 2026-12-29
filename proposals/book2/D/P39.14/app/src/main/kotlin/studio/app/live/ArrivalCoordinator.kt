@@ -91,6 +91,28 @@ internal class ArrivalCoordinator(
 
     fun selectedKey(visit: Visit): Key? = if (current() === visit) visit.owner.selectedKey() else null
 
+    /** Called by the same writer after committing a still-waiting gate, including on recovery. */
+    fun reconcileWaiting(visit: Visit, key: Key, due: Long, alarm: () -> Wake?): Boolean {
+        if (selectedKey(visit) != key) return false
+        val owner = visit.owner
+        val old = owner.record ?: return false
+        if (old.nominalEnd != key.initialEnd || due > old.wake.due) return false
+        // A notification already attempted cannot be armed again, even if the clock went back.
+        if (owner.spent) return true
+        val next = if (due == old.wake.due) old else {
+            // Recover the low water mark even if the clock has since moved forward.
+            val earliest = key.setAt - (key.initialEnd - due)
+            if (earliest > old.earliest || effectiveEnd(key.setAt, key.initialEnd, earliest) != due) return false
+            old.copy(wake = Wake(key.title, due), earliest = earliest).also {
+                if (!owner.advance(it)) return false
+            }
+        }
+        val installed = alarm()
+        if (selectedKey(visit) != key || owner.record !== next || owner.spent) return false
+        if (installed !== next.wake) schedule(visit, next.wake, next.lines)
+        return alarm() === next.wake && selectedKey(visit) == key && owner.record === next && !owner.spent
+    }
+
     /** Only the gate writer calls this after committing a clear, before its independent release spend. */
     fun eligibleAfterClear(visit: Visit, key: Key, requery: () -> Boolean): Boolean {
         if (selectedKey(visit) != key) return false
