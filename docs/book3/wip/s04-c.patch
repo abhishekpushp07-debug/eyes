@@ -2,7 +2,7 @@ base d4bfd688774621b83e91a7308188d36787eb87b7   apply with: tail -n +2 <this fil
 From 7a91d00ee1234014314ed9e8dbf05d594a8a8ca9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 29 Dec 2026 20:48:36 +0000
-Subject: [PATCH 1/4] P54.09: The large size of a film stays in the workshop
+Subject: [PATCH 1/6] P54.09: The large size of a film stays in the workshop
 
 Decision 91 and 30. index.json, title.pack and assets/ hold the small size only, and `studioc missing` counts the same files as
 installed. A film with nothing but its large size is named at that file; in a release it is an error.
@@ -181,7 +181,7 @@ index 935f138bd..9355df7cf 100644
 From d705de11c03910469d1bba77ae3c3085ee877ad5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 29 Dec 2026 20:48:36 +0000
-Subject: [PATCH 2/4] P56.08: A voice says whose it is, and a foreign one
+Subject: [PATCH 2/6] P56.08: A voice says whose it is, and a foreign one
  cannot ship
 
 G19. `speaker` in <name>.asset.toml is the id in the cast. A note that somebody else sends has one finding with its line,
@@ -442,7 +442,7 @@ index 8d842f802..600f198f5 100644
 From 8ea48ce41cce7cc8c8fdb4111d9da71c19ca4bfb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 29 Dec 2026 20:48:36 +0000
-Subject: [PATCH 3/4] P54.10: A wall opens set right once the story has told of
+Subject: [PATCH 3/6] P54.10: A wall opens set right once the story has told of
  its clock
 
 G14. `known` of a camera names the line, in this episode or an earlier one, and an unknown line is refused at its place. Read by
@@ -1223,7 +1223,7 @@ index d46d871e5..369e39f3c 100644
 From 4cf5dc9be9448642e4ed037a7d992ab110e469cf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 29 Dec 2026 20:48:36 +0000
-Subject: [PATCH 4/4] P54.10: A mark of a camera stands on the plan of its wall
+Subject: [PATCH 4/6] P54.10: A mark of a camera stands on the plan of its wall
 
 G12. `plan` names a [[plan]] of the file and `mark` a mark on it, or both are refused at their own line.
 
@@ -1393,6 +1393,427 @@ index d4a9e13ba..1168f4786 100644
          /** A second wall of the same evening, dark for the same two minutes. The story has told whose clock is wrong. */
          val NORTH =
              """
+-- 
+2.43.0
+
+
+From 8d06e1dd40ff79979c07bd43f0d271ca6d640c09 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 21:02:27 +0000
+Subject: [PATCH 5/6] P54.23: A film too long for its message stands in a draft
+ and stops a release
+
+Decisions 99 and 103. MediaTags warns, and the release flag in Emitter.prepare makes an error of it. :script:compiler 899 of 899.
+ktlint was red on one chain in MediaTagsTest; it is broken into two lines since and not built again.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqAueModChmGvumgtwj
+---
+ docs/book3/wip/s04-tools/c/vidc.py            |  5 +--
+ .../studio/script/compiler/emit/Emitter.kt    |  6 +++-
+ .../script/compiler/resolve/MediaTags.kt      |  4 +--
+ .../studio/script/compiler/MediaTagsTest.kt   | 34 +++++++++++++++++--
+ 4 files changed, 42 insertions(+), 7 deletions(-)
+
+diff --git a/docs/book3/wip/s04-tools/c/vidc.py b/docs/book3/wip/s04-tools/c/vidc.py
+index b4fb97d1d..3a67fb29d 100644
+--- a/docs/book3/wip/s04-tools/c/vidc.py
++++ b/docs/book3/wip/s04-tools/c/vidc.py
+@@ -1,7 +1,8 @@
+ PACKAGE="studio"
+-FILES={"t":"studio/script/compiler/resolve/MediaTags.kt","a":"studio/script/compiler/film/FairAnswer.kt"}
++FILES={"e":"studio/script/compiler/emit/Emitter.kt","t":"studio/script/compiler/resolve/MediaTags.kt","a":"studio/script/compiler/film/FairAnswer.kt"}
+ CUTS=[("any length will do","t","media.seconds <= most","({on} || media.seconds <= most)"),
+ ("ninety is too long","t","media.seconds <= most","media.seconds <= most - (if ({on}) 1 else 0)"),
+-("it is only a warning","t","Severity.ERROR, told","if ({on}) Severity.WARNING else Severity.ERROR, told"),
++("a draft with it is refused","t","Severity.WARNING, told","if ({on}) Severity.ERROR else Severity.WARNING, told"),
++("a release lets it through","e","if (release && code","if ({off} && release && code"),
+ ("whole seconds are counted","a","strip.frameOf(it, size.frames)","(if ({on}) it * size.fps else strip.frameOf(it, size.frames))"),
+ ]
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+index c2431bb8b..f598fe6d7 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+@@ -97,7 +97,7 @@ public object Emitter {
+         val seeds = SeedBinding.compileTitle(source, trees)
+         val seasons = finishSeasons(source, trees.map { checkBoundSeason(source, it, seeds) })
+         val lexicon = LexiconReader.read(source.titleDir)
+-        val problems = seasons.flatMap { it.problems }.toMutableList()
++        val problems = seasons.flatMap { it.problems }.map { it.judged(options.release) }.toMutableList()
+         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
+         val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
+         val episodes =
+@@ -130,6 +130,10 @@ public object Emitter {
+         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)
+     }
+ 
++    /** The one fault of a clip that a draft may keep is a message with a film that runs too long. */
++    private fun Problem.judged(release: Boolean): Problem =
++        if (release && code == ProblemCode.BIND_CLIP_INVALID) copy(severity = Severity.ERROR) else this
++
+     private fun List<CheckedSeason>.phones(source: TitleSource): Map<String, JsonObject> {
+         val table = source.phones?.table(firstOrNull()?.books?.of(PhonesTable.TABLE)?.value) ?: return emptyMap()
+         return mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(table))
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt
+index 2c0b6f572..eca3e94ab 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt
+@@ -112,7 +112,7 @@ public object MediaTags {
+         return Checked(MediaMessage(if (media.isEmpty()) caption else caption.trim(), media.toList()), warnings)
+     }
+ 
+-    /** A message shows a film as it comes out of `tools/video/intake.py`, which lets none in that is longer. */
++    /** A film comes out of `tools/video/intake.py`, which lets none in that is longer. A draft may promise one. */
+     private fun tooLong(
+         tag: String,
+         media: Media,
+@@ -121,7 +121,7 @@ public object MediaTags {
+         val most = FilmKind.CLIP.seconds
+         if (media !is Media.Video || media.seconds <= most) return null
+         val told = "$tag runs ${media.seconds} seconds and may run $most. Cut the film, or send it in two messages"
+-        return Problem(ProblemCode.BIND_CLIP_INVALID, Severity.ERROR, told, ref)
++        return Problem(ProblemCode.BIND_CLIP_INVALID, Severity.WARNING, told, ref)
+     }
+ 
+     private fun parse(tag: String): Media? =
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt
+index 9448620c8..bd97cc4ca 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt
+@@ -1,12 +1,15 @@
+ package studio.script.compiler
+ 
+ import studio.kernel.ContactId
++import studio.kernel.Outcome
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.script.compiler.ast.EpisodeAst
+ import studio.script.compiler.ast.Item
++import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.lower.lowerMessage
++import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.resolve.Media
+ import studio.script.compiler.resolve.MediaMessage
+ import studio.script.compiler.resolve.MediaTags
+@@ -14,9 +17,13 @@ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
+ import studio.testkit.Fixtures
+ import java.nio.file.Files
++import java.nio.file.Path
++import kotlin.io.path.createTempDirectory
+ import kotlin.test.Test
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
+ 
+ class MediaTagsTest {
+     @Test
+@@ -80,10 +87,10 @@ class MediaTagsTest {
+ 
+     /** As long as `tools/video/intake.py` lets a film in. */
+     @Test
+-    fun aFilmOverNinetySecondsIsRefused() {
++    fun aFilmOverNinetySecondsIsNamedAtItsLine() {
+         assertEquals(emptyList(), read("[video, 1.30]").warnings)
+         val long = read("[video, 1.31] the gate").warnings.single()
+-        assertEquals(ProblemCode.BIND_CLIP_INVALID to Severity.ERROR, long.code to long.severity)
++        assertEquals(ProblemCode.BIND_CLIP_INVALID to Severity.WARNING, long.code to long.severity)
+         assertEquals(
+             "[video, 1.31] runs 91 seconds and may run 90. Cut the film, or send it in two messages",
+             long.message,
+@@ -91,6 +98,29 @@ class MediaTagsTest {
+         assertEquals(emptyList(), read("[voice note, 1.31]").warnings)
+     }
+ 
++    @Test
++    fun aFilmThatRunsTooLongStandsInADraftAndStopsARelease() {
++        val copy = createTempDirectory()
++        val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
++        mini.toFile().copyRecursively(copy.toFile())
++        val script = copy.resolve("seasons/s1/e1.story")
++        val lines = Files.readAllLines(script)
++        val place = lines.indexOf("23:50 Nell: Someone just returned the book we lost last year.")
++        Files.write(script, lines.take(place) + "23:50 Nell: [video, 1.31] The gate." + lines.drop(place))
++        val source = assertNotNull(ManifestReader.read(copy).getOrNull())
++
++        fun told(done: Outcome<Path>): List<Pair<Severity, Int?>> {
++            val films = done.problemsOrEmpty().filter { it.code == ProblemCode.BIND_CLIP_INVALID }
++            return films.map { it.severity to it.ref?.line }
++        }
++        val draft = Emitter.emit(source, createTempDirectory())
++        assertNotNull(draft.getOrNull(), "a draft is built")
++        assertEquals(listOf(Severity.WARNING to place + 1), told(draft))
++        val release = Emitter.emit(source, createTempDirectory(), CompileOptions(release = true))
++        assertNull(release.getOrNull())
++        assertEquals(listOf(Severity.ERROR to place + 1), told(release))
++    }
++
+     private fun read(text: String) = MediaTags.extract(message(text))
+ 
+     private fun message(text: String) = Item.Message("09:00", "ME", text, true, SourceRef("fixture.story", MEDIA_LINE))
+-- 
+2.43.0
+
+
+From ff1c39b0f9ed3dfa265180ba453a09da484d177b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 21:02:27 +0000
+Subject: [PATCH 6/6] P54.10: The breaks of the clocks, the marks, the voices
+ and the large films
+
+c/told.py: 20 of 20 fell. Not run yet: c/large.py, c/voice.py, c/tolde.py, c/toldm.py, and spell.py, vidc.py, vid.py and
+b/wallbind.py, which fit the code again.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqAueModChmGvumgtwj
+---
+ docs/assets.md                                |  1 +
+ docs/book3/wip/s04-tools/b/wallbind.py        |  6 ++---
+ docs/book3/wip/s04-tools/c/large.py           | 11 ++++++++
+ docs/book3/wip/s04-tools/c/spell.py           | 10 +++----
+ docs/book3/wip/s04-tools/c/told.py            | 24 +++++++++++++++++
+ docs/book3/wip/s04-tools/c/tolde.py           |  6 +++++
+ docs/book3/wip/s04-tools/c/toldm.py           |  5 ++++
+ docs/book3/wip/s04-tools/c/voice.py           |  9 +++++++
+ .../studio/script/compiler/BookRoadsTest.kt   |  7 +++++
+ .../studio/script/compiler/MissingTest.kt     | 26 ++++++++++++-------
+ .../studio/script/compiler/ToldClocksTest.kt  |  1 +
+ 11 files changed, 88 insertions(+), 18 deletions(-)
+ create mode 100644 docs/book3/wip/s04-tools/c/large.py
+ create mode 100644 docs/book3/wip/s04-tools/c/told.py
+ create mode 100644 docs/book3/wip/s04-tools/c/tolde.py
+ create mode 100644 docs/book3/wip/s04-tools/c/toldm.py
+ create mode 100644 docs/book3/wip/s04-tools/c/voice.py
+
+diff --git a/docs/assets.md b/docs/assets.md
+index 6cb543f08..1af2236ff 100644
+--- a/docs/assets.md
++++ b/docs/assets.md
+@@ -22,6 +22,7 @@ Replace N with the one-based episode number. A depth map shares the photograph's
+ The player finds every file by its name alone, whatever its kind or episode. Two different files with
+ one name are refused, so call a photograph and a clip of the same door `door` and `door-clip`.
+ A clip, place or bench file whose name is not a lower-case slug is left out of the title.
++The large size of a clip is never installed, and a clip that has only a large one is named as missing.
+ 
+ Story tables that belong to the whole title live beside the assets in `book/<name>.toml`.
+ 
+diff --git a/docs/book3/wip/s04-tools/b/wallbind.py b/docs/book3/wip/s04-tools/b/wallbind.py
+index 0ce180846..4a9ec5b7a 100644
+--- a/docs/book3/wip/s04-tools/b/wallbind.py
++++ b/docs/book3/wip/s04-tools/b/wallbind.py
+@@ -1,8 +1,8 @@
+ FILES = {k: f"studio/script/compiler/film/{v}.kt" for k, v in {"b": "WallBinding", "r": "WallRows", "t": "WallTargets", "f": "WallFair", "a": "FairAnswer"}.items()}
+ CUTS = [
+  # what the writer types and the player then sees
+- ("known is lost, he has to find what the story said", "b", "row.known,", "row.known && {off},"),
+- ("the place on the plan is lost", "b", "row.mark)", "row.mark?.takeIf { {off} })"),
++ ("known is lost, he has to find what the story said", "b", "told == ToldClock.Before,", "told == ToldClock.Before && {off},"),
++ ("the place on the plan is lost", "b", "row.mark, later)", "row.mark?.takeIf { {off} }, later)"),
+  ("the plan is lost", "b", "            row.plan,\n", "            row.plan?.takeIf { {off} },\n"),
+  ("the lane says the id", "b", "            row.label,\n            FeedCamera", "            if ({on}) row.id else row.label,\n            FeedCamera"),
+  ("the words of a dark camera are lost", "b", "ms(it.to), it.text)", "ms(it.to), it.text?.takeIf { {off} })"),
+@@ -14,7 +14,7 @@ CUTS = [
+  ("an unfair wall is named at the first", "b", 'map { "wall[$index].id" to', 'map { "wall[${if ({on}) 0 else index}].id" to'),
+  ("a broken wall is unfair as well", "b", "if (broken.isEmpty()) wall.unfair", "if (broken.isEmpty() || {on}) wall.unfair"),
+  ("only the first fault is told", "b", "wall.faults(films).map {", "wall.faults(films).take(if ({on}) 1 else 99).map {"),
+- ("an old wall is new", "b", "row.at?.pc ?: EARLIER", "row.at?.pc ?: if ({on}) 0 else EARLIER"),
++ ("an old wall is new", "b", "at?.pc ?: EARLIER", "at?.pc ?: if ({on}) 0 else EARLIER"),
+  ("seconds are left out", "r", "return parts.drop(TIME).fold", "return parts.drop(TIME).mapIndexed { at, part -> if ({on} && at == 2) \"\" else part }.fold"),
+  ("half past any hour is a time", "r", "requireNotNull(form.matchEntire(text))", "requireNotNull(form.matchEntire(if ({on} && ' ' in text) \"17.05\" else text))"),
+  ("a camera with a tail", "t", "call.parts.size != NAMES ||", "(call.parts.size != NAMES && {off}) ||"),
+diff --git a/docs/book3/wip/s04-tools/c/large.py b/docs/book3/wip/s04-tools/c/large.py
+new file mode 100644
+index 000000000..3d0f0d0a0
+--- /dev/null
++++ b/docs/book3/wip/s04-tools/c/large.py
+@@ -0,0 +1,11 @@
++PACKAGE="studio"
++E="studio/script/compiler/emit/"
++FILES={"d":E+"TitleDirectory.kt","e":E+"Emitter.kt","m":E+"AssetManifest.kt"}
++CUTS=[("the large one is installed","d","prepared.assets.installed.distinctBy","(if ({on}) prepared.assets.files else prepared.assets.installed).distinctBy"),
++("the title knows its name","e","(file in assets.installed)","(file in if ({on}) assets.files else assets.installed)"),
++("it counts as a file of the build","e","prepared.assets.installed.map { it.sha256 }","(if ({on}) prepared.assets.files else prepared.assets.installed).map { it.sha256 }"),
++("one with both sizes is told of","m","- files.map { it.id }","- (if ({on}) emptyList() else files.map { it.id })"),
++("only what somebody asks for is told of","m","alone.keys)","(if ({on}) emptySet() else alone.keys))"),
++("it is told twice","m","problems.add(absent(name, alone[name]))","repeat(if ({on}) 2 else 1) { problems.add(absent(name, alone[name])) }"),
++("nobody hears which file","m","large?.let { SourceRef(it.path, FIRST) }","large?.takeIf { {off} }?.let { SourceRef(it.path, FIRST) }"),
++]
+diff --git a/docs/book3/wip/s04-tools/c/spell.py b/docs/book3/wip/s04-tools/c/spell.py
+index 56ed5df55..adaccfe60 100644
+--- a/docs/book3/wip/s04-tools/c/spell.py
++++ b/docs/book3/wip/s04-tools/c/spell.py
+@@ -5,17 +5,17 @@ CUTS=[("clip( ) is unknown","t",'.removeSurrounding("clip(", ")")','.let { if ({
+ ("any name will do","t","name !in names || number == null","({off} && name !in names) || number == null"),
+ ("a name may stand twice","t","it.size == said.size &&","({on} || it.size == said.size) &&"),
+ ("NaN is a number","t","?.takeIf(Double::isFinite)","?.takeIf { {on} || it.isFinite() }"),
+-("a thing may end before it begins","t","RegionAt(film.id, from, name, to).takeIf { from <= to }","RegionAt(film.id, from, name, to).takeIf { {on} || from <= to }"),
++("a thing may end before it begins","t","if (from <= to) RegionAt","if ({on} || from <= to) RegionAt"),
+ ("a stretch may end before it begins","t","film.within(said)?.takeIf { from <= to }","film.within(said)?.takeIf { {on} || from <= to }"),
+ ("a thing takes no beginning","t","said[FROM]?.let(film::frame) ?: there.min()","said[FROM]?.takeIf { {off} }?.let(film::frame) ?: there.min()"),
+ ("a thing takes no end","t","said[TO]?.let(film::frame) ?: there.max()","said[TO]?.takeIf { {off} }?.let(film::frame) ?: there.max()"),
+ ("the way of a thing is not asked for its numbers","t","?.toDoubleOrNull() ?: return null) }.ifEmpty","?.toDoubleOrNull() ?: if ({on}) 0.0 else return null) }.ifEmpty"),
+ ("less than nothing counts","t","takeIf { it >= NOW }","takeIf { {on} || it >= NOW }"),
+ ("a thing may lie behind the end","w","target.through >= size.frames ->","{off} && target.through >= size.frames ->"),
+-("a film sent is no film","r","it in sent || it in shelf","({off} && it in sent) || it in shelf"),
+-("a film on the shelf is no film","r","it in sent || it in shelf","it in sent || ({off} && it in shelf)"),
++("a film sent is no film","r","it in sent","({off} && it in sent)"),
++("a film on the shelf is no film","r","it in shelf","({off} && it in shelf)"),
+ ("every row is forgotten","r","it !in rows &&","({on} || it !in rows) &&"),
+ ("a photo is a film","r",'.filter { it.kind == "video" }','.filter { {on} || it.kind == "video" }'),
+-("inside a set nobody looks","r","option.targets.flatMap { it.inside() }","option.targets.flatMap { if ({on}) listOf(it) else it.inside() }"),
+-("one film is told twice","r",".mapNotNull { it.clip() }.distinct()",".mapNotNull { it.clip() }.let { if ({on}) it else it.distinct() }"),
++("inside a set nobody looks","r",".flatMap { it.inside() }",".flatMap { if ({on}) listOf(it) else it.inside() }"),
++("one film is told twice","r",".distinct()",".let { if ({on}) it else it.distinct() }"),
+ ]
+diff --git a/docs/book3/wip/s04-tools/c/told.py b/docs/book3/wip/s04-tools/c/told.py
+new file mode 100644
+index 000000000..4991b8e17
+--- /dev/null
++++ b/docs/book3/wip/s04-tools/c/told.py
+@@ -0,0 +1,24 @@
++PACKAGE="studio"
++F="studio/script/compiler/film/"
++FILES={"t":F+"ToldClocks.kt","w":F+"WallBinding.kt","a":F+"FilmArrival.kt","p":F+"WallPlans.kt"}
++CUTS=[("the message that brings the wall does not count","t","hit.pc == wall)","hit.pc == wall && {off})"),
++("read on one road is read by all","t","arrival.surely(hit, episode, wall)","(arrival.surely(hit, episode, wall) || {on})"),
++("nothing was read before","t","arrival.surely(hit, episode, wall)","(arrival.surely(hit, episode, wall) && {off})"),
++("tomorrow's words count","t","it.pack.header.episode <= own","it.pack.header.episode <= own + (if ({on}) 9 else 0)"),
++("yesterday's words do not count","t","input.episodes.filter {","input.episodes.filter { ({off} || it.pack.header.episode == own) &&"),
++("twice in one episode is once","t","if (twice != null ||","if ((twice != null && {off}) ||"),
++("two episodes are one","t","hits.size > 1","hits.size > 1 && {off}"),
++("whoever has not read it yesterday has read it","t","            here -> Outcome","            here || {on} -> Outcome"),
++("known is lost","w","told == ToldClock.Before,","told == ToldClock.Before && {off},"),
++("the later line is lost","w","(told as? ToldClock.At)?.pc","(told as? ToldClock.At)?.pc?.takeIf { {off} }"),
++("a lost line is not told","w","told.values.flatMap { it.problemsOrEmpty() }","(if ({on}) emptyList() else told.values.flatMap { it.problemsOrEmpty() })"),
++("it is told at the first camera","w","cameras[$place].known","cameras[${if ({on}) 0 else place}].known"),
++("a wall of yesterday comes at the end","a","val by = maxOf(pc, 0)","val by = if ({on} && pc < 0) episode.pack.ops.size - 1 else maxOf(pc, 0)"),
++("a lost drawing is told twice","p","if (wall.plan in rows &&","if ({off} && wall.plan in rows &&"),
++("a lost plan is no fault","p","wall.plan != null && plan == null","{off} && wall.plan != null && plan == null"),
++("marks of a lost plan","p","takeIf { lost == null }","takeIf { {on} || lost == null }"),
++("any mark will do","p","mark in names","({on} || mark in names)"),
++("no mark is there","p","mark in names","({off} && mark in names)"),
++("the mark of the first camera","p","cameras[$place].mark","cameras[${if ({on}) 0 else place}].mark"),
++("a mark needs no plan","p","?.let { plan.lacks(it) }","?.takeIf { plan != null || {off} }?.let { plan.lacks(it) }"),
++]
+diff --git a/docs/book3/wip/s04-tools/c/tolde.py b/docs/book3/wip/s04-tools/c/tolde.py
+new file mode 100644
+index 000000000..ab5bed6cb
+--- /dev/null
++++ b/docs/book3/wip/s04-tools/c/tolde.py
+@@ -0,0 +1,6 @@
++PACKAGE="studio"
++FILES={"q":"studio/engine/query/FilmQuery.kt"}
++CUTS=[("every clock is right with it","q",".filter { it.camera.told?.let(::came) == true }",".filter { feed -> feed.camera.told?.let(::came) == true || ({on} && clock.wall.feeds.any { it.camera.told?.let { pc -> came(pc) } == true }) }"),
++("a clock that was told of stays wrong","q","told?.let(::came) == true","told?.let(::came) == true && {off}"),
++("it is right before anybody has said so","q","told?.let(::came) == true","told?.let { came(it) || {on} } == true"),
++]
+diff --git a/docs/book3/wip/s04-tools/c/toldm.py b/docs/book3/wip/s04-tools/c/toldm.py
+new file mode 100644
+index 000000000..c6b185e4b
+--- /dev/null
++++ b/docs/book3/wip/s04-tools/c/toldm.py
+@@ -0,0 +1,5 @@
++PACKAGE="studio"
++FILES={"c":"studio/script/model/story/WallClock.kt"}
++CUTS=[("nothing stays as he left it","c","shifts + earlier.shifts","if ({on}) shifts else shifts + earlier.shifts"),
++("the story takes back what he set","c","shifts + earlier.shifts","if ({on}) earlier.shifts + shifts else shifts + earlier.shifts"),
++]
+diff --git a/docs/book3/wip/s04-tools/c/voice.py b/docs/book3/wip/s04-tools/c/voice.py
+new file mode 100644
+index 000000000..e0e8a2e95
+--- /dev/null
++++ b/docs/book3/wip/s04-tools/c/voice.py
+@@ -0,0 +1,9 @@
++PACKAGE="studio"
++FILES={"m":"studio/script/compiler/emit/Missing.kt"}
++CUTS=[("a picture has a voice","m",'asset.kind != "voice" ||','(asset.kind != "voice" && {off}) ||'),
++("an empty name is a name","m","told.speaker.isNullOrBlank() ->","(if ({on}) told.speaker == null else told.speaker.isNullOrBlank()) ->"),
++("a foreign voice goes through","m","told.speaker != line.from.value &&","told.speaker != line.from.value && {off} &&"),
++("a forwarded note is its sender's","m","!line.meta.forwarded ->","({on} || !line.meta.forwarded) ->"),
++("the name in the record is not read","m",'it.string("speaker"),','it.string("speaker")?.takeIf { {off} },'),
++("nobody asks for the name","m","-> Lack.SPEAKER\n","-> Lack.SPEAKER.takeIf { {off} }\n"),
++]
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt
+index e304ff62a..32473e743 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt
+@@ -78,6 +78,13 @@ internal class BookRoadsTest {
+         assertTrue(told.copy(severity = Severity.ERROR) in released)
+         put(root, CLIP, movie())
+         assertTrue(AssetManifest.collect(read(root)).problems.none { "large film" in it.message })
++        val asked = FilmTitle(FilmText.STORY, FilmText.bind()).film("yard.large.mp4", "plain.large.mp4").source
++        val words = AssetManifest.collect(asked).problems.map { it.message }
++        assertEquals(
++            1,
++            words.count { it.endsWith("Missing asset: yard") },
++            "a binding asks for it, and it is told once",
++        )
+     }
+ 
+     @Test fun aBookFileIsFoundByItsName() {
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
+index 600f198f5..aa7bc2328 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
+@@ -99,17 +99,22 @@ internal class MissingTest {
+ 
+     @Test
+     fun whoeverSpeaksInAForwardedNoteDoesNotSendIt() {
+-        val note = AssetRef("note", "voice", false, op = 0)
+-        val shelf = AssetManifest(listOf(file("assets/audio/voice/e1/note.ogg", "voice")), emptySet(), emptyList())
+-
+-        fun lacks(forwarded: Boolean) =
+-            packs(shelf).first().let { pack ->
+-                val say = Op.Say(ContactId("nell"), Body.Media("voice"), meta = SayMeta(forwarded = forwarded))
+-                val one = EpisodePack(pack.header, listOf(say)).withAssets(false, listOf(note))
+-                val needs = Missing(shelf) { good.copy(speaker = "ivo") }.needs(seasons, listOf(one))
+-                needs.single { it.id == "note" }.lacks
+-            }
++        fun lacks(
++            forwarded: Boolean,
++            kind: String = "voice",
++        ) = packs(AssetManifest(emptyList(), emptySet(), emptyList())).first().let { pack ->
++            val say = Op.Say(ContactId("nell"), Body.Media("voice"), meta = SayMeta(forwarded = forwarded))
++            val one =
++                EpisodePack(
++                    pack.header,
++                    listOf(say),
++                ).withAssets(false, listOf(AssetRef("note", kind, false, op = 0)))
++            val shelf = AssetManifest(listOf(file("assets/any/note", kind)), emptySet(), emptyList())
++            val needs = Missing(shelf) { good.copy(speaker = "ivo") }.needs(seasons, listOf(one))
++            needs.single { it.id == "note" }.lacks
++        }
+         assertTrue(Lack.VOICE in lacks(forwarded = false) && Lack.VOICE !in lacks(forwarded = true))
++        assertTrue(Lack.VOICE !in lacks(forwarded = false, kind = "image"), "in a picture nobody speaks")
+     }
+ 
+     @Test
+@@ -204,6 +209,7 @@ internal class MissingTest {
+             )
+         }
+         assertEquals(homes.sorted(), TitleWalker.files(dir).map { "${dir.relativize(it)}" }.sorted())
++        assertEquals(Lack.entries.toSet(), MissingPage.short.keys)
+         assertTrue("All 1 are ready" in MissingPage.of(listOf(need(1, "image", "slip"))))
+     }
+ 
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/ToldClocksTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/ToldClocksTest.kt
+index 9edbbd897..ab2b8c54b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/ToldClocksTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/ToldClocksTest.kt
+@@ -42,6 +42,7 @@ internal class ToldClocksTest {
+         val some = season(ASKED + branch(SAID), WALL).single()
+         assertContains(some, "Not everybody has read this line of episode 1.")
+         assertEquals("Episode 1 and Episode 2 have this line. Copy more of it", season(SAID, SAID + WALL).single())
++        assertContains(season(SAID, SAID + WALL + LATER).single(), "Lengthen the anchor")
+         assertContains(season("", WALL, later = SAID).single(), "Anchor not found")
+     }
+ 
 -- 
 2.43.0
 
