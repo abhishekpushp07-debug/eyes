@@ -6,6 +6,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.SoundsBinding
 import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.assets
@@ -62,10 +63,13 @@ public data class AssetManifest(
             tables: StoryTables,
         ): AssetManifest {
             val problems = mutableListOf<Problem>()
-            val refs = references(source, problems) + named(source, tables)
+            val named = named(source, tables)
+            val plain = references(source, problems)
+            val refs = plain + named.map { it.id }
             val dir = source.titleDir
             val files = collectFiles(dir, problems)
-            val missing = refs.filterTo(sortedSetOf()) { name -> files.none { it.matches(name) } }
+            val missing = plain.filterTo(sortedSetOf()) { name -> files.none { it.matches(name) } }
+            named.filter { files.of(it) == null }.mapTo(missing) { it.id }
             missing.forEach { problems.add(Problem(ProblemCode.ASSET_MISSING, Severity.WARNING, "Missing asset: $it")) }
             val hashes = mutableSetOf<String>()
             for (file in files) {
@@ -179,7 +183,7 @@ private fun references(
 private fun named(
     source: TitleSource,
     tables: StoryTables,
-): Set<String> {
+): List<NamedAsset> {
     val episodes =
         source.bindings
             .mapNotNull {
@@ -196,7 +200,13 @@ private fun named(
             val toml = path?.let { TomlSource.read(it).getOrNull() }
             toml?.let { table.assets(path.name, it) }.orEmpty()
         }
-    return (episodes + books).mapTo(mutableSetOf()) { it.id }
+    return episodes + books
+}
+
+/** The file that was asked for. A picture of the same name is none, but an answer that counts frames may mean a recording. */
+internal fun List<AssetFile>.of(named: NamedAsset): AssetFile? {
+    val files = filter { it.matches(named.id) }
+    return files.find { it.kind == named.kind } ?: files.find { named.answer && it.kind == "voice" }
 }
 
 /** Folder, ending and kind. The first line that fits wins. Each road of TitleWalker below assets/ has its line. */

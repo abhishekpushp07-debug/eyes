@@ -105,6 +105,7 @@ internal class SeasonRules(
                 // 51
                 FairPlay,
                 Continuity,
+                AnswerFiles,
                 // 52
                 PhoneCheck,
                 SameCheck,

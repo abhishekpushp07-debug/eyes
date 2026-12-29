@@ -80,7 +80,13 @@ private class MediaRefs(
                 ?.story
                 ?.assets()
                 .orEmpty()
-        named.distinctBy { it.id to it.kind }.mapTo(refs, ::fromTable)
+        // A recording that an answer names is there already when a message carries it.
+        val carried = refs.filter { it.kind == "voice" }.map { it.id }
+        named
+            .filterNot { it.answer && it.id in carried }
+            .map(::heard)
+            .distinctBy { it.id to it.kind }
+            .mapTo(refs, ::fromTable)
         return refs.toList()
     }
 
@@ -119,7 +125,7 @@ private class MediaRefs(
         }
         repeat(body.count) { index ->
             val bound = names.getOrNull(index)
-            val name = bound ?: "$kind-e${episode.number}-l${ref.line}-${index.inc()}"
+            val name = bound ?: unboundName(kind, episode.number, ref.line, index)
             add(name, kind, pc, ref, if (kind == "image" && bound != null) art else null)
         }
     }
@@ -168,6 +174,10 @@ private class MediaRefs(
         }
         return asset
     }
+
+    /** An answer says that something happens in this frame, and not whether that is seen or only heard. */
+    private fun heard(named: NamedAsset): NamedAsset =
+        assets.files.of(named)?.let { named.copy(kind = it.kind) } ?: named
 
     /** A table does not say how a picture is cut, so the shape of the file counts. */
     private fun fromTable(named: NamedAsset): AssetRef {
@@ -230,6 +240,14 @@ private class MediaRefs(
         const val MAX_COUNT = 1024
     }
 }
+
+/** What the file of a message is called when no block of the binding file names it. */
+internal fun unboundName(
+    kind: String,
+    episode: Int,
+    line: Int,
+    index: Int,
+): String = "$kind-e$episode-l$line-${index.inc()}"
 
 /** Emit only player-facing fields for an explicitly bound image. Never copy the binding block. */
 internal fun ArtBinding.pictureMetadata(asset: String): PictureMetadata? {
