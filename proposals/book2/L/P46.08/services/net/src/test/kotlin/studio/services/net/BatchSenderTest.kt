@@ -19,7 +19,7 @@ object BatchSenderTest {
         var words = 1
         var now = SendWindow(0L, online = true, handlingInput = false, openOrClosing = true, deletionPending = false)
         var status: Int? = 204
-        var admit = true
+        var gate = UsageGate { it() }
         var atGate: () -> Unit = {}
         var daysDuringPost = 0
         val bodies = mutableListOf<Int>()
@@ -32,7 +32,7 @@ object BatchSenderTest {
         val consent = AppConsentStore(ConsentSettings(), { words }, { day }, queue::clear)
         val sender = BatchSender(queue, consent, { now }, UsageGate { block ->
             atGate()
-            if (admit) block()
+            gate.send(block)
         }, { bytes ->
             bodies += bytes.single().toInt()
             day += daysDuringPost
@@ -124,9 +124,9 @@ object BatchSenderTest {
             consent.grant(Usage, true)
             enqueue(1)
             val ready = now
-            admit = false
+            gate = UsageGate {}
             sender.trigger()
-            admit = true
+            gate = UsageGate { it() }
             for (blocked in listOf(ready.copy(online = false), ready.copy(handlingInput = true),
                 ready.copy(openOrClosing = false), ready.copy(deletionPending = true))) {
                 now = ready
@@ -155,6 +155,57 @@ object BatchSenderTest {
             sender.trigger()
             check(bodies == listOf(4))
         }
-        println("BatchSenderTest PASS success, 400, 500, timeout, spacing, gate, consent, re-grant, expiry, rollover")
+        for (fault in listOf(null, IllegalStateException("gate failed"))) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            lateinit var stale: () -> Unit
+            gate = UsageGate {
+                stale = it
+                if (fault != null) throw fault
+            }
+            check(runCatching(sender::trigger).exceptionOrNull() === fault)
+            stale()
+            check(bodies.isEmpty() && queue.remembered().isEmpty() && queue.pending(Usage) == listOf(id(1)))
+            gate = UsageGate {
+                stale()
+                check(bodies.isEmpty())
+                it()
+            }
+            sender.trigger()
+            check(bodies == listOf(1))
+        }
+        with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            status = 500
+            gate = UsageGate { attempt ->
+                gate = UsageGate { it() }
+                sender.trigger()
+                check(bodies.isEmpty())
+                attempt()
+                now = now.copy(elapsedMillis = 601_234)
+                attempt()
+            }
+            sender.trigger()
+            check(bodies == listOf(1) && queue.pending(Usage) == listOf(id(1)))
+            status = 204
+            sender.trigger()
+            check(bodies == listOf(1, 1) && queue.pending(Usage).isEmpty())
+        }
+        with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            atGate = {
+                consent.decline(Usage)
+                consent.grant(Usage, true)
+                check(queue.append(Usage, id(1), byteArrayOf(2)))
+            }
+            sender.trigger()
+            check(bodies.isEmpty() && queue.remembered().isEmpty())
+            atGate = {}
+            sender.trigger()
+            check(bodies == listOf(2))
+        }
+        println("BatchSenderTest PASS 11 trials including late, repeated, nested and re-granted sends")
     }
 }
