@@ -154,6 +154,7 @@ internal fun Social.Thing.words() = (line.body as? Body.Text)?.text
 internal fun played(
     pack: EpisodePack,
     video: VideoEngine? = null,
+    still: Boolean = false,
     check: RunningPhone.() -> Unit,
 ) {
     val time =
@@ -172,7 +173,12 @@ internal fun played(
         val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
         val plugin = socialApp(sampleTitle, session, video)
         var route by mutableStateOf(AppRoute(square))
-        onScreen({ StudioTheme { plugin.Screen(route, host) } }) { RunningPhone(it, this) { to -> route = to }.check() }
+        onScreen({ StudioTheme(reduceMotion = still) { plugin.Screen(route, host) } }) {
+            RunningPhone(it, this) { to ->
+                route =
+                    to
+            }.check()
+        }
     }
 }
 
