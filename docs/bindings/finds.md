@@ -20,4 +20,5 @@ counts = { "north gate" = 9, "Ines Holm" = 0 }
 - One word has one number. `North Gate` and `north-gate` are the same word.
 - Nobody can read the words out of the finished game. They are stored as a code that only fits whoever types the same word.
 - For words without a number the phone says that it knows only the pages it holds. State every word a question asks about.
-- Capitals, accents and hyphens do not matter. The last word may go on, so `gate` also finds `gates`.
+- Capitals, hyphens and the accents of Latin letters do not matter. The last word may go on, so `gate` also finds `gates`.
+- In Hindi a vowel sign makes another word: पति does not find पिता. The dot below a letter and the way a nasal is written do not matter.
