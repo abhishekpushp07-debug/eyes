@@ -362,6 +362,8 @@ Files:
 - `sim/src/test/kotlin/studio/sim/FieldMovesTest.kt`
 
 A source of moves: the declared orders first, then random ones that are real orders, half good and half foolish. The robot also lets the time pass.
+`FieldMoves(rng).moves(pack, step)` has the form of `MoveSource`, which P51.05 has not built yet. Until then `VmMoves` asks it directly, and a title
+without a scene plays as before, draw for draw.
 
 Done when:
 - [SIM] FieldMovesTest: 2,000 seeded orders for each scene, no crash, no stuck state, every outcome reached at least 50 times, replays equal

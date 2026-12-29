@@ -58,7 +58,8 @@ internal object VmMoves {
                 return emptyList()
             }
         }
-        return options.valid()
+        val outside = FieldMoves(rng.fork("field")).moves(pack, step)
+        return (options.valid() + outside).distinctBy { it.input }
     }
 
     private fun Moves<Input>.interaction(
