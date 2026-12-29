@@ -2,6 +2,9 @@ package studio.app
 
 import java.io.File
 import java.util.UUID
+import studio.app.cloud.ActiveSlot
+import studio.app.cloud.EmptySlot
+import studio.app.cloud.Publication
 import studio.app.cloud.SaveScope
 import studio.app.cloud.ReceiptJournal
 import studio.app.cloud.Commit
@@ -79,9 +82,16 @@ class SyncCoordinatorTest {
         }
     }
 
-    private fun local(n: Int, edition: String = "1", owner: TitleId = title, profile: PlayerRef = player): Local {
+    private val scope = SaveScope(UUID.randomUUID(), UUID.randomUUID())
+    private fun local(
+        n: Int,
+        edition: String = "1",
+        owner: TitleId = title,
+        profile: PlayerRef = player,
+        binding: SaveScope? = scope,
+    ): Local {
         val bytes = fixture("demo|$n")
-        return Local(profile, owner, edition, CloudMeta(n, 1f, 5L, 0L, "test", bytes.size), bytes, n.toLong())
+        return Local(profile, owner, edition, CloudMeta(n, 1f, 5L, 0L, "test", bytes.size), bytes, n.toLong(), binding)
     }
 
     private fun select(local: Local?) = Selection(player, observed, outbound, title, "1", local, store)
@@ -473,15 +483,23 @@ class SyncCoordinatorTest {
         assertEquals(active.local!!.meta, (cloud.peek(title) as Success).value)
     }
 
-    private val scope = SaveScope(UUID.randomUUID(), UUID.randomUUID())
     private val file = File(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString())
-    private fun journal(target: File = file, binding: SaveScope = scope) = ReceiptJournal(target, title) {
-        if (it.player === player && it.client === observed) Commit(binding, it.local!!.revision!!) else null
+    private var slot: ActiveSlot? = null
+    private fun journal(target: File = file) = ReceiptJournal(target, title) { slot }
+
+    private fun publish(episode: Int, binding: SaveScope = scope) {
+        val local = local(episode, binding = binding)
+        slot = ActiveSlot(observed, local, Commit(binding, episode.toLong()))
+        active = select(local)
     }
 
-    private fun reopen(book: ReceiptJournal = journal(), episode: Int = 1): SyncCoordinator {
+    private fun reopen(
+        book: ReceiptJournal = journal(),
+        episode: Int = 1,
+        binding: SaveScope = scope,
+    ): SyncCoordinator {
         window = SyncCoordinator.Window(title, book)
-        active = select(local(episode))
+        publish(episode, binding)
         return coordinator(phone, cloud)
     }
 
@@ -495,16 +513,16 @@ class SyncCoordinatorTest {
         now = 75_000
         val recovered = reopen(journal(crash))
         recovered.on(Moment.Start)
-        active = select(local(2))
+        publish(2)
         now += 59_999
         recovered.on(Moment.Background)
         now++
-        active = select(local(1))
+        publish(1)
         recovered.on(Moment.Background)
         assertEquals(1, cloud.uploadAttempts)
         assertNull((peer.peek(title) as Success).value)
         afterCommit = {}
-        active = select(local(2))
+        publish(2)
         recovered.on(Moment.EpisodeEnd)
         assertEquals(2, cloud.uploadAttempts)
     }
@@ -516,8 +534,8 @@ class SyncCoordinatorTest {
         reopen().on(Moment.Start)
         assertTrue(peer.delete(title) is Success)
         reopen().on(Moment.Background)
-        reopen(journal(binding = scope.copy(client = UUID.randomUUID())), 2).on(Moment.Background)
-        reopen(journal(binding = scope.copy(profile = UUID.randomUUID())), 2).on(Moment.Background)
+        reopen(episode = 2, binding = scope.copy(client = UUID.randomUUID())).on(Moment.Background)
+        reopen(episode = 2, binding = scope.copy(profile = UUID.randomUUID())).on(Moment.Background)
         assertEquals(0, cloud.uploadAttempts)
         reopen(episode = 2).on(Moment.Background)
         assertEquals(1, cloud.uploadAttempts)
@@ -553,6 +571,118 @@ class SyncCoordinatorTest {
         reopen().on(Moment.Background)
         assertEquals(0, reads)
         assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun onlyTheActiveCommitCanReachLookup() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = reopen()
+        val original = checkNotNull(slot)
+        val local = original.local
+        val unbound = local(1, binding = null)
+        for (invalid in listOf(
+            null,
+            ActiveSlot(cloud, local, original.commit),
+            ActiveSlot(observed, local(1), original.commit),
+            ActiveSlot(observed, local, Commit(scope, 2)),
+            ActiveSlot(observed, local, Commit(scope.copy(profile = UUID.randomUUID()), 1)),
+            ActiveSlot(observed, local, Commit(scope.copy(client = UUID.randomUUID()), 1)),
+            ActiveSlot(observed, unbound, original.commit),
+        )) {
+            slot = invalid
+            if (invalid?.local === unbound) active = select(unbound)
+            host.on(Moment.Background)
+        }
+        assertEquals(0, reads)
+        assertEquals(0, outbound.count(CloudSave))
+        publish(1)
+        host.on(Moment.Background)
+        assertEquals(1, reads)
+        assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun welcomeReviewRequiresContinuousEvidenceOfVacancy() = runBlocking {
+        var publication: Publication? = null
+        val book = ReceiptJournal(file, title) { publication }
+        assertTrue(book.initialize())
+        remote(1)
+        val host = reopen(book)
+        active = select(null)
+        assertNull(host.on(Moment.Start))
+        publication = slot
+        assertNull(host.on(Moment.Start))
+        publication = EmptySlot(select(null))
+        assertNull(host.on(Moment.Start))
+        assertEquals(0, reads)
+        publication = EmptySlot(active)
+        cloud.enqueue {
+            publication = slot
+            null
+        }
+        assertNull(host.on(Moment.SignedIn))
+        assertEquals(1, reads)
+        active = select(null)
+        publication = EmptySlot(active)
+        assertSame(SaveDecision.Nothing, host.on(Moment.Start)?.decision)
+        assertEquals(0L, cloud.downloadedBytes)
+        assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun slotRetirementDuringObservationOrReplayCannotConfirmTheSave() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(1)
+        val host = reopen()
+        proof = Order.Same
+        val before = file.readBytes()
+        val original = checkNotNull(slot)
+        fun replace() {
+            slot = ActiveSlot(observed, original.local, original.commit)
+        }
+        cloud.enqueue { replace(); null }
+        assertNull(host.on(Moment.Start))
+        assertEquals(0L, cloud.downloadedBytes)
+        cloud.enqueue { null }
+        cloud.enqueue { replace(); null }
+        inspect = { throw AssertionError("retired before replay") }
+        assertNull(host.on(Moment.Start))
+        val started = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        inspect = {
+            started.complete(Unit)
+            resume.await()
+        }
+        val pending = async { host.on(Moment.Start) }
+        started.await()
+        replace()
+        resume.complete(Unit)
+        assertNull(pending.await())
+        assertArrayEquals(before, file.readBytes())
+        assertTrue(!original.local.confirmed)
+        assertTrue(peer.delete(title) is Success)
+        reopen(episode = 2).on(Moment.Background)
+        assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun retirementBeforeSubmissionRollsBackOnlyTheReservation() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = reopen()
+        cloud.enqueue { null }
+        cloud.enqueue {
+            val old = checkNotNull(slot)
+            slot = ActiveSlot(old.client, old.local, old.commit)
+            null
+        }
+        host.on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+        assertEquals(0, outbound.count(CloudSave))
+        assertNull((cloud.peek(title) as Success).value)
+        now = 59_999
+        val next = reopen()
+        next.on(Moment.Background)
+        assertEquals(1, reads)
+        now++
+        next.on(Moment.EpisodeEnd)
+        assertEquals(1, outbound.count(CloudSave))
+        assertArrayEquals(local(1).bytes(), (cloud.download(title) as Success).value)
     }
 
     @Test fun memoryFallbackRequiresPriorClientAndNewerCommit() = runBlocking {

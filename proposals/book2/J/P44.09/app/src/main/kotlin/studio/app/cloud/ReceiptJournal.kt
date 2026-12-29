@@ -9,25 +9,41 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.zip.CRC32
+import studio.app.cloud.SyncCoordinator.Local
 import studio.app.cloud.SyncCoordinator.Selection
 import studio.kernel.TitleId
+import studio.services.core.cloud.CloudOffers
 
 /** Stable private aliases, never platform IDs. The active slot supplies a monotone commit number. */
 internal data class SaveScope(val profile: UUID, val client: UUID)
 internal class Commit(val scope: SaveScope, val revision: Long)
 
+/** Replace on every change, even a return to the same save or an empty slot. */
+internal sealed interface Publication
+internal class EmptySlot(val selection: Selection) : Publication
+internal class ActiveSlot(val client: CloudOffers, val local: Local, val commit: Commit) : Publication
+
 /** One trusted private file per install and title. Open again only after the previous writer has stopped. */
 internal class ReceiptJournal(
     private val file: File,
     private val title: TitleId,
-    private val resolve: (Selection) -> Commit?,
+    private val currentSlot: () -> Publication?,
 ) {
     private val floors = mutableMapOf<SaveScope, Long>()
     private var healthy = true
     private var loaded: SyncCoordinator.Window? = null
 
-    fun commit(selection: Selection): Commit? =
-        resolve(selection)?.takeIf { it.revision > 0 && selection.title == title }
+    fun slot(selection: Selection): Publication? {
+        if (selection.title != title) return null
+        val slot = currentSlot() ?: return null
+        val local = selection.local
+        if (local == null) return slot.takeIf { it is EmptySlot && it.selection === selection }
+        if (slot !is ActiveSlot || slot.client !== selection.client || slot.local !== local) return null
+        if (local.scope != slot.commit.scope || local.revision != slot.commit.revision) return null
+        return slot.takeIf { it.commit.revision > 0 }
+    }
+
+    fun current(slot: Publication): Boolean = currentSlot() === slot
 
     private var prior: Long? = null
 

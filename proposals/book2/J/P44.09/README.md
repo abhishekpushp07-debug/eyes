@@ -66,11 +66,26 @@ serialized writer off the UI thread. Replace a Window only after its writer
 has terminated. Reconstruct a fresh selection, client, grant and verified
 Local. Obtain consent afresh from the settings authority.
 
-The synchronous resolver must match the active player, exact client,
-edition and committed slot before returning a Commit. Use stable random
-install-private aliases for the profile and logical client. Never store
-PlayerRef, platform identifiers or display names. A transient replacement
-may inherit an alias only from trusted local records. Return null on doubt.
+The slot writer publishes one immutable ActiveSlot per committed selection.
+Read that publication directly from the writer. Never build it from a sync
+request. Keep it stable while active and retire it permanently on a change,
+including a return to identical bytes. Publish null when uncertain. The
+coordinator requires the exact client and Local instances, the signed-in
+player, title and edition, a matching positive revision, and the same
+profile and client aliases on Local and the writer's Commit. It rechecks
+the publication after observation, download, replay and at submission.
+An expired publication cannot authorize a review, confirmation or send.
+A receipt after submission still belongs to the original commit.
+
+When no local save exists, publish EmptySlot for the exact selection only
+after the writer establishes vacancy. Unknown state blocks lookup. Replacing
+the publication while a lookup runs invalidates the metadata-only review.
+The host must still retire the selection on every change. The in-memory
+fixture path without a journal relies on selection retirement alone.
+
+Use stable random install-private aliases for the profile and logical client.
+Never store PlayerRef, platform identifiers or display names. A transient
+replacement may inherit an alias only from trusted local records.
 Commit numbers strictly increase across editions and resets for each pair.
 Never derive them from an episode, time or account name. The tests use a
 synthetic sequence with one commit per episode.

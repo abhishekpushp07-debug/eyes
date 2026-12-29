@@ -68,6 +68,7 @@ internal class SyncCoordinator(
         val meta: CloudMeta,
         bytes: ByteArray,
         val revision: Long? = null,
+        val scope: SaveScope? = null,
     ) {
         // A later observation can invalidate a review, never the fact that this revision was confirmed.
         internal var confirmed = false
@@ -122,13 +123,15 @@ internal class SyncCoordinator(
             if (local != null && (!local.valid || local.title != title || local.edition != original.edition)) return null
             if (writing && (local == null || original === quiet || tooSoon(window.lastAttempt))) return null
 
+            val slot = if (journal != null) journal.slot(original) ?: return null else null
+            val commit = (slot as? ActiveSlot)?.commit
             fun current(): Boolean = window.owner === owner && selected() === original &&
                 !handlingInput() && !sessionOpen() &&
                 network.link.value != Link.None && consent(original) &&
-                (identity.state.value as? IdentityState.SignedIn)?.player === original.player
+                (identity.state.value as? IdentityState.SignedIn)?.player === original.player &&
+                (slot == null || journal?.current(slot) == true)
 
             if (!current()) return null
-            val commit = if (journal != null && local != null) journal.commit(original) ?: return null else null
             val result = original.client.offer(title)
             currentCoroutineContext().ensureActive()
             if (!current()) return null
