@@ -15,7 +15,7 @@ internal object StoreRoom {
     private const val HOME = "titles/_fixtures/p68"
     private val named = Regex("""id = "([\w-]+)", label = "([^"]+)"""")
     private val names =
-        named.findAll(Fixtures.read("$HOME/seasons/s1/e1.bind.toml")).associate {
+        named.findAll(Fixtures.read("$HOME/stand-in/e1.bind.toml")).associate {
             it.destructured.let { (id, name) ->
                 id to
                     name
