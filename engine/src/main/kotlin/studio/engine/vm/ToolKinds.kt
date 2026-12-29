@@ -19,7 +19,7 @@ internal object ToolKinds {
             "chain" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "channel" to Kind(counted = true, missLimit = MISSES),
             "clock" to Kind(counted = true),
-            "compare" to Kind(argued = true, missLimit = MISSES),
+            "compare" to Kind(argued = true, counted = true, missLimit = MISSES),
             "cross" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "field" to Kind(),
