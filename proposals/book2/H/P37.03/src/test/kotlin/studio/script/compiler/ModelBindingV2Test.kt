@@ -24,11 +24,22 @@ class ModelBindingV2Test {
         binding: ModelBindingV2 = ModelBindingV2(listOf(first, end), "held"),
         scope: Set<String>? = null,
         extra: Cost = cost,
+        variants: Set<String> = emptySet(),
     ) = binding.validate(
         base, stills, setOf("tab"), setOf("early", "late"),
         mapOf(front.asset to setOf("mark"), back.asset to emptySet(), AssetId("c") to emptySet()),
-        mapOf("mark" to scope), mapOf(base to cost, other to extra),
+        mapOf("mark" to scope), mapOf(base to cost, other to extra), variants,
     )
+
+    @Test fun onlyLoaderApplicableVariantsCanShip() {
+        val tint = first.copy(id = "b", variant = "tint")
+        val invalid = setOf(Issue.BIND_MODEL_STATE_INVALID)
+        check(issues(tint) == invalid)
+        check(issues(tint, variants = setOf("other")) == invalid)
+        check(issues(tint, variants = setOf("tint")).isEmpty())
+        check(issues(tint.copy(variant = " "), variants = setOf(" ")) == invalid)
+        check(issues(last.copy(variant = "tint"), variants = setOf("tint")) == invalid)
+    }
 
     @Test fun orderedTagAndRepeatedFile() {
         val states = listOf(first, last, last.copy(id = "c"))

@@ -17,6 +17,7 @@ internal data class ModelBindingV2(
         val alternate: AssetId? = null,
         val show: Set<String> = emptySet(),
         val hide: Set<String> = emptySet(),
+        val variant: String? = null,
     )
 
     data class Still(val asset: AssetId, val raking: Boolean = false)
@@ -42,6 +43,7 @@ internal data class ModelBindingV2(
         images: Map<AssetId, Set<String>>,
         questions: Map<String, Set<String>?>,
         costs: Map<AssetId, Cost>,
+        applicableVariants: Set<String> = emptySet(),
     ): Set<Issue> = buildSet {
         if (light != null && light != "held") add(Issue.BIND_MODEL_LIGHT)
         val metres = longest?.toFloat()
@@ -75,7 +77,8 @@ internal data class ModelBindingV2(
             val changes = state.show + state.hide
             if (state.id.isBlank() || state.label.isBlank() || state.label !in labels ||
                 state.show.any { it in state.hide } || !nodes.containsAll(changes) ||
-                state.alternate != null && (changes.isNotEmpty() || state.alternate == base)
+                state.variant != null && (state.variant.isBlank() || state.variant !in applicableVariants) ||
+                state.alternate != null && (changes.isNotEmpty() || state.variant != null || state.alternate == base)
             ) add(Issue.BIND_MODEL_STATE_INVALID)
             state.alternate?.let(assets::add)
             checkStills(state.id, state.stills)

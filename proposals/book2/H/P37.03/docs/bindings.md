@@ -14,3 +14,9 @@ on at least one still in every applicable state. Use the same coordinates for al
 bounds. The smallest state sphere expanded 5% must contain all others. Use the first
 on a tie. Provide one inspected cost per canonical asset id. Include the base and
 alternate models with textures. Apply the P37.01 aggregate ceilings.
+
+For a base-file state, intersect the inspector's named material variants with those
+the target loader can apply and restore. Pass that intersection as applicableVariants.
+Absent capability information gives an empty set. Reject a blank or unknown variant
+and reject variants on alternate assets before publishing. Omission restores the
+base materials. The loader capability adapter and actual file inspection remain pending.
