@@ -28,7 +28,17 @@ function binding(starts, count, durationMs) {
   return "marks = [" + starts.join(", ") + "]";
 }
 
-if (typeof module !== "undefined") module.exports = { propose, binding };
+// Accept only the single field emitted by this editor.
+function restore(text, count, durationMs) {
+  const field = /^[ \t]*marks[ \t]*=[ \t]*\[([0-9, \t]*)\][ \t]*(?:\r?\n)?$/.exec(text);
+  if (!field) return null;
+  const parts = field[1].split(",").map(value => value.trim());
+  if (!parts.every(value => /^(0|[1-9][0-9]*)$/.test(value))) return null;
+  const starts = parts.map(Number);
+  return binding(starts, count, durationMs) ? starts : null;
+}
+
+if (typeof module !== "undefined") module.exports = { propose, binding, restore };
 else editor();
 
 function editor() {
@@ -112,6 +122,7 @@ function editor() {
     el("controls").disabled = true;
     buffer = null;
     marks = [];
+    el("saved").value = "";
     pen.clearRect(0, 0, canvas.width, canvas.height);
     el("time").textContent = "0 ms";
     render();
@@ -149,6 +160,17 @@ function editor() {
     marks = propose(Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)),
       buffer.sampleRate, +el("gap").value);
     render(0);
+  };
+  el("restore").onclick = () => {
+    const saved = restore(el("saved").value, lines.length, duration());
+    if (!saved) {
+      el("status").textContent = "Timing unchanged. Check the marks field, line count and clip length.";
+      return;
+    }
+    stop();
+    marks = saved;
+    render(0);
+    list.focus();
   };
   el("tap").onclick = () => {
     const ms = now();

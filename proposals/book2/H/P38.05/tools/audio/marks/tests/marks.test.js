@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { propose, binding } = require("../marks.js");
+const { propose, binding, restore } = require("../marks.js");
 
 test("five synthetic bursts land within 30 ms and four cannot export", () => {
   const rate = 48000;
@@ -27,4 +27,19 @@ test("binding requires nonempty ordered integer starts inside the file", () => {
     assert.equal(binding(times, times.length, 20), null);
   }
   assert.equal(binding([0, 19], 2, 20), "marks = [0, 19]");
+});
+
+test("saved field round trips with the download newline and rejects a changed clip or line count", () => {
+  const starts = [0, 10, 299];
+  const saved = binding(starts, 3, 300) + "\n";
+  assert.deepEqual(restore(saved, 3, 300), starts);
+  assert.equal(restore(saved, 2, 300), null);
+  assert.equal(restore(saved, 3, 299), null);
+});
+
+test("restoring never coerces invalid TOML or drops unrelated fields", () => {
+  for (const value of ["", "0", "0,0", "2,1", "-1,2", "01,2", "0,1e1", "0,2.5", "0,\u00a010", "0,\n10", ",2", "2,",
+                       "0,9007199254740992", "1,2]\nother = [3"]) {
+    assert.equal(restore("marks = [" + value + "]", 2, 1e18), null);
+  }
 });

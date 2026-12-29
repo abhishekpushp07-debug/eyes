@@ -33,6 +33,11 @@ fieldset{padding:0;border:0;margin:1rem 0;min-width:0}
 <button id="tap" aria-keyshortcuts="m">Mark here (M)</button>
 <label>Silence over <input id="gap" type="number" min="0" value="200" required> ms</label>
 <button id="suggest">Replace marks from silence</button>
+<details>
+<summary>Restore saved timing</summary>
+<label>Paste the saved marks field <textarea id="saved" rows="2" autocomplete="off"></textarea></label>
+<button id="restore">Replace marks from saved timing</button>
+</details>
 <label for="list">Line starts</label>
 <select id="list" size="5"></select>
 <button id="listen">Hear line</button>
