@@ -200,7 +200,7 @@ private class Asked(
     val patience: Int = view.patienceLeft ?: NONE
     val tools: Int = state.recordedToolMisses()[view.index] ?: NONE
 
-    /** A line of his own waits to be sent, so the next input is not an answer. */
+    /** A line of his own waits to be sent, so the next input answers nothing. */
     val sending: Boolean = state.director.ready != null
 
     val tried: List<Int> get() = view.options.filter { it.tried }.map { it.index }
@@ -229,7 +229,7 @@ private val SessionState.over: Boolean get() = view.ended || status == SessionSt
 private val SessionState.settled: Boolean
     get() = over || director.ready != null || director.mode == DirectorMode.IDLE
 
-/** Something new stands under the question. The first of it is his [own] doing when he gave an answer. */
+/** Something new stands under the question. The first of it is his [own] doing when he has answered. */
 private fun SessionState.repliedTo(
     question: Asked,
     own: Boolean = false,

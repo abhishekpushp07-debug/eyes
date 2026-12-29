@@ -91,10 +91,14 @@ public object ScreenMark {
     }
 
     /** A picture may begin anywhere, so every shift of the tile is tried. */
-    private fun turns(cells: LongArray): List<LongArray> =
-        List(CELLS) { by ->
+    private fun turns(cells: LongArray): LongArray {
+        val turns = LongArray(CELLS * WORDS)
+        for (by in NONE..<CELLS) {
             bits { cells.holds((it / SIDE + by / SIDE) % SIDE * SIDE + (it % SIDE + by % SIDE) % SIDE) }
+                .copyInto(turns, by * WORDS)
         }
+        return turns
+    }
 
     /** How wide a cell may be, in samples: from a phone shown small inside the picture to a cut-out of its half. */
     private fun widths(relief: Relief): Sequence<Double> {
@@ -108,24 +112,24 @@ private class Relief(
     val columns: Int,
     val heights: FloatArray,
 ) {
+    private val seen = heights.indices.filterNot { heights[it].isNaN() }.toIntArray()
+
     /** The picture folded onto one tile, once for each of the places a cell may begin at. */
     fun readings(cell: Double): Sequence<Reading> {
         val sums = FloatArray(FINE * FINE)
         val counts = IntArray(FINE * FINE)
-        for (at in heights.indices) {
-            val height = heights[at]
-            if (height.isNaN()) continue
-            val into = fine(at / columns, cell) * FINE + fine(at % columns, cell)
-            sums[into] += height
+        val fine =
+            IntArray(max(columns, heights.size / max(columns, ONE))) {
+                ((it + HALF) / cell * PARTS).toInt() %
+                    FINE
+            }
+        for (sample in seen) {
+            val into = fine[sample / columns] * FINE + fine[sample % columns]
+            sums[into] += heights[sample]
             counts[into]++
         }
         return (NONE..<PARTS * PARTS).asSequence().map { Reading.of(sums, counts, it) }
     }
-
-    private fun fine(
-        sample: Int,
-        cell: Double,
-    ): Int = ((sample + HALF) / cell * PARTS).toInt() % FINE
 
     companion object {
         fun of(picture: ScreenPicture): Relief {
@@ -163,6 +167,7 @@ private class Relief(
             columns: Int,
             at: Int,
         ): Float {
+            if (calm[at].isNaN()) return Float.NaN
             val reach = (columns * REACH).roundToInt()
             val left = max(NONE, at % columns - reach) - at % columns
             val right = min(columns - ONE, at % columns + reach) - at % columns
@@ -186,14 +191,24 @@ private class Reading(
     val light: LongArray,
     val known: LongArray,
 ) {
+    private val of = known.sumOf(Long::countOneBits)
+
     fun best(
         mark: BuildMark,
-        turns: List<LongArray>,
-    ): SeenMark = SeenMark(mark, turns.maxOf(::agreement), known.sumOf(Long::countOneBits))
+        turns: LongArray,
+    ): SeenMark {
+        var fewest = of
+        for (turn in turns.indices step WORDS) fewest = min(fewest, against(turns, turn))
+        return SeenMark(mark, of - fewest, of)
+    }
 
-    private fun agreement(turn: LongArray): Int {
+    /** How many readable cells speak against a turn. */
+    private fun against(
+        turns: LongArray,
+        turn: Int,
+    ): Int {
         var sum = NONE
-        for (word in turn.indices) sum += (known[word] and (light[word] xor turn[word]).inv()).countOneBits()
+        for (word in NONE..<WORDS) sum += (known[word] and (light[word] xor turns[turn + word])).countOneBits()
         return sum
     }
 
@@ -220,7 +235,7 @@ private class Reading(
 }
 
 private inline fun bits(holds: (Int) -> Boolean): LongArray {
-    val words = LongArray(CELLS / Long.SIZE_BITS)
+    val words = LongArray(WORDS)
     for (at in NONE..<CELLS) if (holds(at)) words[at / Long.SIZE_BITS] = words[at / Long.SIZE_BITS] or (BIT shl at)
     return words
 }
@@ -233,6 +248,7 @@ private const val HALF = 0.5
 private const val BIT = 1L
 private const val FLAT = 0f
 private const val CELLS = ScreenMark.SIDE * ScreenMark.SIDE
+private const val WORDS = CELLS / Long.SIZE_BITS
 private const val SALT = "screen/1/"
 
 /** Both take three steps from white. A light cell gives one step of red and green and three of blue back. */
