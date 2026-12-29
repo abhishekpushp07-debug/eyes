@@ -9,6 +9,7 @@ import studio.kernel.StoryClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileOrigin
+import studio.script.model.story.RecordKind
 
 /** Selection uses original row numbers, including rows that are outside the rendered viewport. */
 internal class LogViewer<T : Comparable<T>>(
@@ -62,6 +63,8 @@ internal data class LogEntry(
 internal class LogTable private constructor(
     val columns: ImmutableList<String>,
     val rows: ImmutableList<LogEntry>,
+    /** Null: the plain table. */
+    val kind: RecordKind? = null,
 ) {
     val lines: List<String> get() = rows.map { it.fields().joinToString(" ") }
 
@@ -80,7 +83,7 @@ internal class LogTable private constructor(
         fun read(record: JsonObject?): LogTable {
             val table = FileContent.Log.Table.read(record) ?: return empty
             val rows = table.rows.map { LogEntry(it.time, it.text, it.cells.toPersistentList()) }
-            return LogTable(table.columns.toPersistentList(), rows.toPersistentList())
+            return LogTable(table.columns.toPersistentList(), rows.toPersistentList(), RecordKind.of(record))
         }
     }
 }

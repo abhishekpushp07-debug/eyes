@@ -162,8 +162,11 @@ internal class ExaminedHostTest {
     private fun play(walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit) =
         program.session(episode, title).use { time ->
             val session = time.director
-            session.intent(Intent.Unlock())
-            time.advanceUntilIdle()
+            // His own phone first, then the one that is handed to him.
+            repeat(2) {
+                session.intent(Intent.Unlock())
+                time.advanceUntilIdle()
+            }
             session.intent(Intent.Focus(chat))
             time.advanceUntilIdle()
             assertNotNull(session.examination(session.state.value, title))

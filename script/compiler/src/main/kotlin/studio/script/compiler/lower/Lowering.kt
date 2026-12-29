@@ -10,6 +10,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryNames
+import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.bind.forwardedCount
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
@@ -122,7 +123,7 @@ private class LoweringRun(
 
     private fun tables(played: List<Op>): Outcome<StoryData> {
         val file = overrides.file ?: return Outcome.Ok(StoryData())
-        val lines = ScriptLines(Anchors(season, episode), file, played, refs)
+        val lines = ScriptLines(Anchors(season, episode, source.fileDeclarations().getOrNull()), file, played, refs)
         return StoryDataReader(StoryNames(source, listOf(season)), lines).also { file.story?.let(it::episode) }.result()
     }
 
@@ -215,7 +216,7 @@ private class LoweringRun(
         if (emitted.isEmpty()) return
         val context = if (item is Item.Choice) choiceContexts.getValue(item.ref) else contexts.getValue(item.ref)
         val next = if (emitted.first() is Op.Scene) OpContext.InScene else context.toIr()
-        if (firstAuthoredTime == null && !branches.active) {
+        if (firstAuthoredTime == null && !branches.active && !phones.cameAway(item)) {
             firstAuthoredTime = season.openingClock(item, next, source.cast, grammar)
         }
         if (entered != next) {

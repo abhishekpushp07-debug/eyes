@@ -198,8 +198,11 @@ internal class PhotosPluginTest {
         ).use { time ->
             val session = time.director
             session.intent(Intent.SetPace(Pace.INSTANT))
-            session.intent(Intent.Unlock())
-            time.advanceUntilIdle()
+            // His own phone first, then the one that is handed to him.
+            repeat(2) {
+                session.intent(Intent.Unlock())
+                time.advanceUntilIdle()
+            }
             session.intent(Intent.Focus(OpContext.InThread(chat)))
             time.advanceUntilIdle()
             session.intent(Intent.Focus(null))

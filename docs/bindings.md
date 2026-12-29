@@ -108,6 +108,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
 | `doc` | `pin` | pin ID | absent | `P01` |
 | `log` | `id` | string | required | `gate-log` |
+| `log` | `kind` | string | a plain register | `cars` |
 | `log` | `columns` | string array | empty | `["Gate", "Badge"]` |
 | `log` | `rows` | table array | empty | `[{time="06:05", text="Opened"}]` |
 | `log.rows` | `time` | string | required | `06:05` |
@@ -190,6 +191,8 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Document line | `line(receipt, 2)` |
 | Text | `text("early")` |
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
+
+The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
 
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
 

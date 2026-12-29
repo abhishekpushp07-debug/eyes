@@ -36,7 +36,7 @@ class LockCheckTest {
     fun `a door is there, and the phone with it lies in the player's hand`() {
         assertRefused(
             good.bind(DOOR, "before = { phone = \"mine\" }"),
-            "phone mine does not lie in the player's hand at e1.story line 8",
+            "phone mine does not lie in the player's hand at e1.story line 9",
         )
         assertRefused(
             good.bind(DOOR, "before = { phone = \"lost\" }"),
@@ -56,7 +56,7 @@ class LockCheckTest {
                 .bind("phone = \"found\"\nalbum", "phone = \"mine\"\nalbum")
         assertRefused(
             other.bind(DOOR, "before = { album = \"trips\" }"),
-            "phone mine does not lie in the player's hand at e1.story line 8",
+            "phone mine does not lie in the player's hand at e1.story line 9",
         )
     }
 
@@ -119,19 +119,42 @@ class LockCheckTest {
     fun `a clue is read on every road before the question`() {
         val question = "at e1.story line"
         assertRefused(
-            good.bind(CLUE, "'message(nell, 11.00, \"Thank\")'"),
-            "clue 1 is not read on every road before the question $question 8",
+            good.bind(CLUE, "'message(mine-nell, 11.00, \"Thank\")'"),
+            "clue 1 is not read on every road before the question $question 9",
         )
         val bag = "10:01 Nell: The bag is yours for a quarter of an hour.\n"
         val asked = "? Is it hers?\n- [ok] Yes => So be it. {HERS}\n- [ok] No => So be it.\n"
         val fork = good.script(bag, "$asked% IF HERS | She said so\n$bag% END\n")
         ExamTitle.assertGood(fork)
         assertRefused(
-            fork.bind(CLUE, "'message(nell, 10.01, \"The bag\")'"),
-            "clue 1 is not read on every road before the question $question 13",
+            fork.bind(CLUE, "'message(mine-nell, 10.01, \"The bag\")'"),
+            "clue 1 is not read on every road before the question $question 14",
         )
-        val inside = good.script(bag, "$asked% IF HERS | She said so\n$bag").script("? Who asks", "% END\n? Who asks")
-        ExamTitle.assertGood(inside.bind(CLUE, "'message(nell, 10.01, \"The bag\")'"))
+        val inside =
+            good
+                .script(
+                    bag,
+                    "$asked% IF HERS | She said so\n$bag",
+                ).script("? Who asks", "% END\n# PHONE: Desk\n? Who asks")
+        ExamTitle.assertGood(inside.bind(CLUE, "'message(mine-nell, 10.01, \"The bag\")'"))
+    }
+
+    /** Branches do not nest, so a longer visit is told in several with the same flag. */
+    @Test
+    fun `a clue behind a flag counts where the same flag leads on`() {
+        val bag = "10:01 Nell: The bag is yours for a quarter of an hour.\n"
+        val asked = "? Is it hers?\n- [ok] Yes => So be it. {HERS}\n- [ok] No => So be it.\n"
+        val title =
+            good
+                .script(bag, "$asked% IF HERS | She said so\n$bag% END\n")
+                .script("? UNLOCK", "% IF HERS | She said so\n? UNLOCK")
+                .script("? Who asks", "% END\n? Who asks")
+                .bind(CLUE, "'message(mine-nell, 10.01, \"The bag\")'")
+        ExamTitle.assertGood(title)
+        val text = "clue 1 is not read on every road before the question at e1.story line"
+        val late = asked.replace("Is it hers?", "Is it really?")
+        assertRefused(title.script("% END\n# PHONE", "% END\n$late# PHONE"), "$text 18")
+        assertRefused(title.script("% IF HERS | She said so\n? UNLOCK", "% IF -HERS | No\n? UNLOCK"), "$text 15")
     }
 
     /** Four different marks are 24 codes. One in five is four tries: four minutes each, or sixteen for one. */
@@ -160,7 +183,7 @@ class LockCheckTest {
         val sent = good.bind(DOOR, "before = { album = \"trips\" }").bind("[[doc]]", ART)
         assertRefused(
             sent.script("fourteenth of July.", "fourteenth of July. [photo]"),
-            "gate lies behind this lock, but the player sees it at e1.story line 3",
+            "gate lies behind this lock, but the player sees it at e1.story line 4",
         )
     }
 
@@ -172,12 +195,12 @@ class LockCheckTest {
             good
                 .copy(before = listOf(pinned to ""), script = good.script.replace("EP 1", "EP 2"))
                 .bind(DOOR, "before = { folder = \"garage\" }")
-        for (gate in listOf("\"P01\"" to 4, "{ episode = 1, anchor = 'message(nell, 20.00, \"Look\")' }" to 3)) {
+        for (gate in listOf("\"P01\"" to 5, "{ episode = 1, anchor = 'message(mine-nell, 20.00, \"Look\")' }" to 4)) {
             val files = good.files.mapValues { it.value.replace("\"always\"", gate.first) }
             val text = "cars lies behind this lock, but the player sees it at e1.story line ${gate.second}"
             assertRefused(title.copy(files = files), text)
         }
-        val today = "{ episode = 2, anchor = 'message(nell, 10.00, \"She\")' }"
+        val today = "{ episode = 2, anchor = 'message(mine-nell, 10.00, \"She\")' }"
         ExamTitle.assertGood(title.copy(files = good.files.mapValues { it.value.replace("\"always\"", today) }))
     }
 
@@ -187,7 +210,7 @@ class LockCheckTest {
         ExamTitle.assertGood(sent.bind(DOOR, "before = { album = \"trips\" }"))
         assertRefused(
             sent.bind(CLUE, "'hotspot(gate, plate)'"),
-            "clue 1 is not read on every road before the question at e1.story line 8",
+            "clue 1 is not read on every road before the question at e1.story line 9",
         )
     }
 
@@ -202,9 +225,9 @@ class LockCheckTest {
                 .bind("at = \"UNLOCK\"", "at = \"UNLOCK · What opens it\"")
                 .bind("[[doc]]", "$SECOND$PLATE")
         ExamTitle.assertGood(title)
-        val question = "at e1.story line 15"
+        val question = "at e1.story line 16"
         assertRefused(
-            title.bind("album = \"trips\"\n", "album = \"trips\"\nat = 'message(nell, 11.01, \"It was\")'\n"),
+            title.bind("album = \"trips\"\n", "album = \"trips\"\nat = 'message(mine-nell, 11.01, \"It was\")'\n"),
             "clue 1 is not read on every road before the question $question",
         )
     }
@@ -214,7 +237,7 @@ class LockCheckTest {
         val question = "? Who drove?"
         val asked = "$question\n- [ok] Nobody => So be it.\n- [x] Leave it => So be it.\n"
         val early = good.script("? UNLOCK", "$asked? UNLOCK").bind("[[doc]]", "$DRIVER[[doc]]")
-        val text = "glass hides the answer and opens only at e1.story line 11, ask this after it"
+        val text = "glass hides the answer and opens only at e1.story line 12, ask this after it"
         assertRefused(early, text, question)
         assertRefused(early.bind(DOOR, "before = { folder = \"garage\" }"), text, question)
         ExamTitle.assertGood(early.bind(DOOR, "before = { album = \"trips\" }"))
@@ -224,8 +247,8 @@ class LockCheckTest {
         const val ONE_CLUE = "has 1 of 2 clues, name what tells the player the code, marks count as one"
         const val ROW = "[[lock]]"
         const val DOOR = "before = { phone = \"found\" }"
-        const val CLUE = "'message(nell, 10.00, \"She moved\")'"
-        const val MORE = "$CLUE, 'message(nell, 10.01, \"The bag\")'"
+        const val CLUE = "'message(mine-nell, 10.00, \"She moved\")'"
+        const val MORE = "$CLUE, 'message(mine-nell, 10.01, \"The bag\")'"
         const val DRIVER =
             "[[choice]]\nat = \"Who drove\"\n[[choice.option]]\nat = \"Nobody\"\ntargets = ['file(cars)']\n" +
                 "[[choice.option]]\nat = \"Leave\"\nonTimeout = true\n"
@@ -236,8 +259,8 @@ class LockCheckTest {
                 "[[choice.option]]\nat = \"The plate\"\ntargets = ['text(\"1232\")']\n" +
                 "[[choice.option]]\nat = \"Never\"\nonTimeout = true\n"
         const val PLATE =
-            "[[art]]\nat = 'message(nell, 11.00, \"Thank\")'\nassets = [\"gate\"]\n" +
+            "[[art]]\nat = 'message(mine-nell, 11.00, \"Thank\")'\nassets = [\"gate\"]\n" +
                 "[[art.regions]]\nid = \"plate\"\nshape = \"rect\"\ncoords = [0.1, 0.1, 0.2, 0.2]\naltLabel = \"A plate\"\n[[doc]]"
-        const val ART = "[[art]]\nat = 'message(nell, 10.00, \"She\")'\nassets = [\"gate\"]\n[[doc]]"
+        const val ART = "[[art]]\nat = 'message(mine-nell, 10.00, \"She\")'\nassets = [\"gate\"]\n[[doc]]"
     }
 }

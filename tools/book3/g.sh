@@ -12,7 +12,7 @@ exec 9>"${BOOK3_LOCK:-/tmp/book3-gradle.lock}"; flock 9
 : > "$log.start"
 # The computer has 15 GB. With the 4 GB of gradle.properties the kernel ended nine builds in two hours. With equal arguments every build shares
 # one Kotlin daemon, and one real build fits beside one pure one.
-./gradlew --console=plain --max-workers=3 "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx2560m "$@" >"$log" 2>&1 9>&-; code=$?
+./gradlew --console=plain --max-workers=${WORKERS:-3} "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx2560m "$@" >"$log" 2>&1 9>&-; code=$?
 grep -q 'daemon disappeared' "$log" && echo "The kernel ended this build for want of memory: nothing was tested. Run it again."
 [ $code = 0 ] || grep -nE -A25 -m1 '^e: |FAILED$|^\* What went wrong' "$log" | cut -c1-260 | head -40
 # Only results written by this run. Nothing written means every test task was up to date: say so instead of claiming a number.
