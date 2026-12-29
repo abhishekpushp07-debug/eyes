@@ -162,6 +162,50 @@ class CompileCacheTest {
         assertTrue(compiled.isEmpty())
     }
 
+    @Test fun reversedBindingsRejectCapturedDuplicatesEvenAfterARepairDuringLowering() {
+        val first = input("left", "a")
+        val second = input("right", "b")
+        val stamp = second.lastModified()
+        episodes[1].script.writeText("Select\nSelect")
+        episodes[1].bindings.writeText("1=b\n0=a")
+        val source = episodes[1].copy(questionInventories = mapOf(0 to first, 1 to second))
+        val cache = CompileCache(File(temp.root, "packs"), "reversed")
+        fun lower(repair: Boolean = false): Map<String, ByteArray> {
+            compiled.clear()
+            return cache.build(manifest, cast, listOf(episodes.first(), source), { row ->
+                compiled += row.id
+                if (repair && row.id == "1") {
+                    second.writeText("b")
+                    assertTrue(second.setLastModified(stamp))
+                }
+                val pack = if (row.id == "1") row.script.bytes() else {
+                    row.bindings.bytes().decodeToString().lines().map { binding ->
+                        val index = binding.substringBefore('=').toInt()
+                        val target = binding.substringAfter('=')
+                        val facts = row.questionInventories.getValue(index).bytes().decodeToString().lines()
+                        require(facts.count { it == target } == 1) { "choice $index" }
+                        target
+                    }.joinToString("/").encodeToByteArray()
+                }
+                CompiledEpisode(pack, EpisodeSummary())
+            }, { checks += it })
+        }
+
+        second.writeText("b\nb")
+        val error = assertThrows(IllegalArgumentException::class.java) { lower(repair = true) }
+        assertEquals("choice 1", error.message)
+        assertEquals(listOf("1", "2"), compiled)
+        assertTrue(checks.isEmpty())
+        val repaired = lower()
+        assertEquals(listOf("2"), compiled)
+        assertEquals("b/a", repaired.getValue("2").decodeToString())
+        assertPacks(repaired, lower())
+        assertTrue(compiled.isEmpty())
+        assertTrue(directory.deleteRecursively())
+        assertPacks(repaired, lower())
+        assertEquals(listOf("1", "2"), compiled)
+    }
+
     @Test fun oneLineEditOnlyRebuildsTheEditedPack() {
         val original = build()
         assertEquals(episodes.map { it.id }, compiled)

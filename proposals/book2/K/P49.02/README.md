@@ -42,8 +42,10 @@ From a directory containing `lib/` with the existing Kotlin 2.5.0 compiler, stdl
 and supporting jars, run `bash K/P49.02/run.sh` with JDK 17 or newer. If the proposal is nested,
 use `bash proposals/book2/K/P49.02/run.sh`. Scratch goes under `build/k3/`.
 
-Fourteen synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
-concurrent edits, shared and scoped inventories, shared buffers and input isolation. A failed rebind after a move must preserve the earlier
+Fifteen synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
+concurrent edits, shared and scoped inventories, shared buffers and input isolation. A duplicate fact in a captured choice must still fail
+when the file is repaired during earlier lowering. The next capture accepts the repair and
+resolves both choices in reversed binding order. A failed rebind after a move preserves the earlier
 evidence. Deleting the old binding then blocks that path before any lowering. Rebuilding from
 the new names can produce identical pack bytes with new evidence. The six-episode
 timing assertion measures synthetic recompile only. Real lowering, title byte equality and title
