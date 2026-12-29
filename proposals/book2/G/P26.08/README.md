@@ -68,6 +68,13 @@ For a definite synchronous outcome, return true for acceptance or false for refu
 records and acknowledges it before returning. Acceptance replaces the image with a closed attempt
 and no chips. A refusal preserves the chips. Rebuild and require a fresh press to try again.
 
+For asynchronous delivery, return `journal.handoff { id -> ... }` from the Send handler and
+start the actor operation inside that block. True now means the operation was handed off.
+Only the actor result supplies acceptance or refusal, even if it arrives inline. Post that
+result to the journal owner on the UI thread. Record and acknowledge it using the same id
+as below. A retained callback must address the current owner after reopening. Never call
+handoff during recovery. A failed or missing callback leaves the Send reserved.
+
 If the callback throws, the result is lost, or a later journal write fails, keep the same file.
 On this owner or after reopen, journal.submission identifies the unresolved Send. First try
 acknowledgeSubmission(id) to finish a stored outcome. If no outcome is stored, obtain it from

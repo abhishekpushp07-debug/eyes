@@ -39,6 +39,71 @@ internal class PickerJournalTest {
         return beginUse(request!!, key) { eligible -> if (eligible()) Any() else null }!!
     }
 
+    @Test fun actorHandoffKeepsTheReservedSendAcrossReopenAndNeverReplaysIt() {
+        val id = open().use { journal ->
+            val reader = mount(journal.board)
+            val child = reader.attach("a")
+            assertFalse(journal.handoff { error("child edit") })
+            assertTrue(journal.board.receive(child, true))
+            var issued: Identity? = null
+            val send = reader.read {
+                journal.handoff { id ->
+                    issued = id
+                    assertEquals(id, journal.submission)
+                    assertFalse(journal.handoff { error("duplicate") })
+                }
+            }!!.send!!
+            assertTrue(send())
+            assertFalse(send())
+            assertEquals(issued, journal.submission)
+            issued!!
+        }
+        reads = 0
+        open().use { journal ->
+            val board = journal.board
+            val reader = mount(board)
+            assertFalse(journal.handoff { error("replayed") })
+            assertNull(reader.read())
+            assertFalse(journal.acknowledgeSubmission(id))
+            assertTrue(journal.submissionReceipt(id, false))
+            assertNull(board.find())
+            assertTrue(journal.acknowledgeSubmission(id))
+            assertNull(board.find())
+            assertEquals(0, reads)
+            assertNotNull(reader.read()!!.find!!())
+            assertEquals(2, reads)
+        }
+    }
+
+    @Test fun immediateActorRefusalIsNotOverwrittenBySuccessfulHandoff() {
+        open().use { journal ->
+            val reader = mount(journal.board)
+            assertTrue(journal.board.receive(reader.attach("a"), true))
+            assertTrue(reader.read {
+                journal.handoff { id ->
+                    assertTrue(journal.submissionReceipt(id, false))
+                    assertTrue(journal.acknowledgeSubmission(id))
+                }
+            }!!.send!!())
+            assertNull(journal.submission)
+            assertEquals(listOf("a"), journal.board.chips)
+            assertNotNull(reader.read()!!.send)
+        }
+    }
+
+    @Test fun handoffFailureCannotBeRetriedOrTurnedIntoARefusal() {
+        open().use { journal ->
+            val reader = mount(journal.board)
+            assertTrue(journal.board.receive(reader.attach("a"), true))
+            val send = reader.read { journal.handoff { error("unknown delivery") } }!!.send!!
+            assertThrows(IllegalStateException::class.java) { assertTrue(send()) }
+            assertFalse(send())
+            assertFalse(journal.handoff { error("replayed") })
+            assertEquals(Identity("trial", 2), journal.submission)
+            assertNull(reader.read())
+        }
+    }
+
     private fun recover(removal: Boolean, committed: Boolean) {
         val old = open().use { journal ->
             val board = journal.board

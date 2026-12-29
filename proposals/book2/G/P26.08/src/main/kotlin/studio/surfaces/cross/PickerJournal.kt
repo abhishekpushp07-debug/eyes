@@ -96,7 +96,9 @@ internal class PickerJournal(
             }
             dispatching = true
             val accepted = try {
-                dispatch()
+                val result = dispatch()
+                if (!dispatching) return true // The actor owns the outcome, including any inline reply.
+                result
             } finally {
                 dispatching = false
             }
@@ -136,6 +138,15 @@ internal class PickerJournal(
     fun receipt(child: Any, committed: Boolean): Boolean {
         if (child !== outstanding || state.stage != Stage.EDIT) return false
         save(state.copy(stage = if (committed) Stage.EDIT_ACCEPTED else Stage.EDIT_REFUSED))
+        return true
+    }
+
+    /** Only inside a reserved Send. True means handed off. The actor alone can report the outcome. */
+    fun handoff(dispatch: (Identity) -> Unit): Boolean {
+        if (!dispatching) return false
+        val id = submission ?: return false
+        dispatching = false
+        dispatch(id)
         return true
     }
 
