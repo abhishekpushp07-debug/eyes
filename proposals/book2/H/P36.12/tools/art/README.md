@@ -1,0 +1,22 @@
+# Offline contact sheet
+
+Run from a single-writer project root with the existing Python and Pillow environment.
+
+    p=proposals/book2/H
+    export PYTHONPATH="$PWD/$p/P36.11/tools/art"
+    python3 -B -m unittest discover -s "$p/P36.12/tools/art/tests" -v
+    python3 -B "$p/P36.12/tools/art/sheet.py" mini 1
+
+The tests generate their own temporary input. For the last command stage intake
+under build/art/mini, with assets/img/e1 and provenance/img/e1 from P36.02.
+Place e1.json at that stage root. Supply a nonempty JSON list in first-use order,
+one row per picture with unique id, brief and alt strings. Optional regions use
+validated P36.08 rows with altLabel. Set pair on the earlier row to the later
+id for a P36.11 comparison against the earlier regions. Set depth to true for
+a grayscale half-size sibling named ID.depth.png. The two offset previews
+approximate tilt for review. No model or network is used.
+
+Only build/mini-e1.html is replaced. Print it locally and keep all inputs and
+outputs out of packs and source control. Missing images show a generic owed
+placeholder. The ordered export, approved placeholders, depth producer and
+owner review of real material remain separate.

@@ -1,0 +1,82 @@
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from PIL import Image
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'sheet.py'
+
+
+class Review(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        stage = self.root / 'build/art/mini'
+        folder = stage / 'assets/img/e1'
+        folder.mkdir(parents=True)
+        records = stage / 'provenance/img/e1'
+        records.mkdir(parents=True)
+        self.rows = []
+        for name in 'cadbe':
+            region = dict(id="window", shape="rect", coords=[.2, .2, .6, .6], altLabel="Centre")
+            self.rows.append(dict(id=name, brief="<keep & print>", alt='Grey "tile"', regions=[region]))
+            if name == 'e':
+                continue
+            image = Image.new('RGB', (64, 64), '#666666')
+            if name == 'a':
+                image.paste('white', (24, 24, 36, 36))
+            path = folder / (name + '.webp')
+            image.save(path, lossless=True)
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            (records / (name + '.asset.toml')).write_text(
+                f'source="illustrated"\nmaker="Lab"\nlicence="local"\noutput_sha256="{digest}"')
+        self.rows[0].update(pair='a', depth=True)
+        Image.linear_gradient('L').resize((32, 32)).save(folder / 'c.depth.png')
+        self.manifest = stage / 'e1.json'
+        self.page = self.root / 'build/mini-e1.html'
+        self.manifest.write_text(json.dumps(self.rows))
+
+    def invoke(self, *args):
+        return subprocess.run([sys.executable, '-B', SCRIPT, 'mini', '1', *args],
+                              cwd=self.root, capture_output=True, text=True)
+
+    def test_review(self):
+        result = self.invoke()
+        self.assertEqual(0, result.returncode, result.stderr)
+        html = self.page.read_text()
+        self.assertEqual(list('cadbe'), [x.split('</h2>')[0] for x in html.split('<h2>')[1:6]])
+        for fragment in ['<article>', '<rect ', '<li>Centre', 'type="checkbox"', '&lt;keep &amp; print&gt;']:
+            self.assertEqual(5, html.count(fragment), fragment)
+        self.assertEqual(4, html.count('illustrated · Lab · local'))
+        self.assertEqual(1, html.count('Pair with'))
+        self.assertIn('Pair with a · pass', html)
+        self.assertEqual(6, html.count('data:image/png'))
+        self.assertIn('OWED', html)
+
+    def test_only_build(self):
+        for path in ['docs/page.html', 'titles/mini/page.html', '../page.html']:
+            self.assertEqual(2, self.invoke('--output', path).returncode)
+        self.assertFalse(self.page.exists())
+        (self.root / 'build').rename(self.root / 'docs')
+        (self.root / 'build').symlink_to('docs')
+        self.assertEqual(2, self.invoke().returncode)
+        self.assertFalse(self.page.exists())
+
+    def test_bad_pair_preserves_previous_sheet(self):
+        self.page.write_text('previous')
+        self.rows[0]['pair'] = 'absent'
+        self.manifest.write_text(json.dumps(self.rows))
+        self.assertEqual(2, self.invoke().returncode)
+        self.assertEqual('previous', self.page.read_text())
+
+    def test_odd_size_cannot_match_depth(self):
+        image = self.manifest.parent / 'assets/img/e1/c.webp'
+        Image.new('RGB', (65, 65)).save(image)
+        del self.rows[0]['pair']
+        self.manifest.write_text(json.dumps(self.rows))
+        self.assertIn("half-size", self.invoke().stderr)
