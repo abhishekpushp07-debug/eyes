@@ -93,7 +93,7 @@ private val Item.onTheLine: Boolean
 
 /** An account that is gone has no status line any more. */
 private fun Watching.gone(peer: ContactId): Boolean =
-    listOf("contact.gone", "presence.gone").flatMap(::pills).any {
+    listOf("contact.gone", "presence.gone").flatMap(frame.view::pills).any {
         frame.view.raw.cast
             .eventContact(it.event) == peer
     }

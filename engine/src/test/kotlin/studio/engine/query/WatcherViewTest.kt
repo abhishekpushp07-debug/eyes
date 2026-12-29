@@ -75,11 +75,11 @@ internal class WatcherViewTest {
             )
         assertEquals(listOf(1, 3, 4, 5, 6), gone.read(), "he scrolled back and found it deleted, as the player does")
         val story = lines(*rules)
-        assertEquals(listOf(1, 3, 4, 5, 6), story.read(story.of(story.frame().deleting(ONA_CHAT, 2))))
+        assertEquals(listOf(1, 3, 4, 5, 6), story.read(story.deleting(ONA_CHAT, 2)))
         val watched = lines(rule(from = 2))
         assertEquals(
             listOf(2, 3, 4, 5, 6),
-            watched.read(watched.of(watched.frame().deleting(ONA_CHAT, 2))),
+            watched.read(watched.deleting(ONA_CHAT, 2)),
             "he had read it by then",
         )
     }
