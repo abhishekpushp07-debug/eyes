@@ -11,17 +11,17 @@ class TestEventsTest {
     private val task = Task(":a:test")
     private val leaf = Leaf("sample.Check", "item[1]")
     private val key = TestEvents.Requirement("second", ":a", "Check")
-    private fun listen(plan: Map<TestEvents.Requirement, List<Task>> = emptyMap()) = TestEvents(
+    private fun listen(plan: List<Pair<TestEvents.Requirement, List<Task>>> = emptyList()) = TestEvents(
         owner, temp.root.toPath(), listOf(task to listOf("sample.Check" to "item[1]")),
         Task::path, Leaf::className, Leaf::name, plan,
     )
 
-    private fun completeTask(events: TestEvents<Task, Leaf>) {
+    private fun completeTask(events: TestEvents<Task, Leaf>, task: Task = this.task, leaf: Leaf = this.leaf) {
         val dir = checkNotNull(events.start(task))
         check(events.before(task, leaf) && events.after(task, leaf, true))
-        Files.writeString(dir.resolve("TEST-sample.Check.xml"),
+        Files.writeString(dir.resolve("TEST-${leaf.className}.xml"),
             """<testsuite tests="1" skipped="0" failures="0" errors="0">
-            <testcase classname="sample.Check" name="item[1]"/></testsuite>""")
+            <testcase classname="${leaf.className}" name="item[1]"/></testsuite>""")
         check(events.finish(task, ProducerSwitch.Outcome.FRESH))
     }
 
@@ -97,7 +97,11 @@ class TestEventsTest {
         }
     }
 
-    private fun bind(planned: List<Task>, requirement: TestEvents.Requirement = key): Boolean {
+    private fun bind(
+        planned: List<Task>,
+        requirement: TestEvents.Requirement = key,
+        variant: Pair<Task, Leaf>? = null,
+    ): Boolean {
         val docs = temp.newFolder().toPath()
         Files.writeString(docs.resolve("ledger.csv"),
             "id,status,commit,date,checks,notes\nfirst,done,,,ok,\nsecond,done,,,ok,")
@@ -105,8 +109,17 @@ class TestEventsTest {
             Files.createFile(Files.createDirectory(docs.resolve(book)).resolve("pockets.json"))
         }
         val tasks = planned.toMutableList()
-        val plan = mutableMapOf(requirement to tasks)
-        val registration = runCatching { listen(plan) }
+        val plan = mutableListOf<Pair<TestEvents.Requirement, List<Task>>>()
+        val inventory = mutableListOf(task to listOf("sample.Check" to "item[1]"))
+        if (variant != null) {
+            val (other, test) = variant
+            inventory.add(other to listOf(requireNotNull(test.className) to test.name))
+            plan.add(requirement.copy() to listOf(other))
+        }
+        plan.add(requirement to tasks)
+        val registration = runCatching {
+            TestEvents(owner, temp.root.toPath(), inventory, Task::path, Leaf::className, Leaf::name, plan)
+        }
         if (registration.isFailure) {
             val failure = registration.exceptionOrNull()
             check(failure is IllegalArgumentException && "second" in failure.message.orEmpty())
@@ -115,9 +128,10 @@ class TestEventsTest {
         }
         registration.getOrThrow().use { events ->
             completeTask(events)
+            if (variant != null) completeTask(events, variant.first, variant.second)
             tasks.clear()
             plan.clear()
-            plan[key] = mutableListOf(task)
+            plan.add(key to listOf(task))
             var credited = false
             val outcome = runCatching {
                 events.completeBooks(true, docs, { file ->
@@ -137,6 +151,19 @@ class TestEventsTest {
             check(!events.complete(true, { error("retry") }) { error("credit") })
             return credited
         }
+    }
+
+    @Test fun laterVariantCannotEraseAnEarlierRequirement() {
+        val release = Task(":a:release")
+        check(bind(listOf(task), variant = release to Leaf("sample.Check", "item[1]")))
+        check(!bind(listOf(task), variant = release to Leaf("sample.Other", "item[1]")))
+        check(!bind(listOf(task), variant = release to Leaf("other.Check", "item[1]")))
+    }
+
+    @Test fun duplicateProducerAcrossContributionsFailsBeforeCheckoutReservation() {
+        val entry = key to listOf(task)
+        check(runCatching { listen(listOf(entry, entry)) }.exceptionOrNull() is IllegalArgumentException)
+        listen().use { checkNotNull(it.start(task)) }
     }
 
     @Test fun plannedInstanceMustOwnTheDrainedEvents() {

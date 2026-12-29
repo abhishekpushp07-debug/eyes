@@ -9,7 +9,7 @@ internal class TestEvents<T : Any, D : Any>(
     private val path: (T) -> String,
     private val suite: (D) -> String?,
     private val name: (D) -> String,
-    plan: Map<Requirement, List<T>> = emptyMap(),
+    plan: List<Pair<Requirement, List<T>>> = emptyList(),
 ) : AutoCloseable {
     data class Requirement(val pocket: String, val module: String, val test: String)
 
@@ -19,17 +19,16 @@ internal class TestEvents<T : Any, D : Any>(
         task to ProducerSwitch.Producer(id, task, tests.map { (cls, leaf) -> reportId(cls, leaf) })
     }
     // Freeze the plan before opening the checkout. Never pick a variant from completed reports.
-    private val required = buildMap<Requirement, Set<String>> {
+    private val required = buildMap<Requirement, MutableSet<String>> {
         val paths = IdentityHashMap<T, String>()
         for ((task, producer) in registered) paths[task] = producer.path
         for ((key, tasks) in plan) {
-            val producers = mutableSetOf<String>()
+            require(tasks.isNotEmpty()) { "$key: missing producer" }
+            val producers = getOrPut(key) { mutableSetOf() }
             for (task in tasks) {
                 val id = requireNotNull(paths[task]) { "$key: unregistered producer" }
                 require(producers.add(id)) { "$key: duplicate producer" }
             }
-            require(producers.isNotEmpty()) { "$key: missing producer" }
-            put(key, producers)
         }
     }
     private val reports = TaskReports(owner, registered.map { it.second }, scratch)
