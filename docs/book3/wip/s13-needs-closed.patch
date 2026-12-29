@@ -1,0 +1,245 @@
+diff --git a/docs/bindings/plain.md b/docs/bindings/plain.md
+new file mode 100644
+index 000000000..742f99a20
+--- /dev/null
++++ b/docs/bindings/plain.md
+@@ -0,0 +1,20 @@
++# What stays plain
++
++A note such as `# HOW: with a call` asks for more than the words below it. As long as nothing binds it, the player answers with plain
++words. That is allowed, for a reason that you write into `book/plain.toml`. Without one the episode is held back.
++
++```toml
++[[plain]]
++episode = 10
++need = "note how.call"
++reason = "The call comes two episodes later"
++by = "writer"
++```
++
++| Block | Key | What it means |
++|---|---|---|
++| `plain` | `episode` | The number of the episode. |
++| `plain` | `need` | What it asks for, exactly as the studio names it when it holds the episode back. |
++| `plain` | `reason` | Three words or more: why this is better plain, or what it waits for. |
++| `plain` | `by` | Who decided it, as a part in the work: `writer`, `art`, `sound`. Not a name. |
++| `plain` | `beats` | How often the episode asks for it, 1 without this key. A beat that you write later is asked about again. |
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/PlainRows.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/PlainRows.kt
+new file mode 100644
+index 000000000..3e4d01578
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/PlainRows.kt
+@@ -0,0 +1,27 @@
++package studio.script.compiler.bind
++
++import kotlinx.serialization.Serializable
++import studio.script.model.story.StoryTable
++
++/** `book/plain.toml`: what stays plain on purpose, and why. Only checked, no player reads it. */
++@Serializable
++internal data class PlainRows(
++    val plain: List<PlainWord>,
++) {
++    companion object {
++        val TABLE: StoryTable<PlainRows> = StoryTable("plain", serializer())
++    }
++}
++
++/**
++ * [need] is the thing as the compiler names it, such as `note how.call`, in one episode. [by] is who decided it, a part in
++ * the work and not a name. The word counts for so many [beats]: one that is written later is asked about again.
++ */
++@Serializable
++internal data class PlainWord(
++    val episode: Int,
++    val need: String,
++    val reason: String,
++    val by: String,
++    val beats: Int = 1,
++)
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt
+index 99e9c911d..5851f359e 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt
+@@ -129,6 +129,7 @@ internal class StoryTables(
+                 // 68
+                 // 69
+                 WriterTable(LookRows.TABLE, packed = false),
++                WriterTable(PlainRows.TABLE, packed = false),
+                 // 70
+                 // 71
+                 // 72
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt
+new file mode 100644
+index 000000000..0e7baa7e5
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt
+@@ -0,0 +1,82 @@
++package studio.script.compiler.report
++
++import studio.script.compiler.CheckedSeason
++import studio.script.compiler.bind.PlainRows
++import studio.script.compiler.bind.PlainWord
++
++private const val FILE = "book/plain.toml"
++private const val A_REASON = 3
++private val space = Regex("""\s+""")
++
++/** Every need of some episodes plays as the writer meant it, or stays plain for a reason that somebody wrote down. */
++public object NeedsClosed {
++    /** What holds [episodes] back, one sentence each. Empty when all is settled. */
++    public fun open(
++        season: CheckedSeason,
++        needs: List<Need>,
++        episodes: IntRange,
++    ): List<String> {
++        val rows =
++            season.books
++                .of(PlainRows.TABLE)
++                ?.value
++                ?.plain
++                .orEmpty()
++        return open(needs.filter { it.episode in episodes }, rows.filter { it.episode in episodes })
++    }
++
++    internal fun open(
++        needs: List<Need>,
++        rows: List<PlainWord>,
++    ): List<String> {
++        val left = needs.filterNot { it.plays }.groupBy { it.episode to it.called }
++        val held = left.flatMap { (thing, beats) -> held(beats, rows.find { it.episode to it.need == thing }) }
++        val idle = rows.filter { it.episode to it.need !in left }
++        return held + idle.map { "$FILE: '${it.need}' in episode ${it.episode} is bound or gone. Take the row out." }
++    }
++
++    private fun held(
++        beats: List<Need>,
++        row: PlainWord?,
++    ): List<String> {
++        val need = beats.first()
++        val name = "'${need.called}' in episode ${need.episode}"
++        return when {
++            row == null -> {
++                beats.map {
++                    "${it.ref} asks for '${it.called}', and it is not bound. Bind it, or say why not in $FILE."
++                }
++            }
++
++            row.reason
++                .trim()
++                .split(space)
++                .size < A_REASON -> {
++                listOf("$FILE: say in $A_REASON words or more why $name stays plain.")
++            }
++
++            row.by.isBlank() -> {
++                listOf("$FILE: say who decided that $name stays plain.")
++            }
++
++            row.beats != beats.size -> {
++                listOf(
++                    "$FILE: 'beats' says ${row.beats} for $name, and there are ${beats.size}. Look again.",
++                )
++            }
++
++            else -> {
++                emptyList()
++            }
++        }
++    }
++
++    private val Need.called: String get() = "${kind.name.lowercase()} $name"
++
++    /** A note asks for more than the words below it. Unbound, the question is asked in plain words. */
++    private val Need.plays: Boolean
++        get() = state == NeedState.Ready && (bound || (kind != NeedKind.NOTE && name != ANSWER))
++
++    /** The answer lies inside a film. */
++    private const val ANSWER = "answer"
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
+new file mode 100644
+index 000000000..d9dd3e735
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
+@@ -0,0 +1,80 @@
++package studio.script.compiler
++
++import studio.kernel.SourceRef
++import studio.script.compiler.bind.PlainWord
++import studio.script.compiler.report.Need
++import studio.script.compiler.report.NeedKind
++import studio.script.compiler.report.NeedState
++import studio.script.compiler.report.NeedsClosed
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++@Suppress("MagicNumber") // Lines and phases.
++internal class NeedsClosedTest {
++    private fun need(
++        kind: NeedKind,
++        name: String,
++        line: Int,
++        state: NeedState = NeedState.Ready,
++        bound: Boolean = false,
++    ) = Need(kind, name, TEN, SourceRef("e10.txt", line), state, bound)
++
++    private val call = need(NeedKind.NOTE, "how.call", 40)
++    private val why = PlainWord(TEN, "note how.call", "The call comes in Episode 12.", "writer")
++
++    @Test
++    fun boundOrPlainForAReasonPassesAndTheOtherTwoAreNamed() {
++        val needs =
++            listOf(
++                need(NeedKind.NOTE, "how.search", 12, bound = true),
++                call,
++                need(NeedKind.FILM, "answer", 60),
++                need(NeedKind.PROMPT, "leak", 80, NeedState.Planned(61)),
++                need(NeedKind.SCREEN, "chat", 1),
++            )
++        val held = NeedsClosed.open(needs, listOf(why))
++        assertEquals(
++            listOf("e10.txt:60 asks for 'film answer'", "e10.txt:80 asks for 'prompt leak'"),
++            held.map {
++                it.substringBefore(',')
++            },
++        )
++    }
++
++    @Test
++    fun whatNobodyKnowsIsOpenEvenWhenItIsBound() {
++        val new = need(NeedKind.PROMPT, "oracle", 5, NeedState.New, bound = true)
++        assertEquals(1, NeedsClosed.open(listOf(new), emptyList()).size)
++    }
++
++    @Test
++    fun aReasonHasThreeWordsAndSomebodyBehindIt() {
++        for (word in listOf(why.copy(reason = "  not needed "), why.copy(by = " "))) {
++            val said = NeedsClosed.open(listOf(call), listOf(word)).single()
++            assertTrue("'note how.call' in episode 10 stays plain" in said, said)
++        }
++    }
++
++    @Test
++    fun aBeatThatIsWrittenLaterIsAskedAboutAgain() {
++        val two = listOf(call, call.copy(ref = SourceRef("e10.txt", 90)))
++        assertTrue(
++            "'beats' says 1 for 'note how.call' in episode 10, and there are 2" in
++                NeedsClosed.open(two, listOf(why)).single(),
++        )
++        assertEquals(emptyList(), NeedsClosed.open(two, listOf(why.copy(beats = 2))))
++    }
++
++    @Test
++    fun aReasonForAnotherEpisodeOrForNothingDoesNotCount() {
++        val other = why.copy(episode = 11)
++        val said = NeedsClosed.open(listOf(call), listOf(other))
++        assertEquals(2, said.size)
++        assertTrue("'note how.call' in episode 11 is bound or gone" in said.last())
++    }
++
++    private companion object {
++        const val TEN = 10
++    }
++}
