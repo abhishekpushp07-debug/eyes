@@ -2,6 +2,8 @@ package studio.script.compiler.bind
 
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
+import studio.script.compiler.bind.story.examRows
+import studio.script.compiler.bind.story.lockRows
 import studio.script.compiler.bind.story.photoRows
 import studio.script.compiler.read.TomlSource
 import studio.script.model.story.StoryTable
@@ -44,6 +46,8 @@ internal class StoryTables(
                 // 57
                 // 58
                 WriterTable(photoRows),
+                WriterTable(examRows),
+                WriterTable(lockRows),
                 // 59
                 // 61
                 // 62

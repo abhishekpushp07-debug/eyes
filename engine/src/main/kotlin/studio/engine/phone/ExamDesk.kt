@@ -6,6 +6,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.script.model.story.LockDef
+import studio.script.model.story.thing
 
 /**
  * What the save remembers of a look at [target], or null when it remembers nothing: the way there is free, the player
