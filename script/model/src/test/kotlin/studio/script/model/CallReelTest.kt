@@ -75,6 +75,35 @@ internal class CallReelTest {
     }
 
     @Test
+    fun whatFollowsHerWordsByItselfComesBeforeHisTurn() {
+        assertEquals(emptyList(), reel.behind(hello))
+        assertEquals(emptyList(), reel.behind(warm), "He speaks first")
+        val again = piece(HELLO_TOO, "again")
+        val hopes = piece(ASKS, "hopes", loop = true)
+        val split = reel(hello, again, hopes)
+        assertEquals(listOf(again), split.behind(hello))
+        assertEquals(listOf(hopes), split.behind(again), "A face may begin with his turn")
+    }
+
+    @Test
+    fun aRestoredCallKnowsTheFaceThatWaits() {
+        assertEquals(List(ops.size) { if (it in CONNECTED..HANGS_UP) face else null }, ops.indices.map(reel::face))
+        val smile = piece(WARM, "smiles", loop = true)
+        val moods = reel(face, smile)
+        assertEquals(listOf(face, smile, face), listOf(ASKS, WARM, COLD).map(moods::face))
+        assertEquals(null, moods.face(MINE), "He took one of two roads, and the script cannot say which")
+        assertEquals(null, reel(hello).face(BYE))
+    }
+
+    @Test
+    fun aJumpBackDoesNotHoldTheFilm() {
+        val round = ops.toMutableList().also { it[MINE] = Op.Jump(HELLO) }
+        val broken = CallReel(pack(round), call.copy(video = VideoCall(AssetId("jay-still"), listOf(cold))), me)
+        assertEquals(listOf(COLD), broken.lines(cold))
+        assertEquals(emptyList(), broken.ahead(COLD))
+    }
+
+    @Test
     fun aCallWithoutFilmHasNothingToMakeReady() {
         val voice = CallReel(pack(), call.copy(video = null), me)
         assertEquals(emptyList(), ops.indices.flatMap(voice::ahead))
@@ -86,10 +115,10 @@ internal class CallReelTest {
     private fun reel(vararg pieces: VideoCall.Piece) =
         CallReel(pack(), call.copy(video = VideoCall(AssetId("jay-still"), pieces.toList())), me)
 
-    private fun pack(): EpisodePack {
+    private fun pack(said: List<Op> = ops): EpisodePack {
         val header =
             PackHeader(TitleId("sample"), SeasonId("s1"), FIRST, "One", StoryDate(YEAR, FIRST, FIRST), "A call")
-        return EpisodePack(header, ops)
+        return EpisodePack(header, said)
     }
 
     private fun say(

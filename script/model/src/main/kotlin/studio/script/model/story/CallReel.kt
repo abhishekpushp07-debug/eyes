@@ -24,7 +24,15 @@ public class CallReel(
     public fun at(pc: Int): Piece? = pieces[pc]
 
     /** The first piece on each road that leaves [pc]. Make these ready while the player thinks. */
-    public fun ahead(pc: Int): List<Piece> {
+    public fun ahead(pc: Int): List<Piece> = first(pc) { true }
+
+    /** What follows her words by itself, before he has had his turn. Usually nothing: then the face waits. */
+    public fun behind(piece: Piece): List<Piece> = first(piece.at) { !playersTurn(it) }
+
+    private fun first(
+        pc: Int,
+        passes: (Int) -> Boolean,
+    ): List<Piece> {
         val found = sortedMapOf<Int, Piece>()
         val seen = mutableSetOf<Int>()
         val open = ArrayDeque(roads(pc))
@@ -32,9 +40,24 @@ public class CallReel(
             val next = open.removeFirst()
             if (!seen.add(next)) continue
             val piece = pieces[next]
-            if (piece == null) open += roads(next) else found[next] = piece
+            if (piece != null) {
+                found[next] = piece
+            } else if (passes(next)) {
+                open += roads(next)
+            }
         }
         return found.values.toList()
+    }
+
+    /** The face that waits at [pc], for a call that is restored in the middle. Null when the roads to it disagree. */
+    public fun face(pc: Int): Piece? {
+        val faces = mutableMapOf<Int, Set<Piece?>>(call.opensAt to setOf(null))
+        for (at in call.opensAt..pc) {
+            val here = pieces[at]?.takeIf { it.loop }?.let(::setOf) ?: faces[at] ?: continue
+            faces[at] = here
+            roads(at).forEach { faces[it] = faces[it].orEmpty() + here }
+        }
+        return faces[pc]?.singleOrNull()
     }
 
     /** The lines spoken in [piece]: hers, up to the next piece, a fork, or the player's turn. */
@@ -58,5 +81,5 @@ public class CallReel(
             is Op.JumpUnless -> listOf(pc.inc(), op.to)
             is Op.Lock -> if (op.endsEpisode) emptyList() else listOf(pc.inc())
             else -> listOf(pc.inc())
-        }.filter { it <= call.endsAt }
+        }.filter { it in pc.inc()..call.endsAt }
 }
