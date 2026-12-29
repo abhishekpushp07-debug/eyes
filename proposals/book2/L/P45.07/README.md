@@ -1,19 +1,11 @@
 # P45.07 · Ownership and delivery
 
-Compile D P39.02 and J29 P43.02, .07 and .08 with this isolated JVM draft as one module.
-From the L pockets directory set D to D's P39.02 directory, J to J29's proposals/book2/J
-and JARS to the existing Kotlin 2.5.0, coroutines, JUnit and Hamcrest jars.
+Use Bash and JDK 21. Set D to D39 P39.02, J to J48 proposals/book2/J and
+JARS to the existing Kotlin 2.5.0, coroutines 1.11.0, JUnit 4.13.2 and
+Hamcrest 1.3 jars. Use absolute paths. From the L pockets directory run
 
-```sh
-mkdir -p build/l1
-cp="$JARS/kotlin-stdlib-2.5.0.jar:$JARS/kotlinx-coroutines-core-jvm-1.11.0.jar"
-cp="$cp:$JARS/junit-4.13.2.jar:$JARS/hamcrest-core-1.3.jar"
-java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -Werror \
-  -cp "$cp" "$D/services/core/src" "$J/P43.02/services/core/src/main" "$J/P43.07/services/core/src" \
-  "$J/P43.08/services/core/src" P45.03/services/core/src/main P45.07/services/core/src -d build/l1/access.jar &&
-java -Djava.io.tmpdir=build/l1 -cp "build/l1/access.jar:$cp" studio.services.core.AccessPassTest &&
-java -cp "build/l1/access.jar:$cp" org.junit.runner.JUnitCore studio.services.core.AccessPolicyTest \
-  studio.services.core.AccessDeliveryTest studio.services.core.PrefetchPolicyTest
+```bash
+bash P45.07/check.sh
 ```
 
 Use the five-argument access overload on every read. Supply a current authorized selection,
@@ -21,8 +13,29 @@ whole-chapter delivery state and fresh P45.03 snapshot read off the UI path. Ret
 declaration order when several passes apply. Any one opens the chapter. The first is the
 proposed offer. Unknown rows stay closed. No store call or price is needed.
 
-Use the two-argument select on the single writer with increasing epochs and current ownership
-even on repeated demand. It stops revoked requests before J29 can prioritize current work.
-Rescan and drain withdrawn operations through the owner. Filter release upstream. Retire old
-selections on profile, save, restore and pack changes. Actual lifecycle wiring, selection
-authority, verified receipts, UI and all gates remain open. Synthetic proofs only.
+Bind AccessReads to the exact P45.12 session via `session::current` and
+load that account's local file on a background dispatcher. Keep one binding
+per selection on the service writer. Begin refresh on that writer before
+dispatching the disk read. A newer refresh supersedes the old one, even if
+the newer read fails. Recompute the row from the current selection after
+the read. Use the same verified ownership for the row and for delivery.
+A false return means discard the result. Cancellation and read errors
+propagate without publishing.
+
+Publish synchronously on the writer. Do not suspend, switch sessions or
+retain the supplied ownership in this callback. Use the two-argument
+select with increasing epochs, after filtering release. A stale denial
+can stop newer work even when its epoch would be rejected by the owner.
+Rescan and drain withdrawn operations through that owner. The raw access
+and select overloads have no lifetime guard of their own.
+
+Retire the binding before changing ownership or replacing the selection,
+profile, save or pack. Withdraw old work on departure. Create a new binding
+even when returning to the same account. For P45.11 pass the exact current
+play and policy to the decision only. Retire play on completion or replacement.
+A refund can preserve the right to finish the installed chapter. It cannot
+grant a download. A purchase refresh alone must not retire play.
+
+These are isolated synthetic JVM checks. Actual lifecycle wiring, selection
+authority, production receipt verification and timing, P45.06, UI, durable
+recovery, integration and all gates remain open. Unverified.

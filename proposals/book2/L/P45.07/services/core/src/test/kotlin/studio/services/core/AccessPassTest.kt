@@ -1,7 +1,12 @@
 package studio.services.core
 
 import java.nio.file.Files
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import org.junit.Test
 import studio.services.core.access.*
 import studio.services.core.delivery.DeliveryOwner
 import studio.services.core.delivery.DeliveryOwner.Phase
@@ -19,6 +24,87 @@ import studio.services.core.delivery.PrefetchPolicy.Status
 import studio.services.core.delivery.PrefetchPolicy.Transfer
 import studio.services.core.delivery.PrefetchPolicy.Trigger
 import studio.services.core.pay.*
+
+class AccessReadTest {
+    private val pass = ProductId("alpha")
+    private val catalogue = mapOf(TitleId("demo") to mapOf(2 to setOf(pass), 3 to setOf(pass)))
+    private val owned = Entitlements(catalogue, mapOf(pass to EntitlementSource.Grant("fixture")))
+    private val empty = Entitlements(catalogue, emptyMap())
+    private val unit = UnitId("demo", "a", "v1", 2)
+    private val history = setOf("demo" to 1)
+    private val title = TitleSnapshot(Handover.Next, Pace.Own, null)
+    private val delivery = AccessDelivery(unit, DeliveryState.Installed, 8, false, true, 0)
+    private val file = FileKey("demo", 3, "a", "v1")
+    private val facts = Facts(Trigger.Entered, "demo", 2, 1, mapOf(
+        2 to listOf(Asset(file.copy(chapter = 2), Status.Verified)),
+        3 to listOf(Asset(file, Status.Missing)),
+    ), history, Network.Unmetered)
+
+    private fun row(snapshot: Entitlements) = AccessPolicy { 0 }.access(title, unit, history, delivery, snapshot)
+
+    @Test fun lateGrantCannotPublishOrRequestDelivery() = runBlocking {
+        val owner = DeliveryOwner("demo") { 1L }
+        val delayed = CompletableDeferred<Entitlements>()
+        var active = true
+        val reads = AccessReads({ active }) { delayed.await() }
+        val rows = mutableListOf<EpisodeAccess>()
+        val old = async(start = CoroutineStart.UNDISPATCHED) {
+            reads.refresh(::row) { answer, snapshot ->
+                rows.add(answer)
+                owner.select(facts, snapshot)
+            }
+        }
+        active = false
+        delayed.complete(owned)
+        check(!old.await() && rows.isEmpty() && owner.wake == null)
+        check(!reads.refresh(::row) { _, _ -> error("Retired binding published") })
+        check(row(owned) == EpisodeAccess.Ready)
+        check(owner.select(facts, owned)?.file == file)
+    }
+
+    @Test fun supersededLossCannotStopNewerDemand() = runBlocking {
+        val owner = DeliveryOwner("demo") { 1L }
+        val delayed = CompletableDeferred<Entitlements>()
+        var first = true
+        val reads = AccessReads({ true }) {
+            if (first) delayed.await() else owned
+        }
+        val rows = mutableListOf<EpisodeAccess>()
+        suspend fun update(epoch: Long) = reads.refresh(::row) { answer, snapshot ->
+            rows.add(answer)
+            owner.select(facts.copy(epoch = epoch), snapshot)
+        }
+        val old = async(start = CoroutineStart.UNDISPATCHED) { update(1) }
+        first = false
+        check(update(2))
+        val wake = checkNotNull(owner.wake)
+        delayed.complete(empty)
+        check(!old.await() && rows == listOf(EpisodeAccess.Ready) && owner.wake === wake)
+        // A stale epoch alone cannot protect the newer request from the ownership stop.
+        check(owner.select(facts, empty) == null && owner.wake == null)
+    }
+
+    @Test fun replacingProgressDuringDecisionClosesTheBinding() = runBlocking {
+        var count = 0
+        val reads = AccessReads({ true }) {
+            count++
+            owned
+        }
+        check(!reads.refresh({ row(it).also { reads.retire() } }) { _, _ -> error("Stale progress") })
+        check(!reads.refresh(::row) { _, _ -> error("Reused retired binding") })
+        check(count == 1)
+    }
+
+    @Test fun cancellationDuringDecisionPreventsPublication() = runBlocking {
+        var published = false
+        val reads = AccessReads({ true }) { owned }
+        val old = async {
+            reads.refresh({ row(it).also { cancel() } }) { _, _ -> published = true }
+        }
+        old.join()
+        check(old.isCancelled && !published)
+    }
+}
 
 object AccessPassTest {
     private fun rows(unowned: Entitlements, owned: Entitlements, revoked: Entitlements) {

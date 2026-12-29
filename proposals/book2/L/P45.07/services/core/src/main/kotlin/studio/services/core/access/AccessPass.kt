@@ -1,5 +1,7 @@
 package studio.services.core.access
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import studio.services.core.delivery.DeliveryOwner
 import studio.services.core.delivery.PrefetchPolicy.Facts
 import studio.services.core.delivery.UnitId
@@ -9,6 +11,36 @@ import studio.services.core.pay.TitleId
 
 data class NeedsPass(val product: ProductId) : EpisodeAccess
 data object UnknownAccessRow : NoNextReason
+
+/** One selection on the service writer. Bind the exact session and its local entitlement file. */
+class AccessReads(private val current: () -> Boolean, private val read: suspend () -> Entitlements) {
+    private var latest: Any? = Any()
+
+    /** Close before replacing progress or committing different ownership, even in the same session. */
+    fun retire() {
+        latest = null
+    }
+
+    /** Compute without effects. Publish the row and select delivery together in one non-reentrant turn. */
+    suspend fun refresh(
+        decide: (Entitlements) -> EpisodeAccess,
+        publish: (EpisodeAccess, Entitlements) -> Unit,
+    ): Boolean {
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        if (!current() || latest == null) return false
+        val request = Any()
+        latest = request
+        val ownership = read()
+        context.ensureActive()
+        if (!current() || latest !== request) return false
+        val row = decide(ownership)
+        context.ensureActive()
+        if (!current() || latest !== request) return false
+        publish(row, ownership)
+        return true
+    }
+}
 
 /** Recheck the local selection and ownership on every read, even for an installed unit. */
 fun AccessPolicy.access(
