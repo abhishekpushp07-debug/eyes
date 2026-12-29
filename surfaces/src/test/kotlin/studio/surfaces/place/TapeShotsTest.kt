@@ -86,11 +86,8 @@ internal class TapeShotsTest {
         val pictures = remember { PlacePictures(scene, false).apply { go(PlaceView.Inside(id)) } }
         val shot = remember { StandShot(still, StoreRoomPlace.image(still.asset.value)) }
         val pen = rememberMarkPen()
-        val marks = PlaceMarks(null, tape.ends.map { place.point(it.at) }, tape.number(Studio.lexicon))
-        RoundView(shot, pictures, {}, modifier) {
-            marks(marks, it, pen)
-            laid(place, tape, it, pen)
-        }
+        val marks = PlaceMarks(null, tape.ends.map { place.point(it.at) }, tape.number(Studio.lexicon), tape.laid)
+        RoundView(shot, pictures, {}, modifier) { marks(marks, it, pen) }
     }
 
     @Composable

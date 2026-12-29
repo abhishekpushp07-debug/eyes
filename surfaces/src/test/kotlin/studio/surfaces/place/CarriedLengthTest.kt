@@ -71,13 +71,13 @@ internal class CarriedLengthTest {
         val words = Words.of("en")
         val long = place.tape(listOf("hatch-a", "hatch-b"), crate)
         assertEquals("60 cm  +40", long.number(words))
-        assertEquals("hatch-a to hatch-b: 60 cm. The old one is 100 cm, 40 cm too long", long.said(words))
+        assertEquals("The old one is 100 cm, 40 cm too long. 60 cm, hatch-a to hatch-b", long.said(words))
         val short = place.tape(listOf("crate-a", "crate-b"), hatch)
         assertEquals("100 cm  \u221240", short.number(words))
-        assertTrue(short.said(words).endsWith("The old one is 60 cm, 40 cm short"))
+        assertTrue(short.said(words).startsWith("The old one is 60 cm, 40 cm short"))
         val even = place.tape(listOf("window-a", "window-b"), crate)
         assertEquals("100 cm", even.number(words))
-        assertTrue(even.said(words).endsWith("The old one is 100 cm too"))
+        assertTrue(even.said(words).startsWith("The old one is 100 cm too"))
     }
 
     @Test
