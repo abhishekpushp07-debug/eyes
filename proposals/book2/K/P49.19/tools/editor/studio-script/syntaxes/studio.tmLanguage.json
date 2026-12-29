@@ -1,0 +1,124 @@
+{
+  "name": "Studio Script",
+  "scopeName": "source.studio",
+  "patterns": [
+    {
+      "name": "markup.heading.studio",
+      "match": "^\\s*= EP\\s+[0-9]+\\s*\\|[^|]+\\|[^|]+\\|.+$"
+    },
+    {
+      "name": "entity.name.section.context.studio",
+      "match": "^\\s*@\\s+\\S.*$"
+    },
+    {
+      "name": "comment.line.number-sign.studio",
+      "match": "^\\s*#(?:\\s+.*)?$"
+    },
+    {
+      "name": "meta.system.studio",
+      "match": "^\\s*(\\*)\\s+(?:([0-9]{2}:[0-9]{2})\\s+·\\s+)?(\\S.*)$",
+      "captures": {
+        "1": { "name": "keyword.other.event.studio" },
+        "2": { "name": "constant.numeric.time.studio" },
+        "3": {
+          "name": "string.unquoted.studio",
+          "patterns": [{ "include": "#media" }]
+        }
+      }
+    },
+    {
+      "name": "meta.pin.studio",
+      "match": "^\\s*\\+\\s+(P[0-9]+)\\s*\\|([^|]+)\\|(.+)$",
+      "captures": {
+        "1": { "name": "constant.other.pin.studio" },
+        "2": { "name": "entity.name.label.studio" },
+        "3": {
+          "name": "string.unquoted.studio",
+          "patterns": [{ "include": "#media" }]
+        }
+      }
+    },
+    {
+      "name": "keyword.control.choice.studio",
+      "match": "^\\s*\\?\\s+\\S.*$"
+    },
+    {
+      "name": "meta.option.studio",
+      "match": "^\\s*-\\s+(\\[(?:ok|x|pin P[0-9]+(?:/P[0-9]+)*(?: [~x])?)\\])\\s+(.+?)\\s+(=>)\\s+(.+)$",
+      "captures": {
+        "1": { "name": "constant.language.result.studio" },
+        "2": { "name": "entity.name.label.studio" },
+        "3": { "name": "keyword.operator.studio" },
+        "4": {
+          "name": "string.unquoted.studio",
+          "patterns": [
+            { "include": "#flag" },
+            { "include": "#media" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "meta.ledger.studio",
+      "match": "^\\s*(K\\s+\\|)\\s+(.+)$",
+      "captures": {
+        "1": { "name": "keyword.other.ledger.studio" },
+        "2": {
+          "name": "string.unquoted.studio",
+          "patterns": [{ "include": "#answer" }]
+        }
+      }
+    },
+    {
+      "name": "meta.notification.studio",
+      "match": "^\\s*(!)\\s+(?:([0-9]{2}:[0-9]{2})\\s+·\\s+)?(\\S.*)$",
+      "captures": {
+        "1": { "name": "keyword.other.notification.studio" },
+        "2": { "name": "constant.numeric.time.studio" },
+        "3": {
+          "name": "string.unquoted.studio",
+          "patterns": [{ "include": "#media" }]
+        }
+      }
+    },
+    {
+      "name": "meta.branch.studio",
+      "match": "^\\s*(% IF)\\s+([-+A-Za-z0-9_]+)\\s*\\|(.+)$",
+      "captures": {
+        "1": { "name": "keyword.control.conditional.studio" },
+        "2": { "name": "variable.other.flag.studio" },
+        "3": { "name": "comment.line.studio" }
+      }
+    },
+    {
+      "name": "keyword.control.end.studio",
+      "match": "^\\s*% END\\s*$"
+    },
+    {
+      "name": "meta.message.studio",
+      "match": "^\\s*([0-9]{2}:[0-9]{2}|[0-9]{1,2} [A-Za-z]{3} [0-9]{4})\\s+([^:]+):\\s*(.*)$",
+      "captures": {
+        "1": { "name": "constant.numeric.time.studio" },
+        "2": { "name": "entity.name.speaker.studio" },
+        "3": {
+          "name": "string.unquoted.studio",
+          "patterns": [{ "include": "#media" }]
+        }
+      }
+    }
+  ],
+  "repository": {
+    "flag": {
+      "name": "variable.other.flag.studio",
+      "match": "\\{(?:[A-Za-z0-9_]+|M[+-])\\}"
+    },
+    "answer": {
+      "name": "variable.parameter.answer.studio",
+      "match": "\\[[^\\]]+\\]"
+    },
+    "media": {
+      "name": "support.type.media.studio",
+      "match": "\\[(?:photo|[0-9]+ photos|screenshots?|scans?|video loop(?: [^\\]]+)?|location pin|voice note, [0-9]+\\.[0-9]{2}|forwarded(?:: [^\\]]+)?)\\]"
+    }
+  }
+}

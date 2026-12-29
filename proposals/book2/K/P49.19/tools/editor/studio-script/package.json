@@ -1,0 +1,70 @@
+{
+  "name": "studio-script",
+  "displayName": "Studio Script",
+  "description": "Local episode syntax, snippets and watch diagnostics.",
+  "version": "0.0.1",
+  "private": true,
+  "publisher": "studio-local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "studio-script",
+        "aliases": [
+          "Studio Script"
+        ],
+        "filenamePatterns": [
+          "**/seasons/*/e[0-9]*.txt",
+          "**/seasons/*/e[0-9]*.story"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "studio-script",
+        "scopeName": "source.studio",
+        "path": "./syntaxes/studio.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "studio-script",
+        "path": "./snippets/studio.json"
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "studio-watch",
+        "label": "Studio watch",
+        "owner": "studio-script",
+        "source": "studioc",
+        "fileLocation": "autoDetect",
+        "severity": "error",
+        "pattern": [
+          {
+            "regexp": "^(.+?):([1-9][0-9]*):([1-9][0-9]*): (\\S.*)$",
+            "file": 1,
+            "line": 2,
+            "column": 3,
+            "message": 4
+          },
+          {
+            "regexp": "^.*$"
+          },
+          {
+            "regexp": "^[ \\t]*\\^$"
+          },
+          {
+            "regexp": "^.*\\S.*$"
+          }
+        ]
+      }
+    ]
+  }
+}

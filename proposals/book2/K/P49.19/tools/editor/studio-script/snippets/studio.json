@@ -1,0 +1,22 @@
+{
+  "Pin": {
+    "prefix": "pin",
+    "body": "+ ${1:P01} | ${2:label} | ${3:detail}"
+  },
+  "Result with flag": {
+    "prefix": "option",
+    "body": "- [${1|ok,x|}] ${2:label} => ${3:result} {${4:FLAG}}"
+  },
+  "Pin option": {
+    "prefix": "proof",
+    "body": "- [pin ${1:P01}] ${2:label} => ${3:result}"
+  },
+  "Conditional block": {
+    "prefix": "branch",
+    "body": [
+      "% IF ${1:FLAG} | ${2:description}",
+      "${0:# note}",
+      "% END"
+    ]
+  }
+}
