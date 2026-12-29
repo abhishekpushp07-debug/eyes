@@ -651,4 +651,33 @@ class RecordingPlaybackTest {
         assertEquals(listOf("play 200..<5000", "pause", "A", "play 5000..<7000"), events)
         player.close()
     }
+
+    @Test fun queuedHurryExpiresAcrossFocusAndScreenLossOnTheSameLine() {
+        val player = live()
+        player.beginLine(0)
+        val beforeLoss = player.hurryAction()
+        clip.positionMs = 400
+        audio.focus(false)
+        val away = player.hurryAction()
+        beforeLoss()
+        audio.focus(true)
+        player.play()
+        beforeLoss()
+        away()
+        val beforeHide = player.hurryAction()
+        player.visible(false)
+        val hidden = player.hurryAction()
+        player.visible(true)
+        player.play()
+        beforeHide()
+        hidden()
+        assertEquals(400L, player.positionMs)
+        assertEquals(listOf("play 200..<5000", "pause", "play 400..<5000", "pause", "play 400..<5000"), events)
+        val fresh = player.hurryAction()
+        fresh()
+        fresh()
+        player.close()
+        audio.withdraw()
+        assertEquals(listOf("fade 40", "reveal A", "release"), events.drop(5))
+    }
 }

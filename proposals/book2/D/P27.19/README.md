@@ -31,3 +31,8 @@ remain open or unchanged.
 ```bash
 bash proposals/book2/D/P27.05/check.sh
 ```
+
+A queued hurry belongs to one live play interval. Discard it on pause, loss of focus
+or hiding the screen. After explicit resume bind a fresh action even on the same line.
+An action captured after focus loss, hiding or explicit pause is inert. A natural end mark
+leaves the active line with the director. Direct hurry remains a synchronous director input.

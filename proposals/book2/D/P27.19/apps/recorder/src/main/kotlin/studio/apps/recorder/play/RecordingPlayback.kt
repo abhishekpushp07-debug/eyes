@@ -73,6 +73,7 @@ internal class RecordingPlayback private constructor(
     private var focused = !soundOn || clip == null
     private var next = 0
     private var active: Int? = null
+    private var pressWindow: Any? = null
     private var sampleRevision = 0L
     private var start = 0L
     private var end = durationMs
@@ -175,6 +176,7 @@ internal class RecordingPlayback private constructor(
         if (isClosed || playing || !visible || !focused) return
         if (reveal != null && (active == null || positionMs >= end)) return
         cursor.play()
+        if (playing && active != null) pressWindow = Any()
         if (playing) voice?.play(positionMs, end)
     }
 
@@ -207,6 +209,7 @@ internal class RecordingPlayback private constructor(
     }
 
     override fun pause() {
+        pressWindow = null
         if (clockMs != null) return sampleClock(stop = true)
         if (!playing) return
         advanceBy(0)
@@ -243,6 +246,7 @@ internal class RecordingPlayback private constructor(
         if (isClosed) return
         isClosed = true
         active = null
+        pressWindow = null
         val wasPlaying = playing
         cursor.close()
         release?.invoke(wasPlaying)
@@ -269,14 +273,15 @@ internal class RecordingPlayback private constructor(
     }
 
     fun hurryAction(): () -> Unit {
-        val owner = active
-        // Each index can start only once within this playback instance.
-        return { if (owner != null && owner == active) hurry() }
+        // Focus can return on the same line. A queued press belongs to just one play interval.
+        val window = pressWindow
+        return { if (window != null && window === pressWindow) hurry() }
     }
 
     private fun complete(index: Int, hurried: Boolean) {
         // Consume the line before sampling. The clip can call back synchronously.
         active = null
+        pressWindow = null
         if (clockMs != null) pause() else advanceBy(0)
         if (isClosed) return
         val cut = playing
