@@ -35,11 +35,11 @@ internal class WatcherQuoteCheckTest {
         val never = "but those words have reached"
         assertEquals(
             mapOf(
-                "e1.story:7" to "'rask' quotes seasons/s1/e1.story:3, $never 'rask' not by then",
-                "e1.story:13" to "'runa' quotes seasons/s1/e1.story:9, $never 'runa' not by then",
-                "e1.story:18" to "'runa' quotes seasons/s1/e1.story:15, $never 'runa' not by then",
-                "e2.story:9" to "'rask' quotes seasons/s1/e2.story:6, $never 'rask' not if CUT",
-                "e2.story:15" to "'rask' quotes seasons/s1/e2.story:11, $never 'rask' not if QUIET",
+                "e1.story:7" to "'rask' quotes seasons/s1/e1.story:3, in 'Tove', $never 'rask' not by then",
+                "e1.story:13" to "'runa' quotes seasons/s1/e1.story:9, in 'GROUP · Yard', $never 'runa' not by then",
+                "e1.story:18" to "'runa' quotes seasons/s1/e1.story:15, said face to face, $never 'runa' not by then",
+                "e2.story:9" to "'rask' quotes seasons/s1/e2.story:6, in 'Tove', $never 'rask' not if CUT",
+                "e2.story:15" to "'rask' quotes seasons/s1/e2.story:11, in 'Rask', $never 'rask' not if QUIET",
             ),
             lines(problems("_fixtures/bad-watch/broken")),
         )
@@ -85,6 +85,7 @@ internal class WatcherQuoteCheckTest {
         val rows = "[[quote]]\nat = 'e2 message(rask, \"So the\")'\nof = 'e1 message(tove, \"Purple\")'"
         val bound = title.with("watch" to rows).quotes().map { it.ref?.line }
         assertEquals(setOf<Int?>(3, 4), bound.toSet(), "a line without marks is a quotation when he says so")
+        assertTrue(title.with("watch" to rows).quotes().all { "e1.story:3, in 'Tove', but" in it.message })
         val free = title.with("watch" to "[[quote]]\nat = 'e2 message(rask, \"It says\")'")
         assertEquals(emptyList(), free.problems.map { it.message })
     }
