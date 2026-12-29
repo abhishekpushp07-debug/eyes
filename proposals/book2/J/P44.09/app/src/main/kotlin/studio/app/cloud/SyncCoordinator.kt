@@ -107,9 +107,64 @@ internal class SyncCoordinator(
         return now < since || now - since < 60_000L
     }
 
+    private fun Selection.valid(): Boolean = this.title == this@SyncCoordinator.title && edition.isNotBlank() &&
+        (local == null || local.valid && local.player === player && local.title == title && local.edition == edition)
+
+    private fun available(): Boolean = window.owner === owner && !handlingInput() && !sessionOpen() &&
+        network.link.value != Link.None
+
+    private fun current(original: Selection, slot: Publication?): Boolean =
+        available() && selected() === original &&
+            (identity.state.value as? IdentityState.SignedIn)?.player === original.player &&
+            (slot == null || window.journal?.current(slot) == true)
+
+    /** Observe for settings only. Bind this one-shot action to the confirmation on this visit. */
+    suspend fun deletion(): (suspend () -> Boolean)? {
+        if (window.busy || !available()) return null
+        val journal = window.journal ?: return null
+        val original = selected() ?: return null
+        if (!original.valid() || !journal.restore(window, elapsedMs())) return null
+        val slot = journal.slot(original) ?: return null
+        if (!current(original, slot)) return null
+        window.busy = true
+        val offer = try {
+            currentCoroutineContext().ensureActive()
+            (original.client.offer(title) as? Success)?.value ?: return null
+        } finally {
+            window.busy = false
+        }
+        currentCoroutineContext().ensureActive()
+        fun live(): Boolean = current(original, slot) && offer.isCurrent()
+        if (offer.title != title || offer.meta == null || !live()) return null
+        var used = false
+        return confirm@{
+            if (used) return@confirm false
+            used = true
+            val context = currentCoroutineContext()
+            context.ensureActive()
+            if (window.busy || !live()) return@confirm false
+            var pending = true
+            var admitted = false
+            window.busy = true
+            try {
+                val result = offer.delete {
+                    if (!pending) return@delete false
+                    pending = false
+                    // Persist before removal. Cancellation or a lost reply cannot roll this floor back.
+                    admitted = context.isActive && live() && (slot !is ActiveSlot || journal.save(window, slot.commit))
+                    admitted
+                }
+                context.ensureActive()
+                admitted && result is Success
+            } finally {
+                pending = false
+                window.busy = false
+            }
+        }
+    }
+
     suspend fun on(moment: Moment): Review? {
-        if (window.owner !== owner || window.busy) return null
-        if (handlingInput() || sessionOpen() || network.link.value == Link.None) return null
+        if (window.busy || !available()) return null
         window.busy = true
         try {
             currentCoroutineContext().ensureActive()
@@ -118,18 +173,12 @@ internal class SyncCoordinator(
             val journal = window.journal
             if (journal != null && !journal.restore(window, elapsedMs())) return null
             val writing = moment == Moment.EpisodeEnd || moment == Moment.Background
-            if (original.title != title || original.edition.isBlank() || tooSoon(window.failedAt)) return null
-            if (local != null && local.player !== original.player) return null
-            if (local != null && (!local.valid || local.title != title || local.edition != original.edition)) return null
+            if (!original.valid() || tooSoon(window.failedAt)) return null
             if (writing && (local == null || original === quiet || tooSoon(window.lastAttempt))) return null
 
             val slot = if (journal != null) journal.slot(original) ?: return null else null
             val commit = (slot as? ActiveSlot)?.commit
-            fun current(): Boolean = window.owner === owner && selected() === original &&
-                !handlingInput() && !sessionOpen() &&
-                network.link.value != Link.None && consent(original) &&
-                (identity.state.value as? IdentityState.SignedIn)?.player === original.player &&
-                (slot == null || journal?.current(slot) == true)
+            fun current(): Boolean = current(original, slot) && consent(original)
 
             if (!current()) return null
             val result = original.client.offer(title)

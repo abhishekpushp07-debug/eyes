@@ -4,7 +4,7 @@ Isolated JVM draft. Export `CODEC=/checkout/engine/src/main/kotlin/studio/engine
 Run `JARS=/absolute/jars KERNEL=/checkout/kernel/src/main/kotlin/studio/kernel bash check.sh`
 here. Use the JDK 21 and existing jars listed in P44.04 and its four kernel sources plus Versions.kt at
 `5318a2bce38e7d2a08aaed51390d89613e977155`. Keep P43.09, P44.02 through P44.06 and P44.21
-alongside. This isolated JVM build uses their proposal sources including Order.
+alongside. This isolated JVM build uses their proposal sources including SaveOrder.
 
 Keep one Window per title and install on a serialized app writer, with the
 same clock across host and client changes. A new coordinator immediately
@@ -27,16 +27,18 @@ Fresh-install restore without sync consent remains the separate P44.11 path.
 
 For an occupied remote slot with a local save, P44.06 inspects the exact offer.
 The runner repeats P44.06's checked envelope extraction, using its synthetic
-payload reader and omitting serialization and notice pruning. Tests script
-replay, edition and order. Pass read-only replay evidence, the verified
+payload reader and omitting serialization and notice pruning. One test
+replays synthetic integer additions against a claimed sum, then exercises
+P44.03 SaveOrder and P44.05 through P44.06. Other tests script replay,
+edition and order. Pass read-only replay evidence, the verified
 remote edition and P44.03 order, local against remote. Missing proof or an
 edition mismatch defers the decision. Quarantine and comparison callbacks
 run on Dispatchers.Default. Use immutable captured inputs only. Never touch
 writer-owned mutable state or live clients from these callbacks. Keep
 quarantine separate from active saves. Recheck eligibility
-at every suspension. Tests script the order. Revalidate reviews on the title page
+at every suspension. Revalidate reviews on the title page
 before acting. Preserve both copies until a verified decision, retention and
-successful atomic installation. This draft does no local writes or deletion.
+successful atomic installation. This draft never writes the local save.
 It never initiates sign-in or achievement reporting.
 
 ## Upload dispatch
@@ -106,6 +108,32 @@ Window then refuses a deleted slot. A surviving Window requires a higher
 positive Local.revision for the same player, clientKey and edition. The
 key defaults to the exact client. Only a trusted replacement may use the
 same logical key. Never use the no-journal constructor for recovery.
+
+## Explicit deletion from settings
+
+For the selected settings visit call `deletion()` on this same writer, outside
+input handling. Supply the returned action to P44.13 only if the visit is still
+current. A null action grants no deletion. Retire the visit and cancel work on
+departure. Use a new observation and confirmation after any stale result.
+This operation never enables sync. It allows a fresh explicit deletion with
+uploads off. Changing the setting, including off then on, retires an old offer.
+
+The coordinator acquires the offer from the exact selected client. It checks
+the signed-in player, title, immutable publication, selection, network,
+session and host through guarded submission. A busy writer drops overlaps.
+For an active slot, admission first syncs the maximum of the existing floor
+and the writer's current committed revision for that profile and client.
+A journal error prevents removal. A refusal before admission changes no
+floor. A lost reply after admission leaves the floor intact. The local save
+stays unchanged. The floor is neither an upload confirmation nor a new grant.
+Only a higher committed revision can send at a later natural moment, subject
+to the usual cadence, consent, identity, absence evidence and outbound gate.
+
+An explicit EmptySlot permits removing the cloud copy but supplies no local
+revision or alias. It creates no floor. An unknown slot blocks the action.
+After a peer deletion with no prior receipt, or a deletion with no local
+commit, the writer still lacks evidence for a first upload to that tombstone.
+Keep recovery of such cases open pending provider and writer evidence.
 
 ## Open before activation
 

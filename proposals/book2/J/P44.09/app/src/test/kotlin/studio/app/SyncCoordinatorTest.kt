@@ -23,8 +23,12 @@ import studio.app.cloud.SyncCoordinator
 import studio.app.cloud.SyncCoordinator.Local
 import studio.app.cloud.SyncCoordinator.Moment
 import studio.app.cloud.SyncCoordinator.Selection
+import studio.engine.save.History
+import studio.engine.save.Lineage
 import studio.engine.save.Order
+import studio.engine.save.SaveOrder
 import studio.engine.save.fixture
+import studio.engine.save.fixtureInput
 import studio.services.core.cloud.CloudVerify.Replay
 import studio.kernel.TitleId
 import studio.platform.net.FakeConnectivity
@@ -64,6 +68,7 @@ class SyncCoordinatorTest {
     )
     private val outbound = gate(phone, cloud)
     private var afterCommit: suspend () -> Unit = {}
+    private var afterDelete: suspend () -> Unit = {}
     private val observed = object : CloudOffers by cloud {
         override suspend fun offer(title: TitleId): CloudResult<CloudOffer> {
             reads++
@@ -71,6 +76,12 @@ class SyncCoordinatorTest {
             if (result !is Success) return result
             val offer = result.value
             return Success(object : CloudOffer by offer {
+                override suspend fun delete(admit: () -> Boolean): CloudResult<Unit> {
+                    val receipt = offer.delete(admit)
+                    if (receipt is Success) afterDelete()
+                    return receipt
+                }
+
                 override suspend fun upload(
                     bytes: ByteArray, meta: CloudMeta, dispatch: UploadDispatch,
                 ): CloudResult<Unit> {
@@ -698,5 +709,123 @@ class SyncCoordinatorTest {
         window = SyncCoordinator.Window(title)
         coordinator(phone, cloud).on(Moment.Background)
         assertEquals(1, cloud.uploadAttempts)
+    }
+
+    @Test fun verifiedSyntheticInputHistoriesReachPolicyInLocalToRemoteOrder() = runBlocking {
+        fun history(inputs: List<Int>) = History<Int, Int>(
+            title, Lineage("origin", "writer"), listOf("edition-seed"), emptyList(), emptyList(), inputs,
+        )
+        val localHistory = history(listOf(1, 2))
+        val trials = mapOf(1 to listOf(1), 3 to listOf(1, 2), 4 to listOf(1, 3), 6 to listOf(1, 2, 3))
+        val host = SyncCoordinator(
+            window, phone.identity, link, { now }, { active }, { true }, { false }, { false },
+            { _, bytes -> refused = bytes.copyOf() },
+        ) { _, file ->
+            val claim = fixtureInput(file)
+            val inputs = trials[claim].orEmpty()
+            val replay = if (inputs.sum() == claim) Replay.Matches else Replay.Mismatch
+            SyncCoordinator.Evidence(replay, "1", SaveOrder.compare(localHistory, history(inputs)))
+        }
+        active = select(local(3))
+        remote(6)
+        assertSame(SaveDecision.TakeCloud, host.on(Moment.Start)?.decision)
+        remote(4)
+        assertTrue(host.on(Moment.Start)?.decision is SaveDecision.Ask)
+        remote(3)
+        assertNull(host.on(Moment.Start))
+        assertTrue(active.local!!.confirmed)
+        remote(5)
+        assertNull(host.on(Moment.SignedIn))
+        assertArrayEquals(local(5).bytes(), refused)
+        now += 60_000
+        remote(1)
+        host.on(Moment.EpisodeEnd)
+        assertEquals(1, cloud.uploadAttempts)
+        assertArrayEquals(local(3).bytes(), (cloud.download(title) as Success).value)
+    }
+
+    @Test fun explicitDeletionBeforeFirstUploadOnlyAllowsANewerCommitForTheSameScope() = runBlocking {
+        assertTrue(journal().initialize())
+        remote(4)
+        assertTrue(cloud.editConsent(title)!!(false))
+        val remove = checkNotNull(reopen().deletion())
+        assertTrue(remove() && !remove())
+        assertArrayEquals(local(1).bytes(), active.local!!.bytes())
+        assertTrue(!active.local!!.confirmed)
+        assertNull((cloud.peek(title) as Success).value)
+        assertTrue(cloud.editConsent(title)!!(true))
+        now += 60_000
+        reopen().on(Moment.Background)
+        reopen(episode = 2, binding = scope.copy(profile = UUID.randomUUID())).on(Moment.Background)
+        reopen(episode = 2, binding = scope.copy(client = UUID.randomUUID())).on(Moment.Background)
+        val next = reopen(episode = 2)
+        next.on(Moment.Start)
+        assertEquals(0, cloud.uploadAttempts)
+        next.on(Moment.EpisodeEnd)
+        assertEquals(1, outbound.count(CloudSave))
+        assertArrayEquals(local(2).bytes(), (cloud.download(title) as Success).value)
+    }
+
+    @Test fun refusalAndRetirementBeforeDeleteLeaveNoFloorOrRemoteMutation() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        val before = file.readBytes()
+        val host = reopen()
+        for (change in 0..3) {
+            val remove = checkNotNull(host.deletion())
+            cloud.enqueue {
+                when (change) {
+                    0 -> return@enqueue Failure.Offline
+                    1 -> {
+                        assertTrue(cloud.editConsent(title)!!(false))
+                        assertTrue(cloud.editConsent(title)!!(true))
+                    }
+                    2 -> {
+                        val old = checkNotNull(slot)
+                        slot = ActiveSlot(old.client, old.local, old.commit)
+                    }
+                    3 -> publish(2)
+                }
+                null
+            }
+            assertTrue(!remove() && !remove())
+            assertArrayEquals(before, file.readBytes())
+            assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+        }
+        assertTrue(peer.delete(title) is Success)
+        reopen(episode = 3).on(Moment.EpisodeEnd)
+        assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun lostDeletionReplyRetainsTheHighestFloorAndOriginalCadence() = runBlocking {
+        assertTrue(journal().initialize())
+        reopen(episode = 5).on(Moment.Background)
+        val remove = checkNotNull(reopen(episode = 3).deletion())
+        val submitted = CompletableDeferred<Unit>()
+        afterDelete = {
+            submitted.complete(Unit)
+            kotlinx.coroutines.awaitCancellation()
+        }
+        val pending = async { remove() }
+        submitted.await()
+        pending.cancelAndJoin()
+        assertNull((cloud.peek(title) as Success).value)
+        now = 59_999
+        reopen(episode = 6).on(Moment.Background)
+        now++
+        reopen(episode = 5).on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+        reopen(episode = 6).on(Moment.Background)
+        assertEquals(2, cloud.uploadAttempts)
+    }
+
+    @Test fun anUnwritableJournalBlocksDeletionBeforeRemoteRemoval() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        val remove = checkNotNull(reopen().deletion())
+        check(file.delete() && file.mkdir())
+        assertTrue(!remove())
+        assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+        assertEquals(0, cloud.uploadAttempts)
     }
 }
