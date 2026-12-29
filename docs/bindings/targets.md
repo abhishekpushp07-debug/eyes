@@ -29,4 +29,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a post, a comment | `post(beach)` `comment(beach-3)` | |
 | he says or sends nothing | `nothing()` | The question takes silence for an answer. |
 
+**In an update** write a new answer below the ones that stand there already. A game that is running remembers by its place in the list what the
+player handed in; which option he took stays true in any case.
+
 **For a crew.** A new answer is one `TargetHead(example, function)` in `bind/TargetHeads.kt`, the function in your own file, and its row here.
