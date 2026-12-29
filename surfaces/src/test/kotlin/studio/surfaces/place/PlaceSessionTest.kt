@@ -3,6 +3,9 @@ package studio.surfaces.place
 import org.junit.Test
 import studio.engine.place.Places.Ask
 import studio.kernel.AssetId
+import studio.render.scene3d.api.Availability
+import studio.render.scene3d.api.Scene3d
+import studio.render.scene3d.fake.FakeScene3d
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.scene.FloorPlan
@@ -12,6 +15,8 @@ import studio.script.model.scene.PlanFrame
 import studio.script.model.scene.PlanPoint
 import studio.script.model.scene.RoomPoint
 import studio.script.model.scene.RoomThings
+import studio.script.model.scene.StandPicture
+import studio.script.model.scene.StandPictures
 import studio.script.model.scene.StandingPoint
 import studio.script.model.scene.TapePoint
 import kotlin.test.assertEquals
@@ -25,17 +30,22 @@ internal class PlaceSessionTest {
         floor: String = "ground",
     ) = RoomPoint(floor, PlanPoint(x, 100), 0)
 
-    private val place =
+    private val stands =
+        listOf(StandingPoint("a", "By the door", at(50), 0), StandingPoint("b", "Upstairs", at(300, "loft"), 90))
+    private val place = cell(stands)
+
+    private fun cell(stands: List<StandingPoint>) =
         PlaceRef(
             AssetId("cell"),
             "The cell",
             listOf("ground", "loft").map { FloorPlan(it, PlanFrame(400, 300), emptyList()) },
-            listOf(StandingPoint("a", "By the door", at(50), 0), StandingPoint("b", "Upstairs", at(300, "loft"), 90)),
+            stands,
             RoomThings(
                 listOf("box", "sack").map { PlaceSpot(it, it, at(100), 30) },
                 listOf("left" to 100, "right" to 160, "far" to 320).map { (id, x) -> TapePoint(id, id, at(x)) },
             ),
         )
+
     private val session = PlaceSession(place)
     private val all = PlaceMeans(model = true, rounds = true)
     private val plain = PlaceMeans(model = false, rounds = false)
@@ -55,6 +65,26 @@ internal class PlaceSessionTest {
         assertEquals(PlaceState(PlaceTier.STILL, Whereabouts(Showing.ROOM, "a", "ground")), weak)
         assertEquals(Showing.PLAN, session.show(weak, Showing.MODEL).at.showing)
         assertEquals(PlaceTier.ROUND, session.open(PlaceMeans(model = false, rounds = true)).tier)
+        val above = PlaceSession(cell(stands.reversed())).open(plain)
+        assertEquals(Whereabouts(Showing.ROOM, "b", "loft"), above.at, "the first stand may be upstairs")
+    }
+
+    /** One stand without a round would take the turning picture out of his hand in the middle of a walk. */
+    @Test
+    fun aRoundCountsWhenEveryStandHasOneAndAModelWhenThisPhoneCanTurnIt() {
+        fun means(
+            scene: Scene3d?,
+            rounds: Set<String>,
+        ): PlaceMeans {
+            val view = StandPicture(AssetId("view"))
+            val drawn = stands.map { it.copy(pictures = StandPictures(view, view.takeIf { _ -> it.id in rounds })) }
+            return PlaceMedia(scene) { null }.means(cell(drawn))
+        }
+        assertEquals(PlaceMeans(model = false, rounds = false), means(null, setOf("a")))
+        assertEquals(PlaceMeans(model = false, rounds = true), means(null, setOf("a", "b")))
+        assertEquals(PlaceMeans(model = true, rounds = false), means(FakeScene3d(Availability.NotProbed), emptySet()))
+        val broken = FakeScene3d(Availability.Unavailable("no driver"))
+        assertEquals(PlaceMeans(model = false, rounds = true), means(broken, setOf("a", "b")))
     }
 
     @Test
@@ -129,6 +159,8 @@ internal class PlaceSessionTest {
             PlaceState(PlaceTier.ROUND, Whereabouts(Showing.ROOM, "a", "ground"), null, listOf("left", "right")),
             state,
         )
+        val moved = listOf("STILL", "ROOM", "b", "ground", "", "false")
+        assertEquals(Whereabouts(Showing.ROOM, "b", "loft"), session.restore(moved, all).at, "the stand has moved up")
         for (torn in listOf(emptyList(), listOf("FULL"), listOf("BEST") + old.drop(1))) {
             assertEquals(session.open(all), session.restore(torn, all))
         }
