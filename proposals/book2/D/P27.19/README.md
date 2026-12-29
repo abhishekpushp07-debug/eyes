@@ -116,3 +116,20 @@ before issuing a fresh attempt. Neither of the local copies can authorize a retr
 The host must still invalidate an opening that changes between reads, keep the claim
 outside the screen and validate the opening at the actual write. This in-memory
 fixture proves request behavior only.
+
+## Withdrawing during a start or hurry fade
+
+Withdrawal closes the cursor immediately. If a synchronous start or fade is still in
+progress, wait for the outermost command to return before confirming silence and
+releasing its grant. A start that finishes after withdrawal needs a pause first.
+Keep the voice path reserved throughout. A pending fade fails the silence check
+and blocks both replacement and reuse. Do not retry an uncertain release.
+
+The shared JVM fixture uses the P28.12 VoicePath and CallAudio with synthetic
+output. Run this directory's verify.sh from the checkpoint root as above. Keep
+output and withdrawal on one writer. Wait for the command to unwind before
+selecting another clip or resuming a waiting call with fresh focus.
+
+Focus loss inside start pauses the cursor at its requested mark. Pause the clip
+only after its start completes, once even if withdrawal follows the loss.
+A new focus gain still requires explicit resume and a fresh hurry action.

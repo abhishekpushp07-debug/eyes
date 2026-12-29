@@ -12,7 +12,8 @@ compiler=("${jvm[@]}" -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
     "$BASE/engine/src/main/kotlin/studio/engine/search"/{SearchIndex,Query,Rank}.kt \
     ../P27.05/engine/src/main ../P27.17/fixtures ../P27.17/engine/src/main ../P27.18/script/compiler/src/main fixtures
 "${compiler[@]}" -cp "$out/engine:${cp%:}" -d "$out/app" \
-    ../P27.16/apps apps search
+    ../P27.16/apps apps search ../P28.12/media/src/main shared
 "${jvm[@]}" -cp "$out/app:$out/engine:$cp" org.junit.runner.JUnitCore \
     studio.apps.recorder.RecordingViewTest studio.apps.recorder.RecordingPlaybackTest \
-    studio.apps.recorder.QueuedHurryTest studio.apps.recorder.MarkedHitTest
+    studio.apps.recorder.QueuedHurryTest studio.apps.recorder.MarkedHitTest \
+    studio.apps.recorder.VoiceWithdrawalTest

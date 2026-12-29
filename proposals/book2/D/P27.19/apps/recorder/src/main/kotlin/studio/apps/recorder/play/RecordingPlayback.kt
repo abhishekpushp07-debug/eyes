@@ -71,6 +71,8 @@ internal class RecordingPlayback private constructor(
         attached = true
     }
 
+    private var starting = false
+    private var pauseAfterStart = false
     private var visible = true
     private var focused = !soundOn || clip == null
     private var next = 0
@@ -92,7 +94,8 @@ internal class RecordingPlayback private constructor(
         private var retire: (() -> Unit)? = null
         private var focused = false
         private var player: RecordingPlayback? = null
-        private var releasing = 0
+        private var busy = 0
+        private var pendingStop: (() -> Unit)? = null
         private var uncertain = false
 
         fun focus(hasFocus: Boolean) {
@@ -102,7 +105,7 @@ internal class RecordingPlayback private constructor(
         }
 
         fun select(track: Track, clip: VoiceClip): Occurrence {
-            check(!uncertain && releasing == 0 && issued.put(clip, Unit) == null)
+            check(!uncertain && busy == 0 && issued.put(clip, Unit) == null)
             val next = Occurrence(track, clip)
             val previous = retire
             current = next
@@ -171,7 +174,7 @@ internal class RecordingPlayback private constructor(
                 copy: RecordingView.Selection.Saved? = null,
                 clockMs: () -> Long,
             ): RecordingView? {
-                if (current != null || uncertain || releasing != 0) return null
+                if (current != null || uncertain || busy != 0) return null
                 return checked { screens.replace(copy, clockMs) }
             }
 
@@ -191,14 +194,32 @@ internal class RecordingPlayback private constructor(
                 claimed = true
                 player = owner
                 owner.focused = focused
-                owner.release = { release(clip, it) }
+                owner.output = ::output
+                owner.release = { pause ->
+                    if (busy == 0) release(clip, pause) else pendingStop = { release(clip, pause) }
+                }
                 retire = owner::close
                 return clip
             }
         }
 
+        // A withdrawn clip can still commit its start or fade before returning to the writer.
+        private fun output(command: () -> Unit) {
+            busy++
+            try {
+                command()
+            } finally {
+                busy--
+                if (busy == 0) {
+                    val stop = pendingStop
+                    pendingStop = null
+                    stop?.invoke()
+                }
+            }
+        }
+
         private fun release(clip: VoiceClip, pause: Boolean) {
-            releasing++
+            busy++
             var released = false
             try {
                 if (pause) clip.pause()
@@ -208,11 +229,12 @@ internal class RecordingPlayback private constructor(
                 released = true
             } finally {
                 if (!released) uncertain = true
-                releasing--
+                busy--
             }
         }
     }
 
+    private lateinit var output: (() -> Unit) -> Unit
     private var release: ((Boolean) -> Unit)? = null
     private var claiming = if (soundOn) clip else null
     private val voice = claiming?.claim(track, this)
@@ -230,11 +252,22 @@ internal class RecordingPlayback private constructor(
         get() = if (reveal == null) cursor.activeTick?.let(lines::get) else null
 
     override fun play() {
-        if (isClosed || playing || !visible || !focused) return
+        if (isClosed || starting || playing || !visible || !focused) return
         if (reveal != null && (active == null || positionMs >= end)) return
         cursor.play()
         if (playing && active != null) pressWindow = Any()
-        if (playing) voice?.play(positionMs, end)
+        if (playing && voice != null) output {
+            starting = true
+            try {
+                voice.play(positionMs, end)
+            } finally {
+                starting = false
+                if (pauseAfterStart) {
+                    pauseAfterStart = false
+                    if (!isClosed) voice.pause()
+                }
+            }
+        }
     }
 
     override fun advanceBy(elapsedMs: Long) {
@@ -269,6 +302,12 @@ internal class RecordingPlayback private constructor(
         pressWindow = null
         if (clockMs != null) return sampleClock(stop = true)
         if (!playing) return
+        // Focus can leave before the transport has installed this start. Its old position is stale.
+        if (starting) {
+            cursor.pause()
+            pauseAfterStart = true
+            return
+        }
         advanceBy(0)
         if (!playing) return
         cursor.pause()
@@ -314,7 +353,7 @@ internal class RecordingPlayback private constructor(
         isClosed = true
         active = null
         pressWindow = null
-        val wasPlaying = playing
+        val wasPlaying = playing || pauseAfterStart
         cursor.close()
         release?.invoke(wasPlaying)
     }
@@ -354,7 +393,7 @@ internal class RecordingPlayback private constructor(
         val cut = playing
         cursor.pause()
         if (cut && voice != null) {
-            if (hurried) voice.fadeOut(40) else voice.pause()
+            if (hurried) output { voice.fadeOut(40) } else voice.pause()
         }
         if (isClosed) return
         next++
