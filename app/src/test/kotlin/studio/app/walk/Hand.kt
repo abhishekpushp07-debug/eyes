@@ -48,14 +48,15 @@ internal class Asked(
             }
 }
 
-internal val InteractionView.way: String
+internal val InteractionView.way: String get() = tool.takeIf { present == Presentation.TOOL } ?: present.way
+
+internal val Presentation.way: String
     get() =
-        when (present) {
-            Presentation.CARD, Presentation.DIALOG -> Ways.CARD
+        when (this) {
+            Presentation.CARD, Presentation.DIALOG, Presentation.TOOL -> Ways.CARD
             Presentation.REPLY -> Ways.REPLY
             Presentation.PROOF -> Ways.PROOF
             Presentation.ACTION -> Ways.ACTION
-            Presentation.TOOL -> tool ?: Ways.CARD
         }
 
 /** The ways to answer that are no tool. */

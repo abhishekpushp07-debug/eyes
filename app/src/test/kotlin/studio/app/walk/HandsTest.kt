@@ -23,8 +23,8 @@ internal class HandsTest {
     }
 
     @Test fun `every way to answer without a tool has a hand`() {
-        val ways = Presentation.entries.filterNot { it == Presentation.TOOL }.map { it.name.lowercase() }
-        assertEquals(emptyList(), (ways + Ways.SEND + Ways.PAGE).filterNot(::hasHand))
+        val ways = Presentation.entries.map { it.way } + Ways.SEND + Ways.PAGE
+        assertEquals(emptyList(), ways.filterNot(::hasHand))
     }
 
     @Test fun `a tool without a hand is named and two hands for one tool are one too many`() {

@@ -15,6 +15,7 @@ internal class StopFinding(
     private val stages = mutableSetOf<String>()
     private val audit = JourneyAudit(stages, scale)
     private val twins = mutableListOf<String>()
+    private var colours = emptyMap<String, String>()
 
     override fun stop(
         plan: WalkPlan,
@@ -22,6 +23,7 @@ internal class StopFinding(
     ) {
         val stage = "e${plan.pack.header.episode}-${answer.inc()}"
         stages += stage
+        colours = plan.title.manifest.phone.tokens
         audit.observe(stage, player.root, player.title.manifest.phone.dark)
         val options =
             player.state.interaction
@@ -33,7 +35,7 @@ internal class StopFinding(
 
     /** One line for each finding, in the order of the stops. */
     fun found(): List<String> {
-        val seen = runCatching { audit.verify(player.title.manifest.phone.tokens) }.exceptionOrNull()
+        val seen = runCatching { audit.verify(colours) }.exceptionOrNull()
         return (twins + seen?.message?.lines().orEmpty()).distinct()
     }
 

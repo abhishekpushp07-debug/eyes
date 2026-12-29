@@ -4,9 +4,11 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import org.robolectric.shadows.ShadowSystemClock
@@ -45,14 +47,13 @@ internal class RobolectricGlass(
     }
 
     /** The way of a screen reader: the thing is asked to do what it does, and no finger comes near it. */
-    fun click(it: Seen) {
-        val press =
-            it
-                .node()
-                .config
-                .getOrNull(SemanticsActions.OnClick)
-                ?.action
-        if (press?.invoke() != true) throw Lost("Does not answer: ${it.words.firstOrNull()}")
+    fun click(it: Seen) = it.spoken(SemanticsActions.OnClick)
+
+    fun longClick(it: Seen) = it.spoken(SemanticsActions.OnLongClick)
+
+    private fun Seen.spoken(key: SemanticsPropertyKey<AccessibilityAction<() -> Boolean>>) {
+        val press = node().config.getOrNull(key)?.action
+        if (press?.invoke() != true) throw Lost("Does not answer: ${words.firstOrNull()}")
         settle()
     }
 

@@ -13,7 +13,10 @@ internal class SpokenGlass(
         glass.click(it)
     }
 
-    override fun hold(it: Seen) = throw Lost("Only a finger can hold ${it.words.firstOrNull()}")
+    override fun hold(it: Seen) {
+        if (Can.HOLD !in it.can) throw Lost("Cannot hold ${it.words.firstOrNull()}")
+        glass.longClick(it)
+    }
 
     override fun drag(
         from: Seen,

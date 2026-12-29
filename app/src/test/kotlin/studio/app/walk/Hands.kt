@@ -1,5 +1,6 @@
 package studio.app.walk
 
+import studio.app.walk.hands.ActHand
 import studio.app.walk.hands.ClockHand
 import studio.app.walk.hands.CompareHand
 import studio.app.walk.hands.CrossHand
@@ -36,6 +37,7 @@ internal class Hands(
                 listOf(
                     SendHand,
                     OptionHand,
+                    ActHand,
                     PageHand,
                     ProofHand,
                     ClockHand,

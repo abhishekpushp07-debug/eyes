@@ -2,10 +2,14 @@ package studio.app.walk
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonObject
 import org.robolectric.RuntimeEnvironment
 import studio.app.RootState
 import studio.app.SlicePlayer
 import studio.engine.save.SaveFile
+import studio.engine.session.ViewState
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
 import studio.engine.world.World
@@ -28,7 +32,8 @@ internal class WalkSave(
         val saved = file.current ?: throw Lost("There is no evening on the disc")
         val count = saved.journal.inputs.size
         if (count != answer) throw Lost("The disc holds $count answers of $answer")
-        if (file.view != player.state.viewState) throw Lost("The disc remembers another view of the phone")
+        val other = file.view.apart(player.state.viewState)
+        if (other.isNotEmpty()) throw Lost("The disc remembers another view of the phone: $other")
         val again = Replayer.replay(plan.pack, World.start(plan.title, plan.pack, saved.carry), saved.journal)
         val stands = plan.beats.getOrNull(answer.dec())?.after ?: plan.opening
         if (again !is ReplayResult.Finished || again.step.stand() != stands) {
@@ -45,6 +50,19 @@ internal class WalkSave(
                         .dec(),
                 )
         if (last?.carry != plan.after) throw Lost("The next evening would begin with something else")
+    }
+
+    /** The names of what is not the same. What stands there could be a word of the story. */
+    private fun ViewState.apart(now: ViewState): List<String> {
+        val here = parts()
+        val there = now.parts()
+        return (here.keys + there.keys).filter { here[it] != there[it] }
+    }
+
+    private fun ViewState.parts(): Map<String, JsonElement> {
+        val all = Json.encodeToJsonElement(ViewState.serializer(), this).jsonObject
+        val player = all["player"]?.jsonObject.orEmpty()
+        return all - "player" + player.mapKeys { "player.${it.key}" }
     }
 
     /** Waits until everything lies on the disc, and reads it as a fresh start would. */
