@@ -1,11 +1,15 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentSet
+import studio.engine.director.ItemsPrefix
 import studio.engine.director.Receipt
 import studio.engine.session.SessionState
 import studio.kernel.ContactId
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.story.WatchTable
 
@@ -43,6 +47,44 @@ public object Watch {
         val watching = frame.watching() ?: return frame.director.receipts[seq]
         return watching.receipt(thread, seq)
     }
+
+    /** A conversation the way somebody else saw it: `seq in seen` says whether he had that row before his eyes. */
+    public class Seen internal constructor(
+        public val thread: ThreadId,
+        private val rows: ItemsPrefix,
+        private val windows: List<Window>,
+    ) {
+        /** Every row on the screen, read or not. */
+        public val total: Int get() = rows.size
+
+        public operator fun contains(seq: Int): Boolean {
+            val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) ?: return false
+            return windows.any { it.read(row) }
+        }
+    }
+
+    /** What the row [pill] gives away once it is on the screen. Null for any other row and for every earlier frame. */
+    public fun seen(
+        frame: SessionState,
+        pill: Int,
+    ): Seen? = frame.watching()?.seen(pill)
+
+    /** One row on the page of devices. Nothing in it says whether it is the player's own. */
+    @Suppress("LongParameterList")
+    public data class Device(
+        val name: String,
+        val place: String?,
+        /** The story minute at which it was last in use. */
+        val active: StoryInstant?,
+        /** An app that was allowed to read, not a device. */
+        val app: Boolean,
+        val open: Boolean,
+        /** The option of the question on the screen that shuts this row, while there is one. */
+        val answer: Int?,
+    )
+
+    /** Where the player's own account is open, in the order it was opened. A row that was shut stays. */
+    public fun devices(frame: SessionState): PersistentList<Device> = frame.watching()?.devices() ?: persistentListOf()
 
     private const val NONE = 0
 }
