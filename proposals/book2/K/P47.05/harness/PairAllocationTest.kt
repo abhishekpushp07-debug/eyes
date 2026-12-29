@@ -1,0 +1,115 @@
+import org.junit.Assert.*
+import org.junit.Test
+import studio.apps.evidence.`object`.ObjectPair
+import studio.apps.evidence.`object`.ObjectPair.Side
+import studio.platform.device.DeviceTier
+import studio.platform.memory.MemoryBudget
+import studio.platform.memory.Pool
+import studio.platform.memory.PressureLevel
+import studio.render.scene3d.api.ViewPose
+
+/** Hold scratch through a Mid swap. Give each ceiling its own chance to refuse the first array. */
+class PairAllocationTest {
+    @Test fun exactPeakCoversBothRequests() = swap(3, 44, 44)
+    @Test fun pairRefusesBeforePlatformAdmission() = swap(4, 44, 45)
+    @Test fun platformRefusesBeforeAllocation() = swap(4, 45, 44)
+    @Test fun failedLoaderKeepsTheEntireChargeUntilReportingRecovers() = swap(3, 44, 44, partial = true)
+
+    private fun swap(worker: Long, pairFree: Long, globalFree: Long, partial: Boolean = false) {
+        val budget = MemoryBudget(DeviceTier.Mid)
+        val baseline = budget.hardBytes - globalFree
+        val shared = 109_999_999L - pairFree
+        val outage = IllegalStateException("Engine meter offline")
+        var offline = false
+        val engine = object : Pool {
+            override val name = "engine-resources"
+            override fun bytes() = if (offline) throw outage else baseline
+            override fun trim(toBytes: Long) = Unit // Visible baseline includes shared bytes once.
+        }
+        budget.register(engine)
+        val requests = mutableListOf<Triple<Long, Long, Long>>()
+        val loads = mutableListOf<Side>()
+        val attempts = mutableListOf<Side>()
+        var slot: MemoryBudget.Reservation? = null
+        lateinit var viewer: ObjectPair.BufferViewer
+        viewer = ObjectPair.BufferViewer({ shared }, { side, _ ->
+            val replaced = side == Side.Lower && viewer.pixels(Side.Upper) == null
+            ObjectPair.Growth(32, if (replaced) 9 else 8)
+        }) { side, _, data, _ ->
+            loads += side
+            data[0] = 1
+            offline = partial && side == Side.Lower
+            !offline
+        }
+        viewer.beforeAllocate = { bytes, reserved ->
+            for (side in Side.entries) assertNull(viewer.pixels(side))
+            requests += Triple(bytes, reserved, budget.check().remainingBytes - baseline)
+        }
+        val host = object : ObjectPair.Viewer by viewer {
+            override fun release(side: Side) {
+                viewer.release(side)
+                requireNotNull(slot).release()
+                slot = null
+            }
+
+            override fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean {
+                attempts += side
+                val pin = budget.tryReserve(engine, maxGrowthBytes) ?: return false
+                slot = pin
+                if (viewer.open(side, asset, pin.bytes)) return pin.retain(32L)
+                assertSame(outage, assertThrows(IllegalStateException::class.java) { pin.release() })
+                return false
+            }
+        }
+        val pose = ViewPose(0f, 0f, 1f, "s1", 0f, 0f)
+        fun item(id: String) = ObjectPair.Item(id, 1.0, pose, listOf(ObjectPair.Still(id, pose)), 32L)
+        val pair = ObjectPair(item("a"), item("b"), ObjectPair.Tier.Mid, host)
+        assertTrue(pair.frames(1.0).first().live)
+        val scratch = requireNotNull(budget.tryReserve(engine, worker))
+        val admitted = minOf(pairFree, globalFree) >= worker + 41
+        val live = admitted && !partial
+        assertTrue(viewer.withSharedBytes(worker) {
+            pair.touch(Side.Lower)
+            val frames = pair.frames(1.0)
+            val expected = mutableListOf(Triple(32L, 40L, 40L), Triple(8L, 40L, 40L))
+            if (admitted) expected.addAll(listOf(Triple(32L, 44L, 44L), Triple(9L, 44L, 44L)))
+            assertEquals(expected, requests)
+            assertEquals(if (pairFree >= worker + 41) Side.entries else listOf(Side.Upper), attempts)
+            assertEquals(if (admitted) Side.entries else listOf(Side.Upper), loads)
+            assertEquals(listOf(false, live), frames.map { it.live })
+            assertEquals(listOf("a", if (live) null else "b"), frames.map { it.still })
+            assertEquals(listOf(pose, pose), frames.map { it.pose })
+            assertEquals(ObjectPair.Usage(shared, 0, if (live) 32 else 0, worker), viewer.measure())
+            scratch.cancel()
+            pair.close()
+            assertEquals(ObjectPair.Usage(shared, 0, 0, worker), viewer.measure())
+            if (partial) {
+                assertEquals(41L, slot?.bytes)
+                assertFalse(requireNotNull(slot).retain(32L))
+                assertSame(outage, assertThrows(IllegalStateException::class.java) {
+                    budget.onPressure(PressureLevel.CRITICAL)
+                })
+            }
+        })
+        assertEquals(ObjectPair.Usage(shared, 0, 0), viewer.measure())
+        if (partial) {
+            assertSame(outage, assertThrows(IllegalStateException::class.java) { scratch.release() })
+            offline = false
+            assertEquals(budget.hardBytes, budget.check().remainingBytes)
+        }
+        slot?.release()
+        val available = globalFree - worker
+        assertNull(budget.tryReserve(engine, available + 1))
+        val next = requireNotNull(budget.tryReserve(engine, available))
+        scratch.release()
+        assertTrue(next.tryGrow(worker))
+        slot?.release()
+        scratch.release()
+        assertNull(budget.tryReserve(engine, 1))
+        next.release()
+        val action = budget.check()
+        assertEquals(baseline, action.remainingBytes)
+        assertFalse(action.requestStills || action.dropBackdrops)
+        assertEquals(budget.hardBytes, budget.peakBytes)
+    }
+}

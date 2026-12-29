@@ -2,7 +2,19 @@
 
 Isolated Kotlin/JVM draft for `:platform`. The 37 memory tests cover pressure, asynchronous
 reservations and strip refunds. The strip harness adds three JVM tests and its optional shared run adds five more
-plus the P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
+plus the P48.04 decoder regressions. See [strips.md](strips.md) for these commands.
+
+For four additional Mid swap checks, point `h` at the H proposals from
+`4ae14db61d5ee1756ec0d6f8b563c748e7d5d379` and run
+`bash K/P47.05/strips.sh lib build-pair "$h/P37.13" K "$h/P37.14"`.
+As in H P37.21, only the temporary viewer copy observes each array request.
+The test records the requested size and the bytes charged to each ceiling.
+With 44 bytes free, a 3-byte worker leaves exactly 32 retained and 9 staging
+bytes. Give either ceiling one extra byte and a 4-byte worker still blocks
+both requests at the tighter ceiling. If the loader writes one byte and fails
+with the platform meter offline, the viewer frees both arrays. The platform
+keeps all 41 bytes charged until a successful refund, independently of the
+worker. The synthetic worker overlaps the swap on the same thread.
 
 | Tier | Soft MiB | Hard MiB |
 | --- | ---: | ---: |
