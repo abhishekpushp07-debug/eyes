@@ -102,7 +102,7 @@ internal class RobolectricGlass(
                 .getOrNull(SemanticsActions.ScrollBy)
                 ?.action
         val moved = list?.invoke(NONE, by) == true
-        pause(ROLL)
+        repeat(ROLL) { frames.step() }
         return moved && (before == null || before != range.value())
     }
 
@@ -191,8 +191,11 @@ internal class RobolectricGlass(
         const val LEAP = 352L
         const val SETTLE = 6
 
-        /** So long a list rolls after a named scroll, also when it is at its end already. A touch before that only stops it. */
-        const val ROLL = 480L
+        /**
+         * So many frames a list rolls after a named scroll, also when it stands at its end already. A touch before that
+         * only stops it. Its clock starts with its first frame, so a [pause] in leaps would not bring it to its end.
+         */
+        const val ROLL = 32
         const val REST = 90
         const val STILL = 4
         const val NOT_YET = 0
