@@ -8,16 +8,26 @@ java -cp /tmp/dock.jar studio.ui.phone.FloatDockTestKt
 java -cp /tmp/dock.jar studio.ui.phone.FloatingStreamShotsTestKt
 ```
 
-For a timed visit supply the retained RealtimeRun to the constructor and use
-attach(opening, selectedDirectorHost) after each restore. A null return rejects
-an inactive or foreign host without changing the layer. The director's pause
-or replacement immediately hides the target and disables pending actions, even
-before the new shell attaches. Standalone shells omit both arguments.
+For a timed visit that can transfer to a new run, the session writer supplies
+the retained director's selection check to the shell.
+
+```kotlin
+val layer = FloatingStream(bounds, window, tab, minimumPx) { director.sample(it) != null }
+```
+
+Keep this check read-only and non-reentrant. Serialize it with attachment,
+binding, input and replacement. A single run that never transfers may still
+be passed directly. Standalone shells omit the check and director host.
+Use attach(opening, selectedDirectorHost) after each restore. A null return
+rejects an inactive or foreign host without changing the layer. During a write
+the old host cannot act, including pausing the layer. A refused write restores
+its target. A committed transfer keeps it hidden until a fresh attach and bind.
 
 Bind one shell sample per change. Use a stable Opening token for one live occurrence.
 Keep one FloatingStream for the measured shell. On a restored path call attach
-with that opening and pass its returned host to bind. Pause the current host on
-departure. A replacement cancels the drag and retains the last settled geometry.
+with that opening and pass its returned host to bind. On departure pause the
+layer before pausing the director. The director alone can also hide the target
+immediately. A replacement cancels the drag and retains the last settled geometry.
 It retains a tuck only for the same opening. Recompute occupied regions on return.
 Use a fresh opening for each new path, even if the stream key repeats. For an
 attached host, a null live sample closes the occurrence. Hidden states while live

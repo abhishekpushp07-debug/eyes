@@ -7,8 +7,13 @@ import studio.ui.phone.shell.FloatDock.*
  * and an existing accessible actions surface outside the floating layer.
  */
 internal class FloatingStream(
-    bounds: IntSize, window: IntSize, tab: IntSize, minimumPx: Int, private val run: RealtimeRun? = null
+    bounds: IntSize, window: IntSize, tab: IntSize, minimumPx: Int,
+    private val selected: ((RealtimeRun.Host) -> Boolean)? = null
 ) {
+    /** A fixed run suffices only when its owner never transfers to a replacement run. */
+    constructor(bounds: IntSize, window: IntSize, tab: IntSize, minimumPx: Int, run: RealtimeRun) :
+        this(bounds, window, tab, minimumPx, { run.current(it) })
+
     /** Retain one token per opening, across page changes and controller replacement. */
     class Opening
     class Host internal constructor(internal val opening: Opening?, internal val director: RealtimeRun.Host?)
@@ -59,7 +64,7 @@ internal class FloatingStream(
         private set
 
     private fun Host.active(): Boolean =
-        if (director == null) run == null else run?.current(director) == true
+        if (director == null) selected == null else selected?.invoke(director) == true
 
     private val direct = Host(null, null)
     private var owner: Host? = direct
@@ -76,7 +81,7 @@ internal class FloatingStream(
     }
 
     fun pause(sender: Host): Boolean {
-        if (sender !== owner) return false
+        if (sender !== owner || !sender.active()) return false
         owner = null
         scope = null
         target = null

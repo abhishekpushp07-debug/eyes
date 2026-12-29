@@ -1,6 +1,8 @@
 package studio.ui.phone
 
 import studio.engine.director.RealtimeRun
+import studio.engine.director.RealtimeRun.Handoff
+import studio.engine.director.RealtimeRun.Snapshot
 import studio.engine.director.StoryInstant
 import studio.ui.phone.shell.FloatDock
 import studio.ui.phone.shell.FloatDock.*
@@ -78,7 +80,69 @@ private fun selectedDock() {
     println("P33.10 eight director switches with stale window actions rejected before and after attach")
 }
 
+private fun transferredDock() {
+    val tray = listOf(IntRect(0, 480, 320, 560))
+    var checks = 0
+    for (rate in RealtimeRun.Rate.entries) for (paused in listOf(false, true)) for (tuck in listOf(false, true)) {
+        var selected = RealtimeRun(120_000, StoryInstant(2), emptyList())
+        val old = checkNotNull(selected.restore(selected.checkpoint(), 0))
+        val layer = FloatingStream(IntSize(320, 560), IntSize(100, 80), IntSize(24, 24), 48) { selected.current(it) }
+        val opening = Opening()
+        val phone = Shell(Live(opening, "F", "L", listOf("A")))
+        val first = checkNotNull(layer.attach(opening, old))
+        check(layer.bind(phone, first) && old.change(30_001, rate) && old.tick(40_003))
+        val window = checkNotNull(layer.target)
+        layer.drag(window, Offset(0, 480))
+        layer.release(window)
+        if (tuck) layer.swipeOff(window) else layer.drag(window, Offset(180, 140))
+        val previous = checkNotNull(layer.target)
+        val at = previous.translation
+        fun rejectOldInput() {
+            layer.drag(previous, Offset(200, 200))
+            layer.release(previous)
+            layer.swipeOff(previous)
+            check(layer.activate(previous) == null && previous.translation == at)
+            check(!layer.pause(first) && !layer.bind(Shell(null), first))
+        }
+        var accept = false
+        val slot = object : Handoff {
+            var saved: Snapshot? = null
+            override fun publish(snapshot: Snapshot): Boolean {
+                check(layer.target == null)
+                rejectOldInput()
+                if (accept) saved = snapshot
+                return accept
+            }
+            override fun claim() = saved.also { saved = null }
+        }
+        val checkpoint = selected.checkpoint()
+        check(!selected.handoff(checkpoint, slot) && layer.target === previous)
+        val history = selected.history()
+        val saved = if (paused) checkNotNull(old.pause(40_003)) else checkpoint
+        accept = true
+        check(selected.handoff(saved, slot))
+        selected = checkNotNull(RealtimeRun.resume(slot))
+        val now = if (paused) 940_003L else 0L
+        val fresh = checkNotNull(selected.restore(selected.checkpoint(), now))
+        check(layer.target == null && layer.attach(opening, old) == null)
+        rejectOldInput()
+        val second = checkNotNull(layer.attach(opening, fresh))
+        check(layer.bind(phone.copy(occupied = tray), second))
+        val moved = checkNotNull(layer.target)
+        rejectOldInput()
+        check(layer.target === moved && moved.translation == Offset(0, 0))
+        if (tuck) check(moved.surface == Surface.Tab && layer.activate(moved) == null)
+        val current = checkNotNull(layer.target)
+        check(current.surface == Surface.Window && layer.activate(current) === opening)
+        check(selected.history() == history && selected.checkpoint().span == saved.span)
+        check(fresh.tick(now + 17) && selected.checkpoint().activeMs == 40_020L)
+        checks++
+    }
+    println("P33.10 $checks transfers including refused writes, stale inputs, tray and retained speed")
+}
+
 fun main() {
+    transferredDock()
     selectedDock()
     restoredDock()
     val bounds = IntSize(320, 560)
