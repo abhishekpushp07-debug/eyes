@@ -7,6 +7,7 @@ import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.script.model.Cast
+import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
@@ -93,7 +94,10 @@ internal abstract class ChangedThread {
 
     protected fun say(words: String) = Op.Say(peer.id, Body.Text(words))
 
-    protected fun edit(words: String) = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to peer.name, Edit.WORDS to words)))
+    protected fun edit(
+        words: String,
+        who: Contact = peer,
+    ) = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to who.name, Edit.WORDS to words)))
 
     protected companion object {
         const val OLD = "The blue gate"

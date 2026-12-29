@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -30,6 +32,8 @@ import studio.script.model.story.EditTable
 import studio.script.model.story.Post
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -60,12 +64,14 @@ internal class SocialFindRoadTest {
             edits = EditTable(listOf(Edit(lineAt(6), lineAt(5)))),
         )
 
-    private fun looking(check: RunningPhone.() -> Unit) =
-        played(pack) {
-            turnTo(OpContext.InApp(square))
-            touch("Search")
-            check()
-        }
+    private fun looking(
+        background: CoroutineContext = EmptyCoroutineContext,
+        check: RunningPhone.() -> Unit,
+    ) = played(pack, background = background) {
+        turnTo(OpContext.InApp(square))
+        touch("Search")
+        check()
+    }
 
     @Test
     fun aWordLeadsToACommentAndBackToWhatHeFound() =
@@ -82,9 +88,52 @@ internal class SocialFindRoadTest {
             assertFalse(field().focused(), "now he reads")
             touch("Back")
             assertTrue(sees("Square") && sees(HOME))
-            touch("Search")
-            assertFalse(sees(ASKS), "a new search begins with nothing")
+            screen.press("Search")
+            repeat(3) {
+                screen.advance(16)
+                assertFalse(sees(ASKS) || sees("Found"), "a new search begins with nothing, from its first picture")
+            }
         }
+
+    @Test
+    fun thePhonesOwnWayBackLeadsToTheFeed() =
+        looking {
+            write("light")
+            screen.back()
+            settle()
+            assertTrue(sees("Square") && sees(HOME), "${screen.said()}")
+        }
+
+    @Test
+    fun aBlankIsNoWord() =
+        looking {
+            write("  ")
+            assertFalse(sees("nowhere") || sees("Found") || sees(HOME), "${screen.said()}")
+        }
+
+    /** A long feed takes its time, and the letters under his thumb do not wait for it. */
+    @Test
+    fun whileThePhoneLooksHeCanWriteOn() {
+        val asked = ArrayDeque<Runnable>()
+        val away =
+            object : CoroutineDispatcher() {
+                override fun dispatch(
+                    context: CoroutineContext,
+                    block: Runnable,
+                ) {
+                    asked += block
+                }
+            }
+        looking(away) {
+            write("li")
+            write("light")
+            assertEquals("light", field().config.getOrNull(SemanticsProperties.EditableText)?.text)
+            assertFalse(sees(ASKS) || sees("Found"), "${screen.said()}")
+            while (asked.isNotEmpty()) asked.removeFirst().run()
+            settle()
+            assertTrue(sees("Found: 1") && sees(ASKS), "${screen.said()}")
+        }
+    }
 
     @Test
     fun whatHeTypesFollowsEveryLetterNewestFirst() =

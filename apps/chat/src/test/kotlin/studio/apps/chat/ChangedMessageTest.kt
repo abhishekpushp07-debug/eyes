@@ -19,8 +19,10 @@ import studio.engine.director.Pace
 import studio.engine.edit.editedAt
 import studio.engine.query.Pins
 import studio.engine.session.Intent
+import studio.engine.vm.Input
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
@@ -117,6 +119,46 @@ internal class ChangedMessageTest : ChangedThread() {
             time.until(4)
             assertEquals(listOf("${peer.name} changed a message. Now: No gate"), time.hear(feed))
         }
+
+    /** Both wait to be read out. It is one message, and one sentence. */
+    @Test
+    fun aMessageThatChangesBeforeItWasReadOutIsReadOutOnce() =
+        play(chat, listOf(say("Earlier"), say(OLD), edit(NEW))) { time, chat ->
+            val spoken = mutableListOf<String>()
+            val queue = IncomingAnnouncements(chat.host.lex, spoken::add)
+            val playback = assertNotNull(chat.host.chatPlayback())
+            val feed = SpokenRows(playback, context.id, SpeakerWords(base.cast, chat.host.lex), player.id)
+            for (lines in 1..3) {
+                time.until(lines)
+                val view = time.director.state.value.view
+                assertEquals(lines > 1, feed.display(time.shown(), queue, 0, view.editedAt(context).keys))
+            }
+            queue.advance(ANNOUNCEMENT_WINDOW_MS, true)
+            assertEquals(listOf("${peer.name} · $NEW"), spoken)
+        }
+
+    /** What he sends himself is not read to him, so nobody can tell him that it reads differently. */
+    @Test
+    fun hisOwnMessageThatComesWithItsLastWordsIsNoNews() =
+        play(chat, listOf(say("Earlier"), mine(OLD), edit(NEW, player), mine("Unsent"))) { time, chat ->
+            val spoken = mutableListOf<String>()
+            val queue = IncomingAnnouncements(chat.host.lex, spoken::add)
+            val playback = assertNotNull(chat.host.chatPlayback())
+            val feed = SpokenRows(playback, context.id, SpeakerWords(base.cast, chat.host.lex), player.id)
+            time.until(1)
+            feed.display(time.shown(), queue, 0)
+            time.director.intent(Intent.SetPace(Pace.INSTANT))
+            time.advanceUntilIdle()
+            time.director.intent(Intent.Play(Input.Send))
+            time.advanceUntilIdle()
+            val view = time.director.state.value.view
+            assertEquals(listOf("Earlier", NEW), time.shown().map { (it.body as Body.Text).text })
+            assertFalse(feed.display(time.shown(), queue, 0, view.editedAt(context).keys))
+            queue.advance(ANNOUNCEMENT_WINDOW_MS, true)
+            assertEquals(emptyList(), spoken)
+        }
+
+    private fun mine(words: String) = Op.Say(player.id, Body.Text(words))
 
     @Test
     fun theListCallsThePlayerByTheLastWords() {

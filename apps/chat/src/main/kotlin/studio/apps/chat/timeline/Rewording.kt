@@ -92,23 +92,27 @@ internal class RowGrowth(
         if (moves(key, by)) state.dispatchRawDelta(by.toFloat())
     }
 
-    /** While the new words are composed. New rows can come with them, so the first line in sight is known by its key alone. */
+    /**
+     * While the new words are composed. New rows can come with them, so the first line in sight is known by its key alone.
+     * To ask the list for a place would take it out of his hand, so nothing is asked while his finger moves it.
+     */
     fun atOnce(
         key: Long,
         by: Int,
     ) {
-        if (!moves(key, by)) return
+        if (state.isScrollInProgress || !moves(key, by)) return
         val first = state.layoutInfo.visibleItemsInfo.firstOrNull { it.offset + it.size > ORIGIN } ?: return
         val now = rows()
         val index = (first.index until now.size).firstOrNull { now.key(it) == first.key } ?: return
         state.requestScrollToItem(index, by - first.offset)
     }
 
+    /** A bubble whose top is out of sight grows out of sight, and what he sees stands still by itself. */
     private fun moves(
         key: Long,
         by: Int,
     ): Boolean {
-        if (by == ORIGIN || state.isScrollInProgress || !state.canScrollBackward) return false
+        if (by == ORIGIN || !state.canScrollBackward) return false
         val layout = state.layoutInfo
         return layout.visibleItemsInfo.any { it.key == key && it.offset + it.size <= layout.viewportEndOffset }
     }

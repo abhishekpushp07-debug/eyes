@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.gesture.MessageTarget
 import studio.apps.chat.timeline.MessageCast
 import studio.apps.chat.timeline.Reworded
 import studio.engine.edit.editedAt
@@ -18,6 +19,7 @@ import studio.kernel.StoryInstant
 import studio.script.model.LexKeys
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 /** The new words as the player meets them: in the bubble, in the sheet about it, aloud and among what he saved. */
 @RunWith(RobolectricTestRunner::class)
@@ -88,6 +90,9 @@ internal class ChangedBubbleTest : ChangedThread() {
                     }
                 assertEquals(listOf(if (before) lines.first() else lines.last()), saved.map { it.seq })
                 assertEquals(2, lines.size)
+                val links = this.chat.chatLinks(time.director.state.value.view)
+                val target = MessageTarget(context.id, first.toLong())
+                assertNotNull(runBlocking { links.savedLine(target, chat.host.session, lines) }, "found again: $saved")
             }
         }
     }

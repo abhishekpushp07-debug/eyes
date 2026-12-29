@@ -1,8 +1,11 @@
 package studio.apps.social
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
@@ -11,6 +14,7 @@ import kotlinx.serialization.json.JsonObject
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.session.SessionStorage
 import studio.engine.session.TitleSession
 import studio.engine.social.Social
 import studio.kernel.AppId
@@ -51,6 +55,8 @@ import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 private const val ROUNDS = 12
 private const val STEP = 64L
@@ -59,6 +65,7 @@ private const val YEAR = 2030
 private const val MARCH = 3
 private const val EPISODE = 1
 private val day = StoryDate(YEAR, MARCH, EPISODE)
+private val winter = SeasonId("winter")
 
 /** One social app with one page and one chat: a title as small as it can be. */
 internal val square = AppId("square")
@@ -109,11 +116,13 @@ internal fun at(
 ) = StoryInstant(day, StoryClock(hour * HOUR + minute))
 
 /** [row] is the place of a line in the list of operations. */
-internal fun lineAt(row: Int) = StoryLine(SeasonId("winter"), EPISODE, row)
+internal fun lineAt(row: Int) = StoryLine(winter, EPISODE, row)
 
+/** The first episode plays on the first of March, the second on the day after. */
 @Suppress("LongParameterList")
 internal fun evening(
     vararg ops: Op,
+    episode: Int = EPISODE,
     social: SocialTable = SocialTable(),
     streams: StreamTable = StreamTable(),
     edits: EditTable = EditTable(),
@@ -123,7 +132,7 @@ internal fun evening(
     val pictured = sheets.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
     val pack =
         EpisodePack(
-            PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = pictured),
+            PackHeader(manifest.id, winter, episode, "", day.copy(day = episode), "", assetRefs = pictured),
             ops.toList(),
         )
     val rows =
@@ -202,17 +211,25 @@ internal fun played(
     pace: Pace = Pace.FAST,
     video: VideoEngine? = null,
     still: Boolean = false,
+    background: CoroutineContext = EmptyCoroutineContext,
+    next: NextDay? = null,
     check: RunningPhone.() -> Unit,
-) = running(pack, pace) { time ->
+) = running(pack, pace, next) { time ->
     val session = time.director
     time.advanceUntilIdle()
-    val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
-    val plugin = if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video)
+    val plugin =
+        if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video, background)
     var route by mutableStateOf(AppRoute(app))
     var pages by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
     onScreen({
+        val state by session.state.collectAsState()
+        // The phone mounts its apps anew for the next episode.
+        val run = state.playback.takeIf { next != null }
         CompositionLocalProvider(LocalSaveableStateRegistry provides (pages ?: return@onScreen)) {
-            StudioTheme(reduceMotion = still) { plugin.Screen(route, host) }
+            key(run) {
+                val host = remember { SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {} }
+                StudioTheme(reduceMotion = still) { plugin.Screen(route, host) }
+            }
         }
     }) {
         val phone = RunningPhone(time, this) { thread, at -> route = AppRoute(app, thread, at) }
@@ -226,17 +243,32 @@ internal fun played(
     }
 }
 
+/** What is played after this evening, and where the phone writes down what was played. */
+internal class NextDay(
+    val pack: EpisodePack,
+    val storage: (CoroutineDispatcher) -> SessionStorage,
+)
+
 /** The story alone, unlocked. Nothing has been told yet. */
 internal fun running(
     pack: EpisodePack,
     pace: Pace,
+    next: NextDay? = null,
     check: (VirtualDirector<TitleSession, SessionState>) -> Unit,
 ) {
     val time =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, sampleTitle, pack, clock, dispatcher = dispatcher)
+                TitleSession(
+                    scope,
+                    sampleTitle,
+                    pack,
+                    clock,
+                    dispatcher = dispatcher,
+                    episodes = { if (it == EPISODE) pack else next?.pack },
+                    storage = next?.storage?.invoke(dispatcher),
+                )
             },
             { it.state },
         )
