@@ -99,13 +99,19 @@ public object Emitter {
     ): List<Problem> {
         if (!options.release) return assets.problems
         val seen = problems.filter { it.code == ProblemCode.ASSET_MISSING }.map { it.message.substringAfterLast(' ') }
-        return assets.problems.mapNotNull {
-            when {
-                it.code != ProblemCode.ASSET_MISSING -> it
-                it.message.substringAfterLast(' ') in seen -> null
-                else -> it.copy(severity = Severity.ERROR)
+        val large =
+            assets.files.filter { it.large }.map {
+                val message = "A release cannot hold a large film: nothing brings it to the phone yet"
+                Problem(ProblemCode.ASSET_TOO_LARGE, Severity.ERROR, message, SourceRef(it.path, FIRST_LINE))
             }
-        }
+        return large +
+            assets.problems.mapNotNull {
+                when {
+                    it.code != ProblemCode.ASSET_MISSING -> it
+                    it.message.substringAfterLast(' ') in seen -> null
+                    else -> it.copy(severity = Severity.ERROR)
+                }
+            }
     }
 
     // The player looks up every kind and episode by the same title-wide ID.

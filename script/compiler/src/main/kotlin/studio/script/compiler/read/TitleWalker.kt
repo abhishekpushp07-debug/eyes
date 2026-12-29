@@ -39,7 +39,16 @@ public object TitleWalker {
             Regex("""assets/audio/bench/e[0-9]+/$SLUG\.(?:ogg|bench\.json)"""),
         )
 
-    public fun files(titleDir: Path): List<Path> {
+    public fun files(titleDir: Path): List<Path> = walk(titleDir, ::allowed)
+
+    /** Files that no road leads to, such as a film in the wrong folder: the player would never see them. Notes may lie anywhere. */
+    internal fun strays(titleDir: Path): List<Path> =
+        walk(titleDir) { (it.startsWith("assets/") || it.startsWith("book/")) && !it.endsWith(".md") && !allowed(it) }
+
+    private fun walk(
+        titleDir: Path,
+        chosen: (String) -> Boolean,
+    ): List<Path> {
         if (!Files.isDirectory(titleDir, NOFOLLOW_LINKS)) return emptyList()
         val selected = mutableListOf<Path>()
         Files.walkFileTree(
@@ -62,7 +71,7 @@ public object TitleWalker {
                 ): FileVisitResult {
                     if (attrs.isRegularFile && !hidden(file.fileName.toString())) {
                         val relative = titleDir.relativize(file).invariantSeparatorsPathString
-                        if (allowed(relative)) selected.add(file)
+                        if (chosen(relative)) selected.add(file)
                     }
                     return FileVisitResult.CONTINUE
                 }

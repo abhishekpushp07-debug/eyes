@@ -17,7 +17,7 @@ internal class GlbInspectorTest {
 
     @Test
     fun committedMiniObjectHasTwoNamedFacesAndTrueMetreBounds() {
-        val path = Fixtures.repoRoot().resolve("titles/_fixtures/mini/assets/models/box.glb")
+        val path = Fixtures.repoRoot().resolve("titles/_fixtures/box/box.glb")
         val model = GlbInspector.inspect(Files.readAllBytes(path)) as Inspection.Model
         assertEquals(TRIANGLES.toLong(), model.mesh.triangles)
         assertEquals(VERTICES.toLong(), model.mesh.vertices)

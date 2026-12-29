@@ -118,7 +118,7 @@ tasks.register<JavaExec>("inspectGlb") {
 }
 
 tasks.withType<Test>().configureEach {
-    inputs.files(rootProject.fileTree("titles/_fixtures/mini/assets/models") { include("*.glb", "*.webp") })
+    inputs.files(rootProject.fileTree("titles/_fixtures/box") { include("*.glb", "*.webp") })
 }
 
 tasks.register<JavaExec>("sliceFacts") {
