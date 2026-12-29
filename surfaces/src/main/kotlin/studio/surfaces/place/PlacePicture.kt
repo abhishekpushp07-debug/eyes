@@ -35,6 +35,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.a11y.say
 import studio.ui.phone.plan.PlanDrawing
 import studio.ui.phone.plan.PlanPins
+import studio.ui.phone.plan.PlanShadow
 import studio.ui.phone.plan.pins
 
 private const val OPEN = 0f
@@ -46,7 +47,7 @@ private const val AT_ONCE = 0
 private const val ABOVE_MS = 450
 
 /** A model that was opened for this page, and whether its walls rise when it is first seen. */
-private class OpenModel(
+internal class OpenModel(
     val viewer: PlaceViewer,
     val rises: Boolean,
 )
@@ -58,7 +59,7 @@ private class ReadShot(
 )
 
 @Composable
-private fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAsState().value == ViewerState.Showing
+internal fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAsState().value == ViewerState.Showing
 
 /**
  * The model, the picture of a stand and the drawing lie over each other in the same frame and see through the same
@@ -68,14 +69,14 @@ private fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAs
 @Composable
 internal fun PlacePicture(
     page: PlacePage,
+    model: OpenModel?,
+    waits: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val at = page.hand.state.at
     val shot = rememberShot(page)
     val pictures = rememberPictures(page, turns = shot?.shot?.round != null)
-    val model = rememberModel(page)
     val ready = model.shows()
-    val waits = at.showing == Showing.MODEL && !ready
     val drawn = waits || at.showing == Showing.PLAN
     val plan = rememberCover(drawn, arrives = ready)
     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
@@ -120,7 +121,7 @@ private fun rememberCover(
 
 /** The model of this place while it carries the page. It is closed with the page and as soon as it has failed. */
 @Composable
-private fun rememberModel(page: PlacePage): OpenModel? {
+internal fun rememberModel(page: PlacePage): OpenModel? {
     if (page.hand.state.tier != PlaceTier.FULL) return null
     val calm = Studio.reduceMotion
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -188,12 +189,16 @@ private fun BoxScope.PlanView(
     val floor = page.place.floors.find { it.id == state.at.level } ?: return
     val pins =
         remember(page, floor, state.thing) { PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing)) }
-    PlanDrawing(
-        floor,
-        modifier.matchParentSize().background(Studio.colors.surface0).say(page.place.label),
-        pins,
-        onTouch = if (drawn) ({ page.hand.touch(it.names) }) else null,
-    ) { layout -> with(page.hand) { over(layout) } }
+    val under = remember(page, floor) { page.place.floors.filter { it.frame.base < floor.frame.base } }
+    Box(modifier.matchParentSize().background(Studio.colors.surface0)) {
+        PlanShadow(floor, under, Modifier.matchParentSize())
+        PlanDrawing(
+            floor,
+            Modifier.matchParentSize().say(page.place.label),
+            pins,
+            onTouch = if (drawn) ({ page.hand.touch(it.names) }) else null,
+        ) { layout -> with(page.hand) { over(layout) } }
+    }
 }
 
 @Composable

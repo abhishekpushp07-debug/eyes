@@ -1,6 +1,8 @@
 package studio.surfaces.place
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,10 +11,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.place.Places.Ask
 import studio.render.scene3d.api.PlaceView
+import studio.script.model.scene.PlaceRef
 import studio.surfaces.StoreRoomPlace
 import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
+import studio.ui.kit.components.Pressable
+import studio.ui.kit.components.Text
 import kotlin.math.abs
 
 @Suppress("MagicNumber") // Pixels, pinches and milliseconds of one finger.
@@ -152,6 +157,46 @@ internal class PlaceScreenTest {
                     .label,
             )
             assertEquals(Whereabouts(Showing.PLAN, STAND, "loft"), hand.state.at)
+        }
+    }
+
+    @Test
+    fun theDrawingIsNotCalledTheModelWhileTheModelIsNotReady() {
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL, Showing.MODEL))) {
+            assertTrue("Plan" in chosen() && "Model" !in chosen())
+            firstFrame()
+            assertTrue("Model" in chosen() && "Plan" !in chosen())
+        }
+    }
+
+    @Test
+    fun whatStandsBesideTheLevelsHasARowAndNothingLeavesNoGap() {
+        val stands = place.stands.filter { it.eye.floor == "ground" }
+        val low = PlaceRef(place.id, place.label, place.floors.take(1), stands, place.things)
+
+        fun rows(more: @Composable (PlacePage) -> Unit): List<Rect> {
+            val hand = TestHand(low, state(PlaceTier.STILL))
+            var seen = emptyList<Rect>()
+            PlaceDesk.open(hand, page = { PlaceScreen(low, it, hand, more = more) {} }) {
+                seen = nodes().filter { it.clickable }.map { it.boundsInRoot }.distinctBy { it.top }
+            }
+            return seen
+        }
+        val alone = rows {}
+        val beside = rows { page -> Pressable({ page.show(Showing.PLAN) }, description = "More") { Text("More") } }
+        assertEquals(listOf(1, 2), listOf(alone.size, beside.size))
+        assertEquals(alone.last().bottom, beside.last().bottom, 0.5f)
+    }
+
+    @Test
+    fun aQuietPictureLeavesItsNamesToTheList() {
+        for (quiet in listOf(false, true)) {
+            val hand = TestHand(place, state(PlaceTier.STILL))
+            PlaceDesk.open(hand, page = { PlaceScreen(place, it, hand, quiet) {} }) {
+                val said = nodes().filter { !it.clickable }.map { it.description }.filter { it.isNotEmpty() }
+                assertEquals(if (quiet) emptyList() else listOf(label), said)
+                assertTrue(label in chosen())
+            }
         }
     }
 

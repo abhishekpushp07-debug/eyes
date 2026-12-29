@@ -80,6 +80,7 @@ internal fun MountedPinDetail(
             val routes = actions.copy(showSource = source ?: fallback, active = { actions.active() && showing() })
             PinDetailView(detail, routes, image) {
                 detail.modelKey?.let { media?.models?.entry?.invoke(it) }
+                grant?.let { LocalPinPage.current(it) }
                 pinAnswers(grant, pin.key, pin.title, links?.answers)
             }
         }
