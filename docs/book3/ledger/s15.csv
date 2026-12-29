@@ -5,13 +5,14 @@ P72.03,done,7ac01a33c,2026-12-29,RoadsTest and GroundsBindingTest; 6000 random s
 P72.04,done,22a080a66,2026-12-29,CaseBoardTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P72.05,done,659b0d66e,2026-12-29,WeakPointTest 5/5 and LaidPapersTest 3/3,checked by the lead and C; four seeded faults caught
 P72.06,built,b3932ee84,2026-12-29,400 robot seasons 0 faults 0 stuck,title half; both cases can go wrong now; the robot half is with A
-P72.07,built,0713cd4bb,2026-12-29,18 surface tests with 18 pictures on the real Android build,the lead has read the code and looked at every picture; second agent: A
+P72.07,built,0713cd4bb,2026-12-29,18 surface tests with 18 pictures on the real Android build,batch check: 1 of 3 faults caught so far; the table after process death needs a test of the screen
 P72.08,built,f9e078f38,2026-12-29,22 surface tests; CaseWordsTest 2/2,after the third refusal the writer's ways stand under the papers for everybody (decision 28)
-P72.09,built,64edfce0f,2026-12-29,SealBindingTest 6/6 with 13 faults at their lines,second agent: B
-P72.12,built,c1d35dd95,2026-12-29,ChaptersTest and SessionBookTest,both findings of the lead are closed; one replay less because S02 keeps the rows; the lead looks again
-P72.13,built,d73940324,2026-12-29,CaseFilesTest and CaseProofsTest green,facts from rows he has read; read by the lead; no second agent yet
+P72.09,built,64edfce0f,2026-12-29,SealBindingTest 6/6 with 13 faults at their lines,batch check: 4 of 5 faults caught; one test missing (widgets) and asked of A
+P72.12,built,c1d35dd95,2026-12-29,ChaptersTest and SessionBookTest,batch check: 1 of 2 faults caught; one test missing (order of the exhibits) and asked of B
+P72.13,built,d73940324,2026-12-29,CaseFilesTest and CaseProofsTest green,batch check: 3 of 6 faults caught; three tests missing and asked of B
 P72.16,built,d2a0c37b4,2026-12-29,see commit,the page of tonight; pictures to be looked at by the lead
 P72.21,built,480b374dd,2026-12-29,NightPluginTest and 12 pictures,the screen half; the line of the day after comes with P72.18
+P72.23,built,e0d04ca71,2026-12-29,BeliefsTest 4/4 with 100 robots,builder: lead; on S05's GroupCounts; real players once the panel file keeps the option of the night
 P73.01,done,041d1fa29,2026-12-29,EndingTableTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P73.04,done,4b655c9fb,2026-12-29,EndingsTest 4/4 on 24 roads,confirmed by a second agent; its foundation P72.01 is done
 P73.05,done,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five real saves with and without a table,confirmed by a second agent; its foundation P72.01 is done
