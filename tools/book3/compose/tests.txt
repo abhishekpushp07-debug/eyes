@@ -15,3 +15,4 @@
 :apps:files studio/apps/files/DocViewerShotsTest.kt
 :apps:files studio/apps/files/FilesListShotsTest.kt
 :apps:files studio/apps/files/TypedPageShotsTest.kt
+:ui:phone studio/ui/phone/examine/ExamStripShotsTest.kt

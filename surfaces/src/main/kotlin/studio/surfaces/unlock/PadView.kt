@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -40,22 +38,23 @@ internal data class PadFace(
     val minutes: Int,
 )
 
-/** Nothing here sends itself. The player reads the glass, enters a code, sees the price and decides. */
+/**
+ * Nothing here sends itself. The player reads the glass, enters a code, sees the price and decides.
+ * [change] applies its step to the newest state at once: a verdict may arrive while a finger is still drawing.
+ */
 @Composable
 internal fun unlockPad(
     face: PadFace,
     state: PadState,
-    change: (PadState) -> Unit,
+    change: ((PadState) -> PadState) -> Unit,
     send: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val lamp = rememberLamp()
     val feel = LocalHapticPlayer.current
     val tick = Studio.haptics.tick
-    val now by rememberUpdatedState(state)
-    val edit = { next: PadState ->
-        if (next.keys.size > now.keys.size) feel?.invoke(tick)
-        change(next)
+    val edit = { step: (PadState) -> PadState ->
+        change { old -> step(old).also { if (it.keys.size > old.keys.size) feel?.invoke(tick) } }
     }
     Column(
         modifier.padding(horizontal = Studio.dimens.space24, vertical = Studio.dimens.space12),
@@ -67,13 +66,12 @@ internal fun unlockPad(
         if (state.pattern) {
             patternGrid(face.pad.marks, state, lamp, edit, Modifier.weight(SHARE, fill = false).widthIn(max = grid))
         } else {
-            digitRows(face.pad.marks, lamp) { edit(state.press(it)) }
+            digitRows(face.pad.marks, lamp) { digit -> edit { it.press(digit) } }
         }
         padActions(state, edit) {
-            when (val attempt = state.attempt()) {
-                is PadTry.Send -> send(attempt.code)
-                else -> change(state.settled())
-            }
+            var code: String? = null
+            change { old -> old.decided().also { next -> code = next.sent.takeIf { old.sent == null } } }
+            code?.let(send)
         }
     }
 }
@@ -156,7 +154,7 @@ private fun ColumnScope.digitRows(
 @Composable
 private fun padActions(
     state: PadState,
-    edit: (PadState) -> Unit,
+    edit: ((PadState) -> PadState) -> Unit,
     decide: () -> Unit,
 ) {
     val words = Studio.lexicon
@@ -167,7 +165,7 @@ private fun padActions(
         val back = if (state.pattern) P58Words.PAD_CLEAR else P58Words.PAD_DELETE
         QuietButton(
             words.text(back),
-            { edit(if (state.pattern) state.cleared() else state.delete()) },
+            { edit { if (it.pattern) it.cleared() else it.delete() } },
             Modifier.weight(SHARE),
             enabled = state.keys.isNotEmpty(),
         )

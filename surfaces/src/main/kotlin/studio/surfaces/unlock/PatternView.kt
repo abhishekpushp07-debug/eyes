@@ -44,17 +44,16 @@ internal fun patternGrid(
     marks: List<Int>,
     state: PadState,
     lamp: () -> Float,
-    edit: (PadState) -> Unit,
+    edit: ((PadState) -> PadState) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val now by rememberUpdatedState(state)
     val show by rememberUpdatedState(edit)
     val finger = remember { mutableStateOf(Offset.Unspecified) }
     val ink = Studio.colors.accent
     Column(
         modifier
             .aspectRatio(SQUARE)
-            .pointerInput(Unit) { draws({ now }, { show(it) }, finger) }
+            .pointerInput(Unit) { draws({ show(it) }, finger) }
             .drawBehind { drawing(state.keys, finger.value, ink) },
     ) {
         repeat(PadState.SIDE) { row ->
@@ -73,7 +72,7 @@ internal fun patternGrid(
                             ).pressable(
                                 Studio.lexicon.text(name, "key" to dot.toString()),
                                 taken,
-                            ) { show(now.press(dot)) },
+                            ) { show { it.press(dot) } },
                         if (taken) ink else Studio.colors.onSurfaceMedium,
                     )
                 }
@@ -112,28 +111,26 @@ private fun Modifier.pressable(
     }
 
 private suspend fun PointerInputScope.draws(
-    now: () -> PadState,
-    show: (PadState) -> Unit,
+    show: ((PadState) -> PadState) -> Unit,
     finger: MutableState<Offset>,
 ) = awaitEachGesture {
     val down = awaitFirstDown()
     down.consume()
-    var drawn = now()
     var last = down.position
     var stroke = false
     follow(down) { here ->
         if (!stroke && (here - down.position).getDistance() > viewConfiguration.touchSlop) {
             stroke = true
-            drawn = drawn.cleared()
+            show(PadState::cleared)
         }
         if (stroke) {
-            drawn = drawn.follow(stretch(last, here))
+            val line = stretch(last, here)
             last = here
             finger.value = here
-            show(drawn)
+            show { it.follow(line) }
         }
     }
-    if (!stroke) show(drawn.follow(stretch(last, last)))
+    if (!stroke) stretch(last, last).let { touch -> show { it.follow(touch) } }
     finger.value = Offset.Unspecified
 }
 
