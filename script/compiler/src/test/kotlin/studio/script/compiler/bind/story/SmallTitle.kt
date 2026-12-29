@@ -50,15 +50,20 @@ internal fun smallTitle(
             folder.file("seasons/s1/e${index + 1}.story", text.told("book/phones.toml" in files) + "\n")
         }
         files.forEach { (path, text) -> folder.file(path, text.trimIndent() + "\n") }
-        val read = ManifestReader.read(folder)
-        val source = assertNotNull(read.getOrNull(), read.problemsOrEmpty().toString())
-        val tree = bindSeason(source, source.manifest.seasons.single(), false)
-        val bound = checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)))
-        return finishSeasons(source, listOf(bound)).single()
+        return checkedTitle(folder)
     } finally {
         @OptIn(ExperimentalPathApi::class)
         folder.deleteRecursively()
     }
+}
+
+/** The first season of the title in [folder], with every check of the gate. */
+internal fun checkedTitle(folder: Path): CheckedSeason {
+    val read = ManifestReader.read(folder)
+    val source = assertNotNull(read.getOrNull(), read.problemsOrEmpty().toString())
+    val tree = bindSeason(source, source.manifest.seasons.single(), false)
+    val bound = checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)))
+    return finishSeasons(source, listOf(bound)).single()
 }
 
 internal val CheckedSeason.errors: List<Problem> get() = problems.filter { it.severity == Severity.ERROR }
