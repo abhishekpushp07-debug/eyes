@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import studio.engine.session.TitleSession
 import studio.engine.social.Social
 import studio.engine.vm.Input
+import studio.media.video.api.VideoEngine
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -29,6 +30,7 @@ internal fun SocialDesk(
     route: AppRoute,
     host: SessionPhoneHost<*, *, *>,
     session: TitleSession,
+    video: VideoEngine?,
 ) {
     val app = route.app
     val frame by session.state.collectAsState()
@@ -36,16 +38,19 @@ internal fun SocialDesk(
     val next = remember(frame, app) { Social.attend(frame, app) }
     LaunchedEffect(next) { next?.let(host::intent) }
     val words = remember(host) { SocialWords(host.lex) }
-    val picture =
-        remember(host, past) {
-            photos((host.services as? PhotoServices)?.images) { Social.picture(session.state.value, past, it) }
+    val show =
+        remember(host, past, video) {
+            Show(
+                photos((host.services as? PhotoServices)?.images) { Social.picture(session.state.value, past, it) },
+                video,
+            )
         }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(FULL).fillMaxWidth()) {
             val watched = frame.viewState.player.watched
             val desk =
-                remember(host, route, frame.playback, frame.view, past, watched, picture) {
-                    Desk(host, frame, route, past, picture)
+                remember(host, route, frame.playback, frame.view, past, watched, show) {
+                    Desk(host, frame, route, past, show)
                 }
             key(route.thread, route.at) { Pages(desk) }
         }

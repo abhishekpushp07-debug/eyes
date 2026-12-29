@@ -25,7 +25,7 @@ import kotlin.test.Test
 internal class ReelShotsTest {
     private var now = 0L
     private val film = ReelSamples.film()
-    private val acts = ReelActs(open = {}, keep = { _, _ -> }, leave = {})
+    private val acts = ReelActs(open = { _, _ -> }, keep = { _, _ -> }, leave = {})
 
     @Test
     fun playing() = shoot("playing", playing = true) { play() }
