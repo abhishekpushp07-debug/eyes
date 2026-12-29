@@ -1,4 +1,4 @@
-package studio.engine.query
+package studio.script.model.story
 
 import studio.kernel.Fold
 import studio.kernel.Rng

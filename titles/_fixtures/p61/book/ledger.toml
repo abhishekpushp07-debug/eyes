@@ -90,3 +90,19 @@ covers = 60
 forged = [7]
 against = ["e3 message(harm, \"I can't sleep\")"]
 given = "UNHEARD"
+
+# His sentence is one of hers, word for word. She wrote it to one of the two.
+[[leak]]
+at = "e1 Those are your words"
+fact = "meeting"
+came = [
+  "e1 message(odell, 21:47, \"I'm an early riser\")",
+  'e1 message(odell, 21:48, "I shall let you both")',
+]
+[[leak]]
+at = "e1 You wrote that to one person"
+fact = "meeting"
+came = [
+  'e1 message(odell, 21:47, "I shall let you both")',
+  "e1 message(odell, 21:48, \"I'm an early riser\")",
+]

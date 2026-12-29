@@ -38,7 +38,7 @@ internal class KnowledgeCheck(
         deed: Deed,
         who: ContactId,
     ): String {
-        val now = lines.readable.talk.chapter(deed.at.op)
+        val now = lines.talk.chapter(deed.at.op)
         val here = compareBy<Road>({ it.episode }, { it.pc })
         val by = Road(who, now.number, deed.at.op - now.ops.first, null, null, null)
         val next =

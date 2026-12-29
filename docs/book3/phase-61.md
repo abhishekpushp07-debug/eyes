@@ -25,7 +25,7 @@ to stop a script in which somebody acts on what he could not have known.
 `EpisodePack.tables`, `SessionStoryIndex`, `ToolKinds`, `ContactTarget` (S02), `SeasonCheck`, `book/*.toml` (S01), `P61Wiring` (S11).
 
 **Gives.** `Told`, `Label`, `Held`, `Unheld`, `LedgerTable` in `studio.script.model.story`; `object Ledgers` in `studio.engine.query`: `known(frame, who)`, `versions(frame, fact)`,
-`shared(here, there)`, `label(frame, files, pin)`; the pill `fact.learned` with `fact`, `who`, `wording`.
+`label(frame, files, pin)`; `sharedWords(here, there)` in the model.
 
 **Three decisions that carry the phase**
 1. *One message, many rows.* The writer ties a fact to a message once. Who learned it follows from who could read that message: members, late scrollers, and the
@@ -147,11 +147,11 @@ Done when:
 Depends on: P61.04
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/bind/LeakBinding.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/PersonTarget.kt` and its line in `TargetHeads`
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/FairLeak.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/FairLeakTest.kt`
 
-A question with tool `leak` names the line that came back (`came = message(...)`) and a fact. In every world that reaches it the player must have sent at least two versions of that fact, the sentence that came back must share a run of words with
+A row `[[leak]]` in `book/ledger.toml` names a question with tool `leak`, the lines that came back (`came`, one for each world) and a fact. In every world that reaches it the player must have sent at least two versions of that fact, the sentence that came back must share a run of words with
 exactly one of them which no other version has, and that version must have reached the person who said it by a road the ledger knows. `STORY_LEAK_UNFAIR` otherwise, with the world. The options are the player's messages or people.
 
 Done when:
@@ -166,7 +166,7 @@ Files:
 - `engine/src/main/kotlin/studio/engine/query/LedgerRows.kt`
 - `engine/src/test/kotlin/studio/engine/query/LedgersTest.kt`
 
-A row counts when its op is revealed, its answer was given and its flags hold; a pill `fact.learned` counts as a row. `known(frame, who)` is what other crews and tools may ask; it is never drawn as it is. A row by a watch (`watch != null`) is marked, so
+A row counts when its op is revealed, its answer was given and its flags hold; what nobody wrote stands in the book as `[[told]]`. `known(frame, who)` is what other crews and tools may ask; it is never drawn as it is. A row by a watch (`watch != null`) is marked, so
 that a screen cannot show the player a reader he has not found out.
 
 Contract:
@@ -182,14 +182,15 @@ Done when:
 Depends on: P61.09
 
 Files:
-- `engine/src/main/kotlin/studio/engine/query/Versions.kt`
-- `engine/src/test/kotlin/studio/engine/query/VersionsTest.kt`
+- `engine/src/main/kotlin/studio/engine/query/Ledger.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/SharedWords.kt`
+- `script/model/src/test/kotlin/studio/script/model/story/SharedWordsTest.kt`
 
-`versions(frame, fact)`: the player's own revealed messages that carried the fact, each with its thread, minute and words, and `overlap(came, version)`: the runs of words both have, as ranges in both texts, longest first, single everyday words left out. Folding as in
+`versions(frame, fact)`: the player's own revealed messages that carried the fact, each with its thread, minute and words, and `sharedWords(came, version)` in the model, because the check of P61.08 asks the same: the runs of words both have, as ranges in both texts, longest first, single everyday words left out. Folding as in
 the search (case, Devanagari marks, punctuation, digits written as words are not joined). Nothing says which version fits best.
 
 Done when:
-- [JVM] VersionsTest: Hinglish, Hindi, English, emoji, equal texts, no common word; ranges always cut at whole words; 1,000 random pairs keep both directions equal
+- [JVM] SharedWordsTest, LedgersTest: Hinglish, Hindi, English, emoji, equal texts, no common word; ranges always cut at whole words; 1,000 random pairs keep both directions equal
 
 ## P61.11 [U] :engine: The paper that hangs on it
 

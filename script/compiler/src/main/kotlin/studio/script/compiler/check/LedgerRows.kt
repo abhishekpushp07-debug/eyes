@@ -11,6 +11,7 @@ import studio.script.compiler.lower.Written
 import studio.script.model.ir.FileContent
 import studio.script.model.story.Held
 import studio.script.model.story.Label
+import studio.script.model.story.LeakRow
 import studio.script.model.story.LedgerBook
 import studio.script.model.story.LedgerTable
 import studio.script.model.story.Paper
@@ -66,6 +67,9 @@ internal class LedgerReading(
             rows.forEachIndexed { index, row ->
                 if (row.fact !in known) fault("$name[$index].fact", "There is no [[fact]] '${row.fact}'")
             }
+        }
+        value.leak.forEachIndexed { index, row ->
+            if (row.fact !in known) fault("leak[$index].fact", "There is no [[fact]] '${row.fact}'")
         }
         val papers = value.paper.mapIndexedNotNull { index, row -> paper("paper[$index]", row) }
         val holds =
@@ -135,7 +139,9 @@ internal object LedgerBooks : SeasonCheck, TableMaker {
         val read = LedgerReading(input, book).read()
         val rows = read.getOrNull() ?: return read.problemsOrEmpty()
         val lines = LedgerLines(input, book)
-        return lines.problems.ifEmpty { KnowledgeCheck(lines).check() + CustodyCheck(input, rows, lines).check() }
+        return lines.problems.ifEmpty {
+            KnowledgeCheck(lines).check() + CustodyCheck(input, rows, lines).check() + FairLeak(book, lines).check()
+        }
     }
 
     override fun make(
@@ -150,7 +156,9 @@ internal object LedgerBooks : SeasonCheck, TableMaker {
                 rows.papers.filter { it.episode <= episode }.mapNotNull { row ->
                     row.paper.pin?.let { Label(it, row.paper.file) }
                 }
-            val table = LedgerTable(told[episode].orEmpty(), labels.distinct())
+            val leaks = book.value.leak.filter { it.at.season == input.tree.season.id && it.at.episode == episode }
+            val asked = leaks.map { leak -> LeakRow(leak.at.pc, leak.fact, leak.came.map { it.pc }) }
+            val table = LedgerTable(told[episode].orEmpty(), labels.distinct(), asked)
             if (table != LedgerTable()) into.put(episode, LedgerTable.TABLE, table)
         }
     }

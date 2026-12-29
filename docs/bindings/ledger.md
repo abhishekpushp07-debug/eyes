@@ -24,6 +24,7 @@ A register is its own ledger: change a line on the paper and the gap moves with 
 - `[[told]]` and `[[acts]]` are for what no message says itself: something said at a door, something somebody does.
 - `[[paper]]` is a register the player can open. Every line of it is a hand on a thing or an eye on a place.
 - `[[held]]` is what no paper shows.
+- `[[leak]]` makes a question of it: somebody uses words that the player wrote to one person only. Whose copy was it?
 
 | Block | Key | Meaning |
 |---|---|---|
@@ -57,3 +58,6 @@ A register is its own ledger: change a line on the paper and the gap moves with 
 | `held` | `from` | Since when, `"28 Feb 2028, 23.49"`. |
 | `held` | `until` | Until when. Without it he still has it. |
 | `held` | `given` | True only in this world. |
+| `leak` | `at` | The question, with `tool = "leak"` in the episode's binding file and `contact(anna)` as an answer. |
+| `leak` | `fact` | What the player had told. He has to have sent it in two wordings, or there is nothing to compare. |
+| `leak` | `came` | The lines in which his words come back, one for each world. Words from one of the wordings only have to be in it. |

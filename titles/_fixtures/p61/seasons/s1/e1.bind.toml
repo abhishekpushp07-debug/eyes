@@ -2,3 +2,25 @@
 [[stage]]
 at = "message(odell, \"Don't trouble\")"
 pause = 4.0
+
+[[choice]]
+at = "Those are your words"
+present = "tool"
+tool = "leak"
+[[choice.option]]
+at = "Bea"
+targets = ["contact(bea)"]
+[[choice.option]]
+at = "Ivo"
+targets = ["contact(ivo)"]
+
+[[choice]]
+at = "You wrote that to one person"
+present = "tool"
+tool = "leak"
+[[choice.option]]
+at = "Bea"
+targets = ["contact(bea)"]
+[[choice.option]]
+at = "Ivo"
+targets = ["contact(ivo)"]
