@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import studio.kernel.AppId
+import studio.kernel.FlagExpr
+import studio.script.compiler.ast.Item as AstItem
 import studio.kernel.ProblemCode
 import studio.script.compiler.ast.Item.Choice
 import studio.script.compiler.ast.Option
@@ -203,5 +205,55 @@ class ReadingBindingTest {
         val issue = indexed.bindChoice(choice, rows, null, null).problemsOrEmpty().single()
         assertEquals(binding, issue.ref)
         assertEquals("BIND_READING_ITEM at script line 4", issue.message)
+    }
+
+    private val source = AstItem.Message("10:00", "sender", "Blue tag", false, refs[0])
+    private val start = AstItem.BranchOpen(FlagExpr.parse("FLAG").getOrNull()!!, "", refs[1])
+    private val end = AstItem.BranchClose(refs[2])
+    private val context = ReadingBinding.Context(ThreadId("room"))
+    private val phraseRow = Override("Blue.", listOf("""phrase($anchor, "tag")"""), binding)
+
+    private fun at(vararg items: AstItem) = ReadingBinding.bindAt(
+        items.toList(), items.indexOf(choice), items.indices.associateWith { context },
+        emptyList(), listOf(phraseRow), null, null,
+    )
+
+    @Test fun unconditionalAndEnclosingMessagesPrecedeNestedQuestions() {
+        val expected = at(source, choice).getOrNull()!!
+        assertEquals(setOf(0), expected.keys)
+        assertEquals(expected, at(source, start, choice, end).getOrNull())
+        assertEquals(expected, at(start, source, start, choice, end, end).getOrNull())
+        assertEquals(expected, at(start, source, start, end, choice, end).getOrNull())
+    }
+
+    @Test fun skippedInnerBranchesAndFutureMessagesCannotSupplyAPhrase() {
+        for (result in listOf(
+            at(start, source, end, choice), at(start, start, source, end, choice, end),
+            at(start, source, end, start, choice, end), at(choice, source),
+        )) {
+            val issue = result.problemsOrEmpty().single()
+            assertEquals(binding, issue.ref)
+            assertEquals("BIND_PHRASE_UNREACHABLE at script line 1", issue.message)
+        }
+    }
+
+    @Test fun futureSystemLinesStillParticipateInCollisionChecks() {
+        val event = AstItem.Event("BLUE TAG!", refs[2])
+        val issue = at(source, choice, event).problemsOrEmpty().single()
+        assertTrue(issue.message.startsWith("BIND_MESSAGE_AMBIGUOUS"))
+        val contexts = mapOf(0 to context, 2 to ReadingBinding.Context(ThreadId("other")))
+        val result = ReadingBinding.bindAt(listOf(source, choice, event), 1, contexts, emptyList(),
+            listOf(phraseRow), null, null)
+        assertEquals(at(source, choice).getOrNull()!!, result.getOrNull())
+    }
+
+    @Test fun incompleteContextOrMalformedStructureCannotProduceAnswers() {
+        val items = listOf(source, choice)
+        val missing = ReadingBinding.bindAt(items, 1, emptyMap(), emptyList(), listOf(phraseRow), null, null)
+        assertEquals(source.ref, missing.problemsOrEmpty().single().ref)
+        for (result in listOf(at(source), at(start, source, choice), at(source, choice, end),
+            at(source.copy(time = "25:00"), choice))) {
+            assertEquals(ProblemCode.BIND_INVALID, result.problemsOrEmpty().single().code)
+        }
     }
 }

@@ -1,5 +1,6 @@
 package studio.script.compiler.bind
 
+import studio.script.compiler.ast.Item as AstItem
 import studio.script.compiler.ast.Item.Choice
 import studio.kernel.AppId
 import studio.kernel.AssetId
@@ -38,6 +39,51 @@ internal class ReadingBinding(
         private val event = Regex("""event\(\s*([^,]+),\s*"([^"]+)"\s*\)""")
 
         private val anchor = Regex("""(file|app|pin|line)\(\s*([^\s(),"]+)\s*(?:,\s*([1-9][0-9]*)\s*)?\)""")
+
+        /** Resolved compiler context keyed by physical AST position, never by label or display text. */
+        fun bindAt(
+            items: List<AstItem>,
+            question: Int,
+            contexts: Map<Int, Context>,
+            facts: List<Item>,
+            overrides: List<Override>,
+            tool: String?,
+            inferredTool: String?,
+        ): Outcome<Map<Int, List<Target>>> {
+            val choice = items.getOrNull(question) as? Choice
+            fun invalid(reason: String, ref: SourceRef?): Outcome.Err =
+                Outcome.Err(listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, reason, ref)))
+            if (choice == null) return invalid("Expected a choice", items.getOrNull(question)?.ref)
+
+            // A closed conditional can be skipped, even when a later branch repeats its flag expression.
+            val open = ArrayDeque<Int>()
+            val enclosing = mutableSetOf<Int>()
+            val scopes = mutableMapOf<Int, Int?>()
+            for ((index, item) in items.withIndex()) {
+                when (item) {
+                    is AstItem.BranchOpen -> open.addLast(index)
+                    is AstItem.BranchClose -> if (open.removeLastOrNull() == null) {
+                        return invalid("Unexpected branch close", item.ref)
+                    }
+                    is Choice -> if (index == question) enclosing.addAll(open)
+                    is AstItem.Message, is AstItem.Event -> scopes[index] = open.lastOrNull()
+                    else -> Unit
+                }
+            }
+            if (open.isNotEmpty()) return invalid("Unclosed branch", items[open.last()].ref)
+            val entries = scopes.map { (index, scope) ->
+                val item = items[index]
+                val context = contexts[index] ?: return invalid("Missing timeline context", item.ref)
+                val before = index < question && (scope == null || scope in enclosing)
+                if (item is AstItem.Message) {
+                    val clock = StoryClock.parse(item.time).getOrNull() ?: return invalid("Invalid time", item.ref)
+                    Entry(context.thread, item.text, clock, beforeOnEveryPath = before, hasPanel = context.hasPanel)
+                } else {
+                    Entry(context.thread, (item as AstItem.Event).text, null, systemEvent = true)
+                }
+            }
+            return fromDirectory(entries, facts).bindChoice(choice, overrides, tool, inferredTool)
+        }
 
         /** Index resolved facts once. A repeated directory ID must never select an arbitrary row. */
         fun fromDirectory(entries: List<Entry>, facts: List<Item>): ReadingBinding {
@@ -85,6 +131,8 @@ internal class ReadingBinding(
             return ReadingBinding(::resolve, rows)
         }
     }
+
+    data class Context(val thread: ThreadId, val hasPanel: Boolean = false)
 
     data class Displayed(val thread: String, val text: String, val id: Target.Message)
 

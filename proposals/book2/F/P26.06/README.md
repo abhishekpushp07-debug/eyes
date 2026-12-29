@@ -20,3 +20,11 @@ empty answer. Bind all options together to detect shared answers and mixed gathe
 
 Open work includes the TOML reader, extraction of path and panel facts, mixed legacy
 targets, dedicated diagnostics, serialization and episode evidence. LOG_ROW stays held.
+
+For a validated linear episode AST, call bindAt with the physical choice index and
+resolved thread and panel context for every message and event, including later items.
+A message qualifies for a phrase only if it precedes the choice and its innermost
+branch still encloses that choice. Separate branches with the same predicate are
+conservatively independent. This check assumes ordinary sequential delivery, with
+no deferred staging or jumps. File reachability and external timeline history still
+require compiler evidence. A malformed branch structure or missing context fails closed.
