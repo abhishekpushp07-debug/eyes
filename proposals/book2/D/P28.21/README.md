@@ -79,3 +79,15 @@ nine-second choice and open the sheet at 8,999 ms using P28.23. Remove the bindi
 at the deadline or lose focus 137 ms late. Both paths must stop the P28.12 fake tone and
 vibration and send one Timeout at 9,000 active ms. The maximum clock sample must do the same.
 Device timing, real audio and vibration remain unverified.
+
+## Replacing a call during an acknowledged write
+
+Re-read the entire selected receipt after each successful compare and replace. Losing the
+selection or finding a different revision closes that visit, even if the caller, question
+and elapsed time are unchanged. A positive return from the storage adapter confirms that
+the write happened. It cannot establish which occurrence still owns focus or a submission.
+
+An active claim must still match after audio starts. On replacement, the old listener asks
+its own media occurrence to stop and leaves the new receipt alone. Keep these reads and
+effects synchronous on the one writer. A stored but unconfirmed terminal decision remains
+spent. Do not retry it. Storage durability and the device run remain open.

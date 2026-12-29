@@ -299,12 +299,62 @@ internal class RealInterruptionsTest {
     private var now = 123L
     private var stored = RealInterruptions.Receipt(key, savedRing)
     private var available = true
+    private var afterWrite: () -> Unit = {}
     private val journal = object : RealInterruptions.Journal {
         override fun selected() = stored.takeIf { available }
         override fun replace(previous: RealInterruptions.Receipt, next: RealInterruptions.Receipt): Boolean {
             if (!available || previous != stored) return false
             stored = next
+            afterWrite()
             return true
+        }
+    }
+
+    @Test fun replacedClaimCannotPlayEvenWhenBothOpeningsAreIdentical() {
+        val replacement = stored.copy(key = key.copy(occurrence = 6), revision = 2)
+        val visit = assertNotNull(host.recover(key, savedRing, journal) { now })
+        afterWrite = { stored = replacement }
+        assertFalse(visit.gain())
+        assertFalse(visit.gain())
+        visit.sample(Control.Answer)
+        assertTrue(audio.isEmpty())
+        assertTrue(inputs.isEmpty())
+        assertTrue(host.paused)
+        assertEquals(replacement, stored)
+    }
+
+    @Test fun replacementDuringAudioStartStopsTheOldFocusWithoutCheckpointingOverTheNewCall() {
+        val replacement = stored.copy(key = key.copy(occurrence = 6), revision = 2)
+        val writer = RealInterruptions(director, { frame ->
+            if (frame != null) stored = replacement
+            audio.add(frame)
+        }) { _, _ -> fail() }
+        val visit = assertNotNull(writer.recover(key, savedRing, journal) { now })
+        assertFalse(visit.gain())
+        visit.loss()
+        assertTrue(writer.paused)
+        assertEquals(listOf(savedRing, null), audio)
+        assertEquals(replacement, stored)
+    }
+
+    @Test fun changedSpentRevisionOrLostSelectionCannotSubmitAnswerOrTimeout() {
+        for (missing in listOf(true, false)) for (elapsed in 8999L..9000L) {
+            available = true
+            stored = RealInterruptions.Receipt(key, savedRing)
+            afterWrite = {
+                if (stored.status == RealInterruptions.Status.Spent) {
+                    if (missing) available = false else stored = stored.copy(revision = stored.revision + 1)
+                }
+            }
+            val writer = RealInterruptions(director, audio::add) { _, _ -> fail() }
+            val visit = assertNotNull(writer.recover(key, savedRing, journal) { now })
+            assertTrue(visit.gain())
+            now += elapsed - savedRing.activeMs
+            repeat(2) { visit.sample(Control.Answer) }
+            assertEquals(RealInterruptions.Status.Spent, stored.status)
+            assertEquals(elapsed, stored.frame.activeMs)
+            assertTrue(writer.paused)
+            assertNull(audio.last())
         }
     }
 

@@ -135,7 +135,8 @@ internal class RealInterruptions(
         private fun write(status: Status, frame: Save = record.frame): Boolean {
             if (record.revision == Long.MAX_VALUE || record.status == Status.Spent) return false
             val next = record.copy(frame = frame, revision = record.revision + 1, status = status)
-            if (!journal.replace(record, next)) return false
+            // The write may have succeeded just before a different occurrence took its place.
+            if (!journal.replace(record, next) || journal.selected() != next) return false
             record = next
             return true
         }
@@ -149,6 +150,10 @@ internal class RealInterruptions(
                 return false
             }
             focus.gain()
+            if (focus.playing && !matches(this@RealInterruptions, record.key)) {
+                focus.loss()
+                return false
+            }
             if (!focus.playing && !uncertain && save != null) write(Status.Paused)
             return focus.playing
         }
