@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import studio.engine.director.TimePolicy
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.vm.choiceDirection
 import studio.kernel.StoryClock
@@ -41,6 +42,12 @@ public data class Examination(
         const val NOTHING = 0
     }
 }
+
+/** For the strip, the custody page and the lock. [frame] is what the player sees, or the answer is null. */
+public fun TitleSession.examination(
+    frame: SessionState,
+    title: TitlePack,
+): Examination? = if (state.value === frame) frame.examination(title, frame.looks) else null
 
 /** Null while the phone in the player's hand is his own, or nobody's business. */
 internal fun SessionState.examination(
