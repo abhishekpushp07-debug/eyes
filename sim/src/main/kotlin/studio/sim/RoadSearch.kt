@@ -1,0 +1,167 @@
+package studio.sim
+
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.world.Status
+import studio.engine.world.World
+import studio.kernel.FlagId
+import studio.kernel.PinId
+import studio.kernel.Rng
+import studio.script.model.Vocab
+import studio.script.model.ir.EpisodePack
+import java.util.PriorityQueue
+
+/** Where a road ends: at an instruction that has just played or waits for the player, or with one answer given. */
+internal class RoadGoal(
+    val ops: Set<Int>,
+    val answer: OptionKey? = null,
+) {
+    fun met(
+        step: Step,
+        given: OptionKey?,
+    ): Boolean {
+        if (answer != null) return given == answer
+        return step.visited.any { it in ops } || step.world.cursor.pc in ops
+    }
+
+    fun asked(world: World): Boolean =
+        answer != null &&
+            (answer.interaction == world.pending.interaction || answer.interaction in world.pending.optional)
+}
+
+/**
+ * The robot's own moves in the real engine, so a road that is found is a road that plays. The first walk goes straight
+ * for the goal and tells whether there is a road at all. The second looks for the fewest inputs, as long as it has to
+ * compare no more than [BUDGET] places.
+ */
+internal class RoadSearch(
+    private val pack: EpisodePack,
+    private val vocab: Vocab?,
+    private val goal: RoadGoal,
+) {
+    fun from(start: Step): List<Move<Input>>? {
+        val ahead = RoadAhead(pack, start.world.player, goal.ops)
+        val direct = Walk(ahead, null).run(start) ?: return null
+        return (Walk(ahead, direct.length).run(start) ?: direct).road()
+    }
+
+    /** [known] is the length of the road that a shorter one has to beat. */
+    private inner class Walk(
+        private val ahead: RoadAhead,
+        private val known: Int?,
+    ) {
+        private val reads = if (known == null) ahead.needed else ahead.flags
+        private val nearest =
+            compareBy<Node>({
+                if (known ==
+                    null
+                ) {
+                    it.left
+                } else {
+                    it.length + it.left
+                }
+            }, { it.left }, { it.length }, { it.order })
+        private val open = PriorityQueue(nearest)
+        private val seen = mutableSetOf<Place>()
+        private var order = NONE
+
+        fun run(start: Step): Node? {
+            add(start, null, null)
+            while (known == null || seen.size < BUDGET) {
+                val node = open.poll() ?: return null
+                if (node.left == NONE) return node
+                if (!seen.add(place(node))) continue
+                for (move in VmMoves.valid(pack, node.step, SAMPLE, vocab)) {
+                    val next = Vm.apply(pack, node.step.world, move.input).getOrNull() ?: continue
+                    add(next, move, node)
+                }
+            }
+            return null
+        }
+
+        private fun add(
+            step: Step,
+            move: Move<Input>?,
+            from: Node?,
+        ) {
+            val left = left(step, move)
+            val heard = from?.heard.orEmpty() + step.visited.filter { it in ahead.heard }
+            val node = Node(step, move, from, Costs(left, order++), heard)
+            if (left != RoadAhead.NEVER && (known == null || node.length + left < known)) open.add(node)
+        }
+
+        private fun left(
+            step: Step,
+            move: Move<Input>?,
+        ): Int {
+            val world = step.world
+            val way = ahead.inputs(world.cursor.pc)
+            return when {
+                goal.met(step, move?.key) -> NONE
+                world.status != Status.RUNNING -> RoadAhead.NEVER
+                goal.asked(world) -> ONE
+                way == RoadAhead.NEVER || !ahead.possible(world.cursor.pc, world.flags) -> RoadAhead.NEVER
+                else -> way + if (goal.answer == null) NONE else ONE
+            }
+        }
+
+        private fun place(node: Node): Place {
+            val world = node.step.world
+            val pc = world.cursor.pc
+
+            fun <T> Iterable<T>.still(last: Map<T, Int>) =
+                filterTo(mutableSetOf()) { fact ->
+                    last[fact]?.let { it >= pc } ==
+                        true
+                }
+            val questions = world.pending.optional + listOfNotNull(world.pending.interaction)
+            return Place(
+                pc,
+                world.flags.still(reads),
+                world.inventory.pins.keys
+                    .still(ahead.pins) to
+                    world.pending.offers.keys
+                        .still(ahead.pins),
+                node.heard.still(ahead.heard),
+                questions.associateWith { world.pending.attempt(it).let { given -> given.tried to given.pins.size } },
+            )
+        }
+    }
+
+    private class Costs(
+        val left: Int,
+        val order: Int,
+    )
+
+    private class Node(
+        val step: Step,
+        val move: Move<Input>?,
+        val from: Node?,
+        costs: Costs,
+        val heard: Set<Int>,
+    ) {
+        val left: Int = costs.left
+        val order: Int = costs.order
+        val length: Int = from?.length?.inc() ?: NONE
+
+        fun road(): List<Move<Input>> = generateSequence(this) { it.from }.mapNotNull { it.move }.toList().asReversed()
+    }
+
+    /** Everything the rest of the way can depend on. Only the first road to a place is followed. */
+    private data class Place(
+        val pc: Int,
+        val flags: Set<FlagId>,
+        val pins: Pair<Set<PinId>, Set<PinId>>,
+        val heard: Set<Int>,
+        val tried: Map<Int, Pair<Set<Int>, Int>>,
+    )
+
+    private companion object {
+        const val NONE = 0
+        const val ONE = 1
+        const val BUDGET = 20_000
+        const val SEED = 1L
+        val SAMPLE = Rng(SEED)
+    }
+}
