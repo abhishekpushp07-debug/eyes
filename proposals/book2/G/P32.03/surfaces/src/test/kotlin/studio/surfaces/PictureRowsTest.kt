@@ -5,6 +5,8 @@ import org.junit.Test
 import studio.apps.files.doc.ReaderView
 import studio.apps.files.scan.*
 import studio.script.model.ir.*
+import studio.surfaces.clock.ClockModel
+import studio.surfaces.lists.ListLinker
 import studio.surfaces.tool.PictureRows
 import studio.surfaces.tool.PictureRows.Entry
 import studio.surfaces.tool.PictureRows.Span
@@ -39,6 +41,18 @@ internal class PictureRowsTest {
         assertEquals(listOf(Key("s", 11), Key("s", 11)), submitted)
         assertEquals(listOf(Span(21), Span(22), Span(23)), photo.axis.map { it.minutes })
         assertSame(photo.axis.last().target, submitted.last())
+    }
+
+    @Test fun oneScanFeedsActualClockAndListWithoutInventingTimeOrRestoringText() {
+        val marks = ClockModel(listOf(ClockModel.photograph("stamp", photo))).lanes.single().statements
+        assertEquals(listOf(21L, 22L, 23L), marks.map { it.minutes.from })
+        assertTrue(marks.all { it.dot })
+        assertEquals(entries.take(3).map { it.target }, marks.map { it.row })
+        val rows = ListLinker.photograph("scan", photo).rows
+        assertEquals(listOf("A", "B", "C…", "…"), rows.map { it.words })
+        assertEquals(entries.map { it.target }, rows.map { it.target })
+        assertSame(press(0.7), rows[2].target)
+        assertSame(rows[2].target, marks.last().row)
     }
 
     @Test fun preserveOnlyReadableWordsAndUntimedTargets() {

@@ -1,15 +1,39 @@
 # Selecting photographed rows
 
-Keep P26.11, P31.02, P31.05, P31.07, P31.10 and P31.14 alongside this folder. Run `bash check.sh LIB CORE`
-with JDK 21, the Kotlin 2.5.0 compiler libraries, JUnit 4.13.2 and Hamcrest 1.3 in LIB. CORE is the
-serialization core 1.10.0 jar.
+Supply immutable visible line keys, resolved row targets, the exact readable transcript and optional
+story epoch minutes from one snapshot. Long press and reader selection resolve the same line key.
+ClockModel takes timed rows only. ListLinker keeps all visible rows in order, including damaged text.
+For pin aims supply resolved standing cards and the selector on the right of aim. Revalidate visibility
+and proof lifetime on swipe. The P31.14 positioned proof reader still needs to route pin selectors.
 
-Supply immutable visible line keys, already resolved row targets, the exact readable transcript and optional
-story epoch minutes from one snapshot. The host inverts picture transforms and returns a key only on a
-successful active scan hit. Reader selection uses that same key. Submit the returned target through the
-live question dispatcher. A null result cannot submit. Supply standing pin cards by resolved identity and
-the selector on the right of aim. Validate visibility and proof lifetime again on swipe.
+## Picture input
 
-These synthetic tests compile the scan and reader drafts together for access to their internal fixtures.
-Production surfaces have no apps or compiler import. The compiler extension shares P31.14's binder.
-P21.12, the real mini fixture, compiler and UI integration, approved baseline and original checks remain open.
+Remember one pictureRowLayer modifier for the lifetime of a fixed scan snapshot, transformed bitmap
+geometry, LoupeState and callback set. Supply the original image without overlays. Replace the modifier
+and state when the source or transform changes. Use this modifier instead of the frame tap detector.
+Append the existing divider after it on frames with a wipe. The divider then receives Main first.
+The adapter observes the cross on Initial. Only LoupeLayer can complete a tap or lift. It discards
+cancellation and consumed input. A quick tap gives the normalized ring callback a point. A held lift
+looks up the final normalized cross once. Supply a read-only hit function returning a line key or null,
+never a previous selection. Only a valid row reaches select. Keep selection separate from confirmation
+and recheck the live question on dispatch. Preserve the reader and typed fallback without a bitmap.
+Neither cancellation nor a parent acknowledgement completes a writer.
+
+## Reproduce
+
+Run from this folder under JDK 21, with an existing writable OUT or the default temporary directory.
+Use Kotlin 2.5.0, JUnit 4.13.2 and Hamcrest 1.3 in LIB. CORE is serialization core JVM 1.10.0.
+G is the cumulative proposals/book2/G directory. Both commands default G to the sibling pockets.
+
+- `bash check.sh LIB CORE G` builds the portable surfaces jar independently, then runs PictureRowsTest
+  with the P31.02, .05, .07 and .10 internal fixtures and PinAimTest against the P31.14 binder.
+  It uses the P26.08, P26.11, P32.04 and P32.06 proposal sources.
+- `bash android/check.sh LIB HOST BASE G` runs PictureRowLayerTest with the P32.01 layer and its existing
+  offline host. HOST contains lib, plain, sdk and kotlinc as documented in P32.01. BASE contains
+  CompareAnswer.kt, CompareState.kt and CompareSurface.kt under surfaces/src/main/kotlin/studio/surfaces/compare
+  from 5318a2bce38e7d2a08aaed51390d89613e977155. The script checks all three blobs. It extracts the
+  original divider with a test accessor in a temporary directory, omitting the theme and frame hosts.
+
+These are synthetic JVM and mounted offline Compose tests. The full screen and application are unmounted.
+Keep P32.01, P31.07, P21.12, P31.14 and the original mini PictureRowsTest open. The real mini,
+compiler path, production wiring and formal acceptance await the approved baseline and original checks.
