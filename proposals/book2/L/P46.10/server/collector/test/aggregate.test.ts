@@ -380,3 +380,53 @@ test("lost deletion reply retires a bound listing and a slow upload of vote 50",
   assert.deepEqual(reduced.privateCounts(), foldDay(day, rows.slice(0, 49)))
   assert.equal(reduced.choiceDocuments(() => assert.fail("49 votes")), null)
 })
+
+test("withdraw an already published day below threshold, but never erase a newer replacement", async () => {
+  let live = new Map(rows)
+  let visible: unknown[] = []
+  let attempts = 0
+  const bound = dailySnapshots({
+    async put(d, key, raw) {
+      live = new Map(live).set(d + "/" + key, raw)
+      return true
+    },
+    async remove(keys) {
+      live = new Map(live)
+      for (const key of keys) live.delete(day + "/" + key)
+    }
+  }, async () => {
+    const captured = live
+    return {
+      rows: captured,
+      async publishIfCurrent(documents) {
+        attempts++
+        if (captured !== live) return false
+        visible = documents
+        return true
+      }
+    }
+  })
+  const full = (await bound.prepare(day))!
+  const attest = () => ({ snapshot: full.snapshot, distinctAtLeast: 50, optionCount: 3 })
+  assert.equal(await full.publish(attest), true)
+  assert.equal(visible.length, 1)
+  assert.equal(await full.withdrawIfBelowThreshold(), false)
+  assert.equal(attempts, 1)
+  await bound.objects.remove([id(49)])
+  const reduced = (await bound.prepare(day))!
+  assert.equal(reduced.choiceDocuments(attest), null)
+  // A different worker restores the row without touching the local writer.
+  live = new Map(live).set(day + "/" + id(49), rows[49][1])
+  assert.equal(await reduced.withdrawIfBelowThreshold(), false)
+  assert.equal(attempts, 2)
+  assert.equal(visible.length, 1)
+  await bound.objects.remove([id(49)])
+  assert.equal(await reduced.withdrawIfBelowThreshold(), false)
+  assert.equal(attempts, 2)
+  assert.equal(await (await bound.prepare(day))!.withdrawIfBelowThreshold(), true)
+  assert.deepEqual(visible, [])
+  await bound.objects.remove(rows.map((_, i) => id(i)))
+  assert.equal(live.size, 0)
+  assert.equal(await (await bound.prepare(day))!.withdrawIfBelowThreshold(), true)
+  assert.equal(await (await fixtureDay()).withdrawIfBelowThreshold(), false)
+})

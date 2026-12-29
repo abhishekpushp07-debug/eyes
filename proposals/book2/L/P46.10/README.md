@@ -79,7 +79,7 @@ still apply. No service, real report, deployment or acceptance is involved.
 
 Run the tests above with the pattern `publication|plain listing`. Treat
 `choiceDocuments` as a private preview. It can be stale across workers.
-Only `prepared.publish(attest)` can request publication. Plain listings always
+Use `prepared.publish(attest)` for nonempty shares. Plain listings always
 return false from publish. A capable store returns `{ rows, publishIfCurrent }`
 from a consistent read. The method is bound to that read and day. In one storage
 transaction it must compare the original version covering all contributing rows
@@ -107,3 +107,14 @@ a 50-row listing, remove vote 50 through a second bound adapter and lose the
 reply. Start reading a delayed upload before the failure is reported. Expect
 both requests to return 503, the paused listing to yield null and only 49 rows
 on a fresh read. No shares may be prepared from that reduced set.
+
+For a complete day with no decision reaching 50 votes, call
+`prepared.withdrawIfBelowThreshold()` to replace previously visible shares
+with an empty set. A null preview alone does not withdraw anything. Missing
+evidence cannot authorize this operation when any cell still reaches 50.
+Use the same atomic day replacement as for nonempty publication, including
+when no rows remain. A stale preparation or a plain listing cannot clear a day.
+Run the test matching "withdraw an already published day" for the 50 to 49
+transition, concurrent replay, local invalidation and empty-day retry.
+Mixed days require a fresh, attested replacement. Copies outside the store
+and distributed cache invalidation remain open.

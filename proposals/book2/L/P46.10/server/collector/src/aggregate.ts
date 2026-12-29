@@ -71,13 +71,16 @@ export function foldDay(day: number, rows: Rows): Episode[] | null {
 type Attest = (cell: Cell & { ordinal: number }) =>
   { snapshot: symbol, distinctAtLeast: number, optionCount: number } | undefined
 
+const minimumVotes = 50
+const voteCount = (counts: Record<number, number>) => Object.values(counts).reduce((a, b) => a + b, 0)
+
 function choiceDocument(totals: Episode, snapshot: symbol, attest: Attest) {
   const { day, title, titleVersion, episode } = totals
   const decisions: Record<number, number[]> = {}
   for (const [key, counts] of Object.entries(totals.decisions)) {
     const ordinal = Number(key)
-    const votes = Object.values(counts).reduce((a, b) => a + b, 0)
-    if (votes < 50) continue
+    const votes = voteCount(counts)
+    if (votes < minimumVotes) continue
     const proof = attest({ day, title, titleVersion, episode, ordinal })
     // Even an eligible population cannot justify player shares if repeat votes might skew the split.
     if (proof?.snapshot !== snapshot || proof.distinctAtLeast !== votes || !Number.isInteger(proof.optionCount) ||
@@ -161,6 +164,14 @@ export function dailySnapshots(storage: Objects, list: (day: number) => Promise<
       snapshot,
       privateCounts: () => version() === start ? structuredClone(counts) : null,
       choiceDocuments,
+      async withdrawIfBelowThreshold() {
+        if (!store || version() !== start) return false
+        // Never infer a reduced population from missing or stale attestations.
+        for (const episode of counts) {
+          if (Object.values(episode.decisions).some(cell => voteCount(cell) >= minimumVotes)) return false
+        }
+        return store.publishIfCurrent([])
+      },
       async publish(attest?: Attest) {
         if (!store) return false
         const docs = choiceDocuments(attest)
