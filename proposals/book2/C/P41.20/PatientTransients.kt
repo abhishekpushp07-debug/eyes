@@ -1,9 +1,7 @@
 package studio.ui.phone.notify
 
-import studio.platform.a11y.SystemComfort
-
 /** One display lifetime. Send monotonic samples on timer, accessibility focus and pointer changes. */
-class PatientTransients(private val phone: SystemComfort) {
+class PatientTransients(private val recommendedTimeoutMs: (Int) -> Int) {
     class Lifetime internal constructor(
         private val startMs: Long,
         private val durationMs: Int,
@@ -11,15 +9,23 @@ class PatientTransients(private val phone: SystemComfort) {
         private val expire: () -> Unit,
     ) {
         private var lastMs = startMs
+        private var hasFocus = false
+        private var hasContact = false
         var visible = true
             private set
         var nextCheckMs: Long? = durationMs.toLong()
             private set
 
-        /** Focus and contact are current levels. A held overdue banner waits for a release event. */
+        fun tick(nowMs: Long) = update(nowMs, hasFocus, hasContact)
+        fun focus(nowMs: Long, focused: Boolean) = update(nowMs, focused, hasContact)
+        fun contact(nowMs: Long, touching: Boolean) = update(nowMs, hasFocus, touching)
+
+        /** Full snapshot. Use tick, focus and contact when events arrive separately. */
         fun update(nowMs: Long, focused: Boolean = false, touching: Boolean = false) {
             if (!visible || nowMs < lastMs) return
             lastMs = nowMs
+            hasFocus = focused
+            hasContact = touching
             val left = durationMs - (nowMs - startMs)
             nextCheckMs = left.takeIf { it > 0 }
             if (left > 0 || banner && (focused || touching)) return
@@ -36,7 +42,7 @@ class PatientTransients(private val phone: SystemComfort) {
 
     private fun lifetime(startMs: Long, baseMs: Int, banner: Boolean, expire: () -> Unit): Lifetime {
         require(startMs >= 0 && baseMs > 0)
-        return Lifetime(startMs, maxOf(baseMs, phone.recommendedTimeoutMs(baseMs)), banner, expire)
+        return Lifetime(startMs, maxOf(baseMs, recommendedTimeoutMs(baseMs)), banner, expire)
     }
 
     fun <T : Any> banner(item: T, startMs: Long, baseMs: Int, keepInShade: (T) -> Unit) =
