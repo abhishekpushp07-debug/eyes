@@ -1,0 +1,212 @@
+package studio.apps.social.feed
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import studio.apps.social.KeptMark
+import studio.apps.social.PictureSlot
+import studio.apps.social.SocialKeys
+import studio.apps.social.SocialWords
+import studio.kernel.AssetId
+import studio.ui.kit.Studio
+import studio.ui.kit.a11y.action
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Pressable
+import studio.ui.kit.components.Text
+import studio.ui.kit.components.nameInitial
+import studio.ui.kit.icons.Icons
+
+private const val SINGLE = 1
+private const val LINES = 9
+private const val FULL = 1f
+private const val TALLEST = 4f / 3f
+private const val WIDEST = 2f
+
+@Immutable
+internal data class Person(
+    val id: String,
+    val name: String,
+    val face: AssetId? = null,
+)
+
+/** [day] is a heading of the feed, [minute] stands on the rail. */
+@Immutable
+internal data class Stamp(
+    val day: String,
+    val minute: String,
+)
+
+/** [words] is what a player reads who cannot see the picture. */
+@Immutable
+internal data class Picture(
+    val asset: AssetId,
+    val ratio: Float,
+    val words: String,
+)
+
+/** What somebody said in public. [clip] is the length of a moving picture. */
+@Immutable
+internal data class Said(
+    val words: String,
+    val picture: Picture? = null,
+    val clip: String? = null,
+)
+
+/** When something was changed. [day] only when it was not the day of the post: a minute alone would mislead. */
+@Immutable
+internal data class Change(
+    val minute: String,
+    val day: String = "",
+)
+
+/** What the app itself knows. [gone] is when it was taken down. */
+@Immutable
+internal data class SmallPrint(
+    val likes: Long? = null,
+    val comments: Int = 0,
+    val edited: Change? = null,
+    val gone: Change? = null,
+    val kept: Boolean = false,
+)
+
+@Immutable
+internal data class PostFace(
+    val id: String,
+    val stamp: Stamp,
+    val from: Person,
+    val said: Said,
+    val print: SmallPrint = SmallPrint(),
+)
+
+/** Shared by every row of one screen and built once. */
+@Stable
+internal class FeedStyle(
+    val rail: Rail,
+    val words: SocialWords,
+    val picture: PictureSlot,
+)
+
+/** One stop for a finger and for a screen reader. The page of the person is a named action beside it. */
+@Composable
+internal fun PostCard(
+    post: PostFace,
+    style: FeedStyle,
+    acts: FeedActs,
+    modifier: Modifier = Modifier,
+) {
+    val spoken = remember(post, style) { style.words.spoken(post) }
+    val page = remember(post, style) { style.words[SocialKeys.SAY_PAGE, "name" to post.from.name] }
+    val size = Studio.dimens
+    Box(modifier.railLine(style.rail).padding(bottom = size.space16)) {
+        Pressable(
+            { acts.open(post.id) },
+            Modifier.fillMaxWidth().action(page) { acts.page(post.from.id) },
+            description = spoken,
+        ) {
+            Column(
+                Modifier.fillMaxWidth().clearAndSetSemantics {},
+                verticalArrangement = Arrangement.spacedBy(size.space8),
+            ) {
+                RailRow(style.rail, post.stamp.minute, Knot.BEGIN) { Writer(post.from, style.picture) }
+                SaidRow(post.said, style)
+                PrintRow(post.print, style)
+            }
+        }
+    }
+}
+
+/** The small upright portrait of a form, at the far edge. The name is what one reads first. */
+@Composable
+private fun Writer(
+    person: Person,
+    picture: PictureSlot,
+) {
+    val size = Studio.dimens
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(size.space12)) {
+        Text(person.name, Modifier.weight(FULL), Studio.type.header, maxLines = SINGLE)
+        Box(
+            Modifier
+                .size(size.space32, size.space32 + size.space8)
+                .clip(RoundedCornerShape(size.space4))
+                .background(Studio.colors.surface3),
+            contentAlignment = Alignment.Center,
+        ) {
+            val initial = remember(person.name) { nameInitial(person.name, skipNonAlphanumeric = true) }
+            Text(initial, style = Studio.type.label, maxLines = SINGLE)
+            person.face?.let { picture(it, Modifier.fillMaxSize()) }
+        }
+    }
+}
+
+/** Words first, then the picture, cut to the width of a glance: the whole of it is one touch away. */
+@Composable
+private fun SaidRow(
+    said: Said,
+    style: FeedStyle,
+) {
+    if (said.words.isNotEmpty()) {
+        RailRow(style.rail, "", Knot.NONE) { Text(said.words, maxLines = LINES) }
+    }
+    said.picture?.let { shown ->
+        RailRow(style.rail, "", Knot.NONE) {
+            val frame = Modifier.fillMaxWidth().aspectRatio(shown.ratio.coerceIn(TALLEST, WIDEST))
+            style.picture(shown.asset, frame.clip(RoundedCornerShape(Studio.dimens.space4)))
+        }
+    }
+    said.clip?.let { length ->
+        RailRow(style.rail, "", Knot.NONE) { Marked(style.words.clip(length)) { ClipMark() } }
+    }
+}
+
+@Composable
+private fun PrintRow(
+    print: SmallPrint,
+    style: FeedStyle,
+) {
+    val words = style.words
+    val counts = remember(print, words) { words.counts(print) }
+    if (counts.isNotEmpty()) RailRow(style.rail, "", Knot.NONE) { Small(counts) }
+    print.edited?.let { RailRow(style.rail, it.minute, Knot.CHANGE) { Small(words.edited(it)) } }
+    print.gone?.let { RailRow(style.rail, it.minute, Knot.CHANGE) { Small(words.gone(it)) } }
+    if (print.kept) RailRow(style.rail, "", Knot.NONE) { Marked(words[SocialKeys.KEPT]) { KeptMark() } }
+}
+
+@Composable
+private fun Small(text: String) {
+    Text(text, style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)
+}
+
+@Composable
+private fun Marked(
+    text: String,
+    mark: @Composable () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space4),
+    ) {
+        mark()
+        Small(text)
+    }
+}
+
+@Composable
+private fun ClipMark() {
+    Icon(Icons.Play, null, Modifier.size(Studio.dimens.space12), Studio.colors.onSurfaceMedium)
+}

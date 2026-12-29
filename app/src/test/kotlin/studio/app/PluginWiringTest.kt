@@ -10,11 +10,15 @@ import studio.engine.session.TitleSession
 import studio.kernel.SeasonId
 import studio.kernel.TitleId
 import studio.script.model.AppDef
+import studio.script.model.PhoneProfile
+import studio.script.model.TitleManifest
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Target
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
+import studio.surfaces.coach.Finger
+import studio.surfaces.coach.Gesture
 import studio.surfaces.search.SearchFeedback
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
@@ -39,8 +43,7 @@ internal class PluginWiringTest {
 
     @Test
     fun everyDeclaredKindHasARegistrationOrAnExplicitPendingEntry() {
-        val compiled = Fixtures.repoRoot().resolve("build/titles").toFile()
-        val installed = compiled.listFiles().orEmpty().filter { it.resolve("title.pack").isFile }
+        val installed = compiledTitles()
         val expected =
             Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lines().filter(String::isNotBlank)
         assertTrue(expected.isNotEmpty() && installed.map { it.name }.containsAll(expected))
@@ -93,6 +96,68 @@ internal class PluginWiringTest {
         }
     }
 
+    /** A kind that only the catalog knows costs the title its tile, and nothing says so. */
+    @Test
+    fun aPhaseNamesTheSameAppsInTheCatalogAndInThePhone() {
+        val playable = compiledTitles().filter { it.resolve(FIRST_PACK).isFile }
+        assertTrue(playable.isNotEmpty())
+        for (folder in playable) {
+            playing(folder) { at ->
+                for (phase in phaseWirings) {
+                    val named = phase.catalog(at.title).map { it.kind }.toSet()
+                    val place = "${folder.name}, ${phase.javaClass.simpleName}"
+                    assertEquals(named, phase.apps(at).map { it.kind }.toSet(), place)
+                    assertTrue(phase.catalog(null).map { it.kind }.containsAll(named), place)
+                }
+            }
+        }
+    }
+
+    /** A phase whose file stands in no list is missing from the phone, and nothing says so. */
+    @Test
+    fun everyWiringFileIsListedInTheOrderOfThePhases() {
+        val folder = Fixtures.repoRoot().resolve("app/src/main/kotlin/studio/app/book3").toFile()
+        val files =
+            folder
+                .list()
+                .orEmpty()
+                .filter { it.matches(Regex("P[0-9]+Wiring[.]kt")) }
+                .sorted()
+        assertTrue(files.isNotEmpty())
+        assertEquals(files, phaseWirings.map { "${it.javaClass.simpleName}.kt" })
+    }
+
+    @Test
+    fun aTitleWithoutTheCoachHasNoneInTheToolsOfAPhase() {
+        val phases = listOf(SamplePhase("one", mapOf("one" to PULL)))
+        playing(folder(MINI_ID)) { at ->
+            val loud = at.title.manifest
+            val quiet =
+                TitleManifest(
+                    loud.id,
+                    loud.name,
+                    loud.version,
+                    loud.engineApi,
+                    seasons = loud.seasons,
+                    vocab = loud.vocab,
+                    phone = PhoneProfile(gestureCoach = false),
+                )
+            val still = PlayingTitle(at.title.copy(manifest = quiet), at.pack, at.owner, at.tools, at.details)
+            assertTrue(PluginWiring.install(still, phases).surface("one") is SampleTool)
+        }
+    }
+
+    @Test
+    fun theCoachStandsInAToolWhoseMovementThePhaseNames() {
+        val phases = listOf(SamplePhase("one", mapOf("one" to PULL)), SamplePhase("two"))
+        playing(folder(MINI_ID)) { at ->
+            val installed = PluginWiring.install(at, phases)
+            assertEquals("one", installed.surface("one").kind)
+            assertTrue(installed.surface("one") !is SampleTool)
+            assertTrue(installed.surface("two") is SampleTool)
+        }
+    }
+
     @Test
     fun aKindThatTwoPhasesRegisterStopsTheStartAndIsNamed() {
         playing(folder(referenceId())) { at ->
@@ -141,6 +206,15 @@ internal class PluginWiringTest {
         }
     }
 
+    private fun compiledTitles(): List<File> =
+        Fixtures
+            .repoRoot()
+            .resolve("build/titles")
+            .toFile()
+            .listFiles()
+            .orEmpty()
+            .filter { it.resolve("title.pack").isFile }
+
     private fun folder(id: TitleId): File = Fixtures.repoRoot().resolve("build/titles/${id.value}").toFile()
 
     /** These tools need a session. The catalog cannot list them. */
@@ -151,6 +225,7 @@ internal class PluginWiringTest {
 
     private class SamplePhase(
         private val kind: String,
+        override val gestures: Map<String, Gesture> = emptyMap(),
     ) : PhaseWiring {
         override fun apps(at: PlayingTitle): List<AppPlugin> = catalog(at.title)
 
@@ -195,5 +270,8 @@ internal class PluginWiringTest {
 private const val FIRST = 1
 private const val FIRST_PACK = "s1/e01.pack"
 private const val HASH_LENGTH = 64
+private const val MIDDLE = 0.5f
+private const val LOW = 0.8f
+private val PULL = Gesture(Finger(MIDDLE, LOW), Finger(MIDDLE, MIDDLE), "sample.pull")
 private val BOOK_ONE_APPS = listOf("chat", "messages", "files", "ledger", "evidence", "recorder")
 private val BOOK_ONE_TOOLS = listOf("card", "dialog", "clock", "search", "compare", "cross")

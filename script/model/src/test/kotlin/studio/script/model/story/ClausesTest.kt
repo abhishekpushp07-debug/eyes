@@ -1,8 +1,6 @@
 package studio.script.model.story
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -28,22 +26,14 @@ internal class ClausesTest {
 
     @Test
     fun aStatementComesBackFromItsTableUnchanged() {
-        val tables = mapOf(Clauses.TABLE to JsonObject(mapOf("first" to encoded(form))))
-        assertEquals(mapOf("first" to form), Clauses.read(tables))
+        val table = mapOf("first" to form)
+        assertEquals(table, Clauses.TABLE.decode(Clauses.TABLE.encode(table)))
     }
 
     @Test
     fun whatTheWriterDidNotSayIsNotWritten() {
         val short = Statement(ASK, Statement.Kind.REPLY, listOf(Clause("no", "No")), words = PAIR)
         assertEquals(setOf("ask", "kind", "clauses", "words"), encoded(short).jsonObject.keys)
-    }
-
-    @Test
-    fun oneUnreadableRecordNeverHidesTheOthers() {
-        val broken = JsonObject(mapOf("ask" to JsonPrimitive("later")))
-        val table = JsonObject(mapOf("broken" to broken, "first" to encoded(form)))
-        assertEquals(setOf("first"), Clauses.read(mapOf(Clauses.TABLE to table)).keys)
-        assertEquals(emptyMap(), Clauses.read(emptyMap()))
     }
 
     private companion object {

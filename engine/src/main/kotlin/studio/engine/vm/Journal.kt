@@ -36,13 +36,18 @@ private fun Input.asReference(
             is Input.Act -> target
             else -> return this
         }
-    if (!target.hasText()) return this
-    for ((index, attempt) in after.pending.attempts) {
+    if (target.table() == null && !target.hasText()) return this
+    val refused = if (this is Input.Submit) copy(target = before.refused(target)) else this
+    return after.answerSince(before) ?: refused
+}
+
+private fun World.answerSince(before: World): Input? {
+    for ((index, attempt) in pending.attempts) {
         val old = before.pending.attempt(index)
-        val added = attempt.tried.firstOrNull { it !in old.tried }
-        if (added != null) return attempt.answer?.let { Input.Submit(index, it) } ?: Input.Choose(index, added)
+        val added = attempt.tried.firstOrNull { it !in old.tried } ?: continue
+        return attempt.answer?.let { Input.Submit(index, it) } ?: Input.Choose(index, added)
     }
-    return this
+    return null
 }
 
 internal fun Target.hasText(): Boolean =

@@ -78,6 +78,21 @@ class CliTest {
     }
 
     @Test
+    fun missingNamesWhatIsNotReadyAndWritesThePage() {
+        val source = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+        val copy = temporary.newFolder().toPath()
+        source.toFile().copyRecursively(copy.toFile())
+        val script = copy.resolve("seasons/s1/e1.story")
+        val line = "23:50 Nell: Someone just returned the book we lost last year.\n"
+        Files.writeString(script, Files.readString(script).replace(line, line + "23:50 Nell: [photo] The slot.\n"))
+        val (status, text) = run("missing", copy.toString())
+        assertEquals(SUCCESS, status, text)
+        assertTrue(text.lineSequence().any { "e1.story" in it && "has no file" in it && "has no words" in it }, text)
+        val page = Files.readString(Path.of(text.trim().substringAfterLast("· ")))
+        assertTrue("<h2>Episode 1</h2>" in page && "The slot." !in page)
+    }
+
+    @Test
     fun checkAndDoctorExplainWhenNoDirectChatCanBeInferred() {
         for (command in listOf("check", "doctor")) {
             val (status, output) = run(command, "mini")

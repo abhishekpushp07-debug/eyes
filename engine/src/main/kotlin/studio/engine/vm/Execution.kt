@@ -61,7 +61,7 @@ internal class Execution(
             origin = world.cursor.pc
             story?.play(world.cursor.pc)
         }
-        val message = op.message(world.nextSeq, world.clock)
+        val message = composed(op).message(world.nextSeq, world.clock)
         val next = if (consume) world.cursor.advance(pack) else world.cursor
         item(message, if (publish) mediaOrigin(op) else null, next)
     }

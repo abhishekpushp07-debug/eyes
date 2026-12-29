@@ -41,7 +41,7 @@ private fun runCompiler(
     val request = Args.parse(args)
     if (request == null) {
         output.appendLine(
-            "Usage: studioc <check|compile|stats|art-brief|voice-brief|writing-brief|needs|explain|doctor> <title|code>",
+            "Usage: studioc <check|compile|stats|missing|needs|art-brief|voice-brief|writing-brief|explain|doctor> <title|code>",
         )
         output.appendLine("Usage: studioc branches <title> [--words]")
         output.appendLine("Usage: studioc scan-bundle <file>")

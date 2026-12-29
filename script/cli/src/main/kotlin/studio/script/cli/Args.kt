@@ -14,6 +14,7 @@ internal data class Args(
                 "check",
                 "compile",
                 "stats",
+                "missing",
                 "art-brief",
                 "voice-brief",
                 "writing-brief",

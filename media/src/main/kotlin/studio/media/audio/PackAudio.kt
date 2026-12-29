@@ -57,7 +57,7 @@ public class PackAudio private constructor(
             lifecycle.coroutineScope.launch {
                 try {
                     owner.state.map { it.phase }.distinctUntilChanged().collect {
-                        if (mixer.voice.owns(owner)) mixer.speaking(it == ClipPhase.PLAYING)
+                        if (mixer.voice.speaks(owner)) mixer.speaking(it == ClipPhase.PLAYING)
                     }
                 } finally {
                     mixer.detach(owner)
