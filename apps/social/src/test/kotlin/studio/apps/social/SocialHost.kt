@@ -1,0 +1,90 @@
+package studio.apps.social
+
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+
+private const val WIDTH = 360
+private const val HEIGHT = 640
+private const val FRAME_MS = 16L
+private const val NANOS = 1_000_000L
+private const val ORIGIN = 0
+private const val START = 0L
+
+/** One screen in virtual time. The test asks for what is read out and lets the clock run. */
+internal class SocialHost(
+    private val view: ComposeView,
+    private val clock: BroadcastFrameClock,
+) {
+    private var time = START
+
+    fun nodes(): List<SemanticsNode> =
+        checkNotNull(view.composeRoot()).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+
+    fun advance(durationMs: Long) {
+        val end = time + durationMs
+        while (time < end) {
+            time += FRAME_MS
+            frame()
+        }
+    }
+
+    private fun frame() {
+        val main = shadowOf(Looper.getMainLooper())
+        Snapshot.sendApplyNotifications()
+        main.idle()
+        clock.sendFrame(time * NANOS)
+        Snapshot.sendApplyNotifications()
+        main.idle()
+        view.measure(exactly(WIDTH), exactly(HEIGHT))
+        view.layout(ORIGIN, ORIGIN, WIDTH, HEIGHT)
+    }
+
+    private fun View.composeRoot(): RootForTest? =
+        when (this) {
+            is RootForTest -> this
+            is ViewGroup -> (ORIGIN until childCount).firstNotNullOfOrNull { getChildAt(it).composeRoot() }
+            else -> null
+        }
+
+    private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
+}
+
+internal fun onScreen(
+    content: @Composable () -> Unit,
+    block: SocialHost.() -> Unit,
+) {
+    Robolectric.buildActivity(ComponentActivity::class.java).setup().use { activity ->
+        val clock = BroadcastFrameClock()
+        val scope = CoroutineScope(Dispatchers.Main.immediate + clock)
+        val recomposer = Recomposer(scope.coroutineContext)
+        val view = ComposeView(activity.get())
+        view.setParentCompositionContext(recomposer)
+        activity.get().setContentView(view)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
+        try {
+            view.setContent(content)
+            SocialHost(view, clock).block()
+        } finally {
+            view.disposeComposition()
+            recomposer.cancel()
+            scope.cancel()
+        }
+    }
+}
