@@ -1,19 +1,29 @@
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveConversation.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveConversation.kt
-@@ -54,7 +54,7 @@
+@@ -12,6 +12,7 @@
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.movableContentOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+@@ -54,8 +55,8 @@
      timeline: @Composable () -> Unit,
  ) {
      val playback = host.chatPlayback() ?: return timeline()
 -    val controls = rememberSessionControls(playback)
+-    val frame = playback.session.state.collectAsState()
 +    val controls = rememberSessionControls(playback, playback.deadline)
-     val frame = playback.session.state.collectAsState()
++    val frame = key(playback) { playback.session.state.collectAsState() }
      val viewer = LocalViewerCoverage.current ?: remember(host, thread) { ViewerCoverage() }
      val actions =
-@@ -102,10 +102,12 @@
+         remember(host, controls, thread, viewer) {
+@@ -102,10 +103,12 @@
  ) {
      val request = remember(host, sender) { host.requestFor(sender.thread) }
      val state = frame.value
-+    val deadline by sender.playback.deadline.collectAsState()
++    val deadline = key(sender.playback) { sender.playback.deadline.collectAsState().value }
      val projected =
 -        remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
 +        remember(sender, state, deadline) {
@@ -158,7 +168,7 @@
      val lifecycle = LocalLifecycleOwner.current.lifecycle
      val scope = rememberCoroutineScope()
 -    return remember(playback, scope, lifecycle) {
-+    val visits = remember(lifecycle) {
++    val visits = remember(playback, lifecycle) {
 +        MutableStateFlow(if (lifecycle.currentState == Lifecycle.State.RESUMED) Any() else null)
 +    }
 +    DisposableEffect(lifecycle, visits) {
@@ -173,7 +183,7 @@
 +            lifecycle.removeObserver(observer)
 +        }
 +    }
-+    val visit = key(lifecycle, visits.value) { visits.collectAsState().value }
++    val visit = key(visits, visits.value) { visits.collectAsState().value }
 +    return remember(playback, scope, lifecycle, deadline, visit) {
 +        val attached = { visit != null && visits.value === visit }
          SessionControls(

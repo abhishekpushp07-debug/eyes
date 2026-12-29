@@ -14,6 +14,12 @@ Use `slot.isPresented(source)` for progress feedback on either mounted site. It 
 
 The isolated check applies `check/SessionControls.patch` to temporary copies of ChatPlayback, LiveConversation, SessionControls and OptionTray. LiveConversation observes the playback's timed binding and rebuilds the projection on a new frame or binding. Disposal retires that tray. A queued action cannot follow a new binding, route or tray. An ordinary question still uses playFrom.
 
+Key both the session frame and deadline collections by ChatPlayback. A replacement can
+reuse the lifecycle, playback number, thread and option indices. Start both collections
+from the replacement's values even while old emissions are queued. Give each playback
+and lifecycle pair its own visit flow. Disposing its observer clears only that flow and
+invalidates any queued press even if the previous session and timer are still alive.
+
 ## Publishing and retiring replies
 
 On the serial UI writer capture `previous = playback.deadline.value`, the exact session frame
@@ -45,7 +51,7 @@ withdraws the route and retains a timed binding or a hold until reattachment.
 A resumed owner starts with a visit token. Registering its observer can replay ON_RESUME
 synchronously. Keep that first token so a press on the first frame works. Pause or disposal
 clears the token. A later resume allocates a fresh one even if the frame, publication and
-timer run are unchanged. Key the collection by both the lifecycle and its current visit.
+timer run are unchanged. Key the collection by the visit flow and its current token.
 When a route change redraws the tray ahead of the collector, the new collection starts
 with the current token. A delayed delivery from the old collection cannot keep the
 previous tray on screen or disable the first fresh press. A paused owner has no controls. The mailbox checks the captured token and
@@ -73,12 +79,14 @@ SessionControls acknowledges closure on the UI dispatcher. Only the matching pen
 
 The JVM check compiles the pinned ChatPlayback with the patch and fixture director. It omits the Compose annotation and unrelated proofs. TitleSession forwards state and playFrom on a reduced constructor. Four cases drive the pinned SessionActor command loop and save callback as extensions on a reduced actor. Other cases advance the real mailbox manually. The publication, save health, focus, reveal and option predicates use selected pinned code. The P29.11 timer drives a synthetic store.
 
-The JVM check executes the patched rememberSessionControls body, including observer
-registration, removal, projection and mailbox guards. ReplyMount supplies a synthetic
-lifecycle, keyed memory, an effect applied after render and a StateFlow snapshot whose
-updates can be delayed across renders. It does not emulate the Android scheduler.
+The JVM check executes the patched rememberSessionControls body and extracts the two
+LiveConversation collectors. ReplyMount supplies a synthetic lifecycle, keyed memory,
+an effect applied after render and delayed StateFlow updates. Replace playback on
+the same resumed owner and deliver the previous frame and deadline in either order.
+Only the new tray can act at 39,999 ms or expire at 40,000 ms. One observer remains
+until disposal. The fixture does not emulate the Android scheduler.
 The fixture uses ordinary lists and fields in place of persistent collections and Compose
-state. LiveConversation stays a patch check. Boot, scheduling, frame data, body lookup,
+state. The remaining LiveConversation layout stays a patch check. Boot, scheduling, frame data, body lookup,
 IO, idle decision acceptance and the host that supplies a binding remain synthetic.
 Production host wiring, real Android mounting, recomposition, SHOT, haptics, assistive
 technology, durable writes and VM branch effects remain unverified.

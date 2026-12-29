@@ -310,6 +310,23 @@ internal class DeadlineStripBindingTest {
         mount.dispose()
     }
 
+    private fun Host.verifyBoundary(tray: OptionTray, at: Long) {
+        val actor = playback.session.actor
+        deliver(at)
+        if (at < 40_000L) {
+            assertEquals(null to Input.Choose(0, 0), inputs.single())
+            assertEquals(Input.Choose(0, 0), actor.world.reads.single())
+            assertSame(tray.chosen, confirmed.single())
+        } else {
+            assertEquals(due to Input.Timeout(0), inputs.single())
+            assertTrue(actor.world.reads.isEmpty())
+            assertTrue(confirmed.isEmpty())
+        }
+        assertTrue(actor.ordinary.isEmpty())
+        assertTrue(haptics.isEmpty())
+        assertEquals(1, exits)
+    }
+
     @Test fun delayedCollectionCannotLeaveThePreviousTrayOnAnEqualFrame() {
         for (at in listOf(39_999L, 40_000L)) {
             val host = mountedHost()
@@ -337,19 +354,7 @@ internal class DeadlineStripBindingTest {
             mount.delayCollection = false
             assertSame(fresh, mount.render(host.playback))
             assertEquals(1, mount.lifecycle.count)
-            host.deliver(at)
-            if (at < 40_000L) {
-                assertEquals(null to Input.Choose(0, 0), host.inputs.single())
-                assertEquals(Input.Choose(0, 0), actor.world.reads.single())
-                assertSame(tray.chosen, host.confirmed.single())
-            } else {
-                assertEquals(due to Input.Timeout(0), host.inputs.single())
-                assertTrue(actor.world.reads.isEmpty())
-                assertTrue(host.confirmed.isEmpty())
-            }
-            assertTrue(actor.ordinary.isEmpty())
-            assertTrue(host.haptics.isEmpty())
-            assertEquals(1, host.exits)
+            host.verifyBoundary(tray, at)
             mount.dispose()
             assertEquals(0, mount.lifecycle.count)
         }
@@ -421,6 +426,68 @@ internal class DeadlineStripBindingTest {
         assertEquals(null to Input.Choose(0, 0), host.inputs.single())
         assertEquals(1, host.exits)
         mount.dispose()
+    }
+
+    @Test fun replacementOnTheSameLifecycleRevokesThePreviousPlaybacksQueuedTap() {
+        val mount = ReplyMount()
+        val old = mountedHost()
+        val previous = mount.render(old.playback)
+        val tray = assertNotNull(old.projected(previous))
+        assertTrue(tray.pick(1, 0))
+        val next = mountedHost()
+        val current = mount.render(next.playback)
+        assertEquals(1, mount.lifecycle.count)
+        old.deliver(39_999)
+        assertTrue(old.inputs.isEmpty())
+        assertTrue(old.playback.session.actor.world.reads.isEmpty())
+        assertTrue(old.playback.session.actor.ordinary.isEmpty())
+        assertTrue(old.confirmed.isEmpty())
+        assertEquals(0, old.exits)
+        assertFalse(tray.pick(1, 39_999))
+        assertNull(old.projected(previous))
+        assertTrue(assertNotNull(next.projected(current)).pick(1, 39_999))
+        next.deliver(39_999)
+        assertEquals(null to Input.Choose(0, 0), next.inputs.single())
+        assertEquals(1, next.exits)
+        mount.dispose()
+        assertEquals(0, mount.lifecycle.count)
+    }
+
+    @Test fun oldFrameAndDeadlineInEitherOrderCannotDisplaceTheNewPlayback() {
+        for (frameFirst in listOf(true, false)) {
+            for (at in listOf(39_999L, 40_000L)) {
+                val mount = ReplyMount()
+                val old = mountedHost()
+                val playback = old.playback
+                mount.render(playback)
+                mount.delayCollection = true
+                playback.session.actor.output.offer(playback.session.state.value.copy(view = View()))
+                old.show(old.header()).retire()
+                val previous = mount.render(playback)
+                val next = mountedHost()
+                val oldTray = assertNotNull(old.projected(previous))
+                assertTrue(oldTray.pick(1, 0))
+                val current = mount.render(next.playback)
+                val flows = listOf(playback.session.state, playback.deadline)
+                for (flow in if (frameFirst) flows else flows.reversed()) {
+                    mount.deliver(flow)
+                    assertSame(current, mount.render(next.playback))
+                    assertSame(next.playback.session.state.value, mount.observedFrame)
+                    assertSame(next.playback.deadline.value, mount.observedDeadline)
+                    assertEquals(1, mount.lifecycle.count)
+                }
+                old.deliver(at)
+                assertTrue(old.inputs.isEmpty())
+                assertFalse(oldTray.pick(1, at))
+                val tray = current.project(mount.observedFrame, BottomRequest(next.room), next.room) {
+                    next.confirmed.add(it)
+                }.tray
+                assertTrue(assertNotNull(tray).pick(1, at))
+                next.verifyBoundary(tray, at)
+                mount.dispose()
+                assertEquals(0, mount.lifecycle.count)
+            }
+        }
     }
 
     @Test fun disposalAndReattachmentCannotRescueAQueuedTapAtExpiry() {

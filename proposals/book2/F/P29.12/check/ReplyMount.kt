@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import studio.apps.chat.live.ChatPlayback
+import studio.apps.chat.live.ReplyPublication
 
 /** JVM owner. Registration replays the current state synchronously, after the first render. */
 internal class Lifecycle(var currentState: State = State.RESUMED) {
@@ -49,20 +50,30 @@ internal class ReplyMount(var lifecycle: Lifecycle = Lifecycle()) {
 
     fun rememberCoroutineScope() = ui
     var delayCollection = false
+    lateinit var observedFrame: SessionState
+    lateinit var observedDeadline: ReplyPublication
+    private val queued = mutableMapOf<StateFlow<*>, () -> Unit>()
+
+    fun deliver(flow: StateFlow<*>) = checkNotNull(queued.remove(flow)).invoke()
 
     // A new keyed collection starts from the flow's current value even while updates are queued.
     fun <T> StateFlow<T>.collectAsState(): StateFlow<T> {
         val observed = remember(collectionKeys) { MutableStateFlow(value) }
-        if (!delayCollection) observed.value = value
+        val captured = value
+        if (delayCollection) queued[this] = { observed.value = captured } else observed.value = captured
         return observed
     }
 
     private var collectionKeys = emptyList<Any?>()
 
     fun <T> key(vararg keys: Any?, read: () -> T): T {
-        check(keys.first() === lifecycle)
+        val previous = collectionKeys
         collectionKeys = keys.toList()
-        return read()
+        return try {
+            read()
+        } finally {
+            collectionKeys = previous
+        }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -87,6 +98,7 @@ internal class ReplyMount(var lifecycle: Lifecycle = Lifecycle()) {
     fun render(playback: ChatPlayback): SessionControls {
         cursor = 0
         val controls = rememberSessionControls(playback, playback.deadline)
+        observe(playback)
         attach?.invoke()
         attach = null
         return controls
@@ -97,5 +109,6 @@ internal class ReplyMount(var lifecycle: Lifecycle = Lifecycle()) {
         detach = null
         effectKeys = null
         slots.clear()
+        queued.clear()
     }
 }

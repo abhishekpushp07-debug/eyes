@@ -104,6 +104,16 @@ fi
 sed -n -e '/^package /p; /^import kotlinx.coroutines/p; /^import studio.apps.chat.live\./p' \
     -e '/^internal fun rememberSessionControls(/,$p' "$out/$path/SessionControls.kt" |
     sed 's/^internal fun rememberSessionControls(/internal fun ReplyMount.rememberSessionControls(/' > "$out/Mount.kt"
+# Exercise both live collectors in their original order, without the rendering tree.
+{
+    echo 'internal fun ReplyMount.observe(playback: ChatPlayback) {'
+    sed -n '/^    val frame = .*session.state.collectAsState/p; /^    val deadline .*deadline.collectAsState/p' \
+        "$out/$path/LiveConversation.kt" |
+        sed 's/sender\.playback/playback/g; s/val deadline by \(.*\)/val deadline = \1.value/'
+    echo '    observedFrame = frame.value'
+    echo '    observedDeadline = deadline'
+    echo '}'
+} >> "$out/Mount.kt"
 cp=$(printf '%s:' "$LIB"/*.jar)
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{StoryTime,Ids,Outcome,Problem,SourceRef}.kt \
