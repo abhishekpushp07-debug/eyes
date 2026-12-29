@@ -11,10 +11,10 @@ index 11c89c56d..ef0154e1c 100644
      val live = board.evidence.firstOrNull { message.matches(it.first) }?.first
      return live ?: argumentFiles(frame).firstNotNullOfOrNull { page ->
 diff --git a/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt b/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt
-index 3039d0593..5cd7a7932 100644
+index 7609f7802..1ccf105d8 100644
 --- a/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt
 +++ b/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt
-@@ -70,13 +70,8 @@ private fun near(
+@@ -72,12 +72,6 @@ private fun near(
  private fun RegionAt.accepts(selected: RegionAt?): Boolean =
      selected != null && clip == selected.clip && region == selected.region && selected.frame in frame..through
  
@@ -25,12 +25,11 @@ index 3039d0593..5cd7a7932 100644
 -    val outside = selected.to - selected.from - inside
 -    return inside >= maxOf(outside, NOTHING)
 -}
+-
+-private const val NOTHING = 0L
 +/** A silence is named by both its ends. One that is only near is what a clock that nobody has turned shows. */
 +private fun SpanTarget.accepts(selected: SpanTarget?): Boolean =
 +    selected != null && from == selected.from && to == selected.to && (lane == null || lane == selected.lane)
- 
- private const val ONE = 1
--private const val NOTHING = 0L
 diff --git a/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt b/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
 index 076fa8205..979035efb 100644
 --- a/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
