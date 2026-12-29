@@ -172,3 +172,78 @@ internal class ViewWait private constructor(private val timer: AwaitView, privat
         return true
     }
 }
+
+/** A reveal in Playback's existing deque. Ordinary commands continue through the same drain loop. */
+internal class ViewingStep<M>(
+    val seq: Int,
+    val cue: ViewCue,
+    private val reveal: M.() -> Unit,
+) : (M) -> Unit {
+    override fun invoke(receiver: M) = receiver.reveal()
+}
+
+/** Confined to one Playback mailbox. A blocked step stays at the front until drain consumes it. */
+internal class ViewingDrain<M>(
+    private val queue: ArrayDeque<M.() -> Unit>,
+    private val clock: WallClock,
+    private val token: String,
+) {
+    data class Snapshot(val token: String, val cue: ViewCue, val remaining: AwaitView.Saved)
+
+    init { require(token.isNotBlank()) }
+
+    private var step: ViewingStep<*>? = null
+    private var wait: ViewWait? = null
+    private var paused = false
+
+    private fun current(): ViewWait? {
+        if (step !== queue.firstOrNull()) {
+            wait?.retire()
+            wait = null
+            step = null
+        }
+        return wait
+    }
+
+    /** Null allows the ordinary removeFirst/invoke. Otherwise stop drain and include this delay in nextWait. */
+    fun beforeNext(visible: ViewKey?, instant: Boolean): Long? {
+        val active = current()
+        check(!paused)
+        val head = queue.firstOrNull() as? ViewingStep<*> ?: return null
+        val now = clock.monotonicMs()
+        val timer = active ?: ViewWait.start(head.seq, head.cue, visible, now).also {
+            step = head
+            wait = it
+        }
+        return timer.pump(now, head.seq, visible, instant) {
+            step = null
+            wait = null
+        }?.delayMs
+    }
+
+    fun pause() {
+        current()?.pause(clock.monotonicMs())
+        paused = true
+    }
+
+    fun resume(visible: ViewKey?) {
+        if (!paused) return
+        current()?.resume(clock.monotonicMs(), visible)
+        paused = false
+    }
+
+    fun capture(): Snapshot? {
+        val remaining = current()?.checkpoint(clock.monotonicMs()) ?: return null
+        return Snapshot(token, checkNotNull(step).cue, remaining)
+    }
+
+    /** Restore only on a rebuilt queue, before its first drain. Resume with a fresh view. */
+    fun restore(saved: Snapshot): Boolean {
+        val head = queue.firstOrNull() as? ViewingStep<*> ?: return false
+        if (current() != null || token != saved.token || head.cue != saved.cue) return false
+        wait = ViewWait.restore(head.seq, head.cue, saved.remaining, clock.monotonicMs()) ?: return false
+        step = head
+        paused = true
+        return true
+    }
+}

@@ -27,3 +27,17 @@ when the queue is empty. Do not run two timers through a shared ClockSleeper. Sc
 entry, focus and pace changes and after resume. Pause and retire cancel the attached job.
 Even after the sleeper returns the mailbox checks identity and elapsed time before reveal.
 No direct changes to Playback, the journal codec or the Android lifecycle are included.
+
+Playback queue adapter (isolated). For a verified stage, replace just the final
+queue.add { revealItem(event, reply) } in enqueueItem with
+queue.add(ViewingStep<Playback>(item.seq, cue) { revealItem(event, reply) }).
+Keep a single ViewingDrain(queue, clock, token) per playback. The nonblank persisted token
+must identify the session, revision and queue generation. Use ordinary steps for unbound items.
+Immediately before removeFirst in drain, call beforeNext(view, current.pace == Pace.INSTANT).
+On null remove and invoke immediately in this turn. Otherwise stop draining and take the minimum
+of that delay and the normal receipt and presence deadlines in pump. Interrupt and pump again on
+focus and pace changes. Use this single director timer instead of also calling ViewWait.schedule.
+Pause before backgrounding. Resume with fresh visibility before pumping. Capture together with
+the queue. Restore against its rebuilt front step before any pump, rejecting a false return.
+The host still owns verified cue resolution, queue reconstruction and snapshot serialization.
+Tests exercise the same receiver-lambda deque and a virtual clock, not a complete Playback instance.

@@ -11,6 +11,8 @@ import org.junit.Assert.*
 import org.junit.Test
 import studio.engine.director.AwaitView
 import studio.engine.director.ViewWait
+import studio.engine.director.ViewingDrain
+import studio.engine.director.ViewingStep
 import studio.script.model.ir.ViewCue
 import studio.script.model.ir.ViewKey
 import studio.script.model.ir.ViewKind
@@ -228,5 +230,82 @@ internal class AwaitViewTest {
         clock.now += 1100L
         commands.tryReceive().getOrThrow()(Unit)
         assertNull(wait.checkpoint(clock.now))
+    }
+
+    private inner class Player(val time: Time, token: String = "run") {
+        val queue = ArrayDeque<Player.() -> Unit>()
+        val drain = ViewingDrain(queue, time, token)
+        val seen = mutableListOf<Int>()
+
+        fun item(seq: Int, stage: ViewCue = cue) {
+            queue.add(ViewingStep(seq, stage) { seen.add(seq) })
+        }
+
+        fun pump(view: ViewKey?, instant: Boolean = false): Long? {
+            while (queue.isNotEmpty()) {
+                drain.beforeNext(view, instant)?.let { return it }
+                queue.removeFirst().invoke(this)
+            }
+            return null
+        }
+    }
+
+    @Test fun onlyTheMatchingQueuedRevealWaitsAndEachHeadStartsItsOwnClock() {
+        for (view in listOf(pin, file)) {
+            val player = Player(Time())
+            player.queue.add { seen.add(1) }
+            player.item(2)
+            player.queue.add { seen.add(3) }
+            player.item(4)
+            val first = if (view == pin) 2000L else 20000L
+            assertEquals(first, player.pump(view))
+            assertEquals(listOf(1), player.seen)
+            player.time.now = first - 1
+            assertEquals(1L, player.pump(view))
+            player.time.now++
+            assertEquals(first, player.pump(view))
+            assertEquals(listOf(1, 2, 3), player.seen)
+            assertNull(player.pump(view, instant = true))
+            assertEquals(listOf(1, 2, 3, 4), player.seen)
+            assertNull(player.drain.capture())
+        }
+    }
+
+    @Test fun restoreRequiresSameQueueTokenSequenceAndStageAndExcludesPausedTime() {
+        val old = Player(Time())
+        old.item(7)
+        old.pump(null)
+        old.time.now = 17900
+        old.drain.pause()
+        old.time.now = 95000
+        val snapshot = old.drain.capture()!!
+        val fresh = Player(Time())
+        fresh.item(7)
+        assertFalse(fresh.drain.restore(snapshot.copy(token = "other")))
+        assertFalse(fresh.drain.restore(snapshot.copy(cue = ViewCue(file))))
+        assertFalse(fresh.drain.restore(snapshot.copy(remaining = snapshot.remaining.copy(seq = 8))))
+        assertTrue(fresh.drain.restore(snapshot))
+        assertFalse(fresh.drain.restore(snapshot))
+        fresh.time.now = 40000
+        assertEquals(snapshot, fresh.drain.capture())
+        fresh.drain.resume(null)
+        assertEquals(2100L, fresh.pump(null))
+        fresh.time.now += 2100
+        assertNull(fresh.pump(null))
+        assertEquals(listOf(7), fresh.seen)
+    }
+
+    @Test fun equalReplacementDoesNotInheritTimeFromRemovedCommand() {
+        val player = Player(Time())
+        player.item(7)
+        player.pump(pin)
+        player.time.now = 1999
+        player.queue.clear()
+        player.item(7)
+        assertNull(player.drain.capture())
+        assertEquals(2000L, player.pump(pin))
+        player.time.now++
+        assertEquals(1999L, player.pump(pin))
+        assertTrue(player.seen.isEmpty())
     }
 }
