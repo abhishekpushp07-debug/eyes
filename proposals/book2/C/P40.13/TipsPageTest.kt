@@ -17,6 +17,59 @@ class TipsPageTest {
     private val page = TipsPage()
     private fun book(title: String = "a") = SkillBook(directory.root, title)
 
+    @Test fun restoreReissuesOnlyCurrentRowsAndEqualSkillsNeverIdentifyThePlayer() {
+        val a = book()
+        val b = SkillBook(directory.newFolder(), "a")
+        for (source in listOf(a, b)) source.record(Skill.Search, SkillEvent.DoneUnaided)
+        var current = a
+        var active = TipsPage { current }
+        assertTrue(active.open(a) { Words("A", "G") })
+        repeat(3) {
+            val old = active
+            val row = old.rows.single()
+            active = checkNotNull(old.restore())
+            assertNull(old.restore())
+            assertTrue(old.rows.isEmpty())
+            assertFalse(old.open(a) { error("Transferred") })
+            assertNull(old.replay(row, false, true))
+            assertNull(active.replay(row, true, true))
+            assertEquals(Replay.Demonstrate(Sample.TypeInField), active.replay(active.rows.single(), false, true))
+        }
+        val stale = active.rows.single()
+        current = b
+        assertNull(active.restore())
+        assertNull(active.replay(stale, false, true))
+        assertTrue(active.rows.isEmpty())
+        assertTrue(active.open(b) { Words("B", "G") })
+        assertFalse(active.open(a) { error("Foreign player") })
+        assertEquals("B", active.rows.single().words.name)
+        assertNull(active.replay(stale, true, false))
+    }
+
+    @Test fun playerChangeDuringLookupStopsReadingAndEmptyRestoreStaysEmpty() {
+        val a = book()
+        val b = SkillBook(directory.newFolder(), "a")
+        var current: SkillBook? = a
+        val active = TipsPage { current }
+        a.record(Skill.Search, SkillEvent.DoneUnaided)
+        a.record(Skill.Proof, SkillEvent.Missed)
+        var calls = 0
+        assertFalse(active.open(a) {
+            calls++
+            current = b
+            Words("A", "G")
+        })
+        assertEquals(1, calls)
+        assertTrue(active.rows.isEmpty())
+        assertNull(active.restore())
+        assertTrue(active.open(b) { error("Unmet") })
+        val empty = checkNotNull(active.restore())
+        assertTrue(empty.rows.isEmpty())
+        current = null
+        assertNull(empty.restore())
+        assertFalse(empty.open(b) { error("Detached") })
+    }
+
     @Test fun publicRowsAndReplayRequireTheCurrentOpeningAfterReset() {
         val source = book()
         source.record(Skill.Compare, SkillEvent.DoneUnaided)

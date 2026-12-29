@@ -32,13 +32,18 @@ kotlinc -module-name surfaces -cp "$cp" "$s"/{card/HintSheet,tool/ToolFallback}.
 kotlin -cp "$cp:$out/surfaces.jar" studio.surfaces.GuidanceA11yTestKt
 ```
 
-Serialize open, rows, replay and retire on the storage thread. A lookup that
+Serialize open, rows, restore, replay and retire on the storage thread. A lookup that
 loses its skill snapshot cannot publish, even when a replacement opens inside
 the lexicon. Reading rows or requesting a replay rechecks the book. A changed
 or unreadable book retires the snapshot. Reopen to resolve the current words.
 Publish a single list to the renderer and keep disk access out of composition.
-Retire and clear painted rows before a reset, profile switch or detach. Equal
-skill sets across two unseen edits cannot identify a new profile or generation.
+Use TipsPage { currentBook } with a pure live read of a stable SkillBook handle.
+Replace the handle on every player, title or reset generation, even when the
+skills agree. Return null while detached. The no-argument form requires an
+explicit retire on host changes. Clear painted rows before each switch.
+For same-owner reconstruction, restore() rechecks the book and hands the
+current words to one replacement with fresh tap identities. Open anew when
+the lexicon changes. Equal skills alone cannot identify a new generation.
 Pass the original row on an explicit tap and consume the result immediately. The
 P22.19 renderer should replay the neutral gesture once without updating its
 first-use marker. Motion off or demonstrations disabled leaves the text.
