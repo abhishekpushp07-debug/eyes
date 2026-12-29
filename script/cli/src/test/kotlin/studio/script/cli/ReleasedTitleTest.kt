@@ -30,10 +30,8 @@ internal class ReleasedTitleTest {
     fun nothingOfALaterEpisodeIsInAnyByte() {
         val before = whole.everything()
         val after = first.folder.everything()
-        for (text in PracticeTitle.later) {
-            assertTrue(text in before, "the practice title must have it: $text")
-            assertFalse(text in after, "a released title must not: $text")
-        }
+        assertEquals(emptyList(), PracticeTitle.later.filterNot { it in before }, "the practice title must have it")
+        assertEquals(emptyList(), PracticeTitle.later.filter { it in after }, "a released title must not")
         assertFalse(PracticeTitle.digest("vault-door") in after)
         assertFalse(Hash.sha256(whole.files.getValue("s1/e02.pack")).hex in after)
         val days = ByteBuffer.wrap(first.folder.files.getValue(CATALOG_DAYS))
