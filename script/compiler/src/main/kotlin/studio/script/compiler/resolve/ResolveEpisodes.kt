@@ -6,6 +6,7 @@ import studio.kernel.SourceRef
 import studio.kernel.StoryInstant
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.sem.EventGrammar
+import studio.script.compiler.sem.StoryNotes
 import studio.script.model.Cast
 import studio.script.model.TitleManifest
 
@@ -24,16 +25,28 @@ public object ResolveEpisodes {
         manifest: TitleManifest,
         cast: Cast,
         strict: Boolean = false,
+    ): ResolvedEpisodes = resolve(episodes, manifest, cast, strict, null)
+
+    internal fun resolve(
+        episodes: List<EpisodeAst>,
+        manifest: TitleManifest,
+        cast: Cast,
+        strict: Boolean,
+        phones: PhoneCast?,
     ): ResolvedEpisodes {
         val contexts = mutableMapOf<SourceRef, Context>()
         val times = mutableMapOf<SourceRef, StoryInstant>()
         val problems = mutableListOf<Problem>()
         val grammar = EventGrammar(manifest)
         for (episode in episodes) {
-            val context = ContextResolver.resolve(episode, manifest, cast)
+            val notes = phones?.notes(episode) ?: StoryNotes()
+            val context =
+                ContextResolver.resolve(episode, manifest, cast) { line ->
+                    phones?.turnAt(notes, line)?.let { phones.conversations(it.device.id) }
+                }
             contexts.putAll(context.value)
             problems.addAll(context.warnings)
-            val timing = TimeResolver.resolve(episode, grammar::classify)
+            val timing = TimeResolver.resolve(episode, notes, grammar::classify)
             timing.getOrNull()?.let(times::putAll)
             problems.addAll(timing.problemsOrEmpty())
         }

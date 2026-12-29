@@ -87,6 +87,8 @@ internal class PaperGroundTest {
         assertNoGround("hand", answer("same", "first", "second", 3).copy(claim = ClaimId("alike")), "same(..)")
         val lost = assertNotNull(fault("hand", "first", "lost", answer("same", "first", "second", 3)))
         assertTrue("two papers" in lost.message)
+        val itself = assertNotNull(fault("hand", "first", "first", answer("same", "first", "first", 3)))
+        assertTrue("two papers" in itself.message, "Every sheet agrees with itself")
     }
 
     /** Two offices with the usual line spacing are not one office. */
@@ -144,6 +146,8 @@ internal class PaperGroundTest {
         for ((form, paper, answer) in good) {
             assertEquals(null, fault(form, paper, null, answer), "$form $answer")
         }
+        val copies = listOf("a e", "a ██")
+        assertEquals(null, fault("bars", "inked", "black", place("black", "bar-1"), copies), "On the second copy")
         assertEquals(PaperTable.FORMS, good.map { it.first }.toSet() + "hand" + "machine", "Each form has its answer")
         for ((form, paper, answer) in listOf(
             Triple("light", "dented", place("dented", "ink")),

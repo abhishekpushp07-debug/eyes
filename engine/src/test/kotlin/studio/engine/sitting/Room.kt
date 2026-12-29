@@ -2,6 +2,10 @@ package studio.engine.sitting
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.sample
@@ -10,10 +14,13 @@ import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Replayer
+import studio.engine.vm.StoryRows
 import studio.engine.vm.Vm
 import studio.engine.world.World
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PinId
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -25,12 +32,20 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PinDef
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sittings
+import studio.script.model.story.StoryLine
 import kotlin.test.assertNotNull
 
 internal val ash = ContactId("ash")
@@ -45,6 +60,18 @@ internal val number = ThreadId("caller-line")
 internal val second = ThreadId("second-line")
 
 private const val DAY = "1 Mar 2028"
+private const val FOLDER = "papers"
+private const val EPISODE = 1
+
+/** Two papers of two lines each. */
+internal val register = AssetId("register")
+internal val slip = AssetId("slip")
+private val LINES = listOf("Opened at nine", "Closed at eight")
+private val PAGES =
+    buildJsonObject {
+        put("template", "note")
+        putJsonArray("pages") { add(LINES.joinToString("\n")) }
+    }
 
 internal fun at(
     time: String,
@@ -64,6 +91,8 @@ internal fun says(
 
 internal fun enter(thread: ThreadId): Op.Enter = Op.Enter(OpContext.InThread(thread))
 
+internal fun line(pc: Int): StoryLine = StoryLine(SeasonId("s1"), EPISODE, pc)
+
 /** The bench, the witness of the other side, and the player. */
 internal fun sitting(
     from: Int,
@@ -73,13 +102,13 @@ internal fun sitting(
     Sitting(
         name = "First sitting",
         kind = Sitting.Kind.HEARING,
-        from = from,
-        until = until,
+        from = line(from),
+        until = line(until),
         seats =
             listOf(
-                Sitting.Seat(chair, "Chair", Sitting.Side.BENCH, names = listOf("Chair")),
-                Sitting.Seat(nell, "Witness", Sitting.Side.THEIRS, mark = "P-", names = listOf("Nell")),
-                Sitting.Seat(ash, "Counsel", Sitting.Side.OURS, mark = "D-", names = listOf("Ash", "ME")),
+                Sitting.Seat(chair, "Chair", Sitting.Side.BENCH),
+                Sitting.Seat(nell, "Witness", Sitting.Side.THEIRS, mark = "P-"),
+                Sitting.Seat(ash, "Counsel", Sitting.Side.OURS, mark = "D-"),
             ),
         moves = moves,
         degrees = emptyList(),
@@ -110,6 +139,14 @@ internal class Room(
                         thread(second, ThreadKind.UNKNOWN_NUMBER, listOf(nell)),
                     ),
                 ),
+            files =
+                FileDirectory(
+                    listOf(FileFolder(FOLDER, "Papers")),
+                    listOf(
+                        paper(register, "Register", FileVisibility.Always),
+                        paper(slip, "Slip", FileVisibility.Always),
+                    ),
+                ),
         )
     val pack =
         EpisodePack(
@@ -117,19 +154,24 @@ internal class Room(
             ops,
             questions,
             pins = pins.keys.map { PinDef(PinId(it), "Pin $it", "") },
-            direction = notes + sources(ops, pins),
+            direction = notes + sources(ops, pins) + listOf(register, slip).associate { "doc.${it.value}" to PAGES },
             tables = mapOf("sittings" to Sittings.TABLE.encode(sittings)),
         )
     private val start = World.start(title, pack)
     private var journal = Journal()
-    var world: World = Vm.run(pack, start).world
+    private val opening = Vm.run(pack, start)
+    private val rows = StoryRows.Builder().record(opening)
+    var world: World = opening.world
         private set
 
     fun play(input: Input) {
         val step = assertNotNull(Vm.apply(pack, world, input).getOrNull())
         journal = journal.append(input, world, step)
+        rows.record(step)
         world = step.world
     }
+
+    fun view(revealed: Int = world.seq): SittingView? = SittingBook(pack).open(frame(revealed), title.files)?.view
 
     /** The world as a restart finds it: nothing is left but the inputs. */
     fun rebuild() {
@@ -138,7 +180,7 @@ internal class Room(
 
     fun frame(revealed: Int = world.seq): SessionState =
         SessionState(
-            RevealedWorld(world, revealed, pack),
+            RevealedWorld(world, revealed, pack, rows.build()),
             DirectorState(revealed = revealed, locked = false),
             SessionStatus.PLAYING,
         )
@@ -149,6 +191,17 @@ internal class Room(
         pins: Map<String, String>,
     ) = pins.entries.associate { (pin, source) ->
         "pin.${ops.indexOf(Op.Grant(PinId(pin)))}" to JsonObject(mapOf("source" to JsonPrimitive(source)))
+    }
+
+    private fun paper(
+        id: AssetId,
+        name: String,
+        from: FileVisibility,
+    ): FileDef {
+        val header = sample().second.header
+        val origin = FileOrigin(header.season, header.episode)
+        val details = FileDetails(FOLDER, name, assertNotNull(StoryDate.parse(DAY).getOrNull()))
+        return FileDef(id, details, FileContent.Document(id.value, origin, LINES.size), from)
     }
 
     private fun thread(

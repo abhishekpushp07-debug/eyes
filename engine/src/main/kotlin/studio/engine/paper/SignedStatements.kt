@@ -34,11 +34,12 @@ private fun EpisodePack.signed(
     answer: Answered,
 ): WrittenPaper? {
     val form = statement.paper ?: return null
-    // Whoever answers through the list of options signs the writer's example.
-    val page = answer.given ?: interactions[statement.ask].options[answer.option].targets.firstOrNull()
-    val picked = (page as? ClauseTarget)?.picked.orEmpty()
+    // Whoever answers through the list of options signs the writer's example, and so does a page none of whose sentences are left.
+    val example = interactions[statement.ask].options[answer.option].targets.firstOrNull()
+    val pages = listOfNotNull(answer.given, example).filterIsInstance<ClauseTarget>()
+    val page = pages.map { Composition.of(statement, it.picked) }.firstOrNull { it.lines.isNotEmpty() }
     val his =
-        Composition.of(statement, picked).written.map { (clause, struck) ->
+        page?.written.orEmpty().map { (clause, struck) ->
             WrittenPaper.Line(clause.text, form.by, struck = struck, says = clause.says.toPersistentList())
         }
     val lines = form.head.printed() + his + form.foot.printed()
