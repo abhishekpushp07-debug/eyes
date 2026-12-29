@@ -12,7 +12,7 @@ import studio.kernel.Fold
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 
-/** Types the longest word of what is looked for, takes the row that holds it, and confirms. */
+/** Types a word: as the answer itself, or to find the row of a message, which it takes and confirms. */
 internal object SearchHand : Hand {
     override val answers = setOf("search")
 
@@ -23,10 +23,9 @@ internal object SearchHand : Hand {
         glass.openTool(asked)
         when (val target = asked.targets.firstOrNull()) {
             is Target.Message -> glass.message(asked, target)
-            is Target.Text -> glass.words(target.folded)
+            is Target.Text -> glass.word(asked, target.folded)
             else -> throw Lost("Nothing to search for")
         }
-        glass.confirm(asked)
     }
 
     private fun Glass.words(text: String) =
@@ -36,6 +35,15 @@ internal object SearchHand : Hand {
             },
             text,
         )
+
+    /** Hands in the word that stands in the field. */
+    private fun Glass.word(
+        asked: Asked,
+        text: String,
+    ) {
+        words(text)
+        press(await("the button beside the word") { button(asked.words.text(LexKeys.EVIDENCE_USE)) })
+    }
 
     private fun Glass.message(
         asked: Asked,
@@ -51,6 +59,7 @@ internal object SearchHand : Hand {
         val row = find("a found message") { row -> row.tells(chat) && row.words.any { phrase in Fold.normalize(it) } }
         val use = asked.words.text(LexKeys.EVIDENCE_USE)
         press(await("the button beside the message") { shown.firstOrNull { it.says(use) && it.isBeside(row) } })
+        confirm(asked)
     }
 
     private fun Seen.isBeside(row: Seen) = bounds.center.y in row.bounds.top..row.bounds.bottom
