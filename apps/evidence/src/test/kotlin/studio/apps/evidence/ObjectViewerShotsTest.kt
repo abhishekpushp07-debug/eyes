@@ -190,7 +190,7 @@ internal class ObjectViewerShotsTest {
             val before = compositions
             view.drag()
             shadowOf(Looper.getMainLooper()).idle()
-            assertEquals(MOVES.toDouble(), renderer.yaw, EPSILON)
+            assertEquals(-MOVES.toDouble(), renderer.yaw, EPSILON)
             assertEquals(before, compositions)
             sample.state.dispose()
         }

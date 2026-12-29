@@ -26,7 +26,7 @@ internal data class Shutting(
     val again: Press,
 )
 
-/** One row of the page. While the story does not ask about it, there is no way to shut it. */
+/** One row of the page. There is a way to shut it only while the story asks and the page can take every answer. */
 @Immutable
 internal data class DeviceRow(
     val name: String,
@@ -46,24 +46,26 @@ internal data class DevicesPage(
 
 /** This phone, then the devices, then the apps that may read, each in the order they were let in. */
 internal fun SessionState.devicesPage(words: Lexicon): DevicesPage {
+    val asked = interaction?.takeIf { Watch.answeredByDevices(this) }
     val devices = Watch.devices(this)
     val today = view.storyClock?.date
     val here = DeviceRow(words.text(P53Words.THIS_PHONE), words.text(P53Words.ACTIVE_NOW))
-    val rows = listOf(here) + devices.sortedBy { it.app }.map { it.row(words, today) }
+    val rows = listOf(here) + devices.sortedBy { it.app }.map { it.row(words, today, asked != null) }
+    if (asked == null) return DevicesPage(rows)
     val shuts = devices.mapNotNull { it.answer }
-    val asked = interaction?.takeIf { shuts.isNotEmpty() } ?: return DevicesPage(rows)
     return DevicesPage(rows, asked.index, asked.options.filter { !it.tried && it.index !in shuts })
 }
 
 private fun Watch.Device.row(
     words: Lexicon,
     today: StoryDate?,
+    asked: Boolean,
 ): DeviceRow {
     val shut = words.text(if (app) P53Words.NOT_ALLOWED else P53Words.LOGGED_OUT).takeIf { !open }
     val last = active?.let { words.text(P53Words.LAST_ACTIVE, "time" to it.since(today)) }
     val detail = listOfNotNull(place, shut, last).joinToString(BETWEEN)
     val first = press(words.text(if (app) P53Words.TAKE_BACK else P53Words.LOG_OUT))
-    val shutting = answer?.let { Shutting(it, first, press(words.text(P53Words.TAP_AGAIN))) }
+    val shutting = answer?.takeIf { asked }?.let { Shutting(it, first, press(words.text(P53Words.TAP_AGAIN))) }
     return DeviceRow(name, detail, open, shutting)
 }
 

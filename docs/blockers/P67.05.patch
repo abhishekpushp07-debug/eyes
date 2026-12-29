@@ -1,0 +1,379 @@
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt b/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
+index 66e8d47f2..e7e5be58d 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
+@@ -6,6 +6,8 @@ import studio.kernel.Severity
+ import studio.script.compiler.bind.SeedBinding
+ import studio.script.compiler.bind.StoryTables
+ import studio.script.compiler.bind.WriterTable
++import studio.script.compiler.book.TimelineBook
++import studio.script.compiler.book.TimelineStep
+ import studio.script.compiler.check.SeasonInput
+ import studio.script.compiler.check.SeasonRules
+ import studio.script.compiler.lower.IrVerifier
+@@ -35,13 +37,12 @@ public fun checkSeason(
+     strict: Boolean = false,
+     authorRules: Path? = null,
+ ): CheckedSeason {
+-    fun check(one: SeasonDef): CheckedSeason {
+-        val tree = bindSeason(source, one, strict)
+-        return checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)), authorRules)
+-    }
+     // A file of the whole title may point into any season, so the others are read too, but only then.
+     val others = if (source.book.isEmpty()) emptyList() else source.manifest.seasons - season
+-    return finishSeasons(source, listOf(check(season)) + others.map(::check)).first()
++    val times = TimelineStep.of(source, (listOf(season) + others).map { bindSeason(source, it, strict) })
++    return times
++        .finish { checkBoundSeason(source, it, SeedBinding.compileTitle(source, listOf(it)), authorRules) }
++        .first()
+ }
+ 
+ /**
+@@ -53,6 +54,7 @@ internal fun finishSeasons(
+     seasons: List<CheckedSeason>,
+     tables: List<WriterTable<*>> = StoryTables.all.title,
+     rules: SeasonRules = SeasonRules.all,
++    times: TimelineBook? = null,
+ ): List<CheckedSeason> {
+     val read = readBooks(source, seasons, tables)
+     return seasons.map { season ->
+@@ -61,7 +63,7 @@ internal fun finishSeasons(
+         if (books == null || !whole || season.tree.problems.any { it.severity == Severity.ERROR }) {
+             return@map season.copy(problems = (season.problems + read.problemsOrEmpty()).distinct())
+         }
+-        val input = SeasonInput(source, season.tree, season.episodes, books)
++        val input = SeasonInput(source, season.tree, season.episodes, books, times)
+         val made = rules.make(input)
+         val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
+         val problems = season.problems + made.problemsOrEmpty() + rules.check(input.with(episodes))
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineStep.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineStep.kt
+new file mode 100644
+index 000000000..56e732ffb
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineStep.kt
+@@ -0,0 +1,62 @@
++package studio.script.compiler.book
++
++import studio.kernel.Outcome
++import studio.kernel.Problem
++import studio.kernel.Severity
++import studio.script.compiler.CheckedSeason
++import studio.script.compiler.bind.fileDeclarations
++import studio.script.compiler.finishSeasons
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.read.TitleSource
++import studio.script.compiler.read.TomlSource
++import studio.script.compiler.resolve.SeasonTree
++import studio.script.model.ir.FileOrigin
++import studio.script.model.story.TimelineTable
++
++/** `book/timeline.toml` on its way through the compiler: its papers go in before the scripts are lowered, its tables after. */
++internal class TimelineStep private constructor(
++    private val source: TitleSource,
++    private val bound: List<SeasonTree>,
++    private val book: TimelineBook?,
++    private val problems: List<Problem> = emptyList(),
++) {
++    val trees: List<SeasonTree> get() = book?.let { bound.map(it::papers) } ?: bound
++
++    /** Every season by [check], with the tables of the book in it, and then the last step of them all. */
++    fun finish(check: (SeasonTree) -> CheckedSeason): List<CheckedSeason> {
++        val seasons = trees.map(check)
++        val told =
++            seasons.map { season ->
++                season.copy(
++                    episodes = season.episodes.map(::with),
++                    problems = (season.problems + problems).distinct(),
++                )
++            }
++        return finishSeasons(source, told, times = book)
++    }
++
++    private fun with(episode: LoweredEpisode): LoweredEpisode {
++        val header = episode.pack.header
++        val table = book?.table(FileOrigin(header.season, header.episode)) ?: return episode
++        return episode.copy(pack = book.bind(episode.pack), tables = episode.tables.with(TimelineTable.TABLE, table))
++    }
++
++    companion object {
++        /** A season that cannot be read waits with its book, or each fact would be accused of what the script did. */
++        fun of(
++            source: TitleSource,
++            trees: List<SeasonTree>,
++        ): TimelineStep {
++            val path = source.book[TimelineTable.TABLE.name]
++            val broken = trees.any { tree -> tree.problems.any { it.severity == Severity.ERROR } }
++            if (path == null || broken) return TimelineStep(source, trees, null)
++            val read =
++                when (val toml = TomlSource.read(path)) {
++                    is Outcome.Err -> toml
++                    is Outcome.Ok -> TimelineBook.read(toml.value, source, trees, source.fileDeclarations().getOrNull())
++                }
++            val problems = read.problemsOrEmpty().map { it.copy(ref = it.ref?.copy(file = TimelineBook.FILE)) }
++            return TimelineStep(source, trees, read.getOrNull(), problems)
++        }
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+index 58bc29014..2c8dadd8e 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+@@ -4,6 +4,7 @@ import studio.kernel.Outcome
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
++import studio.script.compiler.book.TimelineBook
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.StoryData
+ import studio.script.compiler.read.TitleSource
+@@ -20,8 +21,9 @@ public class SeasonInput internal constructor(
+     public val tree: SeasonTree,
+     public val episodes: List<LoweredEpisode>,
+     public val books: StoryData = StoryData(),
++    internal val times: TimelineBook? = null,
+ ) {
+-    internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books)
++    internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books, times)
+ }
+ 
+ /** One rule of the story. It sees the whole season at once, with the tables of the makers in each pack, and names the line that breaks it. */
+@@ -108,7 +110,7 @@ internal class SeasonRules(
+                 // 64
+                 // 65
+                 // 67
+-                SeasonCheck { TwoPlacesCheck(it).check() },
++                SeasonCheck { TwoPlacesCheck(it, it.times).check() },
+                 // 68
+                 // 70
+                 // 71
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+index a245e87b5..066fd2b20 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+@@ -12,8 +12,8 @@ import studio.script.compiler.CompileOptions
+ import studio.script.compiler.bind.SeedBinding
+ import studio.script.compiler.bind.bindFiles
+ import studio.script.compiler.bindSeason
++import studio.script.compiler.book.TimelineStep
+ import studio.script.compiler.checkBoundSeason
+-import studio.script.compiler.finishSeasons
+ import studio.script.compiler.read.LexiconReader
+ import studio.script.compiler.read.TitleSource
+ import studio.script.model.Cast
+@@ -66,9 +66,9 @@ public object Emitter {
+         assets: AssetManifest = AssetManifest.collect(source),
+         authorRules: Path? = null,
+     ): PreparedTitle {
+-        val trees = source.manifest.seasons.map { bindSeason(source, it, options.strict) }
+-        val seeds = SeedBinding.compileTitle(source, trees)
+-        val seasons = finishSeasons(source, trees.map { checkBoundSeason(source, it, seeds) })
++        val times = TimelineStep.of(source, source.manifest.seasons.map { bindSeason(source, it, options.strict) })
++        val seeds = SeedBinding.compileTitle(source, times.trees)
++        val seasons = times.finish { checkBoundSeason(source, it, seeds) }
+         val lexicon = LexiconReader.read(source.titleDir)
+         val problems = seasons.flatMap { it.problems }.toMutableList()
+         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/StoryBooks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/StoryBooks.kt
+index 3e3feff45..87d8ee084 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/StoryBooks.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/StoryBooks.kt
+@@ -9,6 +9,7 @@ import studio.script.compiler.bind.invalid
+ import studio.script.compiler.read.TitleSource
+ import studio.script.compiler.read.TomlSource
+ import studio.script.model.nearestKey
++import studio.script.model.story.TimelineTable
+ 
+ /** Reads `book/` once for all seasons, when every line of the script has its number. */
+ internal fun readBooks(
+@@ -17,7 +18,8 @@ internal fun readBooks(
+     tables: List<WriterTable<*>>,
+ ): Outcome<StoryData> {
+     val data = StoryDataReader(StoryNames(title, seasons.map { it.tree }), TitleLines(seasons), ofTitle = true)
+-    for ((name, path) in title.book) {
++    // The times have a reader of their own, see TimelineStep.
++    for ((name, path) in title.book - TimelineTable.TABLE.name) {
+         val file = "book/$name.toml"
+         val table = tables.find { it.table.name == name }
+         if (table == null) {
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/TimelineStepTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/TimelineStepTest.kt
+new file mode 100644
+index 000000000..084fdba7f
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/TimelineStepTest.kt
+@@ -0,0 +1,176 @@
++package studio.script.compiler.book
++
++import kotlinx.serialization.builtins.MapSerializer
++import kotlinx.serialization.builtins.serializer
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.AssetId
++import studio.kernel.ProblemCode
++import studio.kernel.ThreadId
++import studio.script.compiler.CheckedSeason
++import studio.script.compiler.CompileOptions
++import studio.script.compiler.book.BookPapersTest.Companion.fact
++import studio.script.compiler.check.SeasonRules
++import studio.script.compiler.check.TableMaker
++import studio.script.compiler.checkSeason
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.finishSeasons
++import studio.script.compiler.read.ManifestReader
++import studio.script.compiler.read.TitleSource
++import studio.script.model.ir.LogRowTarget
++import studio.script.model.ir.Target
++import studio.script.model.pack.PackCodec
++import studio.script.model.story.StoryTable
++import studio.script.model.story.TimelineTable
++import java.nio.file.Files
++import java.nio.file.Path
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** The book lies in a title like any other file, and the compiler alone does the rest. */
++internal class TimelineStepTest {
++    @get:Rule
++    val temp = TemporaryFolder()
++
++    private val folder: Path by lazy { temp.root.toPath() }
++
++    @Test
++    fun aCompiledPackHoldsTheTableAndItsPapers() {
++        val source = title(NIGHT, CALLS + fact(SAID, "place = \"Yard\"") + road(TWO), CallRecordBookTest.FILES)
++        val prepared = Emitter.prepare(source, CompileOptions())
++        assertEquals(emptyList(), prepared.compilation.problems)
++        val pack = assertNotNull(PackCodec.V1.decode(prepared.files.getValue("s1/e01.pack")).getOrNull())
++        val table = assertNotNull(TimelineTable.TABLE.of(pack))
++        val call = LogRowTarget(AssetId("red-list"), ONE)
++        assertEquals(listOf(Target.Message(ThreadId("nell"), "Good night."), call), table.facts.map { it.source })
++        assertEquals("Yard", pack.places[assertNotNull(table.facts.first().place)])
++        assertEquals(
++            pack.tables,
++            checked(source)
++                .episodes
++                .single()
++                .pack.tables,
++        )
++    }
++
++    @Test
++    fun aMistakeIsToldOnceAtItsLine() {
++        for (book in listOf(fact(SAID.replace("night", "day")), "[[fact]]\nsource =\n")) {
++            val prepared = Emitter.prepare(title(NIGHT, book), CompileOptions())
++            val told = prepared.compilation.problems.map { it.ref?.file to it.ref?.line }
++            assertEquals(listOf<Pair<String?, Int?>>(TimelineBook.FILE to TWO), told)
++            assertEquals(emptySet(), prepared.files.keys)
++        }
++    }
++
++    /** The last step puts all tables of an episode into the pack anew. One that it does not know of would be lost. */
++    @Test
++    fun theTableStaysBesideTheTablesOfOtherPhases() {
++        val source = title(NIGHT, fact(SAID))
++        val lamps = StoryTable("lamps", MapSerializer(String.serializer(), Int.serializer()))
++        val other =
++            SeasonRules(
++                emptyList(),
++                listOf(
++                    TableMaker {
++                        _,
++                        into,
++                        ->
++                        into.put(ONE, lamps, mapOf("hall" to TWO))
++                    },
++                ),
++            )
++        val (done) = finishSeasons(source, listOf(checked(source)), rules = other)
++        assertEquals(
++            setOf("lamps", "timeline"),
++            done.episodes
++                .single()
++                .pack.tables.keys,
++        )
++    }
++
++    /** What a script with a mistake says about its own lines is enough for one day. */
++    @Test
++    fun theBookWaitsForTheScript() {
++        val prepared = Emitter.prepare(title("$NIGHT% IF\n", "[[fact]]\nwhere = 3"), CompileOptions())
++        assertTrue(prepared.compilation.problems.isNotEmpty())
++        assertEquals(emptyList(), prepared.compilation.problems.filter { it.ref?.file == TimelineBook.FILE })
++    }
++
++    @Test
++    fun theCheckOfTwoPlacesReadsTheBook() {
++        fun warnings(book: String) =
++            checked(title("* 21:20 · You are at Yard · Nell: \"Hello.\"\n$NIGHT", book))
++                .problems
++                .count { it.code == ProblemCode.STORY_TWO_PLACES }
++        val stated = fact(SAID, "place = \"West Library\"")
++        assertEquals(ONE, warnings(stated))
++        assertEquals(NONE, warnings(stated + road(NONE)))
++    }
++
++    /** Both seasons have an episode 1. The fact belongs to the second season, whichever of them is compiled. */
++    @Test
++    fun aFactMayStandInAnySeasonOfTheTitle() {
++        title(NIGHT, fact("message(nell, 23:00, \"The camera\")"))
++        val more = "[[seasons]]\nid = \"s2\"\nname = \"Later\"\nepisodes = [{id=\"n1\", number=1, file=\"n1.story\"}]"
++        write("title.toml", Files.readString(folder.resolve("title.toml")).replace("[vocab]", "$more\n\n[vocab]"))
++        write("seasons/s2/n1.story", "$HEAD@ Nell\n23:00 Nell: The camera was slow.\n$END")
++        val source = assertNotNull(ManifestReader.read(folder).getOrNull())
++        val counts =
++            source.manifest.seasons.map { season ->
++                val done = checkSeason(source, season)
++                assertEquals(emptyList(), done.problems.filter { it.ref?.file == TimelineBook.FILE })
++                TimelineTable.TABLE
++                    .of(done.episodes.single().pack)
++                    ?.facts
++                    ?.size
++            }
++        assertEquals(listOf(null, ONE), counts)
++    }
++
++    private fun title(
++        script: String,
++        book: String,
++        files: String? = null,
++    ): TitleSource {
++        SmallTitle(folder, listOf(HEAD + script + END), files = files)
++        write(TimelineBook.FILE, book)
++        return assertNotNull(ManifestReader.read(folder).getOrNull())
++    }
++
++    private fun write(
++        name: String,
++        text: String,
++    ) {
++        val path = folder.resolve(name)
++        Files.createDirectories(path.parent)
++        Files.writeString(path, text)
++    }
++
++    private fun checked(source: TitleSource): CheckedSeason = checkSeason(source, source.manifest.seasons.first())
++
++    private fun road(minutes: Int) = "[[road]]\nfrom = \"West Library\"\nto = \"Yard\"\nminutes = $minutes\n"
++
++    private companion object {
++        const val NONE = 0
++        const val ONE = 1
++        const val TWO = 2
++        const val HEAD =
++            "= EP 1 | A quiet evening | 28 Feb 2028 | A library closes while nobody counts the returns at all.\n" +
++                "* 20:00 · You are at West Library · the lamps go out\n"
++        const val NIGHT = "@ Nell\n21:20 Nell: Good night.\n"
++        const val END = "! 23:20 · Catalogue · Nothing is due.\n"
++        const val SAID = "message(nell, 21:20, \"Good night\")"
++        const val CALLS = """[[lane]]
++id = "red-phone"
++name = "The red phone"
++[[calls]]
++id = "red-calls"
++of = "red-phone"
++places = { "Tower 1" = "West Library" }
++rows = [{ time = "21:05", way = "out", number = "+44 001", length = "4:32", tower = "Tower 1" }]
++"""
++    }
++}

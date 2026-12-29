@@ -34,6 +34,7 @@ internal class SameStoryTest {
         tool: String? = interactions[at].tool,
         fields: Map<String, JsonPrimitive> = emptyMap(),
         ops: List<Op> = this.ops,
+        closesAt: Int? = interactions[at].closesAt,
         options: (OptionDef) -> OptionDef? = { it },
     ): EpisodePack {
         val question = interactions[at]
@@ -45,7 +46,7 @@ internal class SameStoryTest {
                 question.prompt,
                 question.anchor,
                 question.options.mapNotNull(options),
-                question.closesAt,
+                closesAt,
             )
         val key = "choice.$pc"
         val block = JsonObject(direction[key].orEmpty() + fields)
@@ -86,6 +87,7 @@ internal class SameStoryTest {
                 },
             ),
         )
+        assertEquals("it is asked or closed elsewhere", only(old.with(closesAt = pc.inc())))
         assertEquals("2 became 1", only(old.with { it.takeIf { option -> option == first } }))
     }
 

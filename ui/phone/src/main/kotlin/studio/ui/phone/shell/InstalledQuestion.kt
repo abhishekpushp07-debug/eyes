@@ -163,7 +163,7 @@ private fun PhoneInstallation.toolLabel(
 ): String =
     title.manifest.vocab.tools.entries
         .firstOrNull { it.value == kind }
-        ?.key ?: channelName(kind) ?: kind.ifBlank { fallback }
+        ?.key ?: ownToolName(kind) ?: kind.ifBlank { fallback }
 
 private fun introSheet(
     question: String,

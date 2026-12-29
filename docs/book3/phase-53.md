@@ -455,7 +455,7 @@ Depends on: P53.24
 
 Files:
 - `docs/book3/phase-53-report.md`
-- `docs/bindings.md` (the part on `book/watch.toml`)
+- `docs/bindings/watch.md`
 
 The five exit gates with their numbers, what is pending and for whom.
 

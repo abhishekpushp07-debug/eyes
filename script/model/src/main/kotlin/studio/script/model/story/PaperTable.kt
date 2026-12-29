@@ -11,6 +11,9 @@ import studio.script.model.frozenList
 public object PaperTable {
     public const val NAME: String = "papers"
 
+    /** The forms of the tool `compare` that ask about sheets. Compiler, engine and screens each have an answer for all of them. */
+    public val FORMS: Set<String> = setOf("hand", "machine", "light", "layers", "fit", "bars")
+
     /** A record that contradicts itself is left out. The page then opens as a plain page, and the compiler has said why. */
     public fun read(table: JsonObject?): Map<AssetId, PaperSheet> =
         buildMap {
@@ -44,11 +47,12 @@ public data class PaperSize(
     internal fun valid(): Boolean = minOf(width, height) >= SMALLEST && maxOf(width, height) <= LARGEST
 
     public companion object {
+        /** The room an envelope needs on both sides together. */
+        public const val SPARE_MM: Int = 2
         private const val SMALLEST = 20
         private const val LARGEST = 1_200
         private const val A4_WIDTH = 210
         private const val A4_HEIGHT = 297
-        private const val SPARE_MM = 2
     }
 }
 
@@ -146,6 +150,12 @@ public data class TypeHabits(
         private const val LOOSEST = 250
         private const val MOST_SPACES = 3
         private val SAMPLES = setOf(null, "1.", "1)", "(1)")
+
+        /** Seen by what one letter does, so a machine that does not do it can still be compared with one that does. */
+        public val LETTERS: Set<String> = setOf(SINKS, WORN)
+
+        /** No trait of a hand may carry one of these names. */
+        internal val ALL = LETTERS + setOf(MARGIN, LEADING, AFTER_STOP, NUMBERS)
     }
 }
 
@@ -179,7 +189,7 @@ public data class PaperSheet private constructor(
     public fun fault(): Part? =
         when {
             !size.valid() -> Part.SIZE
-            features.any { !it.valid() } || !features.map(PaperFeature::id).distinctOnly() -> Part.FEATURES
+            !soundFeatures() -> Part.FEATURES
             machine?.valid() == false -> Part.MACHINE
             relief?.valid() == false -> Part.RELIEF
             layers?.valid() == false -> Part.LAYERS
@@ -188,10 +198,19 @@ public data class PaperSheet private constructor(
             else -> null
         }
 
-    /** Traits that both sheets show, whether or not they agree. */
+    private fun soundFeatures(): Boolean {
+        val ids = features.map(PaperFeature::id)
+        return features.all(PaperFeature::valid) && ids.distinctOnly() && ids.none { it in TypeHabits.ALL }
+    }
+
+    /** Traits that can be compared, and whether they agree: what both sheets show, and a letter that only one machine spoils. */
     public fun shared(other: PaperSheet): Map<String, Boolean> {
         val mine = traits()
-        return other.traits().filterKeys(mine::containsKey).mapValues { (id, value) -> mine[id] == value }
+        val theirs = other.traits()
+        val letters = if (machine == null || other.machine == null) emptySet() else TypeHabits.LETTERS
+        return (mine.keys + theirs.keys)
+            .filter { (it in mine && it in theirs) || it in letters }
+            .associateWith { mine[it] == theirs[it] }
     }
 
     private fun traits(): Map<String, String> = features.associate { it.id to it.value } + machine?.traits().orEmpty()

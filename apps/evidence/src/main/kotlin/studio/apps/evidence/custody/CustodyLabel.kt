@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import studio.apps.evidence.detail.EvidenceActions
 import studio.engine.query.Ledgers
+import studio.kernel.Lexicon
 import studio.kernel.PinId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
@@ -124,7 +125,7 @@ private fun hand(
     val ink = Studio.type.narration.copy(color = Studio.colors.onPaper, fontFamily = FontFamily.Cursive)
     val pen = ink.copy(lineHeight = Studio.type.body.lineHeight)
     val stamp = with(LocalDensity.current) { print.fontSize.toDp() } * STAMP_EM
-    val spoken = page.spoken(line, Studio.lexicon.text(P61Words.PAPER_UNREAD))
+    val spoken = page.spoken(line, Studio.lexicon)
     Row(
         Modifier
             .fillMaxWidth()
@@ -166,12 +167,16 @@ private fun Ledgers.Page.filled(line: Ledgers.Line): List<Pair<String, Ledgers.C
 
 private fun Ledgers.Page.spoken(
     line: Ledgers.Line,
-    unread: String,
+    lexicon: Lexicon,
 ): String {
-    val hands = filled(line).map { (head, cell) -> "$head: ${cell.words ?: unread}" }
-    val first = "${line.at.date.format()}, ${line.at.clock.format()}, ${line.cells.first().words ?: unread}"
+    val hands = filled(line).map { (head, cell) -> "$head: ${cell.spoken(lexicon)}" }
+    val first = "${line.at.date.format()}, ${line.at.clock.format()}, ${line.cells.first().spoken(lexicon)}"
     return (listOf(first) + hands).joinToString(". ")
 }
+
+/** Whoever hears the page knows a hand again as well as the one who sees it. */
+private fun Ledgers.Cell.spoken(lexicon: Lexicon): String =
+    words ?: lexicon.text(P61Words.PAPER_UNREAD, "hand" to "${hand.inc()}")
 
 private const val PALE = 0.7f
 private const val STAMP_EM = 6f

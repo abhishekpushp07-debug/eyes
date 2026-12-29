@@ -1,3 +1,6 @@
+apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt P64.14 lays the call over the shell; S10 takes the line out with that use.
+apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt The log of P64.17 opens a kept call; S10 takes the line out with that use.
+apps/calls/src/main/kotlin/studio/apps/calls/video/CallFilm.kt The call screen of P64.13 shows the film; S10 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/CanonicalWalk.kt Test-only canonical transcript walks validate replay and recording parity.
 sim/src/main/kotlin/studio/sim/Exhaustive.kt Test-only exploration enumerates the complete mini fixture state space.
 sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises a real TitleSession with simulated time.
@@ -11,23 +14,17 @@ media/video/src/main/kotlin/studio/media/video/fake/FakeVideoEngine.kt S04 publi
 media/video/src/main/kotlin/studio/media/video/host/ClipSurface.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
 panel/src/main/kotlin/studio/panel/GroupCounts.kt S05 publishes this for the other crews before Phase 57 uses it; S05 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/StreamDef.kt S09 publishes this for the other crews before Phase 63 uses it; S09 takes the line out with that use.
-script/model/src/main/kotlin/studio/script/model/ir/RealtimeSpan.kt S10 publishes this for the other crews before Phase 64 uses it; S10 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt S05 publishes this for the other crews before Phase 57 uses it; S05 takes the line out with that use.
-script/model/src/main/kotlin/studio/script/model/story/CallScript.kt S10 publishes this for the other crews before Phase 64 uses it; S10 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/story/CaseTable.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/story/Credits.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/story/EndingTable.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
-script/model/src/main/kotlin/studio/script/model/story/SoundClock.kt S08 publishes this for the other crews before Phase 62 uses it; S08 takes the line out with that use.
-script/model/src/main/kotlin/studio/script/model/story/SoundTable.kt S08 publishes this for the other crews before Phase 62 uses it; S08 takes the line out with that use.
 script/model/src/main/kotlin/studio/script/model/story/TimelineTable.kt S12 publishes this for the other crews before Phase 67 uses it; S12 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/SameStory.kt S13 publishes this for the other crews before Phase 69 uses it; S13 takes the line out with that use.
 tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in for this class, which only tests name.
 engine/src/main/kotlin/studio/engine/ending/Afterwards.kt S15's last page takes it with the endings of Phase 73.
 engine/src/main/kotlin/studio/engine/paper/SignedStatements.kt S14's signed statements, read by the paper of Phase 70.
 media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.
-media/src/main/kotlin/studio/media/bench/TrackTransport.kt S08's player of the layers, mounted with the bench of Phase 62.
 script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt S01's branch map, opened by its command in Phase 51.
-surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt S08's captions of the bench, mounted with the bench of Phase 62.
 app/src/main/kotlin/studio/app/book3/PanelHost.kt S05's panel in the app, mounted with P57.23.
 panel/src/main/kotlin/studio/panel/ScreenMark.kt S05's mark in a picture of the screen, used by the trace of P57.17.
 ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt S05's button in the settings, mounted with P57.23.
@@ -40,3 +37,11 @@ script/compiler/src/main/kotlin/studio/script/compiler/report/LedgerReport.kt P6
 engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt S15's case file, read by the screens of Phase 72.
 surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt S15's table with the case, wired in P72Wiring with its pocket.
 surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt S15's question of the evening, wired in P72Wiring with its pocket.
+surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
+panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
+script/compiler/src/main/kotlin/studio/script/compiler/report/LedgerReport.kt S03's page of the ledgers for the writer, printed by a command of Phase 53.
+surfaces/src/main/kotlin/studio/surfaces/place/PlaceAnswer.kt S13's place, mounted with P68.23.
+surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt S13's place, mounted with P68.23.
+surfaces/src/main/kotlin/studio/surfaces/timeline/NightBoard.kt S12's board of a night, mounted with the tool screen of Phase 67.
+surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt S12's board of a night, mounted with the tool screen of Phase 67.
+surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt S12's board of a night, mounted with the tool screen of Phase 67.

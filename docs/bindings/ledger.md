@@ -61,3 +61,13 @@ A register is its own ledger: change a line on the paper and the gap moves with 
 | `leak` | `at` | The question, with `tool = "leak"` in the episode's binding file and `contact(anna)` as an answer. |
 | `leak` | `fact` | What the player had told. He has to have sent it in two wordings, or there is nothing to compare. |
 | `leak` | `came` | The lines in which his words come back, one for each world. Words from one of the wordings only have to be in it. |
+
+## Three questions that stand on this file
+
+- **Whose words came back?** `tool = "leak"`. The options name people, `contact(anna)`, or messages of the player, never both. The words that
+  come back went to one person only, and the player wrote it in at least two ways.
+- **When did nobody have it, when did nobody look?** `tool = "clock"` with `artifact = "log(gate-book)"` and `time(01:00,02:00)` as the right
+  answer. It must be the one gap of this file in every world in which the question is asked. Bags and books say who had it, never that a line is
+  missing.
+- **Who lied on paper?** `forged` says which line did not happen, `against` the lines by which the player can tell. A paper that lies without
+  them is refused.
