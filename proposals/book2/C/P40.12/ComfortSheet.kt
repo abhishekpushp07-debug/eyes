@@ -12,15 +12,32 @@ internal data class ComfortEdits(
     val size: Float = 1f,
     val captions: Boolean? = null,
     val lessMotion: Boolean? = null,
-)
+) {
+    /** Resolve both the first preview and a reloaded receipt against the current phone. */
+    fun resolve(scale: Float?, captions: Boolean?, animationsOff: Boolean?) = ComfortSettings(
+        if (size in ComfortSheet.sizes) this else copy(size = 1f),
+        scale?.takeIf { it.isFinite() && it > 0f } ?: 1f,
+        this.captions ?: (captions == true),
+        lessMotion ?: (animationsOff == true),
+    )
+}
 
-internal data class ComfortView(
+internal data class ComfortSettings(
     val edits: ComfortEdits,
-    val sampleScale: Float,
+    val systemScale: Float,
     val captions: Boolean,
     val lessMotion: Boolean,
-    val contentNote: String?,
 ) {
+    // Distinct phone readings can yield the same preview at the 2x ceiling.
+    val sampleScale = fontScale(systemScale, edits.size)
+}
+
+internal data class ComfortView(val settings: ComfortSettings, val contentNote: String?) {
+    val edits get() = settings.edits
+    val sampleScale get() = settings.sampleScale
+    val captions get() = settings.captions
+    val lessMotion get() = settings.lessMotion
+
     fun lines(sample: String): List<String> = listOfNotNull(
         "Text size ${(sampleScale * 100).roundToInt()}%",
         sample,
@@ -81,11 +98,7 @@ internal class ComfortSheet(
 
     fun view(scale: Float?, captions: Boolean?, animationsOff: Boolean?): ComfortView? {
         if (!available()) return null
-        val system = scale?.takeIf { it.isFinite() && it > 0f } ?: 1f
-        val next = ComfortView(
-            edits, fontScale(system, edits.size), edits.captions ?: (captions == true),
-            edits.lessMotion ?: (animationsOff == true), contentNote,
-        )
+        val next = ComfortView(edits.resolve(scale, captions, animationsOff), contentNote)
         if (visible != next) visible = next
         return visible
     }

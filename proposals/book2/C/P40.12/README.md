@@ -16,12 +16,23 @@ the install receipt, the title guidance default and P13.08 contentNote.
 Supply the same in-memory receipt across titles, initialized before opening
 a presenter. Refresh it on commit and retain it across story reset, skill
 forget and title changes. A captured Boolean can show a stale sheet.
-Give view the current
-system font scale, captions and animations-off reading after each change.
+Give view the current system font scale, captions and animations-off
+reading after each change.
 Pass a localized sample to lines. The P41.05 helper computes the effective
 sample scale once. Null switches follow the phone, explicit choices survive
 a phone change. Store the relative size, so 1.3 on a phone with 1.3 scale
-saves a multiplier of 1. The size steps match the P41.04 draft.
+saves a multiplier of 1. The size steps match the P41.04 draft. A change
+from 1.5 to 1.8 on the phone retires the old actions even when the
+player's multiplier makes both previews reach the 2x ceiling.
+
+When a presenter disappears during a successful write, read the owner's
+committed ComfortEdits in the next host, including after process recreation.
+Call resolve with a fresh phone reading. Use the result's edits.guidance
+for the prompt and its sampleScale, captions and lessMotion for the
+current session. The preview and the receipt use this same calculation.
+Keep the original relative size and nullable switches in storage. For
+example, 1.5 on a phone at 1.8 previews at 2, then returns to 1.5 on a
+phone at 1. An invalid size step resolves to the normal multiplier of 1.
 
 Pass the current view to edit or begin. The Begin button and system skip
 use the same begin action. The install owner must commit the edits and
@@ -45,7 +56,7 @@ The writer must resolve uncertain outcomes before returning. No storage
 work belongs on the render thread.
 
 The P13.12 SettingsScreen.kt path was unavailable at 5318a2bc. P40.01 guidance
-rules, live settings links, actual install receipt, startup route, localized
+rules, live settings links, durable install receipt, startup route, localized
 labels and Compose remain open. Two synthetic in-memory JVM layouts exercise
 the default and 1.3 scale with captions on. Both Android SHOTs and formal gates
 remain unverified.

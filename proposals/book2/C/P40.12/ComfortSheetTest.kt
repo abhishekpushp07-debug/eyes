@@ -4,6 +4,58 @@ import kotlin.test.*
 import studio.ui.hub.comfort.*
 
 class ComfortSheetTest {
+    @Test fun cappedPreviewRetiresActionsWhenThePhoneScaleChanges() {
+        var saved: ComfortEdits? = null
+        val sheet = ComfortSheet({ saved != null }, GuideChoice.Full, null) {
+            saved = it
+            InstallWrite.Saved
+        }
+        val first = checkNotNull(sheet.view(1.3f, true, false))
+        val draft = ComfortEdits(GuideChoice.Light, 1.5f)
+        sheet.edit(first, draft)
+        val old = checkNotNull(sheet.view(1.5f, true, false))
+        val current = checkNotNull(sheet.view(1.8f, true, false))
+        assertEquals(2f, old.sampleScale)
+        assertEquals(2f, current.sampleScale)
+        assertSame(current, sheet.view(1.8f, true, false))
+        assertFalse(sheet.begin(old))
+        sheet.edit(old, first.edits)
+        assertNull(saved)
+        assertTrue(sheet.begin(current))
+        assertEquals(draft, saved)
+    }
+
+    @Test fun hiddenSaveResumesFromTheAcceptedChoicesAndANewPhoneReading() {
+        for (mode in GuideChoice.entries) {
+            var screen: Any? = Any()
+            val writes = mutableListOf<ComfortEdits>()
+            fun open() = ComfortSheet({ writes.isNotEmpty() }, GuideChoice.Full, null, presentation = { screen }) {
+                screen = null
+                writes.add(it)
+                InstallWrite.Saved
+            }
+            val sheet = open()
+            val first = checkNotNull(sheet.view(1.3f, true, false))
+            val draft = ComfortEdits(mode, 1.5f, lessMotion = true)
+            sheet.edit(first, draft)
+            val shown = checkNotNull(sheet.view(1.8f, true, false))
+            assertEquals(2f, shown.sampleScale)
+            assertFalse(sheet.begin(shown))
+            assertEquals(draft, writes.single())
+            screen = Any()
+            assertFalse(sheet.begin(shown))
+            assertNull(open().view(1f, false, false))
+            val reloaded = writes.single().copy()
+            assertEquals(shown.settings, reloaded.resolve(1.8f, true, false))
+            val resumed = reloaded.resolve(1f, false, false)
+            assertEquals(mode, resumed.edits.guidance)
+            assertEquals(1.5f, resumed.sampleScale)
+            assertFalse(resumed.captions)
+            assertTrue(resumed.lessMotion)
+            assertEquals(2f, reloaded.resolve(2f, null, null).sampleScale)
+        }
+    }
+
     @Test fun readerAndPolicyChangesRetireEqualViewsButKeepTheDraft() {
         var saved: ComfortEdits? = null
         var screen: Any? = Any()
@@ -182,6 +234,7 @@ class ComfortSheetTest {
         assertNull(current.contentNote)
         assertEquals(1f, current.sampleScale)
         sheet.edit(current, current.edits.copy(size = Float.POSITIVE_INFINITY))
+        assertEquals(1f, current.edits.copy(size = Float.NaN).resolve(null, null, null).sampleScale)
         assertFalse(sheet.begin(current))
         assertTrue(sheet.begin(current))
         assertEquals(2, attempts)
