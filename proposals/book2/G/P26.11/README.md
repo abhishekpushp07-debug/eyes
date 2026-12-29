@@ -1,6 +1,6 @@
 # Earlier answers
 
-Run `bash check.sh LIB` with the Kotlin 2.5.0 compiler jars, JUnit 4.13.2 and Hamcrest 1.3 in LIB, JDK 21.
+Run `bash check.sh LIB BASE` with the Kotlin 2.5.0 compiler jars, JUnit 4.13.2 and Hamcrest 1.3 in LIB, JDK 21.
 The test compiles the three source roots together for access to internal declarations.
 
 The compiler takes resolved mandatory choice sites and the complete control flow, including bypass and retry edges.
@@ -12,3 +12,12 @@ only on success. Restore rebuilds a prefix from the initial state and checks the
 This draft uses in-memory snapshots and copies journal prefixes. The synthetic world equality and hash check
 does not exercise the engine hash. Pack verification, source parsing, durable journal encoding, full VM replay
 and production performance remain open. No pack or journal tag is reserved.
+
+BASE is the technical checkout at 5318a2bce38e7d2a08aaed51390d89613e977155. The host test extracts
+Block, Step, Send, Choose and the single-input Journal.append path. World, Emit and list storage are fixtures.
+Use ForeseenChoices for contiguous mandatory choices only. Pin the issue to the verified pack and pass
+`{ world, input -> Vm.apply(pack, world, input).getOrNull() }`. Publish the returned frame with its emitted
+batch and visited indices once. During replay, suppress external delivery. The ordinary journal stores choice references and
+the in-memory plan records their causes. Replay verifies each implied reference against the same plan.
+A repeated automatic site in one batch fails closed. Mixed inputs, durable cause tags, full pack execution,
+real world hashes and release gates remain outside this check.
