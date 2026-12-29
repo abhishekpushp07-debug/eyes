@@ -145,13 +145,8 @@ private fun Rows(
     val heights = remember { mutableMapOf<String?, Int>() }
     val foot = {
         val to = rows.map { it.id }.indexOf(held.lastOrNull())
-        if (to <
-            NOTHING
-        ) {
-            NOTHING
-        } else {
-            (listOf(null) + rows.take(to.inc()).map { it.id }).sumOf { heights[it] ?: NOTHING }
-        }
+        val above = if (to < NOTHING) emptyList() else listOf(null) + rows.take(to.inc()).map { it.id }
+        above.sumOf { heights[it] ?: NOTHING }
     }
     Column(
         modifier
