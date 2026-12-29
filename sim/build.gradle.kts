@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":panel"))
     implementation(libs.coroutines.core)
     implementation(project(":script:compiler"))
 }

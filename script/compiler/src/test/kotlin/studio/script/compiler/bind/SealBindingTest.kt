@@ -3,7 +3,12 @@ package studio.script.compiler.bind
 import org.junit.Test
 import studio.script.compiler.CheckedSeason
 import studio.script.model.ir.Body
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 import studio.script.model.pack.PackCodec
 import studio.script.model.story.CaseTable
 import studio.script.model.story.Mark
@@ -35,6 +40,27 @@ internal class SealBindingTest {
         )
         assertEquals(listOf("Here is what you wrote on Tuesday.", LAID), seals.map { (_, seal) -> season.behind(seal) })
         assertEquals(null, season.table(ONE))
+    }
+
+    /** The story waits at a closed envelope, which shows his question and nothing of ours. */
+    @Test
+    fun beforeItOpensHeHoldsTheEnvelope() {
+        val season = WrittenTitle().season()
+        val asked =
+            listOf(TWO, THREE).flatMap {
+                season.seals(it).map { seal ->
+                    season.pack(it).interactions[seal.interaction]
+                }
+            }
+        val envelopes =
+            asked.map {
+                val open = OptionDef(it.prompt, targets = listOf(Target.Pick(FIRST_OPTION)))
+                InteractionDef(Presentation.TOOL, CaseTable.ENVELOPE, Resolution.COMMIT, it.prompt, null, listOf(open))
+            }
+        assertEquals(envelopes, season.pack(FOUR).interactions)
+        val ops = season.pack(FOUR).ops
+        val pills = ops.indices.filter { (ops[it] as? Op.Sys)?.event?.kind == StoryEvents.SEAL_OPENED }
+        assertEquals(envelopes.indices.map { Op.Ask(it) }, pills.map { ops[it.dec()] })
     }
 
     @Test
@@ -142,6 +168,7 @@ internal class SealBindingTest {
     private fun CheckedSeason.openings(episode: Int) = seals(episode).single().opens.map { behind(it) }
 
     private companion object {
+        const val FIRST_OPTION = 0
         const val ONE = 1
         const val TWO = 2
         const val THREE = 3

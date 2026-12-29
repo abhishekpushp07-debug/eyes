@@ -21,6 +21,7 @@ import studio.script.model.story.SealBook
 import studio.script.model.story.Sittings
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryTable
+import studio.script.model.story.ThreadBook
 import studio.script.model.story.WatchBook
 
 /**
@@ -133,6 +134,7 @@ internal class StoryTables(
                 // 71
                 // 72
                 WriterTable(SealBook.TABLE, packed = false),
+                WriterTable(ThreadBook.TABLE, packed = false),
                 // 73
             )
 
