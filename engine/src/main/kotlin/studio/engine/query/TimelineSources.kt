@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import studio.engine.edit.kept
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.searchableText
@@ -90,14 +91,8 @@ internal class KeptThings(
             }
         }?.let { Timelines.Told(it.text, it.from) }
 
-    private fun message(pin: PlayerPin): Kept? {
-        val rows = frame.view.items(OpContext.InThread(pin.thread))
-        return (
-            rows.getOrNull(
-                rows.binarySearchBy(pin.seq) { it.seq },
-            ) as? Item.Bubble
-        )?.let { message(pin.thread, it) }
-    }
+    /** With the words and the minute it had when he kept it: whoever changes a message later speaks a second time. */
+    private fun message(pin: PlayerPin): Kept? = (frame.kept(pin) as? Item.Bubble)?.let { message(pin.thread, it) }
 
     private fun message(
         thread: ThreadId,

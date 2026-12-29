@@ -11,7 +11,9 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
+import studio.script.model.story.Edit
 import studio.script.model.story.LaneId
 import studio.script.model.story.TimelineTable
 import studio.script.model.words.P67Words
@@ -62,6 +64,26 @@ internal class TimelineWordsTest {
         }
     }
 
+    /** He keeps what he reads. Later words are said later, and they do not take the first ones from him. */
+    @Test
+    fun aChangedMessageIsHeldAsItWasWhenHeKeptIt() {
+        val pack = nightPack()
+        val first = pack.ops.indexOfFirst { (it as? Op.Say)?.body == Body.Text(HOME) }
+        val at = checkNotNull((pack.ops[first] as Op.Say).at) + FIVE_MINUTES
+        val edit = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to "Neighbour", Edit.WORDS to LATE)), at)
+        val ops = pack.ops.take(first.inc()) + edit + pack.ops.drop(first.inc())
+        val changed = with(pack) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
+        Night(changed).use { night ->
+            night.keep(HOME)
+            assertEquals("neighbour 21:00 home", night.lines())
+            val rows =
+                night.frame.view
+                    .items(OpContext.InThread(NEIGHBOUR))
+            night.play(Input.SavePin(NEIGHBOUR, rows.single { it is Item.Pill }.seq))
+            assertEquals("neighbour 21:00 home | neighbour 21:05 $LATE", night.lines())
+        }
+    }
+
     /** The file has a word of ours for a missed call, and dashes. The line says it as the paper does, in his language. */
     @Test
     fun aCallIsSaidInTheWordsOfHisPhone() {
@@ -88,6 +110,8 @@ internal class TimelineWordsTest {
 
     private companion object {
         const val HOME = "home"
+        const val LATE = "home by ten"
+        const val FIVE_MINUTES = 5L
         val PHOTO = Body.Media("photo", caption = HOME)
     }
 }
