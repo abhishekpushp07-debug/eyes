@@ -8,6 +8,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 
@@ -28,6 +29,9 @@ internal class RoadAhead(
 
     /** Conditional messages that an answer points at. Every other message was heard on every road. */
     val heard: Map<Int, Int> = heard()
+
+    /** The last question that closes unasked when the contact has had enough. */
+    val tested: Int = questions.filter { it.def.losesPatience() }.maxOfOrNull { it.until } ?: NONE
 
     /** Flags that decide how long the way is, and the few of them that decide whether there is one. */
     val flags: Map<FlagId, Int> = reads { it in goals || carries(it) || asks(ops[it]) }
@@ -128,6 +132,9 @@ internal class RoadAhead(
     private fun waits(op: Op): Boolean =
         asks(op) && (op !is Op.Ask || pack.interactions[op.interaction].resolve != Resolution.OPTIONAL)
 
+    private fun costs(op: Op): Boolean =
+        waits(op) && (op !is Op.Ask || !pack.interactions[op.interaction].losesPatience())
+
     private fun distances(): List<Int> {
         val left = MutableList(ops.size.inc()) { NEVER }
         for (pc in ops.indices.reversed()) {
@@ -138,7 +145,7 @@ internal class RoadAhead(
                     op is Op.Jump -> left[op.to]
                     op is Op.JumpUnless -> eitherWay(pc, op, left) ?: minOf(left[pc.inc()], left[op.to])
                     left[pc.inc()] == NEVER -> NEVER
-                    else -> left[pc.inc()] + if (waits(op)) ONE else NONE
+                    else -> left[pc.inc()] + if (costs(op)) ONE else NONE
                 }
         }
         return left
@@ -175,6 +182,8 @@ internal class RoadAhead(
 
 private fun InteractionDef.evidence(): List<PinId> =
     options.flatMap { it.pins } + parts().filterIsInstance<Target.Pin>().map { it.id }
+
+private fun InteractionDef.losesPatience(): Boolean = present == Presentation.PROOF && resolve != Resolution.COMMIT
 
 private fun InteractionDef.messages(): List<String> =
     parts().filterIsInstance<Target.Message>().map { Fold.normalize(it.fragment) }

@@ -8,12 +8,14 @@ import studio.engine.vm.Vm
 import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.FlagId
+import studio.kernel.PinId
 import studio.kernel.Rng
 import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.PhoneProfile
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.nearestKey
 import studio.script.model.pack.TitlePack
 
 /** One thing the player can do now, in the words of the script. */
@@ -52,6 +54,7 @@ public class DeskRun internal constructor(
     private val refs = episode.sources.refs
     private val forced = mutableMapOf<FlagId, Boolean>()
     private val moves = mutableListOf<Move<Input>>()
+    private val lost = mutableSetOf<Input>()
     private val steps = mutableListOf(opening())
     private val words = DeskWords(title, episode, script)
     private val choices: List<Move<Input>> get() =
@@ -59,6 +62,9 @@ public class DeskRun internal constructor(
 
     public val phone: PhoneProfile get() = title.manifest.phone
     public val talk: DeskTalk get() = words.talk(steps)
+
+    /** Moves that the robot found on its way to a line and the engine refused. Each one is a fault to report. */
+    public val refused: Set<Input> get() = lost.toSet()
 
     /** Every flag that this episode reads or sets, or that an earlier one left. */
     public val flags: List<FlagId> =
@@ -80,6 +86,9 @@ public class DeskRun internal constructor(
         )
     }
 
+    /** The name of a paper as the phone shows it. */
+    public fun title(pin: PinId): String = pack.pins.find { it.id == pin }?.title ?: pin.value
+
     /** Takes the last move back. At the opening there is nothing to take back. */
     public fun back(): Unit = rewind(moves.size.dec())
 
@@ -89,27 +98,37 @@ public class DeskRun internal constructor(
 
     /**
      * Goes to a line by the shortest road: back, when this run has played it already, else on from here, else from
-     * the opening. A line that never plays, such as a note, stands for the next one. False when no road leads there.
+     * the opening. A line that never plays, such as a note, stands for the next one. Without a road the run stays here.
      */
-    public fun to(ref: SourceRef): Boolean {
-        val goal = goal(ref) ?: return false
+    public fun to(ref: SourceRef): DeskRoad {
+        val goal = goal(ref) ?: return DeskRoad.NONE
         val played = steps.indices.firstOrNull { goal.met(steps[it], moves.getOrNull(it.dec())?.key) }
         if (played != null) {
             rewind(played)
-            return true
+            return DeskRoad.THERE
         }
         val search = RoadSearch(pack, title.manifest.vocab, goal)
-        val road =
-            search.from(steps.last()) ?: search.from(steps.first())?.also { rewind(OPENING) } ?: return false
+        val near = search.from(steps.last())
+        val found = if (near.road != null || moves.isEmpty()) near else search.from(steps.first())
+        lost += near.refused + found.refused
+        val road = found.road ?: return found.end
+        if (found !== near) rewind(OPENING)
         check(road.all(::accept)) { "A road that was found does not play" }
-        return true
+        return DeskRoad.THERE
     }
 
-    /** Starts the episode as if an earlier one had left the flag so, and plays the same moves as far as they still go. */
+    /**
+     * Starts the episode as if an earlier one had left the flag so, and plays the same moves as far as they still go.
+     * Only one of [flags] can be forced: any other name is a slip that would change nothing.
+     */
     public fun force(
         flag: FlagId,
         on: Boolean,
     ) {
+        require(flag in flags) {
+            val nearest = nearestKey(flag.value, flags.map { it.value })?.let { ". The nearest is $it" }
+            "No flag ${flag.value} plays a part in this episode${nearest.orEmpty()}"
+        }
         if (on == flag in carry.flags) forced.remove(flag) else forced[flag] = on
         val again = moves.toList()
         moves.clear()
@@ -162,25 +181,34 @@ public class DeskRun internal constructor(
             .getOrNull(answer.interaction)
             ?.getOrNull(answer.option)
 
-    private fun label(move: Move<Input>): String {
-        val waiting =
-            pack.ops[
-                steps
-                    .last()
-                    .world.cursor.pc,
-            ] as? Op.Say
-        val input = move.input
-        val answer = move.key?.let { pack.interactions[it.interaction].options[it.option].label }
-        return when {
-            answer != null -> answer
-            input is Input.Send -> (waiting?.body as? Body.Text)?.text ?: input.toString()
-            input is Input.PinIt -> pack.pins.first { it.id == input.pin }.title
-            else -> input.toString()
+    private fun label(move: Move<Input>): String =
+        move.key?.let { pack.interactions[it.interaction].options[it.option].label } ?: label(move.input)
+
+    /** What a player can do besides the answers of the script. */
+    private fun label(input: Input): String =
+        when (input) {
+            is Input.Send -> waiting() ?: "$input"
+            is Input.PinIt -> title(input.pin)
+            is Input.Present -> title(input.pin)
+            is Input.Fill -> input.values.joinToString(BETWEEN) { pack.pages[input.page].bank[it] }
+            is Input.Submit -> ELSE
+            is Input.Dismiss -> LATER
+            else -> "$input"
         }
+
+    private fun waiting(): String? {
+        val pc =
+            steps
+                .last()
+                .world.cursor.pc
+        return ((pack.ops[pc] as? Op.Say)?.body as? Body.Text)?.text
     }
 
     private companion object {
         const val OPENING = 0
         const val SAMPLE = 1L
+        const val BETWEEN = " · "
+        const val ELSE = "Something else"
+        const val LATER = "Not now"
     }
 }

@@ -53,7 +53,7 @@ internal class DeskRunBreakTest {
         }
         val stood = desk.frame.journal
         assertNotEquals(stood, fresh.take(FEW))
-        assertTrue(desk.to(end))
+        assertEquals(DeskRoad.THERE, desk.to(end))
         assertEquals(stood, desk.frame.journal.take(FEW))
     }
 
@@ -69,7 +69,7 @@ internal class DeskRunBreakTest {
             assertTrue(run.size > FEW)
             for ((line, moves) in stood) {
                 val again = desk(episode).also { walk(it, Rng(FIRST.toLong())) }
-                assertTrue(again.to(line))
+                assertEquals(DeskRoad.THERE, again.to(line))
                 assertEquals(run.take(moves), again.frame.journal, "Line ${line.line}")
             }
         }
@@ -126,7 +126,7 @@ internal class DeskRunBreakTest {
         val pack = EpisodePack(base.header, ops, questions, pins = listOf(PinDef(KEY, "Key", "A key")))
         val start = Vm.run(pack, World.start(title, pack))
         val goal = RoadGoal(setOf(ops.indexOf(Op.Ask(FIRST))), OptionKey(FIRST, NONE))
-        return assertNotNull(RoadSearch(pack, null, goal).from(start)).map { it.kind }
+        return assertNotNull(RoadSearch(pack, null, goal).from(start).road).map { it.kind }
     }
 
     /** Plays to the end by chance. A question that can be missed again and again must not hold the test for ever. */

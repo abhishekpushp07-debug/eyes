@@ -1,10 +1,12 @@
 package studio.sim
 
+import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.world.Status
 import studio.engine.world.World
+import studio.kernel.ContactId
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.Rng
@@ -30,20 +32,40 @@ internal class RoadGoal(
             (answer.interaction == world.pending.interaction || answer.interaction in world.pending.optional)
 }
 
+/** What came of looking for a road. [GAVE_UP] is not a no: the search reached its limit, or the engine refused a move. */
+public enum class DeskRoad { THERE, NONE, GAVE_UP }
+
+/** A road, or why there is none here. The engine should have taken every move in [refused]: each one is a fault to report. */
+internal class RoadResult(
+    val road: List<Move<Input>>?,
+    val refused: Set<Input>,
+    tired: Boolean,
+) {
+    val end: DeskRoad =
+        when {
+            road != null -> DeskRoad.THERE
+            tired || refused.isNotEmpty() -> DeskRoad.GAVE_UP
+            else -> DeskRoad.NONE
+        }
+}
+
 /**
  * The robot's own moves in the real engine, so a road that is found is a road that plays. The first walk goes straight
- * for the goal and tells whether there is a road at all. The second looks for the fewest inputs, as long as it has to
- * compare no more than [BUDGET] places.
+ * for the goal and tells whether there is a road at all. The second looks for the fewest inputs. Neither compares more
+ * than [BUDGET] places: without that limit an episode with many early choices would hold the desk for minutes.
  */
 internal class RoadSearch(
     private val pack: EpisodePack,
     private val vocab: Vocab?,
     private val goal: RoadGoal,
+    private val sources: List<MoveSource> = MoveSources.all,
 ) {
-    fun from(start: Step): List<Move<Input>>? {
+    fun from(start: Step): RoadResult {
         val ahead = RoadAhead(pack, start.world.player, goal.ops)
-        val direct = Walk(ahead, null).run(start) ?: return null
-        return (Walk(ahead, direct.length).run(start) ?: direct).road()
+        val first = Walk(ahead, null)
+        val direct = first.run(start) ?: return RoadResult(null, first.refused, first.tired)
+        val second = Walk(ahead, direct.length)
+        return RoadResult((second.run(start) ?: direct).road(), first.refused + second.refused, false)
     }
 
     /** [known] is the length of the road that a shorter one has to beat. */
@@ -65,16 +87,18 @@ internal class RoadSearch(
         private val open = PriorityQueue(nearest)
         private val seen = mutableSetOf<Place>()
         private var order = NONE
+        val refused = mutableSetOf<Input>()
+        val tired: Boolean get() = seen.size >= BUDGET
 
         fun run(start: Step): Node? {
             add(start, null, null)
-            while (known == null || seen.size < BUDGET) {
+            while (!tired) {
                 val node = open.poll() ?: return null
-                if (node.left == NONE) return node
+                if (goal.met(node.step, node.move?.key)) return node
                 if (!seen.add(place(node))) continue
-                for (move in VmMoves.valid(pack, node.step, SAMPLE, vocab)) {
-                    val next = Vm.apply(pack, node.step.world, move.input).getOrNull() ?: continue
-                    add(next, move, node)
+                for (move in VmMoves.valid(pack, node.step, SAMPLE, vocab, sources)) {
+                    val next = Vm.apply(pack, node.step.world, move.input).getOrNull()
+                    if (next == null) refused += move.input else add(next, move, node)
                 }
             }
             return null
@@ -123,7 +147,7 @@ internal class RoadSearch(
                     .still(ahead.pins) to
                     world.pending.offers.keys
                         .still(ahead.pins),
-                node.heard.still(ahead.heard),
+                Talk(node.heard.still(ahead.heard), if (pc <= ahead.tested) node.patience else emptyMap()),
                 questions.associateWith { world.pending.attempt(it).let { given -> given.tried to given.pins.size } },
             )
         }
@@ -145,15 +169,25 @@ internal class RoadSearch(
         val order: Int = costs.order
         val length: Int = from?.length?.inc() ?: NONE
 
+        /** What is left of it, for each contact who has lost some since the start of the search. */
+        val patience: Map<ContactId, Int> =
+            from?.patience.orEmpty() +
+                step.emits.filterIsInstance<Emit.PatienceChanged>().associate { it.contact to it.left }
+
         fun road(): List<Move<Input>> = generateSequence(this) { it.from }.mapNotNull { it.move }.toList().asReversed()
     }
+
+    private data class Talk(
+        val heard: Set<Int>,
+        val patience: Map<ContactId, Int>,
+    )
 
     /** Everything the rest of the way can depend on. Only the first road to a place is followed. */
     private data class Place(
         val pc: Int,
         val flags: Set<FlagId>,
         val pins: Pair<Set<PinId>, Set<PinId>>,
-        val heard: Set<Int>,
+        val talk: Talk,
         val tried: Map<Int, Pair<Set<Int>, Int>>,
     )
 
