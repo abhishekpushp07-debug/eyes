@@ -94,6 +94,20 @@ internal class ExamSessionTest {
         }
     }
 
+    /** One mistake, two spellings of it: the reason in the list is the same that he has typed already. */
+    @Test
+    fun whoeverHasTypedACodeDoesNotPayForItsReasonAgain() {
+        sample.open(sample.episode(lock = sample.lock())).use { time ->
+            val session = time.director
+            time.perform(Intent.Look(session.state.value.playback, Target.Text(ExamSample.OTHER_GUESS)))
+            val left = session.exam()?.left
+            session.playFrom(session.state.value, Input.Choose(LOCK, GUESSED)) { taken, _ -> assertTrue(taken) }
+            time.advanceUntilIdle()
+            assertEquals(1, session.state.value.looks.size)
+            assertEquals(left, session.exam()?.left)
+        }
+    }
+
     @Test
     fun nothingThatTheOwnerCouldNoticeIsTaken() {
         sample.open(sample.episode()).use { time ->

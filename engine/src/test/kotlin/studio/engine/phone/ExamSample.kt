@@ -66,6 +66,7 @@ internal object ExamSample {
     val foreign = Target.Thread(ThreadId("unknown"))
     const val RIGHT = "2580"
     const val GUESS = "1111"
+    const val OTHER_GUESS = "3333"
     private val base = sample()
     private val ash = ContactId("ash")
     private val nell = ContactId("nell")
@@ -162,7 +163,11 @@ internal object ExamSample {
         val reasons =
             listOf(
                 OptionDef("Down the middle", targets = listOf(Target.Text(RIGHT))),
-                OptionDef("Four times one", result = ChoiceResult.WRONG, targets = listOf(Target.Text(GUESS))),
+                OptionDef(
+                    "Four times one",
+                    result = ChoiceResult.WRONG,
+                    targets = listOf(GUESS, OTHER_GUESS).map(Target::Text),
+                ),
                 OptionDef("Give it back", result = ChoiceResult.WRONG),
             )
         val last = listOf(OptionDef("Yes"), OptionDef("No"))

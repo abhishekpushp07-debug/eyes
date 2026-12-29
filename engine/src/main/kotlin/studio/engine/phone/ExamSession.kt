@@ -17,31 +17,38 @@ internal fun SessionActor.refuses(intent: Intent): Boolean =
 
 internal fun SessionActor.refuses(input: Input): Boolean = refuses(Intent.Play(input))
 
-/** A wrong code that the writer has an answer for costs what every other wrong code costs, also when it was chosen as a reason. */
+/**
+ * A wrong code that the writer has an answer for costs what every other wrong code costs, also when it was chosen as a
+ * reason. A reason may stand for several codes: whoever has typed one of them has paid for it.
+ */
 internal fun SessionActor.tried(input: Input): ViewState {
     val frame = output.current
-    val code =
-        when (input) {
-            is Input.Submit -> {
-                input.target
-            }
-
-            is Input.Choose -> {
-                episode.interactions
-                    .getOrNull(
-                        input.interaction,
-                    )?.options
-                    ?.getOrNull(input.option)
-                    ?.targets
-                    ?.firstOrNull()
-            }
-
-            else -> {
-                null
-            }
-        }
-    return if (code is Target.Text) looked(Intent.Look(frame.playback, code)) else frame.viewState
+    val codes = meant(input).filterIsInstance<Target.Text>()
+    val known = frame.askedLock()?.let { lock -> frame.looks.mapNotNull { it.target.triedAt(lock) } }.orEmpty()
+    val paid = codes.isEmpty() || codes.any { it.folded in known }
+    return if (paid) frame.viewState else looked(Intent.Look(frame.playback, codes.first()))
 }
+
+private fun SessionActor.meant(input: Input): List<Target> =
+    when (input) {
+        is Input.Submit -> {
+            listOf(input.target)
+        }
+
+        is Input.Choose -> {
+            episode.interactions
+                .getOrNull(
+                    input.interaction,
+                )?.options
+                ?.getOrNull(input.option)
+                ?.targets
+                .orEmpty()
+        }
+
+        else -> {
+            emptyList()
+        }
+    }
 
 /** The view with one look more, or the same view when the save remembers nothing of it. */
 internal fun SessionActor.looked(intent: Intent.Look): ViewState {

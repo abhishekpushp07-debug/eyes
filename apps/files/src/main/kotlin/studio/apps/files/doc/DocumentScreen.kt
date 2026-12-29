@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,8 @@ internal fun documentScreen(
     val list =
         rememberLazyListState(starts.pageOf(location?.line).coerceIn(FIRST, pages.lastIndex.coerceAtLeast(FIRST)))
     val position = remember(viewer, list) { DocumentPosition(list) }
+    // The next place of a search may stand on a page that is not drawn yet.
+    LaunchedEffect(list, location?.line) { location?.let { list.scrollToItem(starts.pageOf(it.line)) } }
     readerColumn(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         selection?.let { owner ->
             key(owner) { lineActions(viewer, actions, position.bar) { selection === owner } }

@@ -25,8 +25,9 @@ import studio.apps.files.archive.RevealedArchive
 import studio.apps.files.archive.archiveScreen
 import studio.apps.files.archive.openSession
 import studio.apps.files.doc.DocumentActions
-import studio.apps.files.doc.documentScreen
+import studio.apps.files.doc.SearchedPaper
 import studio.apps.files.doc.savedLines
+import studio.apps.files.doc.searchedPaper
 import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
@@ -231,7 +232,7 @@ private class EpisodeFiles(
         if (pages.isEmpty()) {
             Text(Studio.lexicon.text(LexKeys.FILES_EMPTY))
         } else {
-            documentScreen(file.id, pages, actions, hit.documentLocation())
+            searchedPaper(SearchedPaper(title, file.id, pages), background, actions, hit.documentLocation())
         }
     }
 
