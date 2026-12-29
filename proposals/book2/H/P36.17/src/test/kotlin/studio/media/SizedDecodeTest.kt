@@ -14,8 +14,10 @@ import studio.media.image.SizedDecode.Request
 import studio.media.image.SizedDecode.Size
 import studio.media.image.SizedDecode.Tile
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
@@ -26,6 +28,170 @@ internal class SizedDecodeTest {
     private val full = Size(2048, 2048)
     private val photo = Picture("photo", full)
     private val bubble = Size(192, 128)
+
+    private class Queue : Executor {
+        val tasks = ArrayDeque<Runnable>()
+        override fun execute(command: Runnable) {
+            tasks.addLast(command)
+        }
+
+        fun next() = tasks.removeFirst().run()
+    }
+
+    private class Backing(size: Int) {
+        val pixels = ByteArray(size)
+        val allocationByteCount get() = pixels.size
+    }
+
+    @Test
+    fun rebindDropsOldPinOnceEvenIfDetachCallsClearAndWorkerStops() {
+        val worker = Queue()
+        val host = Queue()
+        val peer = Picture("peer", full)
+        var stopped = false
+        val executor = Executor {
+            if (stopped) throw RejectedExecutionException()
+            worker.execute(it)
+        }
+        val cache = SizedDecode<Request>(65_536, true, ::requestBytes) { request, _ -> request }
+        val seen = mutableListOf<Picture?>()
+        lateinit var detach: () -> Unit
+        val view = cache.Binding(executor, host) {
+            seen.add(it?.picture)
+            if (it == null) detach()
+        }
+        detach = view::clear
+        cache.viewport(mapOf(photo.id to 0))
+        view.bind(photo, bubble)
+        worker.next()
+        host.next()
+        cache.viewport(mapOf(peer.id to 0))
+        view.bind(peer, bubble)
+        worker.next()
+        host.next()
+        assertEquals(listOf(photo, null, peer), seen)
+        stopped = true
+        cache.viewport(mapOf(photo.id to 0))
+        view.bind(photo, bubble)
+        assertEquals(listOf(photo, null, peer, null), seen)
+        assertTrue(worker.tasks.isEmpty())
+        assertTrue(cache.tryOtherBytes(65_536))
+        assertEquals(0L, cache.accountedBytes)
+    }
+
+    @Test
+    fun typingCompletesBothBindsAndTheLastHostReleasesTheMeasuredAllocation() {
+        val worker = Queue()
+        val host = Queue()
+        val side = Size(8, 8)
+        var starts = 0
+        val cache = SizedDecode<Backing>(320, false, { it.allocationByteCount.toLong() }) { _, grow ->
+            starts++
+            assertTrue(grow(64))
+            repeat(2) { worker.next() }
+            assertTrue(host.tasks.isEmpty())
+            Backing(288)
+        }
+        val views = arrayOfNulls<Backing>(2)
+        val bindings = List(2) { index ->
+            cache.Binding(worker, host) { value ->
+                if (value == null) assertFalse(cache.tryOtherBytes(33))
+                views[index] = value
+            }
+        }
+        cache.viewport(mapOf(photo.id to 0))
+        bindings.forEach { it.bind(photo, side) }
+        cache.duringTyping(photo, side)
+        assertEquals(1, starts)
+        assertEquals(2, host.tasks.size)
+        repeat(2) { host.next() }
+        assertNotNull(views[0])
+        assertSame(views[0], views[1])
+        cache.viewport(emptyMap())
+        assertTrue(cache.tryOtherBytes(32))
+        assertEquals(320L, cache.aggregateBytes)
+        repeat(2) { bindings[0].clear() }
+        assertFalse(cache.tryOtherBytes(33))
+        assertEquals(288L, cache.accountedBytes)
+        bindings[1].clear()
+        assertTrue(views.all { it == null })
+        assertTrue(cache.tryOtherBytes(320))
+        assertEquals(0L, cache.accountedBytes)
+    }
+
+    @Test
+    fun recycledHostAndReappearingViewportRejectQueuedImages() {
+        val worker = Queue()
+        val host = Queue()
+        val peer = Picture("peer", full)
+        val shown = mutableListOf<Picture?>()
+        var starts = 0
+        val cache = SizedDecode<Request>(131_072, true, ::requestBytes) { request, _ ->
+            starts++
+            request
+        }
+        val binding = cache.Binding(worker, host) { shown.add(it?.picture) }
+        val visible = mapOf(photo.id to 0, peer.id to 0)
+        cache.viewport(visible)
+        binding.bind(photo, bubble)
+        binding.clear()
+        worker.next()
+        assertEquals(0, starts)
+        binding.bind(photo, bubble)
+        worker.next()
+        binding.bind(peer, bubble)
+        worker.next()
+        host.tasks.removeLast().run()
+        host.next()
+        assertEquals(listOf(peer), shown)
+        binding.bind(photo, bubble)
+        worker.next()
+        cache.viewport(emptyMap())
+        assertTrue(cache.tryOtherBytes(131_072))
+        cache.viewport(visible)
+        host.next()
+        assertEquals(listOf(peer, null), shown)
+        assertEquals(2, starts)
+        assertEquals(0L, cache.accountedBytes)
+    }
+
+    @Test
+    fun failedTypingDoesNotPostAndDetachedWaitersDoNotBlockTheNextBind() {
+        val worker = Queue()
+        val host = Queue()
+        val side = Size(8, 8)
+        val retired = mutableListOf<Int>()
+        var starts = 0
+        lateinit var cancel: () -> Unit
+        val cache = SizedDecode<Backing>(
+            320, false, { it.allocationByteCount.toLong() },
+            discard = { retired.add(it.allocationByteCount) },
+        ) { _, grow ->
+            starts++
+            assertTrue(grow(64))
+            while (worker.tasks.isNotEmpty()) worker.next()
+            cancel()
+            Backing(if (starts == 1) 321 else 288)
+        }
+        val published = mutableListOf<Int?>()
+        val detached = cache.Binding(worker, host) { error("detached host was called") }
+        val stopped = cache.Binding(worker, { throw RejectedExecutionException() }) { error("host stopped") }
+        val live = cache.Binding(worker, host) { published.add(it?.allocationByteCount) }
+        cancel = detached::clear
+        cache.viewport(mapOf(photo.id to 0))
+        live.bind(photo, side)
+        cache.duringTyping(photo, side)
+        assertTrue(host.tasks.isEmpty())
+        assertEquals(listOf(321), retired)
+        assertEquals(0L, cache.accountedBytes)
+        listOf(detached, stopped, live).forEach { it.bind(photo, side) }
+        cache.duringTyping(photo, side)
+        assertEquals(1, host.tasks.size)
+        host.next()
+        assertEquals(listOf(288), published)
+        assertEquals(2, starts)
+        live.clear()
+    }
 
     @Test
     fun physicalSlotBoundsPreserveAspectAndAvoidUpscaling() {

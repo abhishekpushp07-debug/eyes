@@ -1,5 +1,8 @@
 package studio.media.image
 
+import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
+
 /**
  * One tier's decoded images. The budget covers retained values and outstanding reservations.
  * The host supplies physical pixel bounds and pins visible images with distance zero.
@@ -57,11 +60,12 @@ internal class SizedDecode<I : Any>(
     private data class Entry<I>(
         val value: I,
         val bytes: Long,
+        var hosts: Int = 0,
     )
 
     private val lock = Any()
     private val retained = linkedMapOf<Request, Entry<I>>()
-    private val pending = mutableSetOf<Request>()
+    private val pending = mutableMapOf<Request, MutableMap<Binding, () -> Unit>>()
     private var distance: Map<String, Int> = emptyMap()
     private var revision = 0L
     private var otherBytes = 0L
@@ -89,6 +93,83 @@ internal class SizedDecode<I : Any>(
         true
     }
 
+    /** One reusable view. Call bind and clear on the serial host. Show must release the old image synchronously. */
+    inner class Binding(
+        private val worker: Executor,
+        private val host: Executor,
+        private val show: (I?) -> Unit,
+    ) {
+        private var ticket: Any? = null
+        private var target: Request? = null
+        private var held: Entry<I>? = null
+        private var detaching = false
+
+        private fun enqueue(executor: Executor, task: Runnable) {
+            try {
+                executor.execute(task)
+            } catch (_: RejectedExecutionException) {
+                // Shutdown drops only this delivery. Other waiters may still have live hosts.
+            }
+        }
+
+        fun clear() {
+            if (detaching) return
+            synchronized(lock) {
+                ticket = null
+                target?.let { pending[it]?.remove(this) }
+                target = null
+            }
+            val old = held ?: return
+            detaching = true
+            try {
+                show(null)
+            } finally {
+                detaching = false
+            }
+            held = null
+            synchronized(lock) { old.hosts-- }
+        }
+
+        fun bind(picture: Picture, box: Size, shader: Boolean = false) {
+            if (detaching) return
+            clear()
+            val request = slotRequest(picture, box, shader)
+            val token = Any()
+            val start = synchronized(lock) {
+                if (distance[picture.id] != 0) return
+                target = request
+                ticket = token
+                revision
+            }
+            fun active() = ticket === token && revision == start
+
+            // Queue only the lookup. A delayed callback must never hold an uncharged image.
+            fun post() {
+                enqueue(host) {
+                    val entry = synchronized(lock) {
+                        if (!active()) return@enqueue
+                        retained[request]?.also { it.hosts++ }
+                    } ?: return@enqueue
+                    held = entry
+                    show(entry.value)
+                }
+            }
+
+            enqueue(worker) {
+                if (!synchronized(lock) { active() }) return@enqueue
+                load(request)
+                synchronized(lock) {
+                    if (!active()) return@enqueue
+                    if (request !in retained) {
+                        pending[request]?.put(this, ::post)
+                        return@enqueue
+                    }
+                }
+                post()
+            }
+        }
+    }
+
     /** Retry a miss on the next bind. An old viewport must never deliver into a new one. */
     fun visibleSlot(picture: Picture, box: Size, shader: Boolean = false): I? {
         val start = synchronized(lock) {
@@ -99,8 +180,10 @@ internal class SizedDecode<I : Any>(
         return synchronized(lock) { if (revision == start) image else null }
     }
 
-    fun slot(picture: Picture, box: Size, shader: Boolean = false): I? =
-        load(Request(picture, picture.source.fit(box), null, hardwareAllowed && !shader))
+    private fun slotRequest(picture: Picture, box: Size, shader: Boolean) =
+        Request(picture, picture.source.fit(box), null, hardwareAllowed && !shader)
+
+    fun slot(picture: Picture, box: Size, shader: Boolean = false): I? = load(slotRequest(picture, box, shader))
 
     /** Invoke from the director's decode worker for just the next picture. */
     fun duringTyping(next: Picture, box: Size, shader: Boolean = false) {
@@ -131,7 +214,7 @@ internal class SizedDecode<I : Any>(
         synchronized(lock) {
             retained[request]?.let { return it.value }
             if (request in pending || !reserve(charged)) return null
-            pending.add(request)
+            pending[request] = mutableMapOf()
         }
 
         // Decoding can block or start other work. Only the accounting transitions share a lock.
@@ -160,11 +243,12 @@ internal class SizedDecode<I : Any>(
                 if (!committed) discard(image)
             }
         } finally {
-            synchronized(lock) {
+            val waiters = synchronized(lock) {
                 open = false
-                pending.remove(request)
                 if (!committed) used -= charged
+                checkNotNull(pending.remove(request))
             }
+            if (committed) waiters.values.forEach { it() }
         }
     }
 
@@ -174,7 +258,8 @@ internal class SizedDecode<I : Any>(
         if (bytes > available) return false
         var room = available - used
         if (bytes > room) {
-            val victims = retained.keys.sortedByDescending { distance[it.picture.id] ?: Int.MAX_VALUE }
+            val victims = retained.filterValues { it.hosts == 0 }.keys
+                .sortedByDescending { distance[it.picture.id] ?: Int.MAX_VALUE }
             var count = 0
             for (key in victims) {
                 if (distance[key.picture.id] == 0) break
