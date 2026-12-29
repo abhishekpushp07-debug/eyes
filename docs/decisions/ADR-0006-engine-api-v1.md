@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 120. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 450 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 119. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 455 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -34,15 +34,15 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.Ambient`
 - `studio.engine.director.Ambient$$serializer`
 - `studio.engine.director.Ambient$Companion`
-- `studio.engine.director.ClockSnapshot`
-- `studio.engine.director.ClockSnapshot$$serializer`
-- `studio.engine.director.ClockSnapshot$Companion`
 - `studio.engine.director.Composing`
 - `studio.engine.director.Cue`
 - `studio.engine.director.Director`
 - `studio.engine.director.DirectorMode`
 - `studio.engine.director.DirectorSnapshot`
 - `studio.engine.director.DirectorSnapshot$$serializer`
+- `studio.engine.director.DirectorSnapshot$Clocks`
+- `studio.engine.director.DirectorSnapshot$Clocks$$serializer`
+- `studio.engine.director.DirectorSnapshot$Clocks$Companion`
 - `studio.engine.director.DirectorSnapshot$Companion`
 - `studio.engine.director.DirectorState`
 - `studio.engine.director.DirectorState$PeerStatus`
@@ -93,6 +93,10 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.ending.Afterwards`
 - `studio.engine.ending.AfterwardsKt`
 
+### files (1)
+
+- `studio.engine.files.RowPinsKt`
+
 ### find (5)
 
 - `studio.engine.find.Finds`
@@ -141,7 +145,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.place.Places$Reading`
 - `studio.engine.place.TapePinsKt`
 
-### query (92)
+### query (96)
 
 - `studio.engine.query.AnchorView`
 - `studio.engine.query.CallLog`
@@ -195,9 +199,12 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.InteractionViewKt`
 - `studio.engine.query.Ledgers`
 - `studio.engine.query.Ledgers$Came`
+- `studio.engine.query.Ledgers$Cell`
 - `studio.engine.query.Ledgers$Gaps`
 - `studio.engine.query.Ledgers$Knows`
 - `studio.engine.query.Ledgers$Leak`
+- `studio.engine.query.Ledgers$Line`
+- `studio.engine.query.Ledgers$Page`
 - `studio.engine.query.Ledgers$Version`
 - `studio.engine.query.LockView`
 - `studio.engine.query.LockViewKt`
@@ -229,6 +236,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.Timelines$Board`
 - `studio.engine.query.Timelines$Companion`
 - `studio.engine.query.Timelines$Entry`
+- `studio.engine.query.Timelines$Told`
 - `studio.engine.query.Watch`
 - `studio.engine.query.Watch$Channel`
 - `studio.engine.query.Watch$Device`

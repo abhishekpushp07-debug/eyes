@@ -28,7 +28,7 @@ script script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.k
 script script/model/src/main/kotlin/studio/script/model/Vocab.kt d944e67c857b4a6c26f5da96210e91a500b682a1376d664509e68f86e571d176
 selectors engine/src/main/kotlin/studio/engine/query/Selectors.kt d4dccaf4ed460376884d1a3e6599c9623d9b13bbf23db1b83adf93780d6fb82a
 selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt 79cda0698d47eaab089ded3c973cef24cc4aa87a60828b02b14cd5b7f79d876a
-session-input engine/src/main/kotlin/studio/engine/vm/Input.kt 98884c547646d351e184ea4b61eaf7f270d6948cb3e4660b44a2fd9ede154791
+session-input engine/src/main/kotlin/studio/engine/vm/Input.kt c74bf4c90165d3ff8bb0d451191ec6d20c4ddfe4b423c2ebef9a58180d817761
 sounds script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding.kt 25548ebea15244e8ec56b4e5988bb850aae7334f09db5ac8d53817b673e383c1
 surface-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/SurfacePlugin.kt 0d452a7ef3915122b221b9b84eef13be21391f0505cdb8a3c476ec255272b381
 targets script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt d51421c9066969db83cdf793d994499d46e424fdc017afb0f94b0562187fe61a
