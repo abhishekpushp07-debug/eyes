@@ -9,6 +9,7 @@ import studio.app.cloud.SaveScope
 import studio.app.cloud.ReceiptJournal
 import studio.app.cloud.Commit
 import studio.app.cloud.WriterHead
+import studio.app.cloud.WriterSettings
 import studio.app.cloud.Tombstone
 
 import kotlinx.coroutines.CompletableDeferred
@@ -1249,14 +1250,19 @@ class SyncCoordinatorTest {
     }
 
     private var writer: WriterHead? = null
+    private var settings: WriterSettings? = null
     private fun head(
         through: Long,
         binding: SaveScope = scope,
         client: CloudOffers = observed,
         owner: PlayerRef = player,
         game: TitleId = title,
-    ): WriterHead = WriterHead(active, game, owner, client, Commit(binding, through)) { writer }
-        .also { writer = it }
+        authority: WriterSettings? = WriterSettings(active, scope, active.local?.revision),
+    ): WriterHead {
+        settings = authority
+        return WriterHead(active, game, owner, client, Commit(binding, through), { settings }) { writer }
+            .also { writer = it }
+    }
 
     private fun writerHost(): SyncCoordinator {
         window = SyncCoordinator.Window(title, ReceiptJournal(file, title) { writer?.publication(active) })
@@ -1268,8 +1274,10 @@ class SyncCoordinatorTest {
         active = select(local(2))
         writerHost()
         var durable = 11L
+        val interrupted = head(durable)
+        assertNull(interrupted.reserve(active, window, now) { _, _ -> false })
+        assertNull(interrupted.publication(active))
         val original = head(durable)
-        assertNull(original.reserve(active, window, now) { _, _ -> false })
         assertNull(original.reserve(select(active.local), window, now) { _, _ -> error("retired visit") })
         val first = original.reserve(active, window, now) { expected, next ->
             assertSame(writer, expected)
@@ -1341,7 +1349,8 @@ class SyncCoordinatorTest {
             writer = replacement
             false
         })
-        val recovered = checkNotNull(writer)
+        assertNull(checkNotNull(writer).publication(active))
+        val recovered = head(2)
         assertEquals(3L, recovered.reserve(active, window, now) { _, replacement ->
             writer = replacement
             true
@@ -1382,5 +1391,102 @@ class SyncCoordinatorTest {
         host.on(Moment.EpisodeEnd)
         assertEquals(1, outbound.count(CloudSave))
         assertArrayEquals(local(12).bytes(), (peer.download(title) as Success).value)
+    }
+
+    @Test fun interruptedSettingsCannotRestoreAnExpiredWriter() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = writerHost()
+        val stale = head(1)
+        writer = null
+        assertNull(stale.publication(active))
+        writer = stale
+        host.on(Moment.Background)
+        assertEquals(0, reads)
+        assertNull(stale.reserve(active, window, now) { _, _ -> error("expired") })
+        head(1)
+        host.on(Moment.Background)
+        assertEquals(1, cloud.uploadAttempts)
+    }
+
+    @Test fun installedSettingsMustAttestTheAliasesAndActiveCommitIndependently() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = writerHost()
+        val before = file.readBytes()
+        for (invalid in listOf(
+            null, WriterSettings(active, scope.copy(profile = UUID.randomUUID()), 1),
+            WriterSettings(active, scope.copy(client = UUID.randomUUID()), 1),
+            WriterSettings(select(active.local), scope, 1), WriterSettings(active, scope, null),
+            WriterSettings(active, scope, 7),
+        )) {
+            val candidate = head(7, authority = invalid)
+            assertNull(candidate.reserve(active, window, now) { _, _ -> error("settings mismatch") })
+            host.on(Moment.Background)
+            assertNull(host.deletion())
+        }
+        assertEquals(0, reads)
+        assertArrayEquals(before, file.readBytes())
+        head(7)
+        host.on(Moment.Background)
+        assertArrayEquals(local(1).bytes(), (cloud.download(title) as Success).value)
+    }
+
+    @Test fun interruptedReplacementRequiresFreshProofAndPreservesTheConsumedNumber() {
+        assertTrue(journal().initialize())
+        writerHost()
+        val old = head(6)
+        var durable = 6L
+        assertNull(old.reserve(active, window, now) { _, proposed ->
+            durable = proposed.through.revision
+            writer = proposed
+            assertNull(proposed.publication(active))
+            settings = WriterSettings(active, scope, 1)
+            true
+        })
+        assertNull(checkNotNull(writer).publication(active))
+        writer = old
+        assertNull(old.publication(active))
+        val recovered = head(durable)
+        assertEquals(1L, (recovered.publication(active) as ActiveSlot).commit.revision)
+        assertEquals(8L, recovered.reserve(active, window, now) { _, proposed -> writer = proposed; true }?.revision)
+        assertEquals(0, reads)
+    }
+
+    @Test fun equalSettingsReplacementAtDispatchRequiresAFreshWriterAndPermission() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = writerHost()
+        val previous = head(1)
+        val prior = settings
+        cloud.enqueue { null }
+        cloud.enqueue { settings = WriterSettings(active, scope, 1); null }
+        host.on(Moment.Background)
+        assertEquals(0, outbound.count(CloudSave))
+        settings = prior
+        assertNull(previous.publication(active))
+        now += 60_000
+        assertTrue(cloud.editConsent(title)!!(false))
+        head(1)
+        host.on(Moment.EpisodeEnd)
+        assertEquals(0, outbound.count(CloudSave))
+        assertTrue(cloud.editConsent(title)!!(true))
+        active = select(active.local)
+        head(1)
+        host.on(Moment.Background)
+        assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun lostSettingsRetireAnOutstandingRemovalEvenWhenConsentWasOff() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        assertTrue(cloud.editConsent(title)!!(false))
+        val host = writerHost()
+        head(5)
+        val remove = checkNotNull(host.deletion())
+        settings = null
+        assertTrue(!remove())
+        assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+        head(5)
+        assertTrue(checkNotNull(host.deletion())())
+        assertNull((peer.peek(title) as Success).value)
+        assertEquals(false, cloud.consent(title))
     }
 }

@@ -207,6 +207,17 @@ when the evidence is missing. A backed-up save, a reset, a receipt or a
 newly generated alias cannot establish first use. Only separately attested
 first use may supply zero.
 
+Give WriterHead a separate reader of the exact installed WriterSettings.
+The settings authority must independently verify both stable private aliases
+for the current selection against trusted records. The slot writer must
+attest the committed active revision, or explicitly establish vacancy before
+supplying a null committed revision. Never copy this proof from a request.
+Unknown state returns no settings. This snapshot supplies no consent.
+Replace its identity even for an edit that restores identical values.
+Use synchronous, side-effect-free readers on one serialized writer. Retire
+all old objects before replacing settings. A change which starts and
+finishes between observations cannot be detected by identity checks alone.
+
 Pass the current head's publication for the current selection to the
 ReceiptJournal reader. No other publication can authorize reserve. A
 restored active slot can have an older revision. Its allocation history
@@ -219,9 +230,13 @@ Do not use the older direct publication fixture for restore.
 Call reserve before assigning a new local revision. The replacement
 callback must atomically compare the exact old head, durably record the
 new head's through value and publish that exact replacement on success.
-Serialize the operation with settings and slot changes. Never publish
-an uncommitted save. On uncertainty retire the writer, recover from
-the authenticated store and leave any consumed number unused. A failed
+Serialize the operation with settings and slot changes. Neither head may
+publish during replacement. Only a confirmed successor can publish the
+previously committed save. An interrupted write, even a rejected comparison,
+requires a fresh authenticated head. Recover the highest allocated number
+from the store and leave any consumed number unused. Never promote a
+reservation to an active commit. An observed loss of the settings or writer
+identity permanently retires that head, even if its objects later return. A failed
 comparison, lost acknowledgement, unrelated replacement, changed journal,
 stale head or exhausted counter yields no allocation. Reservation neither
 contacts the provider nor grants consent. A fresh eligible selection and

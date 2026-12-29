@@ -214,6 +214,9 @@ internal class ReceiptJournal(
     }
 }
 
+/** Exact installed settings, with independent alias continuity and the verified active revision or attested vacancy. */
+internal class WriterSettings(val selection: Selection, val scope: SaveScope, val committed: Long?)
+
 /** An authenticated slot writer snapshot. Retire it on any change, even if the aliases later match again. */
 internal class WriterHead(
     private val selection: Selection,
@@ -221,8 +224,11 @@ internal class WriterHead(
     private val player: studio.services.core.identity.PlayerRef,
     private val client: CloudOffers,
     val through: Commit,
+    private val settings: () -> WriterSettings?,
     private val current: () -> WriterHead?,
 ) {
+    private val binding = settings()
+    private var retired = false
     private val slot: Publication? = when (val local = selection.local) {
         null -> EmptySlot(selection, through)
         else -> local.revision?.takeIf { it in 1..through.revision }?.let {
@@ -231,7 +237,13 @@ internal class WriterHead(
     }
 
     fun publication(selected: Selection): Publication? {
-        if (selected !== selection || current() !== this || through.scope != selected.scope) return null
+        if (retired || binding == null) return null
+        if (current() !== this || settings() !== binding) {
+            retired = true
+            return null
+        }
+        if (selected !== selection || selected !== binding.selection || through.scope != selected.scope) return null
+        if (binding.scope != through.scope || binding.committed != selected.local?.revision) return null
         if (selected.title != title || selected.player !== player || selected.client !== client) return null
         if (through.revision < 0 || selected.edition.isBlank()) return null
         selected.local?.let {
@@ -253,8 +265,15 @@ internal class WriterHead(
         if (!journal.restore(window, now) || !journal.coversReceipts(through)) return null
         if (through.revision == Long.MAX_VALUE || journal.slot(selected) !== slot) return null
         val next = Commit(through.scope, through.revision + 1)
-        val replacement = WriterHead(selection, title, player, client, next, current)
-        if (!replace(this, replacement) || current() !== replacement) return null
-        return next.takeIf { journal.intact() && journal.slot(selected) === replacement.slot }
+        // Neither side can publish during a settings or allocation swap. Uncertainty needs a fresh head.
+        retired = true
+        val replacement = WriterHead(selection, title, player, client, next, settings, current)
+        replacement.retired = true
+        if (replacement.binding !== binding || !replace(this, replacement)) return null
+        if (current() !== replacement || settings() !== binding || !journal.intact()) return null
+        replacement.retired = false
+        if (journal.slot(selected) === replacement.slot) return next
+        replacement.retired = true
+        return null
     }
 }
