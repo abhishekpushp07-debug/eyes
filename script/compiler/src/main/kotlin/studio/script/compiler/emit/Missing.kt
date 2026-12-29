@@ -115,7 +115,7 @@ public class Missing(
         /** Faults this list names itself, so they do not keep it from being written. */
         internal val told = setOf(ProblemCode.ASSET_MISSING, ProblemCode.ASSET_TOO_LARGE)
 
-        /** All files of one thing share one record: `yard.small.mp4` and `yard.strip.webp` have `yard.asset.toml`. */
+        /** All files of one thing share one record: `yard.mp4` and `yard.large.mp4` have `yard.asset.toml`. */
         public fun records(titleDir: Path): (AssetFile) -> AssetRecord? =
             { file ->
                 val path = titleDir.resolve(file.path)

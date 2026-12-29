@@ -1,11 +1,14 @@
 package studio.script.model.seal
 
 import studio.kernel.Hash
+import java.math.BigInteger
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.PublicKey
 import java.security.Signature
+import java.security.interfaces.ECPublicKey
+import java.security.spec.ECFieldFp
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
@@ -102,10 +105,18 @@ private object PackKey {
         val encoded = decode(line) ?: return null
         val name = name(encoded) ?: return null
         return try {
-            name to KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(encoded))
+            val key = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(encoded))
+            if (key is ECPublicKey && key.onCurve()) name to key else null
         } catch (_: GeneralSecurityException) {
             null
         }
+    }
+
+    /** Some platforms take a damaged key without a word. The next key would then fail on the day it is needed. */
+    private fun ECPublicKey.onCurve(): Boolean {
+        val prime = (params.curve.field as? ECFieldFp ?: return false).p
+        val (x, y) = w.affineX to w.affineY
+        return (y * y - (x * x + params.curve.a) * x - params.curve.b).mod(prime) == BigInteger.ZERO
     }
 }
 

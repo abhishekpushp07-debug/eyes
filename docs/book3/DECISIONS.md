@@ -125,3 +125,15 @@ Ninth round, 29 December, 07:46 UTC.
     minute is not shown on the second before its time has come, and no countdown is measured on the clock of the story. One test tells a night 00:20 on hers, 23:55 on his, 00:30 on hers.
 51. **On the camera wall the time stands beside the name on every lane**, in the size of the name, and leaves the small pictures. It never appears only where one clock differs:
     that would give the answer away (S04).
+
+Tenth round, 29 December, 08:05 UTC. `AUDIT-2.md` is new: what the CTO's readers found in the built pockets of S01 and S02, others follow.
+
+52. **What was accepted once is never judged again.** The journal of an evening is history: when it is played back, nothing in it is tested against words, limits or options that an
+    update has changed. An update may change what stands on the screen, it may never begin an episode again, empty a finished chat or move an answer to another option. Where the
+    thing itself is gone, the answer keeps its option and the row stands as a whole. This settles S02/1 and S02/2. Until both are mended save format 3 is a draft again (44).
+53. **What a save keeps is named, not counted**: a file, a conversation, a phone or a paper by its name or the hash of its name, never by its place in a list (S02/4). S02 changes
+    `ReplayCodes`, S15 brings its `LAID` row along. One test for all of them: put one more in front, below a running and below a finished episode.
+54. **Decision 42 holds for a whole message too** (S14's find: पिता and पति both become पत). S02 takes both lines in one commit: `PhoneTargets.kt` packs the message as it stands, as a
+    guest in S01's file, and `Targets.kt` compares with `asItStands()`. No comparison for older packs is kept: packs are built together with the app. The packs of the titles change
+    their bytes this once; the commit names which lines, and a running save of each title is opened before and after, because `StructureHash` does not look at those words.
+    Typed answers (`Target.Text`) go on being compared by the fold for search: he types them, he does not mark them.

@@ -1,0 +1,40 @@
+# Pictures and albums: `[[photo]]`, `[[album]]`
+
+In `eNN.bind.toml`. A picture that arrives in a conversation is in the gallery already. Write a row when its file has something to say about
+itself, when it lies in an album, or when nobody ever sent it.
+
+```toml
+[[album]]
+id = "trips"
+name = "Trips"
+phone = "found"
+
+[[photo]]
+asset = "gate"
+phone = "found"
+album = "trips"
+made = "9 May 2031, 10.00"
+place = "North Gate"
+edited = false
+```
+
+| Block | Key | What it means |
+| --- | --- | --- |
+| `photo` | `asset` | The picture or clip. One file lies once on each phone. |
+| `photo` | `phone` | The phone it lies on. Leave it out in a title that is one phone. |
+| `photo` | `album` | The `id` of an album on the same phone. Left out: it lies only among all pictures. |
+| `photo` | `kind` | `photo`, `screenshot` or `clip`. Left out: `photo`. |
+| `photo` | `burst` | One word shared by all frames of one press of the shutter, two at least. |
+| `photo` | `at` | The line that adds it, as in every binding. Left out: it was there before the episode. |
+| `photo` | `deleted` | When the owner threw it away. It then lies among the deleted ones until its days are over. |
+| `photo` | `made` | When the shutter closed, by the file. Never later than a message that sends it. |
+| `photo` | `device` | What took it, by the file. |
+| `photo` | `place` | Where it was taken, by the file. |
+| `photo` | `edited` | `true` or `false`, by the file. |
+| `album` | `id` | Its name in this file. |
+| `album` | `name` | What the player reads. |
+| `album` | `phone` | As for a picture. |
+| `photos` | `keepDays` | Once, at the top of the file: how many midnights a deleted picture stays. Left out: 30. |
+
+Whatever the file does not say (`made`, `device`, `place`, `edited`) the player reads as "not recorded", and that is a clue too. These four
+belong to the file, not to the row: two rows of one asset must agree. A copy that lost its facts on the way is another file with its own asset.

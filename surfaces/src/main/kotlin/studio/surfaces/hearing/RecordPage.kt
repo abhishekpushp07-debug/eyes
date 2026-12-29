@@ -102,8 +102,12 @@ private fun pageLife(
     }
 }
 
-private fun RecordSheet.opens(at: Int): Boolean =
-    at == rows.indices.first || rows[at].who != rows[at - ONE].who || rows[at].time.isNotEmpty()
+/** The last word of a sitting is nobody's: it stands without a label. */
+private fun RecordSheet.opens(at: Int): Boolean {
+    val row = rows[at]
+    val before = rows.getOrNull(at - ONE)
+    return row.time.isNotEmpty() || (row.who.isNotEmpty() && row.who != before?.who)
+}
 
 @Composable
 private fun recordHead(
@@ -200,7 +204,7 @@ private fun Modifier.ruled(look: RecordLook): Modifier =
 
 private const val RECORD = "hearing.record"
 private const val LATEST = "hearing.record.latest"
-private const val HAIR = 1
+internal const val HAIR = 1
 private const val HEAD = "head"
 private const val LINE = "line"
 private const val FOOT = "foot"

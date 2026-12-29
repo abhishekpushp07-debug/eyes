@@ -3,11 +3,9 @@ package studio.script.model.story
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
-import studio.kernel.Outcome
 import studio.kernel.StoryInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -43,14 +41,15 @@ internal class WallTableTest {
 
     @Test
     fun bothTablesSurviveTheTripThroughJson() {
-        assertEquals(films, assertIs<Outcome.Ok<FilmTable>>(FilmTable.read(films.encode())).value)
         val walls = WallTable(listOf(wall))
-        assertEquals(walls, assertIs<Outcome.Ok<WallTable>>(WallTable.read(walls.encode())).value)
-        assertEquals(WallTable(), assertIs<Outcome.Ok<WallTable>>(WallTable.read(null)).value)
-        assertIs<Outcome.Err>(WallTable.read(JsonObject(mapOf("walls" to JsonPrimitive(3)))))
+        val filmJson = FilmTable.TABLE.encode(films)
+        val wallJson = WallTable.TABLE.encode(walls)
+        assertEquals(films, FilmTable.TABLE.decode(filmJson))
+        assertEquals(walls, WallTable.TABLE.decode(wallJson))
+        assertNull(WallTable.TABLE.decode(JsonObject(mapOf("walls" to JsonPrimitive(3)))))
         val later = "later" to JsonPrimitive(true)
-        assertIs<Outcome.Err>(WallTable.read(JsonObject(walls.encode() + later)))
-        assertIs<Outcome.Err>(FilmTable.read(JsonObject(films.encode() + later)))
+        assertNull(WallTable.TABLE.decode(JsonObject(wallJson + later)))
+        assertNull(FilmTable.TABLE.decode(JsonObject(filmJson + later)))
         assertEquals(emptyList(), films.faults() + walls.faults(films))
     }
 

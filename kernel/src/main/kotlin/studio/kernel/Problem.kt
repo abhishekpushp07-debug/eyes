@@ -178,6 +178,8 @@ public enum class ProblemCode {
     STORY_ENDING_NONE,
     STORY_ENDING_SHARED,
     STORY_ENDING_UNREACHED,
+    BIND_CHANNEL_INVALID,
+    STORY_LEAK_UNFAIR,
 }
 
 public enum class Severity {
