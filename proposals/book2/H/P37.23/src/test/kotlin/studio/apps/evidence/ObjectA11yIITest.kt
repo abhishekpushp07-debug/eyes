@@ -2,6 +2,8 @@ package studio.apps.evidence
 
 import org.junit.Assert.*
 import org.junit.Test
+import studio.apps.evidence.card.ObjectPinCard
+import studio.apps.evidence.card.ObjectPinCard.Origin
 import studio.apps.evidence.`object`.ObjectA11yII
 import studio.apps.evidence.`object`.ObjectA11yII.*
 
@@ -93,6 +95,70 @@ class ObjectA11yIITest {
         ui.close()
         assertFalse(part.activate())
         assertEquals(Request.Pick("a", "p1"), requests.single())
+    }
+
+    @Test fun itemLostAtDetailStillOffersTheCorrectPartsAndWords() {
+        val ui = session(tag)
+        val opening = Origin("pin", "s1", "shared")
+        val available = mutableSetOf(opening, opening.copy(pin = "other"))
+        lateinit var group: Group
+        val host = object : ObjectPinCard.Host {
+            override val canTurn = true
+            override fun itemAvailable(origin: Origin) = origin in available
+            override fun detail(origin: Origin, view: () -> Unit) {
+                assertEquals(opening, origin)
+                viewAction = view
+            }
+            lateinit var viewAction: () -> Unit
+            override fun tryViewer(origin: Origin): Boolean = error("Unavailable item started a viewer")
+            override fun stills(origin: Origin) {
+                assertEquals(opening, origin)
+                group = ui.show(Shown(origin.state, mapOf("p3" to "0 4")))!!.objects.single()
+            }
+        }
+        val cards = ObjectPinCard({ it }, host)
+        val states = listOf(
+            ObjectPinCard.State("s1", listOf("shared", "side")),
+            ObjectPinCard.State("s2", listOf("next", "back")),
+        )
+        val card = cards.bind("pin", states)!!
+        val other = cards.bind("other", states)!!
+        assertTrue(card.showTurnGlyph)
+        card.open()
+        available.remove(opening)
+        assertFalse(card.showTurnGlyph)
+        assertTrue(other.showTurnGlyph)
+        host.viewAction()
+        assertEquals(listOf("Ring", "Edge", "Face"), group.parts.map { it.action.label })
+        val face = group.parts.single { it.action.label == "Face" }
+        assertTrue(face.readEntry!!.invoke())
+        assertTrue(face.action.activate())
+        assertEquals(listOf("Before", "0 4"), speech)
+        assertEquals(listOf(Request.Pick("a", "p3")), requests)
+    }
+
+    @Test fun sameStateFallbackRetiresLiveActionsWithoutRepeatingTheState() {
+        val ui = session(tag)
+        val live = ui.show(Shown("s1", mapOf("p3" to "0 4")))!!.objects.single()
+        val still = ui.show(Shown("s1"))!!.objects.single()
+        assertEquals(live.parts.map { it.action.label }, still.parts.map { it.action.label })
+        assertFalse(live.parts.last().readEntry!!.invoke())
+        assertFalse(live.parts.last().action.activate())
+        assertNull(still.parts.last().readEntry)
+        assertTrue(still.parts.last().action.activate())
+        assertEquals(listOf("Before"), speech)
+        assertEquals(listOf(Request.Pick("a", "p3")), requests)
+    }
+
+    @Test fun returningFromUnavailableDetailAnnouncesTheStateAgain() {
+        val ui = session(tag)
+        val old = ui.show(Shown("s1"))!!.objects.single()
+        assertNull(ui.show(Shown("unknown")))
+        assertFalse(old.states.last().action.activate())
+        val recovered = ui.show(Shown("s1"))!!.objects.single()
+        assertTrue(recovered.states.first().selected)
+        assertEquals(listOf("Before", "Before"), speech)
+        assertTrue(requests.isEmpty())
     }
 
     @Test fun invalidRebindRetiresBothSpeechAndPicks() {

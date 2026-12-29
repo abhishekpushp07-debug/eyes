@@ -70,8 +70,12 @@ internal class ObjectA11yII(
         val rows = listOfNotNull(first, second)
         if (items.size != rows.size || (items.size == 2) != (pair != null) || (pair != null) != (linked != null) ||
             !items.map { it.asset }.distinctLabels() || !directions.distinctLabels() ||
-            items.indices.any { !items[it].accepts(rows[it]) }) return null
-        if (pair != null && (!listOf(pair.upper, pair.lower).distinctLabels() || pair.link.isBlank())) return null
+            items.indices.any { !items[it].accepts(rows[it]) } ||
+            (pair != null && (!listOf(pair.upper, pair.lower).distinctLabels() || pair.link.isBlank()))
+        ) {
+            close() // Returning from detail is a fresh display, even if the state label matches.
+            return null
+        }
 
         val current = Any()
         token = current
