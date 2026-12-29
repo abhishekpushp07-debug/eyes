@@ -62,6 +62,10 @@ public data class Sitting(
         val side: Side,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val mark: String = "",
+        /** How the script calls this person. In a room `Name: "words"` is speech and not prose. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = FrozenListSerializer::class)
+        val names: List<String> = emptyList(),
     )
 
     /** From this instruction on, [who] may ask and show. Everybody else may only object. */
