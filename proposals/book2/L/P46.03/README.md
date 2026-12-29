@@ -9,15 +9,22 @@ mkdir -p build/l2
 java -cp "build/l2/questions.jar:$KC/lib/kotlin-stdlib.jar" studio.ui.hub.FirstQuestionsTest
 ```
 
-Retain one FirstQuestions instance per title-page visit. The screen host records the question
-when presented, using per-title scope for Days and app scope for Cloud and Improve. Ask in
-fixed order among eligible questions. While signed out, skip Cloud and allow Improve.
-Cloud remains eligible on a future signed-in visit. A minor must never receive Improve again.
+Retain one FirstQuestions instance per title-page visit, including rotation. Call next only
+when ready to present. On a single non-reentrant settings writer, recordOnce must atomically
+check the asked flag and mark it before returning Recorded. Days uses the current title key.
+Cloud and Improve use the app scope (null). AlreadyAsked advances to the next eligible
+question. Unavailable stops the visit's attempt without showing a lower-priority question.
+Retry after recovery. An interruption after the write but before display can skip a prompt.
+In that case the choices remain available in settings and sharing stays off.
 
-Both switches begin off. Treat leaving as declining unless the explicit minor response applies.
-A missing adult statement keeps a usage request open. The test dispatches the answer to a
-synthetic consent store. No identity, save, report or upload is involved.
+Cloud waits for sign-in. Its app-wide flag limits the automatic prompt to one appearance.
+Only a separate affirmative choice in the current profile and title's cloud setting can grant
+cloud access. A failed write or interrupted presentation cannot grant any permission.
+Improve is skipped for minors. Both Improve switches begin off. Treat leaving as declining unless the explicit minor response applies.
+A missing adult statement keeps a usage request open.
 
-P39.10, P44.10 and P46.02 remain prerequisites. Host persistence, lexicon copy, the two
-equal-weight actions, a link to a real example, Android rendering and ImproveCardShots
-remain open. These models alone do not satisfy the SHOT check.
+The JVM fixture exercises one visit across repeated calls, two titles, app-wide history,
+a refused write followed by recovery, and answers sent to an in-memory consent store.
+No identity, save, report or upload is involved. P39.10, P44.10 and P46.02 remain prerequisites.
+Real SettingsV2 persistence and process recovery, lexicon copy, equal-weight actions, an
+example link, accessibility, Android rendering and ImproveCardShots remain open.

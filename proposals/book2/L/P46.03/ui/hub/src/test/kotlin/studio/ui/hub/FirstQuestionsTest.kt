@@ -8,6 +8,7 @@ import studio.services.core.consent.Purpose
 import studio.services.core.consent.Purpose.Diagnostics
 import studio.services.core.consent.Purpose.Usage
 import studio.ui.hub.first.AgeAnswer
+import studio.ui.hub.first.AskResult
 import studio.ui.hub.first.FirstQuestion
 import studio.ui.hub.first.FirstQuestions
 import studio.ui.hub.first.ImproveAnswer
@@ -27,21 +28,47 @@ object FirstQuestionsTest {
     }
 
     @JvmStatic fun main(args: Array<String>) {
-        val asked = mutableSetOf<FirstQuestion>()
-        fun FirstQuestions.ask(ended: Boolean = true, signedIn: Boolean = true) =
-            next(ended, signedIn, FirstQuestion.Days in asked, FirstQuestion.Cloud in asked,
-                FirstQuestion.Improve in asked, minor = false)
-        check(FirstQuestions().ask(ended = false) == null)
+        val asked = mutableSetOf<Pair<FirstQuestion, Int?>>()
+        var available = true
+        var attempts = 0
+        fun FirstQuestions.ask(
+            title: Int = 1,
+            ended: Boolean = true,
+            signedIn: Boolean = true,
+            minor: Boolean = false
+        ) = next(title, ended, signedIn, minor) { question, scope ->
+            attempts++
+            when {
+                !available -> AskResult.Unavailable
+                asked.add(question to scope) -> AskResult.Recorded
+                else -> AskResult.AlreadyAsked
+            }
+        }
+
+        check(FirstQuestions().ask(ended = false) == null && attempts == 0)
         for (expected in listOf(FirstQuestion.Days, FirstQuestion.Cloud, FirstQuestion.Improve)) {
             val visit = FirstQuestions()
             check(visit.ask() == expected)
-            asked.add(expected)
-            check(visit.ask() == null)
+            val before = attempts
+            check(visit.ask() == null && attempts == before)
         }
         check(FirstQuestions().ask() == null)
-        check(FirstQuestions().next(true, false, true, false, false, false) == FirstQuestion.Improve)
-        check(FirstQuestions().next(true, true, true, false, true, false) == FirstQuestion.Cloud)
-        check(FirstQuestions().next(true, true, true, true, false, true) == null)
+        check(asked == setOf(FirstQuestion.Days to 1, FirstQuestion.Cloud to null, FirstQuestion.Improve to null))
+        check(FirstQuestions().ask(title = 2, ended = false) == null)
+        check(FirstQuestions().ask(title = 2) == FirstQuestion.Days)
+        check(FirstQuestions().ask(title = 2) == null)
+
+        asked.clear()
+        val interrupted = FirstQuestions()
+        available = false
+        val before = attempts
+        check(interrupted.ask() == null && attempts == before + 1 && asked.isEmpty())
+        available = true
+        check(interrupted.ask() == FirstQuestion.Days)
+        check(FirstQuestions().ask(signedIn = false, minor = true) == null)
+        check(FirstQuestions().ask(signedIn = false) == FirstQuestion.Improve)
+        check(FirstQuestions().ask() == FirstQuestion.Cloud)
+        check(FirstQuestions().ask() == null)
         val off = ImproveCard()
         check(!off.usage && !off.diagnostics)
         val left = submit(off)
@@ -56,6 +83,6 @@ object FirstQuestionsTest {
         check(Purpose.entries.all { accepted.state(it) is Granted })
         val minor = submit(both.copy(age = AgeAnswer.Under18))
         check(minor.minor && Purpose.entries.all { minor.state(it) == Declined })
-        println("FirstQuestionsTest passed 18 checks")
+        println("FirstQuestionsTest passed 25 checks")
     }
 }
