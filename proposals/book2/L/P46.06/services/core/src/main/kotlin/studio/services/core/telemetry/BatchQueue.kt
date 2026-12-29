@@ -3,6 +3,7 @@ package studio.services.core.telemetry
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
 import studio.services.core.consent.Purpose
+import studio.services.core.consent.Purpose.Diagnostics
 import studio.services.core.consent.Purpose.Usage
 
 // P10.04 adapter must remove abandoned staging files on open and replace the full snapshot atomically.
@@ -135,6 +136,39 @@ class BatchQueue(
 
     fun sent(id: BatchId): Boolean = record(id, null)
 
+    // Snapshot the startup cohort without retaining report bytes across the gate.
+    class CrashSelection internal constructor(val id: BatchId) {
+        internal var reserved = false
+    }
+    private val crashes = mutableMapOf<BatchId, CrashSelection>()
+
+    fun selectCrashes(): List<CrashSelection> {
+        crashes.clear()
+        return pending(Diagnostics).map { id -> CrashSelection(id).also { crashes[id] = it } }
+    }
+
+    fun reserveCrash(ticket: CrashSelection): ByteArray? {
+        if (deletionPending() || crashes[ticket.id] !== ticket || ticket.reserved) return null
+        val body = edit(admitting = ticket) { rows, now ->
+            val row = rows.find { it.purpose == Diagnostics && it.id == ticket.id } ?: return@edit null
+            rows.remove(row)
+            rows += Entry(null, now, ticket.id, byteArrayOf())
+            row.body
+        } ?: return null
+        if (crashes[ticket.id] !== ticket) return null
+        ticket.reserved = true
+        return body
+    }
+
+    fun currentCrash(ticket: CrashSelection): Boolean =
+        ticket.reserved && ticket.id in remembered() && crashes[ticket.id] === ticket
+
+    fun finishCrash(ticket: CrashSelection, rejected: Boolean) {
+        if (!ticket.reserved || crashes[ticket.id] !== ticket) return
+        if (rejected) forget(setOf(ticket.id))
+        crashes.remove(ticket.id, ticket)
+    }
+
     // Only for a confirmed dispatch on the single writer. Its body may expire during the call.
     fun accepted(id: BatchId): Boolean = record(id, id)
 
@@ -179,7 +213,11 @@ class BatchQueue(
         return rows
     }
 
-    private fun <T> edit(admitted: BatchId? = null, change: (MutableList<Entry>, Int) -> T): T {
+    private fun <T> edit(
+        admitted: BatchId? = null,
+        admitting: CrashSelection? = null,
+        change: (MutableList<Entry>, Int) -> T
+    ): T {
         val now = day()
         require(now >= 0)
         val previous = file.read()
@@ -189,6 +227,7 @@ class BatchQueue(
         }
         val selection = selected?.let { pick -> rows.find { it.purpose == Usage && it.id == pick.id } }
         val reference = reserved?.let { pick -> rows.find { it.purpose == null && it.id == pick.id } }
+        val reports = if (crashes.isEmpty()) null else rows.filter { it.id in crashes }.associateBy { it.id }
         val originals = deleting?.let { rows.filter { it.purpose == null }.associateBy { it.id } }
         val result = change(rows, now)
         val covered = rows.filter { it.purpose == null }.mapTo(mutableSetOf()) { it.id }
@@ -213,6 +252,11 @@ class BatchQueue(
         // Entry identity survives this edit only while the original row remains in the snapshot.
         if (selection == null || rows.none { it === selection }) selected = null
         if (reference == null || rows.none { it === reference }) reserved = null
+        if (reports != null) {
+            val kept = rows.filter { it === reports[it.id] }.mapTo(mutableSetOf()) { it.id }
+            // The only allowed identity change is this selection's own body-to-reference transition.
+            crashes.entries.removeAll { it.value !== admitting && it.key !in kept }
+        }
         if (originals != null) {
             val survivors = rows.filter { it === originals[it.id] }.mapTo(mutableSetOf()) { it.id }
             deleting?.retainAll(survivors)

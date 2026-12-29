@@ -72,3 +72,11 @@ shrinks. Each successful edit drops expired, removed or replaced references from
 Even a same-day reservation retry with identical bytes replaces the original reference.
 Intersect the acknowledgement with the live selection before calling forget. Leave the
 selection on return or failure. A new trigger selects the references still on disk.
+
+At startup P46.15 calls `selectCrashes()` once on the same writer. Each selection
+identifies one pending diagnostic. `reserveCrash` replaces that exact body with its
+deletion reference and returns the bytes only after commit. Removal, expiry or a
+replacement invalidates the selection, even if identical bytes return under the same ID.
+Check `currentCrash` immediately before dispatch. Pass that selection to `finishCrash`
+once. A refusal retires only its own reference. A new startup invalidates old selections.
+Keep production IDs unique. No selection is written to the file.
