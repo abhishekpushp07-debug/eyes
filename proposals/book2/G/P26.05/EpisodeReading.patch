@@ -1,0 +1,31 @@
+--- a/script/model/src/main/kotlin/studio/script/model/ir/EpisodePack.kt
++++ b/script/model/src/main/kotlin/studio/script/model/ir/EpisodePack.kt
+@@ -164,5 +164,5 @@
+         direction.frozenMap(),
+         infoPages.frozenList(),
+-        interactions.requiredMinor(),
++        interactions.readingPackMinor(),
+     )
+ 
+@@ -210,17 +210,8 @@
+         public fun decode(bytes: ByteArray): Outcome<EpisodePack> =
+             try {
+-                val pack = Json.decodeFromString(serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
+-                if (pack.formatMinor != pack.interactions.requiredMinor()) {
+-                    val code =
+-                        if (pack.formatMinor >
+-                            ARGUMENT_MINOR
+-                        ) {
+-                            ProblemCode.PACK_FORMAT_TOO_NEW
+-                        } else {
+-                            ProblemCode.PACK_INVARIANT
+-                        }
+-                    Outcome.Err(listOf(Problem(code, Severity.ERROR, "Invalid argument format")))
+-                } else {
+-                    Outcome.Ok(pack)
++                val root = Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true))
++                require(root is JsonObject)
++                decodeReadingPack(root["formatMinor"]?.toString(), interactions = EpisodePack::interactions) {
++                    Outcome.Ok(Json.decodeFromJsonElement(serializer(), root))
+                 }
+             } catch (failure: IllegalArgumentException) {

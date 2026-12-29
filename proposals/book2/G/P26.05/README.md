@@ -10,15 +10,11 @@ handles the four forms. Use the original item identity for a phrase or details p
 Keep the original row number after sorting. Nothing is an explicit answer, distinct from a skip.
 SetOf snapshots its input and checks membership independently of selection order.
 
-Use interactions.readingPackMinor() for both the write decision and the decoded invariant.
-Minor 2 is proposed for these forms, including those in sequences and counterarguments.
-Without them this calls the pinned minor selector.
-Pass the rendered top-level JSON formatMinor token to decodeReadingPack, using null only for
-an absent field. Read that field and decode the pack from the same immutable JSON object.
-Use interactions = { it.interactions } and supply the existing typed decoder as the last lambda.
-This rejects future versions before target dispatch and checks the decoded contents afterward.
-The envelope keeps unsupported versions distinct from integrity failures.
-Generated serializers, full decoder wiring, canonical bytes and legacy episode parity remain unverified.
+EpisodeReading.patch selects minor 2 for reading forms even inside arguments and sequences.
+Legacy targets keep the existing minor selector. The patched EpisodePack reader parses one tree
+and checks the top-level minor before typed target dispatch. The same tree supplies the typed
+decoder and the decoded interactions must require exactly that minor. Unsupported versions,
+invalid tokens and malformed input follow distinct paths.
 
 ## Recording a reading answer
 
@@ -40,6 +36,9 @@ The same check uses patch to apply ReadingCodec.patch to a temporary copy of Pac
 and compiles it with the pinned PackHeader.kt and Versions.kt. The source tree stays unchanged.
 The V1 reader now preserves PACK_FORMAT_TOO_NEW from the payload reader after valid framing.
 Malformed frames, other decode failures and rejected content or structure hashes still fail closed.
-No writer or header changes. The codec fixture uses a token in place of serialized JSON and
-a reader limited to minor 1. Its round trip measures only the synthetic frame. The real
-EpisodePack decoder still needs the pre-dispatch minor check above for unknown target tags.
+The test applies EpisodeReading.patch to a temporary copy of the pinned EpisodePack.kt,
+checks its writer selector and compiles the actual decode method inside a test pack.
+The fixture substitutes a token-based tree and typed decoder for kotlinx JSON and generated
+serializers. An unknown target raises an error if dispatch occurs before the version check.
+Round trips use synthetic frames only. Real serialization, memory cost of the tree,
+canonical legacy bytes and episode parity remain unverified.
