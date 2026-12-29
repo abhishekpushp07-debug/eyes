@@ -26,14 +26,28 @@ internal class StackSlot(private val path: Path, private val decode: (ByteArray)
         private var offered = 0L
         private var installed = 0L
 
-        /** On the actor, before capture and before a later command can obscure this result. */
-        fun record(owner: Int, input: Input, accepted: Boolean, before: List<Input>, after: List<Input>): Boolean =
+        /** On the actor, request a snapshot even when a refusal did not publish a frame. */
+        fun record(
+            owner: Int,
+            input: Input,
+            accepted: Boolean,
+            before: List<Input>,
+            after: List<Input>,
+            checkpoint: () -> Unit,
+        ): Boolean {
             synchronized(this@StackSlot) {
                 if (active !== this || owner != run || proof != null) return false
                 proof = StackSave.Writer.capture(owner, 0, send, input, accepted, before, after) ?: return false
                 prefix = after.toList()
-                true
             }
+            checkpoint()
+            return true
+        }
+
+        /** Bypass snapshot deduplication until the first ticket exists. The worker retries that same ticket. */
+        fun needsCheckpoint(owner: Int, inputs: List<Input>): Boolean = synchronized(this@StackSlot) {
+            active === this && owner == run && proof != null && offered == 0L && inputs == prefix
+        }
 
         /** Attach this ticket to the exact revision offered to Autosave, including view-only changes. */
         fun capture(owner: Int, replacement: Boolean, inputs: List<Input>, encode: () -> ByteArray): Ticket? =

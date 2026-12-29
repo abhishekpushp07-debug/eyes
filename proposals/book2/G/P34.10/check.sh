@@ -47,12 +47,15 @@ done
     echo '}'
 } > "$out/Shell.kt"
 
-# Keep the session capture paths. Attach the ticket when each immutable revision is offered.
+# Count the first receipt as input even on an identical frame. Attach its ticket at offer time.
 {
     cat fixture/Checkpoint.kt.in
     sed -n '/^    private fun save(replacement:/,/^    }/p' "$session/SessionActor.kt"
     sed -n '/^    fun capture(/,/^    }/p' "$save/session/SessionSave.kt" |
-        sed 's/Revision(latest, run, state.journal.inputs.size, frame)/revision(state, run, replacement)/g'
+        sed '/^        if (!replacement && previous == current/i\        val receipt = operation.needsCheckpoint(run, state.journal.inputs)
+            s/if (!replacement && previous == current/if (!receipt \&\& !replacement \&\& previous == current/
+            s/val input = previous?/val input = receipt || previous?/
+            s/Revision(latest, run, state.journal.inputs.size, frame)/revision(state, run, replacement)/g'
     echo '}'
 } > "$out/Checkpoint.kt"
 # Exercise the pinned compressed envelope and checked decoder with a synthetic checkpoint payload.

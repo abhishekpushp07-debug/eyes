@@ -72,6 +72,7 @@ internal class CheckpointActor(
     val current: SessionState,
     private val operation: StackSlot.Operation,
     private val run: Int,
+    restored: ByteArray? = null,
     report: (SaveHealth) -> Unit,
 ) {
     private val clock = TestClock
@@ -84,9 +85,10 @@ internal class CheckpointActor(
     private val loop get() = this
     private val output get() = this
     private val playTime get() = this
-    private var latest = FileImage()
-    private var journal = Journal(emptyList())
-    private var point = Point(0)
+    private val initial = restored?.let { checkNotNull(decode(it)) }
+    private var journal = Journal(initial?.second.orEmpty())
+    private var point = Point(initial?.first ?: 0)
+    private var latest = FileImage(initial?.let { Current(world.episode, journal, point, 0) })
     private fun elapsed(key: Episode, paused: Boolean) = 0L
     private fun reportProgress(current: Current) = Unit
     private fun checkpoint(read: (Point, Boolean, Int?) -> Checkpoint) = read(point, false, null)
@@ -112,6 +114,7 @@ internal class CheckpointActor(
         save()
     }
 
+    fun checkpoint() = save()
     suspend fun flush() = writer.flush()
     fun close() = writer.close()
 

@@ -129,10 +129,13 @@ across all host changes. Use the following path instead of the direct writer exp
 
 1. Reserve one Operation with the original run and Send during handoff. Keep it with the
    actor while retiring the UI. A competing reservation must wait until reconciliation.
-   On the actor, call record with the original input, both journals and the definitive
-   result before the next command. A changed world alone cannot prove a save. A known
-   refusal also needs a checkpoint even if nothing else changed. Force a new capture for
-   that case independently of normal save deduplication.
+   On the actor, call record with the original input, both journals, the definitive result
+   and a synchronous callback to save the actor's current checkpoint. The callback runs
+   once after validation, outside the slot lock, even when a refusal published no frame.
+   In capture, check operation.needsCheckpoint(run, state.journal.inputs) before suppressing
+   duplicate snapshots. Treat this first offer as input. An interrupted capture can retry
+   with the same journal. Once a ticket exists, ordinary deduplication applies again.
+   Never set replacement to force a write.
 2. Call capture once per offered session revision. Supply an encoder that closes over that
    exact immutable checkpoint, including view progress. The IO worker runs ticket.install
    and may retry it on failure. This syncs a temporary file and checks ownership again at
@@ -150,15 +153,19 @@ To reproduce, run the check above. In SessionStackTest, dispatch one paper, offe
 3 then 4 and replace the host before flushing again. Reconciliation must wait for progress 4,
 with one actor dispatch and zero additional evidence reads. The other cases force an IO retry
 after refusal, supersede a ticket inside decoding, change the offer during reconciliation
-and inject a corrupt compressed payload.
+and inject a corrupt compressed payload. To check the unchanged case, start the fixture with
+a saved checkpoint at progress 8. The same frame produces no write until a definitive refusal.
+Check one installed receipt at progress 8 after remount, then no write on an identical frame.
+A second case interrupts capture and makes the journal directory unavailable during acknowledgement.
+The original operation remains reserved through both failures.
 
 The check inserts the pinned SessionActor.save and SessionSave.capture bodies into a temporary
-fixture. Only the Revision construction is replaced in capture, to bind each ticket at offer
-time. It runs the pinned Autosave worker, SaveCodec.envelope and SaveCodec.checked with synthetic
+fixture. The temporary capture body checks the receipt before deduplication and input scheduling
+and replaces Revision construction to bind each ticket at offer time. It runs the pinned
+Autosave worker, SaveCodec.envelope and SaveCodec.checked with synthetic
 journal and progress bytes, episode, retry policy and director. The recording actor supplies
-the definitive result in these tests. The fixture starts with an empty previous snapshot for
-each operation. An unchanged refusal against an existing production snapshot still needs the
-explicit capture hook above. Keep this experimental file separate from any production slot.
+the definitive result in these tests. The fixture can restore its previous snapshot from an
+existing synthetic payload. Keep this experimental file separate from any production slot.
 
 The JVM check also compiles
 Choose and Submit without wire annotations, the decision gate and the playFrom forwarding

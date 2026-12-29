@@ -518,8 +518,7 @@ internal class SessionStackTest {
         val health = mutableListOf<SaveHealth>()
         val save = CheckpointActor(this, io, frame, operation, 2) { health.add(it) }
         try {
-            assertTrue(operation.record(2, actor.calls.single().input, true, prior, after))
-            save.advance(after, 1)
+            assertTrue(operation.record(2, actor.calls.single().input, true, prior, after) { save.advance(after, 1) })
             actor.calls.single().completed(true, null)
             assertFalse(operation.reconcile(writer))
             assertFalse(writer.acknowledge(send))
@@ -555,6 +554,88 @@ internal class SessionStackTest {
         }
     }
 
+    @Test fun unchangedRefusalOnAnExistingSlotWritesExactlyOnceAndWaitsForTheNewHost() = runBlocking {
+        val storage = StackSlot(slot) { checkpoint(it)?.second }
+        durable = storage
+        install(payload(prior, 8))
+        add(false)
+        val send = dispatch(file)
+        val atPress = reads
+        val io = coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+        val health = mutableListOf<SaveHealth>()
+        val save = CheckpointActor(this, io, frame, operation, 2, Files.readAllBytes(slot)) { health.add(it) }
+        try {
+            save.checkpoint()
+            assertTrue(save.flush())
+            assertTrue(health.isEmpty())
+            assertTrue(operation.record(2, send.input, false, prior, prior, save::checkpoint))
+            actor.calls.single().completed(false, null)
+            assertNull(StackSave.read(send, slot) { checkpoint(it)?.second })
+            assertFalse(operation.reconcile(writer))
+            assertNull(storage.reserve(2, send))
+            journal.close()
+            open()
+            assertNull(read())
+            assertNull(journal.board.find())
+            assertTrue(save.flush())
+            assertFalse(restored(send, 8, prior).accepted)
+            save.checkpoint()
+            assertTrue(save.flush())
+            assertEquals(listOf(SaveHealth.OK), health)
+            assertFalse(writer.acknowledge(send))
+            assertNull(storage.reserve(2, send))
+            val host = SessionStack(session, 4, { journal }) { error("redispatch") }
+            assertTrue(operation.reconcile(host))
+            assertFalse(operation.reconcile(writer))
+            assertEquals(listOf("file:a"), journal.board.chips)
+            assertNull(journal.board.find())
+            assertEquals(atPress, reads)
+            assertNotNull(read()!!.find!!())
+            assertEquals(1, actor.calls.size)
+        } finally {
+            save.close()
+        }
+    }
+
+    @Test fun interruptedCaptureRetriesOnlyTheCheckpointAndFailedAcknowledgementKeepsTheSlot() = runBlocking {
+        val storage = StackSlot(slot) { checkpoint(it)?.second }
+        durable = storage
+        install(payload(prior, 5))
+        val send = dispatch()
+        val atPress = reads
+        val io = coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+        val save = CheckpointActor(this, io, frame, operation, 2, Files.readAllBytes(slot)) {}
+        try {
+            assertThrows(IllegalStateException::class.java) {
+                operation.record(2, send.input, false, prior, prior) { error("interrupted before capture") }
+            }
+            assertFalse(operation.record(2, send.input, false, prior, prior) { error("duplicate") })
+            assertFalse(operation.needsCheckpoint(3, prior))
+            assertFalse(operation.needsCheckpoint(2, prior + chosen))
+            assertTrue(operation.needsCheckpoint(2, prior))
+            save.checkpoint()
+            assertFalse(operation.needsCheckpoint(2, prior))
+            assertTrue(save.flush())
+            assertTrue(writer.receipt(restored(send, 5, prior)))
+            val offline = Files.move(directory, directory.resolveSibling("offline"))
+            try {
+                assertThrows(NoSuchFileException::class.java) { operation.reconcile(writer) }
+                assertNull(storage.reserve(2, send))
+                assertNull(journal.board.find())
+            } finally {
+                Files.move(offline, directory)
+            }
+            journal.close()
+            open()
+            assertTrue(operation.reconcile(writer))
+            assertNull(journal.board.find())
+            assertEquals(atPress, reads)
+            assertEquals(1, actor.calls.size)
+        } finally {
+            save.close()
+        }
+    }
+
     @Test fun refusalSurvivesForcedAutosaveRetryAndAConflatedLaterMatchingChoice() = runBlocking {
         val unavailable = directory.resolveSibling("offline")
         val storage = StackSlot(unavailable.resolve("current")) { checkpoint(it)?.second }
@@ -566,8 +647,7 @@ internal class SessionStackTest {
         val health = mutableListOf<SaveHealth>()
         val save = CheckpointActor(this, io, frame, operation, 2) { health.add(it) }
         try {
-            assertTrue(operation.record(2, send.input, false, prior, prior))
-            save.advance(prior, 1)
+            assertTrue(operation.record(2, send.input, false, prior, prior) { save.advance(prior, 1) })
             actor.calls.single().completed(false, null)
             assertFalse(save.flush())
             assertEquals(listOf(SaveHealth.FAILING, SaveHealth.FAILING), health)
@@ -601,10 +681,10 @@ internal class SessionStackTest {
         durable = storage
         val send = dispatch()
         val old = operation
-        assertFalse(old.record(3, send.input, false, prior, prior))
-        assertFalse(old.record(2, send.input.copy(), false, prior, prior))
-        assertTrue(old.record(2, send.input, false, prior, prior))
-        assertFalse(old.record(2, send.input, true, prior, prior + chosen))
+        assertFalse(old.record(3, send.input, false, prior, prior) { error("wrong run") })
+        assertFalse(old.record(2, send.input.copy(), false, prior, prior) { error("wrong input") })
+        assertTrue(old.record(2, send.input, false, prior, prior) {})
+        assertFalse(old.record(2, send.input, true, prior, prior + chosen) { error("duplicate") })
         fun capture(n: Int) = old.capture(2, false, prior) { payload(prior, n) }!!
         val first = capture(1)
         assertTrue(first.install())
@@ -638,7 +718,7 @@ internal class SessionStackTest {
         durable = StackSlot(slot) { checkpoint(it)?.second }
         val send = dispatch()
         val after = prior + chosen
-        assertTrue(operation.record(2, send.input, true, prior, after))
+        assertTrue(operation.record(2, send.input, true, prior, after) {})
         fun issue(bytes: ByteArray) = operation.capture(2, false, after) { bytes }!!
         assertTrue(issue(payload(after, 1)).install())
         for (bad in listOf(payload(prior, 2), payload(after, 2).also { it[6] = it[6].inc() })) {
