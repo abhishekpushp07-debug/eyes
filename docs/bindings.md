@@ -525,6 +525,7 @@ source = "row(register, 2)"     # or message(...), pin(P01), line(note, 3)
 who = "contact"                 # a cast ID or a lane; a message speaks for its sender by itself
 place = "Yard"                  # a place of a scene or of a road
 until = "21:30"                 # or lasts = 25; without either it holds for that minute
+about = 10                      # "about nine": up to so many minutes earlier or later, and nobody is caught in a lie by that
 
 [[fact]]
 source = "pin(P01)"

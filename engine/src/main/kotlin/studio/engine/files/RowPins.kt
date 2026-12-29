@@ -17,8 +17,9 @@ internal fun SessionState.editRows(
 ): ViewState? {
     val kept = viewState.player.rowPins
     val changed = rows.toSet().filter { saved != (it in kept) }
-    if (changed.isEmpty() || !shows(files, changed)) return null
+    if (changed.isEmpty()) return null
     if (!saved) return holding(kept.removingAll(changed)).viewState
+    if (!shows(files, changed)) return null
     // When all the others lie there, one place has to be left for the last.
     if (!holding(kept.addingAll(changed.drop(LAST))).hasPinRoom()) return null
     return holding(kept.addingAll(changed)).viewState

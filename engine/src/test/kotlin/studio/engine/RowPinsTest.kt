@@ -72,6 +72,17 @@ internal class RowPinsTest {
             assertEquals(four, kept.edited(session, four, false).edited(session, four, true).rows())
         }
 
+    /** The paper may have gone with a new version of the story. What he kept from it he can still let go. */
+    @Test
+    fun onlyTheRowsHeLetsGoAreGoneAndEvenThoseOfAPaperThatIsNotThere() =
+        reading { session ->
+            val gone = row(ONE).copy(file = HIDDEN)
+            val player = ViewState.Player(rowPins = four.adding(gone))
+            val kept = session.state.value.copy(viewState = ViewState(player))
+            assertEquals(four, kept.edited(session, listOf(gone), false).rows())
+            assertEquals(four.drop(ONE) + gone, kept.edited(session, four.take(ONE), false).rows())
+        }
+
     @Test
     fun rowsThatAreThereAlreadyAreNotCountedTwice() =
         reading { session ->
