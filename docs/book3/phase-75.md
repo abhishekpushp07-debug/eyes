@@ -63,7 +63,7 @@ This phase reads and does not walk again (decision 35). Three reports lie in `bu
 `studioc missing --json`), `media.json` (S13, weights and plain forms), `endings.json` (S15, which ending has a road). One form for all three:
 
 ```json
-{"title": "p75", "hash": "<content hash of the compiled title>", "seen": 214,
+{"title": "p75", "hash": "<SHA-256 of build/titles/p75/index.json>", "seen": 214,
  "faults": [{"kind": "clip", "id": "cart", "episode": 2, "what": "no_plain_form"}],
  "numbers": {"episode_bytes_1": 5242880}}
 ```
@@ -73,7 +73,7 @@ This phase reads and does not walk again (decision 35). Three reports lie in `bu
 Done when:
 - [JVM] test_season_reports: a file that is absent, one of another hash and one with `seen` 0 are waiting, each with its reason; a fault is failed; only
   a report of this build that saw something and found nothing is passed
-- [JVM] a text with a space in `id` or `what` is refused with the name of the report
+- [JVM] test_season_reports: a text with a space, a field that nobody knows and a file that is no JSON fail with the name of the report
 
 ## P75.03 [U] :sim: Ten thousand seasons
 
@@ -294,7 +294,7 @@ build is stale and counts as waiting. Exit code 0 only when every claim passed, 
 
 Done when:
 - [JVM] test_season_gate: each of the five faults of the exit gate is named; one missing report gives 2; a failed and a waiting claim together give 1
-- [JVM] deleting any single report never turns the result better
+- [JVM] test_season_gate: deleting any single report never makes the gate pass
 
 ## P75.17 [S] tools: The report a person reads
 
