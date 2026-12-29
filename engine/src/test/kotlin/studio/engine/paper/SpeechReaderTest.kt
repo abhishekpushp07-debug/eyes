@@ -25,7 +25,14 @@ import kotlin.test.assertSame
 
 /** Four points and three breaths. Whoever speaks leaves something out. */
 internal class SpeechReaderTest {
-    private val paper = Statement.Paper(AssetId("closing"), "Closing words", ash, listOf("First sitting"))
+    private val paper =
+        Statement.Paper(
+            AssetId("closing"),
+            "Closing words",
+            ash,
+            listOf("First sitting"),
+            listOf("Read back"),
+        )
 
     private fun told(
         words: String,
@@ -98,8 +105,10 @@ internal class SpeechReaderTest {
         val third = assertNotNull(room.card())
         assertEquals(listOf(KEY, null), third.said.toList())
         assertEquals(listOf(WET, HATCH, PRICE), third.offered())
+        val shown = room.world.seq
         room.say(THIRD, WET)
-        assertNull(room.card(), "nobody shows him what he left out")
+        assertNull(room.card(shown), "nobody shows him what he left out, not even while the room answers")
+        assertNull(room.card())
     }
 
     @Test
@@ -124,6 +133,29 @@ internal class SpeechReaderTest {
         assertEquals(listOf(WET, HATCH, PRICE), card.points.map { it.words }, "he can think ahead")
         assertEquals(emptyList(), card.offered())
         assertEquals(SECOND, room.card()?.ask)
+        room.say(SECOND, HATCH)
+        assertEquals(listOf(KEY), room.card(shown)?.said?.toList(), "a card of before knows nothing of later")
+    }
+
+    /** Before his first breath nothing tells him that he will have to speak, and what else he is asked is no point of it. */
+    @Test
+    fun theCardComesWithHisFirstBreathAndHoldsNoOtherQuestion() {
+        val other = breath(point("Nod"), point("Wait"))
+        val room =
+            room(other, breath(wet, key, nothing), other, breath(hatch, nothing)) {
+                it.copy(breaths = it.breaths.filterIndexed { ask, _ -> ask == SECOND || ask == LAST_ASK })
+            }
+        val early = (FIRST..room.world.seq).map { room.card(it) }
+        room.say(FIRST, "Nod")
+        val before = (FIRST until room.world.seq).map { room.card(it) }
+        assertEquals(emptyList(), (early + before).filterNotNull().map { it.name })
+        val first = assertNotNull(room.card())
+        assertEquals(SECOND to TWO, first.ask to first.breaths)
+        room.say(SECOND, KEY)
+        val between = assertNotNull(room.card())
+        assertEquals(null to null, between.ask to between.silence)
+        assertEquals(listOf(WET), between.points.map { it.words })
+        assertEquals(emptyList(), between.offered())
     }
 
     @Test
@@ -182,10 +214,38 @@ internal class SpeechReaderTest {
         val paper = assertNotNull(room.paper())
         assertEquals(WrittenPaper.Kind.SPEECH to "Closing words", paper.kind to paper.title)
         assertEquals(
-            listOf(null to "First sitting", ash to "The book was wet. Look at it.", ash to "", ash to KEY),
+            listOf(
+                null to "First sitting",
+                ash to "The book was wet. Look at it.",
+                ash to "",
+                ash to KEY,
+                null to "Read back",
+            ),
             paper.lines.map { it.by to it.text },
         )
+        val his = paper.lines.filter { it.by != null }
+        assertEquals(listOf("10:01", "10:03").map(::at), his.take(TWO).map { it.at })
         assertNull(room { it.copy(paper = null) }.also { it.sayAll() }.paper(), "the writer gave it no title")
+    }
+
+    /** Whoever loses the floor has still said what he said. */
+    @Test
+    fun aSpeechThatWasCutShortIsAPaperToo() {
+        val room = room(cut = true)
+        room.say(FIRST, KEY)
+        val shown = room.world.seq
+        room.say(SECOND, WET)
+        assertNull(room.paper(shown))
+        val his = assertNotNull(room.paper()).lines.filter { it.by == ash }.map { it.text }
+        assertEquals(listOf(KEY, "The book was wet. Look at it."), his)
+    }
+
+    @Test
+    fun aSpeechWithoutAQuestionIsNone() {
+        val room = room { it.copy(breaths = listOf(line(FIRST))) }
+        assertNull(room.card())
+        room.sayAll()
+        assertNull(room.paper())
     }
 
     private fun Room.sayAll() = listOf(WET, KEY, HATCH).forEachIndexed { ask, label -> say(ask, label) }
@@ -222,6 +282,7 @@ internal class SpeechReaderTest {
         const val FIRST = 0
         const val SECOND = 1
         const val THIRD = 2
+        const val LAST_ASK = 3
         const val SILENT = 4
         const val ONE = 1
         const val TWO = 2

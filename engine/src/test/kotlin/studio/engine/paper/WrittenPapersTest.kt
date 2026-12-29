@@ -1,5 +1,6 @@
 package studio.engine.paper
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
@@ -7,6 +8,7 @@ import studio.engine.SaveRig
 import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
+import studio.engine.session.PackSource
 import studio.engine.session.TitleSession
 import studio.engine.sitting.Room
 import studio.engine.sitting.chair
@@ -20,6 +22,8 @@ import studio.engine.sitting.register
 import studio.engine.sitting.says
 import studio.engine.sitting.sitting
 import studio.engine.vm.Input
+import studio.engine.world.EpisodeKey
+import studio.kernel.Outcome
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -31,6 +35,7 @@ import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
 
 /** The files app may ask at any time: while the sitting runs, behind a locked screen, and evenings later. */
 internal class WrittenPapersTest {
@@ -154,7 +159,44 @@ internal class WrittenPapersTest {
             rig.close(third)
         }
 
+    /** He opens a chat while the phone is still reading what he wrote on the evenings before. */
+    @Test
+    fun theStoryMovesOnWhileTheSaveIsRead() {
+        var whileReading: suspend () -> Unit = {}
+        val slow =
+            object : PackSource by packs {
+                override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
+                    if (key.episode == FIRST) whileReading()
+                    return packs.episode(key)
+                }
+            }
+        SaveRig(AtomicStore(MemoryFileSpace()), source = slow).use { rig ->
+            val first = rig.open()
+            rig.sitDown(first)
+            rig.lay(first)
+            val seen = WrittenPapers(first).now(first.state.value)
+            rig.close(first)
+            val second = rig.open()
+            second.intent(Intent.StartEpisode(SECOND))
+            rig.time.advance(NOW)
+            val before = second.state.value
+            whileReading = {
+                whileReading = {}
+                second.intent(Intent.Unlock())
+                while (second.state.value === before) delay(A_MOMENT)
+            }
+            val papers = WrittenPapers(second)
+            var found = emptyList<WrittenPaper>()
+            rig.time.scope.launch { found = papers.earlier(before) }
+            rig.time.advanceUntilIdle()
+            assertNotSame(before, second.state.value)
+            assertEquals(seen.words(), found.words())
+            rig.close(second)
+        }
+    }
+
     private companion object {
+        const val A_MOMENT = 1L
         const val ASK = 0
         const val FIRST = 1
         const val SECOND = 2

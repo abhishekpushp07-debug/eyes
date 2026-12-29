@@ -86,6 +86,22 @@ internal class ReworkedFormTest {
         }
     }
 
+    @Test
+    fun whatNobodySignedIsNotNamed() {
+        val reply = form.copy(paper = null)
+        val other = reply.copy(clauses = reply.clauses.map { it.copy(text = it.text + "!") })
+        assertEquals(emptyList(), pack(reply).second.rewrittenPapers(pack(other).second), "a message is no paper")
+        val options =
+            before.second.interactions
+                .single()
+                .options + OptionDef("One more")
+        assertEquals(
+            emptyList(),
+            before.second.rewrittenPapers(Desk.episode(form, options).second),
+            "nobody has taken it yet",
+        )
+    }
+
     private companion object {
         const val ASK = 0
         const val FIRST = 0
