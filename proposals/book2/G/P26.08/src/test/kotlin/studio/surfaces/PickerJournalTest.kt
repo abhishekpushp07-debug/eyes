@@ -301,6 +301,42 @@ internal class PickerJournalTest {
         open().use { assertNull(it.board.prepare()) }
     }
 
+    @Test fun cancellationDuringUseLookupCannotReserveAChildOrCancelTheNextFind() {
+        open().use { journal ->
+            val board = journal.board
+            var cancel: GatherBoard.Request? = null
+            fun install() = assertTrue(board.install(board.prepare()!!) {
+                reads++
+                cancel?.let(board::cancel)
+                listOf("a", "b")
+            })
+            install()
+            val reader = ReadingA11y(board)
+            val find = reader.read()!!.find!!
+            val request = find()!!
+            cancel = request
+            assertNull(reader.beginUse(request, "a") { eligible -> Any().takeIf { eligible() } })
+            assertNull(journal.outstanding)
+            assertNull(board.pending)
+            val before = reads
+            assertNull(reader.choices(request))
+            assertNull(reader.beginUse<Any>(request, "a") { error("cancelled picker") })
+            assertNull(find())
+            assertNull(board.find())
+            assertEquals(before, reads)
+
+            install()
+            val current = ReadingA11y(board)
+            val next = current.read()!!.find!!()!!
+            assertNotSame(request, next)
+            val child = current.beginUse(next, "a") { eligible -> Any().takeIf { eligible() } }!!
+            assertTrue(journal.receipt(child, true))
+            assertNull(current.read())
+            assertTrue(board.reconcile(child))
+            assertEquals(listOf("a"), board.chips)
+        }
+    }
+
     @Test fun delayedActivationCannotReplaceAReaderProviderOrNestedChild() {
         open().use { journal ->
             val board = journal.board

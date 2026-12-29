@@ -16,6 +16,10 @@ host's message, pin, row and file targets. The host maps the two answer variants
 - A fresh Find opens one roaming request if there is space. A remount alone leaves that request open.
   Offer a new Use action on the new attachment. Use checks ownership, the request and the unique
   visible key again at press time. Provider replacement outside an edit expires the request.
+- Cancel with the exact request, even during a provider lookup. The interrupted lookup cannot
+  reserve a child. A null result still closes the current installation. If the same provider was
+  reinstalled during the lookup, the old result cannot close that new installation. Rebuild the
+  reading and require another Find press. Cancellation never settles a reserved edit.
 - Keep the exact beginRemove ticket with the writer. While its outcome is unknown, no Find, chip edit,
   board publication or submission can read the provider. Unrelated navigation stays with the host.
   Settle from the terminal receipt. Refusal preserves the chip and success drops it. The new state

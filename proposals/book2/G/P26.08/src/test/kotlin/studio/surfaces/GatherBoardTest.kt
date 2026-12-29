@@ -439,6 +439,24 @@ internal class GatherBoardTest {
         assertTrue(requireNotNull(host.use(requireNotNull(board.find()), a))())
     }
 
+    @Test fun cancellationKeepsWithdrawalLocalEvenWhenReinstallingTheSameProvider() {
+        var reinstall = true
+        lateinit var source: () -> List<Message>?
+        source = {
+            val request = board.pending
+            if (request == null) rows else {
+                board.cancel(request)
+                if (reinstall) assertTrue(board.install(board.prepare()!!, source))
+                null
+            }
+        }
+        assertTrue(board.install(board.prepare()!!, source))
+        assertNull(host.choices(board.find()!!))
+        reinstall = false
+        assertNull(host.choices(board.find()!!))
+        assertNull(board.prepare())
+    }
+
     @Test fun staleNullResultCannotRevokeSuccessor() {
         install {
             install()

@@ -49,6 +49,7 @@ internal class GatherBoard<T : Any>(
         private set
 
     private var expected: Install? = null
+    private var installed: Install? = null
     private var provider: (() -> List<T>?)? = null
     private var edit: Edit<T>? = null
     private var reader: Reader? = null
@@ -74,6 +75,7 @@ internal class GatherBoard<T : Any>(
     fun install(ticket: Install, read: () -> List<T>?): Boolean {
         if (closed || expected !== ticket) return false
         expected = null
+        installed = ticket
         provider = read
         if (edit == null) changed()
         return true
@@ -88,6 +90,7 @@ internal class GatherBoard<T : Any>(
     fun depart() {
         if (closed) return
         closed = true
+        installed = null
         provider = null
         // A departed board can still drain its own writer. It cannot republish a chip.
         if (writer == null) edit = null
@@ -100,14 +103,16 @@ internal class GatherBoard<T : Any>(
     private fun evidence(): List<T>? {
         if (!editable) return null
         val before = revision
+        val source = installed
         busy = true
         val rows = try {
             provider?.invoke()?.toList()
         } finally {
             busy = false
         }
+        // Cancellation invalidates the choice, but a withdrawal still closes this exact installation.
+        if (rows == null && source === installed) depart()
         if (before != revision || !editable) return null
-        if (rows == null) depart()
         return rows
     }
 
@@ -125,7 +130,7 @@ internal class GatherBoard<T : Any>(
     }
 
     fun cancel(request: Request) {
-        if (editable && pending === request) changed()
+        if (pending === request) changed()
     }
 
     fun choices(request: Request): List<T>? {
