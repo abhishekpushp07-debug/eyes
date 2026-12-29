@@ -80,6 +80,8 @@ public data class Paper(
     val covers: Int? = null,
     /** Lines that say what did not happen. */
     val forged: List<Int> = emptyList(),
+    /** The lines of the script from which the player can tell that it lies. */
+    val against: List<StoryLine> = emptyList(),
     /** One page can be true in one world and lie in another. */
     val given: FlagExpr? = null,
     /** The kept thing on which this paper hangs. */

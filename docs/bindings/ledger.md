@@ -48,6 +48,7 @@ A register is its own ledger: change a line on the paper and the gap moves with 
 | `paper` | `until` | The column with the time at which it ended. A cell without digits says it still lies there. |
 | `paper` | `covers` | Or how many minutes each line counts for. |
 | `paper` | `forged` | The numbers of the lines that lie, the first line is `1`. |
+| `paper` | `against` | The lines of the script from which the player can tell that it lies. Needed as soon as a line is forged. |
 | `paper` | `given` | This page is true only in this world. |
 | `paper` | `pin` | The thing on the player's board from which this paper hangs. |
 | `held` | `thing` | The thing. Either this or `place`. |
