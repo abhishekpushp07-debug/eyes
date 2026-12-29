@@ -33,11 +33,28 @@ queue.add { revealItem(event, reply) } in enqueueItem with
 queue.add(ViewingStep<Playback>(item.seq, cue) { revealItem(event, reply) }).
 Keep a single ViewingDrain(queue, clock, token) per playback. The nonblank persisted token
 must identify the session, revision and queue generation. Use ordinary steps for unbound items.
-Immediately before removeFirst in drain, call beforeNext(view, current.pace == Pace.INSTANT).
-On null remove and invoke immediately in this turn. Otherwise stop draining and take the minimum
-of that delay and the normal receipt and presence deadlines in pump. Interrupt and pump again on
-focus and pace changes. Use this single director timer instead of also calling ViewWait.schedule.
-Pause before backgrounding. Resume with fresh visibility before pumping. Capture together with
-the queue. Restore against its rebuilt front step before any pump, rejecting a false return.
-The host still owns verified cue resolution, queue reconstruction and snapshot serialization.
-Tests exercise the same receiver-lambda deque and a virtual clock, not a complete Playback instance.
+Keep Playback.pump's timer, pause and recap guards. Replace its drain through duration calculation with
+the following call. Supply the host's current view through visibleKey.
+
+```kotlin
+val duration = viewing.pump(
+    this,
+    canDrain = {
+        !gated && waitMs == ZERO_MS && !midLock &&
+            current.mode != DirectorMode.ENDED && current.mode != DirectorMode.WAITING_FOCUS
+    },
+    visible = { visibleKey() },
+    instant = { current.pace == Pace.INSTANT },
+    afterStep = { if (skipping && !fixed) waitMs = ZERO_MS },
+    otherDelay = { minOf(nextWait(), receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs) },
+)
+skipping = false
+```
+
+Keep the Long.MAX_VALUE return guard and existing timer identity check. The next ordinary deadline
+may change during a command. A receipt or presence wake must never consume a waiting reveal.
+Interrupt and pump again on focus and pace changes. Use this single director timer instead of
+also calling ViewWait.schedule. Pause before backgrounding. Resume with fresh visibility before
+pumping. Capture together with the queue. Restore against its rebuilt front step before any pump,
+rejecting a false return. The host still owns cue resolution, queue reconstruction and serialization.
+Tests exercise the receiver-lambda deque and a virtual clock, not a complete Playback instance.

@@ -205,6 +205,26 @@ internal class ViewingDrain<M>(
         return wait
     }
 
+    /** Drain in mailbox order, then query the host deadlines after all synchronous side effects. */
+    fun pump(
+        receiver: M,
+        canDrain: M.() -> Boolean,
+        visible: M.() -> ViewKey?,
+        instant: M.() -> Boolean,
+        afterStep: M.() -> Unit,
+        otherDelay: M.() -> Long,
+    ): Long {
+        if (paused) return Long.MAX_VALUE
+        while (queue.isNotEmpty() && receiver.canDrain()) {
+            val delay = beforeNext(receiver.visible(), receiver.instant())
+            if (delay != null) return minOf(delay, receiver.otherDelay())
+            queue.removeFirst().invoke(receiver)
+            receiver.afterStep()
+            if (paused) return Long.MAX_VALUE
+        }
+        return receiver.otherDelay()
+    }
+
     /** Null allows the ordinary removeFirst/invoke. Otherwise stop drain and include this delay in nextWait. */
     fun beforeNext(visible: ViewKey?, instant: Boolean): Long? {
         val active = current()

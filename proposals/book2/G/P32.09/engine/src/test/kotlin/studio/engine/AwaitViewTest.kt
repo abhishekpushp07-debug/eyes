@@ -308,4 +308,70 @@ internal class AwaitViewTest {
         assertEquals(1999L, player.pump(pin))
         assertTrue(player.seen.isEmpty())
     }
+
+    @Test fun receiptAndPresenceWakesDoNotRestartTheHeadOrHideANewDelay() {
+        val player = Player(Time())
+        var receipt: Long? = 350
+        var presence = 800L
+        var ordinary = Long.MAX_VALUE
+        var steps = 0
+        fun tick() = player.drain.pump(
+            player, { ordinary == Long.MAX_VALUE }, { pin }, { false }, { steps++ },
+        ) { minOf(ordinary, receipt ?: Long.MAX_VALUE, presence) }
+
+        player.item(1)
+        player.queue.add { ordinary = 90 }
+        player.item(2)
+        assertEquals(350L, tick())
+        player.time.now = 350
+        receipt = null
+        presence = 450
+        assertEquals(450L, tick())
+        player.time.now = 800
+        presence = 2500
+        assertEquals(1200L, tick())
+        assertEquals(0, steps)
+        player.time.now = 2000
+        assertEquals(90L, tick())
+        assertEquals(2, steps)
+        assertEquals(listOf(1), player.seen)
+        player.time.now += 90
+        ordinary = Long.MAX_VALUE
+        assertEquals(2000L, tick())
+    }
+
+    @Test fun focusGateDoesNotArmAnUnreachedStepAndPauseSuppressesAllWakes() {
+        val player = Player(Time())
+        player.item(4)
+        var gated = true
+        var instant = false
+        fun tick() = player.drain.pump(player, { !gated }, { pin }, { instant }, {}) {
+            if (gated) 500L else Long.MAX_VALUE
+        }
+        assertEquals(500L, tick())
+        assertNull(player.drain.capture())
+        player.time.now += 500
+        gated = false
+        assertEquals(2000L, tick())
+        player.drain.pause()
+        player.time.now += 30000
+        instant = true
+        assertEquals(Long.MAX_VALUE, tick())
+        assertTrue(player.seen.isEmpty())
+        player.drain.resume(pin)
+        assertEquals(Long.MAX_VALUE, tick())
+        assertEquals(listOf(4), player.seen)
+    }
+
+    @Test fun synchronousPauseInsideACommandStopsDrainBeforeTheNextItem() {
+        val player = Player(Time())
+        player.queue.add { drain.pause() }
+        player.item(3)
+        fun tick() = player.drain.pump(player, { true }, { pin }, { false }, {}) { 3000L }
+        assertEquals(Long.MAX_VALUE, tick())
+        assertNull(player.drain.capture())
+        player.drain.resume(pin)
+        assertEquals(2000L, tick())
+        assertTrue(player.seen.isEmpty())
+    }
 }
