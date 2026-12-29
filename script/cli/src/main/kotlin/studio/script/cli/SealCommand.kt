@@ -106,46 +106,57 @@ internal fun ReleasedTitle.opensAgain(
     return verdict is SealVerdict.Open && folder.files.all { (path, plain) -> plain.contentEquals(verdict.read(path)) }
 }
 
-/** `studioc seal <compiled-title-dir> --through s1/e03 --doors <private file>|none --out <dir>` */
+/** `studioc seal <compiled-title-dir> --through s1/e03 --doors <private file>|none [--replies <private file>] --out <dir>` */
 internal fun sealCommand(call: PanelCall): Int {
-    val options = call.options(THROUGH, DOORS, OUT)
+    val options = call.options(THROUGH, DOORS, REPLIES, OUT)
     val source = call.operands.singleOrNull()
-    if (source == null || options.size != listOf(THROUGH, DOORS, OUT).size) {
+    if (source == null || !options.keys.containsAll(listOf(THROUGH, DOORS, OUT))) {
         call.output.appendLine(
-            "Usage: studioc seal <compiled-title-dir> $THROUGH s1/e03 $DOORS <private file>|$NOBODY $OUT <dir>",
+            "Usage: studioc seal <compiled-title-dir> $THROUGH s1/e03 $DOORS <private file>|$NOBODY " +
+                "[$REPLIES <private file>] $OUT <dir>",
         )
         return USAGE
     }
-    val doors = options.getValue(DOORS)
-    val guests = if (doors == NOBODY) emptyList() else Guest.list(Files.readAllLines(call.privateFile(doors)))
-    if (doors != NOBODY &&
-        guests.isEmpty()
-    ) {
-        refuse("The list of doors is empty. Say $DOORS $NOBODY for a build that is not sealed")
-    }
+    val guests = guests(call, options.getValue(DOORS))
+    val replies = options[REPLIES]?.let { replies(call, it, guests) }
     val signer = SigningKeys.signer(call)
     val title = TitleFolder.read(call.file(source))
-    val released = title.releasedThrough(options.getValue(THROUGH))
+    val plain = title.releasedThrough(options.getValue(THROUGH))
+    val released = replies?.into(plain, title) ?: plain
     val build = released.seal(guests, signer)
     val trusted = TrustedKeys.read(TrustedKeys.line(signer.public).orEmpty()) ?: TrustedKeys.NOBODY
-    if (!released.opensAgain(
-            build,
-            guests.firstOrNull(),
-            trusted,
-        )
-    ) {
+    if (!released.opensAgain(build, guests.firstOrNull(), trusted)) {
         refuse("The finished build does not open again. Nothing was written")
     }
-    val target = call.file(options.getValue(OUT)).resolve(title.pack.manifest.id.value)
-    writeBuild(target, build)
-    val state = if (guests.isEmpty()) "Signed, not sealed" else "Sealed for ${guests.size} doors"
-    call.output.appendLine(
-        "$state: ${released.episodes.joinToString()}, ${build.size} files, ${build.values.sumOf { it.size }} bytes",
-    )
+    writeBuild(call.file(options.getValue(OUT)).resolve(title.pack.manifest.id.value), build)
+    val what = listOfNotNull(released.episodes.joinToString(), replies?.note, "${build.size} files")
+    call.output.appendLine("${state(guests)}: ${what.joinToString()}, ${build.values.sumOf { it.size }} bytes")
     call.output.appendLine("Signed by ${trusted.names.joinToString()}")
     if (!title.pack.release) call.output.appendLine("Please look: this folder was not compiled with --release")
     released.notes.forEach(call.output::appendLine)
     return SUCCESS
+}
+
+private fun state(guests: List<Guest>) =
+    if (guests.isEmpty()) "Signed, not sealed" else "Sealed for ${guests.size} doors"
+
+private fun guests(
+    call: PanelCall,
+    doors: String,
+): List<Guest> {
+    if (doors == NOBODY) return emptyList()
+    val guests = Guest.list(Files.readAllLines(call.privateFile(doors)))
+    if (guests.isEmpty()) refuse("The list of doors is empty. Say $DOORS $NOBODY for a build that is not sealed")
+    return guests
+}
+
+private fun replies(
+    call: PanelCall,
+    list: String,
+    guests: List<Guest>,
+): SealedReplies {
+    if (guests.isEmpty()) refuse("Replies go into a sealed build only. Here they would stand in clear")
+    return SealedReplies.read(call.privateFile(list))
 }
 
 /** A half written build must never look like a whole one, and an older one is never overwritten. */
@@ -166,5 +177,6 @@ private fun writeBuild(
 
 private const val THROUGH = "--through"
 private const val DOORS = "--doors"
+private const val REPLIES = "--replies"
 private const val OUT = "--out"
 private const val NOBODY = "none"
