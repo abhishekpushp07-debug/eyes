@@ -59,6 +59,7 @@ private fun Book.exhibit(
         at = found.item.at,
         thread = origin?.chat,
         row = origin?.takeIf { it.chat != null }?.item?.seq,
+        app = (found.context as? OpContext.InApp)?.id,
     )
 }
 
