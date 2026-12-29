@@ -4,7 +4,7 @@ P72.02,done,b298786c3,2026-12-29,GroundsTest 9/9; 16 packs byte for byte the sam
 P72.03,done,7ac01a33c,2026-12-29,RoadsTest and GroundsBindingTest; 6000 random seasons against a plain recursion once; the whole pure suite 1507/0,checked by B against the order; nine test holes closed
 P72.04,done,22a080a66,2026-12-29,CaseBoardTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P72.05,done,659b0d66e,2026-12-29,WeakPointTest 5/5 and LaidPapersTest 3/3,checked by the lead and C; four seeded faults caught
-P72.06,built,b3932ee84,2026-12-29,400 robot seasons 0 faults 0 stuck,title half; both cases can go wrong now; the robot half is with A
+P72.06,built,02f70a327,2026-12-29,CaseMovesTest: 2000 seasons 0 stuck 0 faults; 192 sim tests green before the last move of one line; 112 after it,3 of 6 seeded faults ran and were caught; the other three stand in resume/s15.md
 P72.07,built,177b3d950,2026-12-29,CasePluginTest and pictures; 0 failed; audit S15/5 and S15/6 mended with red tests,not checked by a second agent since
 P72.08,built,f9e078f38,2026-12-29,22 surface tests; CaseWordsTest 2/2,after the third refusal the writer's ways stand under the papers for everybody (decision 28)
 P72.09,built,64edfce0f,2026-12-29,SealBindingTest; 5 of 5 faults caught,second reader is through; done as soon as P51.02 of S01 is (book/*.toml)
@@ -17,10 +17,10 @@ P72.15,built,0f68e739b,2026-12-29,OpenThingsTest; 4 of 4 faults caught,the query
 P72.16,built,fa0dd5da0,2026-12-29,CaseFileStateTest and CaseFilePluginTest; 0 failed; audit S15/3 and S15/4 mended with red tests,4 of 5 faults of the lead caught and the fifth has its test now
 P72.17,built,3eb919a27,2026-12-29,CasePagesTest and pictures,the missing test for two facts is there; run the fault again
 P72.18,built,608941160,2026-12-29,PreviouslyTest 9/9,the count over 2000 seasons comes with CaseFileCampaignTest (A)
-P72.19,built,4f61c927c,2026-12-29,PreviouslyTest and RoadTest and 14 pictures; 0 failed,pictures seen by the lead; the swipe to the side has no test yet
-P72.20,built,b4781bfc3,2026-12-29,SuspectsReaderTest and 98 tests around it; 0 failed,read line by line by the lead; faults to be seeded
+P72.19,built,a633cbfc0,2026-12-29,PreviouslyTest 5 and RoadTest and 14 pictures; 0 failed; the swipe to the side was red first,pictures seen by the lead; only this class ran after the last mend and not the whole lock
+P72.20,built,b4781bfc3,2026-12-29,SuspectsReaderTest and 98 tests around it; 0 failed; 9 of 9 faults caught by its own builder,read line by line by the lead; a second agent has not broken it
 P72.21,built,480b374dd,2026-12-29,NightPluginTest and 12 pictures,the screen half; the line of the day after comes with P72.18
-P72.22,built,29c284edf,2026-12-29,SeasonFactsShapeTest 2/2 and HistoricalSaveTest and SaveCodecTest,only the shape for the save (decision 72); filling it and SeasonFactsTest and SeasonWeightTest come with B
+P72.22,built,c030bf573,2026-12-29,SeasonFactsTest and SeasonChatsTest and SeasonPresenceTest and SeasonWeightTest and SaveFuzzTest whole (2807 reloads); 0 failed,15 of 16 faults caught by its builder; the sixteenth test is mended and not broken again; nothing fills phones and names yet
 P72.23,built,1fe2c5fa7,2026-12-29,BeliefsTest 4 of 4; the line stands in the robots' report,real players once S05's panel file keeps the option; second look pending
 P73.01,done,041d1fa29,2026-12-29,EndingTableTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P73.02,built,92979ea16,2026-12-29,EndingsReaderTest 9/9 with 20 faults at their lines,built by the lead; A checks
@@ -30,4 +30,5 @@ P73.05,done,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five rea
 P73.06,built,4b3c672c0,2026-12-29,FourEndsTest 3 and EndingProofTest 7; 0 failed,audit S15/10 mended; A checks
 P73.07,built,1244d811d,2026-12-29,LastScenesTest 3 and FourEndsTest 3 and EndingProofTest 7 and EndingsCommandTest 1; 0 failed,built by the lead; A checks
 P73.12,built,fea8bd196,2026-12-29,CreditsReaderTest 5 and BindingsReferenceTest; 0 failed,built by the lead; nobody has broken it yet
+P73.13,built,941072871,2026-12-29,CreditRollTest 8; 0 failed; 8 of 8 faults caught by its builder,not mounted before P73.14; the reading speed is set for lines of 44 dp
 P73.19,done,c4741464f,2026-12-29,CutTest 6/6 on 201 seasons (once all six; every day what plays to the end on 36); SecondRoadTest opens every cut in a real session,confirmed by a second agent; its foundation P72.01 is done
