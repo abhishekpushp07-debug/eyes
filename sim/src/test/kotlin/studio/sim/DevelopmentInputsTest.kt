@@ -14,7 +14,7 @@ internal object LocalPacks {
         read("titles/$id")
     }
 
-    private fun read(path: String): List<LoweredEpisode> {
+    fun read(path: String): List<LoweredEpisode> {
         val result = DevelopmentInputs.read(Fixtures.repoRoot().resolve(path))
         return requireNotNull(result.getOrNull()) {
             result
