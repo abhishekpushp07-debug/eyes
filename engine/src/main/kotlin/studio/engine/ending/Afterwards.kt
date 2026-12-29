@@ -5,7 +5,7 @@ import studio.engine.session.SessionStatus
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.EndingTable
 
-/** Where he is when the season closes. It only ever goes forward. */
+/** Where he is when the season closes. It only goes forward, but an update may give a season that is over its epilogue. */
 public enum class Afterwards {
     STORY,
 
@@ -35,7 +35,7 @@ internal fun EndingTable.afterwards(
 ): Afterwards =
     when {
         episode < after || (episode == after && !ended) -> Afterwards.STORY
-        episode > after -> if (ended) Afterwards.OVER else Afterwards.EPILOGUE
+        episode > after -> if (ended || !epilogue) Afterwards.OVER else Afterwards.EPILOGUE
         !creditsSeen -> Afterwards.CREDITS
         epilogue -> Afterwards.WAITING
         else -> Afterwards.OVER
