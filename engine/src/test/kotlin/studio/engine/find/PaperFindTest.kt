@@ -2,13 +2,13 @@ package studio.engine.find
 
 import studio.kernel.AssetId
 import studio.script.model.story.Excerpt
+import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.TimeSource
 
 @Suppress("MagicNumber")
 internal class PaperFindTest {
@@ -120,11 +120,13 @@ internal class PaperFindTest {
                 List(2_000) { "Row $it of the book, signed at 6.30 by the north gate, nothing to report" },
             )
         assertEquals(2_000, assertNotNull(long.find("north gate")).places.size)
+        // The time of this thread alone: another build on the computer does not count (decision 45).
+        val clock = ManagementFactory.getThreadMXBean()
         val times =
             List(200) {
-                val mark = TimeSource.Monotonic.markNow()
+                val start = clock.currentThreadCpuTime
                 long.find(if (it % 2 == 0) "row 19" else "insulin")
-                mark.elapsedNow().inWholeMicroseconds
+                (clock.currentThreadCpuTime - start) / 1_000
             }.sorted()
         System.out.appendLine("P63.32 find in 2000 lines: median ${times[100]} us, slowest ${times.last()} us")
         assertTrue(times[100] < 4_000, "median ${times[100]} us")
