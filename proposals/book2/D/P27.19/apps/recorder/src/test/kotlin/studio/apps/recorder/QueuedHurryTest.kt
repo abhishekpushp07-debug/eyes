@@ -21,7 +21,7 @@ class QueuedHurryTest {
         }
         val lines = listOf(Caption(0, "A"), Caption(100, "B"))
         val track = Track(lines, 200)
-        val live = RecordingPlayback(track, Selection().select(track, voice)) { events += it.text }
+        val live = RecordingPlayback(track, Selection().apply { focus(true) }.select(track, voice)) { events += it.text }
         val idle = live.hurryAction()
         live.beginLine(0)
         val old = live.hurryAction()
@@ -57,7 +57,7 @@ class QueuedHurryTest {
             override fun release() { events += "release" }
         }
         val track = Track(listOf(Caption(0, "A")), 100)
-        live = RecordingPlayback(track, Selection().select(track, clip)) { events += it.text }
+        live = RecordingPlayback(track, Selection().apply { focus(true) }.select(track, clip)) { events += it.text }
         live.beginLine(0)
         live.hurry()
         live.close()

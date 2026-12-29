@@ -8,7 +8,7 @@ import java.util.IdentityHashMap
  * publishes a row or gives access to a future line.
  */
 internal class RecordingPlayback(
-    track: Track,
+    private val track: Track,
     clip: Selection.Occurrence? = null,
     soundOn: Boolean = true,
     private val reveal: ((Caption) -> Unit)? = null,
@@ -27,16 +27,36 @@ internal class RecordingPlayback(
     }
 
     /** A host-created identity. Even equal recordings can have different media. */
-    class Track(captions: List<Caption>, val durationMs: Long) {
+    class Track private constructor(captions: List<Caption>, val durationMs: Long, val rows: List<RecordingView.Entry>?) {
+        constructor(captions: List<Caption>, durationMs: Long) : this(captions, durationMs, null)
+
+        companion object {
+            fun finished(entries: List<RecordingView.Entry>, durationMs: Long): Track {
+                val rows = buildList { addAll(entries) }
+                val lines = rows.filter { it.selectable }.map { Caption(it.offsetMs, it.text) }
+                return Track(lines, durationMs, rows)
+            }
+        }
+
         val lines = buildList { addAll(captions) }
     }
 
     private val lines = track.lines
     private val durationMs = track.durationMs
     private val cursor = Scrubber(durationMs, lines.map { it.markMs })
-    private var closed = false
+    override var isClosed = false
+        private set
+    private var attached = false
+
+    override fun attach(rows: List<RecordingView.Entry>) {
+        check(!isClosed && !attached && reveal == null)
+        // Entry identity binds the resolved target, caption and marker to this opening.
+        require(rows == track.rows)
+        attached = true
+    }
+
     private var visible = true
-    private var focused = true
+    private var focused = !soundOn || clip == null
     private var next = 0
     private var active: Int? = null
     private var start = 0L
@@ -55,20 +75,36 @@ internal class RecordingPlayback(
         private val issued = IdentityHashMap<VoiceClip, Unit>()
         private var current: Occurrence? = null
         private var retire: (() -> Unit)? = null
+        private var focused = false
+        private var player: RecordingPlayback? = null
+        private var releasing = 0
+        private var uncertain = false
+
+        fun focus(hasFocus: Boolean) {
+            if (focused == hasFocus) return
+            focused = hasFocus
+            player?.focus(hasFocus)
+        }
 
         fun select(track: Track, clip: VoiceClip): Occurrence {
-            check(issued.put(clip, Unit) == null)
+            check(!uncertain && releasing == 0 && issued.put(clip, Unit) == null)
             val next = Occurrence(track, clip)
             val previous = retire
             current = next
-            retire = clip::release
-            previous?.invoke()
+            player = null
+            retire = { release(clip, false) }
+            try {
+                previous?.invoke()
+            } finally {
+                if (uncertain) withdraw()
+            }
             return next
         }
 
         fun withdraw() {
             val previous = retire
             current = null
+            player = null
             retire = null
             previous?.invoke()
         }
@@ -77,15 +113,37 @@ internal class RecordingPlayback(
             private var claimed = false
 
             fun claim(request: Track, owner: RecordingPlayback): VoiceClip {
-                check(current === this && request === track && !claimed)
+                check(current === this && request === track && !claimed && owner.claiming === this)
+                owner.claiming = null
                 claimed = true
+                player = owner
+                owner.focused = focused
+                owner.release = { release(clip, it) }
                 retire = owner::close
                 return clip
             }
         }
+
+        private fun release(clip: VoiceClip, pause: Boolean) {
+            releasing++
+            try {
+                try {
+                    if (pause) clip.pause()
+                } finally {
+                    clip.release()
+                }
+            } catch (failure: Exception) {
+                uncertain = true
+                throw failure
+            } finally {
+                releasing--
+            }
+        }
     }
 
-    private val voice = if (soundOn) clip?.claim(track, this) else null
+    private var release: ((Boolean) -> Unit)? = null
+    private var claiming = if (soundOn) clip else null
+    private val voice = claiming?.claim(track, this)
     override val lengthMs get() = cursor.lengthMs
     override val ticksMs: List<Long>
         get() {
@@ -100,7 +158,7 @@ internal class RecordingPlayback(
         get() = if (reveal == null) cursor.activeTick?.let(lines::get) else null
 
     override fun play() {
-        if (closed || playing || !visible || !focused) return
+        if (isClosed || playing || !visible || !focused) return
         if (reveal != null && (active == null || positionMs >= end)) return
         cursor.play()
         if (playing) voice?.play(positionMs, end)
@@ -111,7 +169,7 @@ internal class RecordingPlayback(
         if (!playing) return
         if (voice != null) {
             val sample = voice.positionMs
-            if (closed) return
+            if (!playing) return
             cursor.seek(sample.coerceIn(start, end))
         } else cursor.advanceBy(minOf(elapsedMs, end - positionMs))
         if (positionMs == end) cursor.pause()
@@ -125,7 +183,7 @@ internal class RecordingPlayback(
         voice?.pause()
     }
 
-    fun focus(hasFocus: Boolean) {
+    private fun focus(hasFocus: Boolean) {
         if (voice == null) return
         focused = hasFocus
         if (!hasFocus) pause()
@@ -139,30 +197,26 @@ internal class RecordingPlayback(
     fun seekLine(index: Int) = seek(lines[index].markMs)
 
     override fun seek(offsetMs: Long) {
-        if (closed) return
+        if (isClosed) return
         check(reveal == null)
         val target = offsetMs.coerceIn(0L, end)
         if (target == end) pause()
-        if (closed) return
+        if (isClosed) return
         cursor.seek(target)
         voice?.seek(target)
     }
 
     override fun close() {
-        if (closed) return
-        closed = true
+        if (isClosed) return
+        isClosed = true
         active = null
         val wasPlaying = playing
         cursor.close()
-        try {
-            if (wasPlaying) voice?.pause()
-        } finally {
-            voice?.release()
-        }
+        release?.invoke(wasPlaying)
     }
 
     fun beginLine(index: Int) {
-        if (closed) return
+        if (isClosed) return
         check(reveal != null && active == null)
         require(index == next && index in lines.indices)
         active = index
@@ -191,13 +245,13 @@ internal class RecordingPlayback(
         // Consume the line before sampling. The clip can call back synchronously.
         active = null
         advanceBy(0)
-        if (closed) return
+        if (isClosed) return
         val cut = playing
         cursor.pause()
         if (cut && voice != null) {
             if (hurried) voice.fadeOut(40) else voice.pause()
         }
-        if (closed) return
+        if (isClosed) return
         next++
         checkNotNull(reveal)(lines[index])
     }
