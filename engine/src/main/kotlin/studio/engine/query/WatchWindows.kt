@@ -20,6 +20,12 @@ internal interface StoryTrail {
     /** The last item before the flag was set: 0 when it was carried in, null when it is not set. */
     fun setAt(flag: FlagId): Int?
 
+    /** The first item of the answer when this option of this question was given. Null otherwise. */
+    fun answeredAt(
+        interaction: Int,
+        option: Int,
+    ): Int?
+
     /** Every pill of one kind, in order. */
     fun pills(kind: String): List<Item.Pill>
 }

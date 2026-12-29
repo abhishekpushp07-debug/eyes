@@ -55,7 +55,7 @@ internal fun SessionState.sourceLabel(id: ThreadId): String? {
                 true
             }
 
-            ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.ARCHIVE -> {
+            ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.ARCHIVE, ThreadKind.CALL -> {
                 cast.contacts.any { it.kind == ContactKind.UNKNOWN_NUMBER && it.id in thread.members }
             }
 

@@ -103,4 +103,4 @@ internal fun SessionState.watching(): Watching? {
 }
 
 /** The session's story index of S02 goes here as soon as a frame carries it. */
-private fun SessionState.story(): StoryTrail? = null
+internal fun SessionState.story(): StoryTrail? = null
