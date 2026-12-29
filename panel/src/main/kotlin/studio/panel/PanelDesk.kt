@@ -59,9 +59,10 @@ public class PanelDesk(
     private fun watch() = PanelWatch(current.value.records, place, now, ::write)
 
     public fun agree(yes: PanelYes) {
-        if (gone || yes == current.value.yes) return
-        current.value = current.value.copy(yes = yes)
-        append(file, PanelFile.lineFor(yes))
+        if (gone || yes.copy(day = null) == current.value.yes.copy(day = null)) return
+        val today = yes.copy(day = now().day)
+        current.value = current.value.copy(yes = today)
+        append(file, PanelFile.lineFor(today))
     }
 
     public fun see(state: SessionState) {
@@ -153,7 +154,7 @@ public class PanelDesk(
 
     /** Takes back what was written down about his playing. His yeses and his own words stay. */
     public fun erase() {
-        val empty = current.value.copy(records = emptyList(), skipped = NONE)
+        val empty = current.value.copy(records = emptyList(), paper = PanelPaper(skipped = NONE))
         current.value = empty
         watch = watch()
         pause.delete()

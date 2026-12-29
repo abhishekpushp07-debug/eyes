@@ -28,7 +28,7 @@ internal class PanelPage(
     private val papers: PanelPapers,
 ) {
     private val lines = PageLines(papers.sheets)
-    private val report = PanelReport.of(papers.files, papers.today, lines::placed)
+    private val report = PanelReport.of(papers.files, lines::placed)
     private val names = papers.book.guests.associate { it.door.mark to it.name }
     private val roads = report.roads.map { PageRoad(names[it.mark.shown] ?: it.mark.shown, it.records, lines) }
     private val words = report.words.groupBy({ lines.placed(it.at) }, { it.text })
@@ -39,18 +39,33 @@ internal class PanelPage(
     fun html(): String = PageStyle.page(head() + worst() + roads() + episodes() + unknown())
 
     private fun head(): String {
-        val players = papers.files.distinctBy { it.mark }.size
+        val players = report.handed.size
         val worst = report.worst(ONE).firstOrNull()
         val lead =
             when {
-                players == NONE -> "No player's file has arrived yet. Put the files they give you into this folder."
+                papers.files.isEmpty() -> "No player's file has arrived yet. Put what they give you into this folder."
+                players == NONE -> "Files have arrived, and nobody in them says yes to being counted."
                 worst != null -> "Most were lost ${lines.where(worst)}: ${lost(worst)} who came that far."
                 players < GroupCounts.SMALLEST -> "$players so far. Counts begin at five. Below it a number is a name."
                 else -> "Nobody was lost at a line that five players have reached."
             }
         val panel = "${players.of("player")}, ${papers.today.spoken()}"
         val title = "<p class=soft>$panel</p><h1>Where the story lost them</h1>"
-        return "<header>$title<p class=lead>${lead.safe()}</p></header>"
+        return "<header>$title<p class=lead>${lead.safe()}</p>${ages()}</header>"
+    }
+
+    /** What a player did after he handed in his file is not in it, and nobody is called lost for that. */
+    private fun ages(): String {
+        val days =
+            report.handed
+                .groupingBy { it }
+                .eachCount()
+                .toSortedMap(nullsFirst(naturalOrder()))
+        if (days.isEmpty()) return ""
+        val told = days.entries.joinToString { (day, files) -> "${day?.spoken() ?: "an unknown day"} ($files)" }
+        val old = days.keys.any { it == null || papers.today.number - it.number >= PanelReport.SILENT_DAYS }
+        val ask = if (old) " What they did since then is not known. `studioc panel list` says whose are old." else ""
+        return "<p class=soft>Files handed in: $told.$ask</p>"
     }
 
     private fun lost(at: PanelLine): String =

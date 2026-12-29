@@ -101,6 +101,24 @@ class PanelPageTest {
         assertContains(evening.write(), "line 12: 5 of the 5 who came that far.")
     }
 
+    @Test
+    fun thePageSaysHowOldTheFilesAreAndCallsNobodyGoneForIt() {
+        repeat(FOUR) { evening.player("30, left, Search the old") }
+        evening.player("30, left, Search the old", handed = SIXTEEN)
+        val old = evening.write()
+        val days = listOf(SIXTEEN, NONE).map { PanelDay(evening.today - it).spoken() }
+        assertContains(old, "Files handed in: ${days.first()} (1), ${days.last()} (4). What they did since then")
+        assertContains(old, "5 of the 5 who came that far")
+        folder
+            .toFile()
+            .listFiles()
+            .orEmpty()
+            .filter { "player" in it.name }
+            .forEach { it.delete() }
+        repeat(FOUR.inc()) { evening.player("30, left, Search the old", handed = THIRTY) }
+        assertFalse("never came back" in evening.write(), "his file is as old as his last evening")
+    }
+
     private fun linked(all: String) = Regex("href=\"#(.*?)\"").findAll(all).map { it.groupValues.last() }.toSet()
 
     @Test
@@ -249,10 +267,12 @@ class PanelPageTest {
     }
 
     private companion object {
+        const val NONE = 0
         const val FIRST = 1
         const val THREE = 3
         const val FOUR = 4
         const val SIXTEEN = 16
+        const val THIRTY = 30
         const val MINUTE = 60
         const val NANOS = 1e9
         const val PAUSE_MS = 20L
