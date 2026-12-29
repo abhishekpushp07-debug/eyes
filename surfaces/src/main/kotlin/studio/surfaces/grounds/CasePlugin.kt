@@ -37,6 +37,7 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.plugin.TitlePictures
+import studio.ui.phone.shell.PageBackHandler
 
 /** What the table asks of the phone around it. [conversation] opens a thread at one of its messages. */
 public class TablePhone(
@@ -136,6 +137,7 @@ public class CasePlugin(
                     table.lay(paper)
                     page = Page.TABLE
                 }
+                PageBackHandler { page = Page.TABLE }
                 PaperChoice(held, phone.pictures, lay, fetch) { page = Page.TABLE }
             }
         }
