@@ -345,12 +345,13 @@ Done when:
 Builder L. Depends on: P62.09, P62.17
 
 Files:
-- `engine/src/main/kotlin/studio/engine/bench/SoundClock.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/SoundClock.kt` (the compiler proves with it that a question can be solved)
 - `engine/src/test/kotlin/studio/engine/bench/SoundClockTest.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt`
 
 The hours the player already knows hang below the strip as small slips with their own words. He drags one onto the line; the whole strip gets its times and the
-beginning is written at its start. Any slip can be laid on any sound: the tool never says that it fits. The answer is the time under the line.
+beginning is written at its start. Any slip can be laid on any sound: the tool never says that it fits. The answer is the beginning, and the key says it in
+words before he presses: "Shuru hui: 4:09 pm". The time under the line would be a trap, because after laying the slip the line still stands on the gong.
 
 Done when:
 - [JVM] SoundClockTest: over midnight both ways; the minute is the one in which the beginning lies; a slip on the wrong sound gives a wrong time and no warning
