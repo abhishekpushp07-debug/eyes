@@ -141,6 +141,6 @@ public data class PlaceRef private constructor(
     /** Empty when the place can be played without 3D. Each entry names the part and what is wrong with it. */
     public fun faults(): List<String> = PlaceFaults(this).all()
 
-    private fun heightOf(point: RoomPoint): Int =
+    internal fun heightOf(point: RoomPoint): Int =
         point.up + floors.filter { it.id == point.floor }.sumOf { it.frame.base }
 }

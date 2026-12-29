@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""The three facts of the test room are true in its geometry. usage: python test_storeroom.py"""
+import sys
+import time
+import unittest
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+import house
+from sight import sight
+
+sys.path.insert(0, str(Path(__file__).parent / "rooms"))
+import storeroom  # noqa: E402
+
+DOWN = Vector((0, 0, -1))
+
+
+def corners(name):
+    """Lowest and highest corner of a part, in centimetres of the plan."""
+    part = bpy.data.objects[name]
+    points = [part.matrix_world @ v.co * 100 for v in part.data.vertices]
+    return [[round(end(p[k] for p in points)) for k in range(3)] for end in (min, max)]
+
+
+def size(name):
+    low, high = corners(name)
+    return [b - a for a, b in zip(low, high)]
+
+
+def between(first, second):
+    a, b = (bpy.data.objects[f"tape.{n}"].matrix_world.translation for n in (first, second))
+    return round((a - b).length * 100)
+
+
+class StoreroomTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        begun = time.monotonic()
+        storeroom.build()
+        cls.seconds = time.monotonic() - begun
+        cls.look = staticmethod(sight())
+
+    def test_it_is_quick_whole_and_keeps_the_rules(self):
+        self.assertLess(self.seconds, 10)
+        self.assertEqual([], house.faults())
+        self.assertGreaterEqual(len(house.parts("spot")), 6)
+        self.assertEqual(4, len(house.parts("stand")))
+        self.assertGreaterEqual(len(house.parts("tape")), 8)
+        self.assertEqual(2, len(house.parts("level")))
+
+    def test_touch_the_clean_square_is_as_large_as_the_crate_and_nothing_stands_on_it(self):
+        self.assertEqual(sorted(size("thing.crate")[:2]), sorted(size("thing.square")[:2]))
+        (x, y, _), (right, top, _) = corners("thing.square")
+        for u in range(x + 2, right, 4):
+            for v in range(y + 2, top, 4):
+                self.assertEqual("thing.square", self.look(Vector((u / 100, v / 100, 2.4)), DOWN)[0], (u, v))
+
+    def test_stand_only_one_stand_sees_behind_the_shelf(self):
+        hidden = [o.matrix_world @ v.co for o in map(bpy.data.objects.get, ("thing.ledger", "spot.ledger"))
+                  for v in o.data.vertices]
+        seeing = {}
+        for stand in house.parts("stand"):
+            eye = stand.matrix_world.translation
+            met = [self.look(eye, (point - eye).normalized())[0] for point in hidden]
+            seeing[house.id_of(stand)] = sum(name in ("thing.ledger", "spot.ledger") for name in met)
+        self.assertEqual(["c"], [name for name, count in seeing.items() if count])
+
+    def test_measure_the_crate_passes_the_door_and_not_the_hatch(self):
+        self.assertEqual([80, 100, 75], size("thing.crate"))
+        self.assertEqual((100, 80), (between("crate-a", "crate-b"), between("crate-b", "crate-c")))
+        self.assertEqual((60, 70), (between("hatch-a", "hatch-b"), between("hatch-b", "hatch-c")))
+        self.assertEqual((100, 80), (between("square-a", "square-b"), between("square-b", "square-c")))
+        # Its narrowest side is wider than the narrow side of the hole, so no way of turning it helps.
+        self.assertGreater(min(size("thing.crate")), 60)
+        self.assertLess(sorted(size("thing.crate"))[1], size("door.entry")[0])
+        for x, y, free in ((401, 251, True), (459, 319, True), (399, 285, False), (461, 285, False), (430, 321, False)):
+            met = self.look(Vector((x / 100, y / 100, 4)), DOWN)[0]
+            self.assertEqual(free, met not in ("thing.hatch", "floor.loft"), (x, y, met))
+
+
+if __name__ == "__main__":
+    unittest.main()

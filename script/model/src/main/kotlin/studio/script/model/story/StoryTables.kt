@@ -9,7 +9,7 @@ private const val PREFIX = "table."
  * Stands where `EpisodePack.tables` of S02 will stand, with the same name and shape, so that nothing else changes.
  * Delete this file when the real one is joined.
  */
-internal val EpisodePack.tables: Map<String, JsonObject>
+public val EpisodePack.tables: Map<String, JsonObject>
     get() = direction.filterKeys { it.startsWith(PREFIX) }.mapKeys { (key, _) -> key.removePrefix(PREFIX) }
 
 /** The same pack with [added] tables. An empty map gives back the very same pack. */

@@ -20,3 +20,15 @@ Floor device: 4 GB RAM, 60 Hz, Helio G85 or Snapdragon 680 class. Reference devi
 | Robot campaign, 24,000 runs | 0 faults, 0 dead ends, under 90 s on CI | same | P11.25 |
 
 Asset limits: photograph WebP, longest side 2048 px, 450 KB; depth map half resolution, 8-bit; voice Opus mono, 48 kbps; cue 120 KB; model glTF binary, 20,000 triangles, 1 MB.
+
+## Moving pictures and rooms
+
+`studioc media` refuses what is over. Decimal kilobytes; the numbers live in `MediaLimit` and a test compares them with this table.
+
+| One thing | At most |
+| One object to turn, its model alone | 700 KB |
+| One place with its rounds and stills | 3,000 KB |
+| One opening film | 12,000 KB |
+| Films of one episode in the small size | 8,000 KB |
+| Films of one episode in the large size | 24,000 KB |
+| Everything else an episode shows or plays | 12,000 KB |
