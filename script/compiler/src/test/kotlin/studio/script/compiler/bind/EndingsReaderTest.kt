@@ -67,6 +67,24 @@ internal class EndingsReaderTest {
         assertEquals(null to listOf(Settled(ONE, FIRST, FIRST), Settled(TWO, FIRST, FIRST)), row.flags to row.chose)
     }
 
+    /** Otherwise nobody could name the short one of two that begin alike. */
+    @Test
+    fun theAnswerThatReadsExactlySoIsMeant() {
+        val title = WrittenTitle(SEASON).change(THIRD_STORY, "Take the car" to "Take the last bus, and get off early")
+        assertEquals(emptyList(), title.faults())
+        assertEquals(listOf(BUS), title.seat())
+    }
+
+    /** The last dot parts the question from the answer to it, for a question may hold one itself. */
+    @Test
+    fun aQuestionMayHoldADot() {
+        val title =
+            ending("How do you want to go home" to "Tomorrow · How do you want to go")
+                .change(THIRD_STORY, "How do you want to go home tomorrow?" to "Tomorrow · How do you want to go home?")
+        assertEquals(emptyList(), title.faults())
+        assertEquals(listOf(BUS), title.seat())
+    }
+
     @Test
     fun everyBadTableHasItsOneProblemAtItsLine() {
         val found = bad.mapValues { (_, change) -> ending(*change.toTypedArray()).faults().joinToString() }
@@ -124,6 +142,13 @@ internal class EndingsReaderTest {
             assertContentEquals(PackCodec.V1.encode(without.pack(episode)), PackCodec.V1.encode(with.pack(episode)))
         }
     }
+
+    private fun WrittenTitle.seat() =
+        assertNotNull(season().table(FOUR))
+            .endings[ONE]
+            .whenAny
+            .single()
+            .chose
 
     private fun ending(vararg changes: Pair<String, String>) = WrittenTitle(SEASON).change(ENDINGS, *changes)
 
