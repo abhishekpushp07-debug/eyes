@@ -21,6 +21,7 @@ public object P68Words {
     public const val MODEL: String = "place.show.model"
     public const val PLAN: String = "place.show.plan"
     public const val LEVEL: String = "place.show.level"
+    public const val CAME: String = "place.show.came"
 
     internal val words =
         PhaseWords(
@@ -59,5 +60,6 @@ public object P68Words {
             MODEL to Line("Model", "मॉडल", "Model"),
             PLAN to Line("Naksha", "नक्शा", "Plan"),
             LEVEL to Line("Manzil {count}", "मंज़िल {count}", "Floor {count}"),
+            CAME to Line("Pichhli jagah: {name}", "पिछली जगह: {name}", "You came from {name}"),
         )
 }
