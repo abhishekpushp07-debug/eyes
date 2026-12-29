@@ -15,13 +15,19 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.script.model.story.LockDef
 import studio.script.model.story.LookCost
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
+import studio.script.model.story.StoryEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -168,6 +174,47 @@ internal class CustodyPageTest {
             val later = rig.open()
             assertEquals(then, rig.past(later))
             rig.close(later)
+        }
+    }
+
+    /** The desk gives the same phone out twice in one day. Each time it is looked through anew, and the list has both. */
+    @Test
+    fun aSecondVisitOnOneDayHasItsOwnPurseAndItsOwnLines() {
+        val again =
+            listOf(
+                Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "spare", "holder" to "ash")), sample.at(660)),
+                Op.Enter(OpContext.InThread(sample.chat.id)),
+                Op.Say(ContactId("nell"), Body.Text("Once more, then"), sample.at(661)),
+            )
+        val first =
+            with(sample.episode(sample.exam(minutes = 3))) {
+                EpisodePack(header, ops.dropLast(2) + again + ops.takeLast(2), interactions, direction = direction)
+                    .withTables(tables)
+            }
+        val packs = SamplePacks { _, number -> sample.title to if (number == 1) first else sample.episode(number = 2) }
+        SaveRig(AtomicStore(MemoryFileSpace()), sample.title.manifest.id, packs).use { rig ->
+            val session = rig.open()
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            rig.goOn(session)
+
+            fun left() = session.examination(session.state.value, sample.title)?.left
+
+            fun look() {
+                session.intent(Intent.Look(session.state.value.playback, sample.chat))
+                rig.goOn(session)
+            }
+            look()
+            assertEquals(0, left())
+            session.intent(Intent.Play(Input.Choose(0, 0)))
+            rig.goOn(session)
+            assertEquals(3, left())
+            look()
+            assertEquals(0, left())
+            rig.answer(session)
+            session.intent(Intent.StartEpisode(2))
+            rig.goOn(session)
+            val lines = rig.past(session).map { it.kind to it.at }
+            assertEquals(listOf(Kind.CHAT to sample.at(540), Kind.CHAT to sample.at(660)), lines)
         }
     }
 
