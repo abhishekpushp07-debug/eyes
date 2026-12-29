@@ -1,0 +1,165 @@
+package studio.script.compiler.check
+
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.script.compiler.bind.written
+import studio.script.model.ContactKind
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import studio.script.model.story.Sitting
+import studio.script.model.story.Sitting.MoveKind
+import studio.script.model.story.option
+import studio.script.model.story.question
+
+/** Whether one move of a sitting can be made, and what it does when it is. [at] is the line of a key of its row, `.kind`. */
+internal class MoveRules(
+    private val ground: SittingGround,
+    private val sitting: Sitting,
+    private val move: Sitting.Move,
+    private val at: (String) -> SourceRef,
+) {
+    private val pack = ground.pack
+    private val roads = ground.roads
+
+    fun check(): List<Problem> {
+        val ask =
+            pack.question(move) ?: return listOf(fault(".at", "This line asks nothing. at is the start of a question"))
+        val question = pack.interactions[ask]
+        val stands = move.at.pc in sitting.from.pc until sitting.until.pc
+        return listOfNotNull(
+            fault(
+                ".at",
+                "This question is asked outside the sitting. Move from or until, or take the move away",
+            ).takeIf {
+                !stands
+            },
+            table(question)?.let { fault(".kind", it) },
+            objection(question)?.let { fault("", "An objection. $it") },
+            fault("", "A plea offers only one paper. Give the question a second option")
+                .takeIf { move.kind == MoveKind.PLEA && question.options.size < PAIR },
+            fault("", "A chain needs voices = 2 or more").takeIf { move.kind == MoveKind.CHAIN && move.voices < PAIR },
+            fault(".at", "$PASSED Put a question or a line of his own before it").takeIf { passesBy(question) },
+        ) + options(question) + papers(ask, question) + secrets(question)
+    }
+
+    /** Papers need a table to lie on, and only the question can open it. */
+    private fun table(question: InteractionDef): String? {
+        val opens = tables.firstOrNull { it.word() == question.tool }
+        val kind = move.kind.word()
+        return when {
+            move.kind == opens || (opens == null && move.kind !in tables) -> null
+            question.present == Presentation.PROOF -> "[pin] options are a proof in a chat. Write [ok], [x] and targets"
+            move.kind in tables -> "No table for papers. Write present = \"tool\", tool = \"$kind\" at its [[choice]]"
+            else -> "This question opens the table of ${opens?.word()}. Write kind = \"${opens?.word()}\""
+        }
+    }
+
+    /** The breath between question and answer needs an end, and what happens when nobody speaks. */
+    private fun objection(question: InteractionDef): String? {
+        if (move.kind != MoveKind.OBJECTION) return null
+        val direction = pack.direction["choice.${move.at.pc}"].orEmpty()
+        val passed = (direction["onTimeout"] as? JsonPrimitive)?.intOrNull
+        return when {
+            direction["deadline"] == null -> "Give it a deadline in [[choice]], or she never gets to answer"
+
+            passed == null -> "Say what happens when it passes: onTimeout = true at the option that lets her answer"
+
+            passed in
+                move.strikes.map(
+                    question::option,
+                )
+            -> "Silence must not strike. Give onTimeout to the option that lets her answer"
+
+            else -> null
+        }
+    }
+
+    private fun options(question: InteractionDef): List<Problem> {
+        val named =
+            move.strikes.mapIndexed { row, words -> ".strikes[$row]" to words } +
+                move.answers.mapIndexed { row, answer -> ".answers[$row].option" to answer.option }
+        return named.filter { (_, words) -> question.option(words) == null }.map { (key, words) ->
+            fault(key, "\"$words\" must begin exactly one option of \"${question.prompt}\"")
+        }
+    }
+
+    private fun papers(
+        ask: Int,
+        question: InteractionDef,
+    ): List<Problem> =
+        question.options.flatMap { it.targets }.flatMap(::proofs).distinct().filterNot { roads.holds(it, ask) }.map {
+            val text = "This question asks for ${it.written()}, and no road brings it to the player in time"
+            fault(".at", text, ProblemCode.STORY_ANSWER_ABSENT)
+        }
+
+    /** True in the story, and nobody in the room can know it. */
+    private fun secrets(question: InteractionDef): List<Problem> {
+        val voices = ground.voices(sitting.voices)
+        val sets =
+            question.options
+                .flatMap { it.targets }
+                .flatMap { it.parts() }
+                .filterIsInstance<SetOf>()
+        val pairs = sets.flatMap { set -> set.items.map { it to voices.of(it) }.pairs() }.distinct()
+        return pairs.filter { (one, other) -> one.second.person == other.second.person }.map { (one, other) ->
+            val proofs = "${one.first.written()} and ${other.first.written()}"
+            val text = "This question counts $proofs as two voices, and both are ${one.second.person}"
+            fault(".at", "$text. Leave it if that is the secret", ProblemCode.STORY_PROOF_SAME_SOURCE, Severity.WARNING)
+        }
+    }
+
+    /** An open table is over as soon as the story reaches its end, and the story stops only where the player has to act. */
+    private fun passesBy(question: InteractionDef): Boolean {
+        val end = question.closesAt.takeIf { question.resolve == Resolution.OPTIONAL } ?: return false
+        val player =
+            ground.cast.contacts
+                .first { it.kind == ContactKind.ME }
+                .id
+        return (move.at.pc + NEXT until end).none { pc ->
+            val stops =
+                when (val op = pack.ops[pc]) {
+                    is Op.Say -> op.from == player
+                    is Op.Ask -> pack.interactions[op.interaction].resolve != Resolution.OPTIONAL
+                    is Op.Page -> true
+                    else -> false
+                }
+            stops && roads.meets(move.at.pc, pc)
+        }
+    }
+
+    private fun fault(
+        key: String,
+        text: String,
+        code: ProblemCode = ProblemCode.BIND_SITTING_INVALID,
+        severity: Severity = Severity.ERROR,
+    ): Problem = Problem(code, severity, text, at(key))
+
+    private companion object {
+        const val PAIR = 2
+        const val NEXT = 1
+        const val PASSED =
+            "This question can never be answered: the story runs on to its until without waiting for the player."
+        val tables = setOf(MoveKind.EXHIBIT, MoveKind.CHAIN)
+
+        fun MoveKind.word(): String = name.lowercase()
+
+        fun proofs(target: Target): List<Target> =
+            if (target is Target.Against || target is SetOf || target is Target.Sequence) {
+                target.parts().flatMap(::proofs)
+            } else {
+                listOf(target)
+            }
+
+        fun <T> List<T>.pairs(): List<Pair<T, T>> =
+            flatMapIndexed { place, one -> drop(place + NEXT).map { one to it } }
+    }
+}

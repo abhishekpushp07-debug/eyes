@@ -112,6 +112,7 @@ internal class SeasonRules(
                 // 67
                 // 68
                 // 70
+                SittingCheck,
                 // 71
                 // 72
                 SeasonCheck { caseProblems(it.source, it.tree, it.episodes) },
