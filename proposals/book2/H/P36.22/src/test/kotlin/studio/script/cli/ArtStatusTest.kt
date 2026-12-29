@@ -8,7 +8,7 @@ import studio.script.compiler.report.MediaBudget
 import java.io.Writer
 
 class ArtStatusTest {
-    private val photo = Picture("photo", State.PRESENT, emptySet())
+    private val photo = Picture("photo", State.PRESENT, emptySet(), "a.webp")
     private val release = arrayOf("art", "status", "--release")
 
     private fun budget(vararg sizes: Long) = MediaBudget(sizes.indices.associate { i ->
@@ -21,10 +21,13 @@ class ArtStatusTest {
         pictures: Map<Int, List<Picture>>,
         budget: MediaBudget = budget(40),
         args: Array<String> = release,
+        provenance: Map<String, String?> = pictures.values.flatten()
+            .mapNotNull { it.sourcePath }.associateWith { null },
+        pairExits: Map<Pair<Int, String>, Int> = emptyMap(),
     ): Result {
         val text = StringBuilder()
         val json = StringBuilder()
-        val code = ArtStatus.run(args, budget, pictures, text, json)
+        val code = ArtStatus.run(args, budget, pictures, text, json, provenance, pairExits)
         return Result(code, text.toString(), json.toString())
     }
 
@@ -60,9 +63,9 @@ class ArtStatusTest {
         val image = approved.copy(
             id = "a\"x",
             issues = setOf(Issue.REGIONS, Issue.OVER_LIMIT, Issue.ALT, Issue.PROVENANCE),
-            uncheckedPairs = setOf("p\\q"),
+            pairIds = setOf("p\\q", "extra"),
         )
-        val other = photo.copy(uncheckedPairs = image.uncheckedPairs + "extra")
+        val other = photo.copy(pairIds = image.pairIds)
         val report = run(mapOf(1 to listOf(other, image)))
         check(report.code == 1 && report == run(mapOf(1 to listOf(image, other))))
         check(report.text.lines()[1] == "1\t2\t1\t1\t1\t1\t1\t1\t2\t0\t0\t40\t12000000")
@@ -104,12 +107,77 @@ class ArtStatusTest {
         check(result.code == 1 && result.json.isEmpty() && !result.text.contains(bad.path))
     }
 
+    private val devArgs = arrayOf("art", "status")
+
+    @Test fun missingSidecarIsCountedOncePerUseEvenWithARepeatedFinding() {
+        val episodes = mapOf(1 to listOf(photo.copy(issues = setOf(Issue.PROVENANCE))), 2 to listOf(photo))
+        val sources = mapOf("a.webp" to "ASSET_PROVENANCE_MISSING")
+        val dev = run(episodes, budget(1, 2), devArgs, sources)
+        val prod = run(episodes, budget(1, 2), release, sources)
+        check(dev.code == 0 && prod.code == 1 && prod.text == dev.text)
+        check(dev.json.split("\"noProvenance\":1").size == 3)
+        check("Season problems: 2 (showing 2)" in dev.text && "a.webp" !in dev.json)
+    }
+
+    @Test fun invalidAndStaleSourcesFailEvenWhenHiddenInDevelopment() {
+        val images = mapOf(1 to listOf(photo), 2 to emptyList())
+        for (finding in listOf("ASSET_PROVENANCE_INVALID", "ASSET_CHECKSUM_MISMATCH")) {
+            val dev = run(images, budget(1, 1), devArgs, mapOf("a.webp" to finding))
+            check(dev.code == 1 && "Repeat intake" in dev.text)
+            val hidden = run(images, budget(1, 1), devArgs + arrayOf("--episode", "2"), mapOf("a.webp" to finding))
+            check(hidden.code == 1 && "Season problems: 1 (showing 0)" in hidden.text)
+        }
+    }
+
+    @Test fun unresolvedSourceInventoryCannotPassAndNeverEchoesUnknownCodes() {
+        val images = mapOf(1 to listOf(photo))
+        for (sources in listOf(emptyMap(), mapOf("a.webp" to null, "b.webp" to null), mapOf("a.webp" to "unknown!"))) {
+            val report = run(images, args = devArgs, provenance = sources)
+            check(report.code == 1 && report.json.isEmpty() && "unknown!" !in report.text)
+        }
+        check(run(mapOf(1 to listOf(photo.copy(sourcePath = null)))).code == 1)
+        check(run(mapOf(1 to listOf(photo.copy(state = State.APPROVED_PLACEHOLDER, sourcePath = null)))).code == 0)
+    }
+
+    private val pair = listOf("b", "a").map { photo.copy(id = it, sourcePath = "$it.webp", pairIds = setOf("pair")) }
+
+    @Test fun pairResultsDistinguishUncheckedPassedAndMismatchedByEpisode() {
+        val images = mapOf(1 to pair, 2 to pair)
+        val passed = mapOf((1 to "pair") to 0, (2 to "pair") to 0)
+        check(run(images, budget(1, 1), pairExits = passed).code == 0)
+        val bad = mapOf((1 to "pair") to 1)
+        val dev = run(images, budget(1, 1), devArgs, pairExits = bad)
+        val prod = run(images, budget(1, 1), release, pairExits = bad)
+        check(dev.code == 0 && prod.code == 1 && prod.text == dev.text)
+        check("1\ta\tCorrect the differences" in dev.text && "2\ta\tRun the pair check" in dev.text)
+        check("Season problems: 2 (showing 2)" in dev.text)
+        check("\"uncheckedPairs\":0" in dev.json && "\"uncheckedPairs\":1" in dev.json)
+    }
+
+    @Test fun toolErrorsAndOrphanResultsNeverClearAPair() {
+        val images = mapOf(1 to pair)
+        for (exit in listOf(2, 127, -1)) {
+            val report = run(images, args = devArgs, pairExits = mapOf((1 to "pair") to exit))
+            check(report.code == 1 && "Verify inputs" in report.text && "\"uncheckedPairs\":1" in report.json)
+        }
+        check(run(images, args = devArgs, pairExits = mapOf((2 to "pair") to 0)).code == 1)
+        for (members in listOf(pair.take(1), pair + pair.last().copy(id = "third"))) {
+            val report = run(mapOf(1 to members), args = devArgs)
+            check(report.code == 1 && "Bind exactly two pictures" in report.text)
+        }
+        val success = mapOf((1 to "pair") to 0)
+        check(run(mapOf(1 to pair.take(1)), args = devArgs, pairExits = success).code == 1)
+        val missing = pair.last().copy(state = State.MISSING, sourcePath = null)
+        check(run(mapOf(1 to listOf(pair.first(), missing)), args = devArgs, pairExits = success).code == 1)
+    }
+
     @Test fun reportWriteFailureCannotPass() {
         val sink = Writer.nullWriter().apply { close() }
         val images = mapOf(1 to listOf(photo))
-        check(ArtStatus.run(release, budget(1), images, StringBuilder(), sink) == 1)
-        check(ArtStatus.run(release, budget(1), images, sink, StringBuilder()) == 1)
-        check(ArtStatus.run(emptyArray(), budget(1), images, sink, StringBuilder()) == 1)
-        check(ArtStatus.run(release, budget(1), emptyMap(), sink, StringBuilder()) == 1)
+        val source = mapOf("a.webp" to null)
+        check(ArtStatus.run(release, budget(1), images, StringBuilder(), sink, source, emptyMap()) == 1)
+        check(ArtStatus.run(release, budget(1), images, sink, StringBuilder(), source, emptyMap()) == 1)
+        check(ArtStatus.run(emptyArray(), budget(1), images, sink, StringBuilder(), source, emptyMap()) == 1)
+        check(ArtStatus.run(release, budget(1), emptyMap(), sink, StringBuilder(), emptyMap(), emptyMap()) == 1)
     }
 }

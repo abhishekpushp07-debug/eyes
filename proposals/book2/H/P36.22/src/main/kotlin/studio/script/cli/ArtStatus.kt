@@ -20,7 +20,8 @@ internal object ArtStatus {
         val id: String,
         val state: State,
         val issues: Set<Issue>,
-        val uncheckedPairs: Set<String> = emptySet(),
+        val sourcePath: String?,
+        val pairIds: Set<String> = emptySet(),
         val depthWanted: Boolean = false,
         val depthPresent: Boolean = false,
     )
@@ -39,6 +40,8 @@ internal object ArtStatus {
         pictures: Map<Int, List<Picture>>,
         output: Appendable,
         json: Appendable,
+        provenance: Map<String, String?>,
+        pairExits: Map<Pair<Int, String>, Int>,
     ): Int {
         fun reject(message: String, code: Int): Int = try {
             output.appendLine(message)
@@ -63,23 +66,38 @@ internal object ArtStatus {
                 else -> return usage()
             }
         }
-        if (pictures.keys != budget.rows.map { it.number }.toSet() ||
+        val sources = pictures.values.flatten().mapNotNull { it.sourcePath }.toSet()
+        if (sources != provenance.keys || sources.any { !valid(it) } ||
+            pictures.keys != budget.rows.map { it.number }.toSet() ||
             budget.rows.any { row -> row.assets.any { !valid(it.path) } } ||
             pictures.values.any { images ->
                 images.distinctBy { it.id }.size != images.size ||
-                    images.any { image -> !valid(image.id) || image.uncheckedPairs.any { !valid(it) } }
+                    images.any { image ->
+                        !valid(image.id) || image.pairIds.any { !valid(it) } ||
+                            (image.state == State.PRESENT && image.sourcePath == null)
+                    }
             }
         ) {
             return reject("Invalid episode or picture inventory", 1)
         }
         if (filter != null && filter !in pictures) return usage()
 
+        val remainingChecks = pairExits.toMutableMap()
         val problems = mutableListOf<Problem>()
         val rows = mutableListOf<Map<String, Long>>()
         for (episode in budget.rows) {
             val n = episode.number
-            val images = pictures.getValue(n).sortedBy { it.id }
-            val pairs = mutableSetOf<String>()
+            val images = pictures.getValue(n).sortedBy { it.id }.map { image ->
+                // P36.03 returns sparse findings. The adapter must include checked paths with a null result.
+                when (image.sourcePath?.let { provenance.getValue(it) }) {
+                    null -> image
+                    "ASSET_PROVENANCE_MISSING" -> image.copy(issues = image.issues + Issue.PROVENANCE)
+                    "ASSET_PROVENANCE_INVALID", "ASSET_CHECKSUM_MISMATCH" ->
+                        image.copy(issues = image.issues + Issue.INVALID_SOURCE)
+                    else -> return reject("Unknown provenance finding", 1)
+                }
+            }
+            val pairs = mutableMapOf<String, MutableList<Picture>>()
             for (image in images) {
                 val id = image.id
                 when (image.state) {
@@ -90,8 +108,26 @@ internal object ArtStatus {
                 for (issue in image.issues.sortedBy { it.ordinal }) {
                     problems += Problem(n, id, issue.fix, issue.malformed)
                 }
-                for (pair in image.uncheckedPairs.sorted()) {
-                    if (pairs.add(pair)) problems += Problem(n, id, "Run the pair check for $pair")
+                for (pair in image.pairIds.sorted()) pairs.getOrPut(pair) { mutableListOf() }.add(image)
+            }
+            var unchecked = 0L
+            for ((pair, members) in pairs) {
+                val exit = remainingChecks.remove(n to pair)
+                val id = members.first().id
+                when {
+                    members.size != 2 -> {
+                        unchecked++
+                        problems += Problem(n, id, "Bind exactly two pictures for pair $pair", true)
+                    }
+                    exit == null -> {
+                        unchecked++
+                        problems += Problem(n, id, "Run the pair check for $pair")
+                    }
+                    exit !in 0..1 || members.any { it.state != State.PRESENT } -> {
+                        unchecked++
+                        problems += Problem(n, id, "Verify inputs and rerun the pair check for $pair", true)
+                    }
+                    exit == 1 -> problems += Problem(n, id, "Correct the differences and recheck pair $pair")
                 }
             }
             if (episode.overLimit) {
@@ -109,13 +145,14 @@ internal object ArtStatus {
                 "noProvenance" to count { Issue.PROVENANCE in it.issues },
                 "noAlt" to count { Issue.ALT in it.issues },
                 "noRegions" to count { Issue.REGIONS in it.issues },
-                "uncheckedPairs" to pairs.size.toLong(),
+                "uncheckedPairs" to unchecked,
                 "depthWanted" to count { it.depthWanted },
                 "depthPresent" to count { it.depthPresent },
                 "mediaBytes" to episode.total,
                 "budgetBytes" to MediaBudget.EPISODE_BYTES,
             )
         }
+        if (remainingChecks.isNotEmpty()) return reject("Unbound pair result", 1)
         if (budget.overAverage) {
             val largest = budget.rows.flatMap { it.assets }.maxBy { it.size }
             problems += Problem(null, largest.path, "Reduce season average to ${MediaBudget.AVERAGE_BYTES} bytes")
