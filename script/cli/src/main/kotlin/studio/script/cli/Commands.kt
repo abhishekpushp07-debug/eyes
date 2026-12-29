@@ -13,6 +13,7 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.ArtBrief
+import studio.script.compiler.report.NeedsTable
 import studio.script.compiler.report.ReviewSheet
 import studio.script.compiler.report.Stats
 import studio.script.compiler.report.VoiceBrief
@@ -191,6 +192,10 @@ internal class Commands(
 
                 "voice-brief" -> {
                     VoiceBrief.write(seasons, directory).size
+                }
+
+                "needs" -> {
+                    NeedsTable.write(source, seasons, directory).size
                 }
 
                 else -> {
