@@ -1,6 +1,7 @@
 package studio.services.core
 
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 import kotlin.random.Random
 import kotlinx.coroutines.flow.last
@@ -29,6 +30,14 @@ class PurchaseDrillTest {
     private val catalogue = mapOf(TitleId("demo") to receipts.mapIndexed { i, row -> i + 2 to setOf(row.product) }.toMap())
     private val proofs = receipts.associate { it.product to Purchase(it.receipt, it.signature) }
 
+    // Reject even a bad proof which the normal reader would silently filter.
+    private fun saved(file: Path) = EntitlementStore(file, catalogue) { id, proof ->
+        check(proof == proofs[id])
+        true
+    }.read().owned()
+
+    private fun key(file: Path) = checkNotNull(Files.readAttributes(file, BasicFileAttributes::class.java).fileKey())
+
     private inner class Case(val seed: Int, val call: Call, val reason: StoreFailure, val cut: Cut) {
         private val fake = FakeStore(receipts.map { ProductDetails(it.product, "Example", "STORE") })
         private val file = files.root.toPath().resolve("held-$seed")
@@ -46,15 +55,11 @@ class PurchaseDrillTest {
 
         private fun disk() = EntitlementStore(file, catalogue) { id, proof -> proof == proofs[id] }
 
-        // A separate reader rejects even a bad proof which the normal reader would silently filter.
         private fun audit(): Set<ProductId> {
-            val saved = EntitlementStore(file, catalogue) { id, proof ->
-                check(proof == proofs[id])
-                true
-            }.read().owned()
+            val saved = saved(file)
             if (committed != null || saved == expected) {
                 check(saved == expected && charged)
-                val key = checkNotNull(Files.readAttributes(file, BasicFileAttributes::class.java).fileKey())
+                val key = key(file)
                 if (committed == null) committed = key
                 check(committed == key) { "Second durable replacement for the same purchases" }
             } else {
@@ -213,5 +218,103 @@ class PurchaseDrillTest {
         }
         check(count >= 3000)
         println("cases=$count violations=0 longestRounds=$longest seed=$slowest")
+    }
+
+    @Test fun revokedWhilePartlyAcknowledged() = runBlocking {
+        val (a, b) = receipts
+        val losses = listOf(setOf(a.product), setOf(b.product), setOf(a.product, b.product))
+        var count = 0
+        for (lost in losses) for (failure in listOf(null) + StoreFailure.entries) {
+            try {
+                recoverRefund(files.newFile("refund-${count++}").toPath(), lost, failure)
+            } catch (cause: Throwable) {
+                throw AssertionError("lost=$lost secondAckFailure=$failure", cause)
+            }
+        }
+        println("partialAckRefunds=$count violations=0")
+    }
+
+    private suspend fun recoverRefund(file: Path, lost: Set<ProductId>, failure: StoreFailure?) {
+        val (a, b) = receipts
+        val both = setOf(a.product, b.product)
+        val kept = both - lost
+        val fake = FakeStore(receipts.map { ProductDetails(it.product, "Example", "STORE") })
+        for (row in listOf(a, b)) {
+            fake.outcomes += row
+            check(fake.buy(row.product).last() == row)
+        }
+        val calls = mutableListOf<String>()
+        val commits = mutableListOf<Set<ProductId>>()
+        val published = mutableListOf<Set<ProductId>>()
+        val observed = object : Store by fake {
+            override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                check(receipts.single { it.token == token }.product in saved(file))
+                calls += token
+                if (calls.size == 2) fake.failure = failure
+                val result = fake.acknowledge(token)
+                // Lose the first success before the host sees it, or let it see the second failure.
+                if (calls.size == 1 && failure == null) {
+                    check(result is Value)
+                    throw Stop()
+                }
+                return result
+            }
+        }
+        fun host() = PurchaseCoordinator(
+            observed, EntitlementStore(file, catalogue) { id, proof -> proof == proofs[id] },
+            verify = { it == a || it == b },
+            acknowledged = { it.token in fake.acknowledgements },
+            current = { true },
+            pending = { _, waiting -> check(!waiting) },
+            publish = { published += it.owned() },
+            plan = { before, ids ->
+                val decision = RevokePolicy.decide(before, Value(ids), null, Removal.Refunded)
+                PurchaseCoordinator.RemovalPlan(decision.removals) {
+                    check(saved(file) == ids)
+                    commits += decision.removals.keys
+                    if (decision.removals.isNotEmpty()) throw Stop()
+                }
+            },
+        )
+        try {
+            val result = host().refresh()
+            check(failure != null && result == Failure(failure))
+        } catch (_: Stop) {
+            check(failure == null)
+        }
+        val attempted = if (failure == null) listOf(a.token) else listOf(a.token, b.token)
+        check(calls == attempted && fake.acknowledgements == setOf(a.token))
+        check(saved(file) == both && published.isEmpty() && commits == listOf(emptySet<ProductId>()))
+        val initial = key(file)
+        lost.forEach(fake::revoke)
+
+        suspend fun restartOffline(expected: Set<ProductId>, identity: Any): PurchaseCoordinator {
+            fake.failure = StoreFailure.Unavailable
+            val restarted = host()
+            check(restarted.refresh() == Failure(StoreFailure.Unavailable))
+            check(saved(file) == expected && key(file) == identity && calls == attempted && published.isEmpty())
+            fake.failure = null
+            return restarted
+        }
+        val restarted = restartOffline(both, initial)
+        try {
+            restarted.refresh()
+            error("Missing interruption after refund commit")
+        } catch (_: Stop) {
+            check(commits == listOf(emptySet(), lost) && saved(file) == kept)
+        }
+        val reduced = key(file)
+        check(reduced != initial)
+        val recovered = restartOffline(kept, reduced)
+        val owned = (fake.owned() as Value).value
+        check(owned.map { it.product }.toSet() == kept)
+        repeat(2) {
+            val result = recovered.refresh()
+            check(result is Value && result.value.owned() == kept)
+            check(saved(file) == kept && key(file) == reduced)
+            check(calls == attempted + listOfNotNull(b.token.takeIf { b.product in kept }))
+            check(fake.acknowledgements == owned.map { it.token }.toSet())
+        }
+        check(published == listOf(kept, kept) && commits == listOf(emptySet(), lost, emptySet(), emptySet()))
     }
 }

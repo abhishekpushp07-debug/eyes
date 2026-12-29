@@ -1,18 +1,19 @@
 # P45.21 · Purchase failure drill
 
 From the L pockets directory, set JARS to the existing Kotlin 2.5.0, coroutines 1.11.0,
-JUnit 4.13.2 and Hamcrest 1.3 jars. Set D to D22 P39.02 at dc6a02a0329817ec3ca7da5bb31c2ac69b95d1e2 and J to J34 proposals/book2/J.
+JUnit 4.13.2 and Hamcrest 1.3 jars. Set D to D35 P39.02 and J to J44 proposals/book2/J.
 Use absolute paths, Bash and JDK 21 on a filesystem with stable non-null file keys.
 
 ```bash
 bash P45.21/check.sh
 ```
 
-The isolated run passed nine JUnit tests with 3,120 cases and zero invariant violations.
+The isolated run passed 15 JUnit tests with 3,120 seeded cases and 21 separate refund
+histories. Both groups had zero invariant violations.
 The first longest recovery took five attempts at seed 45210626. An interruption after
 details was followed by three offline queries, an unavailable buy and a successful retry.
 
-The runner includes P45.17's eight interface tests. The drill uses the P45.10 coordinator,
+The runner includes P45.17's 13 interface tests. The drill uses the P45.10 coordinator,
 P45.04 fake and P45.03 on-disk store with synthetic rows. Seeds begin at 45210000.
 Each of five calls (details, buy, ownership query and two token acknowledgements) gets
 each of the six store failures at each of thirteen interruption points. The eight histories
@@ -32,7 +33,19 @@ A separate reader checks exact proof pairs. Each acknowledgement checks the rece
 on disk before the call, including rejected attempts. After the first grant the same
 file must remain in place across retries and the stability refresh. Every run compares
 disk, publication and result against a fresh complete query. P45.17 separately exercises
-a rejected synthetic proof. No real signature, store, account, process death, mid-write
+a rejected synthetic proof.
+
+`revokedWhilePartlyAcknowledged` runs 21 separate histories outside the seeded count.
+To reproduce the smallest case, buy A and B, commit both and lose A's successful
+acknowledgement response. Revoke A while the host is gone. An unavailable query
+must leave both grants intact. A complete query removes A. Interrupt immediately
+after that commit, then restart offline again. Only B survives and needs acknowledgement.
+The other cases revoke B or both, or interrupt after each of the six failures on B's
+acknowledgement. A complete empty result removes both grants. The drill compares
+the exact call history across all hosts because revocation also clears the fake's
+acknowledgement. A final refresh must neither replace the file nor acknowledge again.
+
+No real signature, store, account, process death, mid-write
 kill, power loss or device claim. This isolated JVM compilation combines app and
 services tests. Keep the actual module graph, integration, all gates and holds open.
 Unverified.
