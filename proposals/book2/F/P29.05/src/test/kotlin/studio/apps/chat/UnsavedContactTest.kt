@@ -3,7 +3,9 @@ package studio.apps.chat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import studio.apps.chat.info.InfoTarget
 import studio.apps.chat.info.UnsavedContact
+import studio.apps.chat.info.UnsavedContact.GroupRows
 import studio.apps.chat.info.UnsavedContact.Message
 import studio.apps.chat.skin.Sender
 import studio.apps.chat.skin.SenderKind
@@ -12,8 +14,10 @@ import studio.apps.chat.skin.SenderThreadKind
 import studio.engine.query.ThreadBirth
 import studio.engine.query.ThreadBirth.Position
 import studio.engine.query.ThreadBirth.Reveal
+import studio.engine.query.ThreadRow
 import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.Contact
 import studio.script.model.ContactKind
@@ -22,6 +26,9 @@ import studio.script.model.NumberDirectory
 import studio.script.model.NumberId
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.ir.InfoPage
+import studio.script.model.ir.Membership
+import studio.script.model.ir.reveal
 
 internal class UnsavedContactTest {
     private val player = Sender("self", "Player", SenderKind.ME)
@@ -62,6 +69,79 @@ internal class UnsavedContactTest {
         thread("app", ThreadKind.APP),
         thread("another", ThreadKind.CHAT, peer = "peer2"),
     )
+
+    private val peer = ContactId(member.id)
+    private val bookmark = InfoTarget("member:peer")
+    private val rows = table.map { ThreadRow(it.id, it.title, it.kind, "", 0, null, false, null) }
+    private val info = InfoPage(room, peer, StoryInstant(0), "", emptyList(), emptyList(), 1)
+
+    @Test fun currentMemberFollowsRevealsEvenWhenTheInitialRosterOmittedThem() {
+        val events = listOf(
+            Membership(room, peer, StoryInstant(1), 2, true),
+            Membership(room, peer, StoryInstant(2), 4, false),
+        )
+        var through = 2L
+        val declarations = listOf(thread("room", ThreadKind.GROUP, peer = "peer2")) + table.drop(1)
+        val binding = checkNotNull(host.bindMember(page, app, room, bookmark, declarations) {
+            info.reveal(through, emptyMap(), events)?.let {
+                GroupRows(it, rows.filter { row -> through >= 3 || row.id != ThreadId("dm") })
+            }
+        })
+        assertEquals(Message.Line("none"), binding.message { "none" })
+        through = 3
+        assertEquals(Message.Open("dm"), binding.message { error("line") })
+        val calls = mutableListOf<String>()
+        binding.call { calls += it }
+        for (seq in listOf(4L, 1L, 0L)) {
+            through = seq
+            assertNull(binding.message { error("hidden member") })
+            binding.call { calls += it }
+        }
+        assertEquals(listOf("peer"), calls)
+        through = 2
+        assertEquals(Message.Line("none"), binding.message { "none" })
+    }
+
+    @Test fun missingOrMismatchedMemberBookmarkRetiresTheEarlierPageWithoutReadingRows() {
+        for (key in listOf(null, "member:peer2", "member:Guest", "event-2", "peer", "member:peer ")) {
+            val prior = checkNotNull(host.bind(page, app, room, table) { error("retired") })
+            assertNull(host.bindMember(page, app, room, key?.let(::InfoTarget), table) { error("wrong row") })
+            assertNull(prior.message { error("retired") })
+            prior.call { error("retired") }
+        }
+    }
+
+    @Test fun aVisibleThreadCannotOverrideTheRevealedGroupOrChangeKind() {
+        val active = checkNotNull(info.reveal(1, mapOf(peer to null), emptyList()))
+        val different = InfoPage(ThreadId("other"), peer, StoryInstant(0), "", emptyList(), emptyList(), 0)
+        val otherGroup = checkNotNull(different.reveal(1, mapOf(peer to null), emptyList()))
+        val dm = rows[1]
+        var frame: GroupRows? = GroupRows(active, rows)
+        val binding = checkNotNull(host.bindMember(page, app, room, bookmark, table) { frame })
+        assertEquals(Message.Open("dm"), binding.message { error("line") })
+        for (bad in listOf(
+            null, GroupRows(otherGroup, rows), GroupRows(active, rows.drop(1)),
+            GroupRows(active, rows + dm), GroupRows(active, rows - dm + dm.copy(kind = ThreadKind.ARCHIVE)),
+            GroupRows(active, rows + dm.copy(id = ThreadId("undeclared"))),
+        )) {
+            frame = bad
+            assertNull(binding.message { error("stale lookup") })
+            binding.call { error("stale call") }
+        }
+    }
+
+    @Test fun reentrantRowReadCannotDispatchFromARetiredGroup() {
+        val active = checkNotNull(info.reveal(1, mapOf(peer to null), emptyList()))
+        var reads = 0
+        val binding = checkNotNull(host.bindMember(page, app, room, bookmark, table) {
+            reads++
+            host.clear()
+            GroupRows(active, rows)
+        })
+        assertNull(binding.message { error("stale lookup") })
+        binding.call { error("stale call") }
+        assertEquals(1, reads)
+    }
 
     @Test fun hostReadsBothListsButOpensOnlyTheGroupMessengersDirectRow() {
         val before = table.filter { it.id != ThreadId("dm") }.mapIndexed { i, def -> Reveal(Position(1, i), def.id) }

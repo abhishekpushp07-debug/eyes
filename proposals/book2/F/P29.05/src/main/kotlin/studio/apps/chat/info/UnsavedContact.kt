@@ -4,6 +4,7 @@ import studio.apps.chat.skin.Sender
 import studio.apps.chat.skin.SenderKind
 import studio.apps.chat.skin.SenderThread
 import studio.apps.chat.skin.SenderThreadKind
+import studio.engine.query.ThreadRow
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -13,6 +14,7 @@ import studio.script.model.NumberDirectory
 import studio.script.model.NumberId
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.ir.VisibleInfo
 
 /** Member and direct peers use the same resolved cast ID. The masked number is display data. */
 internal class UnsavedContact private constructor(
@@ -47,6 +49,18 @@ internal class UnsavedContact private constructor(
 
     fun call(unwrittenCall: (String) -> Unit) = unwrittenCall(peer)
 
+    /** Both projections must describe one revealed session state. */
+    class GroupRows(val info: VisibleInfo, val rows: List<ThreadRow>) {
+        fun visible(group: ThreadId, member: ContactId, kinds: Map<ThreadId, ThreadKind>): Set<ThreadId>? {
+            if (info.page.thread != group || member !in info.members) return null
+            val ids = mutableSetOf<ThreadId>()
+            for (row in rows) {
+                if (row.kind != kinds[row.id] || !ids.add(row.id)) return null
+            }
+            return ids.takeIf { group in it }
+        }
+    }
+
     /** One per contact surface. A new binding, even a rejected one, revokes both previous actions. */
     class Host {
         private var current: Any? = null
@@ -66,17 +80,41 @@ internal class UnsavedContact private constructor(
             group: ThreadId,
             threads: Iterable<ThreadDef>,
             currentRows: () -> Set<ThreadId>?,
+        ): Binding? = install(page, app, group, threads, { ContactId(page.peer) in it.members }) { currentRows() }
+
+        /** Only the current-member bookmark from GroupProjection can select this cast ID. */
+        fun bindMember(
+            page: UnsavedContact,
+            app: AppId,
+            group: ThreadId,
+            bookmark: InfoTarget?,
+            threads: Iterable<ThreadDef>,
+            currentRows: () -> GroupRows?,
+        ): Binding? {
+            val member = ContactId(page.peer)
+            return install(page, app, group, threads, { bookmark?.key == "member:${member.value}" }) { kinds ->
+                currentRows()?.visible(group, member, kinds)
+            }
+        }
+
+        private fun install(
+            page: UnsavedContact,
+            app: AppId,
+            group: ThreadId,
+            threads: Iterable<ThreadDef>,
+            accepts: (ThreadDef) -> Boolean,
+            currentRows: (Map<ThreadId, ThreadKind>) -> Set<ThreadId>?,
         ): Binding? {
             val visit = Any()
             current = visit
-            val seen = mutableSetOf<ThreadId>()
+            val kinds = mutableMapOf<ThreadId, ThreadKind>()
             val direct = mutableListOf<ThreadId>()
             var member = false
             for (thread in threads) {
-                if (thread.id.value.isBlank() || !seen.add(thread.id)) return null
+                if (thread.id.value.isBlank() || kinds.put(thread.id, thread.kind) != null) return null
                 if (thread.host != app) continue
                 when (thread.kind) {
-                    ThreadKind.GROUP -> if (thread.id == group) member = ContactId(page.peer) in thread.members
+                    ThreadKind.GROUP -> if (thread.id == group) member = accepts(thread)
                     ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER ->
                         if (page.onlyPeer(thread.members.map { it.value })) direct += thread.id
                     ThreadKind.ARCHIVE, ThreadKind.APP -> continue
@@ -86,7 +124,7 @@ internal class UnsavedContact private constructor(
 
             fun visible(): Set<ThreadId>? {
                 if (current !== visit) return null
-                return currentRows()?.takeIf { group in it && current === visit }
+                return currentRows(kinds)?.takeIf { group in it && current === visit }
             }
 
             return Binding(
