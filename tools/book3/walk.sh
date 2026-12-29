@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Plays a title on the real screens and compares it with the engine after every answer. Read docs/book3/walk.md.
-#   tools/book3/walk.sh <title> [episode] [--roads best|wrong|cover|seed=7,seed=8] [--film]
+#   tools/book3/walk.sh <title> [episode] [--roads best|wrong|cover|seed=7,seed=8|journal=<file>] [--film]
 # Exit 0 only when every road ended where the engine ends and nothing was found on the way.
-root=$(git rev-parse --show-toplevel) && cd "$root" || exit 1
+here=$PWD; root=$(git rev-parse --show-toplevel) && cd "$root" || exit 1
 usage() { sed -n '3,4p' "$0" | cut -c3-; exit 2; }
 title=; episode=; roads=; film=
 while [ $# -gt 0 ]; do
   case $1 in
-    --roads) roads=${2:?$(usage)}; shift ;;
+    --roads) roads=${2:?$(usage)}; shift
+      case $roads in journal=[!/]*) roads=journal=$here/${roads#journal=} ;; esac ;;
     --film) film=all ;;
     -*) usage ;;
     *[!0-9]*) title=$1 ;;

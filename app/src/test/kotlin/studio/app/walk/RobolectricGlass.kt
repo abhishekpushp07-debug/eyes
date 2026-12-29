@@ -42,8 +42,25 @@ internal class RobolectricGlass(
 
     override fun press(it: Seen) {
         it.needs(Can.PRESS)
-        finger(it.bounds.center, SHORT_PRESS)
+        finger(resting(it).bounds.center, SHORT_PRESS)
         settle()
+    }
+
+    /**
+     * Nobody touches a thing that still slides or whose list still grows. A list that rolls out moves by less than a
+     * pixel at its end, and there a touch only stops it, on every phone. So the thing must lie still for a while.
+     */
+    private fun resting(thing: Seen): Seen {
+        var last = thing
+        var still = NOT_YET
+        repeat(REST) {
+            frames.step()
+            val now = shown.firstOrNull { it.id == thing.id } ?: return last
+            still = if (now.bounds == last.bounds) still.inc() else NOT_YET
+            if (still == STILL) return now
+            last = now
+        }
+        return last
     }
 
     /** The way of a screen reader: the thing is asked to do what it does, and no finger comes near it. */
@@ -59,7 +76,7 @@ internal class RobolectricGlass(
 
     override fun hold(it: Seen) {
         it.needs(Can.HOLD)
-        finger(it.bounds.center, LONG_PRESS)
+        finger(resting(it).bounds.center, LONG_PRESS)
         settle()
     }
 
@@ -176,6 +193,9 @@ internal class RobolectricGlass(
         const val LONG_PRESS = 640L
         const val LEAP = 352L
         const val SETTLE = 6
+        const val REST = 90
+        const val STILL = 12
+        const val NOT_YET = 0
         const val FIRST = 1
         const val STEPS = 8
         const val NONE = 0f

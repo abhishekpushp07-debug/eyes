@@ -71,15 +71,14 @@ internal class Walk(
                 words,
                 way::toThread,
                 way::toAppOf,
-                { session().revealedFiles(state)?.files.orEmpty() },
-                { session().gallery(state, plan.title) },
+                session,
             )
         glass.picture("e${plan.pack.header.episode}-${index.inc()}-${asked.way}")
         hands.of(asked.way).play(glass, asked)
         var left = PATIENCE
         while (state.committedInputs <= index) {
             state.lastRejection?.let { throw Lost("Refused: ${it.message}") }
-            if (left <= NONE) throw Lost("The glass was touched, and the story has heard nothing")
+            if (left <= NONE) throw Lost("The glass was touched, and the story has heard nothing. ${state.standing()}")
             glass.pause(FRAME)
             left -= FRAME
         }
@@ -129,3 +128,14 @@ internal class Parting(
             ": $what",
         cause,
     )
+
+/** Where the story stands, for somebody who has only this line. No word of the story is in it. */
+private fun SessionState.standing(): String {
+    val at = "${director.mode}, in front of ${director.focus}, ${view.revealed} of ${director.revealed} told"
+    val asked =
+        interaction?.let {
+            "asks ${it.index} (${it.present}) in ${it.context}, open to him: ${decisionContext != null}"
+        }
+    val barred = listOfNotNull("locked".takeIf { director.locked }, director.gate?.let { "behind $it" })
+    return (listOfNotNull(at, asked) + barred).joinToString("; ")
+}
