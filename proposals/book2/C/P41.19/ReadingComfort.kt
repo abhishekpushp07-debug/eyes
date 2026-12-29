@@ -1,5 +1,6 @@
 package studio.ui.hub.settings
 
+import studio.platform.settings.*
 import studio.ui.kit.type.Block
 import studio.ui.kit.type.ScaledType
 
@@ -84,5 +85,24 @@ data class ReadingComfort(
                 it.copy(pace = Pace.entries[(it.pace.ordinal + 1) % Pace.entries.size])
             },
         )
+    }
+}
+
+fun SettingsStore.readingComfort() = ReadingComfort(
+    ReadingComfort.Spacing.valueOf(get(LineSpacing).name), get(PlainBubbles), get(AlwaysShowTime),
+    ReadingComfort.Pace.valueOf(get(ReadingPace).name),
+)
+
+/** Rebuild on settings revisions. A retained row acts on the latest snapshot, writing just its own key. */
+fun <T> SettingsStore.readingControls(
+    entry: ReadingComfort.Entry<T>, type: ScaledType, width: Int, sample: SettingsSample,
+) = readingComfort().controls(entry, type, width, sample) { edit ->
+    val old = readingComfort()
+    val next = edit(old)
+    when {
+        next.spacing != old.spacing -> set(LineSpacing, SpacingChoice.valueOf(next.spacing.name))
+        next.plain != old.plain -> set(PlainBubbles, next.plain)
+        next.alwaysTime != old.alwaysTime -> set(AlwaysShowTime, next.alwaysTime)
+        next.pace != old.pace -> set(ReadingPace, PaceChoice.valueOf(next.pace.name))
     }
 }

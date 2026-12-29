@@ -21,7 +21,11 @@ Apply gapMs only to presentation. Supply existing normal and fast gaps. Slow use
 line height. Cover the text area with an opaque base and place blur, gradients,
 glass and texture inside the optional decoration pass.
 
-The tests reopen existing type and contrast preferences. The four new choices
-need registration in the sealed P41.02 settings schema. Their persistence, live
-surface wiring, Android screenshots and device review remain open. The six
-in-memory JVM renders use a synthetic conversation.
+Call store.readingControls(entry, type, width, sample) on each committed revision
+or sample change. Pass its rows through the Reading section and pair each with
+its preview. Activations read the latest values and save only the edited key.
+Use store.readingComfort() for the same presentation after a restart.
+The JVM test reopens all four saved settings, checks spoken values and previews,
+then switches off plain bubbles with contrast forced on and off. Live surface
+wiring, Android screenshots and device review remain open. The six in-memory
+JVM renders use a synthetic conversation.

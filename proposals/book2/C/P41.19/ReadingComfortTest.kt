@@ -7,6 +7,8 @@ import studio.platform.settings.*
 import studio.ui.hub.settings.ReadingComfort
 import studio.ui.hub.settings.ReadingComfort.*
 import studio.ui.hub.settings.SettingsSample
+import studio.ui.hub.settings.readingComfort
+import studio.ui.hub.settings.readingControls
 import studio.ui.kit.jvmType
 import studio.ui.kit.type.fontScale
 
@@ -23,6 +25,7 @@ fun main() {
         return SettingsSample(fontScale(phone.fontScale!!, store.get(TextScale)), on(BoldText),
             on(HighContrast), on(Captions), on(ReduceMotion), on(TwoPress))
     }
+    val entry = Entry(Source("Conversation", 8_399), "Sample line\nSecond line", 301, 80, "12:30")
     val fresh = reopen()
     val saved: SettingsSample
     try {
@@ -33,12 +36,30 @@ fun main() {
         store.set(HighContrast, Follow.On)
         saved = reopen()
         check(!saved.bold && saved.contrast && saved.fontScale == 2f)
+        check(store.readingComfort() == ReadingComfort())
+        val held = store.readingControls(entry, type, 220, saved)
+        for ((i, times) in listOf(3, 1, 1, 2).withIndex()) repeat(times) { held[i].row.activate() }
+        check(store.changes.value == 10L)
+        val expected = ReadingComfort(Spacing.Widest, true, true, Pace.Slow)
+        val reopened = SettingsV2(file)
+        check(reopened.readingComfort() == expected)
+        val rows = reopened.readingControls(entry, type, 220, reopen())
+        check(rows.map { it.row.value } == listOf("Widest", "On", "On", "Slow"))
+        for (control in rows) {
+            check(control.row.value in control.row.spoken && control.row.label in control.row.spoken)
+            check(control.preview == expected.present(entry, type, 220, saved))
+        }
+        rows[1].row.activate()
+        val off = SettingsV2(file)
+        check(off.readingComfort() == expected.copy(plain = false))
+        check(off.readingControls(entry, type, 220, saved).all { it.preview.solid })
+        off.set(HighContrast, Follow.Off)
+        check(SettingsV2(file).readingControls(entry, type, 220, reopen()).none { it.preview.solid })
     } finally {
         Files.deleteIfExists(file)
         Files.delete(folder)
     }
 
-    val entry = Entry(Source("Conversation", 8_399), "Sample line\nSecond line", 301, 80, "12:30")
     var current = ReadingComfort()
     fun controls() = current.controls(entry, type, 220, fresh) { edit -> current = edit(current) }
     val initial = controls()
@@ -88,5 +109,5 @@ fun main() {
         val plan = current.present(entry.copy(normalGapMs = gap, fastGapMs = 0), type, 220, fresh)
         check(plan.gapMs == if (gap == 1L) 2L else gap)
     }
-    println("ReadingComfortTest OK • $count measured plans, 4 surfaces, 4 controls, fresh and reopened type")
+    println("ReadingComfortTest OK • $count measured plans, 4 surfaces, 4 saved controls, 7 edits, reopened type and contrast")
 }
