@@ -10,8 +10,10 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.ir.Body
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.script.model.story.LaneId
 import studio.script.model.story.TimelineTable
@@ -120,6 +122,28 @@ internal class TimelineBookTest {
         }
     }
 
+    /** The player's phone finds a kept message by the words it shows, so the book may not promise any others. */
+    @Test
+    fun aMessageIsKnownByTheWordsThePhoneShows() {
+        val phone = SmallTitle(temp.newFolder().toPath(), listOf(PHONE))
+        val shown =
+            phone.season.episodes
+                .single()
+                .pack.ops
+                .filterIsInstance<Op.Say>()
+                .map { it.body }
+        assertEquals("The gate, twice.", (shown.first() as Body.Media).caption)
+
+        fun read(source: String) = phone.read("[[fact]]\nsource = 'message(nell, $source)'\n")
+        for ((source, words) in listOf("21:00, \"[2\"" to "the gate twice", "21:02, \"[forw\"" to "the tram is late")) {
+            val table = read(source).getOrNull()?.table(phone.episode(ONE))
+            assertEquals(Target.Message(ThreadId("nell"), words), table?.facts?.single()?.source)
+        }
+        assertContains(read("21:03, \"[photo\"").problemsOrEmpty().single().message, "no words of its own")
+        assertContains(read("21:05, \"Going\"").problemsOrEmpty().single().message, "Line 6 holds the same words")
+        assertNotNull(read("21:04, \"I am going\"").getOrNull())
+    }
+
     private fun minute(
         clock: String,
         day: Int = DAY,
@@ -150,6 +174,16 @@ internal class TimelineBookTest {
             + P01 | Gate picture | The picture shows 21.07.
             @ ARCHIVE · Returns
             27 Feb 2027 Kit: The cart has a squeak.
+            ! 23:20 · Catalogue · Nothing is due.
+        """
+        const val PHONE = """
+            = EP 1 | A quiet evening | 28 Feb 2028 | A library closes while nobody counts the returns at all.
+            @ Nell
+            21:00 Nell: [2 photos] The gate, twice.
+            21:02 Nell: [forwarded] The tram is late.
+            21:03 Nell: [photo]
+            21:04 Nell: I am going home now.
+            21:05 Nell: Going home.
             ! 23:20 · Catalogue · Nothing is due.
         """
         const val SECOND = """

@@ -136,13 +136,32 @@ internal class BookSources(
         val (place, item) = hits.singleOrNull() ?: return no(NONE_SUCH)
         val (tree, episode) = place
         val thread = ThreadId(raw.substringAfter('(').substringBefore(',').trim())
+        // A phone draws a tag like [photo] and never shows it as a word.
+        val shown = episode.media[item.ref]?.caption ?: item.text
+        val words = Fold.normalize(shown)
+        if (words.isEmpty()) return no(WORDLESS)
+        val twin = place.twin(item, words)
+        if (twin != null) return no("Line ${twin.ref.line} holds the same words and could be taken for it. $BY_CLUE")
         return Found(
-            Target.Message(thread, Fold.normalize(item.text)),
+            Target.Message(thread, words),
             Home(tree.origin(episode), item.ref),
-            item.text,
+            shown,
             at = tree.resolved.times[item.ref].takeIf { ':' in item.time },
             by = tree.resolved.speakers[item.ref],
         ).takeIf { it.at != null } ?: no(NO_MINUTE)
+    }
+
+    /** Another message of the thread that says all of [words] too. The player's phone could not tell the two apart. */
+    private fun Pair<SeasonTree, SeasonEpisode>.twin(
+        item: Item.Message,
+        words: String,
+    ): Item.Message? {
+        val contexts = first.resolved.contexts
+        return second.ast
+            ?.items
+            .orEmpty()
+            .filterIsInstance<Item.Message>()
+            .find { it !== item && contexts[it.ref] == contexts[item.ref] && words in Fold.normalize(it.text) }
     }
 
     private fun clue(
@@ -228,9 +247,9 @@ internal class BookSources(
                 "message(thread, 21:05, \"first words\")"
         const val MANY = "More than one line of the script begins so. Copy more of the line you mean"
         const val NEVER = "The player never gets this paper. Check its visibleFrom in files.toml"
-        const val NO_MINUTE =
-            "This line has a day and no minute. Stand the fact on a clue: " +
-                "source = \"pin(P01)\" and at = \"1 Feb 2025 · 21:05\""
+        const val BY_CLUE = "Stand the fact on a clue: source = \"pin(P01)\" and at = \"1 Feb 2025 · 21:05\""
+        const val NO_MINUTE = "This line has a day and no minute. $BY_CLUE"
+        const val WORDLESS = "This message shows no words of its own. $BY_CLUE"
     }
 }
 

@@ -4,6 +4,7 @@ import studio.kernel.EpisodeClock
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.model.story.LaneId
 import studio.script.model.story.TimelineTable.Clock
 import studio.script.model.story.TimelineTable.Fact
 
@@ -74,19 +75,24 @@ internal class TimelineReader(
     private fun fact(row: BookRow): BookFact? {
         val source = row.text("source", "pin(P01)")
         val found = source?.let { raw -> sources.find(raw) { row.say("source", it) } }
-        val by = found?.by?.takeIf { WHO !in row }
-        val lane = if (by == null) names.lane(row, WHO) else names.lanes.find { it.contact == by }?.id
+        val lane = lane(row, found)
         val place = names.place(row, "place")
         val at = found?.let { begin(row, it) }
         val lasts = at?.let { lasts(row, it) }
         val clock = dial(row, found?.paper?.let { printed[it.value] })
-        if (lane ==
-            null
-        ) {
-            row.takeIf { by != null }?.say("source", "The cast has nobody who writes this. Say who = \"...\"")
-        }
         if (lane == null || at == null || lasts == null) return null
         return BookFact(row.ref, found, Fact(found.target, lane, at, lasts, place, clock))
+    }
+
+    /** A message speaks for its sender. A wrong source is told already, and who speaks may well stand in it. */
+    private fun lane(
+        row: BookRow,
+        found: Found?,
+    ): LaneId? {
+        if (WHO in row || (found != null && found.by == null)) return names.lane(row, WHO)
+        val by = found?.by ?: return null
+        return names.lanes.find { it.contact == by }?.id
+            ?: row.say("source", "The cast has nobody who writes this. Say who = \"...\"")
     }
 
     /** What the thing itself prints is never written twice: the two could differ. */
