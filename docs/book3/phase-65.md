@@ -174,13 +174,15 @@ Files:
 Every unit walks to its door and stands there from its minute on. Every runner leaves at his minute, tries his doors one a minute, and stops at the
 first door that is held in that minute. Units at one door add their strength. Stopped by enough: clean. Stopped by too few: costly, somebody is
 hurt. Not stopped: lost if he matters, costly if he does not. A unit that comes after him sees the open door and says so. The run is a list
-of steps with the minute, who moved where and what happened, each with a name (`left.one`, `reached.gate`, `held.gate`, `gone.gate`, `hurt.one`),
-so that the picture, the voices and the text all read the same list. A unit sent to a door out of its reach never arrives. An order with an
-unknown unit or door is no order. Pure, no random, no clock.
+of steps in time, each with the minute, who moved where and what happened, and a name (`left.one`, `reached.gate`, `open.gate`, `gone.gate`,
+`held.gate`, `hurt.one`), so that the picture, the voices and the text all read the same list. `open` is the door he went through, seen before
+anybody says it; `gone` is the unit that finds it open. He tries his first door in the minute he leaves. A unit sent to a door out of its reach
+leaves and never arrives. An order with an unknown unit or door, or with one unit at two doors, is no order. Pure, no random, no clock.
 
 Contract:
 ```kotlin
 internal fun FieldScene.play(order: Order): FieldRun? ; internal data class FieldRun(val degree: Degree, val steps: List<Step>)
+data class Step(val minute: Int, val event: Event, val who: String, val at: String) { val name: String }   // both inside FieldRun
 ```
 
 Done when:
@@ -197,8 +199,10 @@ Files:
 
 Corner after corner: the wrong way loses sight, and so does staying far in a crowd. Coming near in an empty street is noticed, by a name where the
 title gives one. Out of sight as often as the scene allows: lost, and the walk ends there. Noticed as often as his patience: costly, he leads
-nobody anywhere. Else clean. After the first notice he looks back, so the player can still change his distance; that is a step like any other.
-An order may be shorter than the walk only if the walk had ended.
+nobody anywhere; the walk goes on, and it can still be lost. Else clean. After the first notice he looks back, so the player can still change his
+distance; that is a step like any other. The steps are `seen.shop`, `noticed.seller` (or the corner without a name), `looked.shop`, `lost.shop`;
+their minute is the number of the corner, from 0. The moves stand in the order of the corners, one each. An order may be shorter than the walk only
+if the walk had ended; moves after its end change nothing. So the empty order is no order of a walk: its question needs a declared silence.
 
 Done when:
 - [JVM] FollowRunTest: all orders of three corners against a table worked out by hand; the names of who noticed come in their order; the walk ends at
@@ -213,7 +217,8 @@ Files:
 - `engine/src/test/kotlin/studio/engine/field/WatchRunTest.kt`
 
 The best picture on the roll counts, so an early picture costs one of the roll and not the scene. No picture inside a window, or an empty roll: lost.
-More pictures than the roll holds are no order.
+More pictures than the roll holds are no order, and so is a picture of another clip or one that names no frame. Each picture is a step `kept.gate`,
+named after the clip, with its frame as the minute.
 
 Done when:
 - [JVM] WatchRunTest: the first and the last frame of a window are inside, one before and one after are not; a costly and a clean picture give clean;
