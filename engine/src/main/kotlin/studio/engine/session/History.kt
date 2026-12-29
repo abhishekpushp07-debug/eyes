@@ -163,8 +163,12 @@ internal fun SeasonState.replay(
     val start = World.start(title, pack, carryFor(key.episode), result.replay.seed)
     if (start.episode != key) return null
     val world = result.journal(title, pack)?.let { Replayer.history(pack, start, it, story) }
-    return world?.takeIf { it.result?.attempts == result.attempts }
+    return world?.takeIf { it.result.tells(result) }
 }
+
+/** Attempts know an option only by its number. What it left behind shows that the script still means the same by it. */
+internal fun EpisodeResult?.tells(old: EpisodeResult): Boolean =
+    this != null && attempts == old.attempts && flags == old.flags
 
 private fun EpisodeResult.journal(
     title: TitlePack,

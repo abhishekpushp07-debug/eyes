@@ -13,6 +13,7 @@ import studio.engine.firstRightInput
 import studio.engine.sample
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
+import studio.engine.session.History
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.compact
@@ -20,12 +21,14 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Step
+import studio.engine.vm.StoryRows
 import studio.engine.vm.Vm
 import studio.engine.vm.selection
 import studio.engine.world.Carry
 import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.FlagExpr
+import studio.kernel.StoryDate
 import studio.script.model.ir.Body
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
@@ -33,6 +36,7 @@ import studio.script.model.ir.Grounds
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -190,7 +194,7 @@ internal class FourDays(
                 }
             }
 
-        private fun flag(name: String) = Mark.Holds(assertNotNull(FlagExpr.parse(name).getOrNull()))
+        fun flag(name: String) = Mark.Holds(assertNotNull(FlagExpr.parse(name).getOrNull()))
 
         val promises =
             listOf(
@@ -253,6 +257,11 @@ internal fun EpisodePack.with(
     direction: Map<String, JsonObject> = this.direction,
 ): EpisodePack = EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages, tables)
 
+internal fun EpisodePack.on(date: StoryDate): EpisodePack {
+    val header = PackHeader(header.title, header.season, header.episode, header.name, date, header.logline)
+    return EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages, tables)
+}
+
 /** What the phone would show of [evening] after so many inputs, once row [revealed] is on the screen. */
 internal fun Evening.frame(
     inputs: Int = journal.inputs.size,
@@ -260,8 +269,9 @@ internal fun Evening.frame(
 ): SessionState {
     val world = steps[inputs].world
     val ended = steps[inputs].block == Block.Ended && revealed == world.seq
+    val rows = steps.take(inputs.inc()).fold(StoryRows.Builder()) { rows, step -> rows.record(step) }.build()
     return SessionState(
-        view = RevealedWorld(world, revealed, pack),
+        view = RevealedWorld(world, revealed, pack, rows),
         director = DirectorState(DirectorMode.IDLE, revealed, locked = false),
         status = if (ended) SessionStatus.EPISODE_ENDED else SessionStatus.PLAYING,
     )
@@ -276,19 +286,14 @@ internal fun Evening.frames(): Sequence<SessionState> =
         }
     }
 
-/** The book of [season] at [frame], which is a moment of [evening]. */
-internal fun Chapters.at(
-    season: Season,
-    evening: Evening,
+/** Everything that a chapter tells. */
+internal fun Chapter.page(): List<Any> = listOf(number, pack.header.date, rows, answers, flags)
+
+/** The book at [frame], which is a moment of this season, when only the evenings before it are in the save. */
+internal fun Season.book(
     frame: SessionState,
-): Book =
-    runBlocking {
-        val before =
-            season.file.season.results
-                .take(frame.episode.episode.dec())
-        book(
-            SeasonState(before.toPersistentList()),
-            Tonight(evening.pack, evening.carry, evening.seed, evening.journal),
-            frame,
-        )
-    }
+    history: History,
+): Book {
+    val before = file.season.results.take(frame.episode.episode.dec())
+    return runBlocking { history.book(frame, SeasonState(before.toPersistentList())) }
+}

@@ -1,0 +1,183 @@
+package studio.engine.casefile
+
+import studio.engine.director.RevealedWorld
+import studio.engine.query.CaseFile
+import studio.engine.query.sentences
+import studio.engine.query.visibleFragment
+import studio.engine.query.withoutKeyword
+import studio.engine.vm.Input
+import studio.engine.vm.declared
+import studio.engine.vm.given
+import studio.engine.vm.isDeclaration
+import studio.engine.vm.messageRow
+import studio.engine.vm.settledBy
+import studio.engine.world.AttemptState
+import studio.engine.world.Item
+import studio.kernel.AssetId
+import studio.kernel.PinId
+import studio.kernel.ThreadId
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+
+/**
+ * An answer that he settled, from the row [from] on which his words stand. Until he has read all that came of it, it is
+ * not [told], and nothing may say so earlier than the story does. A sealed one has the name of its [seal].
+ */
+@Suppress("LongParameterList")
+internal data class Given(
+    val answer: CaseFile.Answer,
+    val from: Int,
+    val told: Boolean,
+    val proves: Boolean,
+    val exhibits: List<PinId>,
+    val seal: String?,
+)
+
+/** Reads the answers of one evening back from its last world. */
+internal class Answers(
+    private val evening: Chapter,
+) {
+    private val view: RevealedWorld = evening.view
+    private val world = view.raw
+    private val pack = evening.pack
+
+    fun read(): List<Given> =
+        world.pending.attempts
+            .filterValues { it.state == AttemptState.RESOLVED }
+            .keys
+            .mapNotNull(::given)
+            .sortedBy { it.from }
+
+    private fun given(index: Int): Given? {
+        val def = pack.interactions[index]
+        val number = world.pending.attempt(index).settled ?: return null
+        val proves = def.present == Presentation.PROOF || def.tool in PROVING
+        val counts = if (proves) def.options[number].result == ChoiceResult.RIGHT else def.decides()
+        val seal = evening.seals[index]
+        if (!counts && seal == null) return null
+        val answer = Input.Choose(index, number)
+        val own = evening.rows.filter { view.answerOf(it.item.seq) == answer }
+        val told = view.isTold(answer)
+        if (own.isEmpty() && !told) return null
+        val first = own.firstOrNull()?.item
+        val things = handedIn(index)
+        val shown = own.any { (it.item as? Item.PlayerAction)?.label == def.options[number].label }
+        val said =
+            CaseFile.Answer(
+                evening.number,
+                index,
+                asked(index, first?.seq),
+                said(index, number, things, shown),
+                first?.at,
+            )
+        return Given(
+            answer = said,
+            from = first?.seq ?: START,
+            told = told,
+            proves = proves,
+            exhibits = things.mapNotNull { (it as? Target.Pin)?.id },
+            seal = seal,
+        )
+    }
+
+    /** Whoever proves something says it with the sentence he chose, with the words that then stood there, or only with papers. */
+    private fun said(
+        index: Int,
+        number: Int,
+        things: List<Target>,
+        shown: Boolean,
+    ): String {
+        val def = pack.interactions[index]
+        val option = def.options[number]
+        val label = option.say ?: option.label.takeIf { def.present != Presentation.PROOF && def.tool !in PROVING }
+        return label ?: sentence(index) ?: option.label.takeIf { shown }
+            ?: things.mapNotNull(::nameOf).joinToString().ifBlank { option.label }
+    }
+
+    /** A reply answers the last thing that somebody said to him. Every other question brings its own words. */
+    private fun asked(
+        index: Int,
+        before: Int?,
+    ): String {
+        val def = pack.interactions[index]
+        if (def.present != Presentation.REPLY) return if (def.tool == null) def.prompt else def.prompt.withoutKeyword()
+        val last =
+            view.items(world.pending.attempt(index).context).lastOrNull {
+                it is Item.Bubble && it.from != world.player && (before == null || it.seq < before)
+            }
+        return (last as? Item.Bubble)?.visibleFragment()?.takeIf(String::isNotBlank) ?: def.prompt
+    }
+
+    /** The sentence that he chose for his case, or the one he took apart. */
+    private fun sentence(index: Int): String? {
+        val def = pack.interactions[index]
+        val given = answered(index)
+        val said = given as? Target.Against ?: given?.let(def::settledBy)?.let(def::declared) as? Target.Against
+        return pack.sentences(index).firstOrNull { it.id == said?.claim }?.words
+    }
+
+    private fun answered(index: Int): Target? {
+        val option = world.pending.attempt(index).settled ?: return null
+        return world.given(pack, index) ?: pack.interactions[index]
+            .options[option]
+            .targets
+            .singleOrNull()
+    }
+
+    /** What he handed in, and never what the question would have taken. */
+    private fun handedIn(index: Int): List<Target> {
+        if (pack.interactions[index].present == Presentation.PROOF) {
+            return listOfNotNull(
+                world.pending
+                    .attempt(index)
+                    .pins
+                    .lastOrNull(),
+            ).map(Target::Pin)
+        }
+        return answered(index)?.pieces().orEmpty()
+    }
+
+    private fun Target.pieces(): List<Target> =
+        when {
+            isDeclaration() || (this is SetOf && items.size > enough) -> emptyList()
+            messageRow() != null -> listOf(this)
+            this is Target.Against -> target.pieces()
+            this is SetOf -> items.flatMap { it.pieces() }
+            else -> listOf(this)
+        }
+
+    private fun nameOf(paper: Target): String? =
+        when (paper) {
+            is Target.Pin -> pack.pins.firstOrNull { it.id == paper.id }?.title
+            is Target.File -> file(paper.id)
+            is Target.Line -> file(paper.file)
+            else -> paper.messageRow()?.let { (thread, seq) -> words(thread, seq) }
+        }
+
+    private fun file(id: AssetId): String? =
+        evening.title.files
+            ?.files
+            ?.firstOrNull { it.id == id }
+            ?.details
+            ?.name
+
+    private fun words(
+        thread: ThreadId,
+        seq: Int,
+    ): String? = (world.threads[thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble)?.visibleFragment()
+
+    private companion object {
+        val PROVING = setOf("case", "cross")
+        const val START = 0
+        const val ALONE = 1
+
+        /** To pick something up is no decision, and neither is the only thing that he could do. */
+        fun InteractionDef.decides(): Boolean =
+            tool == null && options.size > ALONE &&
+                (present != Presentation.ACTION || resolve != Resolution.OPTIONAL)
+    }
+}

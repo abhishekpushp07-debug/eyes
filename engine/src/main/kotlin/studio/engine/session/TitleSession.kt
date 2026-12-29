@@ -8,8 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import studio.engine.casefile.Book
-import studio.engine.casefile.Chapters
-import studio.engine.casefile.Tonight
+import studio.engine.casefile.book
 import studio.engine.director.ClockSleeper
 import studio.engine.director.Cue
 import studio.engine.director.Gate
@@ -27,7 +26,6 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
-import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
@@ -59,13 +57,12 @@ public class TitleSession(
     private val episodes: (Int) -> EpisodePack? = { n -> pack.takeIf { it.header.episode == n } },
     private val storage: SessionStorage? = null,
 ) {
-    private val past: suspend (EpisodeKey) -> EpisodePack? = { key ->
-        val source = storage?.source
-        val loaded = if (source is CachedPacks) source.history(key) else source?.episode(key)
-        loaded?.getOrNull() ?: episodes(key.episode)
-    }
-    private val archive = History(title, past)
-    private val chapters = Chapters(title, past)
+    private val archive =
+        History(title) { key ->
+            val source = storage?.source
+            val loaded = if (source is CachedPacks) source.history(key) else source?.episode(key)
+            loaded?.getOrNull() ?: episodes(key.episode)
+        }
     private val actor =
         SessionActor(scope, title, pack, clock, sleeper, carry, seed, dispatcher, autoSend, gate, episodes, storage)
 
@@ -260,17 +257,16 @@ public class TitleSession(
         return if (state.value === frame) found else persistentListOf()
     }
 
-    /** Null once [frame] belongs to a run that is over. */
+    /** The season as [frame] shows it. Null once the frame belongs to a run that is over. */
     @JvmSynthetic
     internal suspend fun book(frame: SessionState): Book? {
-        var snapshot: Pair<SeasonState, Tonight>? = null
+        var snapshot: SeasonState? = null
         actor.mailbox.barrier(actor.reader) {
-            val tonight = Tonight(actor.episode, actor.openingCarry, actor.seed, actor.journal)
-            if (state.value.playback == frame.playback) snapshot = (actor.saving?.season ?: SeasonState()) to tonight
+            if (state.value.playback == frame.playback) snapshot = actor.saving?.season ?: SeasonState()
             true
         }
-        val (season, tonight) = snapshot ?: return null
-        return withContext(storage?.io ?: EmptyCoroutineContext) { chapters.book(season, tonight, frame) }
+        val season = snapshot ?: return null
+        return withContext(storage?.io ?: EmptyCoroutineContext) { archive.book(frame, season) }
     }
 
     // StateFlow may retain the published instance after an equal focus update. Reject a different

@@ -44,7 +44,7 @@ internal class SessionBookTest {
                     .answer.asked,
             )
             assertEquals(
-                "${LINE.fragment}, Paper KEY",
+                "He came back",
                 before.answers
                     .single()
                     .answer.said,
@@ -52,7 +52,7 @@ internal class SessionBookTest {
             assertEquals(listOf(KEY.id), before.answers.single().exhibits)
             rig.close(session)
             val later = rig.open()
-            assertEquals(before, assertNotNull(rig.book(later, later.state.value)).chapters.single())
+            assertEquals(before.page(), assertNotNull(rig.book(later, later.state.value)).chapters.single().page())
             assertNull(rig.book(later, later.state.value.copy(playback = ended.playback.dec())), "a run that is over")
         }
     }

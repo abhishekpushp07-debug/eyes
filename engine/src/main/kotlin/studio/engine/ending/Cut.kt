@@ -3,13 +3,13 @@ package studio.engine.ending
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
-import studio.engine.casefile.tells
 import studio.engine.director.DirectorSnapshot
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
 import studio.engine.session.INITIAL
 import studio.engine.session.ReplayCodes
 import studio.engine.session.ViewState
+import studio.engine.session.tells
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer

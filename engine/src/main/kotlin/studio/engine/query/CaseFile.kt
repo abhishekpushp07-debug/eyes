@@ -27,9 +27,12 @@ public data class CaseFile(
         val met: StoryInstant?,
     )
 
-    /** [number] counts from the first day of the story, so "day four" is the same day everywhere. */
+    /**
+     * [number] counts from the first day of the story, so "day four" is the same day everywhere. It is null when nobody can
+     * say any more when the story began, and then the [date] has to do.
+     */
     public data class Day(
-        val number: Int,
+        val number: Int?,
         val date: StoryDate,
         val moments: PersistentList<Moment>,
     )
@@ -77,10 +80,10 @@ public data class CaseFile(
         val since: StoryInstant?,
     )
 
-    /** An answer that was put away unread. [said] stays null until the story opens it. */
+    /** An answer that was put away unread on [day], if that day has a number. [said] stays null until the story opens it. */
     public data class Envelope(
         val id: String,
-        val day: Int,
+        val day: Int?,
         val at: StoryInstant?,
         val said: String? = null,
     )
