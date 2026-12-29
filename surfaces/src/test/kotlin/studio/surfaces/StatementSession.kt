@@ -46,14 +46,14 @@ private val desk = ThreadId("desk")
 private const val FIRST = 0
 
 /** Where the officer's question stands in the script. */
-private const val ASKED = 2
+private const val ASKED_AT = 2
 private const val EPISODE = 1
 private const val NOW = 0L
 
 /** Four lines at a lock and key office. The paper wants a day, and the officer wants to hear what he did. */
 internal val statementForm =
     Statement(
-        at = StoryLine(SeasonId("s1"), EPISODE, ASKED),
+        at = StoryLine(SeasonId("s1"), EPISODE, ASKED_AT),
         kind = Statement.Kind.STATEMENT,
         clauses =
             listOf(

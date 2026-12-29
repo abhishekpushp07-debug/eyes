@@ -74,8 +74,14 @@ public class HearingPlugin(
         val view = remember(state) { reader.view(state) } ?: return
         val asked = state.interaction
         val host = remember(state) { Answers(session, state, view.move?.ask) { place?.state?.hush?.paper != null } }
-        val rows = remember(state) { asked != null && (asked.present != Presentation.TOOL || hasRows(state)) }
-        room(state, view, state.roaming, host, hurry.takeIf { asked == null }, covered) {
+        val breath = rememberBreath(state, view, host)
+        val rows =
+            when {
+                asked?.tool == OBJECTION -> breath == null
+                asked?.present == Presentation.TOOL -> remember(state) { hasRows(state) }
+                else -> asked != null
+            }
+        room(state, view, state.roaming, host, breath, hurry.takeIf { asked == null }, covered) {
             if (rows && asked != null) card.Surface(SurfaceRequest(card.kind, asked), host)
         }
     }
@@ -90,7 +96,13 @@ public class HearingPlugin(
     ) {
         val state by session.state.collectAsState()
         val view = remember(state) { reader.view(state) }
-        if (view == null) card.Surface(request, host) else room(state, view, request.interaction, host)
+        val breath = view?.let { rememberBreath(state, it, host) }
+        val unasked = breath == null && request.interaction.tool == OBJECTION && state.interaction == request.interaction
+        if (view == null || unasked) {
+            card.Surface(request, host)
+        } else {
+            room(state, view, request.interaction, host, breath)
+        }
     }
 
     @Suppress("LongParameterList")
@@ -100,6 +112,7 @@ public class HearingPlugin(
         view: SittingView,
         wanted: InteractionView?,
         host: SurfaceHost<Target>,
+        breath: Breath?,
         goOn: (() -> Unit)? = null,
         covered: Boolean = false,
         words: @Composable () -> Unit = {},
@@ -127,7 +140,7 @@ public class HearingPlugin(
                 goOn = goOn,
             )
         val shown = here.before ?: view
-        val sheet = remember(shown) { shown.sheet(cast) }
+        val sheet = remember(shown, breath) { shown.sheet(cast).copy(breath = breath) }
         hearing(sheet, remember(shown) { shown.plan() }, here.state, acts, covered = covered, words = words)
     }
 

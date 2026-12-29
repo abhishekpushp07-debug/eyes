@@ -46,7 +46,7 @@ internal class QuotedTonightTest {
             ops,
             listOf(sheet, sheet),
             mapOf(QuoteTable.TABLE.name to QuoteTable.TABLE.encode(quotes)),
-            statements = mapOf("first" to form.copy(ask = FIRST), "second" to form.copy(ask = SECOND)),
+            statements = mapOf("first" to form.copy(at = line(FIRST)), "second" to form.copy(at = line(SECOND))),
             showActions = shown,
         )
     }

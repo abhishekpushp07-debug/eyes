@@ -1,11 +1,14 @@
 package studio.surfaces
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.surfaces.hearing.AT_ONCE
 import studio.surfaces.hearing.Breath
 import studio.surfaces.hearing.BreathTime
 import studio.surfaces.hearing.HearingActs
@@ -23,7 +26,7 @@ internal class ObjectionShotsTest {
     fun itBegins() = everyWay("breath-begins") { room(BreathTime(WHOLE, leftMs = NEARLY_ALL)) }
 
     @Test
-    fun halfOfIt() = everyWay("breath-half") { room(BreathTime(WHOLE, leftMs = WHOLE / 2)) }
+    fun halfOfIt() = everyWay("breath-half") { room(BreathTime(WHOLE, leftMs = HALF)) }
 
     @Test
     fun theLastOfIt() = everyWay("breath-ends") { room(BreathTime(WHOLE, leftMs = HARDLY_ANY)) }
@@ -52,22 +55,31 @@ internal class ObjectionShotsTest {
                     pen.stopped = true
                 }
             }
-        // Its first moment is long past.
-        val moments = remember { generateSequence(0L) { LATER }.iterator() }
+        // Its first moment is long past, and a touch counts.
+        val breath =
+            remember(time) {
+                val moments = generateSequence(AT_ONCE) { LATER }.iterator()
+                Breath(time, moments::next) {}.also { runBlocking(AtOnce) { it.run() } }
+            }
         val sheet =
             remember(time) {
                 RecordSheet(
                     TITLE,
                     lines.removingAt(lines.lastIndex).adding(question),
                     asked = question.number,
-                    breath = Breath(time, moments::next) {},
+                    breath = breath,
                 )
             }
         hearing(sheet, hearingRoom, state, HearingActs({ _, _, _ -> }, {}))
     }
 
+    private object AtOnce : MonotonicFrameClock {
+        override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R = onFrame(AT_ONCE)
+    }
+
     private companion object {
         const val WHOLE = 8_000L
+        const val HALF = 4_000L
         const val NEARLY_ALL = 7_300L
         const val HARDLY_ANY = 400L
         const val LATER = 1_000L

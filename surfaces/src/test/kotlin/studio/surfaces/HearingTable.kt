@@ -11,6 +11,8 @@ import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.surfaces.hearing.HearingPlugin
 import studio.surfaces.hearing.hearing
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.tokens.HapticSpec
 import studio.ui.phone.plugin.ArgumentOffers
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceHost
@@ -24,6 +26,9 @@ internal class Desk(
     lateinit var screen: SpokenScreen
     val laid = mutableListOf<Target>()
     val misses = mutableListOf<SessionState>()
+
+    /** What his fingers felt. */
+    val felt = mutableListOf<HapticSpec>()
     var attach: ((Target) -> Boolean)? = null
 
     /** He is somewhere else on his phone. */
@@ -92,6 +97,7 @@ private fun shown(
     CompositionLocalProvider(
         LocalArgumentLinks provides desk.links,
         LocalAnswerMiss provides { desk.misses.add(it) },
+        LocalHapticPlayer provides { desk.felt.add(it) },
     ) {
         if (!desk.away) plugin.Surface(request, desk.host)
     }

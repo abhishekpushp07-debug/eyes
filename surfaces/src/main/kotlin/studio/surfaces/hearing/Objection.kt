@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Text
@@ -56,7 +58,8 @@ internal data class BreathTime(
 
 /**
  * The breath between a question and its answer. One touch ends it, and only once. The very end belongs to the answer.
- * Whoever was still tapping when it began has not objected: a touch counts when it comes down after [READY_MS].
+ * Whoever was still tapping when it began has not objected: a touch counts when it comes down after [READY_MS]. That is a part
+ * of the breath: whoever comes back to one that has begun long ago is not kept waiting again.
  */
 @Stable
 internal class Breath(
@@ -65,6 +68,7 @@ internal class Breath(
     private val ends: (objected: Boolean) -> Unit,
 ) {
     private val began = now()
+    private val readyMs = (READY_MS - time.totalMs + time.leftAt(began)).coerceAtLeast(AT_ONCE)
     private var at by mutableLongStateOf(began)
 
     /** He has decided, and the room has not answered yet. */
@@ -76,19 +80,24 @@ internal class Breath(
     val spent: Float get() = END - time.leftAt(at).toFloat() / time.totalMs
 
     /** For the draw phase: 1 as soon as a touch counts. */
-    val ready: Float get() = ((at - began).toFloat() / READY_MS).coerceAtMost(END)
+    val ready: Float get() = if (readyMs == AT_ONCE) END else ((at - began).toFloat() / readyMs).coerceAtMost(END)
 
     /** False when it did not count. */
     fun touch(objects: Boolean): Boolean {
         val moment = now()
-        if (over || moment - began < READY_MS || time.leftAt(moment) == AT_ONCE) return false
+        if (over || moment - began < readyMs || time.leftAt(moment) == AT_ONCE) return false
         at = moment
         over = true
         ends(objects)
         return true
     }
 
+    /** A word that nobody has taken can be said again: he must not sit before a dead button while his time runs out. */
     suspend fun run() {
+        if (over) {
+            delay(UNHEARD_MS)
+            over = false
+        }
         while (!over && (ready < END || (time.untilMs != null && spent < END))) withFrameNanos { if (!over) at = now() }
     }
 }
@@ -103,8 +112,8 @@ internal fun Modifier.warmedBy(
     val spent by remember(breath, steps) { derivedStateOf { (breath.spent * steps).toInt().toFloat() / steps } }
     val warm = look.ink.flag.copy(alpha = WARM)
     return drawWithCache {
-        val number = Offset(look.margin.toPx() / 2, size.height * ROW)
-        val high = size.height / 2
+        val number = Offset(look.margin.toPx() * HALF, size.height * ROW)
+        val high = size.height * HALF
         val glow =
             Brush.radialGradient(
                 START to warm,
@@ -124,18 +133,31 @@ internal fun Modifier.warmedBy(
     }
 }
 
-/** Lies exactly over his papers, where his thumb is. Nothing else on the screen makes room for it. */
+/**
+ * Lies exactly over his papers, where his thumb is. Nothing else on the screen makes room for it. When the answer came first, his
+ * finger may still be on its way: for a moment more there is only wood, or it would pull up a paper or send him out of the room.
+ */
 @Composable
-internal fun standUp(
+internal fun BoxScope.overHisPapers(breath: Breath?) {
+    var late by remember { mutableStateOf(false) }
+    LaunchedEffect(breath == null) {
+        if (breath == null && late) delay(READY_MS)
+        late = breath != null
+    }
+    if (breath != null) standUp(breath, Modifier.matchParentSize()) else if (late) Box(Modifier.matchParentSize().woodOnly())
+}
+
+@Composable
+private fun standUp(
     breath: Breath,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(breath) { breath.run() }
+    LaunchedEffect(breath, breath.over) { breath.run() }
     Row(
         modifier
             .background(Studio.colors.onPaper)
             // Beside the words there is only wood. The papers under it are out of reach.
-            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown() } }
+            .woodOnly()
             .padding(start = SIDE.dp, top = COLUMN.dp, end = SIDE.dp),
         Arrangement.spacedBy(SIDE.dp),
     ) {
@@ -143,6 +165,8 @@ internal fun standUp(
         word(OBJECT, breath, objects = true)
     }
 }
+
+private fun Modifier.woodOnly(): Modifier = pointerInput(Unit) { awaitEachGesture { awaitFirstDown() } }
 
 /** It counts when the finger comes down: whoever touched it in time has not lost his word by lifting the finger too late. */
 @Composable
@@ -193,10 +217,12 @@ private fun RowScope.word(
 private const val OBJECT = "hearing.breath.object"
 private const val PASS = "hearing.breath.pass"
 private const val READY_MS = 600L
+private const val UNHEARD_MS = 1_000L
 private const val HAIRS = 1_000
 private const val TENTHS = 10
 private const val WARM = 0.38f
 private const val CORE = 0.5f
+private const val HALF = 0.5f
 private const val ROW = 0.64f
 private const val REACH = 1.35f
 private const val PASSING = 0.6f

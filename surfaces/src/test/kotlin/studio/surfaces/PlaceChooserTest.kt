@@ -4,6 +4,7 @@ package studio.surfaces
 
 import android.view.KeyEvent
 import android.view.View
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,18 +19,18 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.script.model.ir.Target
-import studio.surfaces.statement.Pencilled
-import studio.surfaces.statement.PlaceChoice
+import studio.script.model.story.Statement
 import studio.surfaces.statement.StatementActs
 import studio.surfaces.statement.StatementPlugin
 import studio.surfaces.statement.statementDesk
+import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -121,45 +122,67 @@ internal class PlaceChooserTest {
             assertEquals(emptyList(), offers())
             away = false
             assertEquals(before, nodes().map { it.description to it.label })
-            plugin = StatementPlugin(office.session, NoSitting)
+            plugin = StatementPlugin(office.session, OtherWay)
             assertEquals(before, nodes().map { it.description to it.label }, "and after the phone was closed")
+        }
+
+    /** The line he was about to change waits for him, and not the next empty one. */
+    @Test
+    fun aLineHeHadOpenedAgainIsStillOpen() =
+        write {
+            pick("On Monday I had the key.")
+            touch(1)
+            assertEquals("Line 1. On Monday I had the key.", open())
+            away = true
+            nodes()
+            away = false
+            assertEquals("Line 1. On Monday I had the key.", open())
+            assertEquals(listOf("On Monday I had the key.", "On Tuesday I had the key.", BACK), offers())
+        }
+
+    /** A message in his own words is no page, and a story without a form still asks its question. */
+    @Test
+    fun whatIsNoStatementIsAskedTheOtherWay() =
+        write(statementForm.copy(kind = Statement.Kind.REPLY)) {
+            assertEquals(listOf("Your statement."), nodes().map { it.label }.filter(String::isNotEmpty))
         }
 
     @Test
     fun theSentencesUnderTheThumb() =
         everyWay("statement-choose") {
             val words =
-                listOf(
+                arrayOf(
                     "I put it back before eight.",
                     "I never put it back, and I told nobody, because nobody asked me.",
                 )
-            statementDesk(struckPage, choice(3, words), ready = true, StatementActs())
+            statementDesk(struckPage, choice(3, *words), ready = true, StatementActs())
         }
 
     /** He has opened a line again: what stands there is in ink among the others. */
     @Test
     fun aWrittenLineIsOpen() =
         everyWay("statement-again") {
-            val words = listOf("I never opened it.", "I opened the box.")
-            statementDesk(struckPage.copy(open = 1), choice(1, words, standing = 1), ready = true, StatementActs())
+            val words = arrayOf("I never opened it.", "I opened the box.")
+            statementDesk(struckPage.copy(open = 1), choice(1, *words, standing = 1), ready = true, StatementActs())
         }
 
     @Test
     fun theSentencesInHindi() =
         everyWay("statement-choose-hindi", HearingWords.HINDI) {
             val words =
-                listOf(
+                arrayOf(
                     "आठ बजे से पहले मैंने उसे वापस रख दिया।",
                     "मैंने उसे वापस नहीं रखा, और किसी को बताया भी नहीं, क्योंकि किसी ने पूछा नहीं।",
                 )
-            statementDesk(hindiPage, choice(3, words), ready = true, StatementActs())
+            statementDesk(hindiPage, choice(3, *words), ready = true, StatementActs())
         }
 
-    private fun choice(
-        place: Int,
-        words: List<String>,
-        standing: Int? = null,
-    ) = PlaceChoice(place, words.mapIndexed { at, it -> Pencilled(at, it, at == standing) }.toPersistentList())
+    @Test
+    fun theSentencesInHinglish() =
+        everyWay("statement-choose-hinglish", HearingWords.HINGLISH) {
+            val words = HearingWords.HINGLISH
+            statementDesk(words.page(), words.choice(), ready = true, StatementActs())
+        }
 
     private class Office(
         val office: StatementSession,
@@ -167,7 +190,7 @@ internal class PlaceChooserTest {
         lateinit var screen: SpokenScreen
         lateinit var view: View
         lateinit var focus: FocusManager
-        var plugin by mutableStateOf(StatementPlugin(office.session, NoSitting))
+        var plugin by mutableStateOf(StatementPlugin(office.session, OtherWay))
         var away by mutableStateOf(false)
 
         fun nodes(): List<SemanticsNode> {
@@ -184,6 +207,9 @@ internal class PlaceChooserTest {
         fun touch(line: Int) = nodes().first { it.description.startsWith("Line $line.") }.activate()
 
         fun line(number: Int) = nodes().single { it.description.startsWith("Line $number.") }.description
+
+        /** The one the pen stands over. */
+        fun open() = nodes().single { it.chosen && it.description.isNotEmpty() }.description
 
         /** Everything under the page that can be tapped. */
         fun offers() = nodes().filter { it.clickable && it.label.isNotEmpty() }.map { it.label }
@@ -205,8 +231,11 @@ internal class PlaceChooserTest {
         }
     }
 
-    private fun write(play: Office.() -> Unit) =
-        StatementSession().use { session ->
+    private fun write(
+        form: Statement = statementForm,
+        play: Office.() -> Unit,
+    ) =
+        StatementSession(form).use { session ->
             val office = Office(session)
             val request = SurfaceRequest("statement", checkNotNull(session.state.interaction))
             spokenScreen({
@@ -227,6 +256,17 @@ internal class PlaceChooserTest {
         override val inputMode = InputMode.Keyboard
 
         override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Keyboard
+    }
+
+    /** The question as the phone asks it without a page. */
+    private object OtherWay : SurfacePlugin {
+        override val kind = "card"
+
+        @Composable
+        override fun Surface(
+            request: SurfaceRequest,
+            host: SurfaceHost<Target>,
+        ) = Text(request.interaction.prompt)
     }
 
     private object Nowhere : SurfaceHost<Target> {

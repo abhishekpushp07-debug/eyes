@@ -2,19 +2,9 @@
 
 package studio.surfaces
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Composer
-import androidx.compose.runtime.CompositionTracer
-import androidx.compose.runtime.InternalComposeTracingApi
-import androidx.compose.runtime.MonotonicFrameClock
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,7 +20,6 @@ import org.robolectric.annotation.Config
 import studio.surfaces.statement.PageLine
 import studio.surfaces.statement.StatementSheet
 import studio.surfaces.statement.statementPage
-import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import studio.ui.testkit.matrix
@@ -51,12 +40,23 @@ internal class StatementPageTest {
     fun everyLineWritten() = everyWay("statement-full") { laid(full) }
 
     @Test
-    fun hindi() {
-        Shot.matrix(
-            "statement-hindi",
-            scales = listOf(NORMAL, ShotConfig.ACCESSIBLE_FONT),
-            devices = listOf(ShotConfig.PhoneSmall),
-        ) { hearingDesk(HearingWords.HINDI) { laid(hindiPage) } }
+    fun hindi() = smallPhones("statement-hindi", HearingWords.HINDI, hindiPage)
+
+    @Test
+    fun hinglish() = smallPhones("statement-hinglish", HearingWords.HINGLISH, HearingWords.HINGLISH.page())
+
+    /** The narrow phone alone, and there every letter must have its room. */
+    private fun smallPhones(
+        name: String,
+        words: HearingWords,
+        page: StatementSheet,
+    ) {
+        val _ =
+            Shot.matrix(
+                name,
+                scales = listOf(NORMAL, ShotConfig.ACCESSIBLE_FONT),
+                devices = listOf(ShotConfig.PhoneSmall),
+            ) { hearingDesk(words) { laid(page) } }
     }
 
     @Test
@@ -128,59 +128,8 @@ internal class StatementPageTest {
 }
 
 @Composable
-private fun laid(sheet: StatementSheet) =
+internal fun laid(sheet: StatementSheet) =
     statementPage(sheet, {}, Modifier.fillMaxSize().padding(start = 8.dp, top = 8.dp, end = 8.dp))
-
-private fun StatementSheet.write(
-    place: Int,
-    line: PageLine,
-) = copy(places = places.replacingAt(place, places[place].adding(line)))
-
-/** A page somebody writes on while it is on the screen. */
-private class OpenPage(
-    sheet: StatementSheet,
-) {
-    var sheet by mutableStateOf(sheet)
-    val touched = mutableListOf<Int>()
-    private lateinit var frames: BroadcastFrameClock
-    val asksForFrames: Boolean get() = frames.hasAwaiters
-
-    fun play(play: SpokenScreen.() -> Unit) =
-        spokenScreen({
-            StudioTheme(reduceMotion = false) {
-                frames = rememberCoroutineScope().coroutineContext[MonotonicFrameClock] as BroadcastFrameClock
-                hearingDesk { Box(Modifier.fillMaxSize()) { statementPage(sheet, touched::add) } }
-            }
-        }, play)
-
-    /** The composables of the page that ran during [work]. */
-    @OptIn(InternalComposeTracingApi::class)
-    fun traced(work: () -> Unit): List<String> {
-        val ran = mutableListOf<String>()
-        Composer.setTracer(
-            object : CompositionTracer {
-                override fun traceEventStart(
-                    key: Int,
-                    dirty1: Int,
-                    dirty2: Int,
-                    info: String,
-                ) {
-                    if (info.startsWith("studio.surfaces.statement.")) ran += info
-                }
-
-                override fun traceEventEnd() = Unit
-
-                override fun isTraceInProgress(): Boolean = true
-            },
-        )
-        try {
-            work()
-        } finally {
-            Composer.setTracer(null)
-        }
-        return ran
-    }
-}
 
 private fun places(vararg lines: List<PageLine>): PersistentList<PersistentList<PageLine>> =
     lines.map { it.toPersistentList() }.toPersistentList()
@@ -190,7 +139,7 @@ private fun ink(
     struck: Boolean = false,
 ) = PageLine(words, struck)
 
-private val blank =
+internal val blank =
     StatementSheet(
         "Statement",
         places(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),

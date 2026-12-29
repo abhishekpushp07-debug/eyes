@@ -51,6 +51,8 @@ public class SittingView internal constructor(
         public val ask: Int,
         public val kind: Sitting.MoveKind,
         public val voices: Int,
+        /** The option that is taken when nobody says anything. */
+        public val silence: Int?,
     )
 
     /** [left] counts story minutes down to the moment the person must be let go or brought before the bench. */

@@ -142,7 +142,7 @@ internal class SittingReading(
         val tool = frame.interaction?.takeIf { it.present == Presentation.TOOL }
         return listOfNotNull(tool, frame.window, frame.interaction)
             .firstNotNullOfOrNull { open -> entry.moves.firstOrNull { it.ask == open.index } }
-            ?.let { SittingView.Move(it.ask, it.kind, it.voices) }
+            ?.let { SittingView.Move(it.ask, it.kind, it.voices, book.pack.silence(it.ask)) }
     }
 
     private fun outcome(): String? {
