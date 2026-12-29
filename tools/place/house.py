@@ -20,6 +20,7 @@ CM = 0.01
 WALL = 12  # the cut edge a wall shows from above
 RECESS = 4  # doors and windows sit this deep, a thin line is all that stays of them from outside
 SLAB = 15  # what lies between a ceiling and the floor on top of it
+HORIZON = 1 / 3  # of every picture, from its upper edge: the frame moves down, and the camera stays level
 BOARD = 34  # the model stands on a board, this much wider than its lowest walls
 KINDS = "level floor ceiling wall door window gap thing spot stand tape".split()
 OPENINGS = "door", "window", "gap"

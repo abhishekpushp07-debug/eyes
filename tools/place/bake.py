@@ -24,6 +24,10 @@ SUN_HEIGHT, SUN_FROM = 52, 325  # degrees above the horizon, and clockwise from 
 SHADE = 0.22  # no corner is darker: what stands against a wall is seen from behind once that wall is gone
 EXPOSURE, KNEE, DEPTH = 1.15, 0.6, 0.3  # above the knee light bends softly towards white; depth parts light from dark
 
+GREY = 0.74  # paint is grey when its weakest colour has at least so much of its strongest
+PLASTER = np.array((3, 2, 0)) * 255 / 31  # the hue of all grey paint, in steps that 5 bits can hold
+NEAR, FAR = 10, 48  # light that is this far off that hue is drawn to it, and is left alone, as the glow of a lamp
+
 
 def light():
     """An open sky over the whole model. Ceilings let it through, as if the lid were off, and are lit by the room."""
@@ -143,6 +147,18 @@ def developed(linear):
     return np.round(255 * (seen + DEPTH * (seen * seen * (3 - 2 * seen) - seen))).astype(np.uint8)
 
 
+def quieted(picture, tint):
+    """Gives grey paint one hue. Phones keep 5 bits for each colour of a small block of the atlas, so a grey between two
+    steps would jump from block to block, and a calm ceiling would have green and pink patches."""
+    brightness = picture.mean(axis=-1, keepdims=True)
+    plaster = brightness + PLASTER - PLASTER.mean()
+    off = picture - plaster
+    kept = np.clip((np.linalg.norm(off, axis=-1, keepdims=True) - NEAR) / (FAR - NEAR), 0, 1)
+    kept = kept * kept * (3 - 2 * kept)
+    grey = tint.min(axis=-1, keepdims=True) > GREY * tint.max(axis=-1, keepdims=True)
+    return np.where(grey, np.round(np.clip(plaster + off * kept, 0, 255)), picture).astype(np.uint8)
+
+
 def filled(picture, covered):
     """Between the pieces lies their mean tint, so that small copies of the atlas do not darken at the seams."""
     picture[~covered] = picture[covered].mean(axis=0)
@@ -206,7 +222,8 @@ def main(source, folder, side):
     tint = baked("DIFFUSE", whole, side, TINT_SAMPLES, {"COLOR"})
     shine = baked("EMIT", whole, side, TINT_SAMPLES, {"EMIT"})
     bpy.data.objects.remove(whole)
-    picture = filled(developed(tint[..., :3] * lit + shine[..., :3]), tint[..., 3] > 0)
+    picture = quieted(developed(tint[..., :3] * lit + shine[..., :3]), tint[..., :3])
+    picture = filled(picture, tint[..., 3] > 0)
     Image.fromarray(picture).save(folder / "atlas.png")
     glowing("place", bpy.data.images.load(str(folder / "atlas.png")))
     for floor in floors:

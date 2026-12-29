@@ -4,9 +4,12 @@ import json
 import unittest
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 SHIPPED = Path(__file__).resolve().parents[2] / "titles/_fixtures/p68/assets/place"
+BLUE, YELLOW = (45, 120, 245), (245, 205, 25)  # as they come out of the bake
+LEAST = dict(still=60, round=12)  # pixels of that colour
 SIZES = dict(still=(1080, 1440), round=(2880, 800))
 FINGER = dict(still=0.13, round=0.13 * 600 / 2880)  # the smallest region, of what the phone shows at once
 
@@ -30,11 +33,12 @@ class PicturesTest(unittest.TestCase):
                 with Image.open(SHIPPED / f"{stand['pictures'][kind]['asset']}.webp") as picture:
                     self.assertEqual(size, picture.size, (stand["id"], kind))
 
-    def test_every_spot_and_tape_point_is_in_a_still(self):
+    def test_every_spot_and_tape_point_is_in_a_still_and_in_a_round(self):
         things = self.place["things"]
         wanted = {thing["id"] for thing in things["spots"] + things["tape"]}
-        seen = {name for (_, kind), regions in self.shown.items() if kind == "still" for name in regions}
-        self.assertEqual(set(), wanted - seen)
+        for sort in SIZES:
+            seen = {name for (_, kind), regions in self.shown.items() if kind == sort for name in regions}
+            self.assertEqual(set(), wanted - seen, sort)
 
     def test_the_shelf_hides_what_stands_behind_it(self):
         self.assertNotIn("ledger", self.shown["a", "still"])
@@ -46,6 +50,20 @@ class PicturesTest(unittest.TestCase):
             for name, (x, y, wide, high) in regions.items():
                 self.assertGreaterEqual(wide, FINGER[kind] - 0.0002, (stand, kind, name))
                 self.assertTrue(0 <= x and x + wide <= 1 and 0 <= y and y + high <= 1, (stand, kind, name))
+
+    def test_the_pixels_agree_with_the_regions(self):
+        """Every blue cross and every yellow plate lies inside the region of its name."""
+        things = self.place["things"]
+        colours = {thing["id"]: YELLOW for thing in things["spots"]} | {thing["id"]: BLUE for thing in things["tape"]}
+        for (stand, kind), regions in self.shown.items():
+            with Image.open(SHIPPED / f"storeroom-{stand}{'-round' * (kind == 'round')}.webp") as picture:
+                pixels = np.asarray(picture.convert("RGB")).astype(int)
+            for name in set(colours) & set(regions):
+                x, y, wide, high = regions[name]
+                (left, right), (top, bottom) = ((round(a * n), round((a + b) * n))
+                                                for a, b, n in zip((x, y), (wide, high), SIZES[kind]))
+                found = np.abs(pixels[top:bottom, left:right] - colours[name]).max(axis=2) < 60
+                self.assertGreater(found.sum(), LEAST[kind], (stand, kind, name))
 
     def test_two_spots_share_less_than_a_third(self):
         spots = [thing["id"] for thing in self.place["things"]["spots"]]

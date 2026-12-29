@@ -8,8 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import bpy  # noqa: F401  bake needs it loaded first
 import numpy as np
 from PIL import Image
+
+import bake
 
 HERE, SIDE = Path(__file__).parent, 512
 
@@ -52,6 +55,16 @@ class BakeTest(unittest.TestCase):
         self.assertIn("KHR_materials_unlit", material["extensions"])
         self.assertFalse(material.get("doubleSided"), "a wall must be nothing from behind")
         self.assertEqual({"POSITION", "TEXCOORD_0"}, set(part["attributes"]))
+
+    def test_grey_paint_has_one_hue_and_colours_stay(self):
+        grey, green = (np.tile(np.float32(paint), (1, 4, 1)) for paint in ((0.6, 0.58, 0.52), (0.27, 0.35, 0.24)))
+        lit = np.uint8([[(190, 186, 174), (181, 180, 170), (90, 88, 80), (250, 190, 120)]])  # the last under a lamp
+        calm = bake.quieted(lit, grey).astype(int)
+        for red, middle, blue in calm[0, :3]:
+            self.assertTrue(abs(red - middle - 8) <= 1 and abs(middle - blue - 16) <= 1, calm)
+        self.assertLessEqual(np.abs(calm.mean(axis=2) - lit.mean(axis=2)).max(), 1, "light must stay as bright")
+        self.assertEqual(lit[0, 3].tolist(), calm[0, 3].tolist())
+        self.assertEqual(lit.tolist(), bake.quieted(lit, green).tolist())
 
     def test_a_room_that_breaks_a_rule_is_not_baked(self):
         code, said = run("-c", f"import bpy; bpy.ops.wm.open_mainfile(filepath={str(self.room)!r});"
