@@ -396,6 +396,106 @@ internal class PickerJournalTest {
         assertEquals(3, reads)
     }
 
+    @Test fun eligibilityExpiresWhenThePickerReturnsOrThrowsEvenIfFindIsStillOpen() = open().use { journal ->
+        val board = journal.board
+        val reader = mount(board)
+        val request = reader.read()!!.find!!()!!
+        lateinit var declined: () -> Boolean
+        lateinit var interrupted: () -> Boolean
+        assertNull(reader.beginUse<Any>(request, "a") {
+            declined = it
+            null
+        })
+        assertThrows(IllegalStateException::class.java) {
+            reader.beginUse<Any>(request, "a") {
+                interrupted = it
+                error("interrupted picker")
+            }
+        }
+        reads = 0
+        val child = reader.beginUse(request, "b") { current ->
+            val stale = listOf(declined(), interrupted())
+            assertEquals(0, reads)
+            assertEquals(listOf(false, false), stale)
+            Any().takeIf { current() }
+        }!!
+        assertEquals(1, reads)
+        assertTrue(board.receive(child, true))
+        assertEquals(listOf("b"), board.chips)
+    }
+
+    private fun dismissWhileReserved(disposeFirst: Boolean, accepted: Boolean) = open().use { journal ->
+        val board = journal.board
+        val source = {
+            reads++
+            listOf("a", "b")
+        }
+        fun reinstall() = assertTrue(board.install(board.prepare()!!, source))
+        reinstall()
+        val old = ReadingA11y(board)
+        val find = old.read()!!.find!!
+        val request = find()!!
+        lateinit var retained: () -> Boolean
+        val child = old.beginUse(request, "a") {
+            retained = it
+            Any().takeIf { retained() }
+        }!!
+        val id = board.checkpoint(child)!!.id
+        reads = 0
+        if (disposeFirst) old.dispose()
+        board.cancel(request)
+        assertFalse(journal.acknowledgeSubmission(id))
+        reinstall()
+        val live = ReadingA11y(board)
+        if (!disposeFirst) old.dispose()
+        fun blocked() {
+            assertFalse(retained())
+            assertNull(find())
+            assertNull(old.read())
+            assertNull(live.read())
+            assertNull(live.choices(request))
+            assertNull(board.find())
+            assertNull(board.pending)
+            assertSame(child, journal.outstanding)
+            assertTrue(board.chips.isEmpty())
+            assertEquals(0, reads)
+        }
+        assertFalse(board.receive(request, accepted))
+        assertFalse(board.reconcile(child))
+        blocked()
+        assertTrue(journal.receipt(child, accepted))
+        assertFalse(board.receive(child, !accepted))
+        assertFalse(journal.acknowledgeSubmission(id))
+        reinstall()
+        blocked()
+        assertTrue(board.reconcile(child))
+        assertFalse(board.reconcile(child))
+        assertNull(journal.outstanding)
+        assertEquals(if (accepted) listOf("a") else emptyList(), board.chips)
+        assertNull(board.find())
+        assertFalse(retained())
+        assertEquals(0, reads)
+        val stale = live.read()!!.find!!
+        reinstall()
+        assertNull(stale())
+        assertNull(board.find())
+        assertEquals(1, reads)
+        val fresh = live.read()!!.find!!
+        assertNull(board.pending)
+        assertEquals(2, reads)
+        val next = fresh()!!
+        assertNotSame(request, next)
+        board.cancel(request)
+        old.dispose()
+        assertSame(next, board.pending)
+        assertEquals(3, reads)
+    }
+
+    @Test fun detachBeforePickerDismissalAndAcceptance() = dismissWhileReserved(true, true)
+    @Test fun detachBeforePickerDismissalAndRefusal() = dismissWhileReserved(true, false)
+    @Test fun detachAfterPickerDismissalAndAcceptance() = dismissWhileReserved(false, true)
+    @Test fun detachAfterPickerDismissalAndRefusal() = dismissWhileReserved(false, false)
+
     @Test fun delayedActivationCannotReplaceAReaderProviderOrNestedChild() {
         open().use { journal ->
             val board = journal.board

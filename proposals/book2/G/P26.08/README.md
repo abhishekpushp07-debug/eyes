@@ -28,13 +28,15 @@ host's message, pin, row and file targets. The host maps the two answer variants
   when space is available. No blocked action is queued.
 - For an asynchronous picker, supply the same Writer to both surfaces for the entire attempt. Call
   ReadingA11y.beginUse only on a confirmed press. The picker must call the eligibility check inline
-  and reserve its fresh child only when that check succeeds. The board checks the reader and request
-  before and after lookup so a retired client cannot read the replacement provider. Dispatch only
-  the returned child.
+  and reserve its fresh child only when that check succeeds. The check expires when the callback
+  returns or throws, even if the same Find request is still open. The board checks the reader and
+  request before and after lookup. Dispatch only the returned child.
   Use receive(child, committed) for its exact terminal receipt. A parent acknowledgement cannot
   provide this result. The board records the receipt, applies the chip change, retires old actions
   and then acknowledges the writer. An unknown result stays pending through replacement of the reader
-  or provider. Rebuild the reading after settlement. The P34.10 host exercises this with StackPin.
+  or provider. Dismissing the picker and disposing the reader in either order leaves that child
+  reserved. After acknowledgement, rebuild the reading and wait for a fresh Find press. Even
+  reinstalling an equal provider expires a completed reading. The P34.10 host uses StackPin.
 - Submit returns false only for a definite refusal. A thrown callback means the outcome is unknown.
   Keep the attempt locked and reconcile with the writer.
 

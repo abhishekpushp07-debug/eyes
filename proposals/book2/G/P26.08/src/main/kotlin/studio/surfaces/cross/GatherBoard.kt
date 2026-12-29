@@ -172,10 +172,16 @@ internal class GatherBoard<T : Any>(
         if (writer == null || !editable || pending !== request) return null
         fun current() = mounted() && pending === request
         var key: T? = null
-        val child = claim {
-            // The picker can be dismissed during its own check or inside the provider.
-            key = if (current()) available(item) else null
-            key != null && current()
+        var checking = true
+        val child = try {
+            claim {
+                // A declined or interrupted picker may leave the same Find open for another press.
+                if (!checking) return@claim false
+                key = if (current()) available(item) else null
+                key != null && current()
+            }
+        } finally {
+            checking = false
         } ?: return null
         // A stored reservation starts here. The picker may have changed the visit during its check.
         if (writer is StoredJournal) {
