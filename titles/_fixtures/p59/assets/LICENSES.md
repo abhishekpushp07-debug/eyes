@@ -1,0 +1,11 @@
+# Fixture provenance
+
+The Studio project drew these test pictures from its own numbers with the commands in README.md. The letters are the project's own
+curves; no font, no scan and no writing of a real person is in them. No attribution is required. The project owner retains all applicable
+rights. No third-party licence applies.
+
+| Path | Author | Source |
+| --- | --- | --- |
+| `img/e1/note-a.webp` | Studio | `tools/assets/paper/hand.py`, hand "first" |
+| `img/e1/note-b.webp` | Studio | `tools/assets/paper/hand.py`, hand "second" |
+| `img/e1/note-c.webp` | Studio | `tools/assets/paper/hand.py`, hand "disguised" |
