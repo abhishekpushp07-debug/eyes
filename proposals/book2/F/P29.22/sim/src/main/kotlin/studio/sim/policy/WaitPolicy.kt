@@ -1,0 +1,66 @@
+package studio.sim.policy
+
+import studio.kernel.Rng
+import studio.sim.FirstRight
+import studio.sim.Move
+import studio.sim.Policy
+import studio.sim.RunTrace
+import studio.sim.Stop
+
+/** One episode's bound outcomes. Null means a timed skip. Zero selects the first option. */
+internal sealed interface Expiry {
+    data class Deadline(val interaction: Int, val option: Int?) : Expiry {
+        init {
+            require(interaction >= 0 && (option == null || option >= 0))
+        }
+    }
+
+    data class Fallback(val event: Int) : Expiry {
+        init {
+            require(event >= 0)
+        }
+    }
+}
+
+/** Expose the next natural expiry as one legal simulation move, never a player gesture. */
+internal class WaitPolicy<I : Any>(
+    private val percent: Int,
+    private val ordinary: Policy<I> = FirstRight(),
+    private val expiry: (I) -> Expiry?,
+) : Policy<I> {
+    init {
+        require(percent in 0..100)
+    }
+
+    override fun choose(moves: List<Move<I>>, history: List<I>, rng: Rng): Move<I> {
+        val due = moves.firstOrNull { expiry(it.input) != null } ?: return ordinary.choose(moves, history, rng)
+        val actions = moves.filter { expiry(it.input) == null }
+        require(actions.size == moves.size - 1) { "Offer only the earliest active expiry" }
+        if (actions.isEmpty() || rng.fork("wait").nextInt(100).first < percent) return due
+        return ordinary.choose(actions, history, rng)
+    }
+}
+
+/** Supply the full bound domain once per episode, including sites no run visits. */
+internal class WaitCoverage<I : Any>(domain: Set<Expiry>, private val expiry: (I) -> Expiry?) {
+    private val counts = domain.associateWith { 0 }.toMutableMap()
+    private var failures = 0
+
+    fun record(trace: RunTrace<*, I>) {
+        if (trace.stop != Stop.ENDED) failures++
+        for (input in trace.journal) {
+            val hit = expiry(input) ?: continue
+            counts[hit] = counts.getValue(hit) + 1
+        }
+    }
+
+    fun report(): Map<Expiry, Int> {
+        check(failures == 0) { "$failures unfinished runs" }
+        return counts.toMap()
+    }
+
+    fun missedDeadlines(): List<Int> =
+        report().mapNotNull { (site, count) ->
+            if (site is Expiry.Deadline && count == 0) site.interaction else null
+        }.sorted()
+}
