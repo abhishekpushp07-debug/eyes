@@ -18,12 +18,7 @@ internal class KnowledgeCheck(
         who: ContactId,
     ): Problem? {
         val words = told[deed.fact].orEmpty()
-        val world =
-            when (val reach = lines.readable.reaches(words, who, deed.at)) {
-                Reach.Yes -> return null
-                Reach.No -> ""
-                is Reach.Unless -> reach.flags?.let { " in the world $it" } ?: " in every world"
-            }
+        val world = lines.readable.reaches(words, who, deed.at).lack() ?: return null
         val message = "Here $who acts on '${deed.fact}', which nobody has told him yet$world. ${later(
             words,
             deed,

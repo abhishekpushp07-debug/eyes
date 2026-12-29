@@ -58,7 +58,7 @@ internal class CustodyCheckTest {
             book,
             "only after the question",
         )
-        only(ledger(pell to "against = ['e3 message(bea, 21:05, \"Joss sleeps\")']\n"), book, "In the world")
+        only(ledger(pell to "against = ['e3 message(bea, 21:05, \"Joss sleeps\")']\n"), book, "in the world")
     }
 
     @Test
