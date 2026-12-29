@@ -135,6 +135,35 @@ internal class ExamSessionTest {
         return localToolOptions(frame, frame.recordedToolMisses()[LOCK] ?: 0, 0).map { it.label }
     }
 
+    /** Yesterday's wrong code is a wrong code again: it takes its minutes and counts, although the save knows it. */
+    @Test
+    fun theSameWrongCodeCountsAgainInTheNextEpisode() {
+        val packs = SamplePacks { _, number -> sample.title to sample.episode(lock = sample.lock(), number = number) }
+        SaveRig(AtomicStore(MemoryFileSpace()), sample.title.manifest.id, packs).use { rig ->
+            val session = rig.atTheLock()
+            for (number in listOf(1, 2)) {
+                assertEquals(number, session.state.value.episode.episode)
+                val before = session.state.value.looks.size
+                session.intent(Intent.Play(Input.Choose(LOCK, GUESSED)))
+                rig.goOn(session)
+                val looks =
+                    session.state.value.looks
+                        .drop(before)
+                assertEquals(
+                    listOf(number to sample.lock().wrongTry(ExamSample.GUESS)),
+                    looks.map {
+                        it.episode to
+                            it.target
+                    },
+                )
+                session.intent(Intent.Play(Input.Choose(LOCK.inc(), 0)))
+                rig.goOn(session)
+                session.intent(Intent.StartEpisode(number.inc()))
+                rig.goOn(session)
+            }
+        }
+    }
+
     @Test
     fun nothingThatTheOwnerCouldNoticeIsTaken() {
         sample.open(sample.episode()).use { time ->
