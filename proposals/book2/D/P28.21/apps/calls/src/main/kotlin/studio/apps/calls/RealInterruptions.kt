@@ -88,6 +88,15 @@ internal class RealInterruptions(
         private var last = 0L
         private var sheet: Focus.Reply? = null
 
+        // The UI can compare sheet identity without receiving a clock-bypassing Reply.
+        val reply: Any? get() = sheet?.identity?.takeIf { focus.playing }
+
+        fun matches(owner: RealInterruptions, key: Key): Boolean =
+            owner === this@RealInterruptions && recovery === this && record.key == key &&
+                record.status == Status.Active && owns(focus) && focus.playing &&
+                save == record.frame && selected.call == record.frame.state &&
+                selected.matches(key.open) && journal.selected() == record
+
         internal fun spend() = write(Status.Spent)
 
         private fun write(status: Status, frame: Save = record.frame): Boolean {
@@ -133,6 +142,13 @@ internal class RealInterruptions(
             }
             if (opened != null) sheet = opened
             return opened?.option
+        }
+
+        fun cancel() {
+            val pending = sheet ?: return
+            sample() // A timeout on the dismissal tick still wins.
+            sheet = null
+            pending.cancel()
         }
 
         fun confirm() {
@@ -273,6 +289,7 @@ internal class RealInterruptions(
         }
 
         inner class Reply(private val sheet: IncomingCall.Window.Reply) {
+            val identity = Any()
             val option get() = sheet.option
 
             fun cancel() {

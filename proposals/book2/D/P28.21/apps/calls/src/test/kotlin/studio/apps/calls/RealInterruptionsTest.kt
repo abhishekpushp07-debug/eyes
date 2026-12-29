@@ -438,4 +438,62 @@ internal class RealInterruptionsTest {
         assertEquals("line", stored.frame.lineId)
         assertEquals(RealInterruptions.Status.Paused, stored.status)
     }
+
+    @Test fun onlyTheSelectedActiveVisitMaySupplyActions() {
+        val other = RealInterruptions(director, { fail() }) { _, _ -> fail() }
+        val visit = assertNotNull(host.recover(key, savedRing, journal) { now })
+        assertFalse(visit.matches(host, key))
+        assertTrue(visit.gain())
+        assertTrue(visit.matches(host, key.copy()))
+        assertFalse(visit.matches(other, key))
+        assertFalse(visit.matches(host, key.copy(occurrence = 6)))
+        assertFalse(visit.matches(host, key.copy(offer = choice)))
+        stored = stored.copy(revision = stored.revision + 1)
+        assertFalse(visit.matches(host, key))
+        visit.sample(Control.Answer)
+        assertTrue(host.paused)
+        assertTrue(inputs.isEmpty())
+    }
+
+    @Test fun cancelCommitsElapsedTimeAndReopeningGetsANewIdentity() {
+        var samples = 0
+        val visit = assertNotNull(host.recover(key, savedRing, journal) {
+            samples++
+            now
+        })
+        assertTrue(visit.gain())
+        assertEquals("0", visit.sample(Control.Message))
+        val first = assertNotNull(visit.reply)
+        assertFalse(first is RealInterruptions.Focus.Reply)
+        now += 5799
+        visit.cancel()
+        assertEquals(3, samples)
+        assertEquals(8999L, stored.frame.activeMs)
+        assertNull(visit.reply)
+        visit.confirm()
+        visit.cancel()
+        assertEquals(3, samples)
+        assertTrue(inputs.isEmpty())
+        assertEquals("0", visit.sample(Control.Message))
+        assertNotSame(first, assertNotNull(visit.reply))
+        visit.confirm()
+        assertEquals(listOf<Input>(Input.Choose("0")), inputs)
+        assertNull(visit.reply)
+        assertFalse(visit.matches(host, key))
+    }
+
+    @Test fun cancelAtTheDeadlineCannotDismissTimeoutOrRestoreEitherSave() {
+        val visit = assertNotNull(host.recover(key, savedRing, journal) { now })
+        assertTrue(visit.gain())
+        visit.sample(Control.Message)
+        now += 5800
+        visit.cancel()
+        visit.confirm()
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+        assertEquals(RealInterruptions.Status.Spent, stored.status)
+        repeat(2) {
+            val fresh = RealInterruptions(director, { fail() }) { _, _ -> fail() }
+            assertNull(fresh.recover(key, savedRing.copy(), journal) { now })
+        }
+    }
 }

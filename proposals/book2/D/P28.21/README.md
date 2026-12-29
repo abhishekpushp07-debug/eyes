@@ -17,3 +17,11 @@ The JVM journal is in memory. Disk durability, real process fencing, Android foc
 For unchanged in-process hosts the director supplies active deltas to `Focus.advance` and withdraws before changing segment. A newly revealed line retires the old listener. Request fresh focus after each loss or line change. The message sheet alone may submit its option. Keep sampling while it is open. Timeout wins an exact tie. A stale sheet spends no time. The independent writer and grant must outlive both restored views.
 
 Audio callbacks are synchronous, nonthrowing and nonreentrant. A null frame requests silence. Return true only after confirmed silence. A rejected start must leave silence. Keep the same selected audio occurrence across focus changes. The device script is pending. Preserve P25.25, Book 1 owner GO, approved immutable P26.01 and all later holds.
+
+## Recovered actions
+
+On the same serial writer, check `visit.matches(host, key)` against the independently selected
+key before presenting or dispatching actions. Retain the non-null `visit.reply` identity for
+each open sheet. Before confirming or cancelling, require the very same identity. Never persist
+it. Cancellation commits elapsed active time and timeout wins a tie. A missing or changed
+receipt disables actions. Keep the host tick and focus-loss handling running independently.
