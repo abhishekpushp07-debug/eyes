@@ -1,3 +1,5 @@
+import studio.build.writesSeasonReport
+
 plugins {
     id("studio.kotlin.jvm")
 }
@@ -59,8 +61,12 @@ tasks.register<Test>("seasonCampaign") {
     include(seasonCampaignClass)
     systemProperty("studio.title", providers.gradleProperty("studio.title").getOrElse("p75"))
     systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
-    outputs.file(rootProject.layout.buildDirectory.file("reports/season/campaign.json"))
+    val report = rootProject.layout.buildDirectory.file("reports/season/campaign.json")
+    outputs.file(report)
     outputs.upToDateWhen { false }
+    // A run that dies must not leave the report of an older one behind.
+    doFirst { report.get().asFile.delete() }
+    writesSeasonReport()
 }
 
 tasks.register<Test>("finalCampaign") {

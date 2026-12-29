@@ -36,3 +36,4 @@ ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of 
 engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt S15's case file, read by the screens of Phase 72.
 surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt S15's table with the case, wired in P72Wiring with its pocket.
 surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt S15's question of the evening, wired in P72Wiring with its pocket.
+surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
