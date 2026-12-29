@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.hasHeld
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.choiceDirection
@@ -139,6 +140,7 @@ private fun RevealedWorld.shows(film: AssetId): Boolean = bodies().any { it is B
 private fun RevealedWorld.bodies(): Sequence<Body> =
     raw.cast.threads
         .asSequence()
+        .filter { hasHeld(it.id) }
         .flatMap { items(OpContext.InThread(it.id)) }
         .mapNotNull { (it as? Item.Bubble)?.body }
 

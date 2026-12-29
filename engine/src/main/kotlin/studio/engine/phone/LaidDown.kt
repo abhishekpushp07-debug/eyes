@@ -13,9 +13,13 @@ internal fun ViewState.takingUp(
     val old = Phones.handAt(before, before.revealed) ?: return this
     val new = Phones.handAt(after, after.revealed) ?: return this
     if (old.since == new.since || old.phone == new.phone) return this
-    val phones = player.phones.putting(old.phone, PhoneView(route, openThread, lookOn(old, after)))
-    val left = phones[new.phone]?.takeIf { it.thread == null || after.reaches(OpContext.InThread(it.thread)) }
-    return copy(route = left?.route ?: HOME, openThread = left?.thread).copy(player = player.copy(phones = phones))
+    val laid = PhoneView(route, openThread, lookOn(old, after), player.callsThrough, player.reelAt)
+    val phones = player.phones.putting(old.phone, laid)
+    val left = phones[new.phone]
+    val page = left?.takeIf { it.thread == null || after.reaches(OpContext.InThread(it.thread)) }
+    // What he has seen of its calls and its reels he has seen, also when the page he stood on is gone.
+    val seen = player.copy(phones = phones, callsThrough = left?.callsThrough, reelAt = left?.reelAt)
+    return copy(route = page?.route ?: HOME, openThread = page?.thread).copy(player = seen)
 }
 
 /** Only what was opened since the phone was taken up. An earlier look was closed again when it was laid down. */

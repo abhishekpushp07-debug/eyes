@@ -18,6 +18,7 @@ import studio.engine.director.notice
 import studio.engine.director.silent
 import studio.engine.files.FileTimeline
 import studio.engine.phone.holds
+import studio.engine.phone.onPhoneAt
 import studio.engine.phone.takingUp
 import studio.engine.save.SaveFile
 import studio.engine.vm.Block
@@ -32,6 +33,7 @@ import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
+import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.AttentionMode
 import studio.script.model.ir.EpisodePack
@@ -130,10 +132,11 @@ private fun EpisodePack.finishedPoint(revealed: Int): DirectorSnapshot {
 internal fun DirectorSnapshot.wording(
     title: TitlePack,
     step: Step,
+    pack: EpisodePack? = null,
 ): DirectorSnapshot {
     val lock = displayedLockIndex(step.emits)?.let { step.emits[it] as Emit.Locked }
     return copy(
-        notices = previews(title, step.world),
+        notices = previews(title, step.world, pack),
         lockText = lock?.text.takeIf { lockText != null },
         ending = lock?.takeIf { ending != null }?.let { EpisodeEnding(it.text) },
     )
@@ -143,8 +146,10 @@ internal fun DirectorSnapshot.wording(
 private fun DirectorSnapshot.previews(
     title: TitlePack,
     world: World,
+    pack: EpisodePack?,
 ): PersistentList<Notice> {
     if (notices.isEmpty()) return notices
+    val view = RevealedWorld(world, world.seq, pack)
     // The fixed hold ends before the next row can post. Replay may also have stopped for input.
     val limit = if (elapsedHoldMs > ZERO_MS) revealed.toLong() else revealed.toLong().inc()
     val through = minOf(world.seq.toLong(), limit).toInt()
@@ -153,7 +158,7 @@ private fun DirectorSnapshot.previews(
     val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
     val unaddressed = mutableMapOf<Pair<Int?, Int>, Notice>()
     for (event in world.noticeEvents(through)) {
-        for (notice in event.previews(title, this)) {
+        for (notice in event.previews(title, this, view.onPhoneAt(event.item.seq))) {
             if (notice.kind == NoticeKind.BURST) {
                 unaddressed[notice.seq to notice.part] = notice
             } else {
@@ -191,6 +196,7 @@ private fun World.noticeEvents(limit: Int): List<Emit.ItemAdded> =
 private fun Emit.ItemAdded.previews(
     title: TitlePack,
     point: DirectorSnapshot,
+    here: (ThreadId) -> Boolean,
 ): List<Notice> {
     val pending = item.seq > point.revealed
     if (pending) {
@@ -198,7 +204,7 @@ private fun Emit.ItemAdded.previews(
         // Only a focus wait or a draft can suspend playback between posting and revealing this row.
         if (!alert.notify || (!alert.waitForFocus && title.draft(context, item).isEmpty())) return emptyList()
     }
-    val banners = title.banners(context, item)
+    val banners = title.banners(context, item, here)
     return when {
         banners.isNotEmpty() -> banners
         !pending && title.manifest.attention == AttentionMode.FOLLOW -> emptyList()
@@ -267,7 +273,7 @@ internal fun Restored.recap(
             .asReversed()
             .asSequence()
             .filter { it.item.seq > INITIAL && view.holds(it.context, it.item.seq) }
-            .flatMap { event -> event.recapNotices(title) }
+            .flatMap { event -> event.recapNotices(title, view.onPhoneAt(event.item.seq)) }
             .filterNot {
                 it.context == OpContext.InScene ||
                     (it.kind == NoticeKind.BURST && it.seq in save.view.player.dismissedNotices)
@@ -279,8 +285,11 @@ internal fun Restored.recap(
 private fun SaveFile.returningAfterBreak(now: Long): Boolean =
     updatedMs > ZERO_MS && now >= updatedMs && now - updatedMs > Recap.RETURN_AFTER_MS
 
-private fun Emit.ItemAdded.recapNotices(title: TitlePack): List<Notice> {
-    val batch = title.banners(context, item)
+private fun Emit.ItemAdded.recapNotices(
+    title: TitlePack,
+    here: (ThreadId) -> Boolean,
+): List<Notice> {
+    val batch = title.banners(context, item, here)
     if (batch.isNotEmpty()) return batch.asReversed()
     if (!title.attention(context, item, focus = null).notify) return emptyList()
     return listOf(title.notice(context, item))

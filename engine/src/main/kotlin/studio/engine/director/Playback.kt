@@ -5,6 +5,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import studio.engine.phone.onPhoneAt
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
@@ -68,7 +69,7 @@ internal class Playback(
     val presence = PresenceTrack(title.cast, pacing, title.manifest.phone.onlineLingerMs)
     val dots = TypingTrack(title.cast, pacing)
     val clocks = ClockTrack()
-    val calls = CallTrack(title.cast, pack, pacing, clocks, clock::monotonicMs)
+    val calls = CallTrack(title.cast, pack, pacing, clocks, clock::monotonicMs) { here(it) }
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null
     var nudgeIn: Long? = null
@@ -79,6 +80,12 @@ internal class Playback(
     /** The rows of this step that move the evening on, and the minute it has reached. */
     val ahead = ArrayDeque<Item>()
     var storyNow: StoryInstant? = null
+
+    /** The minute at which the next phone is taken up, until a row on it brings a later one. */
+    var turnedAt: StoryInstant? = null
+
+    /** Whether a conversation lies on the phone in hand. */
+    var here: (ThreadId) -> Boolean = { true }
 
     /** The current wait, asked again when the player changes the policy in the middle of it. */
     var rewait: (() -> Long)? = null
@@ -96,6 +103,7 @@ internal class Playback(
             return
         }
         interrupt()
+        here = RevealedWorld(step.world, current.revealed, pack).run { onPhoneAt(revealed) }
         keepClock(step)
         resetComposer()
         holds.reset()

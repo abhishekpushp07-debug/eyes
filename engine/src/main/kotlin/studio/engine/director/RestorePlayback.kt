@@ -2,6 +2,7 @@ package studio.engine.director
 
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.phone.cameAway
+import studio.engine.phone.changeAt
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.vm.away
@@ -21,8 +22,10 @@ internal fun Playback.rehydrate(step: Step) {
     val world = step.world
     require(current.revealed <= world.seq)
     val places = calls.book.Places(step)
-    for (event in RevealedWorld(world, current.revealed, pack).arrivals()) {
+    val view = RevealedWorld(world, current.revealed, pack)
+    for (event in view.arrivals()) {
         if (world.cameAway(event.item.seq)) settle(event.context, event.item) else replay(event, places)
+        if (view.changeAt(event.item.seq) != null) calls.layDown()
     }
     previous = world.lastChange(current.revealed)?.takeIf { it.seq > (previous?.seq ?: START) } ?: previous
     current.scene?.let { scene ->

@@ -24,11 +24,24 @@ internal const val CALL_DIALING = "call.dialing"
 internal const val CALL_MISSED = "call.missed"
 internal val CALL_EVENTS = setOf(CALL_INCOMING, CALL_DIALING, CALL_MISSED, CallScript.ENDED)
 
-/** Where a call with this person is. Who was never spoken to on the phone has a line as well, so that it can ring. */
-internal fun Cast.lineTo(contact: ContactId): Ctx {
-    val line = threads.firstOrNull { it.kind == ThreadKind.CALL && it.members.singleOrNull() == contact }
+/**
+ * Where a call with this person is. Who was never spoken to on the phone has a line as well, so that it can ring.
+ * The same person may have a line on two phones. Only the one [here] is meant.
+ */
+internal fun Cast.lineTo(
+    contact: ContactId,
+    here: (ThreadId) -> Boolean = { true },
+): Ctx {
+    val line = threads.firstOrNull { it.kind == ThreadKind.CALL && it.members.singleOrNull() == contact && here(it.id) }
     return OpContext.InThread(line?.id ?: ThreadId("call-${contact.value}"))
 }
+
+/** Who is at the other end of each line, on whatever phone it is. */
+internal fun Cast.lines(): Map<Ctx, ContactId> =
+    contacts.associate { lineTo(it.id) to it.id } +
+        threads
+            .filter { it.kind == ThreadKind.CALL }
+            .mapNotNull { line -> line.members.singleOrNull()?.let { OpContext.InThread(line.id) to it } }
 
 /** The length of a call that has nothing else. A note instead says why there were no words. */
 internal fun SysEvent.lengthAlone(): Int? =
@@ -39,6 +52,8 @@ internal class CallBook(
     private val cast: Cast,
     private val pack: EpisodePack,
     val speech: SpeechProfile,
+    /** Whether a conversation lies on the phone in hand. */
+    private val here: (ThreadId) -> Boolean = { true },
 ) {
     private class Road(
         val speechMs: Long,
@@ -48,7 +63,7 @@ internal class CallBook(
     val me: ContactId = cast.contacts.first { it.kind == ContactKind.ME }.id
     private val ops = pack.ops
     private val scripts = CallScript.of(cast, pack)
-    private val lines: Map<Ctx, ContactId> = cast.contacts.associate { cast.lineTo(it.id) to it.id }
+    private val lines: Map<Ctx, ContactId> = cast.lines()
     private val hands: Map<Int, ContactId> =
         buildMap {
             for ((pc, op) in ops.withIndex()) {
@@ -88,8 +103,10 @@ internal class CallBook(
 
     fun onTheLine(context: Ctx?): ContactId? = lines[context]
 
+    fun lineTo(contact: ContactId): Ctx = cast.lineTo(contact, here)
+
     /** The line that this instruction dials only when he presses the button himself. */
-    fun byHand(pc: Int?): Ctx? = hands[pc]?.let(cast::lineTo)
+    fun byHand(pc: Int?): Ctx? = hands[pc]?.let(::lineTo)
 
     fun speechMs(pc: Int): Long = (ops[pc] as? Op.Say)?.let { speechMs(it.body) } ?: ZERO_MS
 

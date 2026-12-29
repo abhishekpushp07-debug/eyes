@@ -1,6 +1,9 @@
 package studio.engine.query
 
 import kotlinx.serialization.json.JsonObject
+import studio.engine.HandOverStory
+import studio.engine.HandOverStory.Companion.ASH
+import studio.engine.HandOverStory.Companion.KIT
 import studio.engine.vm.Input
 import studio.kernel.FlagId
 import studio.kernel.StoryClock
@@ -78,6 +81,17 @@ internal class WatchDevicesTest {
             emptyList(),
             WatchStory(listOf(laptop), listOf(say(ONA)), carried = setOf(FlagId("CUT"))).at().devices(),
         )
+    }
+
+    /** Nine minutes past noon somebody wrote to the other phone. This one has heard nothing since noon. */
+    @Test
+    fun theLastMinuteOfADeviceIsThatOfThePhoneInHand() {
+        val hour = HandOverStory()
+        val away = listOf(hour.handOver(KIT, noon + 9L), inThread(TOVE_CHAT), say(TOVE, at = noon + 9L))
+        val ops = listOf(inThread(ONA_CHAT), say(ONA, at = noon)) + away + hour.handOver(ASH, noon + 1L)
+        val story = WatchStory(listOf(own("tablet")), ops, direction = words, elsewhere = listOf(TOVE_CHAT))
+        assertEquals(listOf(noon), story.at().devices().map { it.active })
+        assertEquals(listOf(noon + 9L), story.at(story.world.seq.dec()).devices().map { it.active })
     }
 
     @Test

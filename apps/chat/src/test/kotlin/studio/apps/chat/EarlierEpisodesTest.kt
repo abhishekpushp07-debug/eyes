@@ -14,8 +14,10 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.SessionStorage
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.kernel.PhoneId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
@@ -23,10 +25,14 @@ import studio.script.model.ThreadDef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SeedEntry
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Device
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.PhonesTable
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import kotlin.coroutines.ContinuationInterceptor
@@ -145,6 +151,36 @@ internal class EarlierEpisodesTest {
         }
     }
 
+    /** The evening before lies on the phone that was laid down. On this one nothing says that there is such a chat. */
+    @Test
+    fun theListHasNoConversationOfAnotherPhone() {
+        val own = ThreadDef(ThreadId("kit-own"), "Own", thread.kind, "Own", thread.host, thread.members)
+        val devices = listOf("ash" to thread, "kit" to own).map { (id, chat) -> Device(PhoneId(id), sender, listOf(chat.id)) }
+        val title =
+            fixture.title.copy(
+                cast = Cast(fixture.cast.contacts, listOf(thread, own)),
+                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
+            )
+        val ops = listOf(Op.Enter(OpContext.InThread(own.id)), Op.Say(player, Body.Text("Continue")), end)
+        for ((phone, shown) in listOf("ash" to true, "kit" to false)) {
+            val turns = PhoneTurns.TABLE.encode(PhoneTurns(PhoneId(phone), sender))
+            val next = EpisodePack(current.header, ops).withTables(mapOf(PhoneTurns.TABLE.name to turns)).withHashes()
+            playing(title, next).use { time ->
+                val session = time.nextEpisode()
+                val graph = InstalledChat(session, title, next)
+                val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
+                graph.host.use {
+                    withConversation(content = {
+                        StudioTheme(reduceMotion = true) { plugin.Screen(AppRoute(thread.host), graph.host) }
+                    }) { view ->
+                        view.refresh(time)
+                        assertEquals(shown, EARLIER in view.preview(), phone)
+                    }
+                }
+            }
+        }
+    }
+
     private fun MediaSession.nextEpisode(): TitleSession {
         open()
         assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
@@ -182,7 +218,10 @@ internal class EarlierEpisodesTest {
         advanceUntilIdle()
     }
 
-    private fun playing(title: TitlePack = fixture.title) =
+    private fun playing(
+        title: TitlePack = fixture.title,
+        next: EpisodePack = current,
+    ) =
         MediaSession(
             { scope, clock ->
                 val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
@@ -192,7 +231,7 @@ internal class EarlierEpisodesTest {
                     previous,
                     clock,
                     dispatcher = queue,
-                    episodes = { if (it == NEXT) current else previous },
+                    episodes = { if (it == NEXT) next else previous },
                     storage = SessionStorage(AtomicStore(ExchangeDisk()), queue),
                 )
             },

@@ -1,6 +1,7 @@
 package studio.engine.sitting
 
 import studio.engine.phone.NAMELESS
+import studio.engine.phone.hasHeld
 import studio.engine.query.Selectors
 import studio.engine.query.pinOrigin
 import studio.engine.query.shownName
@@ -77,7 +78,8 @@ internal class Voices(
     private fun hasMet(id: ContactId): Boolean =
         id in seated ||
             cast.threads.any { thread ->
-                val rows = if (thread.kind in NAMELESS) emptyList() else frame.view.items(OpContext.InThread(thread.id))
+                val named = thread.kind !in NAMELESS && frame.view.hasHeld(thread.id)
+                val rows = if (named) frame.view.items(OpContext.InThread(thread.id)) else emptyList()
                 val head = thread.kind != ThreadKind.GROUP && id in thread.members
                 rows.any { head || (it as? Item.Bubble)?.from == id }
             }

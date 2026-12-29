@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.persistentListOf
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
+import studio.engine.laidOut
 import studio.engine.perform
 import studio.engine.sample
 import studio.engine.session.Intent
@@ -112,6 +113,16 @@ internal class LeakAnswerTest {
             play(ask(faces), Cast(watchCast.contacts, watchCast.threads + rask)) { frame ->
                 assertEquals(known, assertNotNull(Ledgers.leak(frame)).faces)
             }
+        }
+    }
+
+    /** Rask is in the list of a phone that he does not have in his hand. */
+    @Test
+    fun aFaceOnAnotherPhoneIsNotNamed() {
+        val (chat, host) = watchCast.threads.first().run { kind to host }
+        val rask = ThreadDef(ThreadId("rask"), "Rask", chat, "Rask", host, listOf(PLAYER, RASK), true)
+        play(ask(faces), Cast(watchCast.contacts, watchCast.threads + rask), listOf(rask.id)) { frame ->
+            assertEquals(listOf(ONA, TOVE), assertNotNull(Ledgers.leak(frame)).faces)
         }
     }
 
@@ -226,9 +237,10 @@ internal class LeakAnswerTest {
     private fun play(
         episode: EpisodePack,
         cast: Cast = watchCast,
+        elsewhere: List<ThreadId> = emptyList(),
         look: SessionClock.(SessionState) -> Unit,
     ): Unit =
-        (fixture.first.copy(cast = cast) to episode).sessionClock().use { time ->
+        (fixture.first.copy(cast = cast) to episode).laidOut(elsewhere).sessionClock().use { time ->
             time.perform(Intent.SetPace(Pace.INSTANT))
             time.perform(Intent.Unlock())
             while (time.director.state.value.interaction == null) {

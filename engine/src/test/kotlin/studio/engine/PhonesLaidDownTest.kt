@@ -144,7 +144,24 @@ internal class PhonesLaidDownTest {
             assertNull(view.openThread)
         }
         val apart = ViewState(ViewState.Player(phones = persistentMapOf(KIT to PhoneView("app/mail"))))
+        assertEquals("home", ViewState().takingUp(ash.view, kit.view).route)
         assertEquals("app/mail", apart.takingUp(ash.view, kit.view).route)
+    }
+
+    /** The missed calls and the reels he has looked at belong to the phone, also when the chat he stood in is gone. */
+    @Test
+    fun whatHeHasSeenOfItsCallsAndReelsStaysWithThePhone() {
+        val (ash, kit) = change()
+        for (chat in listOf(null, ThreadId("gone"))) {
+            val there = PhoneView("app/calls", chat, callsThrough = FOUR, reelAt = SINGLE)
+            val left = ViewState.Player(phones = persistentMapOf(KIT to there), callsThrough = SINGLE, reelAt = FOUR)
+            val here = ViewState(left).copy(route = "app/reels").takingUp(ash.view, kit.view)
+            assertEquals(FOUR to SINGLE, here.player.callsThrough to here.player.reelAt)
+            val laid = PhoneView("app/reels", callsThrough = SINGLE, reelAt = FOUR)
+            assertEquals(laid, here.player.phones[ASH])
+        }
+        val new = ViewState(ViewState.Player(callsThrough = SINGLE, reelAt = FOUR)).takingUp(ash.view, kit.view)
+        assertEquals(null to null, new.player.callsThrough to new.player.reelAt)
     }
 
     /** What was opened on an earlier stay was closed again when that one ended. */
@@ -200,5 +217,6 @@ internal class PhonesLaidDownTest {
     private companion object {
         const val STEP_MS = 50L
         const val ROW = 40
+        const val FOUR = 4
     }
 }

@@ -1,5 +1,7 @@
 package studio.engine.query
 
+import studio.engine.phone.hasHeld
+import studio.engine.phone.holds
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.searchableText
@@ -41,11 +43,17 @@ internal class KeptThings(
     private val pins = frame.visiblePins()
     private val directory: FileDirectory? = session.revealedFiles(frame)
     private val pages = mutableMapOf<AssetId, ArgumentFile?>()
+
+    /** What lies on another phone could be kept no more, but what he has kept there he has. */
     val messages: List<Kept> =
         if (all) {
+            val kept = pins.saved.mapTo(mutableSetOf()) { it.thread to it.seq }
             frame.view.raw.threads.keys
                 .sortedBy { it.value }
-                .flatMap { thread -> bubbles(thread).mapNotNull { message(thread, it) } }
+                .flatMap { thread ->
+                    val here = frame.view.holds(OpContext.InThread(thread))
+                    bubbles(thread).filter { here || thread to it.seq in kept }.mapNotNull { message(thread, it) }
+                }
         } else {
             val said = pins.saved.distinctBy { it.thread to it.seq }
             said.sortedWith(compareBy({ it.thread.value }, { it.seq })).mapNotNull(::message)
@@ -114,6 +122,7 @@ internal class KeptThings(
         frame.view
             .items(OpContext.InThread(thread))
             .asSequence()
+            .filter { frame.view.hasHeld(thread) }
             .filterIsInstance<Item.Bubble>()
 }
 

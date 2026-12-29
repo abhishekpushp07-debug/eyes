@@ -1,5 +1,6 @@
 package studio.engine.sitting
 
+import studio.engine.phone.hasHeld
 import studio.engine.query.filePage
 import studio.engine.query.sourceLabel
 import studio.engine.query.visibleFragment
@@ -37,6 +38,7 @@ internal class PaperNames(
         }
 
     private fun messages(thread: ThreadId): Sequence<Target> {
+        if (!frame.view.hasHeld(thread)) return emptySequence()
         val past =
             frame.view.raw.cast.threads
                 .any { it.id == thread && it.kind == ThreadKind.ARCHIVE }

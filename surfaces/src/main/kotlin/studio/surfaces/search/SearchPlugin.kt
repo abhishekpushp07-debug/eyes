@@ -65,8 +65,8 @@ public class SearchEntry(
     ) {
         val frame by session.state.collectAsState()
         val memory =
-            remember(this, frame.playback, thread) {
-                SearchMemory(frame.playback, null, background, initialThread = thread)
+            remember(this, frame.playback, frame.hand, thread) {
+                SearchMemory(frame.playback, frame.hand, null, background, initialThread = thread)
             }
         memory.show(session, title, { id, seq ->
             close()
@@ -97,9 +97,10 @@ private class SearchPlugin(
         val frame by session.state.collectAsState()
         if (request.kind != kind || request.interaction != frame.interaction) return
         val memory =
-            remember(session, frame.playback, request.interaction.index) {
-                saved?.takeIf { it.playback == frame.playback && it.interaction == request.interaction.index }
-                    ?: SearchMemory(frame.playback, request.interaction.index, background, feedback).also { saved = it }
+            remember(session, frame.playback, frame.hand, request.interaction.index) {
+                val asked = request.interaction.index
+                saved?.takeIf { it.playback == frame.playback && it.hand == frame.hand && it.interaction == asked }
+                    ?: SearchMemory(frame.playback, frame.hand, asked, background, feedback).also { saved = it }
             }
         memory.show(session, title, jump, host)
     }
@@ -141,9 +142,13 @@ private fun SearchMemory.show(
     searchPanel(page, index, threads, days, host)
 }
 
-/** Retain only the user controls when the app navigates away. Re-query the current view on return. */
+/**
+ * Retain only the user controls when the app navigates away. Re-query the current view on return. What was typed on one
+ * phone is never read on the next, so all of it begins again when the phone in [hand] changes.
+ */
 private class SearchMemory(
     val playback: Long,
+    val hand: Int?,
     val interaction: Int?,
     val background: CoroutineContext,
     val feedback: SearchFeedback? = null,

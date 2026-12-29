@@ -9,6 +9,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import studio.engine.director.DirectorMode
+import studio.engine.phone.Phones
 import studio.engine.query.selectors
 import studio.engine.search.MessageMatch
 import studio.engine.search.PhoneSearch
@@ -83,6 +84,9 @@ internal class FoundRow(
     }
 }
 
+/** The row that brought the phone in hand. Null for a title that is one phone. */
+internal val SessionState.hand: Int? get() = Phones.inHand(this)?.since
+
 /** UI-thread owner. Close on save replacement, even if the actor is being reused. */
 @Stable
 internal class SearchResults(
@@ -91,6 +95,7 @@ internal class SearchResults(
     private val anonymous: Set<ThreadId> = emptySet(),
 ) : AutoCloseable {
     private val playback = session.state.value.playback
+    private val hand = session.state.value.hand
     private val queries = SearchState<SearchScope, FoundRow>(RECENT_LIMIT)
     private var closed by mutableStateOf(false)
     private var response by mutableStateOf<SearchRequest<SearchScope>?>(null)
@@ -108,7 +113,7 @@ internal class SearchResults(
     val frames get() = session.state
 
     fun visible(frame: SessionState): Boolean =
-        !closed && frame.playback == playback && frame.status == SessionStatus.PLAYING &&
+        !closed && frame.playback == playback && frame.hand == hand && frame.status == SessionStatus.PLAYING &&
             !frame.director.locked && frame.director.gate == null && frame.director.mode != DirectorMode.PAUSED
 
     fun change(

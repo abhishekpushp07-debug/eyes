@@ -73,6 +73,7 @@ import kotlin.test.assertTrue
  */
 internal class Night(
     val pack: EpisodePack = nightPack(),
+    title: TitlePack = nightTitle,
 ) : AutoCloseable {
     val timelines = checkNotNull(Timelines.of(pack))
     private val run: VirtualDirector<TitleSession, SessionState> =
@@ -94,12 +95,15 @@ internal class Night(
         focus(OpContext.InThread(NEIGHBOUR))
     }
 
-    private fun focus(context: OpContext) {
+    fun focus(context: OpContext) {
         session.intent(Intent.Focus(context))
         run.advanceUntilIdle()
     }
 
     fun board() = timelines.board(session, session.state.value)
+
+    /** What the list of last resort is made of. */
+    fun reach() = timelines.board(session, frame, all = true).entries.map { it.text }
 
     fun lines(): String {
         val board = board()
@@ -228,7 +232,7 @@ internal val whenWasHeAway =
 
 private val pages = FileContent.Document("book", FileOrigin(SEASON, ONE), ONE)
 private val calls = FileContent.Log("calls", FileOrigin(SEASON, ONE))
-private val title =
+internal val nightTitle =
     TitlePack(
         manifest,
         Cast(

@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.persistentListOf
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
+import studio.engine.laidOut
 import studio.engine.perform
 import studio.engine.sample
 import studio.engine.session.Intent
@@ -90,6 +91,14 @@ internal class ChannelAnswerTest {
         }
     }
 
+    /** From this phone nobody writes into a chat that lies on another one. */
+    @Test
+    fun aChatOnAnotherPhoneIsNoWay() =
+        play(ask(here, text, face), listOf(ONA_SMS)) { frame ->
+            assertEquals(persistentListOf(here, face), Watch.channel(frame)?.ways)
+            assertFalse(Watch.send(director, frame, text))
+        }
+
     /** The places of a new kind of tool. The robot is the fourth, in ChannelMovesTest; the coach lives with the sheet. */
     @Test
     fun theKindIsKnownInEveryPlace() {
@@ -133,9 +142,10 @@ internal class ChannelAnswerTest {
 
     private fun play(
         episode: EpisodePack,
+        elsewhere: List<ThreadId> = emptyList(),
         look: SessionClock.(SessionState) -> Unit,
     ): Unit =
-        (fixture.first.copy(cast = watchCast) to episode).sessionClock().use { time ->
+        (fixture.first.copy(cast = watchCast) to episode).laidOut(elsewhere).sessionClock().use { time ->
             time.perform(Intent.SetPace(Pace.INSTANT))
             time.perform(Intent.Unlock())
             for (thread in listOf(CLUB, TOVE_CHAT)) time.perform(Intent.Focus(OpContext.InThread(thread)))

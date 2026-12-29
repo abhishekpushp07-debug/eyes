@@ -7,11 +7,15 @@ import studio.engine.director.CALL_DIALING
 import studio.engine.director.CALL_INCOMING
 import studio.engine.director.CALL_MISSED
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.Phones
+import studio.engine.phone.conversationsInHand
+import studio.engine.phone.phoneOf
 import studio.engine.session.CallState
 import studio.engine.session.SessionState
 import studio.engine.session.call
 import studio.engine.world.Item
 import studio.kernel.ContactId
+import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.CallRole
@@ -22,7 +26,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.CallScript
 
-/** Every call of the season in story order. [unseen] counts the missed ones that the player has not looked at yet. */
+/** Every call of the season on the phone in hand, in story order. [unseen] counts the missed ones that the player has not looked at yet. */
 public data class CallLog(
     val calls: PersistentList<Entry>,
     val unseen: Int,
@@ -52,7 +56,7 @@ public fun SessionState.callLog(
     earlier: List<CallLog.Entry> = emptyList(),
     seen: Int? = null,
 ): CallLog {
-    val calls = earlier + view.calls(live = call != CallState.Idle)
+    val calls = earlier + view.calls(live = call != CallState.Idle, on = Phones.inHand(this)?.phone)
     val missed = calls.count { it.way == CallLog.Way.Missed }
     return CallLog(calls.toPersistentList(), (missed - (seen ?: NONE)).coerceAtLeast(NONE))
 }
@@ -68,12 +72,12 @@ public fun SessionState.callWords(): PersistentList<Item> {
     val spoken = setOf(CallLog.Way.Answered, CallLog.Way.Placed)
     val from =
         view
-            .calls()
+            .calls(on = Phones.inHand(this)?.phone)
             .lastOrNull { it.contact == with && it.way in spoken }
             ?.rows
             ?.first ?: return persistentListOf()
     val lines =
-        view.raw.cast.threads
+        view.conversationsInHand
             .filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
     return lines
         .flatMap { view.items(OpContext.InThread(it.id)) }
@@ -81,8 +85,11 @@ public fun SessionState.callWords(): PersistentList<Item> {
         .toPersistentList()
 }
 
-/** A call that is [live] stands on the screen and not yet in the log. */
-internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
+/** A call that is [live] stands on the screen and not yet in the log. The calls of every phone, or those [on] one. */
+internal fun RevealedWorld.calls(
+    live: Boolean = false,
+    on: PhoneId? = null,
+): List<CallLog.Entry> {
     val lines =
         raw.cast.threads
             .filter { it.kind == ThreadKind.CALL }
@@ -94,12 +101,27 @@ internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
     val rows =
         ((raw.threads.keys - oldChats).map(OpContext::InThread) + raw.timelines.keys).flatMap { context ->
             val line = lines[context]
-            items(context).filter { it.seq >= NONE && (line != null || it is Item.Pill) }.map { it to line }
+            items(context)
+                .filter { it.seq >= NONE && (line != null || it is Item.Pill) }
+                .map { CallRow(phoneOf(context, it.seq), it, line) }
         }
-    val fold = CallFold(this)
-    for ((item, line) in rows.sortedBy { (item) -> item.seq }) fold.read(item, line)
-    return fold.calls.filterIndexed { index, _ -> !live || index != fold.open }
+    // Who rings on one phone is not on the line on another.
+    return rows
+        .groupBy { it.phone }
+        .filterKeys { on == null || it == on }
+        .values
+        .flatMap { own ->
+            val fold = CallFold(this)
+            for (row in own.sortedBy { it.item.seq }) fold.read(row.item, row.line)
+            fold.calls.filterIndexed { index, _ -> !live || index != fold.open }
+        }.sortedBy { it.rows.first }
 }
+
+private class CallRow(
+    val phone: PhoneId?,
+    val item: Item,
+    val line: ThreadDef?,
+)
 
 /** What can be looked up in a thread. A call leaves its ring and its length, and its words only when it was kept. */
 internal fun RevealedWorld.lasting(thread: ThreadId): List<Item> {

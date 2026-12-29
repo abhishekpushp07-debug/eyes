@@ -3,6 +3,7 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.phone.conversationsInHand
 import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.ContactId
@@ -62,10 +63,11 @@ private fun SessionState.came(
     }
 }
 
-/** Everybody he has a conversation with, or has met in one, as the title lists them. The order says nothing. */
+/** Everybody he has a conversation with on this phone, or has met in one, as the title lists them. The order says nothing. */
 private fun SessionState.faces(): PersistentList<ContactId> {
     val cast = view.raw.cast
-    val seen = cast.threads.filter { it.preexisting || view.items(OpContext.InThread(it.id)).isNotEmpty() }
+    val seen =
+        view.conversationsInHand.filter { it.preexisting || view.items(OpContext.InThread(it.id)).isNotEmpty() }
     val rooms = Watching(this, emptyList())
     return cast.contacts
         .filter { person -> person.kind == ContactKind.PERSON && seen.any { rooms.met(person.id, it.id) } }

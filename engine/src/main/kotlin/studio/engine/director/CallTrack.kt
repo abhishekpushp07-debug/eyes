@@ -6,6 +6,7 @@ import studio.engine.vm.Emit
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.ContactId
+import studio.kernel.ThreadId
 import studio.script.model.CallRole
 import studio.script.model.Cast
 import studio.script.model.SpeechProfile
@@ -20,8 +21,9 @@ internal class CallTrack(
     pacing: PacingMath,
     clocks: ClockTrack,
     now: () -> Long,
+    here: (ThreadId) -> Boolean,
 ) {
-    val book = CallBook(cast, pack, SpeechProfile())
+    val book = CallBook(cast, pack, SpeechProfile(), here)
     val speech = CallSpeech(pack, book, pacing, clocks, now)
     private var place = START
     private var saidMs = ZERO_MS
@@ -47,7 +49,7 @@ internal class CallTrack(
 
     /** The person at the other end, while there is one, and the line to them. */
     private val other: ContactId? get() = state.live
-    val line: Ctx? get() = other?.let(cast::lineTo)
+    val line: Ctx? get() = other?.let(book::lineTo)
     val waits: Boolean get() = state is CallState.Ringing || state is CallState.Dialing
 
     /** [at] is the instruction that brought the item, and null for what an answer brought. */
@@ -143,9 +145,17 @@ internal class CallTrack(
         if (state !is CallState.Connected) state = CallState.Idle
     }
 
+    /** The call was laid down with its phone. Nobody hears it on the next one. A voice on the line rings there again. */
+    fun layDown() {
+        state = CallState.Idle
+        role = null
+        freed = false
+        open(next = null, at = null)
+    }
+
     /** The place he goes back to: where he was before, unless he has left the line himself. */
     fun free(focus: Ctx?): Ctx? {
-        val closed = (state as? CallState.Ended)?.with?.let(cast::lineTo)
+        val closed = (state as? CallState.Ended)?.with?.let(book::lineTo)
         state = CallState.Idle
         freed = true
         return if (focus == closed) cameFrom else focus

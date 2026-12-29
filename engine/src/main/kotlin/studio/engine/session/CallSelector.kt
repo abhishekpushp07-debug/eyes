@@ -3,6 +3,7 @@ package studio.engine.session
 import studio.engine.director.DirectorMode
 import studio.engine.director.NoticeKind
 import studio.engine.director.lineTo
+import studio.engine.phone.onPhoneAt
 import studio.engine.world.Ctx
 import studio.kernel.ContactId
 import studio.script.model.story.CallScript
@@ -62,7 +63,7 @@ public val SessionState.callScript: CallScript? get() = director.callScript
  */
 public val SessionState.callLine: Ctx?
     get() =
-        call.live?.let(view.raw.cast::lineTo)
+        call.live?.let { view.raw.cast.lineTo(it, view.onPhoneAt(view.revealed)) }
             ?: director
                 .takeIf { it.mode == DirectorMode.WAITING_FOCUS }
                 ?.notices

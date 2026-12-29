@@ -10,13 +10,16 @@ import studio.engine.HandOverStory.Companion.KIT
 import studio.engine.HandOverStory.Companion.SINGLE
 import studio.engine.HandOverStory.Companion.START
 import studio.engine.TwoPhones.Companion.FEW
+import studio.engine.TwoPhones.Companion.LEE
 import studio.engine.TwoPhones.Companion.MIDNIGHT
 import studio.engine.TwoPhones.Companion.NIGHT_END
 import studio.engine.TwoPhones.Companion.NIGHT_KIT
 import studio.engine.TwoPhones.Companion.PHONES
 import studio.engine.TwoPhones.Companion.ROUNDS
+import studio.engine.TwoPhones.Companion.SECRET
 import studio.engine.phone.Phones
 import studio.engine.query.argumentView
+import studio.engine.query.incomingMessages
 import studio.engine.query.localToolOptions
 import studio.engine.query.searchOptions
 import studio.engine.save.AtomicStore
@@ -85,6 +88,40 @@ internal class PhonesSearchTest {
                     assertEquals(phone, held(session.state.value))
                     assertEquals(setOf(phone), search.found().map { two.owner(it.thread) }.toSet())
                     rig.time.advanceUntilIdle()
+                }
+            }
+            rig.close(session)
+        }
+    }
+
+    /** Nothing says that there is a third phone before he has it: no hit, no number, no day. Then all of it is there. */
+    @Test
+    fun aPhoneThatHeHasNotHadGivesNothingAway() {
+        val (title, pack) = two.three()
+        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
+            val session = rig.open()
+            PhoneSearch(session, title).use { search ->
+                for ((phone, all) in listOf(ASH to NOTHING, KIT to NOTHING, LEE to listOf(THREE, PHONES, SINGLE, SINGLE))) {
+                    session.intent(Intent.Unlock())
+                    rig.time.advance(START.toLong())
+                    var most = NOTHING
+                    while (!session.state.value.director.locked) {
+                        val frame = session.state.value
+                        assertEquals(phone, held(frame))
+                        val now =
+                            listOf(
+                                search.query(SECRET).size,
+                                Phones.unread(frame, LEE),
+                                search.countBetween(MIDNIGHT, MIDNIGHT),
+                                frame.view
+                                    .incomingMessages()
+                                    .keys
+                                    .count { it == two.third.id },
+                            )
+                        most = most.zip(now, ::maxOf)
+                        rig.time.advance(STEP_MS)
+                    }
+                    assertEquals(all, most, "$phone")
                 }
             }
             rig.close(session)
@@ -181,5 +218,9 @@ internal class PhonesSearchTest {
     private companion object {
         const val STEP_MS = 100L
         const val NOW = 0L
+        const val THREE = 3
+
+        /** Hits, unread messages, messages of the old day, conversations. */
+        val NOTHING = List(THREE + SINGLE) { START }
     }
 }

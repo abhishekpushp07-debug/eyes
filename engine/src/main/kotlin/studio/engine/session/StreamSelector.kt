@@ -3,6 +3,7 @@ package studio.engine.session
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.rowsInHand
 import studio.engine.world.Item
 import studio.engine.world.storyTime
 import studio.kernel.AppId
@@ -72,10 +73,10 @@ internal fun SessionState.broadcast(
     return Broadcast(state, open, end)
 }
 
-/** Every revealed line of the episode, wherever it stands. What stood there before the episode is left out. */
+/** Every revealed line of the episode on the phone in hand. What stood there before the episode is left out. */
 private fun RevealedWorld.arrivals(): List<Item> {
     val contexts = raw.threads.keys.map { OpContext.InThread(it) } + raw.timelines.keys
-    return contexts.flatMap { items(it) }.filter { it.seq >= FIRST_LIVE }
+    return contexts.flatMap { rowsInHand(it) }.filter { it.seq >= FIRST_LIVE }
 }
 
 /** Its own last line, or the first scene in another place on a road that does not have that line. */

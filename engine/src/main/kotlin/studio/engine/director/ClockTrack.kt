@@ -3,6 +3,7 @@ package studio.engine.director
 import studio.engine.vm.Block
 import studio.engine.vm.Step
 import studio.engine.vm.closesAt
+import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 
 private const val SECOND_MS = 1_000L
@@ -23,6 +24,9 @@ private data class Fuse(
 internal class ClockTrack {
     var policy: TimePolicy = TimePolicy.Standard
     var span: SpanRun? = null
+
+    /** The stretches of the phones that lie elsewhere. Each stands still until its own phone is taken up again. */
+    val elsewhere = mutableMapOf<PhoneId, SpanRun>()
 
     /** After hours away he reads first what has happened. Nothing runs behind it. */
     var covered = false
@@ -46,6 +50,14 @@ internal class ClockTrack {
             val clocks = listOf(limit.takeIf { live }, fuse?.clock.takeIf { asking })
             return clocks.filterNotNull().filterNot { it.spent }.minOfOrNull { it.remaining(policy) } ?: Long.MAX_VALUE
         }
+
+    fun handOver(
+        old: PhoneId,
+        new: PhoneId,
+    ) {
+        span?.let { elsewhere[old] = it }
+        span = elsewhere.remove(new)
+    }
 
     /** The same question asked again after a hint keeps its clock. */
     fun ask(

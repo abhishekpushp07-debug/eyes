@@ -1,12 +1,15 @@
 package studio.engine.director
 
 import studio.engine.phone.cameAway
+import studio.engine.phone.changeAt
+import studio.engine.phone.onPhoneAt
 import studio.engine.phone.unreadAway
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.engine.world.storyTime
 import studio.script.model.ir.Body
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.StoryEvents
@@ -30,8 +33,10 @@ private fun Playback.enqueueHandOver(
     step: Step,
     change: Item,
 ) {
+    turnedAt = change.storyTime ?: turnedAt
     // A phone that nobody took up yet cannot be laid down.
     queue.add { midLock = current.locked && previous != null }
+    enqueueLastRing()
     var waited = ZERO_MS
     queue.add {
         if (previous == null) return@add
@@ -47,7 +52,19 @@ private fun Playback.enqueueHandOver(
         val last = pacing.scale((reading(row) - profile.endHoldMs).coerceAtLeast(ZERO_MS), current.pace)
         waitMs = maxOf(waitMs, last, pacing.scale(readingMeanwhile(step, row), current.pace) - waited)
     }
-    queue.add { layDown(step, change) }
+    queue.add {
+        leave(RevealedWorld(step.world, change.seq, pack))
+        layDown(step, change)
+    }
+}
+
+/** A call and a stretch in real time belong to their phone. On the next one nobody sees or hears them. */
+private fun Playback.leave(view: RevealedWorld) {
+    here = view.onPhoneAt(view.revealed)
+    val (old, new) = view.changeAt(view.revealed) ?: return
+    calls.layDown()
+    clocks.handOver(old, new)
+    current = current.copy(call = calls.state, callScript = calls.script)
 }
 
 private fun Playback.reading(row: Item): Long {

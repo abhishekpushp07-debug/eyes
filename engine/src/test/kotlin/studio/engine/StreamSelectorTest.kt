@@ -131,7 +131,9 @@ internal class StreamSelectorTest {
             screen: DirectorState,
             status: SessionStatus = SessionStatus.PLAYING,
             streams: List<StreamDef> = listOf(gate),
+            held: Boolean? = null,
         ) = SessionState(RevealedWorld(world, screen.revealed, pack), screen, status)
+            .run { if (held == null) this else onTwoPhones(listOf(room.id), held) }
             .stream(streams, StreamWords()) { seq ->
                 check(seq <= screen.revealed + 1) { "Line $seq is asked for after line ${screen.revealed}" }
                 lines[seq]
@@ -163,6 +165,16 @@ internal class StreamSelectorTest {
         val later = Op.Say(peer.id, Body.Text("Gone"), nine + 16)
         val states = Road(episode(ops.take(9) + later + back + ops.last())).states()
         assertEquals(listOf(over, StreamState.None, StreamState.None), states.takeLast(3))
+    }
+
+    /** Who laid down the phone with the broadcast sees nothing of it on the next one, however far the story goes. */
+    @Test
+    fun aBroadcastStaysOnItsPhone() {
+        val road = Road(episode())
+        for (held in listOf(true, false)) {
+            val seen = (1..road.rest.world.seq).map { road.at(road.rest.world, DirectorState(revealed = it), held = held) }
+            assertEquals(setOf<StreamState>(StreamState.None), seen.toSet())
+        }
     }
 
     @Test

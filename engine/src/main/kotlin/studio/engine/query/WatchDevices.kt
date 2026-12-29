@@ -3,6 +3,7 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.conversationsInHand
 import studio.kernel.StoryInstant
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Op
@@ -47,7 +48,7 @@ private fun Watching.lastActive(window: Window): StoryInstant? {
     val then = RevealedWorld(world, look.last)
     val threads =
         window.rule.threads.ifEmpty {
-            world.cast.threads
+            frame.view.conversationsInHand
                 .filter { it.kind != ThreadKind.ARCHIVE }
                 .map { it.id }
         }

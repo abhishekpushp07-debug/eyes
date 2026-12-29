@@ -5,17 +5,23 @@ import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.Graphemes
 import studio.kernel.Split
+import studio.kernel.ThreadId
 import studio.script.model.PacingProfile
+import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
 internal val PacingProfile.nudgeMs: Long get() = silenceMs
 
-/** A single banners op is one reveal. Commas inside a long banner are punctuation, not extra events. */
+/**
+ * A single banners op is one reveal. Commas inside a long banner are punctuation, not extra events. The same name may
+ * head a chat on two phones: a line means the one [here].
+ */
 internal fun TitlePack.banners(
     context: Ctx,
     item: Item,
+    here: (ThreadId) -> Boolean = { true },
 ): List<Notice> {
     val event = (item as? Item.Pill)?.event ?: return emptyList()
     if (event.kind != "banners") return emptyList()
@@ -28,7 +34,7 @@ internal fun TitlePack.banners(
         }
     return lines.mapIndexedNotNull { index, part ->
         val line = part.trim()
-        if (line.isEmpty()) null else banner(context, line, item.seq, index)
+        if (line.isEmpty()) null else banner(context, line, item.seq, index, here)
     }
 }
 
@@ -37,10 +43,11 @@ private fun TitlePack.banner(
     line: String,
     seq: Int,
     part: Int,
+    here: (ThreadId) -> Boolean,
 ): Notice {
     val label = line.substringBefore(':').trim()
     val sender = cast.resolve(label)
-    val thread = bannerThread(label, sender?.id)
+    val thread = bannerThread(label, sender?.id, here)
     val preview = Graphemes.take(line, PREVIEW)
     if (thread != null) {
         val kind = if (thread.kind == ThreadKind.GROUP) NoticeKind.GROUP else NoticeKind.MESSAGE
@@ -66,8 +73,12 @@ private fun TitlePack.banner(
 private fun TitlePack.bannerThread(
     label: String,
     sender: ContactId?,
-) = cast.threads.firstOrNull { it.title == label || it.id.value == label }
-    ?: cast.threads.firstOrNull { it.kind == ThreadKind.CHAT && sender != null && sender in it.members }
+    here: (ThreadId) -> Boolean,
+): ThreadDef? {
+    val chats = cast.threads.filter { here(it.id) }
+    return chats.firstOrNull { it.title == label || it.id.value == label }
+        ?: chats.firstOrNull { it.kind == ThreadKind.CHAT && sender != null && sender in it.members }
+}
 
 private val quoted = Regex("\"([^\"]+)\"")
 private val strongSeparator = Regex("""\s*(?:·|\||;|\n)\s*""")
