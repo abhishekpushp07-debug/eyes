@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -105,19 +106,22 @@ internal fun questionFrame(
     }
 }
 
+/** The sign of the tool that a question is answered with. */
+internal fun signOf(tool: String): ImageVector =
+    when (tool) {
+        "clock" -> Icons.Clock
+        "search" -> Icons.Search
+        "timeline" -> Icons.Thread
+        else -> Icons.Pin
+    }
+
 @Composable
 private fun promptButton(
     bar: QuestionBar,
     initiallyExpanded: Boolean,
 ): Boolean {
     var expanded by remember(bar.spokenPrompt, bar.glyph) { mutableStateOf(initiallyExpanded) }
-    val icon =
-        when (bar.glyph) {
-            "clock" -> Icons.Clock
-            "search" -> Icons.Search
-            "timeline" -> Icons.Thread
-            else -> Icons.Pin
-        }
+    val icon = signOf(bar.glyph)
     Row(
         modifier =
             Modifier
