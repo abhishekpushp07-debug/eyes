@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import studio.engine.session.SessionState
-import studio.engine.session.TitleSession
 import studio.engine.vm.choiceDirection
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -12,17 +11,8 @@ import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 
-internal fun TitleSession.channel(frame: SessionState): Watch.Channel? =
-    if (state.value ===
-        frame
-    ) {
-        frame.asked()
-    } else {
-        null
-    }
-
 /** The words are bound once, and each answer names its way itself, so a sheet can never show a way that is no answer. */
-private fun SessionState.asked(): Watch.Channel? {
+internal fun SessionState.channel(): Watch.Channel? {
     val prompt = interaction?.takeIf { it.tool == "channel" } ?: return null
     val pack = view.pack ?: return null
     val words = (pack.choiceDirection(prompt.index)?.get("words") as? JsonPrimitive)?.contentOrNull ?: return null

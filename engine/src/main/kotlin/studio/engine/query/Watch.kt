@@ -97,11 +97,8 @@ public object Watch {
         val ways: PersistentList<Target>,
     )
 
-    /** Null while nothing is asked, and for every frame but the one on the screen. */
-    public fun channel(
-        owner: TitleSession,
-        frame: SessionState,
-    ): Channel? = owner.channel(frame)
+    /** Null while nothing is asked. */
+    public fun channel(frame: SessionState): Channel? = frame.channel()
 
     /** Every way on the sheet is an answer. Anything else changes nothing and counts as nothing. */
     public fun send(
@@ -109,7 +106,7 @@ public object Watch {
         frame: SessionState,
         way: Target,
     ): Boolean {
-        val asked = channel(owner, frame)?.takeIf { way in it.ways } ?: return false
+        val asked = channel(frame)?.takeIf { way in it.ways } ?: return false
         return owner.submitAnswer(frame, Input.Submit(asked.question, way)) {}
     }
 

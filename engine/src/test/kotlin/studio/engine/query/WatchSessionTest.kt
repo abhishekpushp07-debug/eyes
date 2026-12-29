@@ -1,7 +1,5 @@
 package studio.engine.query
 
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.sample
 import studio.engine.session.SessionState
 import studio.engine.world.Item
@@ -10,9 +8,6 @@ import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
-import studio.script.model.story.WatchRule
-import studio.script.model.story.WatchTable
-import studio.script.model.story.WatchWay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -33,27 +28,7 @@ internal class WatchSessionTest {
             .filterIsInstance<Op.Enter>()
             .last()
             .let { enter -> cast.threads.first { OpContext.InThread(it.id) == enter.context } }
-    private val friend = chat.members.first { it != me }
     private val reader = cast.contacts.first { it.id !in chat.members && it.kind == ContactKind.PERSON }.id
-
-    private val watched =
-        pack.withTables(
-            WatchTable(
-                listOf(
-                    WatchRule(
-                        "lamp",
-                        reader,
-                        friend,
-                        listOf(chat.id),
-                        WatchWay.LINKED,
-                        given = flags("-CUT"),
-                        past = true,
-                    ),
-                    WatchRule("slate", me, me, emptyList(), WatchWay.LINKED),
-                ),
-            ).let { mapOf(WatchTable.TABLE.name to WatchTable.TABLE.encode(it)) },
-            mapOf("watch.slate" to JsonObject(mapOf("name" to JsonPrimitive("Slate")))),
-        )
 
     private fun asksFor(flag: String): Int =
         pack.interactions.indexOfFirst { question -> question.options.any { FlagId(flag) in it.flags } }
@@ -78,12 +53,14 @@ internal class WatchSessionTest {
             assertEquals(if (here) Watch.Sign.AGAIN else Watch.Sign.ALONE, sign)
         }
         assertEquals(setOf(Watch.Sign.AGAIN, Watch.Sign.ALONE), open.mapNotNull { Watch.sign(it, chat.id) }.toSet())
-        assertEquals(listOf("Slate"), Watch.devices(open.last { it.live() }).map { it.name })
+        val rows = Watch.devices(open.last { it.live() })
+        assertEquals(listOf("SM-T510", "Halt"), rows.map { it.name })
+        assertEquals(listOf(false, true), rows.map { it.app })
     }
 
     @Test
-    fun aTitleWithoutTheTableHasNoWatcher() {
-        KeyStory().play(emptyMap()) {
+    fun withoutTheTableTheSameEveningHasNoWatcher() {
+        KeyStory(pack.withTables(emptyMap(), emptyMap())).play(emptyMap()) {
             observe(director.state) { frame ->
                 assertNull(Watch.sign(frame, chat.id))
                 assertTrue(Watch.readersOf(frame, chat.id).isEmpty() && Watch.devices(frame).isEmpty())
@@ -96,7 +73,7 @@ internal class WatchSessionTest {
     private fun SessionState.reads() = Watch.readersOf(this, chat.id) == setOf(reader)
 
     private fun frames(answers: Map<Int, Int>): List<SessionState> =
-        buildList { KeyStory(watched).play(answers) { observe(director.state, ::add) } }
+        buildList { KeyStory().play(answers) { observe(director.state, ::add) } }
 
     /** Options of the two questions: ask about her laptop, and then tell her to look or say nothing. */
     private companion object {

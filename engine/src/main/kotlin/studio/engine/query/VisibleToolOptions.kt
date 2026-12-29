@@ -122,7 +122,7 @@ private fun TitleSession.visibleInput(
 ): Boolean =
     when {
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
-        prompt.tool == "channel" -> input.target in channel(frame)?.ways.orEmpty()
+        prompt.tool == "channel" -> input.target in frame.channel()?.ways.orEmpty()
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
         else -> false
