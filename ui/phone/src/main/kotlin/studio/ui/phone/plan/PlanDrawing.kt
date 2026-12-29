@@ -53,7 +53,12 @@ public fun PlanDrawing(
             Modifier.matchParentSize().graphicsLayer(clip = true).drawWithCache {
                 val signs = sheet.at(size)
                 val paths = PlanPaths(plan, signs.layout, sheet.pen.pane)
-                onDrawBehind { plan(plan, signs, paths, sheet.pen) }
+                val from = signs.pins.find { it.pin.id == pins.from }
+                onDrawBehind {
+                    drawPath(paths.floor, sheet.pen.colors.surface1)
+                    if (from != null) light(from, paths, sheet.pen)
+                    plan(plan, signs, paths, sheet.pen)
+                }
             },
         )
         Spacer(

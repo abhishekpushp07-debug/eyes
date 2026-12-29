@@ -15,11 +15,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -31,6 +34,7 @@ import studio.render.scene3d.camera.PlacePictures
 import studio.render.scene3d.host.SceneSurface
 import studio.render.scene3d.host.placeGestures
 import studio.script.model.scene.StandingPoint
+import studio.script.model.words.P68Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.say
 import studio.ui.phone.plan.PlanDrawing
@@ -81,11 +85,12 @@ internal fun PlacePicture(
     val plan = rememberCover(drawn, arrives = ready)
     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
     val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
+    val from = rememberFrom(page)
     Moves(page, model, pictures, shot, waits)
     Box(modifier.clipToBounds()) {
         if (model != null) ModelView(page, model.viewer, ready, hidden = covered && ready)
         if (shot != null && !ready && !covered) StandView(page, shot, pictures)
-        if (!gone || drawn) PlanView(page, drawn, Modifier.graphicsLayer { alpha = plan.value })
+        if (!gone || drawn) PlanView(page, drawn, from, Modifier.graphicsLayer { alpha = plan.value })
     }
 }
 
@@ -117,6 +122,15 @@ private fun rememberCover(
         if (calm) cover.snapTo(to) else cover.animateTo(to, tween(FADE_MS, if (drawn && arrives) ABOVE_MS else AT_ONCE))
     }
     return cover
+}
+
+/** The stand he took last, or null as long as he has only looked in from outside: the state names one from the start. */
+@Composable
+private fun rememberFrom(page: PlacePage): String? {
+    val at = page.hand.state.at
+    var stood by rememberSaveable(page.place.id.value) { mutableStateOf(false) }
+    if (at.showing == Showing.ROOM) SideEffect { stood = true }
+    return at.stand.takeIf { stood }
 }
 
 /** The model of this place while it carries the page. It is closed with the page and as soon as it has failed. */
@@ -186,18 +200,22 @@ private fun BoxScope.StandView(
 private fun BoxScope.PlanView(
     page: PlacePage,
     drawn: Boolean,
+    from: String?,
     modifier: Modifier,
 ) {
     val state = page.hand.state
     val floor = page.place.floors.find { it.id == state.at.level } ?: return
     val pins =
-        remember(page, floor, state.thing) { PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing)) }
+        remember(page, floor, state.thing, from) {
+            PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing), from)
+        }
+    val came = pins.all.find { it.id == from }?.let { Studio.lexicon.text(P68Words.CAME, "name" to it.label) }
     val under = remember(page, floor) { page.place.floors.filter { it.frame.base < floor.frame.base } }
     Box(modifier.matchParentSize().background(Studio.colors.surface0)) {
         PlanShadow(floor, under, Modifier.matchParentSize())
         PlanDrawing(
             floor,
-            Modifier.matchParentSize().say(page.place.label),
+            Modifier.matchParentSize().say(page.place.label).semantics { if (came != null) stateDescription = came },
             pins,
             onTouch = if (drawn) ({ page.hand.touch(it.names) }) else null,
         ) { layout -> with(page.hand) { over(layout) } }

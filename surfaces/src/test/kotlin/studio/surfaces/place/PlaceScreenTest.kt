@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -139,11 +141,11 @@ internal class PlaceScreenTest {
 
     @Test
     fun everyButtonLeadsSomewhereAndExactlyOneWayIsChosen() {
+        val floors = place.floors.map { it.areas.single().label }
         PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
             firstFrame()
             // A word that the title does not know reads as its key in brackets.
             assertEquals(emptyList<String>(), nodes().flatMap { listOf(it.label, it.description) }.filter { "<" in it })
-            val floors = place.floors.map { it.areas.single().label }
             for (way in place.stands.map { it.label } + listOf("Model", "Plan", label)) {
                 press(way)
                 assertEquals(listOf(way), chosen() - floors.toSet())
@@ -153,13 +155,7 @@ internal class PlaceScreenTest {
             assertEquals("loft", model.level)
         }
         PlaceDesk.open(TestHand(place, state(PlaceTier.STILL))) {
-            press(
-                place.floors
-                    .last()
-                    .areas
-                    .single()
-                    .label,
-            )
+            press(floors.last())
             assertEquals(Whereabouts(Showing.PLAN, STAND, "loft"), hand.state.at)
         }
     }
@@ -170,6 +166,28 @@ internal class PlaceScreenTest {
             assertTrue("Plan" in chosen() && "Model" !in chosen())
             firstFrame()
             assertTrue("Model" in chosen() && "Plan" !in chosen())
+        }
+    }
+
+    @Test
+    fun thePlanTellsWhereHeCameFromOnThatFloorAndNotBeforeHeStoodThere() {
+        fun PlaceDesk.came() = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
+
+        fun PlaceDesk.floors() =
+            place.floors.map { floor ->
+                press(floor.areas.single().label)
+                came() to pass()
+            }
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL, Showing.PLAN))) {
+            val before = floors()
+            firstFrame()
+            press(label)
+            press("Plan")
+            val after = floors()
+            assertEquals(listOf(emptyList(), emptyList<String>()), before.map { (said) -> said })
+            assertEquals(listOf(listOf("You came from $label"), emptyList()), after.map { (said) -> said })
+            val same = before.zip(after) { (_, was), (_, now) -> was.sameAs(now) }
+            assertEquals("lit below, as before above", listOf(false, true), same)
         }
     }
 
