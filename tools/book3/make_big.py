@@ -167,7 +167,7 @@ class Episode:
     def ask_cross(self, n):
         who, new, prompt = self.friend(), self.papers, f"CROSS · Which slip speaks against list {n}?"
         self.message(who, f"List {n} was finished before the van came.")
-        claim = f"message({IDS[self.place]},{at(self.clock)},\"{self.last}\")"
+        claim = f"message({self.holder.lower()}-{IDS[self.place]},{at(self.clock)},\"{self.last}\")"
         self.add(f"? {prompt}", f"- [ok] Newest slip => {self.said_back()} {self.flag('A')}",
                  "- [x] Slip before => That one agrees.")
         self.tool(prompt, ['present = "tool"', 'tool = "cross"', "missLimit = 3", "[[choice.claim]]", 'id = "finished"',
@@ -222,7 +222,9 @@ class Episode:
         self.holder = HOLDERS[turn % len(HOLDERS)]
         if turn in WAITED:
             self.clock += 12
-        self.add(f"# PHONE: {self.holder}, from {at(self.clock)}", f"* {self.holder} has the phone now.")
+        note = f"# PHONE: {self.holder}, from {at(self.clock)}"
+        self.lines.insert(len(self.lines) if turn else 1, note)  # the first one stands above everything that happens
+        self.add(f"* {self.holder} has the phone now.")
         if turn in WAITED:
             self.add(f"# AWAY: {at(start)} to {at(self.clock)}")
             self.enter("Nora")

@@ -8,6 +8,7 @@ import studio.script.compiler.read.TomlSource
 import studio.script.model.StreamTable
 import studio.script.model.story.EditTable
 import studio.script.model.story.Excerpts
+import studio.script.model.story.PhonesTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryTable
 
@@ -74,7 +75,7 @@ internal class StoryTables(
         /** For the whole title, `book/<name>.toml`. */
         private val books =
             listOf<WriterTable<*>>(
-                // 52
+                WriterTable(PhonesTable.TABLE, packed = false), // 52: read before the scripts, see PhoneCast
                 // 53
                 // 54
                 // 57

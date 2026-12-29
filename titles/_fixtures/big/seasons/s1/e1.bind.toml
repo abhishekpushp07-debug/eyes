@@ -49,7 +49,7 @@ tool = "cross"
 missLimit = 3
 [[choice.claim]]
 id = "finished"
-from = 'message(nora,06:46,"List 8 was finished before the van came.")'
+from = 'message(tess-nora,06:46,"List 8 was finished before the van came.")'
 [[choice.option]]
 at = "Newest slip"
 targets = ['against(finished, pin(P06))']
@@ -110,7 +110,7 @@ tool = "cross"
 missLimit = 3
 [[choice.claim]]
 id = "finished"
-from = 'message(dorn,08:16,"List 18 was finished before the van came.")'
+from = 'message(tess-dorn,08:16,"List 18 was finished before the van came.")'
 [[choice.option]]
 at = "Newest slip"
 targets = ['against(finished, pin(P12))']
@@ -171,7 +171,7 @@ tool = "cross"
 missLimit = 3
 [[choice.claim]]
 id = "finished"
-from = 'message(tess,09:45,"List 28 was finished before the van came.")'
+from = 'message(olin-tess,09:45,"List 28 was finished before the van came.")'
 [[choice.option]]
 at = "Newest slip"
 targets = ['against(finished, pin(P20))']
@@ -232,7 +232,7 @@ tool = "cross"
 missLimit = 3
 [[choice.claim]]
 id = "finished"
-from = 'message(bram,10:53,"List 38 was finished before the van came.")'
+from = 'message(olin-bram,10:53,"List 38 was finished before the van came.")'
 [[choice.option]]
 at = "Newest slip"
 targets = ['against(finished, pin(P26))']

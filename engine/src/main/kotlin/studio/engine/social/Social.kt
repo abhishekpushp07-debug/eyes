@@ -2,6 +2,7 @@ package studio.engine.social
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.query.eventText
 import studio.engine.query.unreadCount
@@ -105,7 +106,7 @@ public object Social {
     public fun pages(
         cast: Cast,
         app: AppId,
-    ): List<ThreadId> = cast.pages(app).map { it.id }
+    ): PersistentList<ThreadId> = cast.pages(app).map { it.id }.toPersistentList()
 
     /** Lines of others on the pages of [app] that the player has not had before him. */
     public fun unread(

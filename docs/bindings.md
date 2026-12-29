@@ -312,6 +312,7 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `BIND_CASE_INVALID` — check the claims and grounds of the case.
 - `BIND_ENDING_INVALID` — give every ending an ID and a condition over flags of this season.
 - `BIND_CREDITS_INVALID` — check the sections and names of the credits.
+- `BIND_CHANNEL_INVALID` — check the channel, its films and the posts under them.
 
 ## Minimum coverage
 

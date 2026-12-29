@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 114. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 374 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 114. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 377 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -180,7 +180,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile$Companion`
 - `studio.engine.save.SaveSlot`
 
-### session (85)
+### session (86)
 
 - `studio.engine.session.CallSelectorKt`
 - `studio.engine.session.CallState`
@@ -221,6 +221,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$Unlock`
 - `studio.engine.session.Intent$View`
 - `studio.engine.session.Intent$View$Companion`
+- `studio.engine.session.Intent$Watch`
 - `studio.engine.session.Loader`
 - `studio.engine.session.PackSource`
 - `studio.engine.session.PackSourceKt`
@@ -281,7 +282,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.sitting.SittingView$Exhibit`
 - `studio.engine.sitting.SittingView$Move`
 
-### social (11)
+### social (13)
 
 - `studio.engine.social.Social`
 - `studio.engine.social.Social$Change`
@@ -290,6 +291,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.social.Social$Feed`
 - `studio.engine.social.Social$Line`
 - `studio.engine.social.Social$Note`
+- `studio.engine.social.Social$Past`
+- `studio.engine.social.Social$Past$Companion`
 - `studio.engine.social.Social$PostView`
 - `studio.engine.social.Social$StoryView`
 - `studio.engine.social.Social$Thing`

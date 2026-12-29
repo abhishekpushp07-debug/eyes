@@ -33,10 +33,14 @@ change, each phone shows what reached it meanwhile, and the player always knows 
 
 Depends on: nothing
 
-Files: `kernel/.../Ids.kt`, `kernel/.../Problem.kt`, `script/model/.../story/StoryTable.kt`, `script/model/.../ir/EpisodePack.kt`
+Files:
+- `script/model/src/main/kotlin/studio/script/model/story/StoryTable.kt`
+- `script/model/src/main/kotlin/studio/script/model/ir/EpisodePack.kt`
+- `script/model/src/test/kotlin/studio/script/model/StoryTableTest.kt`
+- `script/model/src/test/kotlin/studio/script/model/StoryTableDamageTest.kt`
 
 `EpisodePack` and `TitlePack` carry named tables that one phase each writes and reads through `StoryTable`. A table counts in the structure hash
-only when it holds something. A damaged one reads as absent, whatever its type throws. `PhoneId`, `FactId`, `EndingId` and the problem codes of Book 3.
+only when it holds something. A damaged one reads as absent, whatever its type throws. `PhoneId`, `FactId`, `EndingId` (in `Ids.kt`) and the problem codes of Book 3 (in `Problem.kt`).
 
 Contract:
 ```kotlin
@@ -50,10 +54,18 @@ Done when:
 
 Depends on: P52.01
 
-Files: `script/model/.../ir/*Target*.kt`, `engine/.../vm/TargetForms.kt`, `engine/.../vm/PairUp.kt`, `sim/.../VmMoves.kt`
+Files:
+- `script/model/src/main/kotlin/studio/script/model/ir/ReadingTargets.kt`
+- `engine/src/main/kotlin/studio/engine/vm/TargetForms.kt`
+- `engine/src/test/kotlin/studio/engine/vm/TargetWorldTest.kt`
+- `sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt`
 
 Fourteen forms. Each accepts itself, because the robot submits what was declared. What a form holds is named once in `Target.parts()`. A finished
-episode still knows the paper the player composed and which of several accepted things he handed in.
+episode still knows the paper the player composed and which of several accepted things he handed in: by the option and the place in it, never by a number that
+counts across options. Marked words are compared as they stand; only capitals and spaces are levelled.
+
+Accepted exception to "every byte": where an option of `cross`, `exhibit` and their like takes several things, a finished save now says which one it was. In 12 of 120
+played episodes, all of them mini 2, the codes of the finished episode differ for that reason. Packs, hashes of the world and running journals are the same in all 120.
 
 Contract:
 ```kotlin
@@ -63,13 +75,19 @@ internal fun World.given(pack: EpisodePack, interaction: Int): Target?
 Done when:
 - [JVM] TargetFormsTest, TargetWorldTest: every form accepts itself in a played world; a phrase marked in one bubble is not taken from another
 - [JVM] TargetWorldTest: a set of twenty loose parts is decided; GivenAnswerTest: what was handed in survives a restore and the end of the episode
+- [JVM] `engine/src/test/kotlin/studio/engine/GivenAfterUpdateTest.kt`: an update that adds a thing to an earlier option, or takes the answered one away, moves no answer, running or finished
+- [JVM] `engine/src/test/kotlin/studio/engine/WrappedMessageTest.kt`: a message inside a phrase, a panel or a set is no more visible than alone, for four tools, with a row and without
+- [JVM] `engine/src/test/kotlin/studio/engine/vm/GivenNumberTest.kt`: a kept number means the same when it is read back; two papers are two worlds
+- [JVM] TargetWorldTest: पिता is not पति, ₹500 is not $500; a whole bubble is never taken for a longer one around the same words
 - [SIM] RobotTargetsTest: the robot solves every nested form and offers nothing that was not delivered
 
 ## P52.03 [S] :engine: One list of tool kinds
 
 Depends on: nothing
 
-Files: `engine/.../vm/ToolKinds.kt`, its four readers
+Files:
+- `engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt`
+- `engine/src/test/kotlin/studio/engine/ToolKindsTest.kt`
 
 A kind is one line: argued, counted, roaming, its limit of misses. Nothing else in the engine names a kind.
 
@@ -85,7 +103,13 @@ Done when:
 
 Depends on: nothing
 
-Files: `World.kt`, `SessionActor.kt`, `Selectors.kt`, `WorldHash.kt`, `Lexicons.kt`, `InstalledSurfaces.kt`, `RootHost.kt`, one commit each
+Files, one commit each; no behaviour changes, so the tests that stand already are the proof:
+- `engine/src/main/kotlin/studio/engine/session/SessionActor.kt`
+- `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt`
+- `app/src/main/kotlin/studio/app/RootHost.kt`
+- `engine/src/test/kotlin/studio/engine/TareekhE1VirtualPlayTest.kt`
+
+In the same way `World.kt`, `Selectors.kt`, `WorldHash.kt` and `Lexicons.kt`.
 
 Pure moves, no change of behaviour. A new derived index is one line in the actor; a new phase has its own lexicon file.
 
@@ -93,13 +117,18 @@ Contract: no public name changes.
 
 Done when:
 - [JVM] all tests of :engine: green before and after each commit, the dump of the API unchanged
-- [BUILD] each file stands at least 60 lines under the limit
+- [BUILD] each file stands at least 60 lines under the limit. `Selectors.kt` does not: with 270 lines it stands 30 under it. What is left there is its public
+  face, and moving that would change every caller. So it takes no new body: the selector of a phase is an extension in a file of its own
 
 ## P52.05 [U] :script:model: :engine: The phones of a title and the one in hand
 
 Depends on: P52.01
 
-Files: `script/model/.../story/Phones.kt`, `script/model/.../story/PhoneTurns.kt`, `engine/.../phone/Phones.kt`, `engine/.../world/World.kt`
+Files:
+- `script/model/src/main/kotlin/studio/script/model/story/Phones.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/PhoneTurns.kt`
+- `engine/src/main/kotlin/studio/engine/phone/Phones.kt`
+- `engine/src/test/kotlin/studio/engine/PhonesTest.kt`
 
 Contract:
 ```kotlin
@@ -109,21 +138,25 @@ public object Phones { fun all(title: TitlePack): List<Device>; fun inHand(frame
 A change that was not revealed yet is not known, although the world already stands behind it.
 
 Done when:
-- [JVM] PhonesTableTest: one conversation on two phones is refused and reads as absent
+- [JVM] `script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt`: one conversation on two phones is refused and reads as absent
 - [JVM] PhonesTest: null for one phone; the hand changes at its row; old rows keep their holder; a damaged row leaves the phone where it is
 
 ## P52.06 [U] :engine: Save format 3, and every phase's own fields in it
 
 Depends on: P52.05
 
-Files: `engine/.../save/SaveFormat.kt`, `engine/.../save/ViewState.kt`, `engine/.../save/SaveSlot.kt`, `engine/src/test/resources/saves/v3/*`
+Files:
+- `engine/src/main/kotlin/studio/engine/session/ViewState.kt`
+- `engine/src/main/kotlin/studio/engine/save/AtomicStore.kt`
+- `engine/src/test/kotlin/studio/engine/SavedPlayerTest.kt`
+- `engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt`
 
 The one change of format in Book 3. All fields are optional and never written when empty; the list stands in `DECISIONS.md` 2, 4, 5, 7, 8. A second
 slot holds a replay beside the real game, and the two never write into each other.
 
 Contract:
 ```kotlin
-public sealed interface SaveSlot { data object Main; data class Replay(from: EpisodeKey) }
+public enum class SaveSlot { Main, Replay }   // each slot has a folder and a lease of its own; where a replay begins stands in its own save
 ```
 Done when:
 - [JVM] v1 and v2 fixtures load, nothing lost, and are never rewritten by loading
@@ -134,7 +167,10 @@ Done when:
 
 Depends on: P52.01
 
-Files: `engine/.../session/SessionStoryIndex.kt`, `engine/.../session/SessionActor.kt`, its test
+Files:
+- `engine/src/main/kotlin/studio/engine/session/SessionStoryIndex.kt`
+- `engine/src/test/kotlin/studio/engine/SessionStoryIndexTest.kt`
+- `engine/src/test/kotlin/studio/engine/PhonesAfterReloadTest.kt`
 
 Contract:
 ```kotlin
@@ -150,7 +186,10 @@ Done when:
 
 Depends on: P52.05
 
-Files: `script/model/.../story/StoryEvents.kt`, `engine/.../director/Attention.kt`, `engine/.../query/PillText.kt`, its test
+Files:
+- `script/model/src/main/kotlin/studio/script/model/story/StoryEvents.kt`
+- `engine/src/main/kotlin/studio/engine/query/PillText.kt`
+- `engine/src/test/kotlin/studio/engine/SilentPillTest.kt`
 
 A silent row waits for nobody, notifies nobody, makes no sound, is never drawn, never counted and never read aloud. A kind that this build does not
 know is silent too; its raw name never reaches a player.
@@ -166,10 +205,14 @@ Done when:
 
 Depends on: P52.05, S01's title table registry
 
-Files: `script/compiler/.../bind/PhonesBinding.kt`, `docs/bindings.md`, `titles/_fixtures/phones/*`, its test
+Files:
+- `docs/bindings/phones.md`
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneScriptTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
 `[[phone]]` with id, owner, skin, wall, lock wall, carrier, battery, sounds, grid, dock and the names under which it keeps its contacts. Everything but
-id and owner has a default. The conversations are not listed by hand: they follow from the script (P52.10).
+id and owner has a default. `guests` names who may hold the phone without owning it. Without the file, everybody named in a `# PHONE` note gets a plain phone. The conversations are not listed by hand: they follow from the script (P52.10).
 
 Contract: `BIND_PHONE_INVALID`, `BIND_PHONE_THREAD_SHARED`, `BIND_TABLE_REFERENCE`, each with file and line and one sentence that says what to do.
 
@@ -181,15 +224,19 @@ Done when:
 
 Depends on: P52.09, S01's note parser
 
-Files: `script/compiler/.../resolve/PhonePieces.kt`, `script/compiler/.../resolve/PhoneThreads.kt`, `script/compiler/.../lower/PhoneRows.kt`, its test
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneCast.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneRows.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneScriptTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
 Every heading `@ Name` under a phone becomes the conversation of that phone. The phone's owner becomes `ME` there and leaves the list of the others.
 Each change becomes one silent row with phone, holder and minute. A walk over every road checks that all roads into a line carry the same phone:
-if not, `STORY_PHONE_UNSURE` names both changes. A guest who holds somebody's phone is `# PHONE: Asha, held by Kit`.
+if not, `STORY_PHONE_UNSURE` names both changes. The same code says that a line has no phone yet. Who may hold a phone that is not his stands in `guests` (P52.09), so the note stays short.
 
 Contract:
 ```kotlin
-internal fun Season.onPhones(phones: PhonesTable): Checked<Season>
+internal class PhoneCast { val cast: Cast; fun table(written: PhonesTable?): PhonesTable; fun settle(episode: EpisodeAst): EpisodeAst }
 ```
 Done when:
 - [JVM] `@ Ravi` on two phones gives two conversations with the right members; a group loses the holder and keeps the others
@@ -200,45 +247,60 @@ Done when:
 
 Depends on: P52.10
 
-Files: `script/compiler/.../resolve/TimeResolver.kt`, `kernel/.../EpisodeClock.kt`, its tests
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneClock.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneScriptTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
-Story time runs on. A change of phone alone may set it back, once for each change, inside the same day, by at most 600 minutes, and only when the note
-says `the same … again`. Without that word an earlier minute means the next day, as before.
+Story time runs on. A change of phone alone may set it back, once for each change, by at most 600 minutes, also over midnight (decision 50), and only when
+the note says `the same … again`. Whoever goes back over midnight goes back a date: on the lock screen, over the day lines of a chat, in "today" and "yesterday".
+Without a word an hour that could lie just before is a doubt and an error; `the next …` and `later the same …` say the other two readings.
 
-Contract: `STORY_PHONE_CLOCK` when a change goes back further, crosses midnight backwards or does not say so.
+Contract: `STORY_PHONE_CLOCK` when a change goes back further or does not say so, and when a road comes back to a line that lies before its own last minute.
 
 Done when:
 - [JVM] 09:00 to 10:00 on one phone, then 09:00 again on the next: both hours lie on the same date
-- [JVM] 601 minutes, a step over midnight and an unannounced step are refused; every existing fixture keeps its minutes
+- [JVM] 601 minutes and an unannounced step are refused, on one date and over midnight; every existing fixture keeps its minutes
+- [JVM] 00:20 on hers, 23:55 on his, 00:30 on hers: the dates go back and forth with the hours, in the engine too
 
 ## P52.12 [U] :script:compiler: What came meanwhile, and the message met twice
 
-Depends on: P52.10
+Depends on: P52.11
 
-Files: `script/compiler/.../resolve/AwayBlocks.kt`, `script/compiler/.../check/SameMessages.kt`, its tests
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/lower/SameMessages.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/SameCheck.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/SameMessagesTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
 `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what reached this phone, or was sent from it, while it lay elsewhere. `# SAME: M0101` before two messages says
-they are one. The two must agree in every letter and in their minute, their senders must be the same person, and the second must lie on another phone.
+they are one. All of them agree in every letter and in their minute, come from the same person, and lie in different conversations. A message to a group may
+lie on three phones, so there is no limit of two. Pointing at one copy answers a question that asks for another: the compiler gives the answer every copy as a target.
 
 Contract: `PhoneTurns.away`, `PhoneTurns.copies`; `STORY_SAME_MESSAGE_DIFFERS` shows both lines and marks the first letter that differs.
 
 Done when:
-- [JVM] one changed letter, one changed minute, a third copy, a mark without a partner: each refused with both lines
-- [JVM] a block that never ends, lies inside another or reaches past its change of phone is refused
+- [JVM] SameMessagesTest: one changed letter, one changed minute, a mark without a partner, two copies in one conversation, another sender: each refused
+- [JVM] SameMessagesTest: an answer takes every copy, also inside a set or a sequence
+- [JVM] PhoneFaultsTest: a block that never ends, lies inside another or reaches past its change of phone is refused
 - [JVM] a question inside a block is refused: nobody could answer it
 
 ## P52.13 [U] :engine: What came meanwhile waits there
 
 Depends on: P52.12, P52.08
 
-Files: `engine/.../vm/OpsSend.kt`, `engine/.../director/Attention.kt`, `engine/.../phone/Meanwhile.kt`, its test
+Files:
+- `engine/src/main/kotlin/studio/engine/phone/Meanwhile.kt`
+- `engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt`
+- `engine/src/test/kotlin/studio/engine/MeanwhileTest.kt`
+- `engine/src/test/kotlin/studio/engine/HandOverStopTest.kt`
 
 Rows of an away block are delivered in one go with the change of phone. No send button, no pause, no sound for each, no clock that runs back through
 their minutes. They wait unread, in order, at their own minutes; what the owner sent is there as sent.
 
 Contract:
 ```kotlin
-public data class Meanwhile(val rows: Int, val conversations: List<Waiting>)
+public data class Meanwhile(val rows: Int, val conversations: PersistentList<Waiting>)
 ```
 Done when:
 - [JVM] three messages that came while the phone lay away are unread, in their order, at their minutes; the visible clock never shows one of them
@@ -249,13 +311,20 @@ Done when:
 
 Depends on: P52.13, P52.06
 
-Files: `engine/.../phone/Phones.kt`, `engine/.../query/ThreadRows.kt`, `engine/.../query/Lockscreen.kt`, its test
+Files:
+- `engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt`
+- `engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt`
 
 Lists, badges, notices, the lock screen, search and the clock show the phone in hand. A notice of another phone is never seen or heard. A phone keeps
 the app, the conversation and the place in it where it was laid down.
 
+One question decides it everywhere: does this place lie on the phone in hand? A conversation belongs to the phone of `PhonesTable.deviceOf`, an app row to the
+phone that was in hand at its row, a scene to nobody and so to every phone. Nothing is cleared at a change: a notice that nobody opened is hidden with its phone
+and is there again when the player comes back. For a title with one phone the question is not asked at all, so its lists cost what they cost today.
+
 Contract:
 ```kotlin
+public fun Phones.holds(frame: SessionState, place: Ctx): Boolean
 public fun Phones.unread(frame: SessionState, phone: PhoneId): Int
 public fun Phones.clock(frame: SessionState): StoryInstant?
 ```
@@ -267,7 +336,10 @@ Done when:
 
 Depends on: P52.14
 
-Files: `titles/_fixtures/three/*`, `sim/.../PhoneOrders.kt`, its test
+Files:
+- `titles/_fixtures/three/`
+- `sim/src/main/kotlin/studio/sim/PhoneOrders.kt`
+- `sim/src/test/kotlin/studio/sim/PhoneOrdersTest.kt`
 
 A small title with dull names holds every kind of change the final story has. The robot plays across phones.
 
@@ -282,10 +354,18 @@ Done when:
 
 Depends on: P52.15
 
-Files: `script/compiler/.../lower/PhoneChoice.kt`, `engine/.../phone/PhoneChoice.kt`, its tests
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneChoiceTest.kt`
+- `sim/src/test/kotlin/studio/sim/PhoneChoiceTest.kt`
 
 Where a title says two pieces may be read in either order, the player chooses which phone to take up. Only such pieces: the compiler refuses the mark
 when a line of one piece needs a flag, a pin or a message of the other. Two phones alive together exist only where the title says `together`.
+
+How it is built, without a new instruction and without a jump back (the engine only goes forward): the choice is an ordinary question whose second answer
+sets a flag K. The first piece X stands before the second piece Y under `not K`, and once more behind it under `K`. A condition inside X becomes `K and` it,
+because conditions cannot nest. Only `Lowering` sees X twice; every line keeps its place in the script, and `pcOf` of a row in the later X names the earlier
+one, so tables that speak of an instruction are right in both orders.
 
 Contract: `# PHONE: Asha or Kit` opens the choice; `STORY_PHONE_ORDER` names the line that needs the other piece.
 
@@ -297,7 +377,11 @@ Done when:
 
 Depends on: P52.14
 
-Files: `ui/phone/.../phone/HandOver.kt`, `ui/phone/.../phone/HandOverMotion.kt`, `ui/phone/.../shell/StoryPhone.kt`, its tests
+Files:
+- `ui/phone/src/main/kotlin/studio/ui/phone/phone/`
+- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverTest.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverStoryTest.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverShotsTest.kt`
 
 The heart of the phase. The old phone sleeps: screen dark, one short click. It is lowered. 0.6 seconds with the hour alone in the dark; when the clock goes
 back, the figures run back. The other phone comes up with the colour of its own case, its lock screen, its clock and the stack of what came. To unlock it is to
@@ -306,10 +390,12 @@ change in one sitting on it is half as long. Back, home and the recents gesture 
 
 Contract:
 ```kotlin
-@Composable internal fun HandOver(from: PhoneLook, to: PhoneLook, hour: StoryInstant, meanwhile: Meanwhile, onTaken: () -> Unit)
+@Composable internal fun HandOver(play: HandOverPlay, clock: TextStyle, phone: @Composable () -> Unit)
 ```
+[phone] is the real page of the new phone. It waits dark and out of reach and is then raised, so there is one lock screen and to unlock it is to take it.
 Done when:
 - [SHOT] six frames, tall and 360 dp, dark and light, font 1.0 and 1.5; the clock going back; reduced motion
+- [JVM] no frame shows the new lock screen, or its hour, before the picture has come to it
 - [JVM] the state machine: a rotation, a press of back or a killed process at each of its five moments ends on the right phone
 - [DEV] five people say whose phone it is and what hour, after every change
 
@@ -317,7 +403,10 @@ Done when:
 
 Depends on: P52.17
 
-Files: `ui/phone/.../shell/PhoneLook.kt`, `ui/phone/.../shell/StoryPhone.kt`, `ui/phone/.../lock/*`, its tests
+Files:
+- `ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneLook.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/PhoneLookTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
 Wall, colours, carrier, battery, sounds, touch, order of the apps and lock widgets come from the phone in hand. A thin edge in the colour of the case stays
 at the side of the screen as long as a title has more than one phone. The status bar keeps a free place of 48 dp for one small button from outside.
@@ -333,7 +422,10 @@ Done when:
 
 Depends on: P52.18
 
-Files: `engine/.../phone/PhoneNames.kt`, `apps/chat/.../*`, `ui/phone/.../search/*`, its tests
+Files:
+- `engine/src/main/kotlin/studio/engine/phone/PhoneNames.kt`
+- `engine/src/test/kotlin/studio/engine/PhoneNamesTest.kt`
+- `apps/chat/src/test/kotlin/studio/apps/chat/PhoneNamesShownTest.kt`
 
 The same man is `Papa` on one phone and `R. Mehta, Sr` on the other, in the list, the header, a notice, a call and a quoted reply. A half-written message stays on its phone.
 
@@ -348,7 +440,11 @@ Done when:
 
 Depends on: P52.19
 
-Files: `engine/.../query/PinOrigin.kt`, `engine/.../phone/Held.kt`, `apps/evidence/.../board/*`, its tests
+Files:
+- `engine/src/main/kotlin/studio/engine/phone/Held.kt`
+- `engine/src/test/kotlin/studio/engine/HeldTest.kt`
+- `apps/evidence/src/test/kotlin/studio/apps/evidence/OriginOnTheBoardTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PhoneHeldTest.kt`
 
 Pins, the board and proofs span every phone. A card shows from which phone it came, with the colour of its case and its hour. A question that asks one lead
 offers only what this lead's own phones have held; the compiler refuses a question whose right thing lies on a phone he never held.
@@ -364,7 +460,11 @@ Done when:
 
 Depends on: P52.18
 
-Files: `ui/phone/.../keypad/*`, `apps/chat/.../keypad/*`, its tests
+Files:
+- `ui/phone/src/main/kotlin/studio/ui/phone/keypad/`
+- `ui/phone/src/test/kotlin/studio/ui/phone/KeypadTest.kt`
+- `apps/chat/src/main/kotlin/studio/apps/chat/keypad/`
+- `apps/chat/src/test/kotlin/studio/apps/chat/KeypadWalkTest.kt`
 
 A small screen over real keys. A plain list of messages, one message a screen, no bubbles, no pictures of faces, a cursor that walks. Numbers sit on the keys
 one to nine: a choice is a key. The screen is 60 percent of the height at 360 dp, every key at least 48 dp.
@@ -380,7 +480,9 @@ Done when:
 
 Depends on: P52.17, P52.21
 
-Files: `ui/phone/.../phone/HandOverVoice.kt`, `ui/phone/.../keypad/KeypadSemantics.kt`, its tests
+Files:
+- `ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOverVoice.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt`
 
 A screen reader says once: whose phone, the hour, that the clock went back, how much came. It says it before the lock screen speaks. The keypad reads its line and its keys.
 
@@ -395,7 +497,11 @@ Done when:
 
 Depends on: P52.16, P52.20
 
-Files: `sim/.../PhoneSaves.kt`, `engine/src/test/.../save/*`, `titles/_fixtures/three/saves/*`
+Files:
+- `sim/src/main/kotlin/studio/sim/PhoneSaves.kt`
+- `sim/src/test/kotlin/studio/sim/PhoneSavesTest.kt`
+- `engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt`
+- `titles/_fixtures/three/saves/`
 
 Contract: a save made at any row, loaded and played on, ends with the same hash as the game that was never stopped.
 
