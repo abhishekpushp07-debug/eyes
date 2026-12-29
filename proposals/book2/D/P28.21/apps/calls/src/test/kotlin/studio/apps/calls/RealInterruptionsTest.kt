@@ -365,4 +365,77 @@ internal class RealInterruptionsTest {
         assertEquals("L2", stored.frame.lineId)
         assertEquals(RealInterruptions.Status.Paused, stored.status)
     }
+
+    private var death: RealInterruptions.Receipt? = null
+    private val authority = object : RealInterruptions.DeathJournal, RealInterruptions.Journal by journal {
+        override fun confirmedStopped() = death
+    }
+
+    @Test fun killedWithSheetOpenRestartsOnlyOnceAndKeepsTheRemainingBudget() {
+        val dead = assertNotNull(host.recover(key, savedRing, journal) { now })
+        assertTrue(dead.gain())
+        now += 1800
+        assertEquals("0", dead.sample(Control.Message))
+        val copies = List(2) { stored.frame.copy() }
+        fun restart(frame: RealInterruptions.Save) =
+            RealInterruptions(director, audio::add) { _, action -> inputs.add(action) }
+                .recoverAfterDeath(key, frame, authority) { now }
+        assertNull(restart(copies.first()))
+        death = stored.copy(revision = stored.revision - 1)
+        assertNull(restart(copies.first()))
+        death = stored.copy(key = key.copy(occurrence = 99))
+        assertNull(restart(copies.first()))
+        // The external supervisor has now terminated the process and silenced its mix.
+        audio.clear()
+        death = stored.copy()
+        assertNull(restart(savedRing))
+        now += 80000
+        val (winner, rival) = copies.map { assertNotNull(restart(it)) }
+        assertTrue(winner.gain())
+        assertFalse(winner.gain())
+        assertFalse(rival.gain())
+        assertNull(restart(copies.first()))
+        assertEquals(copies.first(), audio.single())
+        winner.confirm()
+        now += 3999
+        winner.sample()
+        assertTrue(inputs.isEmpty())
+        now++
+        winner.sample(Control.Answer)
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+        assertEquals(RealInterruptions.Status.Spent, stored.status)
+        for (copy in copies) assertNull(restart(copy))
+        death = stored
+        assertNull(restart(copies.last()))
+    }
+
+    @Test fun successorCannotClaimAfterSelectionChangedBetweenPreparationAndFocus() {
+        stored = stored.copy(revision = 4, status = RealInterruptions.Status.Active)
+        death = stored
+        val pending = assertNotNull(host.recoverAfterDeath(key, savedRing, authority) { now })
+        stored = stored.copy(key = key.copy(occurrence = 8))
+        assertFalse(pending.gain())
+        assertTrue(audio.isEmpty())
+        assertEquals(4L, stored.revision)
+    }
+
+    @Test fun killedConnectedSegmentResumesCommittedLineWithoutCountingDowntime() {
+        director.accept(Answer(open.id))
+        director.accept(Position(open.id, 900, "speaker"))
+        val frame = RealInterruptions.Save(open, director.call, "line", 400)
+        val segment = RealInterruptions.Key(7, open, null)
+        stored = RealInterruptions.Receipt(segment, frame, 3, RealInterruptions.Status.Active)
+        death = stored.copy()
+        assertNull(host.recoverAfterDeath(segment, frame.copy(lineId = "older"), authority) { now })
+        val visit = assertNotNull(host.recoverAfterDeath(segment, frame, authority) { now })
+        now += 360000
+        assertTrue(visit.gain())
+        assertEquals(frame, audio.single())
+        now += 100
+        visit.loss()
+        assertEquals(Connected("a", 1000, "speaker"), stored.frame.state)
+        assertEquals(500L, stored.frame.activeMs)
+        assertEquals("line", stored.frame.lineId)
+        assertEquals(RealInterruptions.Status.Paused, stored.status)
+    }
 }

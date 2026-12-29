@@ -26,11 +26,34 @@ internal class RealInterruptions(
         fun replace(previous: Receipt, next: Receipt): Boolean
     }
 
+    /** Independent of both saves. Certify only after fencing the dead owner and its audio. */
+    interface DeathJournal : Journal {
+        fun confirmedStopped(): Receipt?
+    }
+
+    fun recoverAfterDeath(key: Key?, restored: Save, journal: DeathJournal, clock: () -> Long): Visit? {
+        val stopped = journal.confirmedStopped() ?: return null
+        if (stopped.status != Status.Active || stopped.revision <= 0) return null
+        return prepare(key, restored, journal, clock, stopped)
+    }
+
     /** Recover only a quiescent segment. The authority, never a projection, confirms prior silence. */
-    fun recover(key: Key?, restored: Save, journal: Journal, clock: () -> Long): Visit? {
+    fun recover(key: Key?, restored: Save, journal: Journal, clock: () -> Long): Visit? =
+        prepare(key, restored, journal, clock, null)
+
+    private fun prepare(
+        key: Key?,
+        restored: Save,
+        journal: Journal,
+        clock: () -> Long,
+        stopped: Receipt?,
+    ): Visit? {
         val record = journal.selected() ?: return null
         if (key == null || key.occurrence <= 0 || record.key != key || key.open != restored.open) return null
-        if (record.status != Status.Paused || record.revision !in 0 until Long.MAX_VALUE - 1) return null
+        if (record.revision !in 0 until Long.MAX_VALUE - 1) return null
+        if (stopped == null) {
+            if (record.status != Status.Paused) return null
+        } else if (record != stopped) return null
         if (record.frame != restored || restored.state != selected.call || restored.activeMs < 0) return null
         if (restored.lineId?.isBlank() == true || current != null || recovery != null) return null
         val offer = key.offer
@@ -76,7 +99,8 @@ internal class RealInterruptions(
         }
 
         fun gain(): Boolean {
-            if (!owns(focus) || record.status != Status.Paused) return false
+            // A certified dead owner stays Active until this exact revision is atomically replaced.
+            if (!owns(focus) || focus.playing || record.status == Status.Spent) return false
             last = clock()
             if (last < 0 || !write(Status.Active)) {
                 focus.loss()
