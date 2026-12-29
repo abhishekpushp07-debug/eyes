@@ -48,7 +48,6 @@ internal fun readViewingStages(
 /** Main-program PCs only. Supply committed grants and guaranteed deliveries from the same lowering. */
 internal fun readProgramViewingStages(
     path: Path,
-    order: DeliveryOrder,
     program: List<Op>,
     sites: Map<Int, V.Site>,
     deliveries: Set<Int>,
@@ -57,6 +56,23 @@ internal fun readProgramViewingStages(
     resolve: (String) -> Int?,
 ): Outcome<V.Bound> {
     fun bad() = Outcome.Err(listOf(invalid(SourceRef(path.fileName.toString(), 1), "BIND_VIEWING_PROGRAM")))
+    // Both sides of a flag guard are possible. Never borrow an order from another lowering.
+    val edges = program.mapIndexed { pc, op ->
+        val next = pc + 1
+        val target = when (op) {
+            is Op.Jump -> op.to
+            is Op.JumpUnless -> op.to
+            else -> null
+        }
+        if (target != null && target !in next..program.lastIndex) return bad()
+        when {
+            op is Op.Jump -> listOf(op.to)
+            op is Op.JumpUnless -> listOf(next, op.to)
+            next in program.indices -> listOf(next)
+            else -> emptyList()
+        }
+    }
+    val order = DeliveryOrder.build(0, edges) ?: return bad()
     if (deliveries.any { program.getOrNull(it) !is Op.Say && program.getOrNull(it) !is Op.Sys }) return bad()
     if (otherAccess.any { (key, pcs) -> key.kind == ViewKind.PIN || pcs.any { it !in program.indices } }) return bad()
     val pins = mutableMapOf<ViewKey, MutableSet<Int>>()

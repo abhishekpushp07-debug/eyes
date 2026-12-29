@@ -14,9 +14,10 @@ Include only grants that persist until the stage. Model initial access with a se
 grant node. Multiple branches may grant the same target. Errors point to the stage header.
 Production TOML, graph extraction, pack output and actual chapter verification remain open.
 
-For a main-program graph with matching indices, readProgramViewingStages takes the pinned
-Op list, guaranteed Say/Sys delivery PCs and committed Grant PCs. Include bypass edges for
-skipped deliveries. Supply only grants known to persist. File and thread access remain explicit.
+For an IR-verified main program, readProgramViewingStages takes the pinned
+Op list, guaranteed Say/Sys delivery PCs and committed Grant PCs. It derives successors from
+Jump, both JumpUnless edges and ordinary fallthrough. Backward or off-program jumps fail closed.
+Do not include a delivery if it may be skipped at that instruction. Supply only grants known to persist. File and thread access remain explicit.
 The adapter derives pin names from instructions and checks every path for a previous delivery
 even if the first-item flag is false. Use the lower-level reader for other delivery types or
-pre-existing pins. Graph extraction and completion facts remain the caller's responsibility.
+pre-existing pins. The caller must supply completion facts, verify IR and exclude any nonlocal transfers.

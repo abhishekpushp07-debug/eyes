@@ -4,6 +4,7 @@ import java.nio.file.Path
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
+import studio.kernel.FlagExpr
 import studio.kernel.SourceRef
 import studio.kernel.PinId
 import studio.script.model.ir.Op
@@ -85,18 +86,21 @@ internal class ViewingStageTest {
 
     private fun program(
         second: Op = Op.Grant(PinId("a")),
-        deliveries: Set<Int> = setOf(0, 3),
+        deliveries: Set<Int> = setOf(0, 5),
+        jump: Int = 5,
+        bypass: Int = 4,
         others: Map<ViewKey, Set<Int>> = emptyMap(),
     ) = run {
         val root = JsonObject(mapOf("stage" to JsonArray(listOf(JsonObject(stage)))))
         TomlSource.input = TomlSource(root, mapOf("stage[0]" to 17))
         val event = Op.Sys(SysEvent("card"))
-        val ops = listOf(event, Op.Grant(PinId("a")), second, event)
-        readProgramViewingStages(path, order, ops, mapOf(3 to site), deliveries, setOf(1, 2), others) { 3 }
+        val guard = Op.JumpUnless(FlagExpr.parse("OK").getOrNull()!!, bypass)
+        val ops = listOf(event, guard, Op.Grant(PinId("a")), Op.Jump(jump), second, event)
+        readProgramViewingStages(path, ops, mapOf(5 to site), deliveries, setOf(2, 4), others) { 5 }
     }
 
     @Test fun grantIdentitiesComeFromBothLoweredBranches() {
-        assertEquals(pin, program().getOrNull()!!.cues.getValue(3).target)
+        assertEquals(pin, program().getOrNull()!!.cues.getValue(5).target)
         val error = program(Op.Grant(PinId("b"))).problemsOrEmpty().single()
         assertEquals("BIND_VIEWING_UNREACHABLE", error.message)
         assertEquals(17, error.ref?.line)
@@ -108,7 +112,19 @@ internal class ViewingStageTest {
     }
 
     @Test fun aGrantIsNotAnEarlierDeliveredItem() {
-        assertEquals("BIND_VIEWING_FIRST", program(deliveries = setOf(3)).problemsOrEmpty().single().message)
+        assertEquals("BIND_VIEWING_FIRST", program(deliveries = setOf(5)).problemsOrEmpty().single().message)
         assertEquals("BIND_VIEWING_SITE", program(deliveries = setOf(0)).problemsOrEmpty().single().message)
+    }
+
+    @Test fun branchThatJumpsPastBothGrantsCannotBorrowAProof() {
+        val problem = program(bypass = 5).problemsOrEmpty().single()
+        assertEquals("BIND_VIEWING_UNREACHABLE", problem.message)
+        assertEquals(17, problem.ref?.line)
+    }
+
+    @Test fun rejectNonForwardAndOffProgramEdges() {
+        for (bad in listOf(program(jump = 3), program(bypass = 6), program(jump = -1))) {
+            assertEquals("BIND_VIEWING_PROGRAM", bad.problemsOrEmpty().single().message)
+        }
     }
 }
