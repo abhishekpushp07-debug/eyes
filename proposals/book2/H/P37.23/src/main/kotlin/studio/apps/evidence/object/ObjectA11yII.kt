@@ -100,9 +100,17 @@ internal class ObjectA11yII(
         return bind(Shown(state, entriesByState[state].orEmpty(), kept), null, null, viewer)
     }
 
+    /** Ignore old callbacks before checking for a closed viewer, so they cannot retire its replacement. */
+    private fun boundFrame(viewer: StateSwitch, elapsedMs: Long = 0): StateSwitch.Frame? {
+        if (viewer !== bound) return null
+        val frame = viewer.frame(elapsedMs)
+        if (frame == null) close()
+        return frame
+    }
+
     /** The handle sends absolute angles, so a later step supersedes any undrawn change. */
     fun queueLight(viewer: StateSwitch, azimuth: Float, elevation: Float): Boolean {
-        if (viewer !== bound || directions.isEmpty() || viewer.frame() == null ||
+        if (boundFrame(viewer) == null || directions.isEmpty() ||
             !azimuth.isFinite() || elevation !in 5f..80f
         ) return false
         pendingLight = azimuth to elevation
@@ -111,8 +119,7 @@ internal class ObjectA11yII(
 
     /** Before drawing, merge the latest key into the first settled layer's own pose. */
     fun prepareFrame(viewer: StateSwitch, elapsedMs: Long = 0): StateSwitch.Frame? {
-        if (viewer !== bound) return null
-        val frame = viewer.frame(elapsedMs) ?: return null
+        val frame = boundFrame(viewer, elapsedMs) ?: return null
         val (azimuth, elevation) = pendingLight ?: return frame
         if (frame.incoming != null) return frame
         val pose = frame.shown.pose.copy(lightAzimuth = azimuth, lightElevation = elevation)
@@ -142,7 +149,7 @@ internal class ObjectA11yII(
         val current = Any()
         token = current
         fun runIfCurrent(block: () -> Unit): Boolean {
-            if (current !== token) return false
+            if (current !== token || (viewer != null && boundFrame(viewer) == null)) return false
             block()
             return true
         }

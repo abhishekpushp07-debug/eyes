@@ -189,28 +189,33 @@ class ObjectA11yIITest {
 
     private val start = ViewPose(42f, 12f, 1.5f, "s1", 90f, 10f)
 
-    private fun heldViewer(): StateSwitch {
-        val states = tag.states.map { choice ->
-            val pose = if (choice.id == "s1") start else start.copy(state = choice.id, yaw = 73f)
+    private fun heldViewer(item: Item = tag): StateSwitch {
+        val states = item.states.map { choice ->
+            val yaw = when (choice.id) {
+                "s1" -> start.yaw
+                "s2" -> 73f
+                else -> 118f
+            }
+            val pose = start.copy(state = choice.id, yaw = yaw)
             StateSwitch.State(choice.id, choice.label, listOf(
                 StateSwitch.Still("home", pose),
                 StateSwitch.Still("rake", pose.copy(lightElevation = 5f)),
                 StateSwitch.Still("side", pose.copy(lightAzimuth = 105f, lightElevation = 5f)),
             ))
         }
-        return StateSwitch(tag.asset, states, start, live = true)
+        return StateSwitch(item.asset, states, start, live = true)
     }
 
     private var dirty = 0
 
-    private fun heldControls(viewer: StateSwitch): ObjectA11yII {
+    private fun heldControls(viewer: StateSwitch, item: Item = tag): ObjectA11yII {
         lateinit var ui: ObjectA11yII
         lateinit var handle: LightHandle
         handle = LightHandle.create(true, "Light", 90.0, 10.0) {
             dirty++
             assertTrue(ui.queueLight(viewer, handle.key.azimuth, handle.key.elevation.toFloat()))
         }!!
-        ui = stepped(tag, handle, viewer)
+        ui = stepped(item, handle, viewer)
         return ui
     }
 
@@ -273,6 +278,59 @@ class ObjectA11yIITest {
         assertEquals(2, dirty)
     }
 
+    @Test fun replacementSelectionAppliesQueuedLightOnlyToTheFinalStillAndSpeaksOnlyItsEntry() {
+        val item = tag.copy(states = tag.states + Named("s3", "Later"))
+        val words = entries + ("s3" to mapOf("p3" to "0 9"))
+        val viewer = heldViewer(item)
+        val ui = heldControls(viewer, item)
+        val live = ui.showState(viewer, words)!!
+        assertTrue(live.objects.single().states.single { it.action.label == "After" }.action.activate())
+        assertEquals(.5f, ui.prepareFrame(viewer, 110)!!.fraction)
+        assertTrue(live.lights.single { it.label == "Low" }.activate())
+        assertTrue(live.objects.single().states.single { it.action.label == "Later" }.action.activate())
+        viewer.useStills()
+        val replacement = ui.prepareFrame(viewer)!!
+        assertEquals(0f, replacement.fraction)
+        assertEquals(StateSwitch.Layer(start, "home"), replacement.shown)
+        assertEquals("s3", replacement.incoming!!.pose.state)
+        val still = ui.showState(viewer, words)!!
+        assertFalse(live.lights.first().activate())
+        assertTrue(still.objects.single().parts.last().readEntry!!.invoke())
+        assertEquals("home", ui.prepareFrame(viewer, 219)!!.incoming!!.still)
+        val settled = ui.prepareFrame(viewer, 220)!!
+        val expected = start.copy(state = "s3", yaw = 118f, lightElevation = 5f)
+        assertEquals(StateSwitch.Layer(expected, "rake"), settled.shown)
+        assertSame(settled, ui.prepareFrame(viewer))
+        val group = ui.showState(viewer, words)!!.objects.single()
+        assertEquals("Later", group.states.single { it.selected }.action.label)
+        assertTrue(group.parts.last().readEntry!!.invoke())
+        assertTrue(group.parts.last().action.activate())
+        assertEquals(listOf("Before", "0 4", "Later", "0 9"), speech)
+        assertEquals(listOf(Request.Select("a", "s2"), Request.Select("a", "s3"), Request.Pick("a", "p3")), requests)
+        assertEquals(1, dirty)
+    }
+
+    @Test fun reselectingTheShownStateCancelsTheWipeButKeepsTheLatestLight() {
+        val viewer = heldViewer()
+        val ui = heldControls(viewer)
+        val screen = ui.showState(viewer, entries)!!
+        val choices = screen.objects.single().states
+        assertTrue(choices.last().action.activate())
+        assertNotNull(ui.prepareFrame(viewer, 219)!!.incoming)
+        assertTrue(screen.lights.single { it.label == "Low" }.activate())
+        assertTrue(screen.lights.single { it.label == "From right" }.activate())
+        assertTrue(choices.first().action.activate())
+        val settled = ui.prepareFrame(viewer)!!
+        assertNull(settled.incoming)
+        assertEquals(start.copy(lightAzimuth = 105f, lightElevation = 5f), settled.shown.pose)
+        assertSame(settled, ui.prepareFrame(viewer, 220))
+        val group = ui.showState(viewer, entries)!!.objects.single()
+        assertTrue(group.states.first().selected)
+        assertTrue(group.parts.last().readEntry!!.invoke())
+        assertEquals(listOf("Before", "0 4"), speech)
+        assertEquals(2, dirty)
+    }
+
     @Test fun cancelledScrubUsesLatestStillLightOnTheOriginalState() {
         val viewer = heldViewer()
         val ui = heldControls(viewer)
@@ -313,6 +371,68 @@ class ObjectA11yIITest {
             assertEquals(start, ui.prepareFrame(viewer)!!.shown.pose)
         }
         assertEquals(3, dirty)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun replacementSwitchKeepsItsOwnQueuedLightWhenTheOldViewerCloses() {
+        val old = heldViewer()
+        val next = heldViewer()
+        val ui = session(tag, held = light)
+        val stale = ui.showState(old, entries)!!
+        assertTrue(old.select("s2"))
+        assertTrue(ui.queueLight(old, 90f, 5f))
+        val current = ui.showState(next, entries)!!
+        assertEquals(start, ui.prepareFrame(next)!!.shown.pose)
+        assertTrue(next.select("s2"))
+        assertTrue(ui.queueLight(next, 105f, 5f))
+        old.close()
+        assertNull(ui.prepareFrame(old, 220))
+        assertFalse(ui.queueLight(old, 90f, 5f))
+        assertFalse(stale.lights.last().activate())
+        assertFalse(stale.objects.single().parts.last().readEntry!!.invoke())
+        assertTrue(current.objects.single().parts.last().readEntry!!.invoke())
+        next.useStills()
+        val expected = start.copy(state = "s2", yaw = 73f, lightAzimuth = 105f, lightElevation = 5f)
+        assertEquals(StateSwitch.Layer(expected, "side"), ui.prepareFrame(next, 220)!!.shown)
+        assertEquals(listOf("Before", "0 4"), speech)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun closingBoundSwitchWithQueuedLightRetiresControlsBeforeTheReplacementBinds() {
+        val old = heldViewer()
+        val ui = session(tag, held = light)
+        val stale = ui.showState(old, entries)!!
+        assertTrue(old.select("s2"))
+        assertTrue(ui.queueLight(old, 90f, 5f))
+        old.close()
+        assertFalse(stale.objects.single().parts.last().readEntry!!.invoke())
+        assertFalse(stale.lights.last().activate())
+        assertFalse(stale.objects.single().parts.last().action.activate())
+        assertFalse(stale.objects.single().states.last().action.activate())
+        assertNull(ui.prepareFrame(old, 220))
+        val next = heldViewer()
+        assertNotNull(ui.showState(next, entries))
+        assertEquals(start, ui.prepareFrame(next)!!.shown.pose)
+        assertEquals(listOf("Before", "Before"), speech)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun firstFrameOrLightCallbackAfterViewerCloseResetsTheAnnouncementBeforeRebinding() {
+        val ui = session(tag, held = light)
+        var viewer = heldViewer()
+        var current = ui.showState(viewer, entries)!!
+        for (frameFirst in listOf(true, false)) {
+            assertTrue(ui.queueLight(viewer, 90f, 5f))
+            viewer.close()
+            if (frameFirst) assertNull(ui.prepareFrame(viewer, 220))
+            else assertFalse(ui.queueLight(viewer, 105f, 5f))
+            val stale = current
+            viewer = heldViewer()
+            current = ui.showState(viewer, entries)!!
+            assertFalse(stale.objects.single().parts.last().readEntry!!.invoke())
+            assertEquals(start, ui.prepareFrame(viewer)!!.shown.pose)
+        }
+        assertEquals(List(3) { "Before" }, speech)
         assertTrue(requests.isEmpty())
     }
 
