@@ -2,6 +2,7 @@ package studio.engine.vm
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import studio.engine.field.fieldSilence
 import studio.script.model.ir.Presentation
 
 /**
@@ -12,8 +13,9 @@ internal fun Execution.timeout(index: Int): String? {
     val def = open(index) ?: return "Interaction is not open"
     val fields = pack.choiceDirection(index)
     val deadline = (fields?.get("deadline") as? JsonPrimitive)?.intOrNull ?: ZERO
-    val option = (fields?.get("onTimeout") as? JsonPrimitive)?.intOrNull
-    if (deadline <= ZERO && option == null) return "Interaction has no deadline"
+    val named = (fields?.get("onTimeout") as? JsonPrimitive)?.intOrNull
+    if (deadline <= ZERO && named == null) return "Interaction has no deadline"
+    val option = named ?: pack.fieldSilence(index)
     if (option == null) {
         val blocking = world.pending.interaction == index
         close(index, CloseReason.TIMED_OUT)

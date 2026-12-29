@@ -3,6 +3,7 @@ package studio.engine.session
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.files.SessionFileIndex
+import studio.engine.paper.withWriting
 import studio.engine.phone.Examination
 import studio.engine.phone.examTimeout
 import studio.engine.query.InteractionView
@@ -30,7 +31,7 @@ internal fun SessionState.viewAfter(
         is Intent.Read -> withReadMark(intent, screen).viewState
         is Intent.Route -> withRoute(intent)
         is Intent.Scroll -> withScroll(intent, screen)
-        else -> null
+        else -> withWriting(intent)
     }
 
 private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): ViewState {
@@ -43,8 +44,9 @@ private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): View
 /** A post is opened once and for all. */
 private fun SessionState.withWatched(intent: Intent.Watch): ViewState {
     val player = viewState.player
-    val open = status == SessionStatus.PLAYING && intent.playback == playback && player.watched.size < MAX_ENTRIES
-    return if (open) viewState.copy(player = player.copy(watched = player.watched.adding(intent.id))) else viewState
+    val open = intent.playback == playback && status == SessionStatus.PLAYING && player.watched.size < MAX_ENTRIES
+    val watched = if (open) player.watched.adding(intent.id) else player.watched
+    return if (watched == player.watched) viewState else viewState.copy(player = player.copy(watched = watched))
 }
 
 internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {

@@ -30,7 +30,7 @@ internal class SpokenFilmTest {
             "yard",
             "Yard",
             FeedCamera(AssetId("quiet"), fastMs = 5_000),
-            FeedRecord(listOf(FeedFilm(film.id, 10_000)), listOf(DarkSpan(30_000, 40_000))),
+            FeedRecord(listOf(FeedFilm(film.id, 10_000)), listOf(DarkSpan(30_000, 40_000, "Lens covered"))),
         )
     private val clock =
         WallClock(

@@ -65,7 +65,11 @@ internal interface DeckEvents {
 }
 
 internal interface Decks {
-    fun open(events: DeckEvents): Deck
+    /** [small] after a failure: the lighter size of the same film, where there is one. */
+    fun open(
+        events: DeckEvents,
+        small: Boolean,
+    ): Deck
 
     /** Let go of what is kept only to be quick next time. */
     fun trim()

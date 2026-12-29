@@ -35,7 +35,7 @@ messages opens like a book, with its own search.
 `EpisodePack.tables`, `PhoneId`, `PhonesTable`, holder lookup, `Detail`, `ToolKinds`, save v3. S01: `EpisodeTable`, `SeasonCheck`,
 `MoveSource`. S11: `:apps:photos`, `P58Wiring.kt`, lexicon file of the phase. S04: `VideoSlot`. S10: the pace rule (Extended, Untimed).
 
-**Gives.** `PictureFacts`, `PhotoTable` (the contract's `Gallery`), `LookEntry`, `ExamTable`, `LockDef`, `Examination`, `pictureSheet`.
+**Gives.** `PictureFacts`, `PhotoTable` (the contract's `Gallery`), `Examination.Seen`, `ExamTable`, `LockDef`, `Examination`, `pictureSheet`.
 
 **Ring.** A = lead, B = model and compiler, C = engine and robot, D = screens. Checker: the next letter. Watcher: the one after.
 
@@ -110,9 +110,9 @@ Files: `engine/src/main/kotlin/studio/engine/phone/LookLog.kt`, `engine/src/main
 
 Contract:
 ```kotlin
-public data class LookEntry(val phone: PhoneId, val target: Target, val at: StoryInstant)
+public data class Examination.Seen(val phone: PhoneId, val target: Target, val at: StoryInstant)
 public data class LookCost(val chat: Int = 3, val paper: Int = 2, val picture: Int = 1)
-internal fun looks(phone, from: StoryInstant, seen: List<Target>, rule): PersistentList<LookEntry>
+internal fun looks(phone, from: StoryInstant, seen: List<Target>, rule): PersistentList<Examination.Seen>
 ```
 A look has no stored minute: it follows from the order. First look at a chat 3 minutes, a paper or record 2, a picture 1; its details, rows and lines are
 free. The same thing again is no new entry and costs nothing. Apps and lists cost nothing: the way in is free. **A wrong try is a look too**
