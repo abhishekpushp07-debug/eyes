@@ -1,0 +1,2 @@
+# Existing environment only. Native WebP 1.6.0 and LittleCMS 2.19 are checked at runtime.
+Pillow==13.0.0

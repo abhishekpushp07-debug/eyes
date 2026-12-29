@@ -1,0 +1,28 @@
+# Offline image intake
+
+Use the existing Python 3.12 environment and the versions in requirements.txt.
+From this directory run the synthetic suite with no persistent images.
+
+    python3 -B -m unittest discover -s tests -v
+
+For a single writer in a dedicated staging folder use
+
+    python3 intake.py STAGE INPUT --as sample --source illustrated --by studio --licence internal --episode 2
+
+Episode defaults to 1. Generated work also requires --tool and --model.
+Date defaults to the original file's UTC modification day. Pass --date YYYY-MM-DD
+for a fixed provenance day across copies. Use identical native codec builds for
+byte comparisons. Untagged RGB and grayscale inputs are assumed sRGB.
+The first ladder quality meeting 450000 bytes wins. Difficult alpha may fail.
+
+Image layout follows assets/img/e2/sample.webp. The build-only lookup mirrors
+that path as provenance/img/e2/sample.asset.toml outside the asset scan.
+Each file is replaced atomically. If interrupted between replacements, block
+packaging until the measured hash matches the sidecar. Rerun from the original.
+Manifest wiring, pack exclusion proof and final layout approval remain open.
+
+Capture stdout as one JSON object per successful image for the P36.16
+MediaBudget.Asset inputs. nextStepBytes measures the immediate next rung
+on the same prepared pixels, even when it would increase size. Null means
+the final rung. Retain the facts in build storage only. Verify the output
+hash before associating these measurements with the staged file.
