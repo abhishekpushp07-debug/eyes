@@ -1,0 +1,84 @@
+package studio.media.video
+
+import android.view.Surface
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import studio.kernel.AssetId
+import studio.media.video.api.ClipRef
+import studio.media.video.fake.FakeVideoEngine
+import studio.media.video.host.ClipFault
+import studio.media.video.host.ClipHost
+import studio.media.video.host.ClipPolicy
+import studio.media.video.host.ClipSize
+import studio.media.video.host.DecoderLease
+import studio.platform.device.DeviceTier
+import studio.platform.memory.MemoryBudget
+
+internal class ClipFixture : ClipHost {
+    val clip = ClipRef(AssetId("sample"), true, true, 120, 24)
+    var now = 0L
+    var free = true
+    var voice = false
+    var screen = false
+    val attempts = mutableListOf<ClipRef>()
+    val diagnostics = mutableListOf<ClipFault>()
+    val lease = DecoderLease(this, MemoryBudget(DeviceTier.Lite), 4096, 512)
+    private val clock = FakeVideoEngine { now }
+    override fun acquire(clip: ClipRef, frame: Int) = free.also { attempts += clip }
+    override fun release(frame: Int) = check(!voice && !screen)
+    override fun takeVoice() = true.also { voice = true }
+    override fun dropVoice() { voice = false }
+    override fun keepScreenOn(enabled: Boolean) { screen = enabled }
+    override fun clearPicture() = Unit
+    fun open(
+        tier: DeviceTier = DeviceTier.Mid,
+        lighter: Boolean = false,
+        disabled: Boolean = false,
+        ref: ClipRef = clip,
+    ) = ClipPolicy(tier, lighter, disabled, lease, clock, { "key.$it" }, diagnostics::add).open(ref)
+}
+
+class ClipPolicyTest {
+    @Test fun everyTierBothSizesAndOverrides() {
+        val f = ClipFixture()
+        for (tier in DeviceTier.entries) for (mask in 0..7) {
+            val large = mask and 1 != 0
+            val lighter = mask and 2 != 0
+            val disabled = mask and 4 != 0
+            val expected = when {
+                disabled -> ClipSize.STILLS
+                lighter || tier == DeviceTier.Lite || !large -> ClipSize.SMALL
+                else -> ClipSize.LARGE
+            }
+            val p = f.open(tier, lighter, disabled, f.clip.copy(hasLarge = large))
+            assertEquals(expected, p.size)
+            p.attach(Surface())
+            f.attempts.clear()
+            p.play()
+            assertEquals(if (disabled) 0 else 1, f.attempts.size)
+            if (!disabled) assertEquals(f.clip.copy(hasSmall = expected == ClipSize.SMALL,
+                hasLarge = expected == ClipSize.LARGE), f.attempts.single())
+            p.close()
+        }
+    }
+
+    @Test fun missingPermittedSizeAndRetiredVisitCannotChangeNewChoice() {
+        val f = ClipFixture()
+        val old = f.open(DeviceTier.Lite, ref = f.clip.copy(hasSmall = false))
+        assertEquals(ClipSize.STILLS, old.size)
+        val current = f.open()
+        old.fault(ClipFault.DECODER_ERROR)
+        old.close()
+        assertNull(old.picture())
+        assertEquals(ClipSize.LARGE, current.size)
+        assertEquals(listOf(ClipFault.DAMAGED_FILE), f.diagnostics)
+        val bad = f.open(ref = f.clip.copy(fps = 0))
+        bad.attach(Surface())
+        bad.play()
+        assertNull(bad.picture())
+        assertEquals(0, f.attempts.size)
+        assertEquals(false, f.screen)
+        bad.close()
+    }
+}

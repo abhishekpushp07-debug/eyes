@@ -1,0 +1,107 @@
+package studio.media.video.host
+
+import android.view.Surface
+import studio.media.video.api.ClipPlayback
+import studio.media.video.api.ClipRef
+import studio.media.video.api.PlaybackState
+import studio.media.video.fake.FakeVideoEngine
+
+internal data class ClipPicture(val frame: Int, val picture: Int, val wordsKey: String?)
+
+// One serialized visit owns the timeline, including fractional ticks, through a one-way decoder loss.
+internal class StillsPlayback(
+    private val clip: ClipRef,
+    initial: ClipSize,
+    private val lease: DecoderLease,
+    private val clock: FakeVideoEngine,
+    private val wordsAt: (Int) -> String?,
+    private val diagnose: (ClipFault) -> Unit,
+    private val player: ClipPlayback = clock.open(clip),
+) : ClipPlayback by player {
+    var size = initial
+        private set
+    private var watching = false
+    private var lost = false
+    private val active get() = lease.active === this
+
+    fun picture(): ClipPicture? {
+        if (!active || state.value is PlaybackState.Failed) return null
+        val at = frame()
+        val before = at - at % clip.fps
+        val after = before.toLong() + clip.fps
+        val picture = when {
+            size != ClipSize.STILLS -> at
+            after < clip.frameCount && after - at < at - before -> after.toInt()
+            else -> before
+        }
+        return ClipPicture(at, picture, wordsAt(at))
+    }
+
+    // Count actual surface losses, never routine detach or duplicate notifications for a lost surface.
+    fun fault(reason: ClipFault) {
+        if (!active || size == ClipSize.STILLS || state.value is PlaybackState.Failed) return
+        if (reason == ClipFault.SURFACE_LOST) {
+            if (!clock.attached) return
+            detach()
+            if (!lost) {
+                lost = true
+                return
+            }
+        } else {
+            lease.pressure()
+        }
+        size = ClipSize.STILLS
+        clock.loseDecoder()
+        diagnose(reason)
+    }
+
+    override fun attach(surface: Surface) {
+        if (!active) return
+        detach()
+        player.attach(surface)
+    }
+
+    override fun detach() {
+        if (!active || !clock.attached) return
+        lease.pressure()
+        player.detach()
+    }
+
+    override fun play() {
+        if (!active || state.value is PlaybackState.Failed || !lease.visible || !clock.attached) return
+        val at = frame()
+        if (watching) return
+        val start = if (state.value == PlaybackState.Ended) 0 else at
+        if (size != ClipSize.STILLS && !lease.acquire(clip, start)) fault(ClipFault.NO_DECODER)
+        if (size != ClipSize.STILLS && !lease.host.takeVoice()) {
+            lease.release()
+            return
+        }
+        player.play()
+        watching = true
+        lease.host.keepScreenOn(true)
+    }
+
+    private fun sync() {
+        if (!active) return
+        if (watching && state.value != PlaybackState.Playing) {
+            watching = false
+            lease.host.keepScreenOn(false)
+            if (size != ClipSize.STILLS) lease.host.dropVoice()
+        }
+        if (state.value == PlaybackState.Ended) lease.release()
+    }
+
+    override fun frame(): Int = player.frame().also { sync() }
+    override fun pause() = player.pause().also { sync() }
+    override fun step(frames: Int) = player.step(frames).also { sync() }
+    override fun seekTo(frame: Int) = player.seekTo(frame).also { sync() }
+    override fun speed(times: Float) = player.speed(times).also { sync() }
+
+    override fun close() {
+        if (!active) return
+        pause()
+        lease.close()
+        player.close()
+    }
+}
