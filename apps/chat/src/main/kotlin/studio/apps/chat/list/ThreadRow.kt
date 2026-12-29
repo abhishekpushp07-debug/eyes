@@ -1,6 +1,7 @@
 package studio.apps.chat.list
 
 import android.icu.text.BreakIterator
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,7 @@ private const val DETAIL_GAP = 4
 private const val LABEL_BAND = 48
 private const val RECEIPT_ICON_DP = 16
 private const val BADGE = 22
+private const val WAITS_DP = 10
 private const val BADGE_PAD = 6
 private const val ONE = 1
 private const val ZERO = 0
@@ -95,7 +97,11 @@ internal data class ThreadRowData(
     val receipt: Receipt? = null,
     /** So many of the unread ones were opened on another device. */
     val opened: Int = 0,
-)
+    /** Something waits for him here that is no message. */
+    val waits: Boolean = false,
+) {
+    val marked: Boolean get() = waits || unread > ZERO
+}
 
 @Immutable
 internal data class RowPalette(
@@ -172,7 +178,7 @@ internal fun threadRow(
             .combinedClickable(role = Role.Button, onClick = tap, onLongClick = menu, hapticFeedbackEnabled = false)
             .padding(LocalRowPadding.current)
     val palette = style.palette
-    val title = if (data.unread > ZERO) palette.title.copy(fontWeight = FontWeight.SemiBold) else palette.title
+    val title = if (data.marked) palette.title.copy(fontWeight = FontWeight.SemiBold) else palette.title
     Row(item, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
         Box(Modifier.size(AVATAR_DP.dp).clip(style.shape), contentAlignment = Alignment.Center) {
             style.avatar(data.label)
@@ -220,11 +226,15 @@ private fun stamp(
     data: ThreadRowData,
     palette: RowPalette,
 ) {
-    val accent = data.unread > ZERO
+    val accent = data.marked
     val effect = LocalBadgeEffect.current(data.unread)
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(DETAIL_GAP.dp)) {
         singleLine(data.stamp, if (accent) palette.meta.copy(color = palette.accent) else palette.meta)
-        if (accent) {
+        if (accent && data.unread == ZERO) {
+            Box(Modifier.size(BADGE.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(WAITS_DP.dp).background(palette.accent, CircleShape))
+            }
+        } else if (accent) {
             val badge =
                 effect
                     .defaultMinSize(BADGE.dp, BADGE.dp)

@@ -62,6 +62,29 @@ internal class OpenedBadgeShotsTest {
         }
     }
 
+    /** His own turn is no message: a dot where the number would stand, and nothing that can be counted. */
+    @Test
+    fun aDotWithoutANumberWhereTheStoryWaitsForHim() {
+        val turn = sampleRow(1).copy(preview = "", unread = 0, waits = true)
+        val told = turn.copy(preview = "The key hangs behind the boiler")
+        val rows = listOf(turn, told, fresh.copy(waits = true), sampleRow(4))
+        for (dark in listOf(false, true)) {
+            for (scale in listOf(1f, ShotConfig.ACCESSIBLE_FONT)) {
+                Shot.capture("waiting-row", ShotConfig(360, 640, dark = dark, fontScale = scale)) {
+                    StudioTheme(dark = dark, reduceMotion = true) {
+                        Column(Modifier.fillMaxSize().background(Studio.colors.surface0).padding(vertical = 8.dp)) {
+                            rows(rows, dark)
+                        }
+                    }
+                }
+            }
+        }
+        withConversation(ChatViewport(width = 360), { Column { rows(rows) } }) {
+            assertEquals(emptyList(), it.lines("0") + it.lines("1"))
+            assertEquals(1, it.lines("2").size)
+        }
+    }
+
     @Test
     fun theRingTakesNoMoreRoomThanTheDisc() {
         for (scale in listOf(1f, 1.5f, 2f)) {
