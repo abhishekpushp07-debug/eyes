@@ -63,14 +63,14 @@ class IncomingAnnouncementsTest {
         mounted { view ->
             val lifecycle = (view.context as ComponentActivity).lifecycle as LifecycleRegistry
             assertEquals(Lifecycle.State.RESUMED, lifecycle.currentState)
-            queue.add(0, true, "Guest", "Before")
+            queue.add(0, true, "Guest") { "Before" }
             queue.advance(999, true)
             lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
             lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
             queue.advance(1000, true)
             assertTrue(output.isEmpty())
             lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-            queue.add(1100, true, "Guest", "While paused")
+            queue.add(1100, true, "Guest") { "While paused" }
             queue.advance(2200, true)
             lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
             assertOnlyFreshContent()
@@ -80,7 +80,7 @@ class IncomingAnnouncementsTest {
     @Test
     fun accessibilityFocusLossDropsQueuedAndUnfocusedContent() {
         mounted { view ->
-            queue.add(0, true, "Guest", "Before")
+            queue.add(0, true, "Guest") { "Before" }
             focused.value = false
             view.settleChat()
             focused.value = true
@@ -89,7 +89,7 @@ class IncomingAnnouncementsTest {
             assertTrue(output.isEmpty())
             focused.value = false
             view.settleChat()
-            queue.add(1100, true, "Guest", "Elsewhere")
+            queue.add(1100, true, "Guest") { "Elsewhere" }
             focused.value = true
             view.settleChat()
             assertOnlyFreshContent()
@@ -100,16 +100,16 @@ class IncomingAnnouncementsTest {
     fun sameAppThreadAndLexiconDoNotRetainSpeechAcrossTitles() {
         mounted { view ->
             val previous = queue
-            previous.add(0, true, "Guest", "Earlier title")
+            previous.add(0, true, "Guest") { "Earlier title" }
             owner.value = AnnouncementHost("Second")
             view.settleChat()
             assertNotSame(previous, queue)
             previous.advance(1000, true)
-            previous.add(1100, true, "Guest", "Late callback")
+            previous.add(1100, true, "Guest") { "Late callback" }
             previous.advance(2100, true)
             assertOnlyFreshContent()
         }
-        queue.add(5000, true, "Guest", "Disposed")
+        queue.add(5000, true, "Guest") { "Disposed" }
         queue.advance(6000, true)
         assertEquals(1, output.size)
     }
@@ -117,7 +117,7 @@ class IncomingAnnouncementsTest {
     private fun assertOnlyFreshContent() {
         queue.advance(3000, true)
         assertTrue(output.isEmpty())
-        queue.add(3100, true, "Guest", "Fresh")
+        queue.add(3100, true, "Guest") { "Fresh" }
         queue.advance(4100, true)
         val expected = Lexicons.defaults.text(LexKeys.LIVE_ANNOUNCE, "sender" to "Guest", "body" to "Fresh")
         assertEquals(listOf(expected), output)
