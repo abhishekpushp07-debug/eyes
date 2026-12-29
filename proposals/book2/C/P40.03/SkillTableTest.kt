@@ -48,6 +48,38 @@ fun main() {
     check(timedTable.rows.filterValues { it.uses.single() == 1 }.keys == exercised)
     check(Warning("TEACH_FIRST_USE_TIMED", Skill.Compare, timed.site) in timedTable.warnings)
 
+    val phrase = AnswerShape(Form.Phrase, parts = listOf(AnswerShape(Form.DocumentLine)))
+    val details = AnswerShape(Form.Details, parts = listOf(AnswerShape(Form.Pin)))
+    val set = AnswerShape(Form.SetOf, parts = listOf(phrase, details, phrase))
+    val targets = listOf(set, AnswerShape(Form.Nothing))
+    val group = Interaction(Kind.Action, targets)
+    val early = Question(Site(1, 5), group)
+    val shared = Question(Site(2, 6), group.copy(staging = staged))
+    val pathsToGroup = listOf(listOf(early, shared), listOf(shared))
+    val compound = skillTable(2, pathsToGroup, mapOf(Skill.Gather to setOf(Skill.Search)))
+    val learned = setOf(Skill.Gather, Skill.MarkWords, Skill.Details, Skill.Search, Skill.Proof)
+    check(compound.rows.filterValues { it.uses == listOf(1, 1) }.keys == learned)
+    check(compound.rows.filterValues { it.primary.any { n -> n > 0 } }.keys == setOf(Skill.Gather))
+    check(compound.rows.getValue(Skill.Gather).primary == listOf(1, 1))
+    for (order in listOf(targets, targets.reversed())) for (right in listOf(0, 1, null)) {
+        val hint = shapeHints(group.kind, order, right, staged)
+        check(hint.primary == Skill.Gather)
+        val shape = when (right?.let { order[it].form }) {
+            Form.SetOf -> ShapeHint(HintKind.Group, 3)
+            Form.Nothing -> ShapeHint(HintKind.WrittenOption)
+            else -> null
+        }
+        check(hint.hint == shape)
+    }
+    check(learned.all { compound.rows.getValue(it).everyRoad == shared.site })
+    check(compound.warnings.toSet() == (learned + Skill.Deadline).mapTo(mutableSetOf()) {
+        Warning("TEACH_FIRST_USE_TIMED", it, shared.site)
+    })
+    val stale = shared.copy(interaction = shared.interaction.copy(memberForms = emptySet()))
+    check(runCatching {
+        skillTable(2, pathsToGroup + listOf(listOf(stale)), emptyMap())
+    }.exceptionOrNull() is IllegalArgumentException)
+
     val base = ask(1, 1, Kind.Search)
     val first = ask(1, 2, Kind.Compare)
     val second = ask(1, 3, Kind.Compare)
@@ -87,5 +119,5 @@ fun main() {
     } finally {
         root.toFile().deleteRecursively()
     }
-    println("P40.03 PASS 17 rows, 6 synthetic first sites, 3 warnings, 5 invalid inputs, primary/hint, TSV + Markdown")
+    println("P40.03 PASS 17 rows, 6 synthetic first sites, 3+6 warnings, 6 invalid inputs, 5 compound skills, TSV + MD")
 }
