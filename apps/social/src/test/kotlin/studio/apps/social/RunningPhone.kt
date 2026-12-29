@@ -126,7 +126,7 @@ internal fun evening(
 internal class RunningPhone(
     val time: VirtualDirector<TitleSession, SessionState>,
     val screen: SocialHost,
-    private val turn: (AppRoute) -> Unit,
+    private val turn: (ThreadId?, Long?) -> Unit,
 ) {
     val frame get() = time.director.state.value
 
@@ -145,7 +145,7 @@ internal class RunningPhone(
         thread: ThreadId?,
         at: Int?,
     ) {
-        turn(AppRoute(square, thread, at?.toLong()))
+        turn(thread, at?.toLong())
         settle()
     }
 
@@ -175,6 +175,22 @@ internal fun played(
     pace: Pace = Pace.FAST,
     video: VideoEngine? = null,
     check: RunningPhone.() -> Unit,
+) = running(pack, pace) { time ->
+    val session = time.director
+    time.advanceUntilIdle()
+    val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
+    val plugin = if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video)
+    var route by mutableStateOf(AppRoute(app))
+    onScreen({ StudioTheme { plugin.Screen(route, host) } }) {
+        RunningPhone(time, this) { thread, at -> route = AppRoute(app, thread, at) }.check()
+    }
+}
+
+/** The story alone, unlocked. Nothing has been told yet. */
+internal fun running(
+    pack: EpisodePack,
+    pace: Pace,
+    check: (VirtualDirector<TitleSession, SessionState>) -> Unit,
 ) {
     val time =
         VirtualDirector(
@@ -185,14 +201,9 @@ internal fun played(
             { it.state },
         )
     time.use {
-        val session = it.director
-        session.intent(Intent.SetPace(pace))
-        session.intent(Intent.Unlock())
-        it.advanceUntilIdle()
-        val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
-        val plugin = if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video)
-        var route by mutableStateOf(AppRoute(app))
-        onScreen({ StudioTheme { plugin.Screen(route, host) } }) { RunningPhone(it, this) { to -> route = to }.check() }
+        it.director.intent(Intent.SetPace(pace))
+        it.director.intent(Intent.Unlock())
+        check(it)
     }
 }
 

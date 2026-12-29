@@ -110,6 +110,18 @@ internal class StreamPageTest {
             assertTrue(sees("louder. Kept"), "${screen.said()}")
         }
 
+    /** Ten minutes after its end the room is empty while he stands in it. Not even a link to one of its lines opens it again. */
+    @Test
+    fun noWayLeadsBackIn() =
+        played(evening, beam) {
+            turnTo(OpContext.InApp(beam))
+            touch("Post")
+            assertTrue(sees("Nobody is live."), "${screen.said()}")
+            assertFalse(sees("louder") || sees("Much later"))
+            follow(booth, 3)
+            assertTrue(sees("Nobody is live.") && !sees("louder"))
+        }
+
     private fun RunningPhone.beats(): List<String> =
         (Social.room(frame, beam).state as? StreamState.Live)?.caption.orEmpty().toList()
 
@@ -155,6 +167,8 @@ internal class StreamPageTest {
                 notice("It has ended", 40),
                 say(ann, "Later", 23, 42),
                 say(me, "Mine", 23, 43),
+                say(ann, "Much later", 23, 55),
+                say(me, "Held", 23, 56),
                 Op.Lock("Night", true),
                 streams = StreamTable(listOf(StreamDef(beam, lineAt(1), listOf(lineAt(3)), end = lineAt(4)))),
             )
