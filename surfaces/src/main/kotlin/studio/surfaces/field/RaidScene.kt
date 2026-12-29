@@ -54,9 +54,10 @@ internal fun raidScene(
                 .padding(Studio.dimens.space12),
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
         ) {
-            unitCards(draft)
-            orderBox(draft)
+            if (!draft.asking) unitCards(draft)
+            if (draft.asking || draft.posts.isNotEmpty()) planInWords(draft)
         }
+        if (draft.given == null) orderBox(draft)
     }
 }
 
@@ -203,8 +204,9 @@ private fun callSign(
     )
 }
 
-private const val PLAN = 1f
-private const val CARDS = 1.1f
+/** The marks on the house need their room. The cards can be scrolled. */
+private const val PLAN = 1.5f
+private const val CARDS = 1f
 private const val ONE = 1
 private const val DASH = 6
 private const val PEN = 2

@@ -406,10 +406,13 @@ Files:
 
 The house from above with its doors. Below it the units as cards: call sign, how many, and how long to each door. Tap a unit, tap a door; or drag it.
 A path shows the way and the minute of arrival. A unit may stay behind, two may share a door. Giving the order is a heavy choice for every
-player in two ways: hold to send, or press and then "Send them" or "Not yet", the same road as the pen of P70.19. A sentence says in words who goes where. After that nothing can be moved.
+player in two ways: hold to send, or press and then "Send them" or "Not yet", the same road as the pen of P70.19. A sentence says in words who
+goes where. After that nothing can be moved. To send nobody is an order too, for the compiler asks an end for it: it is always asked about,
+also when the finger rests, because a plan that was not begun looks the same.
 
 Done when:
-- [JVM] RaidSceneTest: tap and drag give the same order; a door out of reach is not offered for that unit; the sentence names every unit
+- [JVM] RaidSceneTest: tap and drag give the same order; a door out of reach is not offered for that unit; the sentence names every unit;
+  an order that sends nobody is asked about and counts; the last question is in reach at 360 dp and font 1.5
 - [SHOT] empty plan, half planned, ready; 360 dp and tall, dark and light, font 1.0 and 1.5
 
 ## P65.20 [U] :surfaces: Playing it out

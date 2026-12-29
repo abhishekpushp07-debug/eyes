@@ -28,8 +28,11 @@ internal class RaidDraft(
     override var given: Order? by mutableStateOf(null)
         private set
 
+    /** Whoever takes a unit into his hand again has not decided yet. */
     fun pick(unit: FieldBrief.Unit?) {
-        if (given == null) picked = unit
+        if (given != null) return
+        picked = unit
+        asking = false
     }
 
     /** Without a door the unit stays behind. A door out of its reach changes nothing. */
@@ -41,16 +44,22 @@ internal class RaidDraft(
         if (given != null || away) return
         posts = if (door == null) posts.removing(unit.id) else posts.putting(unit.id, door)
         picked = null
-        asking = asking && posts.isNotEmpty()
+        asking = false
     }
 
     fun ask(open: Boolean) {
-        asking = open && given == null && posts.isNotEmpty()
+        asking = open && given == null
+        picked = null
     }
 
-    /** An order that sends nobody is none. */
+    /** A resting finger has decided. Only where nobody is sent it is asked all the same: a plan not begun looks like that. */
+    fun hold() {
+        if (posts.isEmpty()) ask(open = true) else give()
+    }
+
+    /** To send nobody is an order too. */
     override fun give() {
-        if (given != null || posts.isEmpty()) return
+        if (given != null) return
         given = Order(brief.units.mapNotNull { unit -> posts[unit.id]?.let { Order.Move(it, unit.id) } })
         asking = false
         picked = null
