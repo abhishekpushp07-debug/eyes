@@ -26,6 +26,7 @@ import studio.media.video.api.VideoEngine
 import studio.script.model.ir.Target
 import studio.script.model.story.FilmDef
 import studio.script.model.story.WallClock
+import studio.surfaces.wall.WallAnswers
 import studio.surfaces.wall.WallPage
 import studio.surfaces.wall.WallState
 import studio.surfaces.wall.rememberWallLook
@@ -117,7 +118,7 @@ public class FilmPlugin(
         DisposableEffect(state) { onDispose(state::pause) }
         val stills = remember(wall) { wall.stills() }.associateWith { key(it) { image(it.value) } }
         CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
-            WallPage(asked.prompt, state, rememberWallLook(), give = give)
+            WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
         }
     }
 }
