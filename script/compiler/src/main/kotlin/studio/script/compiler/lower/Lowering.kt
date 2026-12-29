@@ -217,7 +217,7 @@ private class LoweringRun(
         if (emitted.isEmpty()) return
         val context = if (item is Item.Choice) choiceContexts.getValue(item.ref) else contexts.getValue(item.ref)
         val next = if (emitted.first() is Op.Scene) OpContext.InScene else context.toIr()
-        if (firstAuthoredTime == null && !branches.active) {
+        if (firstAuthoredTime == null && !branches.active && !phones.cameAway(item)) {
             firstAuthoredTime = season.openingClock(item, next, source.cast, grammar)
         }
         if (entered != next) {
