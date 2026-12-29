@@ -39,6 +39,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.OverlayHost
+import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -82,6 +83,8 @@ internal class AlsoToldTest {
                 Op.Say(player, Body.Text("Ten, by the gate."), StoryInstant(1_102L)),
                 Op.Enter(OpContext.InThread(ONA_TEXTS)),
                 Op.Say(player, Body.Text("Half past nine."), StoryInstant(1_105L)),
+                // He never sends it, so the evening goes on: at its end the chats belong to nobody.
+                Op.Say(player, Body.Text("Good night."), StoryInstant(1_300L)),
                 Op.Lock("End", true),
             ),
             direction = mapOf(LedgerTable.TABLE.run { name to encode(LedgerTable(rows)) }),
@@ -89,7 +92,7 @@ internal class AlsoToldTest {
     private val pushed = mutableListOf<AppRoute>()
 
     /** Tove's chat, with the first message sent. */
-    private fun evening(look: (MediaSession, SessionPhoneHost, @Composable () -> Unit) -> Unit) =
+    private fun evening(look: (MediaSession, AppPluginHost, @Composable () -> Unit) -> Unit) =
         started(title, pack, Pace.INSTANT).use { time ->
             time.sendIn(TOVE_CHAT)
             val graph = InstalledChat(time.director, title, pack)
@@ -171,7 +174,7 @@ internal class AlsoToldTest {
             val tall = ShotConfig.PhoneTall
             for (config in listOf(tall, tall.copy(dark = true), ShotConfig.PhoneSmall.copy(fontScale = LARGE))) {
                 Shot.capture("also-told", config) {
-                    StudioTheme(config.dark, reduceMotion = true) {
+                    StudioTheme(dark = config.dark, reduceMotion = true) {
                         OverlayHost(sheet(host, message, mine), onDismiss = {}) {}
                     }
                 }
@@ -179,7 +182,7 @@ internal class AlsoToldTest {
         }
 
     private fun sheet(
-        host: SessionPhoneHost,
+        host: AppPluginHost,
         message: MessageTarget,
         mine: Item.Bubble,
     ) = BottomSheet(host.lex.text(LexKeys.LIVE_MENU_INFO)) {
