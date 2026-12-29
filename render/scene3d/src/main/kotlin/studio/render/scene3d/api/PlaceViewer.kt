@@ -9,6 +9,9 @@ private const val STILL_ASPECT = 0.75
 /** Where eye level lies from a stand, as a share of the height from the top. One number for still, round and model. */
 public const val STAND_HORIZON: Double = 1.0 / 3.0
 
+/** What lies behind every baked picture, as ARGB, and so behind the model as well. */
+public const val PLACE_BACKDROP: Int = 0xFFDDE1E4.toInt()
+
 /** Where one can stand. Arriving there shows exactly the still that was taken from it. */
 public data class PlaceStand(
     val id: String,

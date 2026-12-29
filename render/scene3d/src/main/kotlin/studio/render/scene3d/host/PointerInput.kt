@@ -9,11 +9,27 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import studio.render.scene3d.api.PlaceViewer
+import studio.render.scene3d.api.SceneViewer
 import studio.render.scene3d.api.Viewer3d
 
 /** Only the renderer consumes motion. No Compose state is read or written while dragging. */
 public fun Modifier.viewerGestures(
     viewer: Viewer3d,
+    reduceMotion: Boolean,
+    onPick: suspend (Float, Float) -> Unit,
+): Modifier = sceneGestures(viewer, viewer::orbit, reduceMotion, onPick)
+
+/** The same hand in a place: one finger turns, a pinch steps in and out, a double tap looks straight ahead again. */
+public fun Modifier.placeGestures(
+    viewer: PlaceViewer,
+    reduceMotion: Boolean,
+    onPick: suspend (Float, Float) -> Unit,
+): Modifier = sceneGestures(viewer, viewer::turn, reduceMotion, onPick)
+
+private fun Modifier.sceneGestures(
+    viewer: SceneViewer,
+    turn: (Float, Float) -> Unit,
     reduceMotion: Boolean,
     onPick: suspend (Float, Float) -> Unit,
 ): Modifier =
@@ -27,7 +43,7 @@ public fun Modifier.viewerGestures(
                 val space = gestureSpace()
                 if (space != previous) {
                     detector?.cancel()
-                    val target = SurfaceTarget(viewer, space) { x, y -> launch { onPick(x, y) } }
+                    val target = SurfaceTarget(viewer, turn, space) { x, y -> launch { onPick(x, y) } }
                     detector = ViewerGestures(target, space, reduceMotion)
                     previous = space
                 }
@@ -80,7 +96,8 @@ private fun ViewerGestures.track(event: PointerEvent): Boolean {
 
 /** Touch coordinates use layout pixels. The backing surface may have a much smaller viewport. */
 private class SurfaceTarget(
-    private val viewer: Viewer3d,
+    private val viewer: SceneViewer,
+    private val turn: (Float, Float) -> Unit,
     private val space: GestureSpace,
     private val onPick: (Float, Float) -> Unit,
 ) : GestureTarget {
@@ -91,7 +108,7 @@ private class SurfaceTarget(
     override fun orbit(
         dx: Double,
         dy: Double,
-    ) = viewer.orbit(scaledX(dx), scaledY(dy))
+    ) = turn(scaledX(dx), scaledY(dy))
 
     override fun release(
         yawSpeed: Double,
