@@ -1,5 +1,6 @@
 package studio.app
 
+import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
@@ -25,9 +26,10 @@ import java.time.Duration
 
 internal class SlicePlayer(
     private val frames: ActivityFrames,
+    start: Intent? = null,
     private val inspect: (String, View) -> Unit = { _, _ -> },
 ) : AutoCloseable {
-    internal var owner = Robolectric.buildActivity(StudioActivity::class.java).setup()
+    internal var owner = Robolectric.buildActivity(StudioActivity::class.java, start).setup()
     val activity: StudioActivity get() = owner.get()
     val host: RootHost get() = checkNotNull(activity.host)
     internal var afterBlank: ((Int) -> Unit)? = null

@@ -72,7 +72,7 @@ internal fun DebugMenu(
         if (active != null && live != null && menu.play) menu.run(host, active, live)
     }
     Box(Modifier.fillMaxSize().developerGesture { menu.visible = true }) {
-        content()
+        PlainMode(host, content)
         StudioTheme { DebugPanels(host, active, menu) }
     }
 }
