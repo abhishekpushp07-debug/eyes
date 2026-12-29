@@ -17,3 +17,13 @@ internal fun TitlePack.nextEpisode(frame: SessionState): Int? {
     val season = manifest.seasons.firstOrNull { it.id == key.season } ?: return null
     return key.episode.inc().takeIf { next -> season.episodes.any { it.number == next } }
 }
+
+internal fun RootHost.leaveTitle(finish: () -> Unit) {
+    val frame = (state.value as? RootState.InTitle)?.session?.state?.value
+    val id = solo
+    if (id == null) {
+        return exit { if (frame?.status == SessionStatus.EPISODE_ENDED) detail.value = frame.episode.title }
+    }
+    val next = frame?.let { title.value?.nextEpisode(it) }
+    exit { if (next == null) finish() else open(id) }
+}
