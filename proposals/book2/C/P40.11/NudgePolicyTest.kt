@@ -2,6 +2,7 @@ package studio.ui.phone
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import studio.engine.query.GuidanceTable
 import studio.engine.query.StuckFacts
@@ -41,6 +42,28 @@ class NudgePolicyTest {
         assertEquals(Nudge.HintLink, policy.pulse(question, 20_000, link))
         assertNull(policy.pulse(question, 40_000, link))
         assertEquals(Nudge.Pill, policy.pulse(question, 40_000, ready))
+    }
+
+    @Test fun restoredPresentersShareTheBudgetWithinOnePrompt() {
+        val prompt = Any()
+        var current = NudgeQuestion(prompt, 7, 23)
+        policy.active = current
+        for ((index, signal) in (Nudge.entries + Nudge.entries).withIndex()) {
+            val ms = 20_000L * index
+            assertEquals(signal, policy.pulse(current, ms, ready))
+            val old = current
+            assertNull(policy.restore(old, Any(), 7, 23))
+            assertNull(policy.restore(old, prompt, 8, 23))
+            assertNull(policy.restore(old, prompt, 7, 24))
+            current = assertNotNull(policy.restore(old, prompt, 7, 23))
+            assertNull(policy.restore(old, prompt, 7, 23))
+            assertNull(policy.pulse(old, Long.MAX_VALUE, ready))
+            assertNull(policy.pulse(current, ms + 19_999, ready))
+        }
+        assertNull(policy.pulse(current, 120_000, ready))
+        val fresh = NudgeQuestion(Any(), 7, 23)
+        policy.active = fresh
+        assertEquals(Nudge.Pill, policy.pulse(fresh, 120_000, ready))
     }
 
     @Test fun returningQuestionRetainsBudgetAndClockIsShared() {

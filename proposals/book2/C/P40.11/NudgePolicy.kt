@@ -2,9 +2,23 @@ package studio.ui.phone.guide
 
 internal enum class Nudge { Pill, ProofStrip, HintLink }
 
-/** Keep the same instance for the entire open occurrence, including a return from another app. */
-internal class NudgeQuestion {
+/** The prompt identifies one player's opening. Local interaction numbers alone may repeat. */
+internal class NudgeQuestion(
+    private val prompt: Any? = null,
+    private val interaction: Int = 0,
+    private val occurrence: Long = 0,
+) {
     val shown = IntArray(Nudge.entries.size)
+    var retired = false
+        private set
+
+    fun replace(prompt: Any, interaction: Int, occurrence: Long): NudgeQuestion? {
+        if (retired || this.prompt !== prompt || this.interaction != interaction || this.occurrence != occurrence) {
+            return null
+        }
+        retired = true
+        return NudgeQuestion(prompt, interaction, occurrence).also { shown.copyInto(it.shown) }
+    }
 }
 
 /** Visibility comes from the existing owners. A pulse cannot reveal or activate a control. */
@@ -26,8 +40,14 @@ internal class NudgePolicy {
     private var latestMs = 0L
     private var lastPulseMs: Long? = null
 
+    /** The session clock stays on the phone while the presenter changes. */
+    fun restore(question: NudgeQuestion, prompt: Any, interaction: Int, occurrence: Long): NudgeQuestion? {
+        if (active !== question) return null
+        return question.replace(prompt, interaction, occurrence)?.also { active = it }
+    }
+
     fun pulse(question: NudgeQuestion, nowMs: Long, frame: NudgeFrame): Nudge? {
-        if (active !== question || nowMs < latestMs) return null
+        if (active !== question || question.retired || nowMs < latestMs) return null
         latestMs = nowMs
         with(frame) {
             if (stuck !in 1..3 || onCall || phonesAway || readingHistory || urgent || !motionAllowed) return null
