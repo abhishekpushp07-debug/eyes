@@ -101,6 +101,13 @@ internal object PaperSample {
         )
     }
 
+    /** A name with vowel signs, one with a half letter as well, and one that is too long. */
+    val hindi: Papers.Question by lazy {
+        val page = listOf("चौकीदार ███ ने पर्ची ली।", "दो डिब्बे ██ के पास गए।", "गाड़ी 18:30 पर ख़ाली लौटी।")
+        val names = mapOf("short" to "पिता", "right" to "रुक्मिणी", "long" to "सत्यवती")
+        Papers.Question("bars", sheet("slip", "रसीद", page), words = names.map { (id, name) -> ClaimId(id) to name })
+    }
+
     /** Ink over a name that nobody offers. */
     val sealed: Papers.Question by lazy { Papers.Question("bars", sheet("receipt", "Receipt", receipt)) }
 

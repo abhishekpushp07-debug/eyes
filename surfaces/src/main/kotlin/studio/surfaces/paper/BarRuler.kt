@@ -16,7 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -24,7 +28,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
@@ -34,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.script.model.story.PaperBar
+import studio.script.model.story.WrittenLetters
 import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 import studio.ui.phone.paper.MachineText
@@ -116,7 +120,10 @@ private fun barTouch(
     )
 }
 
-/** The bar in letters. Laid over it, a word stands out behind the ink or leaves black at the end: nobody has to say it. */
+/**
+ * The bar in letters. Laid over it, a word stands out behind the ink or leaves black at the end: nobody has to say it.
+ * It is light on the ink and dark wherever it leaves it.
+ */
 @Composable
 private fun barRuler(
     bar: PaperBar,
@@ -127,13 +134,15 @@ private fun barRuler(
     val measurer = rememberTextMeasurer()
     val pen = Studio.colors.pen
     val paper = Studio.colors.paper
+    val letters =
+        remember(word, style, measurer) {
+            WrittenLetters.of(word.orEmpty().trim()).map { measurer.measure(it, style, softWrap = false) }
+        }
     Box(
         place.drawBehind {
             val cell = size.width / bar.letters
-            word?.trim()?.forEachIndexed { index, letter ->
-                val color = if (index < bar.letters) paper else pen
-                letter(measurer, "$letter", style.copy(color = color), index * cell)
-            }
+            clipRect { typed(letters, paper, cell) }
+            clipRect(clipOp = ClipOp.Difference) { typed(letters, pen, cell) }
             for (step in FIRST..bar.letters) {
                 val x = step * cell
                 val tall = if (step == FIRST || step == bar.letters) LONG else SHORT
@@ -143,14 +152,19 @@ private fun barRuler(
     )
 }
 
-private fun DrawScope.letter(
-    measurer: TextMeasurer,
-    letter: String,
-    style: TextStyle,
-    left: Float,
+/** A machine gives every letter the same room, also those of a script that has wide and narrow ones. */
+private fun DrawScope.typed(
+    letters: List<TextLayoutResult>,
+    color: Color,
+    cell: Float,
 ) {
-    val drawn = measurer.measure(letter, style)
-    drawText(drawn, topLeft = Offset(left, (size.height - drawn.size.height) * HALF))
+    for (index in letters.indices) {
+        val letter = letters[index]
+        withTransform({
+            translate(index * cell, (size.height - letter.size.height) * HALF)
+            scale(cell / letter.getLineRight(FIRST), UNIT, Offset.Zero)
+        }) { drawText(letter, color) }
+    }
 }
 
 private const val FIRST = 0
@@ -162,6 +176,7 @@ private const val SIDE = 12
 /** With this room above and below, a line with a bar is exactly as high as a finger needs. */
 private const val PAD = 10
 private const val HALF = 0.5f
+private const val UNIT = 1f
 private const val TOUCH = 48
 private const val COPY = 0.07f
 private const val LONG = 7

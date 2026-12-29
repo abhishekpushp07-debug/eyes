@@ -31,6 +31,18 @@ internal class BarSurfaceTest {
         }
 
     @Test
+    fun aHindiWordIsMeasuredAsItIsRead() =
+        PaperPlay.of(PaperSample.hindi) {
+            press("Covered, letters: 3")
+            pick("पिता")
+            assertTrue(says("पिता is too short by 1"))
+            pick("सत्यवती")
+            assertTrue(says("सत्यवती is too long by 1"))
+            pick("रुक्मिणी")
+            assertTrue(says("रुक्मिणी covers it exactly"))
+        }
+
+    @Test
     fun twoCopiesLetTheBarItselfBeTheAnswerAndCountTheirInk() =
         PaperPlay.of(PaperSample.copies) {
             assertTrue(says("Black bars: 1") && says("Black bars: 2"))

@@ -67,6 +67,12 @@ internal class PaperShotsTest {
     }
 
     @Test
+    fun aCoveredWordInHindi() {
+        val desk = PaperSample.desk(PaperSample.hindi)
+        shots("paper-bar-hindi", tag = "hi") { desk.barSurface(BarChoice(bar = "bar-1", word = "long")) }
+    }
+
+    @Test
     fun oneMachineOrTwo() {
         val desk = PaperSample.desk(PaperSample.machines)
         shots("paper-machine") { desk.machineSurface() }
@@ -82,12 +88,13 @@ internal class PaperShotsTest {
     private fun shots(
         name: String,
         large: Boolean = false,
+        tag: String = "en",
         content: @Composable () -> Unit,
     ) {
         val plain = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall.copy(dark = true))
         for (screen in if (large) plain + ShotConfig.PhoneSmall.copy(fontScale = LARGE) else plain) {
             Shot.capture(name, screen) {
-                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+                CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
                     StudioTheme(dark = screen.dark, reduceMotion = true) { content() }
                 }
             }
