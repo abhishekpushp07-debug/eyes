@@ -15,6 +15,15 @@ internal class Verdict(
 )
 
 /**
+ * Asks about one window instead of a person: could the player notice it before that line? Only the worlds in which it
+ * stands open at that line count. A message of [signs] shows it, and so does every line that is spoken aloud.
+ */
+internal class Watched(
+    val rule: String,
+    val signs: Set<Speech>,
+)
+
+/**
  * Plays the season in every way that matters for one question: has [person] had one of [lines] when [by] is played?
  * It touches only the ops that carry the lines, turn a door they pass or set a flag that one of those waits for.
  */
@@ -23,6 +32,7 @@ internal class Worlds(
     private val lines: Collection<Speech>,
     private val person: ContactId,
     private val by: Moment,
+    private val watched: Watched? = null,
 ) {
     /** One way to have come this far. A flag that nobody asks for any more is forgotten, so equal worlds fall together. */
     @Suppress("LongParameterList") // The whole state of the walk.
@@ -43,10 +53,12 @@ internal class Worlds(
     private val rules =
         talk.chapters.associate { chapter ->
             chapter.number to
-                chapter.rules.values.filter { rule -> rule.reader == person && rule.threads.any { it in threads } }
+                chapter.rules.values.filter { rule ->
+                    if (watched != null) rule.id == watched.rule else rule.isHis()
+                }
         }
     private val doors =
-        threads.map { Door.Seat(it, person) } +
+        threads.filter { watched == null }.map { Door.Seat(it, person) } +
             rules.values
                 .flatten()
                 .map { Door.Window(it.id) }
@@ -111,6 +123,8 @@ internal class Worlds(
         }
         step.block?.let(::visit)
     }
+
+    private fun WatchRule.isHis() = reader == person && threads.any { it in this@Worlds.threads }
 
     private fun follow(flag: FlagId) = talk.setters[flag].orEmpty().forEach(::visit)
 
@@ -189,10 +203,12 @@ internal class Worlds(
         val parts = (turning.keys + words.keys + speaks).filterNotNull().sorted()
         return parts.fold(look(op)) { world, part ->
             val turned = turning[part].orEmpty().fold(world) { one, turn -> one.turn(turn) }.look(op)
-            if (part == speaks) note(turned)
+            if (part == speaks && turned.counts(op)) note(turned)
             words[part].orEmpty().fold(turned) { one, line -> one.hear(line, op) }.look(op)
         }
     }
+
+    private fun World.counts(op: Int) = watched == null || knows || windows(op).isNotEmpty()
 
     private fun note(world: World) {
         met = met || world.met
@@ -206,11 +222,28 @@ internal class Worlds(
         line: Speech,
         op: Int,
     ): World {
+        if (watched != null && line.thread != null) return next(line, line.thread, op, watched)
         val hears =
             person == line.from || person == talk.player ||
                 if (line.thread == null) line.near == null || person in line.near else reads(line.thread, op)
         if (hears) return knowing()
         return copy(met = true, unread = unread + setOfNotNull(line.thread))
+    }
+
+    /** The next thing in a chat takes the sign away. It was there to see if the window has stood open until then. */
+    private fun World.next(
+        line: Speech,
+        thread: ThreadId,
+        op: Int,
+        watched: Watched,
+    ): World {
+        val open = windows(op).isNotEmpty()
+        val past = rules[talk.chapter(op).number].orEmpty().any { it.past }
+        return when {
+            open && thread in unread -> knowing()
+            line in watched.signs && (open || past) -> copy(unread = unread + thread)
+            else -> copy(unread = unread - thread)
+        }
     }
 
     private fun World.knowing() = copy(open = emptySet(), unread = emptySet(), met = true, knows = true)
@@ -222,7 +255,9 @@ internal class Worlds(
 
     /** Through an open window he may scroll up to what he has missed. */
     private fun World.look(op: Int): World {
-        val sees = unread.isNotEmpty() && windows(op).any { rule -> rule.past && rule.threads.any { it in unread } }
+        val sees =
+            watched == null && unread.isNotEmpty() &&
+                windows(op).any { rule -> rule.past && rule.threads.any { it in unread } }
         return if (sees) knowing() else this
     }
 
