@@ -56,16 +56,22 @@ internal class NightView(
     fun take(dial: NightDial) {
         arrival = null
         turns.take(dial.id)
-        val mark = marks.silence ?: return
-        if (turns.turning?.mark(mark, FULL) == null) marks.touch(Touched.Empty)
+        keep(plan)
+    }
+
+    /** What he holds is of the night [since] when it was marked. Only what this night has too stays in his hand. */
+    fun keep(since: NightPlan) {
+        if (since !== plan) marks.again(plan)
+        val (turning, mark) = (turns.turning ?: return) to (marks.silence ?: return)
+        if (turning.mark(mark, FULL) == null) marks.touch(Touched.Empty)
     }
 
     /** Lets the clock go to its true time or to the printed one. True when that is not where it came from. */
     fun choose(right: Boolean): Boolean {
-        val before = plan.turned
+        val before = plan
         turns.choose(right)
-        if (plan.turned == before) return false
-        marks.again(plan)
+        if (plan === before) return false
+        keep(before)
         return true
     }
 

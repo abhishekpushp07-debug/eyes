@@ -14,6 +14,9 @@ internal interface NightSpeech {
     /** The name of a clock and how wrong it is. */
     fun clock(dial: NightDial): String
 
+    /** The same once it stands at its true time. A reader does not see where its hand is. */
+    fun right(dial: NightDial): String
+
     /** The time as the paper prints it and, only where a turned clock moved it, the true one. */
     fun time(fact: LaneFact): List<String>
 }

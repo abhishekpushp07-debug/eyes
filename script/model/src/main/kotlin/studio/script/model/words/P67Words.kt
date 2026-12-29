@@ -31,6 +31,7 @@ public object P67Words {
     /** For a double tap and for a screen reader. A finger turns the dial itself and needs no word. */
     public const val CLOCK_TURN: String = "timeline.clock.turn"
     public const val CLOCK_BACK: String = "timeline.clock.back"
+    public const val CLOCK_RIGHT: String = "timeline.clock.right"
     public const val CLOCK_TOLD: String = "timeline.clock.told"
     public const val CLOCK_FORGOTTEN: String = "timeline.clock.forgotten"
     public const val PRINTED: String = "timeline.printed"
@@ -87,6 +88,7 @@ public object P67Words {
             CLOCK_SLOW to Line("{clock}, {length} peeche", "{clock}, {length} पीछे", "{clock}, {length} slow"),
             CLOCK_TURN to Line("Sahi time pe lao", "सही समय पर लाओ", "Set it right"),
             CLOCK_BACK to Line("Pehle jaisa karo", "पहले जैसा करो", "Put it back"),
+            CLOCK_RIGHT to Line("{clock}, ab sahi time pe", "{clock}, अब सही समय पर", "{clock}, now set right"),
             CLOCK_TOLD to Line("Kahan likha hai", "कहाँ लिखा है", "Where it says so"),
             CLOCK_FORGOTTEN to
                 Line(

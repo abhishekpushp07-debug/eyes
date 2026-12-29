@@ -3,6 +3,7 @@ package studio.surfaces.timeline
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -96,6 +98,48 @@ internal class TouchedBoard(
         frame()
     }
 
+    /** Several fingers on the glass, each under its number. Finger [id] does what [type] says. */
+    fun fingers(
+        type: Int,
+        down: Long,
+        id: Int,
+        spots: Map<Int, Offset>,
+    ) {
+        val who = spots.keys.map { finger -> MotionEvent.PointerProperties().also { it.id = finger } }
+        val where =
+            spots.values.map { spot ->
+                MotionEvent.PointerCoords().also {
+                    it.x = spot.x
+                    it.y = spot.y
+                }
+            }
+        val does = type or (spots.keys.indexOf(id) shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+        val now = SystemClock.uptimeMillis()
+        val event =
+            MotionEvent.obtain(
+                down,
+                now,
+                does,
+                spots.size,
+                who.toTypedArray(),
+                where.toTypedArray(),
+                NONE,
+                NONE,
+                ONE,
+                ONE,
+                NONE,
+                NONE,
+                InputDevice.SOURCE_TOUCHSCREEN,
+                NONE,
+            )
+        try {
+            checkNotNull(host).dispatchTouchEvent(event)
+        } finally {
+            event.recycle()
+        }
+        frame()
+    }
+
     /** A quick touch anywhere on the board. */
     fun press(
         x: Float,
@@ -130,6 +174,14 @@ internal class TouchedBoard(
             }.boundsInRoot
     }
 
+    /** What a reader hears as soon as it changes. */
+    fun spoken(): List<String> =
+        (host?.getChildAt(NONE) as RootForTest)
+            .semanticsOwner
+            .getAllSemanticsNodes(mergingEnabled = true)
+            .filter { SemanticsProperties.LiveRegion in it.config }
+            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+
     /** How far down what lies at the foot can still be pulled. */
     fun pulled(): Pair<Float, Float> {
         val every = (host?.getChildAt(NONE) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
@@ -156,6 +208,7 @@ internal class TouchedBoard(
 
     private companion object {
         const val NONE = 0
+        const val ONE = 1f
         const val FRAME = 16L
         const val HALF = 2f
         const val SETTLES = 400L

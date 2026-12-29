@@ -37,6 +37,8 @@ internal class NightSentences(
         return words.text(key, "clock" to dial.name, "length" to length(abs(dial.offset)))
     }
 
+    override fun right(dial: NightDial): String = words.text(P67Words.CLOCK_RIGHT, "clock" to clock(dial))
+
     /** After a miss that a turned clock would have saved. Only the name: which way it is wrong stands in the sentence. */
     fun forgotten(dial: NightDial): String = words.text(P67Words.CLOCK_FORGOTTEN, "clock" to dial.name)
 

@@ -104,6 +104,8 @@ private object SampleSpeech : NightSpeech {
 
     override fun clock(dial: NightDial) = talk.clock(dial)
 
+    override fun right(dial: NightDial) = talk.right(dial)
+
     override fun time(fact: LaneFact) = talk.time(fact)
 }
 
