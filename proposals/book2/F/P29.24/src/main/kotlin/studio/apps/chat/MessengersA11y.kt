@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import studio.apps.chat.list.Receipt
 import studio.apps.chat.live.DeadlineSlot
+import studio.apps.chat.live.DeadlineStrip.Site
 import studio.apps.chat.media.WaitingPhoto
 import studio.engine.query.OptionView
 import studio.kernel.StoryInstant
@@ -121,6 +122,28 @@ internal class MessengersA11y(
         val actions: MessengersA11y?
             get() = question.takeIf { run != null && it.live && header?.isCurrent(strip) == true }
 
+        /** Capture on navigation. Publish the exact projection before speech can synchronously act on it. */
+        inner class Publication(
+            private val occurrence: Long,
+            private val interaction: Int?,
+            private val site: Site,
+            rows: List<OptionView> = emptyList(),
+        ) {
+            private val route = slot.route(strip)
+            private val options = if (site == Site.HEADER && interaction != null) rows.toList() else emptyList()
+
+            fun present(): DeadlineSlot.Surface? {
+                val surface = route?.present(occurrence, interaction, site) ?: return null
+                if (site == Site.HEADER) publishOptions(surface, options)
+                announceProgress()
+                return surface
+            }
+
+            fun dispose() {
+                route?.dispose()
+            }
+        }
+
         /** A fresh mount owns one projection. Navigation revokes gestures before the next rows arrive. */
         fun publishOptions(source: DeadlineSlot.Surface, optionViews: List<OptionView>) {
             if (source === header || !source.isCurrent(strip)) return
@@ -131,7 +154,8 @@ internal class MessengersA11y(
 
         // A synchronous owner callback can replace the rows or run before returning its decision.
         private fun dispatch(current: Any?, decision: Decision): Boolean {
-            if (current == null || current !== run || resolving || header?.isCurrent(strip) != true) return false
+            if (current == null || current !== run || resolving || !strip.running(current)) return false
+            if (header?.isCurrent(strip) != true) return false
             resolving = true
             try {
                 val accepted = resolve(current, decision)
@@ -142,7 +166,7 @@ internal class MessengersA11y(
             }
         }
 
-        /** Also call after mounting either surface if the run started before presentation. */
+        /** A late mount and a new run can arrive in either order. */
         fun announceProgress() {
             val current = run ?: return
             // Defer a fresh opening. Consume missed reminders silently while hidden.

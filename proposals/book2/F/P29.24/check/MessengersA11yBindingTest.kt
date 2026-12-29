@@ -19,6 +19,7 @@ import studio.engine.director.DeadlineTimer
 import studio.engine.query.OptionView
 import studio.engine.vm.Input
 import studio.kernel.StoryInstant
+import studio.ui.phone.shell.QuestionBar
 
 /** The director and chat drafts meet only in this synthetic serial host. */
 internal class MessengersA11yBindingTest {
@@ -52,19 +53,22 @@ internal class MessengersA11yBindingTest {
         val initialHeader = header(options)
         val actions get() = checkNotNull(view.actions)
 
-        fun queue(site: Site, locked: Boolean = false): () -> DeadlineSlot.Surface? {
-            val route = checkNotNull(slot.route(view.strip))
-            val occurrence = current.occurrence
-            val interaction = if (locked) null else current.wait?.interaction
-            return { route.present(occurrence, interaction, site) }
+        fun queue(
+            site: Site,
+            locked: Boolean = false,
+            rows: List<OptionView> = emptyList(),
+            prompt: String? = "?",
+        ): Deadline.Publication {
+            val visible = when (site) {
+                Site.HEADER -> !locked
+                Site.QUESTION_BAR -> QuestionBar.visible(prompt, "clock", locked) != null
+            }
+            return view.Publication(current.occurrence, current.wait?.interaction?.takeIf { visible }, site, rows)
         }
 
-        fun present(site: Site) = checkNotNull(queue(site)()).also { view.announceProgress() }
+        fun present(site: Site) = checkNotNull(queue(site).present())
 
-        fun header(rows: List<OptionView>) = checkNotNull(queue(Site.HEADER)()).also {
-            view.publishOptions(it, rows)
-            view.announceProgress()
-        }
+        fun header(rows: List<OptionView>) = checkNotNull(queue(Site.HEADER, rows = rows).present())
 
         override fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean {
             if (expected != current || refuse(input)) return false
@@ -346,8 +350,8 @@ internal class MessengersA11yBindingTest {
         val late = host.queue(Site.QUESTION_BAR)
         host.tick(12_500)
         val lock = host.queue(Site.HEADER, locked = true)
-        assertNull(late())
-        assertNull(lock())
+        assertNull(late.present())
+        assertNull(lock.present())
         assertFalse(original.letTimePass.invoke())
         assertNull(host.view.actions)
         host.tick(20_000)
@@ -366,7 +370,7 @@ internal class MessengersA11yBindingTest {
         for (site in Site.entries) {
             for (restored in listOf(false, true)) {
                 val host = Host(fresh, restored)
-                assertNull(host.queue(site, locked = true)())
+                assertNull(host.queue(site, locked = true).present())
                 host.lifecycle(0)
                 host.tick(12_500)
                 assertTrue(host.heard.isEmpty())
@@ -387,7 +391,7 @@ internal class MessengersA11yBindingTest {
         val host = Host(fresh)
         host.lifecycle(0)
         val old = host.actions
-        host.onSpeech = { if (it == "Half") assertNull(host.queue(Site.QUESTION_BAR, locked = true)()) }
+        host.onSpeech = { if (it == "Half") assertNull(host.queue(Site.QUESTION_BAR, locked = true).present()) }
         host.tick(20_000)
         assertFalse(old.options.first().invoke())
         host.present(Site.QUESTION_BAR)
@@ -461,6 +465,142 @@ internal class MessengersA11yBindingTest {
         assertTrue(host.actions.options.last().invoke())
         assertEquals(null to Input.Choose(0, 0), host.inputs.single())
         assertEquals(1, host.exits)
+    }
+
+    @Test fun firstVisiblePublicationFreezesRowsBeforeAnOpeningCanAnswer() {
+        val host = Host(fresh)
+        val rows = mutableListOf(OptionView(2, "Same", true), OptionView(0, "Same", false))
+        val pending = host.queue(Site.HEADER, rows = rows)
+        rows.clear()
+        host.lifecycle(0)
+        assertTrue(host.heard.isEmpty())
+        host.onSpeech = {
+            val offered = host.actions
+            assertEquals(listOf(false, true), offered.options.map { it.enabled })
+            assertFalse(offered.options.first().invoke())
+            assertTrue(offered.options.last().invoke())
+        }
+        pending.present()
+        assertNull(pending.present())
+        assertNull(host.view.actions)
+        assertEquals(listOf("Closes at 08:15"), host.heard)
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun aCancelledOrUnrevealedBarCannotSpeakOnResume() {
+        val host = Host(fresh)
+        host.lifecycle(0, DeadlinePause.APP)
+        val cancelled = host.queue(Site.QUESTION_BAR)
+        cancelled.dispose()
+        host.lifecycle(1)
+        assertNull(cancelled.present())
+        for (prompt in listOf(null, "", " \n  ")) {
+            assertNull(host.queue(Site.QUESTION_BAR, prompt = prompt).present())
+        }
+        host.tick(12_500)
+        assertTrue(host.heard.isEmpty())
+        val shown = host.queue(Site.QUESTION_BAR, rows = listOf(OptionView(0, "First", false)))
+        assertNotNull(shown.present())
+        cancelled.dispose()
+        assertNull(host.view.actions)
+        host.tick(12_501)
+        assertEquals(listOf("Closes at 08:15", "Half"), host.heard)
+        shown.dispose()
+        host.tick(20_001)
+        assertTrue(host.ticks.isEmpty())
+        assertEquals(listOf("Closes at 08:15", "Half"), host.heard)
+        host.tick(25_001)
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun aPauseDuringSpeechDefersTheLastReminderAcrossAQueuedReturn() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val old = host.actions
+        val run = host.owner.run
+        host.onSpeech = {
+            if (it == "Half") {
+                host.lifecycle(host.now, DeadlinePause.CALL, DeadlinePause.APP)
+                val late = host.queue(Site.QUESTION_BAR)
+                val latest = host.queue(Site.HEADER, rows = listOf(OptionView(2, "Latest", false)))
+                assertNotNull(latest.present())
+                assertNull(late.present())
+                late.dispose()
+                assertNull(host.view.actions)
+            }
+        }
+        host.tick(20_000)
+        host.lifecycle(50_000, DeadlinePause.APP)
+        assertEquals(listOf("Closes at 08:15", "Half"), host.heard)
+        assertEquals(5_000L, host.current.wait?.remainingMs)
+        assertTrue(host.ticks.isEmpty())
+        host.lifecycle(60_000)
+        host.tick(60_001, run)
+        assertFalse(old.letTimePass.invoke())
+        assertEquals(listOf("Closes at 08:15", "Half", "Fifth"), host.heard)
+        assertEquals("Latest", host.actions.options.single().label)
+        assertTrue(host.actions.options.single().invoke())
+        assertEquals(null to Input.Choose(0, 2), host.inputs.single())
+        assertTrue(host.ticks.isEmpty())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun pendingZeroSurvivesPausedTransfersAndRefusalWithoutAnotherReturnCue() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val original = host.actions
+        host.lifecycle(25_000, DeadlinePause.CALL)
+        host.present(Site.QUESTION_BAR)
+        val pending = host.queue(Site.HEADER, rows = listOf(OptionView(0, "First", false)))
+        host.lifecycle(50_000, DeadlinePause.CALL)
+        assertNotNull(pending.present())
+        assertFalse(original.options.first().invoke())
+        assertNull(host.view.actions)
+        assertEquals(0L, host.current.wait?.remainingMs)
+        host.refuse = { it is Input.Timeout }
+        host.lifecycle(60_000)
+        assertNull(host.view.actions)
+        assertTrue(host.inputs.isEmpty())
+        assertEquals(0, host.exits)
+        host.refuse = { false }
+        val late = host.queue(Site.QUESTION_BAR)
+        host.lifecycle(70_000)
+        assertNull(late.present())
+        host.lifecycle(70_001)
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
+        assertEquals(listOf("Closes at 08:15"), host.heard)
+        assertTrue(host.ticks.isEmpty())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun delayedTrayAcknowledgementRetiresTheReturnedHeaderEvenWhenExpiryWins() {
+        for (ms in listOf(24_999L, 25_000L)) {
+            val host = Host(fresh)
+            host.lifecycle(0)
+            val prior = host.actions
+            val source = host.view.strip
+            val option = OptionView(0, "First", false)
+            lateinit var returned: MessengersA11y
+            val picked = host.initialHeader.reply(source, host.owner.run, option) { run, index ->
+                host.present(Site.QUESTION_BAR)
+                host.header(listOf(option))
+                returned = host.actions
+                host.owner.choose(ms, run, index)
+            }
+            assertEquals(ms < 25_000, picked)
+            val reveal = host.initialHeader.acknowledge(source, picked, host.owner.snapshot == null) { host.exits++ }
+            assertFalse(reveal)
+            assertFalse(prior.letTimePass.invoke())
+            assertFalse(returned.options.single().invoke())
+            assertNull(host.view.actions)
+            host.view.retire { host.exits++ }
+            assertEquals(1, host.exits)
+            val expected = if (picked) null to Input.Choose(0, 0) else at to Input.Timeout(0)
+            assertEquals(expected, host.inputs.single())
+            assertEquals(listOf("Closes at 08:15"), host.heard)
+        }
     }
 
     @Test fun restoringTheSameVisitInvalidatesTheOldHostWithoutASeparateUnmount() {
