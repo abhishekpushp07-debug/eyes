@@ -2,13 +2,17 @@
 
 Use one `MessengersA11y.Deadline` per open wait. Share its P29.12 strip between the header and travelling bar. The host supplies localized words using the displayed closing time, or a timed-question phrase for a seconds-only wait. Use the ordinary option list and expose “Let the time pass” separately. Keep the existing skip action separate. Option zero is an ordinary choice.
 
-Pass the current, revealed question’s `OptionView` rows in display order. Keep tried rows visible and mark them disabled with `Action.enabled`. As in the reply tray, submit the row’s original `index` even when labels repeat or the visible order differs. The binding snapshots these rows for the same wait across pauses. Retire it before replacing the question or its options. The host still checks the active occurrence, route and owner at dispatch.
+Pass the current, revealed question’s `OptionView` rows in display order. Keep tried rows visible and mark them disabled with `Action.enabled`. As in the reply tray, submit the row’s original `index` even when labels repeat or the visible order differs. The binding snapshots these rows for the same wait across pauses.
+
+Have the serial owner call `publishOptions(rows)` when that same wait gains or replaces an actionable surface, including changes in tried state. Publish `null` when only the passive travelling bar remains. The constructor also accepts null for an initially passive surface. An empty list still exposes the pass action. Each publication retires every former gesture, even on return to identical rows in the same run. Publish only on transitions, outside draw and recomposition. The timer, announcements and tick boundaries continue through navigation.
+
+Bind only a revealed wait. Retire the whole binding before changing question or owner. The host still checks the active occurrence, route and owner at dispatch and rejects stale publications.
 
 On the serial owner thread, call `anchor` with the latest remaining time and run after entry, pause and resume. Supply a null run while paused. Feed committed progress at half, one fifth and one tenth remaining to `checkpoint`. Use its returned tick once. Draw has no side effects.
 
 Opening, half and last fifth share one speech cursor across both surfaces. A fresh wait announces the closing time on its first active frame, even when the clock has advanced. It skips reminders already reached on that first frame. Retire the old binding silently before restore and set `restored` on its replacement to suppress elapsed announcements, including the opening.
 
-Deliver each action synchronously to the current owner with the captured run. Return the result of `choose` or `letTimePass`. Natural expiry belongs to the timer. If the owner stops with a pending wait, anchor it suspended until lifecycle retry. Retire with the standard exit once the owner clears the wait. A refused choice can be retried. A refused timeout at zero leaves no actions. Passing adds no haptic or separate return cue.
+Deliver each action synchronously to the current owner with the captured run. Return the result of `choose` or `letTimePass`. Natural expiry belongs to the timer. If the owner stops with a pending wait, anchor it suspended until lifecycle retry. Retire with the standard exit once the owner clears the wait. A synchronous publication or lifecycle callback cannot submit a nested decision. Acceptance disables replacement gestures too. A refused choice can be retried through the current surface. A refused timeout at zero leaves no actions. Passing adds no haptic or separate return cue.
 
 Use only masked display text for the sender. Speak each Unicode decimal digit separately and each run of mask symbols (`xX*•●…#×∗`) as one localized hidden group. Bind a closed P29.07 bubble to the current tap handler. Both glass and flat tint have a button until open. Use the chat row’s actual receipt enum for tick words.
 

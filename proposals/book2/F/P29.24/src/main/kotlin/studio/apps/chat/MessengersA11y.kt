@@ -80,10 +80,10 @@ internal class MessengersA11y(
     }
 
     /** Rebind the same wait once. The former view and all its retained gestures are retired. */
-    fun rebind(resolve: (Decision) -> Boolean): MessengersA11y? {
+    fun rebind(optionViews: List<OptionView> = choices, resolve: (Decision) -> Boolean): MessengersA11y? {
         if (!live) return null
         live = false
-        return MessengersA11y(totalMs, choices, letTimePass.label, speech, resolve).also {
+        return MessengersA11y(totalMs, optionViews, letTimePass.label, speech, resolve).also {
             it.next = next
             it.remaining = remaining
         }
@@ -94,7 +94,7 @@ internal class MessengersA11y(
         totalMs: Long,
         remainingMs: Long,
         closesAt: StoryInstant?,
-        optionViews: List<OptionView>,
+        optionViews: List<OptionView>?,
         passLabel: String,
         speech: (String?) -> Speech,
         restored: Boolean,
@@ -102,7 +102,11 @@ internal class MessengersA11y(
         private val resolve: (Any, Decision) -> Boolean,
     ) {
         val strip = DeadlineStrip(totalMs, remainingMs, closesAt)
-        private var question = MessengersA11y(totalMs, optionViews, passLabel, speech(strip.titleLabel)) { false }
+        private var exposed = optionViews != null
+        private var resolving = false
+        private var question = MessengersA11y(totalMs, optionViews.orEmpty(), passLabel, speech(strip.titleLabel)) {
+            false
+        }
         private var run: Any? = null
         private var anchorMs = Long.MIN_VALUE
         private var remaining = remainingMs
@@ -113,7 +117,36 @@ internal class MessengersA11y(
         }
 
         val actions: MessengersA11y?
-            get() = question.takeIf { run != null && it.live }
+            get() = question.takeIf { exposed && run != null && it.live }
+
+        /** Publish on route or row replacement. Null leaves the bar passive without pausing the wait. */
+        fun publishOptions(optionViews: List<OptionView>?) {
+            val current = run
+            question = question.rebind(optionViews.orEmpty()) { dispatch(current, it) } ?: return
+            exposed = optionViews != null
+        }
+
+        // A synchronous owner callback can replace the rows or run before returning its decision.
+        private fun dispatch(current: Any?, decision: Decision): Boolean {
+            if (current == null || current !== run || resolving) return false
+            resolving = true
+            try {
+                val accepted = resolve(current, decision)
+                if (accepted) question.live = false
+                return accepted
+            } finally {
+                resolving = false
+            }
+        }
+
+        private fun progress() {
+            val current = run ?: return
+            // Navigation during a delayed announcement may replace the actions between two reminders.
+            do {
+                val view = question
+                view.progress(remaining, announce)
+            } while (current === run && view !== question)
+        }
 
         /** Supply the current run after entry, pause or resume. Old gestures cannot follow a new run. */
         fun anchor(nowMs: Long, remainingMs: Long, activeRun: Any?) {
@@ -122,26 +155,26 @@ internal class MessengersA11y(
             remaining = remainingMs
             val current = activeRun.takeIf { remainingMs > 0 }
             if (current !== run) {
-                question = checkNotNull(question.rebind { current != null && resolve(current, it) })
+                question = checkNotNull(question.rebind { dispatch(current, it) })
                 run = current
             }
             strip.anchor(nowMs, remainingMs, current)
-            actions?.progress(remainingMs, announce)
+            progress()
         }
 
         /** Called on committed progress, never from draw. Speech may synchronously end the wait. */
         fun checkpoint(capturedRun: Any?, remainingMs: Long): String? {
             if (capturedRun == null || capturedRun !== run || remainingMs !in 0..remaining) return null
-            val view = actions ?: return null
+            if (!question.live) return null
             remaining = remainingMs
             val tick = strip.checkpoint(capturedRun, remainingMs)
             if (remainingMs == 0L) {
                 run = null
-                view.live = false
+                question.live = false
             } else {
-                view.progress(remainingMs, announce)
+                progress()
             }
-            return tick.takeIf { view === actions }
+            return tick.takeIf { capturedRun === run && question.live }
         }
 
         fun retire(onExit: () -> Unit = {}) {

@@ -256,4 +256,100 @@ internal class MessengersA11yBindingTest {
         assertTrue(host.ticks.isEmpty())
         assertEquals(1, host.exits)
     }
+
+    @Test fun passiveBarRejectsRetainedActionsWithoutPausingSpeechOrTime() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val original = host.actions
+        val run = host.owner.run
+        host.view.publishOptions(null)
+        assertFalse(original.letTimePass.invoke())
+        assertNull(host.view.actions)
+        host.tick(12_500)
+        host.lifecycle(12_500, DeadlinePause.CALL)
+        host.lifecycle(15_000)
+        assertNull(host.view.actions)
+        host.tick(22_500)
+        assertEquals(listOf("Closes at 08:15", "Half", "Fifth"), host.heard)
+        assertEquals(listOf("tick"), host.ticks)
+        assertTrue(host.inputs.isEmpty())
+        assertEquals(0, host.exits)
+        host.view.publishOptions(listOf(OptionView(0, "First", false)))
+        assertFalse(original.options.first().invoke())
+        assertNull(host.view.checkpoint(run, 1))
+        assertTrue(host.actions.options.single().invoke())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertEquals(1, host.exits)
+        host.view.publishOptions(listOf(OptionView(0, "First", false)))
+        assertNull(host.view.actions)
+    }
+
+    @Test fun replacingRowsDuringTheSameRunInvalidatesOldChoicesAndPass() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val original = host.actions
+        val run = host.owner.run
+        val rows = mutableListOf(OptionView(2, "Same", true), OptionView(0, "Same", false))
+        host.view.publishOptions(rows)
+        rows.clear()
+        assertFalse(original.options.last().invoke())
+        assertFalse(original.letTimePass.invoke())
+        assertTrue(run === host.owner.run)
+        val next = host.actions
+        assertEquals(listOf(false, true), next.options.map { it.enabled })
+        assertFalse(next.options.first().invoke())
+        host.view.publishOptions(null)
+        host.view.publishOptions(listOf(OptionView(0, "Same", false)))
+        assertFalse(next.options.last().invoke())
+        assertTrue(host.actions.letTimePass.invoke())
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun leavingDuringDelayedSpeechKeepsBothRemindersAndOneExpiry() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val original = host.actions
+        host.onSpeech = { if (it == "Half") host.view.publishOptions(null) }
+        host.tick(20_000)
+        assertNull(host.view.actions)
+        assertFalse(original.options.first().invoke())
+        assertEquals(listOf("Closes at 08:15", "Half", "Fifth"), host.heard)
+        assertEquals(listOf("tick"), host.ticks)
+        host.tick(25_000)
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun resolvingGuardsReplacementsAndOnlyRefusalAllowsRetry() {
+        for (acceptFirst in listOf(true, false)) {
+            val rows = listOf(OptionView(0, "First", false))
+            val initial = Any()
+            val resumed = Any()
+            val calls = mutableListOf<Pair<Any, Decision>>()
+            lateinit var view: Deadline
+            view = Deadline(25_000, 25_000, at, rows, "Pass", { Speech("Open", "Half", "Fifth") }, false, {}) {
+                run, decision ->
+                calls.add(run to decision)
+                if (calls.size == 1) {
+                    view.publishOptions(rows)
+                    assertFalse(checkNotNull(view.actions).letTimePass.invoke())
+                    view.anchor(1, 24_999, null)
+                    view.anchor(2, 24_999, resumed)
+                    assertFalse(checkNotNull(view.actions).options.single().invoke())
+                    acceptFirst
+                } else true
+            }
+            view.anchor(0, 25_000, initial)
+            val original = checkNotNull(view.actions)
+            assertEquals(acceptFirst, original.options.single().invoke())
+            assertFalse(original.letTimePass.invoke())
+            assertEquals(initial to Decision.Choose(0), calls.single())
+            if (!acceptFirst) {
+                assertTrue(checkNotNull(view.actions).letTimePass.invoke())
+                assertEquals(resumed to Decision.Timeout, calls[1])
+            }
+            assertNull(view.actions)
+        }
+    }
 }
