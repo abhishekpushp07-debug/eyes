@@ -50,4 +50,27 @@ class IdentityTest {
         assertNull(NumberDirectory.build(people, mapOf(admin to listOf(" "))))
         assertNull(NumberDirectory.build(mapOf(admin to Identity(NumberId(""))), emptyMap()))
     }
+
+    @Test
+    fun castSpeakerGroupAndPrivateNumberShareOneKey() {
+        val contacts = listOf(Contact(admin, "Member", listOf("7…12")), Contact(other, "Peer"))
+        val index = NumberDirectory.fromCast(contacts, mapOf(admin to member))!!
+        assertEquals(admin, index.resolve("Member"))
+        assertEquals(admin, index.resolve("7…12"))
+        assertEquals(admin, index.resolve(first.masked))
+        assertEquals(admin, index.resolve(first))
+        assertEquals(other, index.resolve("Peer"))
+        assertNull(index.resolve("12"))
+        assertNull(index.resolve(NumberId("7…12")))
+    }
+
+    @Test
+    fun unnumberedSpeakersCannotBeShadowedByMaskedNumbers() {
+        val owner = Contact(admin, "Member")
+        for (peer in listOf(Contact(other, first.masked), Contact(other, "Peer", listOf(first.masked)))) {
+            assertNull(NumberDirectory.fromCast(listOf(owner, peer), mapOf(admin to member)))
+        }
+        assertNull(NumberDirectory.fromCast(listOf(owner), people))
+        assertNull(NumberDirectory.fromCast(listOf(owner, owner), mapOf(admin to member)))
+    }
 }

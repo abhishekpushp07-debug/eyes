@@ -31,6 +31,22 @@ public class NumberDirectory private constructor(
     public fun resolve(number: NumberId): ContactId? = numbers[number]
 
     public companion object {
+        /** Pass the validated cast. Reserve even names belonging to contacts without numbers. */
+        public fun fromCast(contacts: Collection<Contact>, identities: Map<ContactId, Identity>): NumberDirectory? {
+            val declared = contacts.associateBy { it.id }
+            if (declared.size != contacts.size || !declared.keys.containsAll(identities.keys)) return null
+            val index = build(identities, emptyMap()) ?: return null
+            val tokens = index.speakers.toMutableMap()
+            for (contact in contacts) {
+                for (token in listOf(contact.name) + contact.aliases) {
+                    if (token.isBlank()) return null
+                    val previous = tokens.put(token, contact.id)
+                    if (previous != null && previous != contact.id) return null
+                }
+            }
+            return NumberDirectory(tokens, index.numbers)
+        }
+
         public fun build(
             identities: Map<ContactId, Identity>,
             abbreviations: Map<ContactId, Collection<String>>,
