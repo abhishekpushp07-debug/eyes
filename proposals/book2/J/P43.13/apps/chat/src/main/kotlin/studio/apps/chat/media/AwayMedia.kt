@@ -17,13 +17,21 @@ sealed interface Retained {
     data class Pin(override val words: String, val title: String) : Retained
 }
 
-class AwayMedia private constructor(val day: FittedDay, val rows: List<Row>, val offer: PictureOffer?) {
+class AwayMedia private constructor(
+    val day: FittedDay,
+    private val projection: List<Row>,
+    private val target: PictureOffer?,
+    private val installed: () -> FittedDay?,
+) {
+    /** The writer replaces the fitted object even for a byte-identical reinstallation. */
+    val rows get() = if (installed() === day) projection else emptyList()
+    val offer get() = target?.takeIf { installed() === day }
     class Row internal constructor(val content: Retained, val frame: PreviewFirst.Frame<*>?, val awayMark: String?)
     private var spent = false
 
     /** Search only the visible projection. The caller supplies the ordinary text matcher. */
     fun find(current: () -> AwayMedia?, matches: (String) -> Boolean): List<Row> {
-        fun valid() = !spent && current() === this && !spent
+        fun valid() = !spent && installed() === day && current() === this && installed() === day && !spent
         if (!valid()) return emptyList()
         val hits = rows.filter {
             val text = it.content
@@ -43,7 +51,7 @@ class AwayMedia private constructor(val day: FittedDay, val rows: List<Row>, val
         val target = offer ?: return false
         if (spent || row.frame == null || rows.none { it === row }) return false
         spent = true
-        if (current() !== this) return false
+        if (current() !== this || installed() !== day) return false
         route(this, target)
         return true
     }
@@ -58,17 +66,18 @@ class AwayMedia private constructor(val day: FittedDay, val rows: List<Row>, val
             index: Map<String, IndexedPreview>,
             awayMark: String,
             offer: PictureOffer?,
+            installed: () -> FittedDay?,
         ): AwayMedia? {
-            if (!finished || playing || !removalSettled || day.episode < 1 || day.version < 1 ||
+            if (installed() !== day || !finished || playing || !removalSettled || day.episode < 1 || day.version < 1 ||
                 day.title.isBlank() || day.season.isBlank() || day.hash.isBlank()) return null
-            val matching = offer?.takeIf { it.day == day && it.unit.isNotBlank() && it.bytes in 1..60_000_000 }
+            val matching = offer?.takeIf { it.day === day && it.unit.isNotBlank() && it.bytes in 1..60_000_000 }
             val rows = buildList {
                 for (item in conversation) {
                     if (item.words.isBlank() || item is Retained.Voice && item.writtenLength.isBlank() ||
                         item is Retained.Pin && item.title.isBlank()) return null
                     val frame = if (item is Retained.Photo) {
                         val (edition, image) = index[item.asset] ?: return null
-                        if (edition != day || image.assetId != item.asset || item.asset.isBlank() ||
+                        if (edition !== day || image.assetId != item.asset || item.asset.isBlank() ||
                             image.preview == null || image.image != null || image.broken || image.placeholder ||
                             awayMark.isBlank()) return null
                         image
@@ -76,7 +85,7 @@ class AwayMedia private constructor(val day: FittedDay, val rows: List<Row>, val
                     add(Row(item, frame, frame?.let { awayMark }))
                 }
             }
-            return AwayMedia(day, rows, matching)
+            return AwayMedia(day, rows, matching, installed).takeIf { installed() === day }
         }
     }
 }

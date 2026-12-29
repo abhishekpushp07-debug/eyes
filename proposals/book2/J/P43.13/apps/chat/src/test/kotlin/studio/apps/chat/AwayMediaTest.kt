@@ -7,6 +7,7 @@ import studio.media.image.PreviewFirst
 
 class AwayMediaTest {
     private val day = FittedDay("a", "s", 2, 3, "fit")
+    private var installed: FittedDay? = day
     private val offer = PictureOffer(day, "u", 12_001_789)
     private val items = mutableListOf(
         Retained.Message("a"), Retained.Photo("alt", "p"), Retained.Voice("b", "0:06"),
@@ -16,12 +17,13 @@ class AwayMediaTest {
     private val slot = renderer.bind("p", 800, 600, ByteArray(28))
     private val preview = IndexedPreview(day, slot.frame(0))
     private fun show(
+        observed: FittedDay = day,
         finished: Boolean = true,
         playing: Boolean = false,
         settled: Boolean = true,
         index: IndexedPreview = preview,
         target: PictureOffer? = offer,
-    ) = AwayMedia.show(day, finished, playing, settled, items, mapOf("p" to index), "away", target)
+    ) = AwayMedia.show(observed, finished, playing, settled, items, mapOf("p" to index), "away", target) { installed }
 
     @Test fun everyRowSurvivesAndVisibleWordsRemainSearchable() {
         val view = show()!!
@@ -93,5 +95,46 @@ class AwayMediaTest {
             val refreshed = show()!!
             assertEquals(1, refreshed.find({ refreshed }) { it == "a" }.size)
         }
+    }
+
+    @Test fun evictionDropsRowsLookupAndOfferEvenWhenReinstallingIdenticalBytes() {
+        val old = show()!!
+        val row = old.rows[1]
+        val cold = show()!!
+        assertSame(old.day, cold.day)
+        assertSame(offer, cold.offer)
+        assertEquals(items.size, cold.rows.size)
+        installed = null
+        assertTrue(old.rows.isEmpty())
+        assertNull(cold.offer)
+        assertNull(show())
+        val fresh = day.copy()
+        installed = fresh
+        assertTrue(old.rows.isEmpty())
+        assertTrue(old.find({ old }) { error("retired lookup") }.isEmpty())
+        assertFalse(old.press(row, { old }) { _, _ -> fail() })
+        assertNull(show(observed = fresh))
+        val current = preview.copy(day = fresh)
+        assertNull(show(observed = fresh, index = current)!!.offer)
+        val rebuilt = show(observed = fresh, index = current, target = offer.copy(day = fresh))!!
+        assertTrue(rebuilt.press(rebuilt.rows[1], { rebuilt }) { _, target -> assertSame(fresh, target.day) })
+    }
+
+    @Test fun retirementInsideMatcherOrPressCannotPublishAResultOrRoute() {
+        val view = show()!!
+        var reads = 0
+        assertTrue(view.find({ view }) {
+            reads++
+            installed = null
+            true
+        }.isEmpty())
+        assertEquals(1, reads)
+        val next = day.copy()
+        installed = next
+        val rebuilt = show(observed = next, index = preview.copy(day = next), target = offer.copy(day = next))!!
+        assertFalse(rebuilt.press(rebuilt.rows[1], {
+            installed = null
+            rebuilt
+        }) { _, _ -> fail() })
     }
 }
