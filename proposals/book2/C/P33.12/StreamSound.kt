@@ -21,9 +21,54 @@ internal class StreamSound(
 
     private var applied = initial
     private var stream = false
+    private var opening: Opening? = null
+    private var owner: Host? = null
 
-    /** Base includes current place selection and settings. Supply null after an end or when idle. */
+    /** One per live occurrence, retained while paused. Only the lifecycle writer attaches hosts. */
+    class Opening {
+        internal var lastMs = -1L
+        internal var ended = false
+    }
+
+    fun attach(next: Opening): Host? {
+        if (next.ended) return null
+        if (opening !== next) opening?.ended = true
+        stopStream()
+        opening = next
+        return Host(next).also { owner = it }
+    }
+
+    inner class Host internal constructor(private val visit: Opening) {
+        /** Committed director time, including updates when no stream bed is audible. */
+        fun update(activeMs: Long, base: Bed, scene: String?, live: Live?, fadeMs: Int): Boolean {
+            if (owner !== this || activeMs < 0 || activeMs < visit.lastMs) return false
+            if (visit.ended && live != null) return false
+            visit.lastMs = activeMs
+            if (live == null || live.cut) visit.ended = true
+            mix(base, scene, live, fadeMs)
+            return true
+        }
+
+        fun pause() {
+            if (owner !== this) return
+            owner = null
+            stopStream()
+        }
+    }
+
+    private fun stopStream() {
+        if (!stream) return
+        change(null, 0)
+        applied = Bed(null, applied.gain)
+        stream = false
+    }
+
+    /** Direct single-controller mode only. After attach, live samples must come through that host. */
     fun update(base: Bed, scene: String?, live: Live?, fadeMs: Int) {
+        if (opening == null) mix(base, scene, live, fadeMs)
+    }
+
+    private fun mix(base: Bed, scene: String?, live: Live?, fadeMs: Int) {
         val active = live?.takeIf {
             !it.bed.isNullOrBlank() && !it.muted && !it.cut && (scene == null || scene != it.place)
         }
@@ -32,11 +77,10 @@ internal class StreamSound(
             Bed(active.bed, base.gain * level * if (active.lightsDown) 0.5f else 1f)
         }
 
-        // Flush a stream even during a queued crossfade, then restore the latest underlying bed.
-        val stop = stream && active == null
-        if (stop) change(null, 0)
+        // Cancel the outgoing stream even when a crossfade is queued.
+        if (active == null || active.bed != applied.id) stopStream()
         if (next.gain != applied.gain) ambient(next.gain)
-        if (next.id != (if (stop) null else applied.id)) change(next.id, fadeMs.coerceAtLeast(0))
+        if (next.id != applied.id) change(next.id, fadeMs.coerceAtLeast(0))
         applied = next
         stream = active != null
     }
