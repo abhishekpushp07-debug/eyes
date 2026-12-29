@@ -141,6 +141,15 @@ internal class RecordingPlayback private constructor(
                 return screens.replacePlayback(copy) { RecordingPlayback(track, grant) }
             }
 
+            /** After withdrawing voice, restore the same checkpoint on the silent cursor. */
+            fun replaceMuted(
+                copy: RecordingView.Selection.Saved? = null,
+                clockMs: () -> Long,
+            ): RecordingView? {
+                if (current != null || uncertain || releasing != 0) return null
+                return screens.replace(copy, clockMs)
+            }
+
             fun save(view: RecordingView) = screens.save(view)
 
             fun withdraw() = screens.withdraw()
@@ -262,7 +271,17 @@ internal class RecordingPlayback private constructor(
         if (isClosed) return
         sampleRevision++
         cursor.seek(target)
-        voice?.seek(target)
+        try {
+            voice?.seek(target)
+        } catch (failure: Throwable) {
+            // An ambiguous seek invalidates the cursor and any menu bound to this screen.
+            try {
+                close()
+            } catch (stopFailure: Throwable) {
+                if (stopFailure !== failure) failure.addSuppressed(stopFailure)
+            }
+            throw failure
+        }
     }
 
     override fun close() {

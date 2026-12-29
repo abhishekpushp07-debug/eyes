@@ -59,3 +59,28 @@ Keep the same question opening across replacements. A local cursor supplies no a
 The JVM cases use synthetic clips only. They cover a 5200 ms restore, exact tapped message,
 two stale copies, foreign grants, unconfirmed silence, failed seek and replacement during seek.
 The P27.16 verify.sh command also runs these cases without a device.
+
+## Search seek failure and switching sound off
+
+On a failed voice seek, discard the screen. The player closes, attempts to silence and release
+the clip and propagates the failure. Do not save the displayed offset or trust its menus.
+A failed stop blocks subsequent voice and muted replacements on this owner.
+
+For a planned transition, call finished.save(view), then selection.withdraw() while still
+owning that grant. After confirmed shutdown call finished.replaceMuted(copy) { monotonicMs() }.
+The P27.16 silent cursor starts paused at the same checkpoint with the same message selection.
+On unmute save the silent view, acquire a fresh grant and call finished.replace(grant, copy).
+Keep the authorized take and question outside both copies. Withdraw the finished screen
+before changing takes. Validate the hit and target against current history before submitting.
+
+Run from the checkpoint root using the pinned source tree and existing jars.
+
+```bash
+BASE="$PWD/tech" LIB="$PWD/lib" bash proposals/book2/D/P27.19/verify.sh
+```
+
+MarkedHitTest uses a P27.17 engine search result with a notification before the selected
+5000 ms line. Its test host constructs the track and taps the exact row. The module boundary
+uses the P27.17 test Target double and synthetic resolved marks. Tied spoken offsets remain
+silent only. Actual P27.18 asset validation, bus, session and UI wiring, durable recovery,
+all prerequisite gates and existing holds remain open. No integration or ledger change.
