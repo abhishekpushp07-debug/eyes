@@ -245,4 +245,24 @@ class PlayAssetDeliveryTest {
         check(!session.discard(first, 8, 1004) { _, _ -> error("old receipt") })
         check(session.verify(retry, 8, true, 1004) && session.beginForeground(2))
     }
+
+    @Test fun transportRestoresExactUnresolvedTerminalsWithoutRevivingOldSnapshots() {
+        val first = checkNotNull(session.admit(client, file, 0, true))
+        check(session.settle(first, null, 1, 7))
+        val initial = session.pending().single()
+        val second = checkNotNull(session.admit(Any(), file.copy(file = "y"), 2, true))
+        check(session.settle(second, null, 3, 8))
+        check(!session.pinDiscard(first, 8, 4) && !session.pinDiscard(second, 8, 2))
+        check(session.pinDiscard(first, 7, 4) && !session.pinDiscard(first, 7, 5))
+        check(initial.discardedAt == null && !session.verify(first, 7, true, 5))
+        check(session.verify(second, 8, true, 5))
+        val restored = session.pending().single()
+        check(restored.attempt === first && restored.generation == 7L && restored.discardedAt == 4L)
+        check(!session.discard(first, 7, 4) { _, _ -> false })
+        check(session.pending().single().attempt === first && !session.beginForeground(1))
+        check(session.discard(first, 7, 4) { original, generation -> original === first && generation == 7L })
+        check(session.pending().isEmpty() && !session.pinDiscard(restored.attempt, 7, 4))
+        check(session.admit(Any(), file, 1003, true) == null)
+        check(session.admit(Any(), file, 1004, true)?.number == 2)
+    }
 }

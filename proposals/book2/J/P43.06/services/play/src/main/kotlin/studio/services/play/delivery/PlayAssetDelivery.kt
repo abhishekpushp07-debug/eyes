@@ -111,11 +111,21 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
         return true
     }
 
-    /** Only the transport may attest disposal. Pin its terminal before rescanning this exact installation. */
-    fun discard(attempt: Dispatch, generation: Long, at: Long, removed: (Dispatch, Long) -> Boolean): Boolean {
+    /** A snapshot for a cold shell. Only this transport owns the dispatch and may settle it. */
+    class Pending(val attempt: Dispatch, val generation: Long, val discardedAt: Long?)
+    fun pending(): List<Pending> = staged.values.map { Pending(it.attempt, it.generation, it.discardedAt) }
+
+    /** Pin the trusted terminal before notifying the shell, even if no shell is attached. */
+    fun pinDiscard(attempt: Dispatch, generation: Long, at: Long): Boolean {
         val installed = installation(attempt, generation, at) ?: return false
-        if (installed.discardedAt != null && installed.discardedAt != at) return false
+        if (installed.discardedAt != null) return installed.discardedAt == at
         installed.discardedAt = at
+        return true
+    }
+
+    fun discard(attempt: Dispatch, generation: Long, at: Long, removed: (Dispatch, Long) -> Boolean): Boolean {
+        if (!pinDiscard(attempt, generation, at)) return false
+        val installed = staged.getValue(attempt.id)
         if (installed.scanning) return false
         installed.scanning = true
         try {
