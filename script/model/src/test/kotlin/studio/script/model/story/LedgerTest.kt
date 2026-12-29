@@ -3,6 +3,8 @@ package studio.script.model.story
 import kotlinx.serialization.json.Json
 import studio.kernel.ContactId
 import studio.kernel.FactId
+import studio.kernel.FlagExpr
+import studio.kernel.FlagId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.CanonicalJson
@@ -47,6 +49,15 @@ internal class LedgerTest {
     }
 
     @Test
+    fun aHandThatTookItInOneWorldLeavesTheGapInTheOther() {
+        val lent = FlagId("LENT")
+        val given = held(porter, 100, 200).copy(given = FlagExpr(listOf(FlagExpr.Term(lent, negated = false))))
+        val rows = listOf(held(clerk, 0, 100), given, held(clerk, 200, null))
+        assertEquals(emptyList(), rows.gaps("key", setOf(lent)))
+        assertEquals(listOf(gap(100, 200)), rows.gaps("key"))
+    }
+
+    @Test
     fun theTableKeepsItsWordsOnTheWayThroughThePack() {
         val spoken = Told(FactId("door"), porter, "a", at = 4, by = clerk)
         val read = Told(FactId("door"), clerk, "b", at = 9, option = 1, on = ThreadId("hall"), watch = "laptop")
@@ -57,5 +68,17 @@ internal class LedgerTest {
             """{"at":4,"by":"clerk","fact":"door","to":"porter","wording":"a"}""",
             text.substringAfter("told\":[").substringBefore(",{"),
         )
+    }
+
+    @Test
+    fun whoActedIsWrittenOnlyWhereSomebodyDid() {
+        fun text(table: LedgerTable) = CanonicalJson.encode(LedgerTable.serializer(), table).decodeToString()
+        assertEquals("""{"held":[],"told":[],"watched":[]}""", text(LedgerTable()))
+        val table = LedgerTable(acted = listOf(Acted(FactId("door"), porter, at = 12)))
+        assertEquals(
+            """{"acted":[{"at":12,"fact":"door","who":"porter"}],"held":[],"told":[],"watched":[]}""",
+            text(table),
+        )
+        assertEquals(table, Json.decodeFromString(LedgerTable.serializer(), text(table)))
     }
 }
