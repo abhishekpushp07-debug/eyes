@@ -243,10 +243,10 @@ Files:
 - `engine/src/test/kotlin/studio/engine/query/GapAnswerTest.kt`
 - `sim/src/test/kotlin/studio/sim/GapMovesTest.kt`
 
-Two lines of a paper that stand under each other are an answer: the stretch between them (`Target.Time` over a label or a register). The robot offers every pair of neighbouring lines it can see, not only the right one. A paper that crosses midnight keeps the later hour later.
+Two lines of a paper that stand under each other are an answer: the stretch between them (`Target.Time` over a label or a register). A pair that is no answer is a miss on the spot and never reaches the journal; the robot takes every pair the question knows, not only the right one, and its deliberate miss stands for the rest. A paper that crosses midnight keeps the later hour later.
 
 Done when:
-- [JVM] GapAnswerTest: neighbours, across midnight, a pair that is not neighbouring is refused; [SIM] GapMovesTest: every pair offered
+- [JVM] GapAnswerTest: neighbours, across midnight, a pair that is not neighbouring is refused; [SIM] GapMovesTest: every pair of both papers leads to its own answer or to a miss, in every world
 
 ## P61.15 [U] :sim: Solvable, and only from the ledger
 
@@ -269,7 +269,10 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/leak/LeakPlugin.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/leak/LeakState.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/leak/LeakSheet.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/leak/StripBoard.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/leak/StripTravel.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/leak/LeakStateTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/leak/LeakSheetTest.kt`
 
 On top the sentence that came back, as a strip, with who said it. Under it the player's own messages about the same thing, drawn as his bubbles are drawn, each with name and minute. He pulls the strip over one, or taps it: the strip lies on it, and the words both have come to full ink while the others go pale.
 He can try as often as he likes. One button under the message on which the strip lies: "These are my words." Nothing says that a fit is right or how good it is. Reduced motion: the strip is there at once. Screen reader: the message, then "in both:" and the words.
