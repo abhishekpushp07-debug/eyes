@@ -22,6 +22,6 @@ public fun maskedNumber(label: String): String {
 public fun ThreadDef.isAnonymousNumber(anonymousContacts: Set<ContactId>): Boolean =
     when (kind) {
         ThreadKind.UNKNOWN_NUMBER -> true
-        ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.ARCHIVE -> members.any { it in anonymousContacts }
+        ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.ARCHIVE, ThreadKind.CALL -> members.any { it in anonymousContacts }
         ThreadKind.APP, ThreadKind.GROUP -> false
     }

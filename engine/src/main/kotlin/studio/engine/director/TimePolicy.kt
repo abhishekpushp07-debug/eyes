@@ -1,0 +1,67 @@
+package studio.engine.director
+
+import kotlinx.serialization.Serializable
+import studio.kernel.StoryInstant
+import kotlin.math.ceil
+
+/**
+ * Who runs the clocks a player can feel. The policy changes only who lets time run out, never what can happen.
+ * [Untimed] stops every one of them and offers "let it pass" instead.
+ */
+@Serializable
+public enum class TimePolicy { Standard, Extended, Untimed }
+
+/**
+ * The open question runs out. Published when it starts, pauses, resumes or changes policy: the screen animates between.
+ * Both times are real milliseconds under the current policy. Under [TimePolicy.Untimed] they are the written ones, at rest.
+ */
+public data class DeadlineState(
+    val interaction: Int,
+    val totalMs: Long,
+    val remainingMs: Long,
+    val closesAt: StoryInstant?,
+)
+
+/** The phone keeps real time until [endsAt]. Published at the same moments as [DeadlineState]. */
+@OptIn(ExperimentalVersionOverloading::class)
+public data class SpanState(
+    val totalMs: Long,
+    val remainingMs: Long,
+    val endsAt: StoryInstant,
+    @IntroducedAt("1.1")
+    val startsAt: StoryInstant? = null,
+)
+
+/** Exact in thirds of a millisecond, so that a change of policy in the middle never rounds a player's time away. */
+internal data class Countdown(
+    val totalMs: Long,
+    val left: Long = totalMs * THIRDS,
+) {
+    val spent: Boolean get() = left == NOTHING
+
+    fun total(policy: TimePolicy): Long = totalMs * policy.allowance
+
+    /** Rounded up: a clock that still shows time has some. */
+    fun remaining(policy: TimePolicy): Long = ceil(left * policy.allowance / THIRDS.toDouble()).toLong()
+
+    fun spend(
+        ms: Long,
+        policy: TimePolicy,
+    ): Countdown = copy(left = (left - ms * policy.rate).coerceAtLeast(NOTHING))
+
+    private companion object {
+        const val NOTHING = 0L
+    }
+}
+
+private const val THIRDS = 3L
+
+private val TimePolicy.allowance: Long get() = if (this == TimePolicy.Extended) THIRDS else 1L
+
+private val TimePolicy.rate: Long
+    get() =
+        when (this) {
+            TimePolicy.Standard -> THIRDS
+            TimePolicy.Extended -> 1L
+            TimePolicy.Untimed -> 0L
+        }

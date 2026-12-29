@@ -59,6 +59,7 @@ public enum class ThreadKind {
     ARCHIVE,
     UNKNOWN_NUMBER,
     APP,
+    CALL,
 }
 
 public object ThreadNames {
@@ -79,6 +80,7 @@ public object ThreadNames {
                 vocab.groupPrefix -> ThreadKind.GROUP
                 vocab.smsPrefix -> ThreadKind.SMS
                 vocab.archivePrefix -> ThreadKind.ARCHIVE
+                vocab.callPrefix -> ThreadKind.CALL
                 in vocab.appNames -> ThreadKind.APP
                 else -> ThreadKind.CHAT
             }
