@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import studio.script.model.story.PictureFacts.Field
 import studio.script.model.words.P58Words
 import studio.ui.kit.Studio
@@ -50,7 +52,9 @@ public fun pictureSheet(
         val beside = labelsBeside(maxWidth.value, em.value)
         Column(verticalArrangement = Arrangement.spacedBy(Studio.dimens.space4)) {
             key(state.lines, answers) { sheetLines(state, answers, beside) }
-            for (origin in state.origins) QuietButton(origin.label, origin.open)
+            // A quiet button keeps room around its words. Without it they stand under the title like the labels.
+            val edge = Modifier.offset(x = -Studio.dimens.space16)
+            for (origin in state.origins) QuietButton(origin.label, origin.open, edge)
         }
     }
 }
@@ -63,13 +67,14 @@ private fun sheetLines(
 ) {
     val prompt = rememberAnswerPrompt()
     var chosen by remember { mutableStateOf<Field?>(null) }
+    val inset = if (state.lines.any { answers.press(it) != null }) Studio.dimens.space12 else Dp.Hairline
     for (line in state.lines) {
         // The two moments stand together, whatever they say. What belongs to the file follows after a breath.
         if (line.field == Field.DEVICE) Spacer(Modifier.height(Studio.dimens.space4))
         val press = answers.press(line)
         val mark = prompt.visible && chosen == line.field
         val choose = press?.let { rememberChoice(line, prompt, it) { chosen = line.field } }
-        sheetLine(line, beside, if (choose == null) Modifier else lineButton(mark, choose))
+        sheetLine(line, beside, inset, if (choose == null) Modifier else lineButton(mark, choose))
     }
     prompt.Show()
 }
@@ -114,6 +119,7 @@ private fun lineButton(
 private fun sheetLine(
     line: SheetLine,
     beside: Boolean,
+    inset: Dp,
     face: Modifier,
 ) {
     val size = Studio.dimens
@@ -122,7 +128,7 @@ private fun sheetLine(
             .fillMaxWidth()
             .then(face)
             .heightIn(min = size.minTouchTarget)
-            .padding(horizontal = size.space12, vertical = size.space8)
+            .padding(horizontal = inset, vertical = size.space8)
             .semantics(mergeDescendants = true) {}
     Box(row, contentAlignment = Alignment.CenterStart) {
         if (beside) {
