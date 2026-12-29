@@ -15,18 +15,20 @@ internal class GuidanceA11y(
     private var spokenAt: Long? = null
     private var announced = false
 
-    /** Replace the speech sink on return without restarting a completed read or repeating a mark. */
-    fun restore(polite: (String) -> Unit): GuidanceA11y? {
+    fun restore(polite: (String) -> Unit) = restore(reader, polite)
+
+    /** Changing reader mode invalidates the old completion, but never grants another demonstration. */
+    fun restore(reader: Boolean, polite: (String) -> Unit): GuidanceA11y? {
         if (transferred || view == null || prompt.presentation == null || view === prompt.presentation) return null
         transferred = true
         return GuidanceA11y(reader, policy, prompt, polite).also {
-            it.spokenAt = spokenAt
+            if (reader && this.reader) it.spokenAt = spokenAt
             it.announced = announced
         }
     }
 
     fun promptSpoken(nowMs: Long) {
-        if (view != null && prompt.presentation === view && nowMs >= 0 && spokenAt == null) spokenAt = nowMs
+        if (reader && view != null && prompt.presentation === view && nowMs >= 0 && spokenAt == null) spokenAt = nowMs
     }
 
     fun visible(
@@ -36,12 +38,7 @@ internal class GuidanceA11y(
         gesture: String
     ): Boolean {
         if (view == null || view !== prompt.presentation) return false
-        val start = spokenAt
-        val ready = start != null && nowMs >= start
-        val timed = if (!reader) context else context.copy(
-            idleMs = if (ready) minOf(context.idleMs, nowMs - checkNotNull(start)) else 0,
-            promptSpoken = ready && context.promptSpoken
-        )
+        val timed = if (reader) context.afterRead(nowMs, spokenAt) else context
         val visible = prompt.whileActive {
             policy.visible(timed, prompt.available, prompt.returning) { prompt.claim(timed.stuck) }
         }
@@ -74,32 +71,22 @@ internal fun HintLadder.buttons(
 ): List<HintButton> {
     val view = prompt.presentation ?: return emptyList()
     fun selected() = view === prompt.presentation && acceptsPrompt(prompt)
-    if (!selected()) return emptyList()
-    val state = facts()
-    if (!selected()) return emptyList()
-    // A successful writer receipt survives even if the callback entered settings.
-    fun deliver(event: HintTaken) = selected() && send(event)
-    val shown = page(state, ::deliver) ?: return emptyList()
+    fun latest() = if (selected()) facts().takeIf { selected() } else null
+    val state = latest() ?: return emptyList()
+    val shown = page(state, ::latest, send) ?: return emptyList()
     val accepted = state.hintSteps.toLong()
-    fun current(): Boolean {
-        if (!selected()) return false
-        val latest = facts()
-        return selected() && page(latest, ::deliver)?.let { it.current === shown.current } == true
-    }
     val buttons = buildList {
         when (val step = shown.current) {
             is HintStep.Place -> {
                 val place = checkNotNull(step.hint.place)
-                add(HintButton(openLabel(place.appName)) { if (current()) openApp(place.app) })
+                add(HintButton(openLabel(place.appName)) { if (shown.valid()) openApp(place.app) })
             }
-            HintStep.Options -> add(HintButton(optionsLabel) { if (current()) options(interaction) })
+            HintStep.Options -> add(HintButton(optionsLabel) { if (shown.valid()) options(interaction) })
             else -> Unit
         }
         for (depth in 1..shown.remaining) {
             if (!selected()) return emptyList()
-            val action: (() -> Unit)? = if (depth == 1) {
-                { if (current()) shown.request?.invoke() }
-            } else null
+            val action = if (depth == 1) shown.request else null
             add(HintButton(disclosure(accepted + depth, accepted + shown.remaining), action))
         }
     }

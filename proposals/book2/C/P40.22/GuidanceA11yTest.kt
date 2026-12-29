@@ -15,6 +15,41 @@ import studio.ui.phone.guide.SkillEvent
 import studio.ui.phone.guide.ReturningPlayer
 import studio.ui.phone.guide.TipsPage
 
+private fun changedReader(book: SkillBook, mark: CoachMark) {
+    val player = ReturningPlayer(true, emptySet()) { error("No import") }
+    val prompt = player.open(book, Skill.Compare)
+    val heard = mutableListOf<String>()
+    var starts = 0
+    var guide = GuidanceA11y(true, CoachPolicy { starts++ }, prompt, heard::add)
+    fun visit(reader: Boolean) {
+        val old = guide
+        check(prompt.returnFromSettings(checkNotNull(prompt.openSettings()), replay = false))
+        guide = checkNotNull(old.restore(reader, heard::add))
+        old.promptSpoken(0)
+        check(!old.visible(20_000, CoachContext(20_000), mark, "G"))
+    }
+    fun frame(now: Long, mode: Guidance, stuck: Int = 2, idle: Long = now) =
+        guide.visible(now, CoachContext(idle, mode, stuck), mark, "G")
+    check(prompt.firstUse)
+    guide.promptSpoken(0)
+    visit(false)
+    check(!frame(10_000, Guidance.Off))
+    guide.promptSpoken(1)
+    visit(true)
+    check(!frame(11_000, Guidance.Full))
+    guide.promptSpoken(11_000)
+    check(!frame(16_999, Guidance.Full))
+    visit(true)
+    check(!frame(17_000, Guidance.Full, idle = 5_999))
+    check(!frame(17_000, Guidance.Light, stuck = 1))
+    check(frame(17_000, Guidance.Light) && frame(17_001, Guidance.Light))
+    visit(false)
+    check(frame(17_002, Guidance.Full) && !frame(17_003, Guidance.Off))
+    check(starts == 1 && heard == listOf("M\nG") && book.known() == setOf(Skill.Compare))
+    check(!player.open(book, Skill.Compare).firstUse)
+    player.forget(book)
+}
+
 private fun dismissalAndReplay(book: SkillBook, mark: CoachMark) {
     val owner = ReturningPlayer(true, emptySet()) { error("No import") }
     val heard = mutableListOf<String>()
@@ -199,7 +234,8 @@ private fun settingsHint(book: SkillBook, mark: CoachMark) {
     val player = ReturningPlayer(true, emptySet()) { error("No import") }
     val question = Interaction(Interaction.Kind.Search, setOf(Interaction.Form.LogRow, Interaction.Form.Message))
     val prompt = player.open(book, question)
-    val ladder = HintLadder(8, 3, emptyList(), ShapeHint(KindWord.WrittenLine), true, ToolFallback.Never,
+    val allowance = FirstUsePolicy(3, 5_000, true, null).forQuestion(prompt.firstUse)
+    var ladder = HintLadder(8, 3, emptyList(), ShapeHint(KindWord.WrittenLine), true, ToolFallback.Never,
         prompt = prompt)
     val accepted = mutableListOf<HintTaken>()
     val heard = mutableListOf<String>()
@@ -236,7 +272,19 @@ private fun settingsHint(book: SkillBook, mark: CoachMark) {
     old()
     check(!frame(Guidance.Light, 1) && frame(Guidance.Light, 2))
     check(!frame(Guidance.Off, 3) && !frame(Guidance.Full, 3))
-    val restored = checkNotNull(ladder.restore(prompt, 8, 3))
+    check(allowance.missLimit == 6 && allowance.offerByDelay(5_000))
+    val delay = ToolFallback.AfterDelay(checkNotNull(allowance.optionsDelayMs))
+    ladder = checkNotNull(ladder.restore(prompt, 8, 3, delay))
+    var wait = 5_000L
+    fun options() = ladder.buttons(prompt, { baseFacts.copy(waitingMs = wait, hintSteps = accepted.size) },
+        { d, n -> "$d/$n" }, { error("Place") }, {}, "O", {}) { error("Stale receipt") }
+    val revoked = checkNotNull(options().single().activate)
+    wait--
+    revoked()
+    wait++
+    revoked()
+    check(options().single().label == "2/2")
+    val restored = checkNotNull(ladder.restore(prompt, 8, 3, ToolFallback.Never))
     check(accepted.single() == HintTaken(8, 3, 0, HintType.Kind))
     check(restored.view(baseFacts.copy(hintSteps = 1))?.line == HintWords().kind(KindWord.WrittenLine))
     check(starts == 1 && heard == listOf("M\nG") && book.known() == setOf(prompt.primary))
@@ -248,6 +296,7 @@ fun main() {
     try {
         val book = SkillBook(dir, "T")
         val mark = CoachMark("M", CoachBounds(0, 0, 10, 10))
+        changedReader(book, mark)
         settingsReader(book, mark)
         settingsHint(book, mark)
         foreignPlayer(book, SkillBook(dir.resolve("other"), "T"))
@@ -261,5 +310,5 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.22 synthetic · 5999/6000, 4 settings visits, 1 bound hint, 4-step ladder, 4 nested resets, 1 known tip")
+    println("P40.22 synthetic · 5999/6000, 8 settings visits, 1 bound hint, 4-step ladder, 4 nested resets, 1 known tip")
 }

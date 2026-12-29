@@ -12,7 +12,7 @@ kotlinc "$k"/{kernel/{Lexicon,Log},logging/{Log,MissingKeyLog}}.kt \
   "$s"/{card/HintSheet,tool/ToolFallback}.kt \
   "$STUDIO/script/model/src/main/kotlin/studio/script/model/LexKeys.kt" \
   ../P40.{02/Interaction,02/Skill,04/SkillBook,05/CoachMark,05/CoachPolicy,07/StuckLevel}.kt \
-  ../P40.{09/HintWords,10/HintLadder,10/HintSheet,10/HintLadderTest,13/TipsPage,20/ReturningPlayer}.kt \
+  ../P40.{06/FirstUsePolicy,09/HintWords,10/HintLadder,10/HintSheet,10/HintLadderTest,13/TipsPage,20/ReturningPlayer}.kt \
   *.kt -d "$out/test.jar"
 kotlin -classpath "$out/test.jar" studio.surfaces.GuidanceA11yTestKt
 ```
@@ -33,8 +33,10 @@ idle interval and current safety flags to `visible(now, context, mark, gesture)`
 For a settings visit, retain the prompt, policy and ladder. Use
 `prompt.openSettings()` and `prompt.returnFromSettings(token, replay)`.
 After a successful return call `readerGuide.restore(currentPoliteSink)` once
-and bind fresh completion and button callbacks. The new guide keeps any
-completed read and announcement. Finish interrupted reads on the current
+and bind fresh completion and button callbacks. If the reader setting changed,
+call `restore(readerEnabled, currentPoliteSink)` instead. Enabling the reader
+starts a fresh wait at speech completion. Keeping it on preserves the completed
+read. Both paths retain the single announcement. Finish interrupted reads on the current
 guide only. Stale speech and controls are ignored even after a synchronous
 round trip. The policy's demonstration callback must belong to the retained
 prompt owner. Use the current guidance on the first frame back. Off hides
@@ -53,7 +55,9 @@ without moving focus. Merge each current TipsPage row with tipDescription.
 Use the sheet's current line with this list of buttons. Supply accepted
 hintSteps for this occurrence. Localize disclosure strength by absolute
 step and total. Bind null actions as disabled. Rebuild after each receipt
-or policy change. Route the revealed place button by app alone and label
+or policy change. For a changed option rule, pass the new effective rule to
+the ladder's restore call. Keep the original prompt's first-use allowance.
+Route the revealed place button by app alone and label
 it with the app name. Close the ladder when leaving the prompt.
 
 Only neutral JVM fixtures are provided. Real reader completion, platform semantics,
