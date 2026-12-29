@@ -6,10 +6,16 @@ kotlin-test-junit, JUnit 4.13.2 and Hamcrest 1.3. Set SERIAL to kotlinx-serializ
 and READING to the absolute proposals/book2/G/P26.05 directory at d90b4002613b5229339493a7b3a1ba4afe589f2b.
 Run `bash proposals/book2/F/P26.06/check.sh`. The G draft is read locally and compiled alongside the pinned model.
 
-Call bind once with all reading expressions of a single choice after validating option indices.
-Pass a strict resolver for canonical message, event, line, file, app and pin anchors. It must verify
-syntax and identity, prove reachability and panel support, and supply every displayed candidate.
-The returned option map contains model targets. Missing indices stay absent. No pack version is assigned here.
+Build one fromTimeline snapshot with every message and system line in the question's scope.
+The caller supplies path and panel evidence, resolved thread IDs, canonical clocks and a
+strict directory resolver for file, line, app and pin anchors. System events stand alone.
+The literal prefix and optional clock must identify one row. The complete folded display
+must also distinguish that row within the thread.
 
-Open work includes real anchor resolution, mixed legacy choices, tool restrictions, TOML integration,
+After validating option prefixes, call bindChoice once with the ordered script source refs,
+all decoded overrides (including empty lists), the declared tool and its inferred default.
+An absent override retains fallback. Repeated targets keep their first spelling. Gather mode
+rejects mixed forms, including secondary targets. No pack version is assigned here.
+
+Open work includes the real AST and directory adapter, mixed legacy choices, TOML integration,
 dedicated diagnostic codes, serialization, the reader and episode evidence. LOG_ROW stays on hold.

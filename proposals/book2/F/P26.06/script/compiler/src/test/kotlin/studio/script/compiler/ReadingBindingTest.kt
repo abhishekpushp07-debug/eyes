@@ -6,6 +6,7 @@ import kotlin.test.assertTrue
 import studio.kernel.AssetId
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
+import studio.kernel.StoryClock
 import studio.script.compiler.bind.ReadingBinding
 import studio.script.compiler.bind.ReadingBinding.Displayed
 import studio.script.compiler.bind.ReadingBinding.Input
@@ -88,5 +89,64 @@ class ReadingBindingTest {
         assertEquals(message, result.getOrNull()!![0]!!.single())
         assertTrue(ReadingBinding({ item }, rows + row).bind(input).problemsOrEmpty().isNotEmpty())
         assertTrue(ReadingBinding({ item.copy(systemEvent = false) }, rows).bind(input).problemsOrEmpty().isNotEmpty())
+    }
+
+    private val entry = ReadingBinding.Entry(ThreadId("room"), "Blue tag", StoryClock(600), beforeOnEveryPath = true)
+    private val timeline = ReadingBinding.fromTimeline(listOf(entry), items::get)
+    private val refs = List(4) { SourceRef("script", it + 1) }
+    private fun option(index: Int, vararg targets: String) =
+        ReadingBinding.Option(index, targets.toList(), SourceRef("bindings", index + 5))
+
+    private fun ReadingBinding.accepts(raw: String) = bind(listOf(input(0, raw))).getOrNull() != null
+
+    @Test fun resolvesClockAndLiteralPrefixBeforeFolding() {
+        val phrase = """phrase(message(room, 10.00, "Blu"), "TAG")"""
+        val bound = timeline.bind(listOf(input(0, phrase))).getOrNull()!!
+        assertEquals(Phrase(Target.Message(entry.thread, "blue tag"), "TAG"), bound.getValue(0).single())
+        for (bad in listOf("10:01", "24:00", "10:70")) assertTrue(!timeline.accepts(phrase.replace("10.00", bad)))
+        assertTrue(!timeline.accepts(phrase.replace("Blu", "blu")))
+    }
+
+    @Test fun ambiguousPrefixAndFoldedCollisionAreSeparate() {
+        val rows = mutableListOf(entry, entry.copy(text = "Blue dot", clock = StoryClock(601)))
+        val indexed = ReadingBinding.fromTimeline(rows, items::get)
+        rows.clear()
+        val phrase = """phrase($anchor, "tag")"""
+        assertTrue(indexed.accepts(phrase))
+        assertTrue(!indexed.accepts(phrase.replace("10:00, ", "")))
+        val collision = entry.copy(text = "BLUE TAG!", clock = StoryClock(601), systemEvent = true)
+        val issue = ReadingBinding.fromTimeline(listOf(entry, collision), items::get)
+            .bind(listOf(input(0, phrase))).problemsOrEmpty().single()
+        assertTrue(issue.message.startsWith("BIND_MESSAGE_AMBIGUOUS"))
+    }
+
+    @Test fun systemPrefixCannotStandInForAMessage() {
+        val event = """event(room, "Blue")"""
+        val events = ReadingBinding.fromTimeline(listOf(entry.copy(systemEvent = true)), items::get)
+        assertTrue(events.accepts(event))
+        assertTrue(!events.accepts("""phrase($anchor, "tag")"""))
+        assertTrue(!timeline.accepts(event))
+        assertTrue(!events.accepts("set($event, file(note))"))
+    }
+
+    @Test fun emptyOverrideSuppressesFallbackAndMissingOverrideStaysAbsent() {
+        val options = listOf(option(0), option(2, "nothing()", "details(file(note))", "nothing()"))
+        val result = timeline.bindChoice(options, refs, "other", "cross")
+        assertEquals(mapOf(0 to emptyList(), 2 to listOf(EmptyAnswer, Details(document))), result.getOrNull())
+        for (invalid in listOf(option(0), option(4))) {
+            val error = timeline.bindChoice(options + invalid, refs, null, null).problemsOrEmpty().single()
+            assertEquals(invalid.binding, error.ref)
+        }
+    }
+
+    @Test fun crossChecksEverySecondaryTargetAndToolDefault() {
+        val pair = "set(file(note), line(note, 1))"
+        val options = listOf(option(2, pair, "details(file(note))"), option(0, "nothing()"))
+        val issue = timeline.bindChoice(options, refs, null, "cross").problemsOrEmpty().single()
+        assertTrue(issue.message.startsWith("BIND_CROSS_MIXED"))
+        assertEquals(options.first().binding, issue.ref)
+        assertTrue(issue.message.endsWith("script line 3"))
+        val valid = listOf(option(0, pair), option(2, "nothing()"))
+        assertEquals(setOf(0, 2), timeline.bindChoice(valid, refs, "cross", null).getOrNull()!!.keys)
     }
 }

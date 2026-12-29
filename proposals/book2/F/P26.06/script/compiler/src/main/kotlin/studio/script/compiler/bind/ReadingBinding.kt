@@ -4,6 +4,8 @@ import studio.kernel.Fold
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
+import studio.kernel.StoryClock
+import studio.kernel.ThreadId
 import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.script.model.ir.Details
@@ -17,6 +19,50 @@ internal class ReadingBinding(
     private val resolve: (String) -> Item?,
     displayed: List<Displayed> = emptyList(),
 ) {
+    /** Complete message and system-line inventory, including non-answerable display collisions. */
+    data class Entry(
+        val thread: ThreadId,
+        val text: String,
+        val clock: StoryClock?,
+        val systemEvent: Boolean = false,
+        val beforeOnEveryPath: Boolean = false,
+        val hasPanel: Boolean = false,
+    )
+
+    companion object {
+        private val message = Regex("""message\(\s*([^,]+),\s*(?:(\d{1,2}[.:]\d\d),\s*)?"([^"]+)"\s*\)""")
+        private val event = Regex("""event\(\s*([^,]+),\s*"([^"]+)"\s*\)""")
+
+        /** Use the pinned anchor's literal prefix rule, then the model's full folded message key. */
+        fun fromTimeline(entries: List<Entry>, directory: (String) -> Item?): ReadingBinding {
+            val rows = entries.map { row ->
+                Displayed(row.thread.value, row.text, Target.Message(row.thread, Fold.normalize(row.text)))
+            }
+            val byThread = entries.indices.groupBy { entries[it].thread.value }
+            val snapshot = entries.toList()
+            fun resolve(raw: String): Item? {
+                val system = raw.startsWith("event(")
+                if (!system && !raw.startsWith("message(")) {
+                    return directory(raw)?.takeUnless { it.id is Target.Message || it.systemEvent }
+                }
+                val values = (if (system) event else message).matchEntire(raw)?.groupValues ?: return null
+                val thread = values[1].trim()
+                val prefix = values.last()
+                if (thread.isBlank() || Fold.normalize(prefix).isBlank()) return null
+                val clock = if (system || values[2].isEmpty()) null else {
+                    StoryClock.parse(values[2]).getOrNull() ?: return null
+                }
+                val index = byThread[thread]?.singleOrNull { i ->
+                    val row = snapshot[i]
+                    row.systemEvent == system && (clock == null || row.clock == clock) && row.text.startsWith(prefix)
+                } ?: return null
+                val row = snapshot[index]
+                return Item(rows[index].id, row.text, row.beforeOnEveryPath, row.hasPanel, system)
+            }
+            return ReadingBinding(::resolve, rows)
+        }
+    }
+
     data class Displayed(val thread: String, val text: String, val id: Target.Message)
 
     private val byMessage = displayed.groupBy { it.thread to Fold.normalize(it.text) }
@@ -44,6 +90,35 @@ internal class ReadingBinding(
 
     data class Input(val option: Int, val expression: String, val binding: SourceRef, val script: SourceRef)
 
+    data class Option(val index: Int, val targets: List<String>, val binding: SourceRef)
+
+    /** Supply all decoded overrides and the ordered script option refs, including unbound options. */
+    fun bindChoice(
+        options: List<Option>,
+        script: List<SourceRef>,
+        tool: String?,
+        inferredTool: String?,
+    ): Outcome<Map<Int, List<Target>>> {
+        val seen = mutableSetOf<Int>()
+        val inputs = mutableListOf<Input>()
+        for (option in options) {
+            val index = option.index
+            val ref = script.getOrNull(index)
+            if (ref == null || !seen.add(index)) {
+                return Input(index, "", option.binding, ref ?: option.binding).fail("BIND_READING_OPTION")
+            }
+            for (target in option.targets) inputs.add(Input(index, target, option.binding, ref))
+        }
+        return bind(inputs).flatMap { bound ->
+            if ((tool ?: inferredTool) == "cross") {
+                val gathered = bound.values.any { targets -> targets.any { it is SetOf || it == EmptyAnswer } }
+                val mixed = inputs.firstOrNull { it.expression.trim().substringBefore('(') !in setOf("nothing", "set") }
+                if (gathered && mixed != null) return@flatMap mixed.fail("BIND_CROSS_MIXED")
+            }
+            Outcome.Ok(seen.associateWith { bound[it].orEmpty() })
+        }
+    }
+
     /** One invocation per choice. An invalid entry never returns partially accepted answers. */
     fun bind(inputs: List<Input>): Outcome<Map<Int, List<Target>>> {
         val owners = mutableMapOf<Target, Int>()
@@ -62,6 +137,7 @@ internal class ReadingBinding(
                     val members = linkedSetOf<Target>()
                     for (arg in args) {
                         val item = resolve(arg) ?: return input.fail("BIND_READING_ITEM")
+                        if (item.systemEvent) return input.fail("BIND_SET_MEMBER", arg)
                         when (item.id) {
                             is Target.Message, is Target.File, is Target.Line, is Target.Pin -> Unit
                             else -> return input.fail("BIND_SET_MEMBER", arg)

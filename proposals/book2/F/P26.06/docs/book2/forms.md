@@ -1,6 +1,6 @@
 # Reading answer forms
 
-The examples below are individual strings in a choice option's `targets` array. TOML literal strings keep the inner quotation marks intact. These examples use synthetic names. The prototype requires an external resolver for existing item identity, text, panel availability and path evidence.
+The examples below are individual strings in a choice option's `targets` array. TOML literal strings keep the inner quotation marks intact. These examples use synthetic names. Supply the complete timeline, directory resolver, panel availability and path evidence.
 
 | Expression | Writer check |
 | --- | --- |
