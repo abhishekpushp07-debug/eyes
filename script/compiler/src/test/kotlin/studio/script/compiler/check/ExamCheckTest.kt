@@ -139,7 +139,7 @@ class ExamCheckTest {
                     .single()
                     .code,
             )
-            ExamTitle.assertGood(title.bind("at = \"Does\"", "at = \"Does\"\ndeadline = 10"))
+            ExamTitle.assertGood(title.bind("at = \"Does\"", "at = \"Does\"\nresolve = \"commit\"\ndeadline = 10"))
         }
     }
 
