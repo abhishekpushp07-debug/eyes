@@ -1,8 +1,11 @@
 package studio.engine.query
 
 import studio.engine.director.RevealedWorld
+import studio.engine.perform
 import studio.engine.phone.ExamSample
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.vm.Input
 import studio.engine.vm.StoryRows
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
@@ -17,6 +20,7 @@ import studio.script.model.story.StoryLine
 import kotlin.system.measureNanoTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The sample shows two rows of the spare phone from nine on: a line and a picture. */
@@ -131,6 +135,19 @@ internal class GalleryViewTest {
         assertEquals(GalleryView.Album("trip", "Trip", null, null), view.albums.single())
         assertTrue(view.albums.single().locked)
         assertTrue("inside" !in view.toString())
+    }
+
+    @Test
+    fun theSessionShowsThePhoneInTheHandAndNoPageThatIsGone() {
+        val both = table(photo("mine").copy(phone = sample.own), photo("yours"))
+        sample.open(sample.episode(photos = both)).use { time ->
+            val session = time.director
+            val before = session.state.value
+            assertEquals(listOf("photo-one", "yours"), session.gallery(before, sample.title)?.pictures?.names())
+            time.perform(Intent.Play(Input.Choose(0, 0)))
+            assertNull(session.gallery(before, sample.title))
+            assertEquals(listOf("mine"), session.gallery(session.state.value, sample.title)?.pictures?.names())
+        }
     }
 
     @Test
