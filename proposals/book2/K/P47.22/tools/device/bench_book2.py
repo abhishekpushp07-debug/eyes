@@ -1,0 +1,238 @@
+"""P47.22 draft. Print a plan or render staged, synthetic observations in memory."""
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+import re
+import sys
+
+# Keep P25.07 in order. These are claims for future adapters, never shell commands.
+DRIVERS = (
+    ('cold-start.sh', 'coldMs lockMs decodeMs loadMs'),
+    ('bench-chat.sh', 'scrollP95Ms jankPercent'),
+    ('bench-picker.sh', 'touchFrames'),
+    ('bench-search.sh', 'typingMs'),
+    ('bench-compare.sh', 'comparePeakBytes'),
+    ('bench-effects.sh', 'effectsFrameMs'),
+    ('bench-3d.sh', 'viewerLoadMs'),
+    ('meminfo.sh', 'chatPssMb viewerPssMb returnMb'),
+    ('P27.24/bench-recorder.sh', 'recorderLate recorderCaptionChanges recorderGrowthMb'),
+    ('P28.24/bench-calls.sh', 'callFrames callLate ringChanges callAudioMs'),
+    ('P31.24/bench-papers.sh', 'paperLate sharpMs firstPageMs'),
+    ('P32.23/bench-forensics.sh', 'loupeLate loupeChanges'),
+    ('P33.24/bench-stream.sh', 'streamLate streamChatChanges'),
+    ('P34.23/bench-case.sh', 'caseLate caseGrowthMb'),
+    ('P35.24/bench-season.sh', 'seasonThreadMs seasonHistoryMb'),
+    ('P36.24/bench-art.sh', 'previewFrames pictureMs sceneFrameMs'),
+    ('P37.24/bench-objects.sh', 'pairMb objectSwitchMs'),
+    ('P38.24/bench-audio.sh', 'warmVoiceMs'),
+    ('P40.24/GuidanceBenchmark', 'guidanceDeltaMs'),
+    ('P42.24/bench-language.sh', 'languageMs'),
+    ('P43.24/bench-delivery.sh', 'verify12MbMs deliveredOpenMs'),
+    ('P45.24/bench-services.sh', 'servicesDeltaMs storeDrops'),
+    ('P47.07/profiles.sh', 'profileColdMs profileFirstOpenMs'),
+    ('P47.16/bench-stress.sh',
+     'stressChatP95Ms stressBoardMs stressSearchMs stressPapersMs stressSceneMs stressAudioMs'),
+    ('P47.19/battery.sh', 'standardDrain lighterDrain'),
+    ('P48.24/bench-clips.sh', 'firstFrameMs seekMs stepBackMs droppedPerMin wrongSeeksOf50'),
+)
+# An absent target means the edition or the measuring producer is still open.
+TIERS = ('Lite', 'Floor', 'Mid', 'Reference')
+COOLDOWN_SECONDS = 60
+
+
+def pair(floor, reference=None, lite=None):
+    return lite, floor, None, reference
+
+
+def every(limit):
+    return (limit,) * 4
+
+
+BUDGETS = {
+    'coldMs': pair('700', '400'), 'lockMs': pair('900', '500'),
+    'scrollP95Ms': pair('16.6', '8.3'), 'jankPercent': pair('1', '0.5'),
+    'touchFrames': pair('1', '1'), 'chatPssMb': pair('180', '220'),
+    'viewerPssMb': pair('260', '320'), 'returnMb': pair('10', '10'),
+    'decodeMs': pair('30'), 'loadMs': pair('80'),
+    'typingMs': every(None), 'comparePeakBytes': every(None),
+    'effectsFrameMs': every(None), 'viewerLoadMs': every(None),
+    'recorderLate': pair('2'), 'recorderCaptionChanges': every('0'), 'recorderGrowthMb': every('2'),
+    'callFrames': every('2'), 'callLate': pair('2'), 'ringChanges': every('0'), 'callAudioMs': pair('80'),
+    'paperLate': pair('2', '0'), 'sharpMs': every('150'), 'firstPageMs': pair('<200'),
+    'loupeLate': pair('2', '0'), 'loupeChanges': every('0'),
+    'streamLate': pair('3'), 'streamChatChanges': every('0'),
+    'caseLate': pair('2'), 'caseGrowthMb': every('2'),
+    'seasonThreadMs': pair('250'), 'seasonHistoryMb': every(None),
+    'previewFrames': pair('1'), 'pictureMs': pair('120'), 'sceneFrameMs': every(None),
+    'pairMb': every('110'), 'objectSwitchMs': every('120'), 'warmVoiceMs': every('80'),
+    'guidanceDeltaMs': every(None), 'languageMs': pair('300'), 'verify12MbMs': pair('600'),
+    'deliveredOpenMs': every(None), 'servicesDeltaMs': pair('<40'), 'storeDrops': every('0'),
+    'profileColdMs': every(None), 'profileFirstOpenMs': every(None),
+    'stressChatP95Ms': pair('16.6', '8.3', '16.6'), 'stressBoardMs': every(None),
+    'stressSearchMs': every(None), 'stressPapersMs': every(None), 'stressSceneMs': every(None),
+    'stressAudioMs': every(None), 'standardDrain': every(None), 'lighterDrain': every(None),
+    'firstFrameMs': pair('600', '300'), 'seekMs': pair('300', '150'), 'stepBackMs': pair('200', '100'),
+    'droppedPerMin': every('3'), 'wrongSeeksOf50': every('0'),
+}
+
+# These checks retain their own evidence. They cannot pass from a phone timing.
+OTHER = (
+    ('P07', 'Apply input JVM P95', '2 ms'),
+    ('P06.22', 'Pack decode JVM', '15 ms'),
+    ('P10.08', 'Save load JVM', '40 ms'),
+    ('P21', 'Season search', '10 ms'),
+    ('P25.09', 'Base without titles', '15 MB'),
+    ('P25.09', '3D stack', '6.5 MB'),
+    ('P06.22', 'Episode pack', '60 KB compressed'),
+    ('P06.10', 'Mean episode media', '8 MB'),
+    ('P11.25', 'Robot campaign', '24,000 runs, zero faults and dead ends, <90 s on CI'),
+    ('P35.04', 'Stored result', '6 KB'),
+    ('P35.04', 'Whole save', '48 KB'),
+    ('P35.16', 'Bound campaign', '24,000 seasons, zero faults and dead ends, <120 s on CI'),
+    ('P36.04', 'Micro preview', '32 bytes'),
+    ('P39.06', 'Arrival notifications', '1 per title per day, 3 across titles'),
+    ('P46.06', 'Usage queue', '256 KB, 200 batches, 7 days'),
+    ('P46.09', 'Raw telemetry retention', '30 days'),
+    ('P46.10', 'Choice shares', 'at least 50 players, round to 5%'),
+    ('P47.09', 'Season search index', '<3 MB'),
+    ('P47.11', 'Loaded cues', '6 MB'),
+    ('P47.17', 'Heap delta after seasons 2 and 3', '5 MB from season 1'),
+    ('P47.18', 'Frames drawn at rest in 5 s', '0'),
+    ('P47.20', 'Arm64 base with first script', '15 MB retained, ADR bound 18 MB'),
+    ('P48.08', 'Episode video, small', '8 MB'),
+    ('P48.08', 'Episode video, large', '24 MB'),
+    ('P48.20', 'Opening film', '120 s, 12 MB'),
+    ('P48.04', 'Live decoders', '1'),
+    ('P49.24', 'Incremental compile (P49.02)', '<300 ms'),
+    ('P49.24', 'Clean compile', '<3 s'),
+    ('P49.24', 'Route to a reachable line', '<2 s'),
+    ('P49.24', 'Reach check on save', '<1 s'),
+    ('P49.24', 'Check', '<60 s'),
+    ('P49.24', 'Storyboard of one episode', '<120 s'),
+)
+
+
+def claims(drivers=DRIVERS):
+    owners = {}
+    seen = set()
+    for driver, keys in drivers:
+        if driver in seen or not keys.split():
+            raise ValueError('Repeated or empty driver')
+        seen.add(driver)
+        for key in keys.split():
+            if key in owners or key not in BUDGETS:
+                raise ValueError(f'Duplicate or unknown claim {key}')
+            owners[key] = driver
+    if owners.keys() != BUDGETS.keys():
+        raise ValueError(f'Unclaimed rows {sorted(BUDGETS.keys() - owners.keys())}')
+    labels = [label for _, label, _ in OTHER]
+    if len(set(labels)) != len(labels) or owners.keys() & set(labels):
+        raise ValueError('Duplicate independent check')
+    return owners
+
+
+def plan():
+    claims()
+    yield 'DRY RUN ONLY · no collection · target order ' + ' / '.join(TIERS)
+    for index, (driver, keys) in enumerate(DRIVERS):
+        if index:
+            yield f'cool down {COOLDOWN_SECONDS} s or longer until baseline'
+        yield f'{index + 1:02} {driver}'
+        for key in keys.split():
+            yield '  ' + key + '  ' + ' / '.join(limit or '—' for limit in BUDGETS[key])
+    yield 'Separate evidence required'
+    for source, label, limit in OTHER:
+        yield f'{source}  {label}  {limit}'
+
+
+@dataclass(frozen=True)
+class Phone:
+    label: str
+    model: str
+    android: str
+    build: str
+    day: str
+    tier: str
+
+
+@dataclass(frozen=True)
+class Reading:
+    phone: Phone
+    driver: str
+    run: str
+    key: str
+    value: str
+    attempts: int | None = None
+
+
+def numbers(phones, readings):
+    """Return Markdown after validating the whole batch. Callers own physical provenance."""
+    owners = claims()
+    by_phone = {}
+    labels = set()
+    for phone in phones:
+        if phone.label in labels or phone.tier not in TIERS:
+            raise ValueError('Repeated phone label or unknown tier')
+        labels.add(phone.label)
+        for field in (phone.label, phone.model, phone.android):
+            if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9. -]{0,63}', field) or field != field.strip():
+                raise ValueError('Invalid phone metadata')
+        if not re.fullmatch('[0-9a-f]{40}', phone.build) or date.fromisoformat(phone.day).isoformat() != phone.day:
+            raise ValueError('Invalid build or date')
+        by_phone[phone] = {}
+    runs = {}
+    for sample in readings:
+        phone, key = sample.phone, sample.key
+        if phone not in by_phone or key not in owners or sample.driver != owners[key] or key in by_phone[phone]:
+            raise ValueError('Unexpected context, claim or duplicate reading')
+        context = phone, sample.driver
+        if (not re.fullmatch('[A-Za-z0-9][A-Za-z0-9.-]{0,63}', sample.run)
+                or runs.setdefault(sample.run, context) != context):
+            raise ValueError('Missing or reused run ID')
+        limit = BUDGETS[key][TIERS.index(phone.tier)]
+        if limit is None or not re.fullmatch(r'-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,18})?', sample.value):
+            raise ValueError('No approved comparator or invalid decimal')
+        value = Decimal(sample.value)
+        if value < 0 and key != 'servicesDeltaMs':
+            raise ValueError('Negative observation')
+        if not value and key in ('coldMs', 'lockMs', 'scrollP95Ms', 'touchFrames', 'chatPssMb', 'viewerPssMb',
+                                  'decodeMs', 'loadMs'):
+            raise ValueError('Missing positive Book 1 timing or count')
+        if key == 'wrongSeeksOf50':
+            if type(sample.attempts) is not int or sample.attempts != 50 or value > 50:
+                raise ValueError('Need exactly 50 seeks')
+        elif sample.attempts is not None:
+            raise ValueError('Unexpected denominator')
+        count = key.endswith(('Late', 'Changes', 'Frames', 'PerMin', 'Drops', 'SeeksOf50'))
+        if count and value != value.to_integral_value():
+            raise ValueError('Fractional count')
+        target = Decimal(limit.lstrip('<'))
+        passed = value < target if limit.startswith('<') else value <= target
+        by_phone[phone][key] = (sample.value, sample.run, 'pass' if passed else 'fail')
+    lines = ['# P47.22 · Benchmarks by phone', '', 'Isolated draft. Each phone is reported separately.',
+             'The dry plan lists the phone rows and their proposed sources. No device adapter is connected.',
+             'Limits are inclusive maxima unless marked with <. Ms means milliseconds and Mb means decimal MB.',
+             'Keep both P47.19 battery readings in their original log until a numeric budget is settled.']
+    if not by_phone:
+        lines.extend(['', 'No phone runs. All measurements remain open.'])
+    for phone, values in by_phone.items():
+        lines.extend(['', f'## {phone.label} · {phone.model} · {phone.tier}', '',
+                      f'Android {phone.android} · {phone.build} · {phone.day}', '',
+                      '| Metric | Budget | Value | Run ID | Status |', '| --- | ---: | ---: | --- | --- |'])
+        for key in owners:
+            limit = BUDGETS[key][TIERS.index(phone.tier)] or 'unsettled'
+            value, run, status = values.get(key, ('—', '—', 'not yet measured'))
+            lines.append(f'| {key} | {limit} | {value} | {run} | {status} |')
+    lines.extend(['', '## Separate evidence', '', '| Source | Metric | Budget | Status |', '| --- | --- | --- | --- |'])
+    for source, label, limit in OTHER:
+        lines.append(f'| {source} | {label} | {limit} | not yet measured |')
+    return '\n'.join(lines) + '\n'
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--dry-run']:
+        print(*plan(), sep='\n')
+    elif sys.argv[1:] == ['--template']:
+        print(numbers([], []), end='')
+    else:
+        sys.exit('usage: bench-all.sh --dry-run | --template')

@@ -1,0 +1,95 @@
+"""Offline checks only. No Android process or inherited benchmark module is started."""
+import ast
+from dataclasses import replace
+from pathlib import Path
+import os
+import subprocess
+import tomllib
+import unittest
+
+from bench_book2 import BUDGETS, DRIVERS, OTHER, TIERS, Phone, Reading, claims, numbers, plan
+
+ROOT = Path(__file__).resolve().parents[3]
+REF = Path(os.environ['BOOK1_REF'])
+FLOOR = Phone('budget', 'Test A', '14', 'a' * 40, '2026-02-03', 'Floor')
+SAMPLE = Reading(FLOOR, 'bench-chat.sh', 'R01', 'scrollP95Ms', '16.6')
+
+
+class BenchPlanTest(unittest.TestCase):
+    def test_preserve_book_one_order_and_targets(self):
+        tree = ast.parse((REF / 'tools/device/bench_all.py').read_text())
+        original = {s.targets[0].id: ast.literal_eval(s.value) for s in tree.body if isinstance(s, ast.Assign)
+                    and s.targets[0].id in ('DRIVERS', 'ROWS')}
+        self.assertEqual([name + '.sh' for name in original['DRIVERS']], [d for d, _ in DRIVERS[:8]])
+        tables = tomllib.loads((REF / 'docs/book1/slice.toml').read_text())['budgets']
+        for tier in ('Floor', 'Reference'):
+            limits = tables[tier.lower()]['maximum']
+            observed = {k: BUDGETS[k][TIERS.index(tier)] for k in original['ROWS']}
+            self.assertEqual({k: observed[k] for k in observed if observed[k]}, {k: str(v) for k, v in limits.items()})
+
+    def test_book_two_order_and_cooldowns(self):
+        expected = ('27.24 28.24 31.24 32.23 33.24 34.23 35.24 36.24 37.24 38.24 40.24 42.24 43.24 45.24 47.07 '
+                    '47.16 47.19 48.24')
+        self.assertEqual(expected.split(), [name[1:6] for name, _ in DRIVERS[8:]])
+        self.assertEqual((59, 32), (len(claims()), len(OTHER)))
+        steps = [x for x in plan() if x.startswith('cool down ') or x[:2].isdigit()]
+        self.assertEqual([f'{i:02} {d}' for i, (d, _) in enumerate(DRIVERS, 1)], steps[::2])
+        self.assertEqual(['cool down 60 s or longer until baseline'] * 25, steps[1::2])
+
+    def test_no_missing_duplicate_or_unknown_claim(self):
+        for bad in (DRIVERS[1:], DRIVERS + (('new', 'coldMs'),), DRIVERS + (('new', 'bogus'),),
+                    DRIVERS + (('new', ''),), DRIVERS + DRIVERS[:1]):
+            with self.assertRaises(ValueError):
+                claims(bad)
+
+    def test_no_default_collection_or_extra_arguments(self):
+        script = ROOT / 'tools/device/bench-all.sh'
+        for args in ([], ['floor'], ['--live'], ['--dry-run', 'floor'], ['--template', 'x']):
+            run = subprocess.run(['bash', script, *args], capture_output=True, text=True)
+            self.assertNotEqual(0, run.returncode)
+            self.assertEqual('', run.stdout)
+            self.assertTrue(run.stderr.startswith('usage:'))
+
+    def test_keep_three_phones_separate_and_do_not_round_a_miss(self):
+        lite = replace(FLOOR, label='entry', tier='Lite')
+        mid = replace(FLOOR, label='ordinary', tier='Mid')
+        readings = [SAMPLE, Reading(lite, 'P47.16/bench-stress.sh', 'R02', 'stressChatP95Ms', '16.600000000000000001')]
+        report = numbers([lite, mid, FLOOR], readings)
+        entry, ordinary, budget, other = report.split('\n## ')[1:]
+        self.assertIn('| 16.600000000000000001 | R02 | fail |', entry)
+        self.assertIn('| 16.6 | R01 | pass |', budget)
+        self.assertNotIn('R01', entry + ordinary + other)
+        self.assertNotIn('R02', budget + ordinary + other)
+        self.assertEqual(len(BUDGETS), ordinary.count('not yet measured'))
+        self.assertEqual(len(OTHER), other.count('not yet measured'))
+
+    def test_strict_limit_and_signed_startup_delta(self):
+        for value, expected in (('40', 'fail'), ('39.999', 'pass'), ('-1', 'pass')):
+            reading = Reading(FLOOR, 'P45.24/bench-services.sh', 'S', 'servicesDeltaMs', value)
+            self.assertIn(f'| {value} | S | {expected} |', numbers([FLOOR], [reading]))
+
+    def test_fifty_seeks_and_store_connection(self):
+        seeks = Reading(FLOOR, 'P48.24/bench-clips.sh', 'A', 'wrongSeeksOf50', '0', 50)
+        store = Reading(FLOOR, 'P45.24/bench-services.sh', 'B', 'storeDrops', '1')
+        report = numbers([FLOOR], [seeks, store])
+        self.assertIn('| wrongSeeksOf50 | 0 | 0 | A | pass |', report)
+        self.assertIn('| storeDrops | 0 | 1 | B | fail |', report)
+        for bad in [replace(seeks, attempts=x) for x in (None, 49, 51)] + [replace(seeks, value='51')]:
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [bad])
+
+    def test_refuse_misattribution_invalid_numbers_and_unsettled_targets(self):
+        other = replace(FLOOR, label='other')
+        invalid = [replace(SAMPLE, value=x) for x in ('', 'NaN', 'Inf', '-1', '0', '1e3', '2|3', '4\n')]
+        invalid += [replace(SAMPLE, run=''), replace(SAMPLE, key='notARow'), replace(SAMPLE, driver='cold-start.sh'),
+                    replace(SAMPLE, phone=replace(FLOOR, build='b' * 40)),
+                    Reading(FLOOR, 'bench-picker.sh', 'B', 'touchFrames', '0.5'),
+                    Reading(FLOOR, 'P47.19/battery.sh', 'C', 'lighterDrain', '1')]
+        for readings in [[x] for x in invalid] + [[SAMPLE, SAMPLE], [SAMPLE, replace(SAMPLE, phone=other)],
+                                                 [SAMPLE, Reading(FLOOR, 'cold-start.sh', 'R01', 'coldMs', '1')]]:
+            with self.assertRaises(ValueError):
+                numbers([FLOOR, other], readings)
+        for bad in (FLOOR, replace(other, day='2026-02-30'), replace(other, model='X|Y'),
+                    replace(other, build=''), replace(other, tier='unknown')):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR, bad], [])
