@@ -70,7 +70,6 @@ public fun StoryPhone(
         val notices = remember { SessionNotices(session, title, installation.tools.clock, scope) }
         val minute = storyMinutes(installation.session, installation.start, installation.tools.clock)
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
-        bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
         val history = mount.controller.history
         noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null, history.reading)
@@ -84,7 +83,15 @@ public fun StoryPhone(
             }
         CompositionLocalProvider(LocalHistoryPlace provides history) {
             installedFrame(surfaces, image, palette, { signal(it) }) {
-                callLayer(session, mount.host) { surfaces.installedPages(slots, notices, theme, overrides, minute) }
+                callLayer(session, mount.host) {
+                    bindNavigation(
+                        installation.session,
+                        mount.controller,
+                        mount.navigation,
+                        mount.thread,
+                    ) { travel.value }
+                    surfaces.installedPages(slots, notices, theme, overrides, minute)
+                }
             }
         }
     }

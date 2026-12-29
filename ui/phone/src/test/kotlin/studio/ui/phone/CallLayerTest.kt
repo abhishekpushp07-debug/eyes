@@ -28,6 +28,7 @@ internal class CallLayerTest {
     private val jo = NoticePlayback.sender
     private val line = joLine
     private val ring = Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to "Jo Carter")))
+    private val dial = Op.Sys(SysEvent("call.dialing", mapOf("kind" to "voice", "who" to "Jo Carter")))
     private val end = Op.Sys(SysEvent("call.ended", mapOf("who" to "Jo Carter", "dur" to "0 min 20 sec")))
     private val words = listOf(Op.Enter(line), Op.Say(jo, Body.Text("At last.")), Op.Say(jo, Body.Text("Listen.")), end)
     private val later = listOf(Op.Enter(chat), Op.Say(jo, Body.Text("Good night")))
@@ -203,8 +204,33 @@ internal class CallLayerTest {
             assertEquals(line, state.director.focus)
         }
 
+    /** The story calls for him, and the other end picks up. The phone is in his hand, so nothing asks him to come. */
+    @Test
+    fun whoeverCallsIsThereWhenTheOtherEndPicksUp() =
+        withCall(listOf(Op.Enter(chat), Op.Say(jo, Body.Text("Pick up")), dial) + words + later) {
+            until { state.call is CallState.Connected }
+            settle()
+            assertEquals(listOf(CALL_ROOM), shown())
+            assertEquals(line, state.director.focus)
+            until { state.call == CallState.Idle }
+        }
+
+    /** He put the call away while it rang at the other end. She waits with her first word until he is back. */
+    @Test
+    fun aCallHeMadeSmallWaitsForHimWhenTheOtherEndPicksUp() =
+        withCall(listOf(Op.Enter(chat), Op.Say(jo, Body.Text("Pick up")), dial) + words + later) {
+            until { state.call is CallState.Dialing }
+            settle()
+            press()
+            pass(A_MINUTE_MS)
+            assertIs<CallState.Dialing>(state.call)
+            assertEquals(listOf(OPEN_CHAT), shown())
+            tapChip()
+            until { state.call is CallState.Connected }
+            assertEquals(listOf(CALL_ROOM), shown())
+        }
+
     private fun waiting(play: CallScene.() -> Unit) {
-        val dial = Op.Sys(SysEvent("call.dialing", mapOf("kind" to "voice", "who" to "Jo Carter")))
         val ops = listOf(Op.Enter(chat), Op.Say(jo, Body.Text("Call me")), dial) + words + later
         val hand = mapOf("stage.${ops.indexOf(dial)}" to JsonObject(mapOf("hand" to JsonPrimitive("call"))))
         withCall(ops, direction = hand) {
