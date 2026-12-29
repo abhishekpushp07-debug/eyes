@@ -76,6 +76,9 @@ internal class Moves<I : Any>(
         add(Move(build(sample), MoveKind.FILL, right = sample == correct))
     }
 
+    /** After every built-in move, so that an empty list leaves the choice and its random draw as they were. */
+    fun append(more: List<Move<I>>) = more.forEach(::add)
+
     private fun add(move: Move<I>) {
         inputs.putIfAbsent(move.input, move)
     }

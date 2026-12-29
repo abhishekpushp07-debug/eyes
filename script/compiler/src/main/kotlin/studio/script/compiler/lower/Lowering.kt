@@ -111,10 +111,11 @@ private class LoweringRun(
                 pages.toList(),
                 firstAuthoredTime = firstAuthoredTime,
             ).direct(overrides, refs, player)
+        val answers = ast.items.filterIsInstance<Item.Choice>().map { choice -> choice.options.map { it.ref } }
         return tables(timeline.ops).flatMap { tables ->
             val full = timeline.copy(direction = timeline.direction + tables.pictures)
             val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
-            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), tables), problems)
+            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList(), answers), tables), problems)
         }
     }
 

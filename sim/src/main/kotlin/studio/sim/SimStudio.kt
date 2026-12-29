@@ -40,18 +40,11 @@ public class SimStudio(
         val inputs = input(request.title) ?: return invalid
         val id = inputs.title.manifest.id.value
         val author = source(id)
-        val source = DevelopmentInputs.read(author).getOrNull() ?: return invalid
+        val source = traced(inputs, author) ?: return invalid
         val rules = expectations(author, inputs.episodes.size) ?: return invalid
         val end = request.episode ?: inputs.episodes.size
-        if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return invalid
-        val selected = mutableListOf<LoweredEpisode>()
-        for (index in ZERO until end) {
-            val pack = inputs.episodes[index]
-            val origins = source[index].sources
-            if (origins.refs.size != pack.ops.size) return invalid
-            selected.add(LoweredEpisode(pack, origins))
-        }
-        val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
+        if (end !in FIRST..inputs.episodes.size) return invalid
+        val playtest = Playtest(inputs.title, source.take(end), EndingRules.from(rules.endings), rules.season)
         val result = playtest.run(request.runs, request.seed)
         val report = directory ?: root.resolve("build/reports/sim").resolve(id)
         result.write(report, request)
@@ -79,6 +72,29 @@ public class SimStudio(
             Dump.world(step.world),
             available.map { Json.encodeToString(Input.serializer(), it.input) },
         )
+    }
+
+    /** An episode at the writer's desk, begun as the shortest right play of the earlier ones leaves it. */
+    public fun desk(
+        title: String,
+        episode: Int,
+    ): DeskRun? {
+        val inputs = input(title) ?: return null
+        val source = traced(inputs, source(title))?.getOrNull(episode.dec()) ?: return null
+        return DeskRun(inputs.title, source, inputs.carry(episode) ?: return null)
+    }
+
+    /** Compiled packs with the lines of their source, when both come from the same script. */
+    private fun traced(
+        inputs: CompiledInputs,
+        author: Path,
+    ): List<LoweredEpisode>? {
+        val source = DevelopmentInputs.read(author).getOrNull() ?: return null
+        if (source.size != inputs.episodes.size) return null
+        return inputs.episodes.zip(source) { pack, origin ->
+            if (origin.sources.refs.size != pack.ops.size) return null
+            LoweredEpisode(pack, origin.sources)
+        }
     }
 
     public fun label(token: String): String = parse(token)?.toString().orEmpty()
@@ -137,7 +153,13 @@ public class SimStudio(
 internal fun CompiledInputs.start(
     episode: Int,
     earlier: List<List<Input>>? = null,
-): World? {
+): World? = carry(episode, earlier)?.let { World.start(title, episodes[episode.dec()], it) }
+
+/** What the earlier episodes of the season leave behind. */
+internal fun CompiledInputs.carry(
+    episode: Int,
+    earlier: List<List<Input>>? = null,
+): Carry? {
     val current = episodes.getOrNull(episode.dec()) ?: return null
     var carry = Carry()
     for ((index, prior) in episodes.take(episode.dec()).withIndex()) {
@@ -153,7 +175,7 @@ internal fun CompiledInputs.start(
             }
         carry = after.result?.carry ?: return null
     }
-    return World.start(title, current, carry)
+    return carry
 }
 
 private const val DEFAULT_SEED = 1L
