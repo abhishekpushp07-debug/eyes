@@ -39,7 +39,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 public class FieldMedia(
     internal val plans: (String) -> FloorPlan?,
     internal val stills: @Composable (AssetId) -> ImageBitmap?,
-    internal val voice: suspend (AssetId) -> Unit = {},
+    internal val voice: @Composable () -> suspend (AssetId) -> Unit = { {} },
 )
 
 /**
@@ -96,7 +96,8 @@ private class FieldPlugin(
         run: Field.Run?,
     ) {
         val told by rememberUpdatedState(run ?: (play as? Walk)?.view?.run)
-        LaunchedEffect(play) { snapshotFlow { told }.filterNotNull().collect { play.tell(it, media.voice) } }
+        val voice by rememberUpdatedState(media.voice())
+        LaunchedEffect(play) { snapshotFlow { told }.filterNotNull().collect { play.tell(it) { call -> voice(call) } } }
     }
 
     @Composable

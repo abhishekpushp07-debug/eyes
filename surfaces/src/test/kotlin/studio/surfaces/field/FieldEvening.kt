@@ -70,7 +70,7 @@ internal class FieldPhone(
     var voiceMs = SILENT
     var open by mutableStateOf(true)
     private val request = SurfaceRequest(Field.KIND, checkNotNull(run.state.interaction))
-    private val plugin = fieldSurface(run.session, FieldMemory(), Card, FieldMedia(::plan, { null }, ::speak))
+    private val plugin = fieldSurface(run.session, FieldMemory(), Card, FieldMedia(::plan, { null }) { ::speak })
 
     @Composable
     fun page() {

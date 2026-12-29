@@ -113,7 +113,7 @@ internal class EveningPhone(
     }
 
     /** Goes along with the story, from one conversation to the next, until it waits for the player. */
-    private fun follow() {
+    fun follow() {
         repeat(NOTICES) {
             time.advanceUntilIdle()
             val now = state.director
