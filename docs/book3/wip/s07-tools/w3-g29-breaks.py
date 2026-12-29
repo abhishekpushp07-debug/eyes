@@ -6,6 +6,7 @@ T=[':surfaces:testDebugUnitTest']+[x for c in ('LayerHandsTest','SheetPoseTest',
 two='twoFingersBringThePageCloserAndNothingElse'; finds='aFingerFindsAPlaceWhereItIsSeen'
 chosen='theChosenPlaceStaysChosenUntilItIsUsed'; small='ofTwoPlacesOverOneAnotherTheSmallerIsMeant'
 large='aPlaceIsAsLargeAsItIsSeenAndNeverTooSmallForAFinger'; lost='thePageIsNeverLostAndComesBack'
+onplace='aFingerOnAPlaceDoesNotStopThePinch'
 reader='theReaderHasTheSameWordsAndActionsOnALargerPage'
 mid='whatLiesInTheMiddleStaysThereWhenThePhoneIsTurned'; none='aSheetThatHasNoWindowYetLiesAtItsCorner'
 line='aLowerWindowStillShowsTheFirstLine'; ratio='twoCutsOfDifferentHeightLieAtTheTrueRatio'
@@ -36,4 +37,8 @@ G=[
   ('P','late bar',line,' && old.width != window.width',''),
  ]),
  ('g4',T,[('L','no hands',two,'.sheetHands(pose) { pose.corner }','')]),
+ ('g5',T,[
+  ('V','a finger on a place ends the pinch',onplace,'while (event.changes.any { it.pressed })','while (event.changes.any { it.pressed } && (held || event.changes.none { it.isConsumed }))'),
+  ('V','every touch pushes the page',finds,'|| way.getDistance() > viewConfiguration.touchSlop','|| true'),
+ ]),
 ]

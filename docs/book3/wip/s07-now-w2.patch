@@ -1,4 +1,4 @@
-# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w2, saved 20:58:36 UTC; resume/s07.md says what of it ran
+# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w2, saved 21:09:38 UTC; resume/s07.md says what of it ran
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
 new file mode 100644
 index 000000000..8b6a4774b
@@ -313,7 +313,7 @@ index 525957f91..83fa43914 100644
  private const val START = 0f
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornAside.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornAside.kt
 new file mode 100644
-index 000000000..664a16721
+index 000000000..553a3bfb2
 --- /dev/null
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornAside.kt
 @@ -0,0 +1,64 @@
@@ -340,7 +340,7 @@ index 000000000..664a16721
 +internal class TornAside {
 +    private var middle: Rect? = null
 +    private var way by mutableStateOf(Offset.Zero)
-+    private var size by mutableFloatStateOf(THERE)
++    private var small by mutableFloatStateOf(THERE)
 +
 +    /** The part of the way that is still before it. */
 +    private var left by mutableFloatStateOf(NOTHING)
@@ -362,11 +362,11 @@ index 000000000..664a16721
 +            .onPlaced {
 +                val from = middle ?: return@onPlaced
 +                way = from.topLeft - it.positionInRoot()
-+                size = from.width / it.size.width
++                small = from.width / it.size.width
 +            }.graphicsLayer {
 +                translationX = way.x * left
 +                translationY = way.y * left
-+                scaleX = THERE + (size - THERE) * left
++                scaleX = THERE + (small - THERE) * left
 +                scaleY = scaleX
 +                transformOrigin = TransformOrigin(NOTHING, NOTHING)
 +            }
@@ -779,10 +779,10 @@ index ff63dcb10..33c4c6d7b 100644
 +internal const val REACH: Int = 14
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt
 new file mode 100644
-index 000000000..e22db62ea
+index 000000000..b4c26aea2
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt
-@@ -0,0 +1,207 @@
+@@ -0,0 +1,210 @@
 +package studio.surfaces.paper
 +
 +import android.view.View
@@ -902,17 +902,20 @@ index 000000000..e22db62ea
 +        for (still in listOf(true, false)) {
 +            play(one, still) {
 +                val home = name("Lee")
-+                val hand = PaperHand(view)
-+                hand.down(listOf(home.center))
-+                for (way in listOf(Offset(2f, -1f), Offset(3f, -5f))) {
-+                    hand.move(listOf(home.center + way))
-+                    advance(16)
-+                    assertTrue("$way", (name("Lee").center - home.center - way).getDistance() < 1f)
++                // The first touch lays the name on the bar, the second one takes it away.
++                for (laid in listOf(true, false)) {
++                    val hand = PaperHand(view)
++                    hand.down(listOf(home.center))
++                    for (way in listOf(Offset(2f, -1f), Offset(3f, -5f))) {
++                        hand.move(listOf(home.center + way))
++                        advance(16)
++                        assertTrue("$way", (name("Lee").center - home.center - way).getDistance() < 1f)
++                    }
++                    hand.up()
++                    advance(400)
++                    assertEquals(home, name("Lee"))
++                    assertEquals(laid, says("Lee is too short by 3"))
 +                }
-+                hand.up()
-+                advance(400)
-+                assertEquals(home, name("Lee"))
-+                assertTrue(says("Lee is too short by 3"))
 +            }
 +        }
 +    }
