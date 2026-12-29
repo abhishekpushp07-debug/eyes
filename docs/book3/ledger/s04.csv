@@ -8,7 +8,7 @@ P54.06,built,31437e838,2026-12-29,"JVM FilmQueryTest, ToolKindsTest 8/8; broken 
 P54.07,done,1c2c00371,2026-12-29,TOOL unittest 16/16 in 64 s; broken in 7 places by the lead and a test fell each time,every drawn film carries its frame number in the picture
 P54.08,done,b2ec3e4ab,2026-12-29,"JVM FilmHeaderTest and FilmBoxesTest 14/14: films of ffmpeg read as ffprobe reads them, 35,000 broken copies; broken by the lead in 28 places, all fell",the lead found: a film with the place of the phone in it was let through; mended
 P54.09,done,806607235,2026-12-29,"JVM FilmBindingTest and MissingTest on the merge; the lead broke it in 33 places: 21 fell, 12 stood, C wrote their tests, then all 33 fell",a film is written in seconds and held against its file
-P54.10,built,049a8f85d,2026-12-29,"JVM WallBindingTest, FairAnswerTest in the 71 green tests of C; 2,898 pure tests on the merge",B breaks it now
+P54.10,done,15041f796,2026-12-29,"JVM WallBindingTest, FairAnswerTest, WallWrittenTest, WallFairTest: 21 green; 45 breaks by B, not its builder, all fall",32 of 41 stood before the two new test files; no fault in the code
 P54.11,built,d7f5140c8,2026-12-29,"SIM P54FixtureTest 6/6: every option taken, three misses open the list, 0 stuck, one end for each option",the hole is as long as the clock is fast (four minutes): a longer one shows before he sets the clock; the lead breaks it now
 P54.12,done,78d43300e,2026-12-29,"JVM StudioVideoTest, StudioVideoOrdersTest, FakeVideoEngineTest; broken by the lead in 30 places, all fall",breaking it found a real fault: a film on its first frame went to stills when it moved to another window; mended
 P54.13,pending-device,f67b111b3,2026-12-29,"JVM and Robolectric 74/74: a real ExoPlayer over two small films lands on 51 of 51 wanted frames; broken in 18 places, all fall",the 200 ms after lifting the finger need a phone
@@ -17,7 +17,7 @@ P54.15,built,08aaabe9a,2026-12-29,"JVM FilmPageTest, FilmStripTest, FilmReturnTe
 P54.16,built,cf70d96b6,2026-12-29,JVM and SHOT 53 tests; 18 breaks by its builder B,A breaks it now
 P54.17,built,3d9810fd9,2026-12-29,"JVM WallPageTest and 8 pictures; the lead broke the wall in 28 places on 77325b260, all fall",the film in the large picture (2b07888c4) is being broken by the lead
 P54.18,built,6e8d7069e,2026-12-29,"JVM WayOutTest, WayLookTest, HeldAnswerTest; the lead broke it in 30 places, 9 stood, A wrote their tests",the nine are being broken again by the lead
-P54.19,built,7838f2b9b,2026-12-29,"JVM LaneSlideTest and pictures, 57 then 36 green; 29 breaks by its builder A, all fall",with the largest letters the answer is reached by scrolling; B breaks it now
+P54.19,done,15041f796,2026-12-29,"JVM LaneSlideTest, LaneClockTest, HoleBandTest: 44 green, SHOT slide-largest, slide, hole, hole-largest; 29 breaks by its builder A and 31 by B, all fall",18 of B's 31 stood before the two new test files; with the largest letters the answer is reached by scrolling
 P54.20,built,8c105ed5a,2026-12-29,"JVM TwoTakesTest and pictures, 66 green; 17 breaks by its builder B",A breaks it now
 P54.22,pending-build,cc3fd7a92,2026-12-29,"JVM SpokenFilmTest 3/3: the list says what the picture shows at 85,000 places",the pure half only; the screen half waits for the pages
 P54.23,built,this,2026-12-29,"JVM P54WiringTest, FilmStillsTest 2/2 over the compiled p54, PluginWiringTest; BUILD mountCheck green without our two exceptions","the tool `film` opens films, two takes and walls in the app; the release build and the budgets on a phone (DEV) have not run"
