@@ -87,7 +87,7 @@ private fun SessionState.ringOffer(): RingOffer {
 }
 
 /** No fuse when nothing runs out: the story waits, or the player has switched the clocks off. */
-private fun SessionState.ringFuse(): RingFuse? {
+internal fun SessionState.ringFuse(): RingFuse? {
     val deadline = director.deadline?.takeIf { it.interaction == interaction?.index } ?: return null
     if (director.timePolicy == TimePolicy.Untimed) return null
     val left = deadline.remainingMs.takeUnless { director.mode == DirectorMode.PAUSED }

@@ -9,6 +9,7 @@ import studio.engine.query.CallLog
 import studio.engine.query.CallLog.Way
 import studio.engine.query.Selectors
 import studio.engine.query.callLog
+import studio.engine.query.callWords
 import studio.engine.query.incomingMessages
 import studio.engine.query.permitsAnswer
 import studio.engine.save.AtomicStore
@@ -54,6 +55,8 @@ internal class CallLogTest {
     private val oldChat =
         ThreadDef(ThreadId("old-peer"), "ARCHIVE · Peer", ThreadKind.ARCHIVE, peer.name, chat.host, chat.members)
     private val title = fixture.first.let { it.copy(cast = Cast(it.cast.contacts, it.cast.threads + line + oldChat)) }
+
+    private var pace = Pace.INSTANT
 
     private val monday =
         listOf(
@@ -146,6 +149,24 @@ internal class CallLogTest {
         }
     }
 
+    /** He may read again what was said while the call stands. What came in the chat meanwhile is not part of it. */
+    @Test
+    fun theWordsOfACallAreThereUntilItGoes() {
+        pace = Pace.NORMAL
+        rig(AtomicStore(MemoryFileSpace())).use { rig ->
+            val session = rig.open()
+            val words = mutableListOf<List<String>>()
+            rig.time.observe(session.state) { frame ->
+                val now = frame.callWords().map { ((it as Item.Bubble).body as Body.Text).text }
+                if (words.lastOrNull() != now) words += now
+            }
+            rig.twoEvenings(session)
+            val placed = listOf(listOf("Giraffe"), listOf("Giraffe", "Okapi"))
+            assertEquals(listOf(emptyList(), listOf("Zebra"), emptyList()) + placed + listOf(emptyList()), words)
+            rig.close(session)
+        }
+    }
+
     @Test
     fun onlyAKeptWordCanBeHeldAgainstSomebody() {
         for (kept in listOf(true, false)) {
@@ -232,7 +253,7 @@ internal class CallLogTest {
     /** A thumb that opens whatever the story waits for. */
     private fun SaveRig.play(session: TitleSession) {
         session.intent(Intent.Unlock())
-        session.intent(Intent.SetPace(Pace.INSTANT))
+        session.intent(Intent.SetPace(pace))
         repeat(TURNS) {
             for (thread in listOf(chat, oldChat, line)) {
                 session.intent(Intent.Focus(OpContext.InThread(thread.id)))

@@ -53,6 +53,27 @@ public fun SessionState.callLog(
     return CallLog(calls.toPersistentList(), (missed - (seen ?: NONE)).coerceAtLeast(NONE))
 }
 
+/** What has been said in the call on the screen, in its order. When the call goes, its words go with it. */
+public fun SessionState.callWords(): List<Item> {
+    val with =
+        when (val now = call) {
+            is CallState.Connected -> now.with
+            is CallState.Ended -> now.with
+            is CallState.Dialing, is CallState.Ringing, CallState.Idle -> return emptyList()
+        }
+    val spoken = setOf(CallLog.Way.Answered, CallLog.Way.Placed)
+    val from =
+        view
+            .calls()
+            .lastOrNull { it.contact == with && it.way in spoken }
+            ?.rows
+            ?.first ?: return emptyList()
+    val lines =
+        view.raw.cast.threads
+            .filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
+    return lines.flatMap { view.items(OpContext.InThread(it.id)) }.filter { it.seq >= from && it !is Item.Pill }
+}
+
 /** A call that is [live] stands on the screen and not yet in the log. */
 internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
     val lines =

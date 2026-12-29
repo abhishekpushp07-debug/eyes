@@ -25,11 +25,7 @@ private const val DIMS = 0.6f
 
 /** What the story does not offer shakes a little. With reduced motion it dims for the same moment. A reader says it. */
 @Composable
-internal fun Modifier.refusal(
-    role: CallRole,
-    face: RingHand.Face,
-): Modifier {
-    val refused = face.refused?.takeIf { it.role == role }
+internal fun Modifier.refusal(refused: Any?): Modifier {
     val shake = remember { Animatable(START) }
     LaunchedEffect(refused) {
         if (refused == null) return@LaunchedEffect
