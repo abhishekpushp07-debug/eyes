@@ -38,7 +38,7 @@ def written(text):
 def parse(path, name):
     """The pockets of one phase file, and what is malformed in it as `file:line: message`."""
     pockets, wrong, seen = [], [], set()
-    phase, pocket, part, code, before = int(path.stem[-2:]), None, None, False, ""
+    phase, pocket, part, code, before = int(re.search(r"\d\d", path.name)[0]), None, None, False, ""
     for number, line in written(path.read_text(encoding="utf-8")):
         def bad(text):
             wrong.append(f"{name}:{number}: {text}")
