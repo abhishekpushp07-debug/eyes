@@ -13,42 +13,45 @@ internal class AppInfoHost(
     private val current: () -> Frame?,
     private val dispatch: (Attempt, Input.Submit) -> Boolean,
 ) {
-    /** Read-side mirror of the writer's ticket. Only the writer can attest a terminal result. */
+    /** Outlives the views. The child writer alone receives its terminal callback. */
     class Journal {
-        private var ticket: Any? = null
-        private var committed: Boolean? = null
+        private class Child(val ticket: Any, var committed: Boolean? = null)
+        private var child: Child? = null
         private var sending = false
         var revision: Any? = Any()
             private set
 
-        fun begin(edit: Any): Boolean {
-            if (sending || revision == null || ticket === edit) return false
-            ticket = edit
-            committed = null
-            revision = null
-            return true
-        }
+        /** Reserve before dispatch. Returning from dispatch is not a terminal receipt. */
+        fun begin(edit: Any, dispatch: (terminal: (Boolean) -> Boolean) -> Unit): Boolean =
+            send(revision) {
+                if (child?.ticket === edit) return@send false
+                val active = Child(edit)
+                child = active
+                revision = null
+                dispatch { applied -> record(active, applied) }
+                true
+            }
 
-        fun record(edit: Any, applied: Boolean): Boolean {
-            if (ticket !== edit) return false
-            if (committed != null && committed != applied) {
+        private fun record(active: Child, applied: Boolean): Boolean {
+            if (child !== active) return false
+            if (active.committed != null && active.committed != applied) {
                 lost()
                 return false
             }
-            committed = applied
+            active.committed = applied
             return true
         }
 
         fun acknowledge(edit: Any): Boolean {
-            if (ticket !== edit || committed == null) return false
+            val active = child ?: return false
+            if (active.ticket !== edit || active.committed == null) return false
             if (revision == null) revision = Any()
             return true
         }
 
         // Invalidate all views until the writer can reconstruct a new trusted session.
         fun lost() {
-            ticket = null
-            committed = null
+            child = null
             revision = null
         }
 
@@ -87,7 +90,9 @@ internal class AppInfoHost(
             if (menu !== this || opened) return null
             opened = true
             return try {
-                if (current() !== frame || menu !== this || journal.revision !== revision) return null
+                if (journal.revision !== revision || current() !== frame || menu !== this ||
+                    journal.revision !== revision
+                ) return null
                 Placement(frame, revision).also { active = it }
             } finally {
                 dismiss()

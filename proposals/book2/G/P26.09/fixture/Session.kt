@@ -7,5 +7,5 @@ class PersistentList<T>(private val items: List<T>) : List<T> by items {
     fun adding(item: T) = PersistentList(items + item)
 }
 fun <T> persistentListOf() = PersistentList(emptyList<T>())
-fun <T> List<T>.toPersistentList() = PersistentList(toList())
+fun <T> Collection<T>.toPersistentList() = PersistentList(toList())
 class Step(val world: World)

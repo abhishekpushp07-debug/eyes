@@ -2,6 +2,13 @@ package studio.engine.world
 
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
+
+// Links for unused Emit payloads.
+typealias Ctx = OpContext
+class EngineFault
+class EpisodeKey
+class EpisodeResult
 
 // Only types touched by the input constructors and journal reference selection.
 data class PlayerPin(val evidenceId: PinId, val thread: ThreadId, val seq: Int, val episode: Int)

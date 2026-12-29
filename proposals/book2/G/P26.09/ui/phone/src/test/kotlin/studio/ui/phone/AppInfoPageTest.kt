@@ -3,9 +3,15 @@ package studio.ui.phone
 import studio.engine.query.AppEvent.Answered
 import studio.engine.query.AppEvent.Installed
 import studio.engine.query.AppEvent.Requested
+import studio.engine.query.AppNotice
+import studio.engine.query.AppReveal
 import studio.engine.query.appFacts
+import studio.engine.query.revealedAppFacts
+import studio.engine.vm.CloseReason
+import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
+import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
@@ -14,9 +20,11 @@ import studio.kernel.StoryInstant
 import studio.script.model.AppDef
 import studio.script.model.ir.Details
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.ui.phone.shell.AppInfoHost
 import studio.ui.phone.shell.AppInfoPage
@@ -81,6 +89,72 @@ internal class AppInfoPageTest {
             assertEquals(expected, rows.drop(2).dropLast(1))
         }
         assertTrue(sent.isEmpty())
+    }
+
+    private val notice = SysEvent("app.notice", mapOf("app" to app.label, "text" to "Installed"))
+    private val dialog = SysEvent("perm.request", mapOf("app" to app.label, "perms" to permissions.joinToString()))
+    private val bindings = mapOf(
+        4 to AppNotice.Install(id, notice, "Owner"),
+        7 to AppNotice.Permission(id, dialog, 5, 1, permissions),
+    )
+
+    private fun pill(index: Long, pc: Int?, event: SysEvent, at: StoryInstant? = start) =
+        AppReveal(index, Emit.ItemAdded(OpContext.InScene, Item.Pill(index.toInt(), at, event), pc))
+
+    private val opening = listOf(pill(1, 4, notice), pill(2, 7, dialog), AppReveal(3, Emit.Opened(5)))
+    private val choose = Input.Choose(5, 1)
+    private val closed = Emit.Closed(5, CloseReason.CHOSEN)
+    private val decision = AppReveal(4, closed, choose, start + 4)
+    private fun project(events: List<AppReveal>, through: Long = 10) =
+        revealedAppFacts(app, "12 MB", events, through, bindings, search)
+
+    @Test
+    fun visiblePillsAndTheAcceptedDialogChoiceDriveThePageAcrossRewind() {
+        for (through in listOf(1L, 2L, 3L, 4L, 2L)) {
+            val visible = assertNotNull(project(opening + decision, through))
+            current = Frame(visible, attempt)
+            val page = host().open()
+            assertEquals("Owner", page.rows.first().value)
+            assertEquals("Use as answer", page.answer?.label)
+            val expected = if (through == 4L) permissions.map { it to "1 Mar 2024 00:02" }
+                else listOf("Permissions" to "None")
+            assertEquals(expected, page.rows.drop(2).dropLast(1).map { it.label to it.value })
+        }
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun anUnmatchedOrRejectedChoiceCannotAuthorizeALaterDuplicateClose() {
+        val late = AppReveal(6, closed, choose, start + 5)
+        for (rejected in listOf(
+            AppReveal(4, closed, Input.Choose(5, 0), start),
+            AppReveal(4, closed, Input.Choose(6, 1), start),
+            AppReveal(4, closed, null, start),
+            AppReveal(4, closed, choose, null),
+            AppReveal(4, Emit.Closed(5, CloseReason.TIMED_OUT), choose, start),
+        )) {
+            assertTrue(assertNotNull(project(opening + rejected + late)).grants.isEmpty())
+        }
+    }
+
+    @Test
+    fun theExactBoundRequestAndOneRevealedOpeningMustPrecedeTheDecision() {
+        val opened = opening.last()
+        for (prefix in listOf(
+            listOf(opened),
+            opening.dropLast(1),
+            listOf(pill(1, null, dialog), opened),
+            listOf(pill(1, 7, dialog), AppReveal(2, Emit.Opened(6)), opened),
+            listOf(pill(1, 7, dialog), AppReveal(2, Emit.Opened(5)), opened),
+            listOf(pill(1, 7, dialog), pill(2, 99, dialog), opened),
+            listOf(pill(1, 7, dialog), pill(2, 4, notice), opened),
+        )) {
+            assertTrue(assertNotNull(project(prefix + decision)).grants.isEmpty())
+        }
+        assertNull(project(opening + opened + decision))
+        assertNull(project(listOf(pill(1, 7, notice), opened, decision)))
+        assertNull(project(opening + decision + pill(5, 4, notice, null)))
+        assertTrue(assertNotNull(project(opening + decision + pill(5, 4, notice))).grants.isEmpty())
     }
 
     @Test
@@ -197,6 +271,12 @@ internal class AppInfoPageTest {
 
     private val journal = AppInfoHost.Journal()
     private val frame = Frame(facts(3), attempt)
+    private fun AppInfoHost.Journal.start(edit: Any): (Boolean) -> Boolean {
+        lateinit var complete: (Boolean) -> Boolean
+        assertTrue(begin(edit) { complete = it })
+        return complete
+    }
+
     private fun host(read: () -> Frame? = { current }) =
         AppInfoHost(labels, journal, read) { owner, input ->
             assertEquals(Input.Submit(owner.question, target), input)
@@ -295,12 +375,12 @@ internal class AppInfoPageTest {
             current = frame.copy(attempt = owner)
             val old = assertNotNull(host().open().answer)
             val edit = Any()
-            assertTrue(journal.begin(edit))
-            assertFalse(journal.begin(Any()))
+            val complete = journal.start(edit)
+            assertFalse(journal.begin(Any()) { error("unexpected dispatch") })
             assertFalse(journal.acknowledge(edit))
-            assertFalse(journal.record(Any(), applied))
-            assertTrue(journal.record(edit, applied))
-            assertTrue(journal.record(edit, applied))
+            assertFalse(journal.acknowledge(Any()))
+            assertTrue(complete(applied))
+            assertTrue(complete(applied))
             val replacement = host()
             assertNull(replacement.open().answer)
             assertTrue(journal.acknowledge(edit))
@@ -314,17 +394,72 @@ internal class AppInfoPageTest {
     }
 
     @Test
+    fun earlyParentAckCannotReleaseTheWriterOrReplayAnOldAnswer() {
+        current = frame
+        var reads = 0
+        val first = host { reads++; current }
+        val action = assertNotNull(first.open().answer)
+        val menu = host { reads++; current }.longPress(frame)
+        val before = reads
+        val edit = Any()
+        lateinit var finish: (Boolean) -> Boolean
+        assertTrue(journal.begin(edit) {
+            finish = it
+            assertFalse(journal.acknowledge(edit))
+            assertFalse(journal.begin(Any()) { error("overlap") })
+        })
+        assertNull(menu.open())
+        assertFalse(action.confirm())
+        assertEquals(before, reads)
+        current = frame.copy(attempt = Attempt(11, 3))
+        val replacement = host()
+        assertNull(replacement.open().answer)
+        assertTrue(finish(false))
+        assertFalse(journal.acknowledge(Any()))
+        assertNull(replacement.open().answer)
+        assertTrue(sent.isEmpty())
+        assertTrue(journal.acknowledge(edit))
+        val next = Any()
+        val second = journal.start(next)
+        assertFalse(finish(true))
+        assertFalse(journal.acknowledge(edit))
+        assertFalse(journal.acknowledge(next))
+        assertNull(replacement.open().answer)
+        assertTrue(second(true))
+        assertTrue(journal.acknowledge(next))
+        assertTrue(sent.isEmpty())
+        assertTrue(assertNotNull(replacement.open().answer).confirm())
+        assertEquals(1, sent.size)
+    }
+
+    @Test
+    fun throwingChildCannotUseALateCallbackToUnlockAnotherOwner() {
+        current = frame
+        val edit = Any()
+        lateinit var complete: (Boolean) -> Boolean
+        assertFailsWith<IllegalStateException> {
+            journal.begin(edit) {
+                complete = it
+                error("outcome unknown")
+            }
+        }
+        assertFalse(complete(true))
+        assertFalse(journal.acknowledge(edit))
+        assertNull(host().open().answer)
+    }
+
+    @Test
     fun conflictingTerminalReceiptsHoldBothBeforeAndAfterAcknowledgement() {
         for (acknowledged in listOf(false, true)) {
             val shared = AppInfoHost.Journal()
             val slot = AppInfoHost(labels, shared, { frame }) { _, _ -> error("unexpected answer") }
             val edit = Any()
-            assertTrue(shared.begin(edit))
-            assertTrue(shared.record(edit, true))
+            val complete = shared.start(edit)
+            assertTrue(complete(true))
             if (acknowledged) assertTrue(shared.acknowledge(edit))
-            assertFalse(shared.record(edit, false))
+            assertFalse(complete(false))
             assertFalse(shared.acknowledge(edit))
-            assertFalse(shared.begin(Any()))
+            assertFalse(shared.begin(Any()) { error("unexpected dispatch") })
             assertNull(assertNotNull(slot.longPress(frame).open()?.mount()).answer)
         }
     }
@@ -351,12 +486,12 @@ internal class AppInfoPageTest {
     fun aLateReceiptCannotRepairTheLostJournal() {
         current = frame
         val edit = Any()
-        assertTrue(journal.begin(edit))
-        assertTrue(journal.record(edit, true))
+        val complete = journal.start(edit)
+        assertTrue(complete(true))
         journal.lost()
-        assertFalse(journal.record(edit, true))
+        assertFalse(complete(true))
         assertFalse(journal.acknowledge(edit))
-        assertFalse(journal.begin(Any()))
+        assertFalse(journal.begin(Any()) { error("unexpected dispatch") })
         assertNull(host().open().answer)
     }
 
@@ -365,7 +500,7 @@ internal class AppInfoPageTest {
         current = frame
         val fault = IllegalStateException("unknown outcome")
         val slot = AppInfoHost(labels, journal, { current }) { owner, input ->
-            assertFalse(journal.begin(Any()))
+            assertFalse(journal.begin(Any()) { error("unexpected dispatch") })
             assertEquals(Input.Submit(owner.question, target), input)
             sent.add(owner to target)
             throw fault
