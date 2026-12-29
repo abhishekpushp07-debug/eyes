@@ -7,10 +7,12 @@ import studio.engine.query.allowsInfo
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.Fold
+import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.ir.withParts
@@ -24,11 +26,12 @@ internal fun Execution.submit(input: Input.Submit): String? {
     if (target is Target.Pick) {
         val option =
             def.numberedOption(target.index) { world.allowsInfo(pack, it) } ?: return "Target index is out of range"
-        return pick(Input.Choose(index, option))
+        val declared = def.options.flatMap { it.targets }[target.index]
+        return pick(Input.Choose(index, option), def.given(option, declared))
     }
     val selected = availableSelection(target, input.seq)
     val option = selected?.let { def.matchingOption(it) }
-    if (option != null) return pick(Input.Choose(index, option))
+    if (option != null) return pick(Input.Choose(index, option), def.given(option, selected))
     val pending = world.pending
     val previous = pending.attempt(index)
     val next = previous.copy(tries = previous.tries.inc(), misses = previous.misses.inc())
@@ -36,6 +39,32 @@ internal fun Execution.submit(input: Input.Submit): String? {
     emits.add(Emit.ToolMiss(index, pack.offerOptions(index, next.misses)))
     recordInput(input, toolMiss = true)
     return null
+}
+
+/** Whether the option alone cannot say which of the declared things the player handed in. */
+private fun InteractionDef.names(option: Int): Boolean =
+    tool in ToolKinds.argued && options[option].targets.size > ONE_THING
+
+private fun InteractionDef.given(
+    option: Int,
+    selected: Target,
+): Target? {
+    if (selected is ClauseTarget) return selected
+    if (!names(option)) return null
+    val before = options.take(option).sumOf { it.targets.size }
+    return Target.Pick(before + options[option].targets.indexOfFirst { it.matches(selected) })
+}
+
+/** What was handed in, as the writer declared it, or the paper the player composed. */
+internal fun World.given(
+    pack: EpisodePack,
+    interaction: Int,
+): Target? {
+    val answer = pending.attempt(interaction).answer as? Target.Pick ?: return pending.attempt(interaction).answer
+    return pack.interactions[interaction]
+        .options
+        .flatMap { it.targets }
+        .getOrNull(answer.index)
 }
 
 /** Preserve the original flattened numeric references in older journals. */
@@ -95,12 +124,28 @@ internal fun World.selection(
     target: Target,
     seq: Int? = null,
 ): Target? {
-    if (target is Target.Against) return target.withParts { selection(it, seq) }
     if (target is Target.Sequence && target.openTail) return null
-    if (target.parts().isNotEmpty()) return target.withParts { selection(it) }
+    if (target is SetOf) return selectionOf(target)
+    if (target.parts().isNotEmpty()) {
+        // A row number names the one thing inside. Several things name their rows by their words.
+        return target.withParts { selection(it, seq.takeIf { target !is Target.Sequence }) }
+    }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
     return Target.Message(target.thread, message.searchableText())
+}
+
+/** Two loose parts may both fit the first bubble that holds their words. Here each finds a bubble of its own. */
+private fun World.selectionOf(target: SetOf): Target? {
+    val lines = target.items.filterIsInstance<Target.Message>()
+    val bubbles = lines.map { bubbles(it).toList() }
+    val rows = pairUp(bubbles.map { found -> found.map { it.seq } }) ?: return null
+    val own =
+        lines.withIndex().associate { (index, line) ->
+            val bubble = bubbles[index].first { it.seq == rows[index] }
+            line to Target.Message(line.thread, bubble.searchableText())
+        }
+    return target.withParts { own[it] ?: selection(it) }
 }
 
 /** First matching delivery in a VM world. The simulator uses the same lookup as a tool submission. */
@@ -110,10 +155,19 @@ private fun World.message(
     target: Target.Message,
     seq: Int?,
 ): Item.Bubble? {
-    val items = threads[target.thread]?.items ?: return null
-    val key = Fold.normalize(target.fragment)
-    return items.firstOrNull {
-        it is Item.Bubble &&
-            if (seq != null) it.seq == seq else key.isNotEmpty() && key in Fold.normalize(it.searchableText())
-    } as? Item.Bubble
+    if (seq == null) return bubbles(target).firstOrNull()
+    return threads[target.thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
 }
+
+private fun World.bubbles(target: Target.Message): Sequence<Item.Bubble> {
+    val key = Fold.normalize(target.fragment)
+    if (key.isEmpty()) return emptySequence()
+    return threads[target.thread]
+        ?.items
+        .orEmpty()
+        .asSequence()
+        .filterIsInstance<Item.Bubble>()
+        .filter { key in Fold.normalize(it.searchableText()) }
+}
+
+private const val ONE_THING = 1

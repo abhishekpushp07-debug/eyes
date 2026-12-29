@@ -10,6 +10,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import studio.engine.phone.Phones
 import studio.engine.save.SavedSeasonId
 import studio.engine.save.SavedTitleId
 import studio.kernel.ContactId
@@ -85,6 +86,8 @@ public data class World internal constructor(
     val seq: Int = 0,
     val pending: Pending = Pending(),
     internal val pages: PersistentMap<Int, PageResult> = persistentMapOf(),
+    /** The changes of phone delivered so far, each one also a row of the story. */
+    internal val hands: PersistentList<Phones.Hand> = persistentListOf(),
     internal val stats: Stats = Stats(pinsHeld = inventory.pins.size),
     val status: Status = Status.RUNNING,
     val result: EpisodeResult? = null,
