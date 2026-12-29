@@ -7,6 +7,17 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.Target
 
+/** A stopped take selected by an exact transcript hit. Arrival rows have no message identity. */
+class RecordingDestination internal constructor(
+    val thread: ThreadId,
+    val place: String,
+    val writtenLengthMs: Long,
+    val rows: List<Row>,
+    val selectedRow: Int,
+) {
+    class Row internal constructor(val seq: Long, val caption: RecordingRow, val messageId: String?)
+}
+
 /** One director-owned projection per selected episode. Rebuild from committed reveals on load. */
 internal class RecordingIndex {
     class Take internal constructor(val thread: ThreadId, val place: String)
@@ -18,6 +29,10 @@ internal class RecordingIndex {
 
     private var index = SearchIndex.empty<ThreadId>()
     private val lines = mutableMapOf<SearchEntry<ThreadId>, Speech>()
+    private class Finished(val lengthMs: Long, val rows: List<RecordingDestination.Row>)
+
+    private val finished = mutableMapOf<Take, Finished>()
+    private val pending = mutableListOf<RecordingDestination.Row>()
     private var active: Take? = null
     private var previousOffset = 0L
     private var lastSeq = -1L
@@ -29,7 +44,13 @@ internal class RecordingIndex {
         return Take(thread, place).also { active = it }
     }
 
-    fun reveal(take: Take, seq: Long, at: StoryInstant, row: RecordingRow): Boolean {
+    fun reveal(
+        take: Take,
+        seq: Long,
+        at: StoryInstant,
+        row: RecordingRow,
+        messageId: String? = null,
+    ): Boolean {
         if (take !== active || seq <= lastSeq || row.offsetMs < previousOffset) return false
         if (!row.isNotification) {
             if (row.text.isBlank()) return false
@@ -38,15 +59,36 @@ internal class RecordingIndex {
             index = index.plus(entry, row.text)
             lines[entry] = Speech(take, row.offsetMs, row.text)
         }
+        pending += RecordingDestination.Row(seq, row, if (row.isNotification) null else messageId)
         previousOffset = row.offsetMs
         lastSeq = seq
         return true
     }
 
-    fun stop(take: Take): Boolean {
+    // A confirmed stop always ends recording, even if playback metadata is incomplete.
+    fun stop(take: Take, writtenLengthMs: Long? = null): Boolean {
         if (take !== active) return false
         active = null
+        if (writtenLengthMs != null && writtenLengthMs >= previousOffset) {
+            val ids = mutableSetOf<String>()
+            val complete = pending.all { row ->
+                row.caption.isNotification || (!row.messageId.isNullOrBlank() && ids.add(row.messageId))
+            }
+            if (complete) finished[take] = Finished(writtenLengthMs, buildList { addAll(pending) })
+        }
+        pending.clear()
         return true
+    }
+
+    fun playback(result: Result): RecordingDestination? {
+        val speech = result.speech ?: return null
+        val entry = result.hit.entry
+        if (lines[entry] !== speech) return null
+        val take = speech.take
+        val stopped = finished[take] ?: return null
+        val selected = stopped.rows.binarySearchBy(entry.location.seq) { it.seq }
+        if (selected < 0) return null
+        return RecordingDestination(take.thread, take.place, stopped.lengthMs, stopped.rows, selected)
     }
 
     fun narration(context: ThreadId, seq: Long, at: StoryInstant, text: String): Boolean {

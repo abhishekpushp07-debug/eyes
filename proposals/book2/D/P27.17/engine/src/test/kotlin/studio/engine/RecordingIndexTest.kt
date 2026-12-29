@@ -119,4 +119,71 @@ class RecordingIndexTest {
         durations.sort()
         println("5000 synthetic lines, 100 selective queries ns, p50=${durations[49]} p95=${durations[94]}")
     }
+
+    @Test fun onlyAConfirmedStopExposesTheSelectedTakeAndNoOffRecordRows() {
+        assertTrue(index.reveal(take, 1, at, row, "first"))
+        val hit = index.query(Query("bell")).single()
+        assertNull(index.playback(hit))
+        assertTrue(index.reveal(take, 2, at, RecordingRow.notification(5_200), "ignored"))
+        assertTrue(index.stop(take, 5_500))
+        assertFalse(index.reveal(take, 3, at, row, "late"))
+        assertTrue(index.narration(thread, 3, at, "Candle"))
+        assertNull(index.playback(index.query(Query("candle")).single()))
+        val next = index.start(thread, "Room")
+        assertFalse(index.stop(take, 999))
+        assertTrue(index.reveal(next, 4, at, row, "second"))
+        assertTrue(index.stop(next, 9_000))
+        val old = requireNotNull(index.playback(hit))
+        assertEquals("Room", old.place)
+        assertEquals(5_500L, old.writtenLengthMs)
+        assertEquals(listOf("first", null), old.rows.map { it.messageId })
+        assertEquals(listOf(1L, 2L), old.rows.map { it.seq })
+        val other = index.query(Query("bell")).single { it.speech?.take === next }
+        assertEquals("second", index.playback(other)?.rows?.single()?.messageId)
+        assertNull(index.playback(other.copy(speech = hit.speech)))
+    }
+
+    @Test fun replayedHistoryDoesNotAcceptOldHitsEvenWithIdenticalKeys() {
+        fun populate(owner: RecordingIndex, opening: RecordingIndex.Take): RecordingIndex.Result {
+            assertTrue(owner.reveal(opening, 3, at, row, "same"))
+            assertTrue(owner.stop(opening, 5_200))
+            return owner.query(Query("bell")).single()
+        }
+        val old = populate(index, take)
+        val replay = RecordingIndex()
+        val fresh = populate(replay, replay.start(thread, "Room"))
+        assertNull(replay.playback(old))
+        assertEquals(5_200L, replay.playback(fresh)?.writtenLengthMs)
+    }
+
+    @Test fun incompleteMetadataHoldsPlaybackButCannotExtendRecording() {
+        fun checkHeld(id: String?, length: Long?) {
+            val owner = RecordingIndex()
+            val opening = owner.start(thread, "Room")
+            assertTrue(owner.reveal(opening, 1, at, row, "one"))
+            assertTrue(owner.reveal(opening, 2, at, row, id))
+            assertTrue(owner.stop(opening, length))
+            assertTrue(owner.narration(thread, 3, at, "Outside"))
+            assertEquals(2, owner.query(Query("bell")).size)
+            assertNull(owner.playback(owner.query(Query("bell")).first()))
+        }
+        checkHeld(null, 5_200)
+        checkHeld(" ", 5_200)
+        checkHeld("one", 5_200)
+        checkHeld("two", 5_199)
+        checkHeld("two", null)
+    }
+}
+
+// Engine-side synthetic producer. Only the read-only destination crosses into the recorder module.
+fun syntheticHit(): studio.engine.search.RecordingDestination {
+    val index = RecordingIndex()
+    val take = index.start(ThreadId("studio"), "Studio")
+    val at = StoryInstant(31)
+    check(index.reveal(take, 1, at, RecordingRow(100, ContactId("a"), "Blue", false), "first"))
+    check(index.reveal(take, 2, at, RecordingRow.notification(150)))
+    check(index.reveal(take, 7, at, RecordingRow(250, null, "Amber", true), "selected"))
+    check(index.reveal(take, 9, at, RecordingRow(250, ContactId("b"), "Green", false), "last"))
+    check(index.stop(take, 600))
+    return checkNotNull(index.playback(index.query(Query("Amber")).single()))
 }

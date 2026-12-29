@@ -23,3 +23,33 @@ java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -Xmx384
   ../P27.16/fixtures/RecordingRows.kt fixtures engine
 java -XX:-UsePerfData -cp "$out:$cp" org.junit.runner.JUnitCore studio.engine.RecordingIndexTest
 ```
+
+## Opening a finished search result
+
+Pass the exact host message ID for each committed spoken row and the written length in milliseconds
+on confirmed stop. Notification markers discard any supplied ID. An absent length, a length shorter
+than the last offset, or missing, blank or duplicate spoken IDs leave the take searchable but hold
+playback. A stop still ends the take. Later narration cannot enter it.
+
+Resolve a hit through playback on the current index. It checks the original speech instance, then
+locates its sequence in the immutable completed rows. Rebuilding the index invalidates old hits.
+Use the selected row for actions. With tied offsets the P27.16 scrubber highlights the last tick,
+even when the exact search result points to an earlier caption. Opening seeks while paused. The
+written tail is preserved and a subsequent play from the end returns to zero.
+
+The optional playback directory is a recorder-side JVM consumer for the existing P27.16 proposal.
+Only the destination crosses modules. The synthetic producer is in the engine test file. The writer
+must confirm the current selection before opening and on every request, close the old view on
+departure or restore and recheck any folded answer before submission. An issued destination is a
+snapshot with no revocation or submission authority. No real player, UI, SHOT, title or persistence
+check ran. CAST-01, LOG_ROW, the 2D fallback and all existing holds remain unchanged.
+
+For the combined check, run the engine block above, then run this in the same shell before exit.
+These two additional tests use the earlier view and scrubber sources without friend access.
+
+```bash
+java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -Xmx384m \
+  -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
+  -Werror -cp "$out:${cp%:}" -d "$out/app" ../P27.16/apps/recorder/src/main playback
+java -cp "$out/app:$out:$cp" org.junit.runner.JUnitCore studio.apps.recorder.SearchPlaybackTest
+```
