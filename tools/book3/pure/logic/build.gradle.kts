@@ -13,7 +13,7 @@ kotlin.sourceSets.named("main") {
     kotlin.srcDir("stub")
     // What needs the Android plugin or joins the whole gate stays with the real build.
     kotlin.exclude("studio/build/NativeReport*", "studio/build/SizeBudget*", "StudioAndroid*", "CheckNativeLibs*", "CheckReleaseContents*", "SizeReport*", "StudioGate*", "StudioCoverage*")
-    kotlin.exclude("StudioSettings*", "ComposeReport*", "StudioShots*", "StudioClocks*", "LedgerCheck*", "ReleasePack*")
+    kotlin.exclude("StudioSettings*", "ComposeReport*", "StudioShots*", "StudioClocks*", "LedgerCheck*", "ReleasePack*", "GateScope*", "ReleaseInspection*")
 }
 sourceSets.main { resources.srcDir(real.resolve("convention/src/main/resources")) }
 

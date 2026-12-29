@@ -2,7 +2,10 @@ package studio.script.compiler.bind
 
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import studio.script.compiler.read.TomlSource
+import studio.script.model.story.PhonesTable
 import studio.script.model.story.StoryTable
 
 /** A table the writer fills. Not [packed] is one that is only checked, or that a `TableMaker` turns into something else. */
@@ -21,6 +24,12 @@ internal class WriterTable<T : Any>(
             table.format.descriptor.elementNames
                 .toSet()
         }
+
+    /** The part of a binding file that belongs to this table, and the path to it. Null when the writer wrote none. */
+    fun written(data: JsonObject): Pair<JsonElement, String>? {
+        if (map) return data[table.name]?.let { it to table.name }
+        return JsonObject(data.filterKeys(keys::contains)).takeIf { it.isNotEmpty() }?.let { it to "" }
+    }
 }
 
 /**
@@ -59,7 +68,7 @@ internal class StoryTables(
         /** For the whole title, `book/<name>.toml`. */
         private val books =
             listOf<WriterTable<*>>(
-                // 52
+                WriterTable(PhonesTable.TABLE, packed = false), // 52: read before the scripts, see PhoneCast
                 // 53
                 // 54
                 // 57

@@ -1,0 +1,47 @@
+# ADR-3062 · The sound bench plays without ExoPlayer
+
+Accepted by the lead of crew S08 on 29 December 2026. Not yet tried on a phone.
+
+## Context
+
+ADR-0001 names Media3 for long audio, and every voice note and bed plays through it. The bench asks for something else: a
+finger that listens its way along the strip, a second that goes round and round, half speed, and faders that answer at once.
+In ExoPlayer each grain of a drag and each round is a seek. A seek flushes the decoder and the track, and the default track
+holds 250 ms and more behind the faders. That a drag would stutter is reasoned from its sources, not measured.
+
+## Decision
+
+For this one player `MediaCodec` decodes the file once, from front to end, into a file of plain frames. `BenchTape` plays from
+any place in it, `LayerMix` makes two ears of the layers, and our own `AudioTrack` with 60 ms on the way brings them out. The
+decoder is the phone's own, there is no new dependency. Everything else keeps Media3.
+
+- The layers are kept at 24 kHz. Up to 9 kHz nothing is lost and what folds back below 8 kHz is 55 dB down. White hiss loses
+  0.8 dB(A), pink noise 0.2 (computed). The pictures end at 8 kHz.
+- Playing begins while the decoder runs. A place that is not decoded yet shows at once and sounds when it is there.
+- The recording has the five channels of 5.0. An Opus decoder is taken to put them down as left, middle, right, back left, back
+  right (`LayerDecoder.PLACES`), as libopus asks an encoder to order them. **No phone has confirmed this yet.** By Android's own
+  book a channel mask means another order, left, right, middle. So a decoder that names a mask, or another number of channels,
+  is refused: a swapped layer would tell the player something false.
+- The file loses its name in the moment it is opened, so nothing stays behind, whatever ends the app.
+- No room, no codec, other channels than the bench says, or any fault of codec or track end in `ClipPhase.ERROR`. The pictures
+  and the words go on under the finger.
+- The turned head changes level and dullness and delays nothing. On one loudspeaker the two ears add up, and half a
+  millisecond between two copies of a voice cuts a hole at 1 kHz.
+
+## Consequences
+
+- Cache: 48 kB a second for each channel that a layer uses. All five need 14.4 MB a minute and 144 MB for ten, a voice without
+  sides with room and one sound behind it 8.6 and 86. 50 MB always stay free.
+- The quirks of decoders that Media3 knows are ours here. The file is therefore always the same: Opus, 48 kHz, packets of 20 ms.
+- From finger to ear: at most 20 ms until the next piece, 10 ms of ramp, 60 ms of track, and what the phone adds.
+- A small buffer runs dry sooner on a busy phone. One piece costs 0.05 ms of work on a desktop (JVM).
+- `LayerPcmTest`, `LayerMixTest`, `BenchTapeTest` and `BenchPlayerTest` hold everything except the calls into Android.
+
+Only a phone can show: the time from finger to ear, ten minutes on the weakest phone without a gap, the order in which its decoder
+gives the five channels back and whether it names a mask, whether the first frame lies where the encoder put it, and the lag of a
+headset through the air, which the track measures by itself.
+
+## Reversal
+
+`BenchTransport` is the seam. An ExoPlayer behind it needs no change in `BenchPlayer` or on the screen. It loses the drag by ear
+and the exact round. No pack and no save knows which of the two plays.

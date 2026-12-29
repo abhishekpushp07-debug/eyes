@@ -59,7 +59,7 @@ private class LoweringRun(
     private val ast: EpisodeAst,
     private val history: SeedHistory?,
 ) {
-    private val overrides = episode.bindings.overrides
+    private val overrides = SameMessages(episode, season.resolved.contexts).widen(episode.bindings.overrides)
     private val ops = mutableListOf<Op>()
     private val refs = mutableListOf<SourceRef>()
     private val interactions = mutableListOf<InteractionDef>()
@@ -67,6 +67,7 @@ private class LoweringRun(
     private val problems = mutableListOf<Problem>()
     private val grammar = EventGrammar(source.manifest)
     private val narration = Narration()
+    private val phones = PhoneRows(source.phones, episode, season.resolved.times)
     private val ledger by lazy { LedgerPages(source, ast, season, grammar) }
     private val player = source.player
     private val contexts = season.resolved.contexts
@@ -87,6 +88,7 @@ private class LoweringRun(
         var index = ast.items.indices.first
         while (index < ast.items.size) {
             val item = ast.items[index]
+            phones.before(item, ast.items.getOrNull(index.inc()))?.let { emit(item, listOf(it)) }
             if (item is Item.BranchOpen) {
                 beforeBranch = entered
                 branches.open(ops.size)
@@ -213,7 +215,7 @@ private class LoweringRun(
         if (emitted.isEmpty()) return
         val context = if (item is Item.Choice) choiceContexts.getValue(item.ref) else contexts.getValue(item.ref)
         val next = if (emitted.first() is Op.Scene) OpContext.InScene else context.toIr()
-        if (firstAuthoredTime == null && !branches.active) {
+        if (firstAuthoredTime == null && !branches.active && !phones.cameAway(item)) {
             firstAuthoredTime = season.openingClock(item, next, source.cast, grammar)
         }
         if (entered != next) {

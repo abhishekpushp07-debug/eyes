@@ -1,0 +1,100 @@
+package studio.surfaces.bench
+
+import studio.engine.bench.Clarity
+import studio.engine.bench.Mix
+import studio.engine.bench.clarity
+import studio.kernel.Lexicon
+import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundMark
+import studio.script.model.story.SoundSide
+import studio.script.model.words.P62Words
+
+/**
+ * What stands in words at one moment. Of what is hidden the page knows only that there is [something]: not which sound, not
+ * how many, not where. So nothing that is built on a page can tell more than an ear would.
+ */
+internal data class Page(
+    val plain: List<SoundMark> = emptyList(),
+    val something: Boolean = false,
+)
+
+/** While the strip runs, words stay until they can be read. When it rests they are exactly what lies under the line. */
+internal fun SoundBench.page(
+    atMs: Long,
+    runs: Boolean,
+    mix: Mix,
+): Page {
+    val here = marks.filter { it.during(atMs) }.groupBy { clarity(it, mix, atMs) }
+    val plain = here[Clarity.CLEAR].orEmpty()
+    val places = plain.map { place(it) }
+    val read =
+        if (!runs) {
+            emptyList()
+        } else {
+            marks.filter {
+                atMs in it.toMs until it.readMs && place(it) !in places &&
+                    clarity(it, mix, it.toMs - NEXT) == Clarity.CLEAR
+            }
+        }
+    val last = read.groupBy { place(it) }.values.map { rows -> rows.maxBy { it.toMs } }
+    return Page((plain + last).sortedWith(compareBy({ layer(it)?.kind }, { side(it) })), Clarity.SMUDGE in here)
+}
+
+/** The one line for the reader: each sound with its layer and its side, and for what is hidden always the same sentence. */
+internal fun Lexicon.spoken(
+    bench: SoundBench,
+    page: Page,
+): String {
+    val said =
+        page.plain.map { mark ->
+            bench.layer(mark)?.let { said(it.kind, bench.side(mark), mark.text) }
+                ?: mark.text
+        }
+    val all = if (page.something) said + text(P62Words.SOMETHING) else said
+    return all.joinToString("\n").ifEmpty { text(P62Words.NOTHING) }
+}
+
+private fun Lexicon.said(
+    kind: LayerKind,
+    side: SoundSide,
+    text: String,
+): String {
+    val layer = text(P62Words.of(kind))
+    if (side == SoundSide.MIDDLE) return text(P62Words.SAID, "layer" to layer, "text" to text)
+    return text(P62Words.SAID_FROM, "layer" to layer, "side" to text(P62Words.of(side)), "text" to text)
+}
+
+private fun SoundBench.place(mark: SoundMark) = layer(mark)?.kind to side(mark)
+
+private val SoundMark.readMs get() = fromMs + text.length * MS_PER_SIGN
+
+/** Twenty signs a second, as for the words under a film. */
+private const val MS_PER_SIGN = 50L
+
+internal fun Lexicon.spokenPlace(ms: Long): String {
+    val minutes = ms / MINUTE_MS
+    val seconds = "${ms % MINUTE_MS / SECOND_MS}.${ms % SECOND_MS / TENTH_MS}".removeSuffix(".0")
+    if (minutes == START) return text(P62Words.PLACE_SECONDS, "seconds" to seconds)
+    return text(P62Words.PLACE_MINUTES, "minutes" to minutes.toString(), "seconds" to seconds)
+}
+
+private const val MINUTE_MS = 60_000L
+
+/** Why the sounds stand there in words. One reason is enough, and nobody is asked for his. */
+internal data class WordReasons(
+    val titleSilent: Boolean = false,
+    val phoneSilent: Boolean = false,
+    val reader: Boolean = false,
+    val asked: Boolean = false,
+) {
+    val shown: Boolean get() = !free || asked
+
+    /** The player has a choice only where a press changes something. */
+    val free: Boolean get() = !titleSilent && !phoneSilent && !reader
+}
+
+/** What stays as it was while the title is open. */
+internal class BenchMemory {
+    var wordsAsked: Boolean = false
+}

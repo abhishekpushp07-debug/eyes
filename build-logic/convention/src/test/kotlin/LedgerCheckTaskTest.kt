@@ -1,32 +1,145 @@
 import org.gradle.api.GradleException
 import org.gradle.testfixtures.ProjectBuilder
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+private const val HEADER = "id,status,commit,date,checks,notes\n"
+
 class LedgerCheckTaskTest {
     @get:Rule
     val temporary = TemporaryFolder()
 
+    private val task by lazy {
+        val project = ProjectBuilder.builder().withProjectDir(temporary.root).build()
+        project.tasks.create("verifyLedger", LedgerCheckTask::class.java).apply { root.set(temporary.root) }
+    }
+
     @Test
     fun waitingPreservesEvidenceButNeverGivesDependencyCredit() {
-        val project = ProjectBuilder.builder().withProjectDir(temporary.root).build()
-        val task = project.tasks.create("verifyLedger", LedgerCheckTask::class.java)
         val ledger = temporary.newFile("ledger.csv")
         val index = temporary.newFile("index.json")
-        task.root.set(temporary.root)
-        task.index.set(index)
-        task.ledger.set(ledger)
+        task.indexes.from(index)
+        task.ledgers.from(ledger)
         index.writeText(
             """[{"id":"P14.01","module":":ui:phone","deps":[],"tests":[]},
                {"id":"P14.02","module":":ui:phone","deps":["P14.01"],"tests":[]}]""",
         )
-        ledger.writeText("id,status,commit,date,checks,notes\nP14.01,waiting,,,navigation checks,review open\n")
+        ledger.writeText("${HEADER}P14.01,waiting,,,navigation checks,review open\n")
         task.verify()
         ledger.appendText("P14.02,done,,,test passed,\n")
         val failure = assertThrows(GradleException::class.java) { task.verify() }
         assertTrue(failure.message.orEmpty().contains("P14.02 needs P14.01"))
+    }
+
+    @Test
+    fun aDonePocketStandsOnEveryOpenMarkButNotOnBlockedWaitingOrMissing() {
+        books()
+        for (mark in listOf("done", "built", "pending-device", "pending-live", "pending-story", "pending-build")) {
+            assertEquals(mark, emptyList<String>(), problems("s02" to "P52.01,$mark", "s03" to "P53.01,done"))
+        }
+        for (mark in listOf("blocked", "waiting")) {
+            val found = problems("s02" to "P52.01,$mark", "s03" to "P53.01,done")
+            assertEquals(listOf("P53.01 needs P52.01, which is $mark"), found)
+        }
+        assertEquals(listOf("P53.01 needs P52.01, which is missing"), problems("s03" to "P53.01,done"))
+    }
+
+    @Test
+    fun aCrewKeepsOnlyItsOwnPhases() {
+        books()
+        val twice = problems("s02" to "P52.01,done", "s03" to "P52.01,done")
+        assertEquals(listOf("P52.01 belongs in s02.csv, not in s03.csv", "P52.01 is in s02.csv and in s03.csv"), twice)
+        val foreign = problems("s02" to "P14.01,done")
+        assertEquals(listOf("P14.01 belongs in ledger.csv, not in s02.csv"), foreign)
+        assertEquals(listOf("P52.02 is not in pockets.json"), problems("s02" to "P52.02,done"))
+    }
+
+    @Test
+    fun anOpenMarkNamesACheckThatIsReallyOpen() {
+        books()
+        val found = problems("s03" to "P53.01,pending-live")
+        assertEquals(listOf("P53.01 is pending-live, but no check of it is [LIVE]"), found)
+    }
+
+    @Test
+    fun theFirstBookKeepsItsFourMarks() {
+        books()
+        assertEquals(emptyList<String>(), problems("ledger" to "P14.01,pending-device"))
+        for (mark in listOf("built", "pending-live", "pending-story", "pending-build")) {
+            assertThrows(mark, IllegalArgumentException::class.java) { problems("ledger" to "P14.01,$mark") }
+        }
+        assertThrows(IllegalArgumentException::class.java) { problems("s02" to "P52.01,finished") }
+    }
+
+    @Test
+    fun pendingCheckIsRefusedWithTheWordToWrite() {
+        books()
+        fun refusal(row: Pair<String, String>) =
+            assertThrows(IllegalArgumentException::class.java) { problems(row) }.message
+        assertEquals("P52.01: pending-check is no mark, write built", refusal("s02" to "P52.01,pending-check"))
+        assertEquals("P14.01: invalid ledger status", refusal("ledger" to "P14.01,pending-check"))
+    }
+
+    @Test
+    fun aCrewWithTooManyUnconfirmedPocketsIsWarnedAndNotRefused() {
+        fun built(phase: Int, count: Int) = (1..count).associate { "P$phase.0$it" to "built" }
+        val allowed = built(phase = 51, MOST_BUILT) + built(phase = 53, MOST_BUILT) + ("P51.06" to "done")
+        assertEquals(emptyList<String>(), unconfirmed(allowed))
+        // Phases 51 and 55 are one crew's.
+        val warning = "s01.csv holds 6 built, more than 5: stop building and check"
+        assertEquals(listOf(warning), unconfirmed(allowed + built(phase = 55, count = 1)))
+        val rows = built(phase = 52, MOST_BUILT + 1).keys
+        val index = rows.joinToString(",", "[", "]") { """{"id":"$it","module":"","deps":[],"tests":[]}""" }
+        val ledger = rows.joinToString("", HEADER) { "$it,built,,,ok,\n" }
+        task.indexes.from(temporary.newFile("one.json").apply { writeText(index) })
+        task.ledgers.from(temporary.newFile("s02.csv").apply { writeText(ledger) })
+        task.verify()
+    }
+
+    @Test
+    fun aJoinChecksTheRowsAndLeavesTheReportsToTheWholeGate() {
+        val index = temporary.newFile("one.json")
+        index.writeText(
+            """[{"id":"P52.01","module":":engine","deps":[],"tests":["PhoneTest"]},
+               {"id":"P52.02","module":":engine","deps":["P52.03"],"tests":["PhoneTest"]}]""",
+        )
+        val ledger = temporary.newFile("s02.csv").apply { writeText("${HEADER}P52.01,done,,,ok,\nP52.02,done,,,ok,\n") }
+        task.indexes.from(index)
+        task.ledgers.from(ledger)
+        val whole = assertThrows(GradleException::class.java) { task.verify() }.message.orEmpty().lines()
+        assertEquals(3, whole.size)
+        assertTrue("P52.01: missing JUnit result for PhoneTest in :engine" in whole)
+        task.evidence.set(false)
+        val join = assertThrows(GradleException::class.java) { task.verify() }
+        assertEquals("P52.02 needs P52.03, which is missing", join.message)
+    }
+
+    private fun books() {
+        val first = temporary.newFile("one.json")
+        first.writeText("""[{"id":"P14.01","module":":ui:phone","deps":[],"tests":[]}]""")
+        val third = temporary.newFile("three.json")
+        val open = listOf("DEV", "LIVE", "STORY").joinToString { """{"kind":"$it","text":"open"}""" }
+        third.writeText(
+            """[{"id":"P52.01","module":":engine","deps":["P14.01"],"tests":[],"checks":[$open]},
+               {"id":"P53.01","module":":engine","deps":["P52.01"],"tests":[],"checks":[]}]""",
+        )
+        task.indexes.from(first, third)
+    }
+
+    // Book 1's row always stands there, so that a missing prerequisite is the one under test.
+    private fun problems(vararg rows: Pair<String, String>): List<String> {
+        val all = if (rows.any { "P14.01" in it.second }) rows.toList() else rows.toList() + ("ledger" to "P14.01,done")
+        val files =
+            all.map { (name, row) ->
+                temporary.root.resolve("$name.csv").apply { writeText("$HEADER$row,,,checked,\n") }
+            }
+        task.ledgers.setFrom(files)
+        return runCatching { task.verify() }.exceptionOrNull()?.let {
+            if (it is GradleException) it.message.orEmpty().lines() else throw it
+        }.orEmpty()
     }
 }

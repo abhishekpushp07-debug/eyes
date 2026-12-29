@@ -20,6 +20,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import studio.app.book3.AroundPhone
+import studio.app.book3.P54Wiring
+import studio.app.book3.PlayingTitle
 import studio.apps.chat.ChatServices
 import studio.apps.chat.ChatTools
 import studio.apps.evidence.drop.PlaybackDock
@@ -39,6 +42,8 @@ import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.phone.lock.EpisodePhone
 import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.plugin.LocalEvidenceAnchors
+import studio.ui.phone.plugin.PhotoServices
+import studio.ui.phone.plugin.VideoServices
 import studio.ui.phone.shell.LocalLockWallpaperImage
 import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.MessageLinks
@@ -110,10 +115,12 @@ private fun MountedPhone(
             val pack = loadedEpisode(host.graph, frame, title, background, leave)?.pack
             if (pack != null) {
                 val dock = remember(pack) { source.evidenceDock(pack) }
+                val media = rememberMedia(host, source, pack, images)
+                val at = remember(pack, lifecycle, media, feedback) { host.graph.playingTitle(source, pack, media) }
                 val phone =
-                    remember(pack, lifecycle, images, feedback) {
+                    remember(at) {
                         val audio = AppAudio(lifecycle, host.graph.packs, images, feedback.audio)
-                        host.installPhone(source, pack, audio, images, dock)
+                        host.installPhone(at, audio, dock)
                     }
                 CompositionLocalProvider(
                     LocalLockWallpaperImage provides { background()?.image },
@@ -122,16 +129,29 @@ private fun MountedPhone(
                     LocalOpenSettings provides host::openPlayerSettings,
                     LocalEvidenceAnchors provides dock.anchors,
                 ) {
-                    EpisodePhone(
-                        phone,
-                        { background()?.home },
-                        remember(feedback) { feedback.router::signal },
-                        leave,
-                        feedback.cues.shell,
-                    )
+                    FramedPhone(at, phone, feedback, background, leave)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FramedPhone(
+    at: PlayingTitle,
+    phone: PhoneInstallation,
+    feedback: Feedback,
+    background: () -> LockWallpaper?,
+    leave: () -> Unit,
+) {
+    AroundPhone(at) {
+        EpisodePhone(
+            phone,
+            { background()?.home },
+            remember(feedback) { feedback.router::signal },
+            leave,
+            feedback.cues.shell,
+        )
     }
 }
 
@@ -150,6 +170,20 @@ private fun rememberImages(host: RootHost): AppImages {
         onDispose(mounted::close)
     }
     return images
+}
+
+@Composable
+private fun rememberMedia(
+    host: RootHost,
+    source: PhonePlayback,
+    pack: EpisodePack,
+    images: AppImages,
+): PlaybackMedia {
+    val packs = host.graph.packs
+    val video = P54Wiring.rememberVideo(host, source)
+    return remember(pack, images, video) {
+        PlaybackMedia(images, viewerMedia(source.title, pack, source.owner, images, packs), packs, video)
+    }
 }
 
 private fun PhonePlayback.evidenceDock(pack: EpisodePack) =
@@ -183,35 +217,44 @@ private fun loadedEpisode(
     }
 }
 
-private fun RootHost.installPhone(
+private fun AppGraph.playingTitle(
     source: PhonePlayback,
     pack: EpisodePack,
+    media: PlaybackMedia,
+): PlayingTitle {
+    val owner = source.owner
+    val links = MessageLinks()
+    val tools = PlaybackTools(links, dispatchers.default, SearchFeedback(owner), media)
+    return PlayingTitle(source.title, pack, owner, tools, ProofLinks(owner, links::openEvidence))
+}
+
+private fun RootHost.installPhone(
+    at: PlayingTitle,
     audio: AppAudio,
-    images: AppImages,
     dock: PlaybackDock,
 ): PhoneInstallation {
-    val owner = source.owner
-    val title = source.title
-    val links = MessageLinks()
-    val feedback = SearchFeedback(owner)
-    val models = viewerMedia(title, pack, owner, images, graph.packs)
-    val details = ProofLinks(owner, links::openEvidence)
-    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, models = models)
-    val plugins = PluginWiring.install(title, pack, owner, tools, details)
+    val owner = at.owner
+    val title = at.title
+    val tools = at.tools
+    val links = tools.links
     val phoneTools =
-        PhoneTools(graph.clock, links, feedback.choices) { PlaybackEvidenceDock(it, dock) { tools.recent } }
-    val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
-    return PhoneInstallation(owner, title, plugins, phoneTools) {
-        val media = audio.forSession(owner, title, pack)
+        PhoneTools(graph.clock, links, tools.feedback.choices) { PlaybackEvidenceDock(it, dock) { tools.recent } }
+    val search = SearchEntry(owner, title, tools.background, links::openFromChat, tools.feedback)
+    return PhoneInstallation(owner, title, PluginWiring.install(at), phoneTools) {
+        val media = audio.forSession(owner, title, at.pack)
+        val pictures =
+            object : PhotoServices by media, VideoServices {
+                override val video = P54Wiring.slot(at)
+            }
         val chatTools =
             ChatTools(
                 preferences.value.autoSend,
-                InstalledProof(pack, media, owner.selectors, tools.recent, details),
+                InstalledProof(at.pack, media, owner.selectors, tools.recent, at.details),
                 tools.background,
                 pagePreview = { template, excerpt -> TypedPagePreview(template, excerpt) },
             ) { thread, close ->
                 search.Show(thread, close)
             }
-        ChatServices(owner, pack, media, media, chatTools)
+        ChatServices(owner, at.pack, pictures, media, chatTools)
     }
 }

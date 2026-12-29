@@ -1,0 +1,92 @@
+package studio.script.model.seal
+
+import studio.kernel.Hash
+import studio.kernel.TitleId
+import java.io.IOException
+
+/** Why a folder is not played. Each has its own cause, so a test can tell which wall stopped a tampering. */
+public enum class SealFault { UNSIGNED, UNKNOWN_KEY, BAD_SIGNATURE, WRONG_TITLE, WRONG_INDEX }
+
+public sealed interface SealVerdict {
+    /** [read] gives the plain bytes of a path. Null means the file is not the one that was sealed. */
+    public class Open(
+        public val statement: SealStatement?,
+        public val read: (String) -> ByteArray?,
+    ) : SealVerdict
+
+    /** Genuine, and waiting for its invitation. Nothing of the story can be read. */
+    public class Locked(
+        public val statement: SealStatement,
+    ) : SealVerdict
+
+    public class Refused(
+        public val why: SealFault,
+    ) : SealVerdict
+}
+
+/**
+ * The one road by which a phone reads a title folder. First the signature over the statement, then the digest of the
+ * index, then each file when it is asked for: nothing is believed before the thing that vouches for it was.
+ *
+ * Without [trusted] keys, as in every build that has no seal, a folder is read as it lies there. With them an unsigned
+ * folder is refused, so the seal cannot be walked round by deleting two files.
+ *
+ * @param load the bytes of a path; throws [IOException] when there is none.
+ */
+public class SealedFolder(
+    private val title: TitleId,
+    private val trusted: TrustedKeys?,
+    private val load: (String) -> ByteArray,
+) {
+    /** @param key the stored key of a door, if this phone has one for it. */
+    public fun open(key: (Door) -> ByteArray?): SealVerdict {
+        if (trusted == null) return SealVerdict.Open(null, load)
+        val (statement, fault) = statement(trusted)
+        return when {
+            statement == null -> SealVerdict.Refused(fault)
+            statement.title != title -> SealVerdict.Refused(SealFault.WRONG_TITLE)
+            Hash.sha256(load(INDEX)).hex != statement.index -> SealVerdict.Refused(SealFault.WRONG_INDEX)
+            !statement.sealed -> SealVerdict.Open(statement, load)
+            else -> unlock(statement, key)
+        }
+    }
+
+    private fun statement(trusted: TrustedKeys): Pair<SealStatement?, SealFault> {
+        val bytes = optional(SealStatement.FILE)
+        val signature = optional(SealStatement.SIGNATURE_FILE)
+        if (bytes == null || signature == null) return null to SealFault.UNSIGNED
+        val signed = PackSignature.read(signature) ?: return null to SealFault.BAD_SIGNATURE
+        if (signed.key !in trusted.names) return null to SealFault.UNKNOWN_KEY
+        val statement = if (trusted.trusts(signed, bytes)) SealStatement.read(bytes) else null
+        return statement to SealFault.BAD_SIGNATURE
+    }
+
+    private fun optional(path: String): ByteArray? =
+        try {
+            load(path)
+        } catch (_: IOException) {
+            null
+        }
+
+    private fun unlock(
+        statement: SealStatement,
+        key: (Door) -> ByteArray?,
+    ): SealVerdict {
+        val ring = statement.doors.firstNotNullOfOrNull { door -> key(door)?.let { KeyRing.open(door, it, title) } }
+        return if (ring == null) SealVerdict.Locked(statement) else SealVerdict.Open(statement) { unseal(it, ring) }
+    }
+
+    private fun unseal(
+        path: String,
+        ring: KeyRing,
+    ): ByteArray? {
+        val bytes = load(path)
+        if (path == INDEX) return bytes
+        val pack = SealedPack.read(bytes) ?: return null
+        return ring[pack.slot]?.let { pack.open(it, title, path) }
+    }
+
+    public companion object {
+        public const val INDEX: String = "index.json"
+    }
+}

@@ -28,10 +28,10 @@ public object ManifestRules {
 
     private fun ValidationScope.checkMembers(source: TitleSource) {
         val contacts =
-            source.cast.contacts
+            source.written.contacts
                 .map { it.id }
                 .toSet()
-        source.cast.threads.forEachIndexed { threadIndex, thread ->
+        source.written.threads.forEachIndexed { threadIndex, thread ->
             thread.members.forEachIndexed { index, member ->
                 val field = "threads[$threadIndex].members[$index]"
                 check(member in contacts, ProblemCode.SEMANTIC_CONTACT_UNKNOWN, source.ref(field)) {

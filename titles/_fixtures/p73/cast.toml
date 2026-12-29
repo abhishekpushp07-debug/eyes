@@ -1,0 +1,66 @@
+[[contacts]]
+id = "ash"
+name = "Ash"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "brae"
+name = "Brae"
+brushOffs = ["What has that to do with it?"]
+exhausted = "Ask me tomorrow."
+[[contacts]]
+id = "fenn"
+name = "Fenn"
+brushOffs = ["Not that one."]
+exhausted = "I have to go."
+[[contacts]]
+id = "lodd"
+name = "Lodd"
+[[contacts]]
+id = "marl"
+name = "Marl"
+aliases = ["+44 073"]
+kind = "UNKNOWN_NUMBER"
+
+[[threads]]
+id = "brae"
+written = "Brae"
+title = "Brae"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "brae"]
+[[threads]]
+id = "fenn"
+written = "Fenn"
+title = "Fenn"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "fenn"]
+[[threads]]
+id = "lodd"
+written = "Lodd"
+title = "Lodd"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "lodd"]
+[[threads]]
+id = "floor"
+written = "GROUP · Line Seven"
+title = "Line Seven"
+kind = "GROUP"
+host = "chat"
+members = ["ash", "brae", "fenn", "lodd"]
+[[threads]]
+id = "unknown"
+written = "+44 073"
+title = "+44 073"
+kind = "UNKNOWN_NUMBER"
+host = "messages"
+members = ["ash", "marl"]
+[[threads]]
+id = "files"
+written = "Files"
+title = "Files"
+kind = "APP"
+host = "files"
+members = ["ash"]

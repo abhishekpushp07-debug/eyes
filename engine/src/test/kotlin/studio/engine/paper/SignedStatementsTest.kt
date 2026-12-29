@@ -1,0 +1,121 @@
+package studio.engine.paper
+
+import studio.engine.EngineFixture
+import studio.engine.director.RevealedWorld
+import studio.engine.paper.Desk.kept
+import studio.engine.paper.Desk.page
+import studio.engine.paper.Desk.play
+import studio.engine.vm.Input
+import studio.engine.world.World
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.ClauseTerms
+import studio.script.model.ir.OptionDef
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+internal class SignedStatementsTest {
+    private val asked =
+        StoryInstant(
+            assertNotNull(StoryDate.parse("29 Feb 2028").getOrNull()),
+            assertNotNull(StoryClock.parse("23:58").getOrNull()),
+        )
+    private val taken = StoryInstant(asked.epochMinute + MINUTES)
+    private val form =
+        Desk.form.copy(
+            paper = Desk.form.paper?.copy(head = listOf("Quay Street"), foot = listOf("Read by him")),
+        )
+    private val desk =
+        Desk.episode(
+            form,
+            listOf(
+                OptionDef(
+                    "With the deed",
+                    targets = listOf(ClauseTarget(listOf("tuesday", "opened"), ClauseTerms(listOf(listOf("opened"))))),
+                    outcome = listOf(Desk.says("Thank you.")),
+                ),
+                OptionDef(
+                    "Without it",
+                    result = ChoiceResult.WRONG,
+                    targets = listOf(ClauseTarget(listOf("tuesday"))),
+                    outcome = listOf(Desk.says("And what did you do?", taken)),
+                ),
+            ),
+            asked,
+        )
+    private val route = arrayOf(page("tuesday"), page("~tuesday", "monday"), page("~tuesday", "monday", "opened"))
+
+    private fun EngineFixture.papers(
+        world: World,
+        revealed: Int = world.seq,
+    ) = RevealedWorld(world, revealed, second).signedStatements()
+
+    private fun WrittenPaper.words() = lines.map { Triple(it.text, it.struck, it.says.toList()) }
+
+    @Test
+    fun twoRefusalsAndOneSignatureAreOnePaper() {
+        val paper = desk.papers(desk.play(*route).first).single()
+        val expected =
+            listOf(
+                Triple("Quay Street", false, emptyList()),
+                Triple("On Tuesday I had the key.", true, listOf("day")),
+                Triple("On Monday I had the key.", false, listOf("day")),
+                Triple("I opened the box.", false, listOf("deed")),
+                Triple("Read by him", false, emptyList()),
+            )
+        assertEquals(expected, paper.words())
+        assertEquals(taken, paper.signed?.at)
+        assertEquals(form.paper?.by, paper.signed?.by)
+        assertEquals(WrittenPaper.Kind.STATEMENT to "Statement", paper.kind to paper.title)
+    }
+
+    @Test
+    fun aRestoredAndAFinishedEpisodeHoldTheSamePaper() {
+        val played = desk.play(*route)
+        val live = desk.papers(played.first).single()
+        for (journal in listOf(played.second, desk.kept(played))) {
+            val again = desk.papers(desk.play(*journal.inputs.toTypedArray()).first).single()
+            assertEquals(live.words(), again.words())
+            assertEquals(live.signed?.at, again.signed?.at)
+        }
+    }
+
+    @Test
+    fun aPagePushedBackIsNoPaper() {
+        assertTrue(desk.papers(desk.play().first).isEmpty())
+        assertTrue(desk.papers(desk.play(page("tuesday")).first).isEmpty())
+    }
+
+    @Test
+    fun nobodyHasThePaperBeforeTheAnswerToItIsSeen() {
+        val (before) = desk.play(page("tuesday"))
+        val (world) = desk.play(page("tuesday"), page("tuesday", "opened"))
+        assertTrue(desk.papers(world, before.seq).isEmpty())
+        assertEquals(ONE, desk.papers(world, before.seq.inc()).size)
+    }
+
+    @Test
+    fun whoeverTakesTheOptionSignsTheWritersExample() {
+        val paper = desk.papers(desk.play(Input.Choose(FIRST, FIRST)).first).single()
+        val his = listOf("On Tuesday I had the key.", "I opened the box.")
+        assertEquals(his, paper.lines.filter { it.by != null }.map { it.text })
+        assertEquals(asked, paper.signed?.at)
+    }
+
+    @Test
+    fun aReplyIsAMessageAndNoPaper() {
+        val reply = Desk.episode(form.copy(paper = null))
+        assertTrue(reply.papers(reply.play(page("tuesday", "opened")).first).isEmpty())
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val ONE = 1
+        const val MINUTES = 5
+    }
+}

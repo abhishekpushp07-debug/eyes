@@ -1,0 +1,82 @@
+package studio.engine.social
+
+import studio.engine.world.PlayerPin
+import studio.kernel.StoryInstant
+import studio.script.model.story.SocialTable
+import studio.script.model.story.Story
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** Posted at 22.10 for ten hours: there last night, gone at 08.10. */
+@Suppress("MagicNumber")
+class StoryLifeTest {
+    private val table =
+        SocialTable(story = listOf(Story("sleeve", pc(0), minutes = 600), Story("lamp", pc(1), minutes = 30)))
+    private val sleeve = line(1, day(1, 22, 10), "Look at this sleeve")
+    private val lamp = line(2, day(1, 22, 10), "And the lamp")
+
+    private fun ring(
+        minute: StoryInstant?,
+        kept: Set<PlayerPin> = emptySet(),
+    ) = source(listOf(sleeve), minute, table, kept = kept).feed()
+
+    @Test
+    fun itIsThereOneMinuteBeforeItsEndAndGoneAtIt() {
+        assertEquals(1, ring(day(2, 8, 9)).stories.single().left)
+        assertTrue(ring(day(2, 8, 9)).stories.single().up)
+        assertFalse(ring(day(2, 8, 10)).stories.single().up)
+        assertEquals(day(2, 8, 10), ring(day(2, 8, 10)).stories.single().endsAt)
+    }
+
+    @Test
+    fun theEmptyRingStandsForOneStoryDay() {
+        assertEquals(1, ring(day(3, 8, 9)).stories.size)
+        assertTrue(ring(day(3, 8, 10)).stories.isEmpty())
+    }
+
+    @Test
+    fun anEmptyRingHoldsNoWordThatCouldBeReadAloud() {
+        assertFalse("Look at" in ring(day(2, 8, 10)).toString())
+        assertTrue("Look at" in ring(day(2, 8, 9)).toString())
+    }
+
+    @Test
+    fun itEndsInTheNextEpisodeBeforeThatEpisodeSaysAnything() =
+        assertFalse(
+            source(listOf(sleeve), day(2, 9), table, SocialTable())
+                .feed()
+                .stories
+                .single()
+                .up,
+        )
+
+    @Test
+    fun whatThePlayerKeptOutlivesItsRing() {
+        val kept = ring(day(9, 12), setOf(sleeve.place)).kept.single()
+        assertEquals("Look at this sleeve", kept.words)
+        assertFalse((kept as Social.StoryView).up)
+        assertTrue(ring(day(9, 12)).kept.isEmpty())
+    }
+
+    @Test
+    fun theOneThatIsAboutToGoStandsFirstAndTheEmptyOnesLast() {
+        fun order(minute: StoryInstant) = source(listOf(sleeve, lamp), minute, table).feed().stories.map { it.id }
+        assertEquals(listOf("lamp", "sleeve"), order(day(1, 22, 39)))
+        assertEquals(listOf("sleeve", "lamp"), order(day(1, 22, 40)))
+    }
+
+    @Test
+    fun withoutAMinuteNothingEnds() {
+        assertEquals(600, ring(null).stories.single().left)
+        val undated = source(listOf(line(1, null, "When?")), day(9, 12), table).feed().stories.single()
+        assertEquals(600, undated.left)
+    }
+
+    @Test
+    fun aClockSetBackShowsWhatWasUpAtThatMinuteAndNeverMoreThanAWholeLife() {
+        assertTrue(ring(day(2, 7)).stories.single().up)
+        assertEquals(600, ring(day(1, 20)).stories.single().left)
+    }
+}

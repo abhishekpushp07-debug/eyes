@@ -1,0 +1,94 @@
+# Room Four. What the player holds, where the questions stand and how long the table is open.
+
+[[doc]]
+id = "register"
+template = "typewritten"
+pages = ["Counter two, night of 2 February\n20.41 · 4470 · in, shelf C\n21.00 · shutter down\n4471 · in, shelf C\nKept by I. Odell"]
+
+[[doc]]
+id = "repair"
+template = "typewritten"
+pages = ["Stamp, counter two\nRuns fast, eight to twelve minutes\nSent for mending 3 February\nThe depot"]
+
+[[pin]]
+id = "P02"
+source = "file(register)"
+
+[[pin]]
+id = "P05"
+source = 'message(bea, "I was at her side hatch")'
+
+[[choice]]
+at = "She breathes in"
+route = "scene"
+deadline = 8
+[[choice.option]]
+at = "Let her answer"
+onTimeout = true
+
+# Before the sentence. Every paper gets an answer, and the receipt gets an excuse.
+[[choice]]
+at = "What do you show Miss Odell?"
+present = "tool"
+tool = "exhibit"
+resolve = "optional"
+route = "scene"
+until = 'event("Miss Odell: "So you see")'
+missLimit = 3
+[[choice.claim]]
+id = "nothing"
+from = 'text("Nothing came in after nine.")'
+[[choice.claim]]
+id = "nobody"
+from = 'text("Nobody. Me and the radio.")'
+[[choice.option]]
+at = "The counter receipt"
+targets = ["against(nothing, pin(P01))", "against(nobody, pin(P01))"]
+[[choice.option]]
+at = "The night register"
+targets = [
+  "against(nothing, pin(P02))", "against(nobody, pin(P02))",
+  "against(nothing, line(register, 4))", "against(nobody, line(register, 4))",
+]
+[[choice.option]]
+at = "The label"
+targets = ["against(nothing, pin(P03))", "against(nobody, pin(P03))"]
+[[choice.option]]
+at = "The house rules"
+targets = ["against(nothing, pin(P04))", "against(nobody, pin(P04))"]
+[[choice.option]]
+at = "Bea's message"
+targets = ["against(nothing, pin(P05))", "against(nobody, pin(P05))"]
+
+[[choice]]
+at = "What do you ask her?"
+route = "scene"
+
+# After the sentence. Only the paper that kills it counts: a wrong one is a "Go on", and the table stays open
+# until the player himself says that he is done with the witness.
+[[choice]]
+at = "What do you show Miss Odell now?"
+present = "tool"
+tool = "exhibit"
+resolve = "optional"
+route = "scene"
+until = 'event("10:26 · Marsh: "You say the counter was open")'
+missLimit = 3
+[[choice.claim]]
+id = "stamp"
+from = 'text("It has never been a minute out.")'
+[[choice.option]]
+at = "The receipt"
+targets = ["against(stamp, pin(P01))"]
+
+[[choice]]
+at = "Anything else"
+route = "scene"
+
+[[choice]]
+at = "What carries it?"
+route = "scene"
+
+[[choice]]
+at = "Which paper do you sign?"
+route = "scene"
