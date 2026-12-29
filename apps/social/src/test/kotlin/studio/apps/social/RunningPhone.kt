@@ -37,7 +37,6 @@ import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryLine
-import studio.script.model.story.StoryTable
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -100,8 +99,8 @@ internal fun evening(
     val sheets = films.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
     val pack =
         EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = sheets), ops.toList())
-    val table = StoryTable(FilmTable.NAME, FilmTable.serializer()).encode(FilmTable(films))
-    return pack.withTables(mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social), FilmTable.NAME to table))
+    val shown = FilmTable.TABLE.name to FilmTable.TABLE.encode(FilmTable(films))
+    return pack.withTables(mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social), shown))
 }
 
 /** The mounted app in front of a running session, in the virtual time of both. */
