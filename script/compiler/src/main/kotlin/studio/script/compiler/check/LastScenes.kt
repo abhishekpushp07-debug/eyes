@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import studio.kernel.Outcome
+import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.kernel.SourceRef
@@ -8,6 +9,7 @@ import studio.script.compiler.bind.EndingBook
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
@@ -24,6 +26,7 @@ internal class LastScene(
 ) {
     private val rows get() = (first..last).filter { evening.pack.ops[it] !is Op.Enter }
     val ref: SourceRef get() = evening.sources.refs[first]
+    val enters: Fact.Passed get() = Fact.Passed(evening.pack.header.episode, first)
     val length: Int get() = rows.size
 
     /** The words that he reads last on such a road. */
@@ -43,6 +46,17 @@ internal class LastScene(
             is OpContext.InApp -> at.id.value
             else -> "scene"
         }
+
+    /** All that he reads or may say there, row by row. */
+    val texts: List<Pair<SourceRef, List<String>>> get() =
+        rows.map { evening.sources.refs[it] to evening.pack.texts(evening.pack.ops[it]) }
+
+    /** The pins that he gets there. */
+    val pins: Map<PinId, SourceRef> get() =
+        rows
+            .mapNotNull { row ->
+                (evening.pack.ops[row] as? Op.Grant)?.let { it.pin to evening.sources.refs[row] }
+            }.toMap()
 
     /** The rows at which he could fail, or has to have something in his hand. Here he only looks, or says one thing. */
     fun traps(): List<SourceRef> =
@@ -80,7 +94,7 @@ internal class LastScenes private constructor(
                 }
             val bare =
                 ends.mapNotNull { (ending, some) ->
-                    val own = scenes.filter { it.ending == ending }.map { evening.enters(it.first..it.last) }
+                    val own = scenes.filter { it.ending == ending }.map { it.enters }
                     val without = some.filter { road -> own.none { it in road.facts } }
                     if (ending == null || without.isEmpty()) null else ending to without.minBy { it.turns.size }
                 }
@@ -95,7 +109,7 @@ private fun LoweredEpisode.enters(block: IntRange) = Fact.Passed(pack.header.epi
 private fun LoweredEpisode.blocks(): List<IntRange> =
     pack.ops.withIndex().mapNotNull { (index, op) -> (op as? Op.JumpUnless)?.let { index.inc() until it.to } }
 
-/** An ending needs a scene of its own, nothing in it can go wrong, and two endings do not close with the same words. */
+/** An ending needs a scene of its own that he cannot fail, about what he has, and two endings close with different words. */
 internal fun lastSceneProblems(
     input: SeasonInput,
     table: EndingTable,
@@ -115,7 +129,8 @@ internal fun lastSceneProblems(
                     "Let him only look, or say one thing"
             scene.traps().map { invalid(it, message) }
         }
-    return bare + traps + found.scenes.twins()
+    val things = LastThings(input, table.after)
+    return bare + traps + found.scenes.flatMap(things::problems) + found.scenes.twins()
 }
 
 private fun List<LastScene>.twins(): List<Problem> =
@@ -125,7 +140,29 @@ private fun List<LastScene>.twins(): List<Problem> =
         if (ends.size == ONE) null else invalid(same.last().ref, message).copy(severity = Severity.WARNING)
     }
 
+private fun EpisodePack.texts(op: Op): List<String> =
+    when (op) {
+        is Op.Say -> {
+            listOf(op.body.printed())
+        }
+
+        is Op.Ask -> {
+            val ask = interactions[op.interaction]
+            ask.options.flatMap { option -> listOf(option.label) + option.outcome.flatMap { texts(it) } } + ask.prompt
+        }
+
+        is Op.Sys -> {
+            WORDS.mapNotNull { op.event.fields[it] }
+        }
+
+        else -> {
+            op.beats()
+        }
+    }
+
 private fun Op.shown(): String? = (this as? Op.Say)?.body?.printed() ?: beats().lastOrNull()
 
+/** What the phone shows of an event. The other fields say who and of which kind. */
+private val WORDS = listOf("label", "text", "body", "desc")
 private val HARMLESS = setOf(Resolution.COMMIT, Resolution.OPTIONAL)
 private const val ONE = 1
