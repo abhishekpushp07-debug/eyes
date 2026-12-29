@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import studio.engine.vm.matches
+import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.Rng
 import studio.kernel.StoryInstant
@@ -42,7 +43,7 @@ internal class ForensicMovesTest {
         assertTrue(batch.misses > 0)
         assertTrue(batch.moves.size <= 24)
         batch.moves.filter { it.key == null }.forEach { move ->
-            val t = move.input.target as Target.Time
+            val t = (move.input as Input.Submit).target as Target.Time
             assertTrue(t.from.minuteOfDay < t.to.minuteOfDay)
             assertTrue(answers.none { it.matches(t) })
         }
@@ -53,7 +54,7 @@ internal class ForensicMovesTest {
         val batch = plan(answers, tried = setOf(0)).lanes(dots)
         assertEquals(1, batch.unavailable)
         assertEquals(listOf(2), batch.moves.mapNotNull { it.key?.option })
-        assertTrue(batch.moves.none { answers.first().matches(it.input.target) })
+        assertTrue(batch.moves.none { answers.first().matches((it.input as Input.Submit).target) })
     }
 
     @Test fun cannotInventAnEndpointOrMergeDays() {
@@ -68,12 +69,12 @@ internal class ForensicMovesTest {
         assertEquals(24, batch.moves.size)
         assertFalse(batch.overflow)
         assertEquals(21, batch.misses)
-        assertEquals(answers, batch.moves.take(3).map { it.input.target })
+        assertEquals(answers, batch.moves.take(3).map { (it.input as Input.Submit).target })
         assertEquals(OptionKey(8, 0), batch.moves.first().key)
         assertEquals(false, batch.moves.first().right)
         assertEquals(24, batch.moves.distinctBy { it.input }.size)
         for (move in batch.moves.drop(3)) {
-            val rows = (move.input.target as SetOf).items
+            val rows = ((move.input as Input.Submit).target as SetOf).items
             assertTrue(columns.all { column -> rows.count { it in column } == 1 })
         }
     }
@@ -91,7 +92,7 @@ internal class ForensicMovesTest {
         } }
         val batch = plan(answers).lists(columns)
         assertTrue(batch.overflow)
-        assertEquals(answers.take(24), batch.moves.map { it.input.target })
+        assertEquals(answers.take(24), batch.moves.map { (it.input as Input.Submit).target })
         assertEquals(0, batch.misses)
     }
 

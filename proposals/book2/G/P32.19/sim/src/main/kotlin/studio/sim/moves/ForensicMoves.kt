@@ -1,6 +1,11 @@
 package studio.sim.moves
 
 import studio.engine.vm.Input
+import studio.engine.vm.Block
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Resolution
 import studio.kernel.Rng
 import studio.kernel.StoryInstant
 import studio.script.model.ir.ChoiceResult
@@ -19,9 +24,10 @@ internal class ForensicMoves(
     private val question: InteractionDef,
     private val tried: Set<Int>,
     private val seed: Rng,
+    private val listOnly: Map<Int, String> = emptyMap(),
     private val resolve: (Target) -> Int?,
 ) {
-    data class Batch(val moves: List<Move<Input.Submit>>, val unavailable: Int, val overflow: Boolean) {
+    data class Batch(val moves: List<Move<Input>>, val unavailable: Int, val overflow: Boolean) {
         val misses get() = moves.count { it.key == null }
     }
 
@@ -75,13 +81,21 @@ internal class ForensicMoves(
 
     private fun collect(probes: Sequence<Target>, eligible: (Target) -> Boolean): Batch {
         require(index >= 0)
-        val moves = mutableListOf<Move<Input.Submit>>()
+        val moves = mutableListOf<Move<Input>>()
         val listed = question.options.flatMap { it.targets }.toSet()
         val seen = mutableSetOf<Target>()
         var unavailable = 0
         var overflow = false
         for ((number, option) in question.options.withIndex()) {
             if (number in tried) continue
+            if (option.targets.isEmpty()) {
+                when {
+                    listOnly[number].isNullOrBlank() -> unavailable++
+                    moves.size == ReadingMoves.LIMIT -> overflow = true
+                    else -> moves.add(Move(Input.Choose(index, number), MoveKind.CHOOSE, OptionKey(index, number),
+                        option.result == ChoiceResult.RIGHT))
+                }
+            }
             for (target in option.targets.distinct()) {
                 if (!eligible(target) || resolve(target) != number) {
                     unavailable++
@@ -106,7 +120,47 @@ internal class ForensicMoves(
         return Batch(moves, unavailable, overflow)
     }
 
-    private companion object {
-        const val MAX_ATTEMPTS = 96
+    sealed interface View {
+        class Lanes(val dots: Collection<StoryInstant>) : View
+        class Lists(val columns: List<List<Target>>) : View
+    }
+
+    companion object {
+        private const val MAX_ATTEMPTS = 96
+
+        /** Probe commit outcomes on forks of the original view, without publishing any resulting world. */
+        fun inspect(
+            pack: EpisodePack,
+            step: Step,
+            seed: Rng,
+            listOnly: Map<OptionKey, String>,
+            resolve: (InteractionDef, Target) -> Int?,
+            visible: (Step) -> View?,
+        ): Batch? {
+            val index = (step.block as? Block.NeedsChoice)?.interaction ?: return null
+            if (step.world.pending.interaction != index) return null
+            val question = pack.interactions.getOrNull(index) ?: return null
+            val tried = step.world.pending.attempt(index).tried
+            val reasons = listOnly.filterKeys { it.interaction == index }.mapKeys { it.key.option }
+            if (reasons.keys.any { question.options.getOrNull(it)?.targets?.isEmpty() != true }) return null
+            val robot = ForensicMoves(index, question, tried, seed, reasons) { resolve(question, it) }
+            val batch = when (val rows = visible(step) ?: return null) {
+                is View.Lanes -> robot.lanes(rows.dots)
+                is View.Lists -> robot.lists(rows.columns)
+            }
+            if (question.resolve != Resolution.COMMIT) return batch
+            for (move in batch.moves) {
+                val next = Vm.apply(pack, step.world, move.input).getOrNull() ?: return null
+                if (next.block == Block.Faulted) return null
+                val pending = next.world.pending
+                if (move.key == null) {
+                    if (next.block != step.block || pending.interaction != index ||
+                        pending.attempt(index).tried != tried) return null
+                } else if (next.block == step.block || pending.interaction == index) {
+                    return null
+                }
+            }
+            return batch
+        }
     }
 }
