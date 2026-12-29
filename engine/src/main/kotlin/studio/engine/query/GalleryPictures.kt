@@ -31,9 +31,14 @@ internal class GalleryPictures(
         }
 
     private fun unlocked(): GalleryView {
-        val photos = contents.photos()
-        val listed = photos.mapTo(mutableSetOf()) { it.photo.asset.value }
-        val kept = photos.groupBy { it.press }.values.map(::kept)
+        // What the phone has forgotten does not come back because a message brought it once.
+        val listed = contents.shelved().mapTo(mutableSetOf()) { it.photo.asset.value }
+        val kept =
+            contents
+                .photos()
+                .groupBy { it.press }
+                .values
+                .map(::kept)
         val received = sent.filterKeys { it !in listed }.values.map(::received)
         val (thrown, there) =
             (kept + received)
