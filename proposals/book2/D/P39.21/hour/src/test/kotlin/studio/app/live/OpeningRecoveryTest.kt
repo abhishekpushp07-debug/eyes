@@ -477,8 +477,9 @@ class OpeningRecoveryTest {
         loseEdit = true
         assertFalse(switch())
         val edit = assertNotNull(own)
+        effects.authorizedKey = { authorized }
         cleanup = OwnPaceCleanup(
-            effects.target, edit, { effects.read(authorized) }, effects::withdraw,
+            effects.target, edit, { effects.read(authorized) }, effects.owner, effects::withdraw,
         ) { target, present ->
             effects.cancel(target, present)
             alarm = Installation(target.key, null)
@@ -665,6 +666,112 @@ class OpeningRecoveryTest {
         assertEquals(first, durable.current?.gate)
         assertFalse(notice.closed)
         assertEquals(0, sends + releases)
+    }
+
+    @Test fun lostRepliesBeforeAnyAbsenceCannotRepeatEffectsOrSpendEitherSave() {
+        val live = Triple(preference, durable, notice)
+        val effects = shiftedWait()
+        val changed = Triple(preference, durable, notice)
+        val before = assertNotNull(effects.read(authorized))
+        effects.afterWithdrawal = {
+            effects.observe = { before }
+            assertFalse(effects.lateAlarm())
+            assertFalse(consumer().reconcile())
+        }
+        repeat(2) {
+            visit = fresh()
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        effects.verify(pending = true)
+        effects.observe = { it }
+        val afterBudget = assertNotNull(effects.read(authorized))
+        effects.afterCancellation = {
+            effects.observe = { afterBudget }
+            assertFalse(effects.lateAlarm())
+            assertFalse(consumer().reconcile())
+        }
+        repeat(2) {
+            now = start - 60_000
+            visit = fresh()
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        assertEquals(1, effects.cancellationAttempts)
+        assertEquals(0, releases + sends)
+        effects.observe = { it }
+        assertTrue(consumer().reconcile())
+        loseRelease = true
+        assertFailsWith<IllegalStateException> { playOwn(consumer()) }
+        for ((prefs, saved, receipt) in listOf(live, changed)) {
+            assertEquals(prefs == preference, LiveSettings.Visit.recover(
+                selection, prefs, cadence, false, NotificationPermission.Granted, null,
+            ) != null)
+            assertFalse(gate.replace(saved, saved))
+            assertFalse(arrivals.replace(receipt, receipt))
+            visit = fresh()
+            assertFalse(effects.lateAlarm())
+            assertFalse(app.foreground(visit))
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        effects.verify(pending = false)
+        assertEquals(1, releases)
+        assertEquals(0, sends)
+    }
+
+    @Test fun lostDismissalReplyWithOnlyStalePositiveReportsHoldsWithoutAnotherDismissal() {
+        val effects = shiftedWait()
+        effects.pause = false
+        effects.posted = true
+        effects.dropDismissal = true
+        assertFalse(consumer().reconcile())
+        val posted = assertNotNull(effects.read(authorized))
+        effects.observe = { it.copy(posted = OwnPaceCleanup.Slot(effects.target, false)) }
+        assertFalse(consumer().reconcile())
+        assertEquals(Result.Held, playOwn(consumer()))
+        assertTrue(effects.posted)
+        effects.observe = { it }
+        effects.dropDismissal = false
+        effects.afterCancellation = { effects.observe = { posted } }
+        repeat(3) {
+            visit = fresh()
+            assertFalse(consumer().reconcile())
+            assertEquals(Result.Held, playOwn(consumer()))
+        }
+        assertEquals(2, effects.cancellationAttempts)
+        effects.observe = { it }
+        assertTrue(consumer().reconcile())
+        effects.verify(pending = false)
+        assertEquals(Result.Released, playOwn(consumer()))
+        assertEquals(1, releases)
+    }
+
+    @Test fun sharedClaimRejectsNestedReceiverAndAReplacedOccurrenceWithoutBlockingItsOwnEffect() {
+        val effects = shiftedWait()
+        val old = assertNotNull(effects.read(authorized))
+        assertTrue(effects.owner.applyIfCurrent(old) {
+            assertFalse(effects.lateAlarm())
+            assertFalse(consumer().reconcile())
+            assertEquals(0, effects.withdrawals)
+            true
+        })
+        assertFalse(consumer().reconcile())
+        val pending = assertNotNull(effects.read(authorized))
+        val next = key.copy(occurrence = key.occurrence + 1)
+        effects.replace(next)
+        effects.observe = { pending }
+        assertFalse(consumer().reconcile())
+        assertEquals(0, effects.cancellationAttempts)
+        effects.verifyReplacement()
+        effects.observe = { it }
+        authorized = next
+        val replacement = assertNotNull(effects.read(next))
+        assertEquals(next, replacement.installed?.registration?.key)
+        assertEquals(replacement.budget, replacement.installed)
+        assertEquals(replacement.platform, replacement.installed)
+        assertFalse(effects.owner.applyIfCurrent(pending) { fail("stale cancellation") })
+        assertTrue(effects.owner.applyIfCurrent(replacement) { true })
+        assertEquals(0, releases + sends)
     }
 
     @Test fun restoredCopiesCannotRepeatTheReleaseAfterPartialCleanup() {

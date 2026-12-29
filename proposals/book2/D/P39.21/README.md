@@ -184,3 +184,21 @@ Confirm registration removal and dismiss only the remaining notification.
 One explicit play succeeds. A second play holds. Repeat with the old budget
 after a lost withdrawal reply and with a dismissed notification reported as
 present. These are serial, in-memory JVM checks. All prior holds remain open.
+
+## Lost replies before the first observation
+
+Keep one OwnPaceCleanup.Owner with the serial writer outside both saves.
+Foreground cleanup and receiver dispatch must share it. The retained read
+comes directly from the currently authorized occurrence, grant, registration,
+device and notification owners. Do not feed this read from a cached report.
+A nested claim fails even if the tuple is identical. Hold the claim through
+the synchronous effect and its retained mutation. Return null when the
+owner cannot confirm state. A stale positive cannot repeat a removal and
+a stale negative cannot latch progress or release the episode.
+
+Run check-hour.sh to exercise lost withdrawal, alarm and dismissal replies,
+a false absence, nested receiver and foreground callbacks, a distinct
+same-title occurrence and rollback of both copies after a lost play reply.
+The app reads no platform types. This models the comparison under one JVM
+writer. Persisting the owner across process death and obtaining trustworthy
+Android installation observations remain open.

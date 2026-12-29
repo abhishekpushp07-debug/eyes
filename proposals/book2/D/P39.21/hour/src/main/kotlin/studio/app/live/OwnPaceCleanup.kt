@@ -8,6 +8,7 @@ internal class OwnPaceCleanup(
     private val target: Registration,
     private val edit: OwnEdit,
     private val observe: () -> Reading?,
+    private val owner: Owner,
     private val withdraw: (Registration) -> Boolean,
     private val cancel: (Registration, alarmPresent: Boolean) -> Unit,
 ) {
@@ -23,6 +24,22 @@ internal class OwnPaceCleanup(
         val posted: Slot?,
     )
 
+    /** Shared by foreground and receiver. Read the retained slots directly, never through the report cache. */
+    class Owner(private val retained: () -> Reading?) {
+        private var claimed = false
+
+        @Synchronized
+        fun applyIfCurrent(expected: Reading, effect: () -> Boolean): Boolean {
+            if (claimed) return false
+            claimed = true
+            return try {
+                retained() == expected && effect()
+            } finally {
+                claimed = false
+            }
+        }
+    }
+
     private enum class Step { Scheduled, Withdrawing, Cancelling, Clear }
     private var step = Step.Scheduled
     private var withdrawn = false
@@ -34,6 +51,7 @@ internal class OwnPaceCleanup(
     private fun confirmed(): Reading? {
         val actual = observe() ?: return null
         if (actual.authorized != target.key || target.id <= 0 || target.revision < 0) return null
+        if (!owner.applyIfCurrent(actual) { true }) return null
         // An exact absence can veto a stale retry even while another owner has yet to confirm removal.
         val absent = Slot(target, false)
         if (step == Step.Withdrawing && actual.budget == absent) withdrawn = true
@@ -85,14 +103,17 @@ internal class OwnPaceCleanup(
             val prior = selected() ?: return
             if (prior.budget?.present == true) {
                 step = Step.Withdrawing
-                if (!withdraw(target)) return
+                if (!owner.applyIfCurrent(prior) { withdraw(target) }) return
             }
             val remaining = selected() ?: return
             if (remaining.budget?.present != false) return
             val alarmPresent = remaining.installed?.present ?: return
             if (!alarmPresent && remaining.posted?.present != true) return
             step = Step.Cancelling
-            cancel(target, alarmPresent)
+            owner.applyIfCurrent(remaining) {
+                cancel(target, alarmPresent)
+                true
+            }
         } finally {
             busy = false
         }

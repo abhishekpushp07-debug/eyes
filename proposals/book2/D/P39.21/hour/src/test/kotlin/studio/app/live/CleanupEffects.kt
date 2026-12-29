@@ -79,11 +79,16 @@ internal class CleanupEffects(private val key: Key) {
 
     private fun slot(alarm: ArrivalAlarm?): Slot {
         if (alarm == null) return Slot(target, false)
-        return Slot(Registration(key.copy(title = alarm.title), alarm.id, alarm.due, alarm.revision), true)
+        return Slot(Registration(budgetSlot.registration.key.copy(title = alarm.title), alarm.id, alarm.due, alarm.revision), true)
     }
 
-    fun read(authorized: Key?) =
-        observe(Reading(authorized, budgetSlot, slot(registered), slot(device), Slot(target, posted)))
+    private fun retained(authorized: Key?) =
+        Reading(authorized, budgetSlot, slot(registered), slot(device), Slot(budgetSlot.registration, posted))
+
+    var authorizedKey: () -> Key? = { key }
+    val owner = Owner { retained(authorizedKey()) }
+
+    fun read(authorized: Key?) = observe(retained(authorized))
 
     fun withdraw(expected: Registration): Boolean {
         assertEquals(Slot(expected, true), budgetSlot)
@@ -98,7 +103,13 @@ internal class CleanupEffects(private val key: Key) {
         }
     }
 
-    fun lateAlarm() = receiver.receive(shifted)
+    fun lateAlarm(): Boolean {
+        val live = Slot(target, true)
+        return owner.applyIfCurrent(Reading(key, live, live, live, Slot(target, false))) {
+            receiver.receive(shifted)
+            true
+        }
+    }
 
     fun confirmRegistrationClear() {
         assertNull(device)
