@@ -17,6 +17,21 @@ class TipsPageTest {
     private val page = TipsPage()
     private fun book(title: String = "a") = SkillBook(directory.root, title)
 
+    @Test fun publicRowsAndReplayRequireTheCurrentOpeningAfterReset() {
+        val source = book()
+        source.record(Skill.Compare, SkillEvent.DoneUnaided)
+        assertTrue(page.open(book("b")) { Words("C", "G") })
+        val row = page.rows.single()
+        assertEquals(Words("C", "G"), row.words)
+        assertEquals(Replay.Demonstrate(Sample.DragDivider), page.replay(row, false, true))
+        page.retire()
+        source.forgetAll()
+        source.record(Skill.Compare, SkillEvent.DoneUnaided)
+        assertTrue(page.open(book("b")) { Words("C", "G") })
+        assertNull(page.replay(row, false, true))
+        assertEquals(Replay.Caption("G"), page.replay(page.rows.single(), true, true))
+    }
+
     @Test fun syntheticRouteResolvesOnlyOnePrimaryPerVisit() {
         val known = mutableSetOf<Skill>()
         val source = book()

@@ -5,7 +5,7 @@ import java.util.Collections
 import studio.script.model.Skill
 
 /** Serialized storage-thread presenter. Publish a snapshot to the renderer, never the book. */
-internal class TipsPage {
+class TipsPage {
     data class Words(val name: String, val description: String)
     class Row internal constructor(val skill: Skill, val words: Words)
 
