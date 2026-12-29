@@ -84,7 +84,11 @@ studioc keys trust ~/studio-keys/seal-1.p12 > <that folder>/keys.txt
 ```
 
 The build looks at the finished app without any key. It stops when a file is missing, open, too long or not signed by a line of the
-list. It never puts a sealed title into the bundle for the store.
+list, and in the same way when any title lies open in a build that was given `-Pstudio.sealedTitles`.
+
+The closed track of a store takes a bundle and no APK. `./gradlew :app:checkBundleContentsRelease` with the same two properties makes
+it and looks at it by the same rules. Without `-Pstudio.sealedTitles` a sealed title is refused in a bundle, so none gets into the
+public one by accident.
 
 One thing it cannot see, because the seal hides it: whether the title was compiled with `--release`. `studioc seal` says
 `Please look: this folder was not compiled with --release` when it was not. Then stop and compile it again. An app for players refuses
