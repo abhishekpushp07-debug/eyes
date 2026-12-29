@@ -57,13 +57,19 @@ internal class MessengersA11y(
     fun progress(remainingMs: Long, announce: (String) -> Unit) {
         if (!live || remainingMs !in 0..remaining) return
         remaining = remainingMs
-        while (live && remaining > 0) {
-            val words = when (next) {
-                0 -> speech.openingWithCloseTime
-                1 -> if (remaining <= totalMs / 2) speech.half else return
-                2 -> if (remaining <= totalMs / 5) speech.lastFifth else return
-                else -> return
-            }
+        if (remaining == 0L) return
+        val due = when {
+            remaining <= totalMs / 5 -> 3
+            remaining <= totalMs / 2 -> 2
+            else -> 1
+        }
+        // A late first frame still needs the closing time. Skip reminders already in the past.
+        if (next == 0) {
+            next = due
+            announce(speech.openingWithCloseTime)
+        }
+        while (live && remaining > 0 && next < due) {
+            val words = if (next == 1) speech.half else speech.lastFifth
             next++
             announce(words)
         }
@@ -99,7 +105,7 @@ internal class MessengersA11y(
 
         init {
             // Consume elapsed thresholds silently, even if restored at the very first frame.
-            if (restored || remainingMs < totalMs) question.progress(remainingMs) {}
+            if (restored) question.progress(remainingMs) {}
         }
 
         val actions: MessengersA11y?
@@ -142,12 +148,13 @@ internal class MessengersA11y(
     }
 
     companion object {
-        private val groups = Regex("""\p{Nd}+|[xX*•●…#]+""")
+        private val groups = Regex("""\p{Nd}+|[xX*•●…#×∗]+""")
+        private val digit = Regex("""\p{Nd}""")
 
         /** Accept only the already masked display form. Never request the underlying number. */
         fun number(masked: String, hidden: String): String =
             groups.findAll(masked).joinToString(", ") { group ->
-                if (group.value.first().isDigit()) group.value.toList().joinToString(" ") else hidden
+                digit.findAll(group.value).joinToString(" ") { it.value }.ifEmpty { hidden }
             }
 
         fun closedPhoto(

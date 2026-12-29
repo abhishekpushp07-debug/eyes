@@ -132,6 +132,26 @@ internal class MessengersA11yBindingTest {
         assertEquals(1, host.exits)
     }
 
+    @Test fun firstFreshFrameAnnouncesTheClosingTimeEvenAfterTheClockHasAdvanced() {
+        for (elapsed in listOf(1L, 12_500L, 20_000L, 24_999L)) {
+            val wait = checkNotNull(fresh.wait).copy(remainingMs = 25_000 - elapsed)
+            val host = Host(fresh.copy(wait = wait))
+            host.lifecycle(elapsed, DeadlinePause.APP)
+            assertTrue(host.heard.isEmpty())
+            host.lifecycle(elapsed)
+            host.lifecycle(elapsed)
+            assertEquals(listOf("Closes at 08:15"), host.heard)
+            for (ms in listOf(12_500L, 20_000L, 25_000L)) if (ms > elapsed) host.tick(ms)
+            val expected = buildList {
+                add("Closes at 08:15")
+                if (elapsed < 12_500) add("Half")
+                if (elapsed < 20_000) add("Fifth")
+            }
+            assertEquals(expected, host.heard)
+            assertEquals(at to Input.Timeout(0), host.inputs.single())
+        }
+    }
+
     @Test fun restorationSkipsElapsedSpeechAndTicksEvenAtTheInitialFrame() {
         for (elapsed in listOf(0L, 12_500L, 20_000L)) {
             val first = Host(fresh)

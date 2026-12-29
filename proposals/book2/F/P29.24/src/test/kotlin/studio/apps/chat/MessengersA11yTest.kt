@@ -86,6 +86,11 @@ class MessengersA11yTest {
         assertEquals(listOf(Decision.Timeout), results)
     }
 
+    @Test fun maskedGroupsKeepWholeUnicodeDigitsAndSpeakTheMaskOnce() {
+        val sender = MessengersA11y.number("+١٢ 𝟘𝟛 ×× 45∗∗", "hidden")
+        assertEquals("١ ٢, 𝟘 𝟛, hidden, 4 5, hidden", sender)
+    }
+
     @Test fun maskedNumberClosedButtonAndTickWordsUseOnlyDisplayData() {
         val sender = MessengersA11y.number("+12 (•••) 34-XX", "hidden")
         assertEquals("1 2, hidden, 3 4, hidden", sender)
