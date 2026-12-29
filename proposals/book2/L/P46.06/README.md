@@ -61,6 +61,12 @@ reference. Unrelated edits preserve the selection. No generation is serialized.
 Keep IDs unique across writers and restarts. Reopening a queue invalidates this protocol
 unless the old sender is stopped first. Never write through a second instance.
 
+Settle a usage reply with `finishUsage(selection, accepted)` on that writer. One edit removes
+only the selected body and updates only its original reservation. Success refreshes that
+reference to the reply day even after withdrawal or body expiry. A first rejection removes
+the reference. A rejection on retry keeps it. Replaced or deleted references stay untouched.
+Do not settle a delayed usage reply with the ID-only `accepted` or `discard` methods.
+
 Use withDeletionSelection on that same queue for synchronous deletion. The selection only
 shrinks. Each successful edit drops expired, removed or replaced references from it.
 Even a same-day reservation retry with identical bytes replaces the original reference.

@@ -79,6 +79,19 @@ class BatchQueue(
         if (selection === reserved && firstReservation) forget(setOf(selection.id))
     }
 
+    // A reply can outlive its body. Only the original reservation can settle the attempt.
+    fun finishUsage(selection: UsageSelection, accepted: Boolean) {
+        if (selection !== reserved) return
+        edit { rows, now ->
+            val reference = rows.find { it.purpose == null && it.id == selection.id } ?: return@edit
+            if (selection === selected) rows.removeAll { it.purpose == Usage && it.id == selection.id }
+            // A rejection on retry cannot rule out an earlier delivery.
+            if (accepted || firstReservation) rows.remove(reference)
+            if (accepted) rows += reference.copy(day = now)
+        }
+        reserved = null
+    }
+
     // Write the deletion id before handing off bytes. Keep the original body age for retries.
     fun reserveUsage(id: BatchId): Reservation? {
         if (deletionPending()) return null

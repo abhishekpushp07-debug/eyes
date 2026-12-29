@@ -178,7 +178,27 @@ object BatchQueueTest {
                 true
             }
             check(reopen().remembered().toSet() == setOf(retry.id, id(15), id(16)))
-            println("BatchQueueTest PASS bounds, halt, consent, expiry, rollback, corruption, retry, selections")
+            val sent = checkNotNull(q.selectUsage())
+            check(q.reserveUsage(sent) == BatchQueue.Reservation.Retry)
+            q.clear(Usage)
+            day++
+            q.finishUsage(sent, accepted = true)
+            day += 29
+            check(reopen().remembered() == listOf(sent.id) && q.pending(Usage).isEmpty())
+            day++
+            check(reopen().remembered().isEmpty())
+            check(q.append(Usage, id(17), byteArrayOf(7)))
+            val first = checkNotNull(q.selectUsage())
+            check(q.reserveUsage(first) == BatchQueue.Reservation.First)
+            check(q.reserveUsage(first.id) == BatchQueue.Reservation.Retry)
+            q.finishUsage(first, accepted = false)
+            q.finishUsage(first, accepted = true)
+            check(reopen().pending(Usage) == listOf(first.id) && reopen().remembered() == listOf(first.id))
+            val latest = checkNotNull(q.selectUsage())
+            check(q.reserveUsage(latest) == BatchQueue.Reservation.Retry)
+            q.finishUsage(latest, accepted = false)
+            check(reopen().pending(Usage).isEmpty() && reopen().remembered() == listOf(first.id))
+            println("BatchQueueTest PASS bounds, halt, consent, expiry, rollback, corruption, retries and replies")
         } finally {
             root.toFile().deleteRecursively()
         }
