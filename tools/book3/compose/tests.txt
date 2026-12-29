@@ -3,3 +3,11 @@
 :surfaces studio/surfaces/ArgumentSample.kt
 :surfaces studio/surfaces/unlock/PadShotsTest.kt
 :ui:phone studio/ui/phone/PictureSheetShotsTest.kt
+:ui:phone studio/ui/phone/PictureSheetOnScreen.kt
+:apps:files studio/apps/files/ArchiveReadings.kt
+:apps:files studio/apps/files/ArchiveThreadShotsTest.kt
+:apps:files studio/apps/files/FileShots.kt
+:apps:files studio/apps/files/LogViewerShotsTest.kt
+:apps:files studio/apps/files/DocViewerShotsTest.kt
+:apps:files studio/apps/files/FilesListShotsTest.kt
+:apps:files studio/apps/files/TypedPageShotsTest.kt
