@@ -9,6 +9,44 @@ internal object FoundArtifactBinding {
 
     private val date = Regex("""date\s*\(\s*([0-9]{1,2})\s*,\s*([0-9]{1,2})\s*\)""")
 
+    /** Supply feasible successors in stable order and immutable reveal snapshots for each branch. */
+    fun <S : Any, T : Any> bindReachable(
+        artifact: String,
+        atLeast: Int,
+        options: List<Collection<T>>,
+        entry: S,
+        maxVisits: Int,
+        atQuestion: (S) -> Boolean,
+        successors: (S) -> List<S>,
+        lookup: (S, Int, Int) -> Iterable<T>,
+    ): Report<T> {
+        val paths = linkedMapOf<String, (Int, Int) -> Iterable<T>>()
+        val stack = ArrayDeque<Iterator<S>>()
+        val edges = mutableListOf<Int>()
+        var remaining = maxVisits
+        var current = entry
+        while (true) {
+            // Never certify a prefix after a loop or a wide graph exhausts the budget.
+            if (remaining-- <= 0) return Report(null, emptyMap(), "BIND_FOUND_INCOMPLETE")
+            if (atQuestion(current)) {
+                val snapshot = current
+                val key = if (edges.isEmpty()) "entry" else edges.joinToString("/")
+                paths[key] = { day, month -> lookup(snapshot, day, month) }
+            } else {
+                stack.addLast(successors(current).iterator())
+                edges.add(-1)
+            }
+            while (stack.isNotEmpty() && !stack.last().hasNext()) {
+                stack.removeLast()
+                edges.removeLast()
+            }
+            if (stack.isEmpty()) break
+            edges[edges.lastIndex]++
+            current = stack.last().next()
+        }
+        return bind(artifact, atLeast, options, paths)
+    }
+
     /** Supply the revealed date lookup at the question boundary on each reachable path. */
     fun <T : Any> bind(
         artifact: String,

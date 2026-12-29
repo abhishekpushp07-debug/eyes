@@ -58,4 +58,47 @@ class FoundArtifactBindingTest {
         rows.clear()
         assertEquals(common, report.items["b"])
     }
+
+    @Test fun reconvergingPathsKeepDistinctRevealsAndStopBeforeAnswer() {
+        data class Step(val node: Int, val visible: List<String>)
+        val report = Found.bindReachable(
+            "date(29,2)", 3, listOf(emptyList()), Step(0, common.take(2)), 6,
+            atQuestion = { it.node == 2 },
+            successors = { step ->
+                when (step.node) {
+                    0 -> listOf(Step(1, common), Step(9, common), Step(1, step.visible))
+                    1 -> listOf(step.copy(node = 2))
+                    9 -> emptyList()
+                    else -> error("visited a future reveal")
+                }
+            },
+            lookup = { step, day, month -> lookup(step.visible)(day, month) },
+        )
+        assertEquals(mapOf("0/0" to common, "2/0" to common.take(2)), report.items)
+        assertEquals("BIND_FOUND_TOO_FEW", report.error)
+        assertNull(report.query)
+    }
+
+    @Test fun budgetCannotApproveAnIncompleteReport() {
+        val report = Found.bindReachable(
+            "date(29,2)", 3, listOf(emptyList()), 0, 8,
+            atQuestion = { it == 1 },
+            successors = { listOf(1, 0) },
+            lookup = { _, _, _ -> common },
+        )
+        assertEquals("BIND_FOUND_INCOMPLETE", report.error)
+        assertNull(report.query)
+        assertEquals(emptyMap<String, List<String>>(), report.items)
+    }
+
+    @Test fun iterativeWalkChecksOptionsAtDeepAndImmediateQuestions() {
+        fun walk(start: Int) = Found.bindReachable(
+            "date(29,2)", 3, listOf(listOf("info")), start, 10001,
+            atQuestion = { it == 0 },
+            successors = { listOf(it - 1) },
+            lookup = { _, _, _ -> common },
+        )
+        assertEquals(mapOf("entry" to common), walk(0).items)
+        assertEquals(Found.Query(29, 2, false), walk(10000).query)
+    }
 }
