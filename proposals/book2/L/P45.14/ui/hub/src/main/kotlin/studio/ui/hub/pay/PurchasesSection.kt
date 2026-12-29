@@ -18,6 +18,7 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
 
     private val names = catalogue.filterValues { it.titleName.isNotBlank() && it.productName.isNotBlank() }
     private var active: Restore? = null
+    private var restoredIds: Set<ProductId>? = null
     private var retired = false
     var rows: List<OwnedPass> = emptyList()
         private set
@@ -40,6 +41,7 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
     fun retire() {
         retired = true
         active = null
+        restoredIds = null
         rows = emptyList()
         status = null
         historyError = null
@@ -59,6 +61,9 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
         if (retired) return
         active = null
         val ids = snapshot.purchased()
+        // Keep the restore line on an equivalent refresh, including products without names.
+        if (!restored && ids == restoredIds) return
+        restoredIds = if (restored) ids else null
         rows = names.filterKeys { it in ids }.values.toList()
         val missing = rows.size != ids.size
         status = when {
@@ -75,12 +80,14 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
 
     fun pressRestore(): Restore? {
         if (retired || active != null) return null
+        restoredIds = null
         status = null
         return Restore().also { active = it }
     }
 
     /** Run on the section's writer. Independent ownership updates supersede a suspended query. */
     suspend fun restore(purchases: RestorePurchases) {
+        currentCoroutineContext().ensureActive()
         val request = pressRestore() ?: return
         try {
             val result = purchases.restore()

@@ -24,6 +24,11 @@ an outstanding request. Failed queries leave rows intact. Capture the originatin
 in every callback and publish ownership in order. Never forward a superseded restore
 result to P45.09. Keep verification and disk work off the UI path.
 
+To reproduce a lost restore line, restore a named pass, then publish a fresh verified
+snapshot with the same purchased IDs. Previously the line disappeared. Keep the count
+until the IDs change, a new restore starts or the visit ends. Compare IDs even when
+both lists of visible rows are empty. An already cancelled caller leaves the line intact.
+
 Bind the order history and refunds tap to the originating section's `openOrderHistoryAndRefunds`.
 The host supplies a synchronous launcher for the store's fixed page. It takes no account,
 product or receipt data and returns false on launch failure. Display `historyError` by the

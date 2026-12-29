@@ -3,6 +3,7 @@ package studio.ui.hub
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -44,6 +45,8 @@ object PurchasesSectionTest {
             check(section.rows.isEmpty())
             section.restored(retry, single)
             check(section.rows == listOf(second) && section.status == "Found one pass on this store account.")
+            section.ownership(disk.read())
+            check(section.status == "Found one pass on this store account.") { "Refresh erased restore count" }
             check(disk.record(x, proof(x)))
             val both = disk.read()
             section.restored(restore(), both)
@@ -67,6 +70,8 @@ object PurchasesSectionTest {
             check(unnamed.rows.isEmpty() && unnamed.status == "Some pass names are unavailable.")
             unnamed.restored(checkNotNull(unnamed.pressRestore()), single)
             check(unnamed.rows.isEmpty() && unnamed.status == "Found one pass. Name unavailable.")
+            unnamed.ownership(both)
+            check(unnamed.rows.isEmpty() && unnamed.status == "Some pass names are unavailable.")
             unnamed.restored(checkNotNull(unnamed.pressRestore()), both)
             check(unnamed.rows.isEmpty() && unnamed.status == "Found 2 passes. Names unavailable.")
             unnamed.restored(checkNotNull(unnamed.pressRestore()), empty)
@@ -74,8 +79,8 @@ object PurchasesSectionTest {
             section.ownership(single)
             section.restored(restore(), empty)
             check(section.rows.isEmpty() && section.status == "No passes found on this store account.")
-            restoreQuery(section, y, second, empty, single)
-            retirement(y, second, empty, single)
+            restoreQuery(y, second, empty, single)
+            for (supersede in listOf(false, true)) retirement(y, second, empty, single, supersede)
             historyAndRefunds(y, second, single)
             val shots = PurchasesSectionShots()
             check(shots.nothingOwned.rows.isEmpty() && shots.nothingOwned.status == null)
@@ -119,6 +124,7 @@ object PurchasesSectionTest {
         pass: OwnedPass,
         empty: Entitlements,
         owned: Entitlements,
+        supersede: Boolean,
     ) = runBlocking {
         val names = mapOf(id to pass)
         val direct = PurchasesSection(names, owned)
@@ -138,29 +144,39 @@ object PurchasesSectionTest {
             }) {}
             val pending = launch(start = CoroutineStart.UNDISPATCHED) { old.restore(purchases) }
             check(calls == 2 && !pending.isCompleted)
+            val superseded = if (supersede) {
+                old.ownership(empty)
+                checkNotNull(old.pressRestore())
+            } else null
             old.retire()
             old.retire()
             check(old.rows.isEmpty() && old.status == null && old.actions.isEmpty())
             val next = PurchasesSection(names, empty)
             val active = checkNotNull(next.pressRestore())
             next.restored(token, owned)
+            old.ownership(owned)
+            if (superseded != null) {
+                old.restored(superseded, owned)
+                next.restored(superseded, owned)
+            }
             reply.complete(late)
             pending.join()
             old.restore(purchases)
             check(calls == 2 && old.rows.isEmpty() && old.status == null)
             check(next.rows.isEmpty() && next.status == null)
             next.restored(active, owned)
+            next.ownership(owned)
             check(next.rows == listOf(pass) && next.status == "Found one pass on this store account.")
         }
     }
 
     private fun restoreQuery(
-        section: PurchasesSection,
         id: ProductId,
         pass: OwnedPass,
         empty: Entitlements,
         owned: Entitlements,
     ) = runBlocking {
+        val section = PurchasesSection(mapOf(id to pass), owned)
         val progress = BuyProgress(id, "pending") { it.name }
         var calls = 0
         var reply = CompletableDeferred<StoreResult<Entitlements>>()
@@ -183,6 +199,11 @@ object PurchasesSectionTest {
         progress.ownership(owned)
         check(progress.row.action == BuyProgress.Action.Delivery)
         check(section.rows == listOf(pass) && section.status == "Found one pass on this store account.")
+        launch {
+            cancel()
+            section.restore(purchases)
+        }.join()
+        check(calls == 2 && section.status == "Found one pass on this store account.")
         for (reason in StoreFailure.entries) {
             reply = CompletableDeferred()
             reply.complete(StoreResult.Failure(reason))
@@ -201,6 +222,7 @@ object PurchasesSectionTest {
         stale.join()
         check(section.pressRestore() == null && section.rows.isEmpty() && section.status == null)
         section.restored(current, empty)
+        section.ownership(empty)
         check(section.status == "No passes found on this store account.")
         check(calls == 4 + StoreFailure.entries.size)
     }
