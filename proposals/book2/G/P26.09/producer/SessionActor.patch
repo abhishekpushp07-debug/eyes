@@ -1,0 +1,44 @@
+--- a/SessionActor.kt
++++ b/SessionActor.kt
+@@ -64,6 +64,7 @@
+     val reader: Job
+     var episode = pack
+         private set
++    val appHistory = studio.engine.query.AppHistory()
+     val mediaOrigins = SessionMediaIndex()
+     val files = SessionFileIndex(title)
+     val mailbox = sessionMailbox()
+@@ -145,6 +146,7 @@
+         run++
+         opening = world
+         val step = boot?.step ?: Vm.run(episode, world)
++        appHistory.begin(step, restoring = boot != null)
+         mediaOrigins.begin(output.current.playback.inc(), step, boot?.media)
+         files.begin(output.current.playback.inc(), step, boot?.files)
+         world = step.world
+@@ -260,7 +262,10 @@
+         if (world !== before && before.result == null) {
+             beforeReveal?.invoke()
+             if (outcome != null && outcome != OpContext.InScene) loop.focus(outcome)
+-            if (input.bookmarkSeq == null) loop.onStep(step)
++            if (input.bookmarkSeq == null) {
++                appHistory.append(step, input, before)
++                loop.onStep(step)
++            }
+             loop.sync()
+         }
+         publish(accepted = true)
+@@ -272,11 +277,12 @@
+         restoredRecap: Recap? = null,
+     ) {
+         val previous = output.current
+-        val screen = loop.state.value
++        val (screen, completed) = loop.checkpoint { point, _, _ -> loop.state.value to point.completedEmits }
+         val visible = if (screen.gate == null) world else opening
+         val next = previous.advance(screen, visible, episode, restart, accepted).restoring(storage?.boot, restoredRecap)
+         val replacement = restart && storage != null && storage.boot == null && previous.status != SessionStatus.BOOTING
+         if (restart) output.beginRun(replacement)
++        appHistory.publish(next, completed)
+         output.offer(next, journal.inputs.size)
+         save(replacement || storage?.boot?.notice == SessionNotice.RESTORED_FROM_BACKUP)
+         if (replacement || next.justEnded(previous)) saving?.flush()

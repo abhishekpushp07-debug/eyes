@@ -1,7 +1,6 @@
 package studio.ui.phone
 
 import studio.engine.query.AppNotice
-import studio.engine.query.AppReveal
 import studio.engine.vm.CloseReason
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
@@ -30,7 +29,7 @@ import kotlin.test.assertTrue
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.Gate
-import studio.engine.query.AppDisclosure
+import studio.engine.vm.Step
 import studio.engine.session.*
 import studio.engine.world.Attempt
 import studio.engine.world.Pending
@@ -45,11 +44,8 @@ internal class SessionAppInfoTest {
     private val event = SysEvent("perm.request", emptyMap())
     private val request = Item.Pill(1, at, event)
     private val notices = mapOf(7 to AppNotice.Permission(app.id, event, 4, 1, listOf("Files")))
-    private val reveals = listOf(
-        AppReveal(1, Emit.ItemAdded(place, request, 7)),
-        AppReveal(2, Emit.Opened(4)),
-        AppReveal(3, Emit.Closed(4, CloseReason.CHOSEN), Input.Choose(4, 1), at),
-    )
+    private val first = Step(World(), listOf(Emit.ItemAdded(place, request, 7), Emit.Opened(4)))
+    private val last = Step(World(), listOf(Emit.Closed(4, CloseReason.CHOSEN)))
     private val labels = AppInfoPage.Labels("Info", "By", "Date", "Permissions", "None", "Size", "Use") {
         it.clock.format()
     }
@@ -76,8 +72,10 @@ internal class SessionAppInfoTest {
     private val ui = ArrayDeque<() -> Unit>()
     private val misses = mutableListOf<SessionState>()
     private fun slot() = SessionAppInfo(session, journal, labels, { reads++; icon }, ui::addLast, misses::add)
-    private fun SessionAppInfo.open(source: SessionState = session.state.value, through: Long = 3): AppInfoPage? =
-        longPress(source, null, AppDisclosure(source, through, reveals), notices)?.open()?.mount()
+    private fun SessionAppInfo.open(source: SessionState = session.state.value, through: Int = 3): AppInfoPage? {
+        actor.seed(source, first, last, at, Input.Choose(4, 1), through - 2)
+        return longPress(source, null, notices)?.open()?.mount()
+    }
 
     @Test
     fun directorAndVisiblePrefixMustAgreeBeforeAnyGrantAppears() {
@@ -90,10 +88,10 @@ internal class SessionAppInfoTest {
             state(rows = emptyList()),
             initial.copy(status = SessionStatus.CLOSED),
         )) {
-            session.state.value = stale
+            actor.current.value = stale
             assertNull(slot().open())
         }
-        session.state.value = initial
+        actor.current.value = initial
         assertEquals("Files", slot().open()?.rows?.single()?.label)
         assertTrue(actor.requests.isEmpty())
     }
@@ -104,19 +102,19 @@ internal class SessionAppInfoTest {
         assertEquals("None", slot().open(through = 2)?.rows?.single()?.value)
         assertEquals("Files", slot().open()?.rows?.single()?.label)
         val rewind = original.copy(playback = 1)
-        session.state.value = rewind
-        assertNull(slot().longPress(rewind, null, AppDisclosure(original, 3, reveals), notices))
+        actor.current.value = rewind
+        assertNull(slot().longPress(rewind, null, notices))
         assertEquals("None", slot().open(through = 2)?.rows?.single()?.value)
     }
 
     @Test
     fun onlyTheDirectorDecisionGateAndAnUntriedAppOptionEnableAnswer() {
         val waiting = session.state.value.director.copy(mode = DirectorMode.WAITING_FOCUS)
-        session.state.value = state(waiting)
+        actor.current.value = state(waiting)
         assertNull(assertNotNull(slot().open()).answer)
-        session.state.value = state(waiting, Pending(optional = setOf(0)))
+        actor.current.value = state(waiting, Pending(optional = setOf(0)))
         assertNotNull(slot().open()?.answer)
-        session.state.value = state(pending = Pending(mapOf(0 to Attempt(listOf(0)))))
+        actor.current.value = state(pending = Pending(mapOf(0 to Attempt(listOf(0)))))
         assertNull(assertNotNull(slot().open()).answer)
     }
 
@@ -149,7 +147,9 @@ internal class SessionAppInfoTest {
     @Test
     fun replacedPublicationOrIconCannotUseTheOriginalQuestion() {
         val first = assertNotNull(slot().open()?.answer)
-        session.state.value = session.state.value.copy()
+        val replacement = session.state.value.copy()
+        actor.current.value = state()
+        actor.current.value = replacement
         assertFalse(first.confirm())
         val next = assertNotNull(slot().open()?.answer)
         icon = null
@@ -179,5 +179,108 @@ internal class SessionAppInfoTest {
         assertEquals(1, actor.requests.size)
         assertTrue(assertNotNull(slot().open()?.answer).confirm())
         assertEquals(2, actor.requests.size)
+    }
+
+    private inner class Mounted {
+        val grantedAt = StoryInstant(StoryDate(2024, 3, 1), StoryClock(5))
+        val ask = InteractionView(4, Presentation.DIALOG, place, listOf(Option(0), Option(1)))
+        val search = InteractionView(0, Presentation.TOOL, place)
+        val pack = checkNotNull(state().view.pack)
+        val initial = state().copy(view = View(
+            World(clock = grantedAt, question = ask), 1, pack, ask, mapOf(place to listOf(request)),
+        ))
+        val writer = Actor(initial, mounted = true)
+        val title = TitleSession(writer, Title(Manifest(AppDef.defaults)))
+        val holder = SessionAppInfo(title, journal, labels, { app }, ui::addLast, misses::add)
+        val responses = mutableListOf<Boolean>()
+
+        init {
+            writer.begin(Step(initial.view.raw, first.emits))
+            pack.transition = { input ->
+                when (input) {
+                    is Input.Choose -> Step(
+                        World(clock = at, question = search),
+                        listOf(Emit.Held(1), Emit.Closed(4, CloseReason.CHOSEN), Emit.Opened(0)),
+                    )
+                    Input.Submit(0, panel) -> Step(World(), listOf(Emit.Closed(0, CloseReason.CHOSEN)))
+                    else -> error("unexpected input")
+                }
+            }
+        }
+
+        fun choose(option: Int) {
+            title.playFrom(initial, Input.Choose(4, option)) { accepted, _ -> responses.add(accepted) }
+            writer.drain()
+        }
+
+        fun page(): AppInfoPage? = holder.longPress(title.state.value, null, notices)?.open()?.mount()
+    }
+
+    @Test
+    fun mountedChoiceAndRowCrossActorAndDirectorWithoutANewItem() = with(Mounted()) {
+        assertEquals("None", page()?.rows?.single()?.value)
+        choose(1)
+        assertEquals(listOf(true), responses)
+        assertEquals(1, title.state.value.view.revealed)
+        assertEquals("None", page()?.rows?.single()?.value)
+        assertNull(page()?.answer)
+        writer.advance()
+        assertEquals(1, title.state.value.view.revealed)
+        val row = assertNotNull(page()).rows.single()
+        assertEquals("Files", row.label)
+        assertEquals(grantedAt.clock.format(), row.value)
+        assertTrue(assertNotNull(row.answer).confirm())
+        holder.dismiss()
+        assertNull(page()?.answer)
+        writer.drain()
+        assertEquals(listOf<Input>(Input.Choose(4, 1), Input.Submit(0, panel)), writer.inputs())
+        assertFalse(journal.begin(Any()) { error("writer still reserved") })
+        ui.removeFirst()()
+        assertNull(assertNotNull(page()).answer)
+    }
+
+    @Test
+    fun deniedAndUnlistedChoicesNeverGrant() = with(Mounted()) {
+        choose(7)
+        assertEquals(listOf(false), responses)
+        assertTrue(writer.inputs().isEmpty())
+        choose(0)
+        writer.advance()
+        assertEquals("None", page()?.rows?.single()?.value)
+        assertEquals(listOf(false, true), responses)
+    }
+
+    @Test
+    fun directorChangeBetweenPressAndMailboxReadRefusesTheSubmission() = with(Mounted()) {
+        choose(1)
+        writer.advance()
+        assertTrue(assertNotNull(page()?.answer).confirm())
+        writer.pause()
+        writer.drain()
+        assertEquals(listOf<Input>(Input.Choose(4, 1)), writer.inputs())
+        ui.removeFirst()()
+        assertTrue(journal.ready(title.state.value))
+    }
+
+    @Test
+    fun queuedAndLaterTapsAreBothRejectedWhenActorStops() = with(Mounted()) {
+        choose(1)
+        writer.advance()
+        assertTrue(assertNotNull(page()?.answer).confirm())
+        writer.cancel()
+        ui.removeFirst()()
+        assertTrue(assertNotNull(page()?.answer).confirm())
+        ui.removeFirst()()
+        assertEquals(listOf<Input>(Input.Choose(4, 1)), writer.inputs())
+        assertTrue(journal.ready(title.state.value))
+    }
+
+    @Test
+    fun restoredLastStepAloneCannotReconstructPermissionHistory() = with(Mounted()) {
+        choose(1)
+        writer.advance()
+        assertEquals("Files", page()?.rows?.single()?.label)
+        writer.begin(last, restoring = true)
+        assertNull(page())
     }
 }

@@ -11,26 +11,22 @@ import studio.script.model.ir.Details
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 
-/** Bind the director occurrence cursor to the exact published frame, even across equal item sequences. */
-public class AppDisclosure(val source: SessionState, val through: Long, val reveals: List<AppReveal>)
-
 /** The director disclosures and author-verified notice table belong to this exact playback. */
 public fun TitleSession.appInfoFacts(
     frame: SessionState,
     visible: AppDef,
     storage: String?,
-    disclosure: AppDisclosure,
     answerable: Boolean,
     notices: Map<Int, AppNotice>,
 ): AppFacts? {
-    if (frame !== disclosure.source || !canInspect(frame) || !hasApp(Target.App(visible.id))) return null
-    val reveals = disclosure.reveals.takeWhile { it.index <= disclosure.through }
+    if (!canInspect(frame) || !hasApp(Target.App(visible.id))) return null
+    val reveals = appDisclosure(frame) ?: return null
     for (reveal in reveals) {
         val added = reveal.emit as? Emit.ItemAdded ?: continue
         val pill = added.item as? Item.Pill ?: continue
         if (pill.seq > frame.view.revealed || pill !in frame.view.items(added.context)) return null
     }
-    val facts = revealedAppFacts(visible, storage, reveals, disclosure.through, notices, null) ?: return null
+    val facts = revealedAppFacts(visible, storage, reveals, reveals.size.toLong(), notices, null) ?: return null
     val answer = if (!answerable || frame.appTargets().isEmpty()) null else Details(Target.App(visible.id))
     return facts.copy(answer = answer).takeIf { state.value === frame }
 }

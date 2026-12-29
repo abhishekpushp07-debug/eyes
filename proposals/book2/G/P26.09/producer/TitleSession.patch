@@ -1,0 +1,8 @@
+--- a/TitleSession.kt
++++ b/TitleSession.kt
+@@ -89,2 +89,5 @@
+     @JvmSynthetic
++    internal fun appDisclosure(frame: SessionState): List<studio.engine.query.AppReveal>? = actor.appHistory.read(frame)
++
++    @JvmSynthetic
+     internal fun hasApp(target: Target.App): Boolean = title.manifest.apps.any { it.id == target.id }

@@ -1,6 +1,5 @@
 package studio.ui.phone.shell
 
-import studio.engine.query.AppDisclosure
 import studio.engine.query.AppNotice
 import studio.engine.query.appInfoFacts
 import studio.engine.query.routeAppInfo
@@ -37,17 +36,15 @@ internal class SessionAppInfo(
         return shown.takeIf { visible() === shown.facts.app && frame === shown && session.state.value === source }
     }
 
-    /** Pass just the validated disclosures already displayed for this publication. */
     fun longPress(
         source: SessionState,
         storage: String?,
-        disclosure: AppDisclosure,
         notices: Map<Int, AppNotice>,
     ): AppInfoHost.Menu? {
         dismiss()
         val icon = visible() ?: return null
         val ready = journal.ready(source)
-        val facts = session.appInfoFacts(source, icon, storage, disclosure, ready, notices) ?: return null
+        val facts = session.appInfoFacts(source, icon, storage, ready, notices) ?: return null
         val attempt = if (facts.answer == null) null else source.interaction?.let { Attempt(source.playback, it.index) }
         expected = source
         val next = Frame(facts, attempt)

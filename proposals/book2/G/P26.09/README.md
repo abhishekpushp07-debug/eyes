@@ -1,17 +1,21 @@
 # P26.09 · App info
 
-Keep P26.05 beside P26.09 and run `bash check.sh LIB BASE CORE` with JDK 21 and Git.
+Keep P26.05 beside P26.09 and run `bash check.sh LIB BASE CORE` with JDK 21, Git and patch.
 LIB contains Kotlin 2.5.0 compiler, runtime, kotlin-test and kotlin-test-junit, JUnit 4.13.2 and
-Hamcrest Core 1.3. BASE is the repository at `5318a2bce38e7d2a08aaed51390d89613e977155`.
+Hamcrest Core 1.3, plus the existing kotlinx-coroutines-core-jvm 1.11.0. BASE is the repository at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 CORE is kotlinx-serialization-core-jvm 1.10.0. Compile model, engine and phone separately for JVM 17.
 
 The check uses P26.05 ReadingTargets with the pinned Target, Interaction and AppDef. It verifies
-eight source blobs, compiles Emit directly and redirects Item's collection imports to the local
+fifteen source blobs, compiles Emit directly and redirects Item's collection imports to the local
 stand-in. It isolates AppDef from catalog validation and Input and Journal from wire serializers.
-The check also compiles DirectorState with standard collections, the pinned SessionState decision
-gate, TitleSession.hasApp and TitleSession.playFrom against a recording actor. Fixtures supply
-collections, playback state, pin fields and unused payload types. Exclude fixture/ and host/
-from production builds.
+The check applies the two producer patches to temporary
+copies only. It compiles the pinned director scheduleEmits, checkpoint, SessionState decision gate,
+TitleSession forwarding, mounted decision checks, command queue, actor playFrom, apply and publish
+bodies, and SessionPublication. It drives the actual coroutine channel one command at a time.
+The recording actor remains for contradictory callback tests. Synthetic steps stand in for the VM.
+The fixture director runs a deterministic wait with no timers. Synthetic world, view, metadata,
+startup, collections, save and unused controls surround the pinned bodies. Exclude fixture/, host/
+and producer/ from production builds. Review the patches separately against the session owner.
 
 In the standalone host test, open a built-in app with no icon while a different app is a search target. Confirm
 the permissions row, then confirm the page. AppInfoPageTest expects one Input.Submit with the
@@ -57,13 +61,26 @@ identify a false first receipt or discover unreported loss.
 
 Create SessionAppInfo with a stable visible icon lookup, a shared journal, a UI executor and the
 local miss action. Keep the executor alive across slot disposal. At long press, supply the exact
-published SessionState, storage, AppDisclosure and verified notice bindings. Open and mount
-the returned menu as above. Call dismiss on departure and remount on any disclosure change.
-AppDisclosure.through is the last disclosed event index. Opens and closes may share an item
-sequence. The trusted director adapter must bind this cursor and its ordered input to the exact
-session publication. Never substitute director.revealed for the occurrence cursor. Each pill is
-checked against the visible context. The public item sequence alone cannot prove a choice was
-accepted or disclosed.
+published SessionState, storage and verified notice bindings. Open and mount the returned menu
+as above. Call dismiss on departure and remount on any disclosure change.
+
+The draft session actor owns AppHistory. A fresh run begins at the opening step. Changed,
+accepted non-bookmark steps supply the input and pre-input world clock. The actor reads the
+director state and completed emit count under the same director lock. Only completed events
+can become notice rows. A choice can explain one matching close. The current playback, view
+and director must still match when the page is opened. Navigation or save copies retaining
+all three may share the disclosure. A rewind clears it. A restored last step, regressing
+cursor or interrupted step cannot establish history, so App info stays unavailable until
+a trusted rebuild or a fresh run. A pending save can leave an older frame visible while the
+actor holds a newer one. Only the latest projection is retained, so the page can be temporarily
+unavailable during that interval. The UI cannot supply its own event list.
+
+For a narrow reproduction, mount the synthetic permission dialog, choose Allow and drain
+the command queue. An intervening wait leaves the grant absent. Finish the wait without
+changing item sequence. The page now shows Files at the earlier decision clock. Confirm the
+row, dismiss the slot, drain the actor and then deliver the UI result. Only the chosen option
+and the exact panel reference enter the journal. Also exercise denial, an invalid option,
+a pause after press, cancellation before and after enqueue, and missing restored history.
 
 The engine uses the pinned decisionContext and untried app-detail options. Unnamed visible
 panels take the local miss action. Named selections go through TitleSession.playFrom with
@@ -72,6 +89,6 @@ reservation survives page disposal and remains held until the session result rea
 A refused submission requires a fresh press. Unknown delivery stays blocked. A mailbox result
 establishes no disk durability.
 
-The production disclosure producer, actor and VM run, verified title bindings, wire serialization, durable replay,
+The full actor and director loops, VM, restored history, verified title bindings, serialization, durable replay,
 real episode playback, title storage, Android input, rendering and AppInfoShots with three and zero grants remain
 open. Preserve P26.05, P14.06, P14.16, P21.06, P25.25, owner GO and approved P26.01 book2-start.

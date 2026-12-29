@@ -8,4 +8,10 @@ class PersistentList<T>(private val items: List<T>) : List<T> by items {
 }
 fun <T> persistentListOf() = PersistentList(emptyList<T>())
 fun <T> Collection<T>.toPersistentList() = PersistentList(toList())
-class Step(val world: World)
+class Step(val world: World, val emits: List<Emit> = emptyList()) {
+    val lastGood: World? = null
+}
+internal object Vm {
+    fun applyRecorded(pack: studio.engine.session.Pack, world: World, input: Input) =
+        studio.kernel.Outcome.Ok(pack.transition(input))
+}
