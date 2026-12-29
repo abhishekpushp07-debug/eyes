@@ -1,5 +1,7 @@
 package studio.engine
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.ClockStory.LATE
 import studio.engine.ClockStory.NOW
 import studio.engine.ClockStory.QUESTION
@@ -204,6 +206,15 @@ internal class DeadlineTest {
             v.advance(AWAY)
             v.now(Intent.Play(choose))
             assertEquals(listOf<Input>(choose), v.inputs)
+        }
+    }
+
+    @Test
+    fun theMinuteTheBinderNamedReachesTheScreen() {
+        val six = ClockStory.clock("06:00")
+        val named = JsonObject(seconds(FUSE_S) + ("closesAt" to JsonPrimitive(six.epochMinute)))
+        asking(ClockStory.pack(listOf(Op.Enter(chat), ask), named)).use { v ->
+            assertEquals(six, v.screen.deadline?.closesAt)
         }
     }
 

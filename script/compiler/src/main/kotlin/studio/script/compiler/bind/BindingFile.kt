@@ -14,6 +14,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.read.TomlSource
+import studio.script.model.ir.RealtimeSpan
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -59,6 +60,7 @@ public class BindingFile private constructor(
                         "optionPolicy",
                         "optionDelayMs",
                         "deadline",
+                        "seconds",
                         "option",
                         "thread",
                         "draft",
@@ -98,7 +100,8 @@ public class BindingFile private constructor(
                 "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
                 "art.regions" to setOf("id", "shape", "coords", "altLabel"),
                 "stage" to
-                    setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount"),
+                    setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount") +
+                    RealtimeSpan.FIELD,
                 "doc" to setOf("id", "template", "pages", "pin"),
                 "info" to
                     setOf(
@@ -170,7 +173,7 @@ public class BindingFile private constructor(
                         problems.add(invalid(block.ref, "Expected tables for $child"))
                     }
                     block.children(key).forEach { validate(child, it, problems) }
-                } else if (!validValue(key, block.data.getValue(key))) {
+                } else if (!clockValue(key, block.data.getValue(key)) { validValue(key, it) }) {
                     problems.add(invalid(block.ref, "Check the TOML value type for $child"))
                 }
             }
@@ -230,7 +233,7 @@ public class BindingFile private constructor(
                     choiceRule(key, raw)
                 }
 
-                "missLimit", "deadline", "nth", "forwardedCount" -> {
+                "missLimit", "deadline", "seconds", "nth", "forwardedCount" -> {
                     positiveInteger(raw)
                 }
 

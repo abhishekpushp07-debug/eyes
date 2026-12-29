@@ -35,8 +35,13 @@ public data class RealtimeSpan(
         public fun at(
             pack: EpisodePack,
             pc: Int,
+        ): RealtimeSpan? = (pack.direction["stage.$pc"]?.get(FIELD) as? JsonObject)?.let { read(it, pc) }
+
+        /** The table a binder wrote. Null when no end can be read from it. */
+        public fun read(
+            fields: JsonObject,
+            pc: Int,
         ): RealtimeSpan? {
-            val fields = pack.direction["stage.$pc"]?.get(FIELD) as? JsonObject ?: return null
             val until = (fields[UNTIL] as? JsonPrimitive)?.content ?: return null
             val minute = StoryClock.parse(until).getOrNull()?.minuteOfDay ?: return null
             val seconds = (fields[CAP] as? JsonPrimitive)?.doubleOrNull?.takeIf { it > NO_TIME && it.isFinite() }

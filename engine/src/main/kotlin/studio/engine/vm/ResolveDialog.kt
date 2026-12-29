@@ -2,12 +2,18 @@ package studio.engine.vm
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
+import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
 
 /** What the clock of the director and the check of the VM both read. */
 internal fun EpisodePack.deadlineSeconds(index: Int): Int? =
     (choiceDirection(index)?.get("deadline") as? JsonPrimitive)?.intOrNull?.takeIf { it > ZERO }
+
+/** The minute of the story at which the chance is gone, when the binder named one. */
+internal fun EpisodePack.closesAt(index: Int): StoryInstant? =
+    (choiceDirection(index)?.get("closesAt") as? JsonPrimitive)?.longOrNull?.let(::StoryInstant)
 
 /** The director owns the clock. Replay only needs this input and the declared deadline. */
 internal fun Execution.timeout(index: Int): String? {

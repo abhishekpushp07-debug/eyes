@@ -2,7 +2,9 @@ package studio.engine.director
 
 import studio.engine.vm.Block
 import studio.engine.vm.Step
+import studio.engine.vm.closesAt
 import studio.engine.vm.deadlineSeconds
+import studio.kernel.StoryInstant
 
 private const val SECOND_MS = 1_000L
 
@@ -10,6 +12,7 @@ private const val SECOND_MS = 1_000L
 private data class Fuse(
     val interaction: Int,
     val clock: Countdown,
+    val closesAt: StoryInstant? = null,
     val seen: Boolean = false,
     val called: Boolean = false,
 )
@@ -45,8 +48,9 @@ internal class ClockTrack {
     fun ask(
         interaction: Int,
         ms: Long,
+        closesAt: StoryInstant? = null,
     ) {
-        if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms))
+        if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)
     }
 
     /** A clock ends with its question. */
@@ -93,7 +97,7 @@ internal class ClockTrack {
         val open = fuse?.takeIf { it.seen } ?: return null
         val clock = open.clock.copy(left = minOf(open.clock.left, limit?.left ?: open.clock.left))
         val left = clock.remaining(policy)
-        return DeadlineState(open.interaction, clock.total(policy), left, closesAt = null, now.end(left, asking))
+        return DeadlineState(open.interaction, clock.total(policy), left, open.closesAt, now.end(left, asking))
     }
 
     fun stretch(now: Long): SpanState? {
@@ -119,7 +123,7 @@ private fun Countdown.within(limit: Countdown?): Countdown =
 /** Registered when the last row before it has been shown. */
 internal fun Playback.enqueueDeadline(interaction: Int) {
     val seconds = pack.deadlineSeconds(interaction) ?: return
-    queue.add { clocks.ask(interaction, seconds * SECOND_MS) }
+    queue.add { clocks.ask(interaction, seconds * SECOND_MS, pack.closesAt(interaction)) }
 }
 
 internal fun Playback.keepClock(step: Step) = clocks.keep((step.block as? Block.NeedsChoice)?.interaction)

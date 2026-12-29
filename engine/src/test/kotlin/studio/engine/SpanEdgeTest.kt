@@ -89,6 +89,16 @@ internal class SpanEdgeTest {
         }
     }
 
+    /** A forwarded message with a line under it is two rows, and the binding hangs on both. */
+    @Test
+    fun aMessageOfSeveralRowsOpensOneStretch() {
+        val twice = mapOf("stage.$SECOND" to whole)
+        ClockedLoop(ClockStory.evening(listOf(line(LONG)) + rows, whole, stage = twice)).use { v ->
+            v.to(AWAY)
+            assertEquals(CAP, v.shownAt(FIFTH))
+        }
+    }
+
     @Test
     fun aChangeToUntimedInTheMiddleOfAWaitGoesOnAtTheUsualPace() {
         ClockedLoop(ClockStory.evening(rows, whole)).use { v ->
