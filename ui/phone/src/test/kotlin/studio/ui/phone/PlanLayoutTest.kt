@@ -1,5 +1,6 @@
 package studio.ui.phone
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
@@ -124,6 +125,47 @@ internal class PlanLayoutTest {
             assertFalse("$name crosses $wall", name.left < wall && wall < name.right)
         }
     }
+
+    @Test
+    fun noNameRunsAcrossTheEdgeOfAThingOrThroughAWall() {
+        for (floor in StoreRoom.place.floors) {
+            for (picture in pictures) for (large in listOf(1f, 1.5f, 2f)) uncut(floor, picture, large)
+            // What is left out is said at a touch. On a phone most things have room for their names.
+            val written = signsOf(floor, Size(720f, 1520f), 1f).labels.map { it.text }
+            assertTrue("$written", written.size >= floor.marks.size * 3 / 4)
+        }
+    }
+
+    private fun signsOf(
+        floor: FloorPlan,
+        picture: Size,
+        large: Float,
+    ) = PlanSigns(
+        floor,
+        StoreRoom.place.pins(floor.id),
+        PlanSizes(26f, 8f, 48f, 48f) { sizes.measure(it) * large },
+        picture,
+    )
+
+    private fun uncut(
+        floor: FloorPlan,
+        picture: Size,
+        large: Float,
+    ) {
+        val signs = signsOf(floor, picture, large)
+        val edges = floor.marks.mapNotNull { signs.outline(it.id) }.map { it.frame() }
+        val room =
+            floor.walls
+                .flatMap { listOf(it.from, it.to) }
+                .map(signs.layout::toPicture)
+                .frame()
+        for (name in signs.labels) {
+            val cut = (edges + room).filter { it.overlaps(name.box) && it.intersect(name.box) != name.box }
+            assertEquals("${name.text} of ${floor.id} in $picture at $large", emptyList<Rect>(), cut)
+        }
+    }
+
+    private fun List<Offset>.frame() = Rect(minOf { it.x }, minOf { it.y }, maxOf { it.x }, maxOf { it.y })
 
     @Test
     fun aRoomHasItsNameInItself() {
