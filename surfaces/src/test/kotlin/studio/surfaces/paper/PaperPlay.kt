@@ -1,6 +1,12 @@
 package studio.surfaces.paper
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -19,7 +25,16 @@ import studio.ui.kit.LocalStudioLexicon
 internal class PaperPlay(
     private val screen: SpokenScreen,
     val sent: List<Target>,
+    private val door: PaperDoor = PaperDoor(),
 ) {
+    /** The tool is closed and opened again, as when the phone is turned or the app was put away. */
+    fun reopen() {
+        door.close()
+        check(screen.nodes().none { it.label.isNotBlank() }) { "The table is still there" }
+        door.open = true
+        screen.advance(SETTLE)
+    }
+
     fun says(text: String): Boolean = screen.nodes().any { text in it.label || text in it.description }
 
     /** The same for the eye: what lies outside its paper is cut off and nobody can read it. */
@@ -76,13 +91,30 @@ internal class PaperPlay(
             game: PaperPlay.() -> Unit,
         ) {
             val sent = mutableListOf<Target>()
+            val door = PaperDoor()
             spokenScreen(
                 {
                     CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
-                        PaperSample.desk(question) { sent += it }.paperTool()
+                        door.Room { PaperSample.desk(question) { sent += it }.paperTool() }
                     }
                 },
-            ) { PaperPlay(this, sent).game() }
+            ) { PaperPlay(this, sent, door).game() }
         }
+    }
+}
+
+/** What stands behind it is there while it is [open], and of an earlier time it knows only what was saved. */
+internal class PaperDoor {
+    private var kept = SaveableStateRegistry(null) { true }
+    var open by mutableStateOf(true)
+
+    fun close() {
+        kept = SaveableStateRegistry(kept.performSave()) { true }
+        open = false
+    }
+
+    @Composable
+    fun Room(content: @Composable () -> Unit) {
+        if (open) CompositionLocalProvider(LocalSaveableStateRegistry provides kept, content)
     }
 }
