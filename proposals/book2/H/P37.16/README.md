@@ -6,6 +6,14 @@ Supply `ThermalSignal` from the platform. Normal, light and moderate-or-worse ma
 
 The synchronous host must avoid reentry and respect existing tier and memory limits. Apply the stricter of these and the requested ceilings. Set `liveAllowed` false for a stills-only open. Keep the nearest same-state still and its picks ready, and allow release of partial allocations. The guard defers changes during gestures and never restores live rendering before a fresh open after 60,000 cool milliseconds.
 
+## Live memory
+
+Set `Host.budget` to the host's inclusive byte limit, a current usage counter and an upper bound on additional bytes at the requested scale. Include the fallback still and any old buffers in usage. Include staging and replacement buffers that overlap in peak growth. Leave `budget` null only for a host that enforces its own limits, as the P37.21 pair fixture does.
+
+The guard samples before opening or resizing. A missing, invalid or excessive reading skips the live call. A successful call must also leave usage within the quoted peak. A failed check selects the still and releases any attempted or existing renderer once. The host must still enforce the quote at allocation time. A later measurement cannot prevent a transient overrun.
+
+The JVM fixture holds 12 pixel bytes while allocating 8 replacement bytes. A 20-byte limit permits the resize. At 19 bytes, the guard waits for gesture end and switches directly to the still. This measures array payloads only. The platform must account for overhead and native memory.
+
 If opening or resizing the renderer runs out of memory, the guard switches to the ready still and releases the renderer once. Both callbacks must complete without throwing or allocating new buffers. The viewer stays on stills until closed. A fresh viewer must still meet the current heat and memory limits.
 
 Two JVM tests inject `OutOfMemoryError` from `Host.live` during initial acquisition and during a deferred resize at gesture end. They exercise fallback order and lifetime without exhausting the heap.

@@ -5,7 +5,24 @@ import studio.platform.device.ThermalSignal.Level
 
 /** One serialized owner across viewer lifetimes. Times are monotonic milliseconds. */
 internal class ThermalGuard(private val signal: ThermalSignal) {
+    /** Peak growth includes staging and replacement buffers while the old buffers are still charged. */
+    class Budget(
+        val limitBytes: Long,
+        val usedBytes: () -> Long?,
+        val peakGrowthBytes: (scaleCeiling: Double) -> Long?,
+    ) {
+        fun admit(scaleCeiling: Double, acquire: () -> Boolean): Boolean {
+            val growth = peakGrowthBytes(scaleCeiling) ?: return false
+            val used = usedBytes() ?: return false
+            if (used !in 0L..limitBytes || growth !in 0L..(limitBytes - used)) return false
+            return acquire() && (usedBytes() ?: -1L) in 0L..(used + growth)
+        }
+    }
+
     interface Host {
+        /** Null only for hosts that enforce their own admission and measurement, such as a pair. */
+        val budget: Budget? get() = null
+
         /** Apply ceilings to tier settings, acquiring lazily and preserving the current pose on change. */
         fun live(idleTurnAllowed: Boolean, scaleCeiling: Double, effectsAllowed: Boolean): Boolean
 
@@ -61,11 +78,16 @@ internal class ThermalGuard(private val signal: ThermalSignal) {
     }
 
     private fun apply(host: Host, level: Level) {
-        val release = applied != null || level != Level.THROTTLED
+        var release = applied != null
         if (level != Level.THROTTLED) {
             val full = level == Level.NORMAL
+            val scale = if (full) 1.0 else DYNAMIC_FLOOR
+            fun acquire(): Boolean {
+                release = true
+                return host.live(full, scale, full)
+            }
             val live = try {
-                host.live(full, if (full) 1.0 else DYNAMIC_FLOOR, full)
+                host.budget?.admit(scale, ::acquire) ?: acquire()
             } catch (_: OutOfMemoryError) {
                 false
             } catch (_: Exception) {

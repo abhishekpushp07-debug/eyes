@@ -4,6 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import studio.platform.device.ThermalSignal.Level
 import studio.render.scene3d.host.ThermalGuard
+import studio.render.scene3d.host.ThermalGuard.Budget
 
 internal class ThermalGuardTest {
     private var level: Level? = Level.NORMAL
@@ -15,9 +16,13 @@ internal class ThermalGuardTest {
     private var liveFailure: Throwable? = null
 
     private val host = object : ThermalGuard.Host {
+        override var budget: Budget? = null
+        var pixels: ByteArray? = null
+
         override fun live(idleTurnAllowed: Boolean, scaleCeiling: Double, effectsAllowed: Boolean): Boolean {
             events.add("$idleTurnAllowed/$scaleCeiling/$effectsAllowed")
             liveFailure?.let { throw it }
+            if (budget != null) pixels = ByteArray(if (scaleCeiling == 1.0) 12 else 8)
             return !rejected
         }
 
@@ -27,7 +32,75 @@ internal class ThermalGuardTest {
 
         override fun releaseRenderer() {
             events.add("release")
+            pixels = null
         }
+    }
+
+    private fun measured(limit: Long) = Budget(limit, { host.pixels?.size?.toLong() ?: 0L }) { scale ->
+        if (scale == 1.0) 12L else 8L
+    }
+
+    @Test fun replacementFitsExactlyWithOldPixelsStillCharged() {
+        host.budget = measured(20)
+        guard.open(host, true, 0, 0)
+        assertEquals(12, host.pixels?.size)
+        level = Level.LIGHT
+        guard.update(1, 0, false)
+        assertEquals(8, host.pixels?.size)
+        guard.close()
+        assertNull(host.pixels)
+        assertEquals(listOf(full, reduced, "release"), events)
+    }
+
+    @Test fun oneByteShortSkipsResizeAndRetiresOldPixelsAfterLift() {
+        host.budget = measured(19)
+        guard.open(host, true, 0, 0)
+        level = Level.LIGHT
+        guard.update(1, 0, true)
+        assertEquals(12, host.pixels?.size)
+        assertEquals(listOf(full), events)
+        guard.update(2, 0, false)
+        assertNull(host.pixels)
+        guard.update(3, 0, false)
+        guard.close()
+        assertEquals(listOf(full, "still", "release"), events)
+    }
+
+    @Test fun invalidOrUnaffordableOpenNeverTouchesTheRenderer() {
+        val denied = listOf(
+            measured(11),
+            Budget(-1, { 0 }) { 0 },
+            Budget(20, { -1 }) { 12 },
+            Budget(20, { 21 }) { 0 },
+            Budget(20, { null }) { 12 },
+            Budget(20, { 0 }) { null },
+            Budget(20, { 0 }) { -1 },
+            Budget(Long.MAX_VALUE, { 1 }) { Long.MAX_VALUE },
+            Budget(20, { error("missing counter") }) { 12 },
+        )
+        for (budget in denied) {
+            host.budget = budget
+            guard.open(host, true, 0, 0)
+            guard.close()
+        }
+        assertEquals(List(denied.size) { "still" }, events)
+        assertNull(host.pixels)
+    }
+
+    @Test fun underestimatedOrUnmeasurableAllocationReleasesOnceAndRequiresFreshOpen() {
+        for (after in listOf(12L, null)) {
+            host.budget = Budget(20, { if (host.pixels == null) 0 else after }) { 11 }
+            guard.open(host, true, 0, 0)
+            assertNull(host.pixels)
+            host.budget = measured(20)
+            guard.update(0, 0, false)
+            guard.close()
+            assertEquals(listOf(full, "still", "release"), events)
+            events.clear()
+        }
+        guard.open(host, true, 2, 0)
+        guard.close()
+        assertEquals(listOf(full, "release"), events)
     }
 
     @Test fun platformPrecedesGovernorAndEachChangeAppliesOnce() {
