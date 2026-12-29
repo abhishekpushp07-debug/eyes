@@ -6,7 +6,6 @@
 :ui:phone studio/ui/phone/examine/StrangerSample.kt
 :ui:phone studio/ui/phone/examine/StrangerLockTest.kt
 :ui:phone studio/ui/phone/examine/StrangerLockShotsTest.kt
-:ui:phone studio/ui/phone/examine/TimeOverTest.kt
 :ui:phone studio/ui/phone/PictureSheetOnScreen.kt
 :apps:files studio/apps/files/ArchiveReadings.kt
 :apps:files studio/apps/files/ArchiveThreadShotsTest.kt
