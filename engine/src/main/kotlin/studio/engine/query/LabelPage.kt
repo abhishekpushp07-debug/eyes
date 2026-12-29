@@ -8,7 +8,7 @@ import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ir.FileDef
 
-/** The lines of [file] as they are written. Null for a paper that is no register, and for one of another episode. */
+/** The lines of [file] as they are written. Null for a paper that is no register, and for one that this pack does not have. */
 internal fun SessionState.page(file: FileDef): Ledgers.Page? {
     val table = view.pack?.register(file) ?: return null
     val rows = table.rows.map { listOf(it.text) + it.cells }

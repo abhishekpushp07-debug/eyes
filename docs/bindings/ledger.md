@@ -23,6 +23,7 @@ A register is its own ledger: change a line on the paper and the gap moves with 
 - `[[fact]]` is something people can know.
 - `[[told]]` and `[[acts]]` are for what no message says itself: something said at a door, something somebody does.
 - `[[paper]]` is a register the player can open. Every line of it is a hand on a thing or an eye on a place.
+  It goes on into the later episodes of its season, so a later question may ask about it. A register without a `[[paper]]` stays in its own episode.
 - `[[held]]` is what no paper shows.
 - `[[leak]]` makes a question of it: somebody uses words that the player wrote to one person only. Whose copy was it?
 

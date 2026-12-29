@@ -67,9 +67,26 @@ the phone shows neither the bar nor the introduction. Elsewhere the bar stays. O
 `ChannelQuestion.kt` (ours): `inComposer`, `toIntroduce`, `ownToolName`. Every other tool behaves as before.
 `tool = "devices"` is the second kind that explains itself: its page comes by itself, once, and the bar leads back to it.
 
-## S01 and S06 · the paper of last week is empty (found by P61.18, checked in the code)
-The rows of a register lie only in the pack of its own episode (`direction["log.<id>"]`, `LogTable.of`: "One of an earlier episode has no rows here"). In the next episode the file still stands in his directory, but it opens empty, and the label is gone from the bag although he still has the bag. The player reads that as "they have wiped it".
-Proposal: lowering also copies every register that is visible in a later episode into that episode, under a name that says where it comes from: `log.<season>.<episode>.<id>`. `LogTable.of`, `GapAnswer.kt` and `Ledgers.page` then ask by the file's origin, one line each. Until then ours refuse another episode on purpose, so nothing false is shown.
+## S01 · read, please: `Binder.kt`, 8 lines (P61.18, decision 83)
+A question may now name a register of an earlier episode as its `artifact`. `Binder.apply` hands the `[[log]]` blocks of the episodes before to `ClockBinding`, nothing else changes.
+Before: BIND_TARGET_NOT_IN_ARTIFACT, "Check the clock artifact, its rows and time span". Whether the later pack has the rows is checked by `EarlierPapers.check` (ours):
+a register that no `[[paper]]` of `book/ledger.toml` names is still refused, with a sentence that says so. Of 105 files in `build/titles` two changed, p61's `e03.pack` and its `index.json`.
+
+## S02, S06 and S12 · the paper of last week (P61.18)
+Corrected: we wrote here that such a file "opens empty". That is only so with `visibleFrom = "always"`. Every other file is GONE from the directory of the next episode.
+Measured in p61, four seasons played: `bag-31` is there in e2 and never in e3. `FileTimeline` starts anew in every episode, and `RevealedFiles` opens an anchored file only on a step of its own episode.
+- Done by us: a register that the ledger names stands in every later pack of its season as `log.<season>.<episode>.<id>`; `FileContent.Log.recordIn(header)` in `:script:model` gives the key for any pack.
+  `Ledgers.page` and `Ledgers.gaps` use it. A later season has nothing: the makers see one season at a time.
+- S02, `RevealedFiles.kt`: what he had in his hands at the end of an episode he still has in the next. With the lead and the CTO.
+- S06, two lines, NOT COMPILED. `LogTable.of` in `log/LogViewer.kt`: `return read(pack.direction[source.recordIn(pack.header)])` instead of its last two lines.
+  `isBook` in `log/NightBook.kt`: `direction[register.recordIn(header)]` instead of `direction["log.${register.id}"]`.
+- S12, NOT COMPILED. `EpisodePack.log` in `surfaces/clock/ClockArtifact.kt`: `val record = direction[content.recordIn(header)]?.takeIf { it["id"].text() == content.id } ?: return null`.
+  `ClockPlugin.kt` closes the page for another episode by itself (`pack.takeIf { ... origin ... }`), so that line has to let a register through too.
+
+## S06 and S12 · a register that is also a label (P61.18)
+A stranger signs a label with a scrawl: `Ledgers.page(frame, file)` gives his cell no words, only a number. The Files app (`LogTable.of`) and the clock sheet (`ClockArtifact.log`) print the same rows
+from the pack, so there the name stands in print: p61, `bag-31`, "Lund". Please take the cells from `Ledgers.page` where a session is at hand, and print `P61Words.PAPER_UNREAD` with the number of the hand for
+a cell without words. A search over registers should read the same cells. Only for files that hang on a thing (`Ledgers.label` finds them).
 
 ## S01 · a hint when a question about a device stays on a card (P53.23)
 A question of which an option shuts a `[[device]]` or a window on the player's own account should have `present = "tool"` and `tool = "devices"`.
@@ -100,9 +117,10 @@ private val shipped = setOf(ProblemCode.STORY_WATCH_UNFAIR)
   branch `Args` has another shape; the only line that counts there is `"ledger"` in the set of commands. `PrivateLines` needs nothing: no line of the page can stand in a pack.
 
 ## S14 · could he have seen the paper he quotes? (HOLES G58, G59; P71.12)
-We build one internal function in `script/compiler`, package `check`, on `Readable` (`WatchBooks.readable(input)` gives it once a season):
+Built (b8cd7c0a5): one internal function in `script/compiler`, package `check`, on `Readable` (`WatchBooks.readable(input)` gives it once a season):
 `fun signed(ask: SourceRef, person: ContactId, by: SourceRef): Reach`: was he there, or did he read along, when the question at `ask` was answered for good, before `by` is played?
 You pass the line of `[[statement]] at`, the speaker of the quoting line, and that line. `Yes` is silent, `No` and `Unless(flags)` are a **warning** with the road, never an error.
 A road on which the player did not sign is left out, because your own check speaks there already. A scene that names nobody counts as "anybody can have been there".
 What the ledger cannot know is who was shown the paper later. The writer needs one word for it. Our proposal, the name is yours: an optional `through = 'e2 message(rask, "I gave it
 to Kit")'` in the row of the quote. With it you call `reaches(through, speaker, at)`, which exists, and `signed` is not asked. Whether the sentence stood on the page stays with you.
+Every answer that settles the question counts as signing, because your `signed()` makes a paper of each. If "I don't sign" stands as an option on the same question, tell us.
