@@ -21,11 +21,12 @@ class MarkedHitTest {
     private var selected = hit
     private val audio = RecordingPlayback.Selection().apply { focus(true) }
     private val question = RecordingView.Question("q")
+    private var currentQuestion: RecordingView.Question? = question
     private var duringQuestion: () -> Unit = {}
     private val sent = mutableListOf<Request>()
     private val screens = assertNotNull(audio.searchResult("take", hit, { id -> selected.takeIf { id == "take" } }, {
         duringQuestion()
-        question
+        currentQuestion
     }, sent::add))
     private val track = screens.track
     private var now = 10L
@@ -166,6 +167,99 @@ class MarkedHitTest {
         assertEquals(1, playing.releases)
         selected = hit
         repeat(2) { assertNull(screens.replaceMuted(copy.copy()) { now }) }
+    }
+
+    @Test fun sameIdReplacementDetachesOnlyTheAnswerAndNeedsAFreshOpening() {
+        val clip = Clip()
+        val view = assertNotNull(screens.replace(audio.select(track, clip)))
+        view.tap(hit.selectedRow)
+        view.scrubber.play()
+        val pending = assertNotNull(view.longPress(hit.selectedRow))
+        assertTrue(Action.ANSWER in pending.actions)
+        val replacement = RecordingView.Question(question.id)
+        duringQuestion = { currentQuestion = replacement }
+        pending.choose(Action.ANSWER)
+        assertFalse(question.answered)
+        assertFalse(replacement.answered)
+        assertTrue(sent.isEmpty())
+        assertTrue(clip.audible)
+        val saved = assertNotNull(screens.save(view))
+        audio.withdraw()
+        assertEquals(1, clip.releases)
+        duringQuestion = {}
+        currentQuestion = question
+        val restored = assertNotNull(screens.replaceMuted(saved.copy()) { now })
+        val evidence = assertNotNull(restored.longPress(hit.selectedRow))
+        assertEquals(listOf(Action.SAVE), evidence.actions)
+        evidence.choose(Action.SAVE)
+        val target = RecordingView.MessageTarget(hit.thread, "selected")
+        assertEquals<Request>(Request.Save(target), sent.single())
+        screens.withdraw()
+
+        currentQuestion = replacement
+        val retry = assertNotNull(audio.searchResult("retry", hit, { selected }, { currentQuestion }, sent::add))
+        val fresh = assertNotNull(retry.replaceMuted { now })
+        pending.choose(Action.ANSWER)
+        assertNotNull(fresh.longPress(hit.selectedRow)).choose(Action.ANSWER)
+        assertEquals(listOf<Request>(Request.Save(target), Request.Answer("q", target)), sent)
+        assertTrue(replacement.answered)
+        assertFalse(question.answered)
+        retry.withdraw()
+    }
+
+    @Test fun closingTheQuestionPreventsItsReturnOnEitherSavedCopy() {
+        val view = assertNotNull(screens.replaceMuted { now })
+        view.tap(hit.selectedRow)
+        val saved = assertNotNull(screens.save(view))
+        currentQuestion = null
+        val first = assertNotNull(screens.replaceMuted(saved.copy()) { now })
+        assertEquals(listOf(Action.SAVE), assertNotNull(first.longPress(hit.selectedRow)).actions)
+        currentQuestion = question
+        val second = assertNotNull(screens.replaceMuted(saved.copy()) { now })
+        val menu = assertNotNull(second.longPress(hit.selectedRow))
+        assertEquals(listOf(Action.SAVE), menu.actions)
+        menu.choose(Action.ANSWER)
+        assertFalse(question.answered)
+        assertTrue(sent.isEmpty())
+        screens.withdraw()
+    }
+
+    @Test fun lostReplyCannotReplayTheClaimThroughAVoiceOrSilentCopy() {
+        val owner = assertNotNull(audio.searchResult("answer", hit, { selected }, { question }) { request ->
+            assertTrue(question.answered)
+            sent += request
+            error("reply lost")
+        })
+        val view = assertNotNull(owner.replaceMuted { now })
+        view.tap(hit.selectedRow)
+        val old = assertNotNull(view.longPress(0))
+        val saved = assertNotNull(owner.save(view))
+        val clip = Clip()
+        val playing = assertNotNull(owner.replace(audio.select(owner.track, clip), saved))
+        playing.scrubber.play()
+        val pending = assertNotNull(playing.longPress(hit.selectedRow))
+        val failure = assertFailsWith<IllegalStateException> { pending.choose(Action.ANSWER) }
+        assertEquals("reply lost", failure.message)
+        assertTrue(question.answered)
+        pending.choose(Action.ANSWER)
+        old.choose(Action.ANSWER)
+        val next = Clip()
+        val voiced = assertNotNull(owner.replace(audio.select(owner.track, next), saved.copy()))
+        assertFalse(clip.audible)
+        assertEquals(1, clip.releases)
+        assertFalse(voiced.scrubber.playing)
+        assertEquals(5000L, next.positionMs)
+        assertEquals(listOf(Action.SAVE), assertNotNull(voiced.longPress(0)).actions)
+        audio.withdraw()
+        assertEquals(1, next.releases)
+        val silent = assertNotNull(owner.replaceMuted(saved.copy()) { now })
+        val target = RecordingView.MessageTarget(hit.thread, "selected")
+        assertEquals(target, silent.selected?.target)
+        val menu = assertNotNull(silent.longPress(hit.selectedRow))
+        assertEquals(listOf(Action.SAVE), menu.actions)
+        menu.choose(Action.ANSWER)
+        assertEquals<Request>(Request.Answer("q", target), sent.single())
+        owner.withdraw()
     }
 
     @Test fun tiedSilentHitAnswersTheExactRowAndRejectsARetargetDuringLookup() {

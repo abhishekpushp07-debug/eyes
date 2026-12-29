@@ -15,11 +15,16 @@ internal fun RecordingPlayback.Selection.searchResult(
         return current.rows === hit.rows && current.selectedRow == hit.selectedRow
     }
     if (!selected()) return null
-    val question = openQuestion()
+    var question = openQuestion()
     if (!selected()) return null
+    fun retainedQuestion(): RecordingView.Question? {
+        // Once detached, neither a restored screen nor a late read may reattach the old opening.
+        if (question != null && openQuestion() !== question) question = null
+        return question
+    }
     val rows = hit.rows.map { row ->
         RecordingView.Entry(row.caption, row.messageId?.let { RecordingView.MessageTarget(hit.thread, it) })
     }
     val track = RecordingPlayback.Track.finished(rows, hit.writtenLengthMs)
-    return Finished(occurrence, track, { openQuestion()?.takeIf { it === question } }, submit, ::selected)
+    return Finished(occurrence, track, ::retainedQuestion, submit, ::selected)
 }

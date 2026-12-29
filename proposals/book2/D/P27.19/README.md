@@ -100,3 +100,19 @@ P27.17 and its Target double. A separate silent history has coincident offsets. 
 consumer compiles separately. The producer combines compiler and engine drafts for this fixture
 only. Real asset and script resolution, bus, session and UI wiring, durable recovery, prerequisite
 gates and existing holds remain open. No integration or ledger change.
+
+## Keeping a marked answer tied to one question
+
+Have the session writer return the same Question instance while that opening is live.
+Return null when it closes. A different object, even with the same ID, is a new
+opening. Once the result observes either change it permanently removes Answer from
+this take's menus. The recording, cursor and Save action remain available while
+the history and hit still match. Withdraw the owner on a real selection change.
+Use a fresh authorized search result for a new attempt.
+
+The menu claims the opening before handing the exact message to the writer. Treat a
+lost submission reply as unknown. Check the writer's committed result independently
+before issuing a fresh attempt. Neither of the local copies can authorize a retry.
+The host must still invalidate an opening that changes between reads, keep the claim
+outside the screen and validate the opening at the actual write. This in-memory
+fixture proves request behavior only.
