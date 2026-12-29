@@ -3,6 +3,7 @@ package studio.sim
 import org.junit.rules.TemporaryFolder
 import studio.kernel.Severity
 import studio.script.compiler.emit.Emitter
+import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.ManifestReader
 import java.nio.file.Files
 import kotlin.test.assertEquals
@@ -13,10 +14,18 @@ internal class WrittenTitle : TemporaryFolder() {
     fun compile(
         script: String,
         cast: String,
+        binding: String = "",
     ): CompiledInputs {
         val root = newFolder(ID).toPath()
         val out = newFolder("packs").toPath()
-        for ((name, text) in mapOf("title.toml" to MANIFEST, "cast.toml" to cast, "seasons/s1/e1.story" to script)) {
+        val texts =
+            listOf(
+                "title.toml" to MANIFEST,
+                "cast.toml" to cast,
+                "seasons/s1/e1.story" to script,
+                "seasons/s1/e1.bind.toml" to binding,
+            )
+        for ((name, text) in texts) {
             val file = root.resolve(name)
             Files.createDirectories(file.parent)
             Files.writeString(file, text.trimIndent() + "\n")
@@ -26,6 +35,9 @@ internal class WrittenTitle : TemporaryFolder() {
         assertEquals(emptyList(), faults.map { "${it.ref?.line} ${it.message}" })
         return assertNotNull(CompiledInputs.read(out.resolve(ID)).getOrNull())
     }
+
+    /** The same title once more, with the line of every instruction. */
+    fun lowered(): List<LoweredEpisode> = checkNotNull(DevelopmentInputs.read(root.toPath().resolve(ID)).getOrNull())
 
     private companion object {
         const val ID = "written"

@@ -17,6 +17,8 @@ internal data class Reachability(
     val total: Int,
     val branches: Map<Int, Set<Boolean>>,
     val unreachable: List<LineSpan>,
+    /** How often nobody answered in time, by the line of the question. */
+    val timeouts: Map<SourceRef, Int> = emptyMap(),
 )
 
 internal data class EpisodeCoverage(
@@ -33,7 +35,7 @@ internal data class EpisodeCoverage(
     val fraction: Double get() = if (total == ZERO) UNIT else executed.toDouble() / total
     val full: Boolean get() =
         executed == total && branches.values.all { it.size == TWO } &&
-            options.values.all { it > ZERO }
+            options.values.all { it > ZERO } && reached.timeouts.values.all { it > ZERO }
 }
 
 /** One reducer per episode. Include the unvisited branch and option domains in the denominator. */
@@ -42,6 +44,7 @@ internal class Coverage(
     jumps: Set<Int>,
     choices: Set<OptionKey>,
     private val endingFlags: Set<FlagId>,
+    private val clocks: Map<Int, Int> = emptyMap(),
 ) {
     constructor(episode: LoweredEpisode, endingFlags: Set<FlagId>) : this(
         episode.sources.refs,
@@ -53,6 +56,7 @@ internal class Coverage(
             }
         },
         endingFlags.toSet(),
+        episode.pack.clocks(),
     ) {
         require(episode.pack.ops.size == sources.size)
     }
@@ -62,6 +66,7 @@ internal class Coverage(
     private val counts = choices.associateWith { ZERO }.toMutableMap()
     private val pins = mutableMapOf<Int, MutableSet<PinId>>()
     private val flags = mutableMapOf<FlagId, Int>()
+    private val timeouts = clocks.mapValues { ZERO }.toMutableMap()
 
     fun record(
         executed: BitSet,
@@ -89,9 +94,20 @@ internal class Coverage(
         pins.getOrPut(interaction) { mutableSetOf() }.add(pin)
     }
 
+    /** A question without a clock of its own is given back by the player, which is an answer like any other. */
+    fun ranOut(interaction: Int) {
+        timeouts.computeIfPresent(interaction) { _, count -> count + ONE }
+    }
+
     fun report(): EpisodeCoverage =
         EpisodeCoverage(
-            Reachability(ops.cardinality(), sources.size, branches.mapValues { it.value.toSet() }, missing()),
+            Reachability(
+                ops.cardinality(),
+                sources.size,
+                branches.mapValues { it.value.toSet() },
+                missing(),
+                timeouts.mapKeys { sources[clocks.getValue(it.key)] },
+            ),
             counts.toMap(),
             pins.mapValues { it.value.toSet() },
             flags.toMap(),
