@@ -31,7 +31,7 @@ public sealed interface PanelFact {
         val hint: Int,
     ) : PanelFact
 
-    /** He tried, and never got it. */
+    /** He tried, and no right answer of his is known: used up, left alone, not told, or he is still at it. */
     public data object Unsolved : PanelFact
 
     public data object Finished : PanelFact
@@ -100,10 +100,10 @@ public class PanelReport private constructor(
             val opened = counted.flatMap { player -> player.records.map { it.at.whole } }.distinct()
             return PanelReport(
                 lines.associateWith { at ->
-                    GroupCounts.over(facts.filterKeys { it.reached(at) }.values.map { it[at].orEmpty() })
+                    over(facts.filterKeys { it.reached(at) }.mapValues { it.value[at].orEmpty() })
                 },
                 opened.sortedWith(compareBy({ it.season }, { it.episode })).associateWith { episode ->
-                    GroupCounts.over(counted.mapNotNull { it.said(episode) })
+                    over(counted.mapNotNull { player -> player.said(episode)?.let { player to it } }.toMap())
                 },
                 counted.filter { it.yes.road != null }.map { PanelRoad(it.mark, it.records) },
                 people.flatMap { it.words },
@@ -111,6 +111,15 @@ public class PanelReport private constructor(
             )
         }
     }
+}
+
+/**
+ * An open road stands beside the counts, and whoever takes the open ones away from a count sees what is left. If those
+ * are one to four players, they are not in the count: they said yes to a group and not to their road.
+ */
+private fun over(players: Map<Player, Set<PanelFact>>): GroupCounts<PanelFact>? {
+    val open = players.filterKeys { it.yes.road != null }
+    return GroupCounts.over((if (players.size - open.size < GroupCounts.SMALLEST) open else players).values)
 }
 
 private val PanelLine.whole: PanelEpisode get() = PanelEpisode(season, episode)
