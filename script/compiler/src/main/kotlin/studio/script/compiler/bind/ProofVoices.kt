@@ -54,12 +54,8 @@ internal class ProofVoices(
     }
 
     private fun sender(message: Target.Message): Voice? {
-        val line =
-            anchors.items.filterIsInstance<Item.Message>().firstOrNull {
-                val thread = anchors.tree.resolved.contexts[it.ref] as? Context.InThread
-                thread?.id == message.thread && message.fragment in Fold.normalize(it.text)
-            }
-        return line?.let { anchors.tree.resolved.speakers[it.ref] }?.let { speaker(it.value, message.thread) }
+        val from = anchors.line(message)?.let { anchors.tree.resolved.speakers[it.ref] }
+        return from?.let { speaker(it.value, message.thread) }
     }
 
     private fun speaker(
@@ -81,6 +77,20 @@ internal class ProofVoices(
     }
 }
 
+/** The voices of one sitting: what its writer declared, and what the pins of this episode were cut from. */
+internal fun SittingScope.voices(bound: BoundSitting): ProofVoices {
+    val question = anchors.items.filterIsInstance<Item.Choice>().firstOrNull()
+    val sources = question?.let { file.pinSources { raw -> proof(raw, it) } }.orEmpty()
+    return ProofVoices(anchors, cast, bound.sitting.voices, sources)
+}
+
+/** The line of this episode a message target stands for. */
+internal fun Anchors.line(message: Target.Message): Item.Message? =
+    items.filterIsInstance<Item.Message>().firstOrNull {
+        val thread = tree.resolved.contexts[it.ref] as? Context.InThread
+        thread?.id == message.thread && message.fragment in Fold.normalize(it.text)
+    }
+
 /** What the pins of this file were cut from. A source that is no message and no paper has no voice to lend. */
 internal fun BindingFile.pinSources(read: (String) -> Target?): Map<PinId, Target> =
     blocks("pin")
@@ -88,7 +98,7 @@ internal fun BindingFile.pinSources(read: (String) -> Target?): Map<PinId, Targe
         .toMap()
 
 /** The file or clip an item lies in. Two lines of one register are one paper. */
-private fun Target.paper(): AssetId? =
+internal fun Target.paper(): AssetId? =
     when (this) {
         is Target.File -> id
         is Target.Line -> file

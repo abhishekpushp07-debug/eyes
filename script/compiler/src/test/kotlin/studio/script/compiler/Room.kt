@@ -17,6 +17,10 @@ import studio.script.compiler.lower.Lowering
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TomlSource
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Target
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
@@ -27,7 +31,7 @@ import kotlin.test.assertNotNull
 /** One episode, bound and lowered like any other. Its `[[sitting]]` blocks stand in a file of their own. */
 internal class Room(
     title: Path,
-    number: Int = 1,
+    number: Int = ONE,
 ) {
     val source: TitleSource = assertNotNull(ManifestReader.read(title).getOrNull())
     private val tree = Binder.bind(source, storyTree(source))
@@ -49,7 +53,20 @@ internal class Room(
 
     fun read(block: BindingBlock = blocks.single()): Outcome<BoundSitting> = scope.readSitting(block)
 
+    /** The same episode, with [target] as what the first answer of the first question takes. */
+    fun taking(target: Target): SittingScope {
+        val pack = episode.pack
+        val table = pack.interactions.first()
+        val first = with(table.options.first()) { OptionDef(label, say, result, pins, listOf(target), flags) }
+        val options = table.options.drop(ONE) + first
+        val asked = with(table) { InteractionDef(present, tool, resolve, prompt, anchor, options, closesAt) }
+        val questions = listOf(asked) + pack.interactions.drop(ONE)
+        val changed = with(pack) { EpisodePack(header, ops, questions, pages, pins, places, assets, direction) }
+        return SittingScope(scope.anchors, scope.file, scope.cast, episode.copy(pack = changed))
+    }
+
     companion object {
+        private const val ONE = 1
         private val TITLE =
             """
             id = "room"
