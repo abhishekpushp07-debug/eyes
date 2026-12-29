@@ -125,7 +125,7 @@ Block observation if the receipt or ID is missing, the selection has expired
 or the progress setting is off. Deletion preserves the local save and its
 confirmation state.
 
-Journal version 2 retains the optional deletion and edition at each floor.
+Journal versions 2 and 3 retain the optional deletion and edition at each floor.
 Version 1 receipts keep their previous floors and cadence, with no deletion
 inferred. Refuse any write larger than 65,536 bytes before file replacement.
 A reservation against an observed deletion keeps that exact ID and edition
@@ -138,7 +138,7 @@ floor and observation together. If that result was lost before the record
 was replaced, treat it as unknown. Never infer a failed upload from age.
 
 Read only binary flags, a nonblank edition for each stored deletion and a
-pending marker accompanied by an attempt time and at least one revision.
+pending marker accompanied by an attempt time and at least one positive revision.
 Reject inconsistent records even if the checksum matches. Recheck the record
 before issuing a review or confirming a replay match.
 
@@ -171,11 +171,28 @@ stays unchanged. The floor is neither an upload confirmation nor a new grant.
 Only a higher committed revision can send at a later natural moment, subject
 to the usual cadence, consent, identity, absence evidence and outbound gate.
 
-An explicit EmptySlot permits removing the cloud copy but supplies no local
-revision or alias. It creates no floor. An unknown slot blocks the action.
-After a peer deletion with no prior receipt, or a deletion with no local
-commit, the writer still lacks evidence for a first upload to that tombstone.
-Keep recovery of such cases open pending provider and writer evidence.
+An explicit EmptySlot permits removing the cloud copy. Vacancy alone
+creates no floor. A trusted writer can also publish the highest revision
+ever allocated for this profile and logical client in EmptySlot.through.
+Use zero only for independently established first use. Never infer zero
+from a missing file, an empty slot, a reset or an unavailable backup.
+Bind Selection.scope separately from authenticated profile and client
+records. Reject negative revisions or a mismatched binding before lookup.
+Keep the exact selection and publication through admission. Record the
+reserved deletion ID and edition at the higher of the published revision
+and existing floor, before removal. A late reply for a retired selection,
+publication or host cannot refresh settings. Keep the durable record even
+when the reply is lost.
+
+Version 3 permits a zero floor only alongside a deletion and edition.
+A pending upload still requires a positive revision. Readers retain
+version 1 and 2 validation. Older readers must refuse the new format.
+Only a strictly newer active commit can upload, with current permission,
+at a later natural moment. A second deletion or a changed edition must
+first be observed against the active revision. Deletion never answers a
+consent prompt or supplies another install's choice. Missing writer proof
+or a peer deletion without a prior receipt still supplies no new floor.
+An unknown slot blocks the action.
 
 ## Open before activation
 

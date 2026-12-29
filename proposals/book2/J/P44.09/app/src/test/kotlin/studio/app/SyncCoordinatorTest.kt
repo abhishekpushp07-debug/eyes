@@ -1134,4 +1134,106 @@ class SyncCoordinatorTest {
         assertEquals(0, reads)
         assertEquals(0, outbound.count(CloudSave))
     }
+
+    private suspend fun emptyDeletion(through: Commit?): (suspend () -> Boolean)? {
+        active = Selection(player, observed, outbound, title, "1", null, store, scope)
+        val empty = EmptySlot(active, through)
+        window = SyncCoordinator.Window(title, ReceiptJournal(file, title) { empty })
+        return coordinator(phone, cloud).deletion()
+    }
+
+    @Test fun explicitVacantDeletionAllowsFirstOfflineCommitOnlyForTheSameScopeAndGrant() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        assertTrue(cloud.editConsent(title)!!(false))
+        val remove = checkNotNull(emptyDeletion(Commit(scope, 0)))
+        assertTrue(remove() && !remove())
+        assertNull((peer.peek(title) as Success).value)
+        assertEquals(false, cloud.consent(title))
+        link.set(Link.None)
+        reopen().on(Moment.EpisodeEnd)
+        link.set(Link.Metered)
+        reopen().on(Moment.Background)
+        assertTrue(cloud.editConsent(title)!!(true))
+        reopen(binding = scope.copy(profile = UUID.randomUUID())).on(Moment.Background)
+        reopen(binding = scope.copy(client = UUID.randomUUID())).on(Moment.Background)
+        reopen().on(Moment.SignedIn)
+        assertEquals(0, cloud.uploadAttempts)
+        reopen().on(Moment.Background)
+        assertEquals(1, outbound.count(CloudSave))
+        assertEquals(0, outbound.count(AchievementUnlock))
+        assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+    }
+
+    @Test fun vacantDeletionRequiresIndependentMatchingEvidenceToRecordAnyFloor() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        val before = file.readBytes()
+        assertNull(emptyDeletion(Commit(scope.copy(client = UUID.randomUUID()), 0)))
+        assertNull(emptyDeletion(Commit(scope.copy(profile = UUID.randomUUID()), 0)))
+        assertNull(emptyDeletion(Commit(scope, -1)))
+        assertEquals(0, reads)
+        val remove = checkNotNull(emptyDeletion(Commit(scope, 0)))
+        cloud.enqueue { active = select(null); null }
+        assertTrue(!remove())
+        assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+        assertTrue(checkNotNull(emptyDeletion(null))())
+        assertArrayEquals(before, file.readBytes())
+        reopen(episode = 2).on(Moment.Background)
+        reopen(episode = 3).on(Moment.EpisodeEnd)
+        assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun vacantDeletionProtectsRetiredRevisionsAndDiscardsALateReply() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        val remove = checkNotNull(emptyDeletion(Commit(scope, 5)))
+        afterDelete = { active = select(null) }
+        assertTrue(!remove() && !remove())
+        assertNull((peer.peek(title) as Success).value)
+        reopen(episode = 5).on(Moment.Background)
+        assertEquals(0, cloud.uploadAttempts)
+        reopen(episode = 6).on(Moment.Background)
+        assertArrayEquals(local(6).bytes(), (peer.download(title) as Success).value)
+        assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun newerPeerDeletionAfterVacancyProtectsAllOfflineWorkThroughObservation() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        assertTrue(checkNotNull(emptyDeletion(Commit(scope, 0)))())
+        link.set(Link.None)
+        reopen(episode = 2).on(Moment.EpisodeEnd)
+        assertTrue(peer.delete(title) is Success)
+        link.set(Link.Metered)
+        reopen(episode = 2).on(Moment.Background)
+        reopen(episode = 2).on(Moment.Background)
+        assertEquals(0, cloud.uploadAttempts)
+        reopen(episode = 3).on(Moment.EpisodeEnd)
+        assertEquals(1, cloud.uploadAttempts)
+        assertArrayEquals(local(3).bytes(), (peer.download(title) as Success).value)
+    }
+
+    @Test fun vacancyCannotMasqueradeAsAnOlderReceiptOrPendingUpload() = runBlocking {
+        assertTrue(journal().initialize())
+        remote(4)
+        assertTrue(checkNotNull(emptyDeletion(Commit(scope, 0)))())
+        val valid = file.readBytes()
+        val prior = reads
+        for (version in listOf(2, 3)) {
+            val bytes = valid.copyOf()
+            val buffer = java.nio.ByteBuffer.wrap(bytes)
+            buffer.putInt(version)
+            if (version == 3) {
+                buffer.position(6 + title.value.length)
+                buffer.putLong(10).putLong(-1).put(1)
+            }
+            val offset = bytes.size - Long.SIZE_BYTES
+            buffer.putLong(offset, java.util.zip.CRC32().apply { update(bytes, 0, offset) }.value)
+            file.writeBytes(bytes)
+            reopen().on(Moment.Start)
+            assertArrayEquals(bytes, file.readBytes())
+        }
+        assertEquals(prior, reads)
+    }
 }

@@ -60,6 +60,7 @@ internal class SyncCoordinator(
         val edition: String,
         val local: Local?,
         val clientKey: Any = client,
+        val scope: SaveScope? = local?.scope,
     )
 
     /** Only committed, active-slot revisions. Never pass a set-aside or uncertain copy here. */
@@ -168,13 +169,14 @@ internal class SyncCoordinator(
                     // Persist before removal. Cancellation or a lost reply cannot roll this floor back.
                     admitted = context.isActive && live() &&
                         when (slot) {
-                            is EmptySlot -> journal.intact()
+                            is EmptySlot -> slot.through?.let { journal.save(window, it, deletion = deletion) }
+                                ?: journal.intact()
                             is ActiveSlot -> journal.save(window, slot.commit, deletion = deletion)
                         }
                     admitted
                 }
                 context.ensureActive()
-                admitted && result is Success
+                admitted && result is Success && current(original, slot) && journal.intact()
             } finally {
                 pending = false
                 window.busy = false

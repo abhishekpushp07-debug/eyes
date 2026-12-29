@@ -21,7 +21,8 @@ internal data class Tombstone(val id: UUID, val edition: String)
 
 /** Replace on every change, even a return to the same save or an empty slot. */
 internal sealed interface Publication
-internal class EmptySlot(val selection: Selection) : Publication
+/** The writer can separately attest the highest revision ever allocated, zero only before first use. */
+internal class EmptySlot(val selection: Selection, val through: Commit? = null) : Publication
 internal class ActiveSlot(val client: CloudOffers, val local: Local, val commit: Commit) : Publication
 
 /** One trusted private file per install and title. Open again only after the previous writer has stopped. */
@@ -53,8 +54,13 @@ internal class ReceiptJournal(
         if (selection.title != title) return null
         val slot = currentSlot() ?: return null
         val local = selection.local
-        if (local == null) return slot.takeIf { it is EmptySlot && it.selection === selection }
+        if (local == null) {
+            if (slot !is EmptySlot || slot.selection !== selection) return null
+            val through = slot.through ?: return slot
+            return slot.takeIf { through.scope == selection.scope && through.revision >= 0 }
+        }
         if (slot !is ActiveSlot || slot.client !== selection.client || slot.local !== local) return null
+        if (selection.scope != slot.commit.scope) return null
         if (local.scope != slot.commit.scope || local.revision != slot.commit.revision) return null
         return slot.takeIf { it.commit.revision > 0 }
     }
@@ -97,7 +103,7 @@ internal class ReceiptJournal(
             if (bytes.size < 8) return false
             val input = DataInputStream(bytes.inputStream())
             val version = input.readInt()
-            if (version !in 1..2 || input.readUTF() != title.value) return false
+            if (version !in 1..3 || input.readUTF() != title.value) return false
             val attempt = input.readLong()
             val failure = input.readLong()
             val pending = input.flag()
@@ -107,14 +113,16 @@ internal class ReceiptJournal(
             repeat(count) {
                 val scope = SaveScope(UUID(input.readLong(), input.readLong()), UUID(input.readLong(), input.readLong()))
                 val revision = input.readLong()
-                val deletion = if (version == 2 && input.flag()) {
+                val deletion = if (version >= 2 && input.flag()) {
                     val id = UUID(input.readLong(), input.readLong())
                     val edition = input.readUTF()
                     if (edition.isBlank()) return false
                     Tombstone(id, edition)
                 } else null
-                if (revision <= 0 || floors.put(scope, Floor(revision, deletion)) != null) return false
+                if (revision < 0 || revision == 0L && (version < 3 || deletion == null)) return false
+                if (floors.put(scope, Floor(revision, deletion)) != null) return false
             }
+            if (pending && floors.values.none { it.revision > 0 }) return false
             val sum = CRC32().apply { update(bytes, 0, bytes.size - 8) }.value
             if (input.readLong() != sum || input.available() != 0) return false
             expected = bytes
@@ -135,6 +143,8 @@ internal class ReceiptJournal(
         deletion: Tombstone? = null,
     ): Boolean {
         if (window.title != title || !intact()) return false
+        if (pending && (commit == null || commit.revision <= 0 || window.lastAttempt == null)) return false
+        if (commit != null && (commit.revision < 0 || commit.revision == 0L && deletion == null)) return false
         healthy = false
         if (pending && commit != null) prior = floors[commit.scope]
         if (commit != null) {
@@ -145,7 +155,7 @@ internal class ReceiptJournal(
         try {
             val bytes = ByteArrayOutputStream()
             val output = DataOutputStream(bytes)
-            output.writeInt(2)
+            output.writeInt(3)
             output.writeUTF(title.value)
             output.writeLong(window.lastAttempt ?: -1)
             output.writeLong(window.failedAt ?: -1)
