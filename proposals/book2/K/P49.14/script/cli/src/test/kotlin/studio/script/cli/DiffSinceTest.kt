@@ -237,7 +237,7 @@ class DiffSinceTest {
             override val revision = current
             override fun current() = true
             override fun expected(kind: Kind) = when (kind) {
-                Kind.CHANGED_SCRIPTS -> Ids(current, kind, claimed, tag)
+                Kind.CHANGED_SCRIPTS -> Ids(current, kind, claimed, tag, claimed.filter { it == "a" })
                 Kind.DIFF -> Ids(current, kind, listOf(tag.id))
                 else -> Ids(current, kind, emptyList())
             }
@@ -254,7 +254,7 @@ class DiffSinceTest {
                 }.project(tag.id, tag.revision, current))
                 assertEquals(listOf("a"), result.removedScripts)
                 val since = Handoff.Tag(result.tag, result.baseline)
-                val ids = Ids(result.current, Kind.CHANGED_SCRIPTS, result.changedScripts, since)
+                val ids = Ids(result.current, Kind.CHANGED_SCRIPTS, result.changedScripts, since, result.removedScripts)
                 return Handoff.Diff(result.current, result.tag, result.seasonBreak, result.baseline, ids)
             }
         }
@@ -262,7 +262,12 @@ class DiffSinceTest {
         for (mask in 0 until 8) {
             claimed = listOf("c", "b", "a").filterIndexed { i, _ -> mask and (1 shl i) != 0 }
             val index = builder.index(listOf("--to", "builder"))
-            if (mask == 6) assertEquals(true, assertNotNull(index).seasonBreak) else assertNull(index)
+            if (mask == 6) {
+                assertNotNull(index)
+                assertEquals(true, index.seasonBreak)
+                assertEquals(listOf("a"), index.removedScripts)
+                assertEquals(listOf("b"), index.payloadScripts)
+            } else assertNull(index)
         }
         assertEquals(8, reads)
     }

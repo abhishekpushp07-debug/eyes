@@ -5,7 +5,7 @@ Use proposals/book2/K in a checkout. Supply JDK 17+, existing Kotlin 2.5.0 and J
 jars and reference 5318a2bce38e7d2a08aaed51390d89613e977155. The runner checks both source
 hashes, keeps the P06.21 classifier without its file reader, and builds StructureHash over
 synthetic IR signatures. Its local envelope compares the complete shape string directly.
-It compiles the unmodified sibling P49.23 Handoff.kt only in the test module.
+It compiles the matching sibling P49.23 Handoff.kt only in the test module.
 
 Pass `--since <revision>` after the verb and a local line sink. The host must resolve an
 authorized revision name, enroll before reads and supply stable, verified baseline and
@@ -32,8 +32,10 @@ identities and tag on a single read. The host owns enrollment, liveness and reti
   `[a-z0-9][a-z0-9-]{0,47}` format. No paths or source text.
 - The sorted changedScripts list includes additions, removals, moves between episode slots
   and version changes. A replacement with a new ID includes both IDs. Keep removedScripts as
-  explicit deletion metadata. Those IDs have no current payload. The P49.23 index alone
-  cannot convey that distinction. An empty list still requires complete source evidence.
+  explicit deletion metadata. Pass both lists in the same P49.23 CHANGED_SCRIPTS batch.
+  The independent expected and collected batches must also identify deletions.
+  Only the checked payloadScripts list identifies current scripts to collect. A null
+  list blocks collection. An empty list still requires complete source evidence.
 - The generated report and seasonBreak refer to the compiled revisions. Source edits can
   leave packs equal. A binding change can affect a pack while the script stays unchanged.
   Never infer changed script IDs or permission from the report or the exit code.
