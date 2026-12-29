@@ -191,12 +191,31 @@ opening a question. A sibling path on the same projected rows or a copy
 of the original track cannot establish this pairing. Keep the approved
 projection outside saves. Only the host verifies clip bytes and marks.
 
-From D run the joined IndexedPlaybackTest suite with the existing inputs.
+From D run the recorder checks. With both drafts present, run the
+joined IndexedPlaybackTest suite to exercise the twin switches below.
 
 ```bash
+BASE="$PWD/tech" LIB="$PWD/lib" bash proposals/book2/D/P27.19/verify.sh
 BASE="$PWD/tech" LIB="$PWD/lib" bash proposals/book2/D/P27.03/verify.sh
 ```
 
 The duplicate hit stays on the second message at 5000 ms after a pause,
 reselection and mute. A tied notice has no action. The index keeps its
 one-second written duration. Actual media and interface checks remain open.
+
+## A different take during transport
+
+A tap can seek the active clip without replacing the screen. Recheck the
+selected hit on both sides of that seek. During save, check again as soon
+as the final position arrives, before pausing or releasing the handle.
+Release can synchronously restore the old result. Once a different history
+is observed the old screen owner stays retired, even if both saved copies
+still match its previous checkpoint. Ordinary display frames skip that
+extra lookup.
+
+Use the existing serialized host and a fresh search for the selected take.
+Its original written track and approved VoicePath still own the grant.
+Callbacks on the old screen cannot answer a question with the same ID or
+claim the new clip. The index resolver must read the current selection
+independently. A change hidden entirely within one callback needs host
+invalidation because the recorder cannot observe it.

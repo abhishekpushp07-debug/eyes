@@ -105,6 +105,8 @@ internal class RecordingPlayback private constructor(
     private var active: Int? = null
     private var pressWindow: Any? = null
     private var sampleRevision = 0L
+    private var confirmSeek: (() -> Boolean)? = null
+    private var confirmSample: (() -> Boolean)? = null
     private var start = 0L
     private var end = durationMs
 
@@ -177,6 +179,7 @@ internal class RecordingPlayback private constructor(
                 occurrence, requireNotNull(track.rows), track.durationMs,
                 { checked(openQuestion) }, { if (selected()) submit(it) },
             )
+            private var saving = false
 
             private fun selected(): Boolean {
                 var valid = false
@@ -197,7 +200,14 @@ internal class RecordingPlayback private constructor(
 
             fun replace(grant: Occurrence, copy: RecordingView.Selection.Saved? = null): RecordingView? {
                 if (current !== grant || !grant.availableFor(track) || !track.hasVoiceMarks) return null
-                return checked { screens.replacePlayback(copy) { RecordingPlayback(track, grant) } }
+                return checked {
+                    screens.replacePlayback(copy) {
+                        RecordingPlayback(track, grant).apply {
+                            confirmSeek = ::selected
+                            confirmSample = { !saving || selected() }
+                        }
+                    }
+                }
             }
 
             /** After withdrawing voice, restore the same checkpoint on the silent cursor. */
@@ -209,8 +219,15 @@ internal class RecordingPlayback private constructor(
                 return checked { screens.replace(copy, clockMs) }
             }
 
-            fun save(view: RecordingView) =
-                if (busy != 0 || uncertain) null else checked { screens.save(view) }
+            fun save(view: RecordingView): RecordingView.Selection.Saved? {
+                if (busy != 0 || uncertain || saving) return null
+                saving = true
+                try {
+                    return checked { screens.save(view) }
+                } finally {
+                    saving = false
+                }
+            }
 
             fun withdraw() = screens.withdraw()
         }
@@ -329,6 +346,8 @@ internal class RecordingPlayback private constructor(
             // Reading the transport can synchronously seek, finish a line or sample a newer frame.
             val revision = ++sampleRevision
             val sample = voice.positionMs
+            // A release callback can restore the old history before save returns.
+            if (confirmSample?.invoke() == false) return
             if (!playing || revision != sampleRevision) return
             cursor.seek(sample.coerceIn(start, end))
         } else cursor.advanceBy(minOf(elapsedMs, end - positionMs))
@@ -381,6 +400,7 @@ internal class RecordingPlayback private constructor(
     override fun seek(offsetMs: Long) {
         if (isClosed || seeking || pausing) return
         check(reveal == null)
+        if (confirmSeek?.invoke() == false) return
         val target = offsetMs.coerceIn(0L, end)
         if (target == end) pause()
         if (isClosed) return
@@ -393,6 +413,8 @@ internal class RecordingPlayback private constructor(
                 seeking = true
                 try {
                     voice.seek(target)
+                    // A direct row tap does not pass through Finished.replace.
+                    if (confirmSeek?.invoke() == false) close()
                 } catch (failure: Throwable) {
                     // Close the cursor now, then drain its stop once the seek has unwound.
                     interrupted = failure
