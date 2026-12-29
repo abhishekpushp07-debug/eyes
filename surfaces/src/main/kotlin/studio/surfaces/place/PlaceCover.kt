@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +28,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import studio.script.model.LexKeys
 import studio.script.model.scene.PlaceRef
+import studio.script.model.words.P68Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
@@ -51,17 +53,39 @@ public fun PlaceCover(
             .first()
             .eye.floor
     val floor = place.floors.find { it.id == first } ?: place.floors.first()
-    PlanDrawing(
-        floor,
+    val enter = Studio.lexicon.text(P68Words.OPEN)
+    Box(
         modifier
             .fillMaxWidth()
             .height(COVER_DP.dp)
             .clip(Studio.shapes.card)
             .background(Studio.colors.surface1)
-            .clickable(role = Role.Button) { open = true }
+            .clickable(onClickLabel = enter, role = Role.Button) { open = true }
             .semantics { contentDescription = place.label },
-    )
+    ) {
+        PlanDrawing(floor, Modifier.fillMaxSize())
+        Door(enter, Modifier.align(Alignment.BottomEnd))
+    }
     if (open) PlaceDialog(place.label, { open = false }, page)
+}
+
+/** Without a word nobody takes a drawing for a door. A screen reader hears it with the click. */
+@Composable
+private fun Door(
+    word: String,
+    modifier: Modifier,
+) {
+    val space = Studio.dimens.space8
+    Text(
+        word,
+        modifier
+            .clearAndSetSemantics {}
+            .padding(space)
+            .background(Studio.colors.accent, Studio.shapes.pill)
+            .padding(horizontal = Studio.dimens.space16, vertical = space),
+        Studio.type.label,
+        Studio.colors.onAccent,
+    )
 }
 
 @Composable

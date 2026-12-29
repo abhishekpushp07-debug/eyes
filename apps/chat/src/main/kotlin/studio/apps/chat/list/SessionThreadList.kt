@@ -36,8 +36,10 @@ import studio.apps.chat.anonymousContacts
 import studio.apps.chat.chatContent
 import studio.apps.chat.rememberControlAction
 import studio.apps.chat.sessionAvatarStyle
+import studio.engine.query.ConversationRow
 import studio.engine.query.InteractionView
 import studio.kernel.ThreadId
+import studio.script.model.Cast
 import studio.ui.kit.tokens.Dimens
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.plugin.isAnonymousNumber
@@ -73,7 +75,7 @@ private class ListPage(
         try {
             val earlier = source.earlierPreviews(threads)
             source.session.conversationRows.collect { rows ->
-                cells.update(earlier.merge(rows))
+                cells.update(earlier.merge(rows.map(cast::shown)))
                 published.value = true
                 interactive = true
             }
@@ -82,6 +84,13 @@ private class ListPage(
             interactive = false
         }
     }
+}
+
+/** The engine sends the names of the script. This phone may have saved others, and then the first stay as aliases. */
+private fun Cast.shown(entry: ConversationRow): ConversationRow {
+    val title = threads.find { it.id == entry.row.id }?.title ?: entry.row.title
+    val sender = contacts.find { entry.sender in it.aliases }?.name ?: entry.sender
+    return entry.copy(row = entry.row.copy(title = title), sender = sender)
 }
 
 /** A row tap stays on the same app stack. */

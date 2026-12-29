@@ -49,12 +49,17 @@ public class PlacePlugin(
         }
         val (place, ask) = asked
         val shown = media(place)
-        val open = rememberOpenPlace(place, ask, shown.means(place))
+        val open = rememberOpenPlace(place, ask, shown.means(place), rememberMemory(session, frame))
         val miss = LocalAnswerMiss.current
         val deeds =
             remember(frame, request, host, miss) {
                 val delivery = PlaceDelivery(session, frame, host, miss)
-                PlaceDeeds(session.slips(frame, place), request.interaction.prompt, onAnswer = delivery::submit)
+                PlaceDeeds(
+                    session.slips(frame, place),
+                    request.interaction.prompt,
+                    onBack = host::dismiss,
+                    onAnswer = delivery::submit,
+                )
             }
         PlaceSheet(open, shown, deeds)
     }
@@ -69,10 +74,16 @@ public fun PlaceVisit(
     onFile: ((AssetId) -> Unit)? = null,
 ) {
     val frame by session.state.collectAsState()
-    val open = rememberOpenPlace(place, null, media.means(place))
+    val open = rememberOpenPlace(place, null, media.means(place), rememberMemory(session, frame))
     val deeds = remember(frame, place, onFile) { PlaceDeeds(session.slips(frame, place), onFile = onFile) }
     PlaceSheet(open, media, deeds)
 }
+
+@Composable
+private fun rememberMemory(
+    session: TitleSession,
+    frame: SessionState,
+): PlaceMemory = remember(session, frame.playback) { PlaceMemory.of(session) }
 
 private fun TitleSession.slips(
     frame: SessionState,

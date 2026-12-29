@@ -24,6 +24,8 @@ internal data class PlaceState(
     val thing: String? = null,
     /** Null while the tape is put away, else no end, one held, or both read. */
     val tape: List<String>? = null,
+    /** He has gone to a stand himself, if only to the one he was put on. An answer that nobody gave is none. */
+    val stood: Boolean = false,
 )
 
 /** Every move in a place. A name the place does not have changes nothing, so no tier needs a rule of its own. */
@@ -42,11 +44,20 @@ internal class PlaceSession(
         return PlaceState(tier, Whereabouts(tier.house(Showing.ROOM), first.id, first.eye.floor))
     }
 
+    /** The same room once more: he is where he was, with an empty hand and in the best tier there is. */
+    fun again(
+        was: Whereabouts,
+        means: PlaceMeans,
+    ): PlaceState = restore(save(PlaceState(PlaceTier.FULL, was)), means)
+
     /** Things he has touched and the end of a tape come with him, so that he can measure from one stand to another. */
     fun go(
         state: PlaceState,
         stand: String,
-    ): PlaceState = stands[stand]?.let { state.copy(at = Whereabouts(Showing.ROOM, stand, it.eye.floor)) } ?: state
+    ): PlaceState {
+        val level = stands[stand]?.eye?.floor ?: return state
+        return state.copy(at = Whereabouts(Showing.ROOM, stand, level), stood = true)
+    }
 
     fun show(
         state: PlaceState,
@@ -87,7 +98,7 @@ internal class PlaceSession(
         }
     }
 
-    /** What he would answer now. Where he stands is his answer to "from where". */
+    /** What he would answer now. Where he stands is his answer to "from where", as soon as he has chosen it. */
     fun answer(
         state: PlaceState,
         ask: Ask,
@@ -95,7 +106,7 @@ internal class PlaceSession(
         val names =
             when (ask) {
                 Ask.TOUCH -> listOfNotNull(state.thing)
-                Ask.STAND -> listOf(state.at.stand)
+                Ask.STAND -> listOfNotNull(state.at.stand.takeIf { state.stood })
                 Ask.TAPE -> state.tape.orEmpty()
             }
         return Places.answer(place, ask, names)
@@ -116,7 +127,8 @@ internal class PlaceSession(
 
     fun save(state: PlaceState): List<String> =
         with(state) {
-            listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty(), "${tape != null}") + tape.orEmpty()
+            listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty(), "${tape != null}", "$stood") +
+                tape.orEmpty()
         }
 
     /** What no longer fits is left out. The tier may be lower than before and never higher: nobody is moved while he looks. */
@@ -135,14 +147,17 @@ internal class PlaceSession(
                 stand = stand.takeIf { it in stands } ?: fresh.at.stand,
                 level = level.takeIf { it in levels } ?: fresh.at.level,
             )
-        val tape = saved.drop(TAPE_FROM).filter { it in points }.takeIf { saved[TAPE_FROM.dec()].toBoolean() }
-        val state = PlaceState(now, at, thing.takeIf { it in spots }, tape)
-        return if (at.showing == Showing.ROOM) go(state, at.stand) else state
+        val tape = saved.drop(TAPE_FROM).filter { it in points }.takeIf { saved[TAPING].toBoolean() }
+        val stood = stand in stands && saved[STOOD].toBoolean()
+        val state = PlaceState(now, at, thing.takeIf { it in spots }, tape, stood)
+        return if (at.showing == Showing.ROOM) go(state, at.stand).copy(stood = stood) else state
     }
 
     private companion object {
         const val ENDS = 2
-        const val TAPE_FROM = 6
+        const val TAPING = 5
+        const val STOOD = 6
+        const val TAPE_FROM = 7
 
         /** The first touch holds, the second reads, a third starts again. The same point twice is let go. */
         fun List<String>.with(name: String): List<String> =

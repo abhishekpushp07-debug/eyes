@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -118,10 +119,11 @@ internal fun TapeBar(
         modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = Studio.dimens.space16),
         verticalArrangement = gap,
     ) {
-        val name = tape.evidence
+        val before = before(tape)
+        val name = (before ?: tape).evidence
         Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
             val lines = if (shelf.carried == null) READING_LINES else READING_LINES.inc()
-            Steady(tape.said(words), lines, Modifier.weight(WHOLE))
+            Steady(listOfNotNull(tape, before).joinToString("\n") { it.said(words) }, lines, Modifier.weight(WHOLE))
             if (name != null && name !in shelf.names) {
                 QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
             }
@@ -143,6 +145,14 @@ internal fun TapeBar(
             }
         }
     }
+}
+
+/** A third cross begins a new length. The one he has just read stays in the line and can be kept until the new one is there. */
+@Composable
+private fun before(tape: Tape): Tape? {
+    var last by remember { mutableStateOf<Tape?>(null) }
+    SideEffect { if (tape.reading != null) last = tape }
+    return last.takeIf { tape.reading == null }
 }
 
 /** The words are always whole. The buttons go under them when there is no room beside them. */
@@ -167,7 +177,8 @@ private fun TapeRow(
     }
 }
 
-/** One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well. */
+/** One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well,
+ * and with none the word goes at once. */
 @Composable
 internal fun NothingThere(
     misses: Int,
@@ -177,8 +188,8 @@ internal fun NothingThere(
     val aside = remember { Animatable(REST) }
     val calm = Studio.reduceMotion
     LaunchedEffect(misses) {
-        if (misses == NO_TOUCH) return@LaunchedEffect
-        shown = true
+        shown = misses != NO_TOUCH
+        if (!shown) return@LaunchedEffect
         if (!calm) aside.animateTo(REST, shake)
         delay(WORD_MS)
         shown = false
