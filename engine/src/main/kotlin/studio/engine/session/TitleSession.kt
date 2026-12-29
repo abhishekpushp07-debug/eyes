@@ -78,7 +78,7 @@ public class TitleSession(
             gate,
             episodes,
             storage,
-            archive::showed,
+            archive,
         )
     private val past = SessionPast(actor, archive, storage?.io ?: EmptyCoroutineContext)
 
