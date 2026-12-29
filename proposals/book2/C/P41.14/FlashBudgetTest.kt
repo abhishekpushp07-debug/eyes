@@ -3,13 +3,62 @@ package studio.render.fx
 import kotlin.math.abs
 import studio.render.fx.safety.FlashBudget
 import studio.render.fx.safety.FlashPolicy
+import studio.render.fx.safety.FlashStage
 import studio.render.fx.stream.StreamEffects
 import studio.render.fx.stream.StreamEffects.Cue
 import studio.script.compiler.check.StageFlashWindow
 import studio.script.compiler.check.StageSwing
 import studio.script.compiler.check.stageFlashRate
 
+private fun entryContinuity() {
+    var paths = 0
+    for (policy in listOf(FlashPolicy(false, true), FlashPolicy(true, false), FlashPolicy(true))) {
+        for (dimMs in listOf(-1L, 0L, 497L, 1000L)) {
+            val stage = FlashStage(policy)
+            val at = Long.MAX_VALUE - 2001
+            if (dimMs >= 0) checkNotNull(stage.sample(policy, 0, Cue.LightsDown, at - dimMs, at))
+            val before = stage.shown
+            val dim = if (dimMs < 0) 1.0 else StreamEffects.frame(Cue.LightsDown, dimMs, true).channel(1.0)
+            check(before.freezeField && before.channel(1.0) == 0.5 * dim)
+            var previous = before
+            for (ms in 0L..2000L) {
+                val host = if (ms < 437) policy else FlashPolicy(false)
+                val frame = checkNotNull(stage.sample(host, 1, Cue.WhiteOut, at, at + ms))
+                check(frame.freezeField && stage.shown === frame)
+                for (source in listOf(0.0, 0.3, 1.0)) {
+                    val light = frame.channel(source)
+                    val expected = if (ms <= 1000) {
+                        before.channel(source) + (0.5 - before.channel(source)) * ms / 1000
+                    } else 0.5 * (2000 - ms) / 1000
+                    check(abs(light - expected) <= 1e-12 && light <= 0.5)
+                    check(abs(light - previous.channel(source)) <= 0.0005000001)
+                }
+                check(stage.sample(policy, 0, Cue.Cut, at, Long.MAX_VALUE) == null && stage.shown === frame)
+                previous = frame
+            }
+            check(checkNotNull(stage.sample(policy, 2, Cue.Cut, Long.MAX_VALUE, Long.MAX_VALUE)).ended)
+            check(stage.sample(policy, 3, Cue.WhiteOut, Long.MAX_VALUE, Long.MAX_VALUE) == null)
+            paths++
+        }
+    }
+    val normal = FlashPolicy(false)
+    val restricted = FlashPolicy(true)
+    val changed = FlashStage(normal)
+    check(changed.shown.channel(1.0) == 1.0)
+    val capped = checkNotNull(changed.sample(restricted, 0, Cue.WhiteOut, 0, 0))
+    check(capped.freezeField && capped.channel(1.0) == 0.5)
+    for (ms in 1L..2000L) {
+        val prior = changed.shown
+        val next = checkNotNull(changed.sample(normal, 0, Cue.WhiteOut, 0, ms))
+        for (source in listOf(0.0, 1.0)) {
+            check(abs(next.channel(source) - prior.channel(source)) <= 0.0005000001)
+        }
+    }
+    println("FlashStage: $paths entries x 2001 retained frames, 3 channels, stale cuts and terminal cuts")
+}
+
 fun main() {
+    entryContinuity()
     for (effect in FlashBudget.entries) {
         val peak = StageSwing(0, effect.areaPercent, effect.changePercent)
         check(stageFlashRate(List(maxOf(1, effect.excursions)) { peak }) == null)
@@ -61,14 +110,16 @@ fun main() {
     }
     var switches = 0
     for (at in listOf(1L, 249L, 250L, 251L, 999L, 1250L, 1950L)) for (source in listOf(0.0, 0.5, 1.0)) {
-        val playback = StreamEffects.Playback()
         val normal = FlashPolicy(false)
+        val stage = FlashStage(normal)
         val safe = FlashPolicy(true, false)
         fun sample(host: FlashPolicy, ms: Long) =
-            checkNotNull(host.stage(playback, 0, Cue.WhiteOut, 0, ms)).channel(source)
+            checkNotNull(stage.sample(host, 0, Cue.WhiteOut, 0, ms)).channel(source)
         val prior = sample(normal, at)
         var light = sample(safe, at)
-        check(light <= minOf(prior + 1e-12, 0.5))
+        val peak = StreamEffects.frame(Cue.WhiteOut, at, false).channel(1.0)
+        val expected = if (peak > 0.5) prior * 0.5 / peak else prior
+        check(abs(light - expected) <= 1e-12 && light <= 0.5)
         for (ms in at + 1..at + 1001) {
             val next = sample(normal, ms)
             check(next <= light + 1e-12 && light - next <= 0.0005000001)
