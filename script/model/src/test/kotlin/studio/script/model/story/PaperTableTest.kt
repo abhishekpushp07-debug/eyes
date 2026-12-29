@@ -81,6 +81,25 @@ internal class PaperTableTest {
     }
 
     @Test
+    fun everyPlaceOfASheetHasAWordOfItsOwn() {
+        val stills = PaperLight.entries.associateWith { AssetId("lit") }
+
+        fun sheet(
+            trait: String,
+            dent: String,
+            layer: String,
+        ) = PaperSheet(
+            features = listOf(trait(trait, "loop")),
+            relief = PaperRelief(AssetId("dents"), stills, listOf(PaperDent(dent, "Forty", box))),
+            layers = PaperLayers(listOf(PaperLayer(layer, PaperLayer.Kind.WATERMARK, first, "A crown", box))),
+        )
+        assertNull(sheet("tail", "sum", "mark").fault())
+        assertEquals(PaperSheet.Part.RELIEF, sheet("tail", "tail", "mark").fault())
+        assertEquals(PaperSheet.Part.LAYERS, sheet("tail", "sum", "sum").fault())
+        assertEquals(PaperSheet.Part.LAYERS, sheet("tail", "sum", "tail").fault())
+    }
+
+    @Test
     fun aLowLampShowsTheSameDentsInEveryTier() {
         val stills = PaperLight.entries.associateWith { AssetId("lit") }
         val everywhere = PaperDent("a", "One", box)
