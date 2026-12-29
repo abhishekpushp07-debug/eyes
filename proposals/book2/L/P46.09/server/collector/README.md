@@ -19,7 +19,10 @@ node --test "$s/test/collector.test.ts"
 
 GET /health returns 200. POST /usage, /crash and /delete take compact UTF-8 JSON up to
 32,768 bytes. Event keys follow the encoder order. Unknown fields, duplicates and invalid
-values return 400 before storage. The memory store keys one object by day/id. Repeating
+values return 400 before storage. The admission and fold checks share one usage validator.
+Each batch starts and ends exactly once for the same title and episode. Unique question
+ordinals may skip or run out of order. A decision immediately follows its matching answer.
+Optional comfort settings follow all answers in strict enum order. The memory store keys one object by day/id. Repeating
 identical bytes succeeds. Reusing an ID with different bytes fails. A 204 confirms the
 write or deletion. A store error returns 503. The handler never reads address headers,
 sets cookies or logs. The simulation cannot establish host logging policy.

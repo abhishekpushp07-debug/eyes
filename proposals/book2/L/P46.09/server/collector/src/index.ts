@@ -30,10 +30,48 @@ function event(value: unknown): value is Fields {
     }))
 }
 
-function usage(v: unknown): v is Fields {
-  return fields(v, ["id", "day", "appVersion", "titleVersion", "language", "events"]) &&
-    int(v.titleVersion) && languages.some(name => name === v.language) &&
-    Array.isArray(v.events) && v.events.length > 0 && v.events.every(event)
+type UsageEvent = { title: string, episode: number } & (
+  { kind: "began" } | { kind: "ended", lengthBucket: number } | { kind: "comfort", setting: string } |
+  { kind: "answered", ordinal: number, missBucket: number, hintSteps: number, usedOptions: boolean } |
+  { kind: "decision", ordinal: number, option: number }
+)
+
+const settings = shapes.find(shape => Object.hasOwn(shape, "setting"))!.setting as string[]
+
+// P46.05 emits final answers in play order, then comfort settings in enum order.
+export function usage(v: unknown): v is Fields & { titleVersion: number, events: UsageEvent[] } {
+  if (!fields(v, ["id", "day", "appVersion", "titleVersion", "language", "events"]) ||
+      !id(v.id) || !int(v.day) || !int(v.appVersion) || !int(v.titleVersion) ||
+      !languages.some(name => name === v.language) || !Array.isArray(v.events) ||
+      !v.events.every(event)) return false
+  const events = v.events
+  if (events[0]?.kind !== "began" || events.at(-1).kind !== "ended") return false
+  const answered = new Set<number>()
+  let lastSetting = -1
+  for (let i = 1; i < events.length; i++) {
+    const e = events[i]
+    if (e.title !== events[0].title || e.episode !== events[0].episode) return false
+    switch (e.kind) {
+      case "answered":
+        if (lastSetting >= 0 || !int(e.ordinal) || answered.has(e.ordinal)) return false
+        answered.add(e.ordinal)
+        break
+      case "decision":
+        if (events[i - 1].kind !== "answered" || events[i - 1].ordinal !== e.ordinal) return false
+        break
+      case "comfort": {
+        const next = settings.indexOf(e.setting as string)
+        if (next <= lastSetting) return false
+        lastSetting = next
+        break
+      }
+      case "ended":
+        return i === events.length - 1
+      default:
+        return false
+    }
+  }
+  return false
 }
 
 // Closed synthetic diagnostics fixture pending the P46.14 scrubber and build registries.

@@ -58,11 +58,30 @@ test("closed keys, types, bounds, malformed JSON and UTF-8", async () => {
     JSON.stringify(batch).replace('"day":12', '"day":4,"day":12'), new Uint8Array([255]), null,
     ...[{ skill: "unknown" }, { skill: 1 }, { hintSteps: 16 }, { usedOptions: 0 }, { missBucket: 4 },
       { ordinal: 0 }, { timeBucket: -1 }, { title: "unknown" }, { episode: 256 }, { extra: address },
-      { kind: "unknown" }, { skill: undefined }].map(change => ({ ...batch, events: [{ ...answered, ...change }] }))
+      { kind: "unknown" }, { skill: undefined }].map(change => ({ ...batch, events:
+        batch.events.map(e => e === answered ? { ...e, ...change } : e) }))
   ]) await send(memory, "usage", v, 400)
   await send(memory, "crash", { ...crash, message: address }, 400)
   await send(memory, "crash", { ...crash, frames: [address] }, 400)
   assert.equal(memory.rows.size, 0)
+})
+
+test("require a complete episode before writing, allowing skipped or out-of-order questions", async () => {
+  const memory = new Memory()
+  const [start, answer, vote, comfort, end] = batch.events
+  const other = { ...comfort, setting: "ReducedMotion" }
+  for (const events of [
+    [start], [end], [start, start, end], [start, end, end], [start, end, answer, end],
+    [start, { ...end, title: "SampleB" }], [start, answer, { ...end, episode: 2 }],
+    [start, vote, end], [start, answer, { ...vote, ordinal: 2 }, end], [start, answer, vote, vote, end],
+    [start, answer, vote, answer, end], [start, comfort, answer, end], [start, comfort, comfort, end],
+    [start, other, comfort, end]
+  ]) await send(memory, "usage", { ...batch, events }, 400)
+  assert.equal(memory.rows.size, 0)
+  await send(memory, "usage", { ...batch, events: [start, { ...answer, ordinal: 3 }, answer, vote,
+    comfort, other, end] }, 204)
+  await send(memory, "usage", { ...batch, id: "d".repeat(32), events: [start, end] }, 204)
+  assert.equal(memory.rows.size, 2)
 })
 
 test("935 deletion IDs fit, 936 occupy 32769 bytes", async () => {
