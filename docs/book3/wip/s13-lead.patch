@@ -1,4 +1,4 @@
-base a168ceedc93ceac5186a52ff677717420e69603b
+base 54468b788e75c34a8f33fe73494d909c4e98de2b
 diff --git a/app/src/main/kotlin/studio/app/ViewerMedia.kt b/app/src/main/kotlin/studio/app/ViewerMedia.kt
 index bf60ab704..d56ccf0a7 100644
 --- a/app/src/main/kotlin/studio/app/ViewerMedia.kt
@@ -459,271 +459,162 @@ index 16541d6b1..7dc88c0da 100644
      @Test
      fun withdrawingTheSourceRemovesItsActionAndDisposesTheViewer() {
          val grant = sampleInventory(ONE).single()
-diff --git a/docs/bindings/places.md b/docs/bindings/places.md
-index b4dbfc332..b997153d3 100644
---- a/docs/bindings/places.md
-+++ b/docs/bindings/places.md
-@@ -35,3 +35,6 @@ names = [
+diff --git a/docs/book3/hand/s13.md b/docs/book3/hand/s13.md
+index 23c15b0a7..9f0594d81 100644
+--- a/docs/book3/hand/s13.md
++++ b/docs/book3/hand/s13.md
+@@ -1,7 +1,7 @@
+ # S13 · hand page
  
- **As an answer.** A thing or a stand is `spot(storeroom, crate)`. A length is two points of the tape in any order,
- `length(storeroom, hatch-a, hatch-b)`. One question asks for one of the three.
+ NOW: joined 1c83e8f50 is merged in a tree of its own and tested there · the page of a place (C) · the place as an answer and from its pin (B) · the small
+-  film of our second title, P69.10 (A) · the way from a pin to its room P68.23, rooms that stay open, and P52.19 for S02 (lead).
++  film of our second title, P69.10 (A) · the way from a pin to its room P68.23, and P52.19 for S02 (lead).
+ DONE: the check round of decision 27: 52 rules broken by somebody who did not write them, all red at last, eight only after a new test. The nine points of
+   AUDIT-1 are mended and broken again by a second agent. The store room binds from `seasons/s1` like every episode. A moment that is asked for in a film
+   needs a line of its text that begins there (P69.13).
+@@ -19,6 +19,9 @@ SEAM, in `studio.script.model.scene` and `.story`
+ - `MediaLimits.kt`: the one table of sizes (decision 30). `book/second-look.toml` is a table, `docs/bindings/second-look.md`.
+ 
+ ASK
++- S05: **P60.02 exists already.** `sim/.../ThroughEpisode.kt` with `SimStudio.through(request, closed)` is on our branch since 50681913d, with its test: stuck
++  seasons, lines never entered, options never given, passages closed on purpose. Yours wants the seed of a stuck season and counts per episode on top.
++  Please extend ours, and write `Depends on: P69.11` in P60.02; that also clears the last two faults of the index.
+ - S01: `AssetLimits.kt` reads `MediaLimit`. One command `media <title> [--ask]`: `MediaReport.of(source)`, write `page` to the reports, print `faults`, fail when
+   there are any; `--ask` appends `questions` to `book/second-look.toml`. Declare `titles/_fixtures` as an input of `:script:compiler:test`.
+ - S02, S11: P52.19 needs one line of yours in `PlayPhone.kt`: hand `title.on(phone in hand)` to `PhonePlayback`. `TitlePack.on(phone)` is the title with the
+diff --git a/docs/book3/phase-68.md b/docs/book3/phase-68.md
+index 1b6b5cc12..14388a62d 100644
+--- a/docs/book3/phase-68.md
++++ b/docs/book3/phase-68.md
+@@ -42,12 +42,12 @@ north and a scale. Things in it open a note, a pin or a paper. Two points give a
+ ## P68.01 [U] :script:model: The floor plan and the place that four phases share
+ 
+ Files:
+-- `script/model/src/main/kotlin/studio/script/model/scene/FloorPlan.kt`, `PlanSight.kt`, `PlaceRef.kt`, `PlanFaults.kt`, `PlaceFaults.kt`
++- `script/model/src/main/kotlin/studio/script/model/scene/FloorPlan.kt`, `PlaceRef.kt`
+ - `script/model/src/test/kotlin/studio/script/model/scene/FloorPlanTest.kt`
+ - `script/model/src/test/kotlin/studio/script/model/scene/PlaceRefTest.kt`
+ 
+ Whole centimetres, y up, degrees clockwise from the top of the drawing. An opening belongs to a wall. Line of sight goes through windows, gaps and
+-open doors. `faults()` returns sentences for the person who drew it.
++open doors. `faults()` returns sentences for the person who drew it. Sight and faults stand in files of their own beside the two types.
+ 
+ Done when:
+ - [JVM] FloorPlanTest, PlaceRefTest: round trip byte for byte, 3-4-5 distance, sight through a hatch and not through a wall, every fault names its part
+@@ -93,6 +93,7 @@ Done when:
+ 
+ Files:
+ - `tools/place/plan.py`, `tools/place/test_plan.py`
++- `sim/src/test/kotlin/studio/sim/StoreroomTest.kt`
+ 
+ Read walls, openings, things and named points out of the scene and write `<id>.json` in the exact shape of `PlaceRef` without labels. The drawing can never disagree
+ with the model because nobody draws it.
+@@ -284,7 +285,7 @@ Done when:
+ ## P68.17 [U] :render:scene3d: The place in Filament
+ 
+ Files:
+-- `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/NativePlace.kt`, `PlacePreflight.kt`
++- `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/NativePlace.kt`
+ - `render/scene3d/src/test/kotlin/studio/render/scene3d/PlacePreflightTest.kt`
+ - `render/scene3d/src/test/kotlin/studio/render/scene3d/PlaceLevelsTest.kt`
+ - `render/scene3d/src/androidTest/kotlin/studio/render/scene3d/PlaceLifecycleTest.kt`
+@@ -322,15 +323,13 @@ Done when:
+ ## P68.20 [U] :surfaces: Rounds and stills
+ 
+ Files:
+-- `surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt`, `RoundMath.kt`
++- `surfaces/src/main/kotlin/studio/surfaces/place/RoundView.kt`
+ - `surfaces/src/test/kotlin/studio/surfaces/RoundMathTest.kt`
+-- `surfaces/src/test/kotlin/studio/surfaces/PlaceScenesTest.kt`
+-- `render/scene3d/src/test/kotlin/studio/render/scene3d/PlacePicturesTest.kt`
+-- `surfaces/src/test/kotlin/studio/surfaces/RoundShotsTest.kt`
+ - `surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenTest.kt`
+ - `surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt`
+ 
+ The round strip follows the finger sideways without an end. Stills change by the stand. Both draw the same marks and take the same touches as the model.
++PlaceScenesTest, PlacePicturesTest and RoundShotsTest belong here too: the regions of the store room, the camera of the pictures, and how both look.
+ 
+ Done when:
+ - [JVM] RoundMathTest: a region across the seam is hit from both sides; the opening angle equals the still's; one full turn returns to the same pixel
+@@ -339,17 +338,17 @@ Done when:
+ ## P68.21 [U] :surfaces: The tape
+ 
+ Files:
+-- `surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt`; `engine/src/main/kotlin/studio/engine/place/TapePins.kt`
++- `surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt`
+ - `surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt`
+ - `surfaces/src/test/kotlin/studio/surfaces/place/CarriedLengthTest.kt`
+ - `surfaces/src/test/kotlin/studio/surfaces/place/PlaceAnswerTest.kt`
+-- `engine/src/test/kotlin/studio/engine/place/TapePinsTest.kt`
+ 
+ First touch holds, second touch reads, a third starts again. The line and the number stand in the picture and on the plan. "Keep" makes a pin of the player's own with the two labels and the number. A kept reading can be carried: laid on a second pair of points,
+ the old length lies over the new one to scale, in the picture and on the plan, and stands out at the end by the centimetres that are too many; the
+ screen reader says both lengths and what is left over. A touch with no point near says so by a small shake and one word, not by a guess.
+ 
+ Done when:
++- [JVM] TapePinsTest in `:engine`: a kept reading is the same from whichever end, also after a save and a load; a foreign name is no reading
+ - [JVM] CarriedLengthTest: the crate over the hatch stands out by the difference, in the direction of the second pair, from whichever end; a shorter one leaves a gap
+ - [JVM] TapeTest: the same reading in three tiers and on the plan; keeping, listing and removing; a kept reading survives a save and a load and costs under 60 bytes
+ 
+diff --git a/docs/book3/phase-69.md b/docs/book3/phase-69.md
+index c32eafb6c..5230abde6 100644
+--- a/docs/book3/phase-69.md
++++ b/docs/book3/phase-69.md
+@@ -60,6 +60,8 @@ The size of a delivery unit stays with P43.03.
+ 
+ ## P69.03 [U] :script:compiler: The media gate
+ 
++Depends on: P69.02
 +
-+**In later episodes** the room stays open, as its pin does, and it is weighed only once. Write the block again when a question of a
-+later episode asks about it, or when something in it has changed.
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PlaceRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PlaceRules.kt
-index eff56a21e..0e4ec421d 100644
---- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PlaceRules.kt
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PlaceRules.kt
-@@ -11,11 +11,15 @@ import studio.script.model.ir.SetOf
- import studio.script.model.ir.Target
- import studio.script.model.ir.parts
- import studio.script.model.scene.PlaceRef
-+import studio.script.model.story.PlaceEntry
- import studio.script.model.story.PlaceRows
- import studio.script.model.story.PlaceTable
- import java.nio.file.Files
+ Files:
+ - `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt`, `MediaWeights.kt`
+ - `script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt`
+@@ -132,6 +134,7 @@ A save from the middle of the old episode opens in the new one: the same place i
  
--/** The rooms of a season. What the writer named is joined with its drawing, once to complain and once for the pack. */
-+/**
-+ * The rooms of a season. What the writer named is joined with its drawing, once to complain and once for the pack. A room
-+ * stays open in every later episode, as its pin does; the names are those of the last episode that bound it.
-+ */
- internal object PlaceRules : SeasonCheck, TableMaker {
-     override fun check(input: SeasonInput): List<Problem> =
-         input.episodes.flatMap { episode ->
-@@ -33,9 +37,13 @@ internal object PlaceRules : SeasonCheck, TableMaker {
-         input: SeasonInput,
-         into: MadeTables,
-     ) {
-+        var rooms = emptyList<PlaceEntry>()
-         for (episode in input.episodes) {
--            val bound = input.places(episode)?.getOrNull() ?: continue
--            into.put(episode.pack.header.episode, PlaceTable.TABLE, bound)
-+            val own = input.places(episode)?.getOrNull() ?: PlaceTable()
-+            val names = own.places.map { it.place.id }
-+            rooms = own.places + rooms.filter { it.place.id !in names }
-+            val table = PlaceTable(rooms, own.plans)
-+            if (table != PlaceTable()) into.put(episode.pack.header.episode, PlaceTable.TABLE, table)
-         }
-     }
+ Files:
+ - `titles/_fixtures/p69/**`
++- `sim/src/test/kotlin/studio/sim/CartStoryTest.kt`
  
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt
-index cec20dd61..a4c44be0d 100644
---- a/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt
-@@ -27,18 +27,21 @@ internal class MediaGate(
-             } else {
-                 weights.idle(shown + packs.flatMap { it.shown() })
-             }
--        return rows.flatMap { (pack, own) -> episode(pack, own).map { "${pack.address}: $it" } } +
-+        return packs.loads().flatMap { (pack, load) ->
-+            episode(pack, rows.getValue(pack).filter(load::concerns), load).map { "${pack.address}: $it" }
-+        } +
-             idle.map { "$it is in the folder and nobody shows it. Bind it or delete it." }
-     }
+ Two episodes: the first as it was once written (a typed log, a still), and its second look (a clip strip, the store room of p68). The second episode has both from the start.
+ - [SIM] both versions end on every road
+@@ -158,8 +161,10 @@ Every road of the fixture through the real screens in each tier equals its engin
  
-     private fun episode(
-         pack: EpisodePack,
-         rows: List<MediaRow>,
-+        load: MediaLoad,
-     ): List<String> =
-         pack.torn() + rows.flatMap { things(it) + plainest(it, pack) + it.unspoken(pack) } + pack.untold() +
-             pack.posters() +
--            pack.filmIds().flatMap { over("film $it", setOf(it), MediaLimit.FILM, "Shorten it.", weights::large) } +
--            shares(pack, rows) + pack.placeholders() + undelivered(pack)
-+            load.films.flatMap { over("film $it", setOf(it), MediaLimit.FILM, "Shorten it.", weights::large) } +
-+            shares(load) + pack.placeholders() + undelivered(pack)
+ ## P69.13 [S] :sim: Fair play with rooms and films
  
-     private fun undelivered(pack: EpisodePack): List<String> =
-         pack.filmIds().filter { pack.header.release && weights.hasLarge(it) }.map {
-@@ -79,16 +82,11 @@ internal class MediaGate(
-             }
-     }
- 
--    private fun shares(
--        pack: EpisodePack,
--        rows: List<MediaRow>,
--    ): List<String> {
--        val films = pack.filmIds()
--        val installed = pack.shown() + rows.flatMap { it.files }
-+    private fun shares(load: MediaLoad): List<String> {
-         val shorter = "Shorten or drop one of the heaviest."
--        return over("its films in the small size", films, MediaLimit.SMALL_FILMS, shorter) +
--            over("its films in the large size", films, MediaLimit.LARGE_FILMS, shorter, weights::large) +
--            over("what it installs", installed, MediaLimit.EPISODE, "Make one of the heaviest smaller.")
-+        return over("its films in the small size", load.films, MediaLimit.SMALL_FILMS, shorter) +
-+            over("its films in the large size", load.films, MediaLimit.LARGE_FILMS, shorter, weights::large) +
-+            over("what it installs", load.files, MediaLimit.EPISODE, "Make one of the heaviest smaller.")
-     }
- 
-     @Suppress("LongParameterList") // One sentence with five parts.
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaLoad.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaLoad.kt
-new file mode 100644
-index 000000000..0039b84b1
---- /dev/null
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaLoad.kt
-@@ -0,0 +1,22 @@
-+package studio.script.compiler.report
++Depends on: P69.03, P69.11
 +
-+import studio.script.model.ir.EpisodePack
-+
-+/** What an episode brings to the phone that no earlier one has brought: [files], and the [films] among them. */
-+internal class MediaLoad(
-+    val films: Set<String>,
-+    val files: Set<String>,
-+) {
-+    /** A room stays open in every later episode. There it is of interest again only when somebody asks about it. */
-+    fun concerns(row: MediaRow): Boolean = row.item in files || row.kind == MediaKind.WALL || row.questions.isNotEmpty()
-+}
-+
-+/** In the order in which they are played. */
-+internal fun List<EpisodePack>.loads(): Map<EpisodePack, MediaLoad> {
-+    val there = mutableSetOf<String>()
-+    return associateWith { pack ->
-+        val films = pack.filmIds()
-+        val files = pack.shown() + films + pack.mediaRows().flatMap { it.files }
-+        MediaLoad(films - there, files - there).also { there += files }
-+    }
-+}
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaPage.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaPage.kt
-index 50c08375d..aa98c8b0e 100644
---- a/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaPage.kt
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/MediaPage.kt
-@@ -21,7 +21,9 @@ internal class MediaPage(
-             if (faults.isEmpty()) GOOD else list(faults)
-         val average = weights.installed() / episodes.size.coerceAtLeast(ONE_EPISODE)
-         val season = bar("The season, an episode on average", average, MediaLimit.SEASON)
--        return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + season + episodes.joinToString("") { episode(it) } +
-+        val loads = episodes.map { it.pack }.loads()
-+        return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + season +
-+            episodes.joinToString("") { episode(it, loads.getValue(it.pack)) } +
-             "</main></html>\n"
-     }
+ Files:
+-- `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaNeed.kt`, `MediaWords.kt`, `sim/src/main/kotlin/studio/sim/FairMedia.kt`
++- `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaNeed.kt`, `sim/src/main/kotlin/studio/sim/FairMedia.kt`
+ - `sim/src/test/kotlin/studio/sim/FairMediaTest.kt`
+ - `script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt`
  
-@@ -32,27 +34,25 @@ internal class MediaPage(
-             "</ul>",
-         ) { "<li>${it.safe()}</li>" }
+@@ -206,12 +211,25 @@ public class MediaReport { public val faults: List<String>; public val page: Str
+ - [JVM] every row and every open proposal is on the page and quoted text cannot break it; a question is written down once; a no leaves the page; mini goes through the whole compiler
  
--    private fun episode(episode: MediaEpisode): String {
--        val rows = episode.pack.mediaRows()
-+    private fun episode(
-+        episode: MediaEpisode,
-+        load: MediaLoad,
-+    ): String {
-+        val rows = episode.pack.mediaRows().filter(load::concerns)
-         val title =
-             episode.pack.run {
-                 "<h2>Episode ${header.episode} · ${header.name.safe()} <small>$address</small></h2>"
-             }
-         if (rows.isEmpty() && episode.open.isEmpty()) return "$title<p>Words and pictures only.</p>"
--        return title + shares(episode.pack, rows) + rows.joinToString("") { row(it, episode.pack) } + proposals(episode)
-+        return title + shares(load) + rows.joinToString("") { row(it, episode.pack) } + proposals(episode)
-     }
- 
--    private fun shares(
--        pack: EpisodePack,
--        rows: List<MediaRow>,
--    ): String {
--        val films = pack.filmIds()
--        val installed = pack.shown() + rows.flatMap { it.files }
-+    private fun shares(load: MediaLoad): String {
-         val bars =
-             listOf(
--                Triple("Films, small phone", films.sumOf(weights::small), MediaLimit.SMALL_FILMS),
--                Triple("Films, large phone", films.sumOf(weights::large), MediaLimit.LARGE_FILMS),
--                Triple("All it installs", installed.sumOf(weights::small), MediaLimit.EPISODE),
-+                Triple("Films, small phone", load.films.sumOf(weights::small), MediaLimit.SMALL_FILMS),
-+                Triple("Films, large phone", load.films.sumOf(weights::large), MediaLimit.LARGE_FILMS),
-+                Triple("All it brings", load.files.sumOf(weights::small), MediaLimit.EPISODE),
-             )
-         return bars.joinToString("") { (label, bytes, limit) -> bar(label, bytes, limit) }
-     }
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt
-index 3f2a05360..253fe8273 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt
-@@ -68,6 +68,25 @@ internal class MediaGateTest {
-         assertContains(whole, "of 16,778 KB. Make one of the heaviest smaller. Heaviest: photo 14,000 KB, room ")
-     }
- 
-+    @Test
-+    fun aRoomThatStaysOpenIsWeighedOnlyWhereItCame() {
-+        fun both(
-+            change: Map<String, Int>,
-+            isAsked: Boolean,
-+        ): List<String> {
-+            val first = MediaSample.pack()
-+            val next = MediaSample.pack(header = MediaSample.header().copy(episode = 4))
-+            val quiet = EpisodePack(next.header, next.ops, direction = next.direction)
-+            val packs = listOf(first, if (isAsked) next else quiet)
-+            return MediaGate(MediaWeights(MediaSample.files(change))).faults(packs).map { it.substringBefore(" of ") }
-+        }
-+        val heavy = mapOf("place/room.glb" to 2_621)
-+        assertEquals(listOf("s1.e3: place room weighs 3,001 KB"), both(heavy, isAsked = false))
-+        assertEquals(2, both(heavy, isAsked = true).size)
-+        val whole = both(mapOf("img/e3/photo.webp" to 14_000), isAsked = true)
-+        assertContains(whole.single(), "s1.e3: what it installs weighs")
-+    }
+ ## P69.17 [STORY] The needs of Episodes 10 to 12, closed
++- [STORY] no need of the three episodes is open: each is bound or left as plain text with the writer's reason (P69.05)
 +
-     @Test
-     fun aPhoneWithoutTheBetterFormMustBeAbleToAnswer() {
-         val hidden = faults(pack = MediaSample.pack(side = "back")).single()
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PlaceRulesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PlaceRulesTest.kt
-index 009f6468f..071117065 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/PlaceRulesTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/PlaceRulesTest.kt
-@@ -3,6 +3,7 @@ package studio.script.compiler
- import studio.kernel.AssetId
- import studio.kernel.PinId
- import studio.kernel.SourceRef
-+import studio.script.compiler.check.MadeTables
- import studio.script.compiler.check.PlaceRules
- import studio.script.compiler.check.SeasonInput
- import studio.script.compiler.check.mixedQuestions
-@@ -26,6 +27,7 @@ import studio.script.model.scene.RoomThings
- import studio.script.model.scene.TapePoint
- import studio.script.model.story.PlaceRow
- import studio.script.model.story.PlaceRows
-+import studio.script.model.story.places
- import studio.testkit.Fixtures
- import kotlin.test.Test
- import kotlin.test.assertEquals
-@@ -103,4 +105,35 @@ internal class PlaceRulesTest {
-         fun late(given: Int) = PlaceRules.check(season(given)).count { "No pin 'P05' up to this episode" in it.message }
-         assertEquals(listOf(0, 1), listOf(late(given = 1), late(given = 2)))
-     }
+ ## P69.18 [STORY] Their clips and camera walls, through Phase 48 and 54
++- [STORY] every clip and wall of the three episodes passes the media gate, and the writer has seen each of them in both sizes
 +
-+    @Test
-+    fun aRoomStaysOpenInEveryLaterEpisode() {
-+        val source = checkNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/p68")).getOrNull())
-+        val whole = source.manifest.seasons.single()
-+        val first = checkSeason(source, whole).episodes.single()
-+        val written = checkNotNull(first.tables.of(PlaceRows.TABLE))
-+        val burnt = written.value.copy(place = written.value.place.map { it.copy(label = "After the fire") })
-+        val toml = checkNotNull(TomlSource.read(source.titleDir.resolve("title.toml")).getOrNull())
-+        val again = StoryData(mapOf(PlaceRows.TABLE to Written(burnt, "e4.bind.toml", toml)))
-+        val episodes =
-+            listOf(StoryData(), first.tables, StoryData(), again, StoryData()).mapIndexed { index, tables ->
-+                val header = first.pack.header.copy(episode = index + 1)
-+                val pack = EpisodePack(header, listOf(Op.Lock("End", true)), pins = first.pack.pins)
-+                LoweredEpisode(pack, OpSourceMap(listOf(SourceRef("e.story", 1))), tables)
-+            }
-+        val input = SeasonInput(source, bindSeason(source, whole, false), episodes)
-+        val made = MadeTables(input).also { PlaceRules.make(input, it) }
-+        val rooms =
-+            episodes.map { it.pack }.map { pack ->
-+                val tables = made.of(pack.header.episode)?.packed.orEmpty()
-+                pack
-+                    .withTables(tables)
-+                    .places()
-+                    .values
-+                    .map { it.label }
-+            }
-+        val before = listOf("The store room")
-+        val after = listOf("After the fire")
-+        assertEquals(listOf(emptyList(), before, before, after, after), rooms)
-+    }
- }
+ ## P69.19 [STORY] The first place of the season, chosen by the writer, through `place.sh`
++- [STORY] the writer has walked through the room and says that it is the room of the chapter; the room passes `place.sh` and the gate
++
+ ## P69.20 [STORY] Binding files, scenes, calls and recordings
++- [STORY] the three episodes compile without an error, and every line of the chapters stands in its episode as it was written
++
+ ## P69.21 [STORY] Every road through the real screens
++- [STORY] every road of the three episodes was played through the real screens to its end (Phase 66)
++
+ ## P69.22 [STORY] The second look at Episodes 1 to 9, with the writer's yes each time
++- [STORY] each proposal has the writer's yes or no in `book/second-look.toml`; a robot walks old and new alike (P69.08)
++
+ ## P69.23 [STORY] 10,000 seasons through Episode 12, fair play, cold readers
++- [STORY] 10,000 seasons through Episode 12 end, none is stuck, fair play names nothing, and the cold readers have answered
+ 
+ ## P69.24 [U] The walk on the fixture
+ 
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
 new file mode 100644
 index 000000000..6614f3a3b
@@ -816,84 +707,3 @@ index 000000000..6614f3a3b
 +        }
 +    }
 +}
-diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt
-index b17e64f0a..9972203ef 100644
---- a/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt
-+++ b/ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt
-@@ -98,7 +98,7 @@ internal class PlanSigns(
-         return PlacedPin(pin, box.center)
-     }
- 
--    /** Rooms, then things, large ones first. A number goes without its name rather than across a line. */
-+    /** Rooms, then things, large ones first. A name that only fits across a line is left out: a touch says it. */
-     private fun names(numbers: List<PlanPin>): List<PlacedLabel> {
-         val areas =
-             plan.areas.mapNotNull { area ->
-@@ -109,7 +109,7 @@ internal class PlanSigns(
-             plan.marks
-                 .zip(outlines) { mark, (_, corners) -> mark.label to corners.place() }
-                 .sortedByDescending { (_, box) -> box.width * box.height }
--                .mapNotNull { (label, box) -> label.placed { room.beside(box, it) } }
-+                .mapNotNull { (label, box) -> label.placed { room.beside(box, it, THING_COST) } }
-         val known = plan.marks.map { it.id }.toSet()
-         val points =
-             pins.filter { it.pin in numbers && it.pin.id !in known }.mapNotNull { placed ->
-diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PlanLayoutTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PlanLayoutTest.kt
-index c0e4b0efc..ca4822ad8 100644
---- a/ui/phone/src/test/kotlin/studio/ui/phone/PlanLayoutTest.kt
-+++ b/ui/phone/src/test/kotlin/studio/ui/phone/PlanLayoutTest.kt
-@@ -1,5 +1,6 @@
- package studio.ui.phone
- 
-+import androidx.compose.ui.geometry.Offset
- import androidx.compose.ui.geometry.Rect
- import androidx.compose.ui.geometry.Size
- import org.junit.Assert.assertEquals
-@@ -125,6 +126,47 @@ internal class PlanLayoutTest {
-         }
-     }
- 
-+    @Test
-+    fun noNameRunsAcrossTheEdgeOfAThingOrThroughAWall() {
-+        for (floor in StoreRoom.place.floors) {
-+            for (picture in pictures) for (large in listOf(1f, 1.5f, 2f)) uncut(floor, picture, large)
-+            // What is left out is said at a touch. On a phone most things have room for their names.
-+            val written = signsOf(floor, Size(720f, 1520f), 1f).labels.map { it.text }
-+            assertTrue("$written", written.size >= floor.marks.size * 3 / 4)
-+        }
-+    }
-+
-+    private fun signsOf(
-+        floor: FloorPlan,
-+        picture: Size,
-+        large: Float,
-+    ) = PlanSigns(
-+        floor,
-+        StoreRoom.place.pins(floor.id),
-+        PlanSizes(26f, 8f, 48f, 48f) { sizes.measure(it) * large },
-+        picture,
-+    )
-+
-+    private fun uncut(
-+        floor: FloorPlan,
-+        picture: Size,
-+        large: Float,
-+    ) {
-+        val signs = signsOf(floor, picture, large)
-+        val edges = floor.marks.mapNotNull { signs.outline(it.id) }.map { it.frame() }
-+        val room =
-+            floor.walls
-+                .flatMap { listOf(it.from, it.to) }
-+                .map(signs.layout::toPicture)
-+                .frame()
-+        for (name in signs.labels) {
-+            val cut = (edges + room).filter { it.overlaps(name.box) && it.intersect(name.box) != name.box }
-+            assertEquals("${name.text} of ${floor.id} in $picture at $large", emptyList<Rect>(), cut)
-+        }
-+    }
-+
-+    private fun List<Offset>.frame() = Rect(minOf { it.x }, minOf { it.y }, maxOf { it.x }, maxOf { it.y })
-+
-     @Test
-     fun aRoomHasItsNameInItself() {
-         val left =

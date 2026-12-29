@@ -3,6 +3,7 @@ package studio.script.compiler
 import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.SourceRef
+import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.PlaceRules
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.mixedQuestions
@@ -26,6 +27,7 @@ import studio.script.model.scene.RoomThings
 import studio.script.model.scene.TapePoint
 import studio.script.model.story.PlaceRow
 import studio.script.model.story.PlaceRows
+import studio.script.model.story.places
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,5 +104,37 @@ internal class PlaceRulesTest {
     fun aRoomNeedsAPinThatSomebodyCanHaveByThen() {
         fun late(given: Int) = PlaceRules.check(season(given)).count { "No pin 'P05' up to this episode" in it.message }
         assertEquals(listOf(0, 1), listOf(late(given = 1), late(given = 2)))
+    }
+
+    @Test
+    fun aRoomStaysOpenInEveryLaterEpisode() {
+        val source = checkNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/p68")).getOrNull())
+        val whole = source.manifest.seasons.single()
+        val first = checkSeason(source, whole).episodes.single()
+        val written = checkNotNull(first.tables.of(PlaceRows.TABLE))
+        val bound = StoryData(mapOf(PlaceRows.TABLE to written))
+        val burnt = written.value.copy(place = written.value.place.map { it.copy(label = "After the fire") })
+        val toml = checkNotNull(TomlSource.read(source.titleDir.resolve("title.toml")).getOrNull())
+        val again = StoryData(mapOf(PlaceRows.TABLE to Written(burnt, "e4.bind.toml", toml)))
+        val episodes =
+            listOf(StoryData(), bound, StoryData(), again, StoryData()).mapIndexed { index, tables ->
+                val header = first.pack.header.copy(episode = index + 1)
+                val pack = EpisodePack(header, listOf(Op.Lock("End", true)), pins = first.pack.pins)
+                LoweredEpisode(pack, OpSourceMap(listOf(SourceRef("e.story", 1))), tables)
+            }
+        val input = SeasonInput(source, bindSeason(source, whole, false), episodes)
+        val made = MadeTables(input).also { PlaceRules.make(input, it) }
+        val rooms =
+            episodes.map { it.pack }.map { pack ->
+                val tables = made.of(pack.header.episode) ?: StoryData()
+                pack
+                    .withTables(tables.packed, tables.pictures)
+                    .places()
+                    .values
+                    .map { it.label }
+            }
+        val before = listOf("The store room")
+        val after = listOf("After the fire")
+        assertEquals(listOf(emptyList(), before, before, after, after), rooms)
     }
 }

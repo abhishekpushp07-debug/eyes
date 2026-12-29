@@ -60,6 +60,8 @@ The size of a delivery unit stays with P43.03.
 
 ## P69.03 [U] :script:compiler: The media gate
 
+Depends on: P69.02
+
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt`, `MediaWeights.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt`
@@ -132,6 +134,7 @@ A save from the middle of the old episode opens in the new one: the same place i
 
 Files:
 - `titles/_fixtures/p69/**`
+- `sim/src/test/kotlin/studio/sim/CartStoryTest.kt`
 
 Two episodes: the first as it was once written (a typed log, a still), and its second look (a clip strip, the store room of p68). The second episode has both from the start.
 - [SIM] both versions end on every road
@@ -158,8 +161,10 @@ Every road of the fixture through the real screens in each tier equals its engin
 
 ## P69.13 [S] :sim: Fair play with rooms and films
 
+Depends on: P69.03, P69.11
+
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaNeed.kt`, `MediaWords.kt`, `sim/src/main/kotlin/studio/sim/FairMedia.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaNeed.kt`, `sim/src/main/kotlin/studio/sim/FairMedia.kt`
 - `sim/src/test/kotlin/studio/sim/FairMediaTest.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt`
 
@@ -206,12 +211,25 @@ public class MediaReport { public val faults: List<String>; public val page: Str
 - [JVM] every row and every open proposal is on the page and quoted text cannot break it; a question is written down once; a no leaves the page; mini goes through the whole compiler
 
 ## P69.17 [STORY] The needs of Episodes 10 to 12, closed
+- [STORY] no need of the three episodes is open: each is bound or left as plain text with the writer's reason (P69.05)
+
 ## P69.18 [STORY] Their clips and camera walls, through Phase 48 and 54
+- [STORY] every clip and wall of the three episodes passes the media gate, and the writer has seen each of them in both sizes
+
 ## P69.19 [STORY] The first place of the season, chosen by the writer, through `place.sh`
+- [STORY] the writer has walked through the room and says that it is the room of the chapter; the room passes `place.sh` and the gate
+
 ## P69.20 [STORY] Binding files, scenes, calls and recordings
+- [STORY] the three episodes compile without an error, and every line of the chapters stands in its episode as it was written
+
 ## P69.21 [STORY] Every road through the real screens
+- [STORY] every road of the three episodes was played through the real screens to its end (Phase 66)
+
 ## P69.22 [STORY] The second look at Episodes 1 to 9, with the writer's yes each time
+- [STORY] each proposal has the writer's yes or no in `book/second-look.toml`; a robot walks old and new alike (P69.08)
+
 ## P69.23 [STORY] 10,000 seasons through Episode 12, fair play, cold readers
+- [STORY] 10,000 seasons through Episode 12 end, none is stuck, fair play names nothing, and the cold readers have answered
 
 ## P69.24 [U] The walk on the fixture
 

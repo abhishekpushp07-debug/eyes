@@ -86,6 +86,25 @@ internal class MediaGateTest {
     }
 
     @Test
+    fun aRoomThatStaysOpenIsWeighedOnlyWhereItCame() {
+        fun both(
+            change: Map<String, Int>,
+            isAsked: Boolean,
+        ): List<String> {
+            val first = MediaSample.pack()
+            val next = MediaSample.pack(header = MediaSample.header().copy(episode = 4))
+            val quiet = EpisodePack(next.header, next.ops, direction = next.direction)
+            val packs = listOf(first, if (isAsked) next else quiet)
+            return MediaGate(MediaWeights(MediaSample.files(change))).faults(packs).map { it.substringBefore(" of ") }
+        }
+        val heavy = mapOf("place/room.glb" to 2_621)
+        assertEquals(listOf("s1.e3: place room weighs 3,001 KB"), both(heavy, isAsked = false))
+        assertEquals(2, both(heavy, isAsked = true).size)
+        val whole = both(mapOf("img/e3/photo.webp" to 14_000), isAsked = true)
+        assertContains(whole.single(), "s1.e3: what it installs weighs")
+    }
+
+    @Test
     fun aPhoneWithoutTheBetterFormMustBeAbleToAnswer() {
         val hidden = faults(pack = MediaSample.pack(side = "back")).single()
         assertContains(hidden, "model box: option 1 of question 3 cannot be given in its pictures.")
