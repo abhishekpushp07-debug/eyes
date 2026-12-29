@@ -29,6 +29,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         val failedRead: (() -> Long?)? = null,
         val replacementStaging: Long? = null,
         val workerBytes: Long = 0,
+        val vetoBytes: Long? = null,
     ) {
         LIVE, STILLS, FAULT, LAST_BYTE, DENIED, GROW_TO_LIMIT, GROW_OVER_LIMIT,
         MISSING({ null }), NEGATIVE({ -1L }), THROWING({ error("shared counter unavailable") }),
@@ -37,6 +38,8 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         MID_BUSY_EXACT(replacementStaging = 9, workerBytes = 3),
         MID_BUSY_DENIED(replacementStaging = 9, workerBytes = 4),
         MID_BUSY_FAILED(replacementStaging = 9, workerBytes = 3),
+        MID_BUSY_VETO_SLOT(replacementStaging = 9, workerBytes = 3, vetoBytes = 32),
+        MID_BUSY_VETO_STAGING(replacementStaging = 9, workerBytes = 3, vetoBytes = 9),
     }
     enum class Question(internal val side: Side, val x: Int, val answer: Pair<String, String>) {
         STATE(Side.Upper, 20, "a" to "h1"),
@@ -61,7 +64,8 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         Mode.LAST_BYTE, Mode.GROW_TO_LIMIT, Mode.GROW_OVER_LIMIT -> 109_999_999L - 72
         Mode.DENIED -> 110_000_000L - 72
         Mode.MID_EXACT, Mode.MID_DENIED -> 109_999_999L - 41
-        Mode.MID_BUSY_EXACT, Mode.MID_BUSY_DENIED, Mode.MID_BUSY_FAILED -> 109_999_999L - 44
+        Mode.MID_BUSY_EXACT, Mode.MID_BUSY_DENIED, Mode.MID_BUSY_FAILED,
+        Mode.MID_BUSY_VETO_SLOT, Mode.MID_BUSY_VETO_STAGING -> 109_999_999L - 44
         else -> 0L
     }
     private val loads = mutableListOf<Side>()
@@ -92,7 +96,16 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         }
         return true
     }
-    internal val slots = ObjectPair.BufferViewer({ readShared() }, ::layout, ::load)
+    internal val requests = mutableListOf<Pair<Long, Long>>()
+
+    private fun allowAllocation(bytes: Long, reserved: Long): Boolean {
+        if (!mid) return true
+        for (side in Side.entries) assertNull(slots.pixels(side))
+        requests.add(bytes to reserved)
+        return loads.isEmpty() || bytes != mode.vetoBytes
+    }
+
+    private val slots = ObjectPair.BufferViewer({ readShared() }, ::layout, ::allowAllocation, ::load)
     private var level = Level.NORMAL
     private val guard = ThermalGuard { level }
     private data class Tap(val side: Side, val x: Int)
@@ -366,7 +379,8 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         assertTrue(pair.frames(100.0).isEmpty())
         assertEquals(when (mode) {
             Mode.STILLS -> emptyList()
-            Mode.DENIED, Mode.MID_DENIED, Mode.MID_BUSY_DENIED -> listOf(Side.Upper)
+            Mode.DENIED, Mode.MID_DENIED, Mode.MID_BUSY_DENIED,
+            Mode.MID_BUSY_VETO_SLOT, Mode.MID_BUSY_VETO_STAGING -> listOf(Side.Upper)
             else -> Side.entries
         }, loads)
         assertEquals(baseline, slots.measure())

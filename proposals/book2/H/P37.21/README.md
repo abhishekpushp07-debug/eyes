@@ -1,7 +1,7 @@
 # Objects through the interface
 
 P37.21 is a synthetic JVM draft for `:app`. ObjectsUiTest runs three questions
-in sixteen modes for 48 cases. Compile the internal drafts together for this check only.
+in eighteen modes for 54 cases. Compile the internal drafts together for this check only.
 
 The test host drags the P37.06 handle to 90° azimuth and 8° elevation, saves
 the pose and reloads it into a fresh strip. The lower object starts with a
@@ -58,7 +58,7 @@ to be live after its slot was released.
 
 ## Worker reservation during a Mid swap
 
-Nine cases hold a P37.14 `withSharedBytes` reservation on a worker from
+Fifteen cases hold a P37.14 `withSharedBytes` reservation on a worker from
 before the first lower miss through the last queued tap. Two latches order
 the overlap without sleeps. At 109,999,955 shared bytes the viewer has 44
 bytes available. The initial 40-byte lower quote fits after releasing the
@@ -69,8 +69,10 @@ upper slot. The new quote needs 32 retained bytes and 9 staging bytes.
 | MID_BUSY_EXACT | 3 | Lower live at an exact peak of 109,999,999 bytes |
 | MID_BUSY_DENIED | 4 | Lower load skipped before exceeding the ceiling by one byte |
 | MID_BUSY_FAILED | 3 | Lower loader writes one byte and reports failure, both slots empty |
+| MID_BUSY_VETO_SLOT | 3 | Host refuses the lower retained array before staging |
+| MID_BUSY_VETO_STAGING | 3 | Host refuses the lower staging array before loading |
 
-At the exact peak a further byte must be refused. The two fallback cases
+At the exact peak a further byte must be refused. The four fallback cases
 keep the worker charged while the retired viewer rejects new work.
 Every case checks the three queued taps against the displayed layers,
 one exact answer, matching poses, worker refund and final baseline.
@@ -87,9 +89,9 @@ count alone cannot prove that no temporary allocation was attempted.
 
 ## Allocation attempts before loading
 
-`SwapAllocationTest` replays the five Mid modes for each question. These
-15 checks observe the viewer immediately before each payload array request
-in a temporary copy of P37.14. Each recorded pair gives the requested size
+`SwapAllocationTest` replays the seven Mid modes for each question. These
+21 checks use P37.14's `allowAllocation` callback before each payload array
+request in the unchanged viewer source. Each recorded pair gives the requested size
 and total reserved bytes, including the worker. Neither slot may be visible
 at either request. The upper requests are always (32, 40) then (8, 40).
 
@@ -97,11 +99,12 @@ at either request. The upper requests are always (32, 40) then (8, 40).
 | --- | --- |
 | MID_EXACT | (32, 41), (9, 41) |
 | MID_DENIED | None |
-| MID_BUSY_EXACT and MID_BUSY_FAILED | (32, 44), (9, 44) |
+| MID_BUSY_EXACT, MID_BUSY_FAILED and MID_BUSY_VETO_STAGING | (32, 44), (9, 44) |
+| MID_BUSY_VETO_SLOT | (32, 44) |
 | MID_BUSY_DENIED | None |
 
-The failed loader still needs both arrays. A denied swap must reach neither
-request. Removing `- reserved` in the temporary source also exposes a
+The failed loader still needs both arrays. A budget denial must reach neither
+request. A host veto stops at the refused array. Removing `- reserved` in the temporary source also exposes a
 (32, 45) attempt in MID_BUSY_DENIED before the second guard stops staging.
 This check observes requests at the payload allocation site. It does not
 measure physical memory or include the observer's own storage.
