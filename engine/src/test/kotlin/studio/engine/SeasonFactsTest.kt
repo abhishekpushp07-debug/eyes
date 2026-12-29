@@ -187,14 +187,14 @@ internal class SeasonFactsTest {
         )
     }
 
-    /** Read off the rows themselves: whom the group has lost by the end of an evening. */
+    /** Read off the rows themselves: whom the group has lost by the end of an evening. On some evenings nobody writes there. */
     private fun Season.gone(evening: Int): Set<ContactId> =
         evenings
             .take(evening)
             .flatMap {
-                it.world.threads
-                    .getValue(group.id)
-                    .items
+                it.world.threads[group.id]
+                    ?.items
+                    .orEmpty()
             }.filterIsInstance<Item.Pill>()
             .filter { it.event.kind in setOf("group.left", "group.removed") }
             .mapNotNull { pill ->
