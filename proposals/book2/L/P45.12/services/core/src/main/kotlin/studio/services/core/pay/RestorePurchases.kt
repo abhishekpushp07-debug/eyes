@@ -8,6 +8,21 @@ class RestorePurchases private constructor(
     private val current: () -> Boolean,
     private val query: suspend () -> StoreResult<Entitlements>,
 ) {
+    /** Keep one owner on the service writer. Replace even when returning to the same account. */
+    class Sessions {
+        private var active: Session? = null
+
+        fun replace() = Session().also { active = it }
+
+        inner class Session internal constructor() {
+            fun current() = active === this
+
+            fun retire() {
+                if (current()) active = null
+            }
+        }
+    }
+
     companion object {
         /** For a fixed session whose owner cancels all work before replacement. */
         suspend fun start(

@@ -10,6 +10,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.app.pay.PurchaseCoordinator
+import studio.services.core.access.*
+import studio.services.core.delivery.DeliveryState
+import studio.services.core.delivery.UnitId
 import studio.services.core.fake.FakeStore
 import studio.services.core.pay.*
 import studio.services.core.pay.EntitlementSource.Purchase
@@ -28,7 +31,7 @@ class RestoreSessionTest {
     private val committed = mutableListOf<Map<ProductId, Removal>>()
     private var reason: Removal? = null
     private var queries = 0
-    private var active = Any()
+    private val sessions = RestorePurchases.Sessions()
     private var wait: CompletableDeferred<Unit>? = null
 
     private fun disk(file: String, products: Set<ProductId> = setOf(pass)) = EntitlementStore(
@@ -44,8 +47,7 @@ class RestoreSessionTest {
                 return result
             }
         }
-        val session = active
-        val current = { active === session }
+        val current = sessions.replace()::current
         val coordinator = PurchaseCoordinator(
             store, owner, { it == paid }, { it.token in fake.acknowledgements }, current, { _, _ -> },
             publish = { published += it.purchased() },
@@ -99,7 +101,6 @@ class RestoreSessionTest {
         wait = pause
         val retired = async(start = CoroutineStart.UNDISPATCHED) { start(old) { error("retired") } }
         check(queries == 1)
-        active = Any()
         wait = null
         fake.revoke(pass)
         val replacement = disk("next")
@@ -109,5 +110,71 @@ class RestoreSessionTest {
         check(queries == 2 && published.single().isEmpty() && committed.single().isEmpty())
         check(fake.acknowledgements.isEmpty())
         check(old.read().purchased().isEmpty() && replacement.read().purchased().isEmpty())
+    }
+
+    @Test fun returningToTheAccountCannotReviveAManualRestoreAtAcknowledgement() = runBlocking {
+        val bonus = ProductId("preview")
+        val old = Purchase("old", "checked")
+        val rows = mapOf(4 to setOf(legacy), 5 to setOf(pass), 6 to setOf(bonus))
+        fun reopen() = EntitlementStore(
+            files.root.toPath().resolve("first"), mapOf(title to rows), Build.Internal,
+            mapOf(bonus to EntitlementSource.Grant("fixture")),
+        ) { id, source -> (id == pass && source == proof) || (id == legacy && source == old) }
+        check(reopen().record(legacy, old))
+        val play = InProgress(UnitId(title.value, "part", "v1", 4))
+        val original = sessions.replace()
+        var finish: RevokePolicy? = null
+        val pause = CompletableDeferred<Unit>()
+        val source = object : Store by fake {
+            override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                check(reopen().read().purchased() == setOf(pass))
+                check(finish?.removals == mapOf(legacy to Removal.Refunded))
+                val result = fake.acknowledge(token)
+                pause.await()
+                return result
+            }
+        }
+        val coordinator = PurchaseCoordinator(
+            source, reopen(), { it == paid }, { false }, original::current,
+            pending = { _, _ -> error("retired pending update") },
+            publish = { error("retired publication") },
+            plan = { before, after ->
+                val losses = mapOf(legacy to Removal.Refunded)
+                val decision = checkNotNull(RevokePolicy.decide(before, Value(after), play, losses))
+                PurchaseCoordinator.RemovalPlan(decision.removals) { finish = decision }
+            },
+        )
+        fake.failure = StoreFailure.Unavailable
+        val first = RestorePurchases.start(original::current, coordinator::refresh) {
+            check(it == Failure(StoreFailure.Unavailable))
+        }
+        fake.failure = null
+        fake.outcomes += paid
+        check(fake.buy(pass).last() == paid)
+        val manual = async(start = CoroutineStart.UNDISPATCHED) { first.restore() }
+        check(!manual.isCompleted && fake.acknowledgements == setOf(paid.token))
+        fun row(now: InProgress?) = checkNotNull(finish).access(
+            AccessPolicy { 1L }, TitleSnapshot(Handover.Next, Pace.Own, null), play.unit, setOf(title.value to 3),
+            AccessDelivery(play.unit, DeliveryState.Installed, 8, false, true, 0), reopen().read(), now,
+        )
+        check(row(play) == EpisodeAccess.Ready)
+        val other = sessions.replace()
+        val second = RestorePurchases.start(other::current, { Value(disk("next").read()) }) {
+            check((it as Value).value.owned().isEmpty())
+        }
+        check(row(null) == NeedsPass(legacy))
+        val returned = start(reopen()) {
+            val fresh = (it as Value).value
+            check(fresh.owned() == setOf(pass, bonus) && fresh.purchased() == setOf(pass))
+            check(!fresh.covers(title, 4) && fresh.covers(title, 5) && fresh.covers(title, 6))
+        }
+        check(row(InProgress(play.unit)) == NeedsPass(legacy))
+        pause.complete(Unit)
+        val rejected = Failure(StoreFailure.Rejected)
+        check(manual.await() == rejected && first.restore() == rejected && second.restore() == rejected)
+        check(published == listOf(setOf(pass)) && committed.single().isEmpty())
+        original.retire()
+        check((returned.restore() as Value).value.purchased() == setOf(pass))
+        check(queries == 2 && disk("next").read().owned().isEmpty())
     }
 }

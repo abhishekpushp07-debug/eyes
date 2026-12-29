@@ -105,12 +105,13 @@ class RestorePurchasesTest {
         val held = disk().also { check(it.record(pass, proof)) }.read()
         val rejected = Failure(StoreFailure.Rejected)
         for (first in listOf(true, false)) {
-            var current = true
+            val sessions = RestorePurchases.Sessions()
+            val original = sessions.replace()
             var calls = 0
             var reports = 0
             val reply = CompletableDeferred<StoreResult<Entitlements>>()
             val starting = async(start = CoroutineStart.UNDISPATCHED) {
-                RestorePurchases.start({ current }, {
+                RestorePurchases.start(original::current, {
                     if (++calls == 1 && !first) Value(disk().read()) else reply.await()
                 }) { reports++ }
             }
@@ -118,11 +119,15 @@ class RestorePurchasesTest {
                 starting.await().restore()
             }
             check(!reply.isCompleted && calls == if (first) 1 else 2)
-            current = false
+            val replacement = sessions.replace()
+            original.retire()
+            check(!original.current() && replacement.current())
             reply.complete(Value(held))
             if (manual != null) check(manual.await() == rejected)
             check(starting.await().restore() == rejected)
             check(reports == (if (first) 0 else 1) && calls == reports + 1)
+            replacement.retire()
+            check(!replacement.current())
         }
     }
 
