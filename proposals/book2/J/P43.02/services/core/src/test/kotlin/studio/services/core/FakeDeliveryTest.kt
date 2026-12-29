@@ -21,6 +21,26 @@ class FakeDeliveryTest {
     private val script = FakeDelivery(mapOf(unit to size, other to 8L))
     private val port: PackDelivery = script
 
+    @Test fun refusalCreatesNoAttemptAndCannotReplaceAnotherFile() = runBlocking {
+        script.refuseNextFetch = true
+        assertTrue(runCatching { port.fetch(unit, true) }.exceptionOrNull() is FakeDelivery.FetchRefused)
+        assertNull(script.active)
+        assertEquals(DeliveryState.NotInstalled(size), port.state(unit).value)
+        port.fetch(unit, false)
+        val first = checkNotNull(script.active)
+        assertFalse(first.allowMetered)
+        for (target in listOf(unit, other)) {
+            assertTrue(runCatching { port.fetch(target, true) }.exceptionOrNull() is FakeDelivery.FetchRefused)
+            assertTrue(script.active === first && !script.draining)
+        }
+        assertTrue(script.advance(first, Event.Progress(size)))
+        assertTrue(script.advance(first, Event.Verified))
+        assertTrue(runCatching { port.fetch(unit, false) }.exceptionOrNull() is FakeDelivery.FetchRefused)
+        assertNull(script.active)
+        assertEquals(DeliveryState.Installed, port.state(unit).value)
+        assertEquals(DeliveryState.NotInstalled(8), port.state(other).value)
+    }
+
     @Test fun scriptReportsLongProgressAndNewCollectorsSeeCurrentState() = runBlocking {
         val observed = port.state(unit)
         assertEquals(DeliveryState.NotInstalled(size), observed.first())

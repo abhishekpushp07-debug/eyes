@@ -18,6 +18,10 @@ internal class FakeDelivery(
     /** This reference identifies both the operation and its unique staging object in this fake. */
     class Attempt internal constructor(val unit: UnitId, val allowMetered: Boolean)
 
+    /** This request created no attempt and owns no partial file. */
+    class FetchRefused : IllegalStateException()
+    var refuseNextFetch = false
+
     sealed interface Event {
         data class Progress(val done: Long) : Event
         data object WaitForWifi : Event
@@ -50,11 +54,15 @@ internal class FakeDelivery(
 
     override fun state(unit: UnitId) = views.getValue(unit)
 
-    // Immediate acceptance only. No deferred send or suspension before the port owns the file.
+    // Accept or refuse synchronously. A refusal never describes an ambiguous or deferred send.
     override suspend fun fetch(unit: UnitId, allowMetered: Boolean) {
-        check(job == null) { "Another file still owns the port" }
+        if (job != null) throw FetchRefused()
         val cell = cells.getValue(unit)
-        check(cell.value is DeliveryState.NotInstalled || cell.value is DeliveryState.Failed)
+        if (cell.value !is DeliveryState.NotInstalled && cell.value !is DeliveryState.Failed) throw FetchRefused()
+        if (refuseNextFetch) {
+            refuseNextFetch = false
+            throw FetchRefused()
+        }
         job = Job(Attempt(unit, allowMetered))
         cell.value = DeliveryState.Pending
     }
