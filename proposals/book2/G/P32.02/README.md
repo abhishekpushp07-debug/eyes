@@ -6,6 +6,12 @@ Exclude fixture/ from all production and module test sources. It contains synthe
 signatures and adapter tests. The host APIs were inspected at
 5318a2bce38e7d2a08aaed51390d89613e977155.
 
+For the isolated Compose adapter run `bash android/check.sh LIB HOST KERNEL G`. G contains
+the P26.10 and P32.01 drafts. Use the existing offline HOST described in P32.01, with Compose
+Android 1.13.1, the Kotlin 2.5.0 Compose plugin, Robolectric 4.18.1 and its matching Android 17
+plain and instrumented jars. The fixture compiles both modules together to exercise their
+internal types. Only the test imports the surfaces loupe. Chat takes a modifier callback.
+
 Supply the revealed message key including its photo occurrence, message StoryInstant, lexicon strings
 and story time formatter. Pass only non-secret bound capture values. Art's optional sent string is
 irrelevant. For a shutter, call PhotoTimes.shutter with the expected PinId and the current revealed
@@ -71,6 +77,25 @@ question replacement or retry and remount on a fresh panel. Cancel gestures on t
 Keep ordinary image gestures independent of question availability. Hit testing and submission
 remain with the host. Viewer acknowledgement never releases a writer with a grant or share in flight.
 
+In a viewer column use display.PhotoControls for the picture and Info rows. Have gesture return
+the current transform's stable attach function. Supply the lexicon and viewer text style. Apply
+the provided modifier to the picture in place of the tap detector. Replace attach when the bitmap or transform
+changes, even for the same page. This cancels the active gesture and retires delayed callbacks.
+Give infoVisible a stable predicate unique to each opening, or null while closed. Once retired it
+must stay false even if Info reopens before the next frame. Hiding Info leaves the gesture intact.
+On page or question replacement create a fresh display and panel, even for an equal occurrence.
+Disposal closes only the previous display. Keep ShutterGrants on the session writer.
+
+To reproduce the stale lift, select Taken and hold the zoomed picture. Change to fit, lift,
+then deliver the old transform's queued normalized point. Forwarding the point directly to
+display.ring would replace Taken. changingTransformCancelsTheCrossAndRetiresQueuedLiftsOnly
+requires Taken to remain confirmable and the next tap to use the new transform.
+
+To reproduce the detached control failure, keep the mounted Taken accessibility action, close
+Info, render a frame and invoke the retained action. The default clickable action tried to play
+a sound through a detached Compose node before the row guard ran. The explicit Info action now
+checks its own opening first and returns false on retirement. Touch still uses the normal clickable.
+
 JVM evidence covers synthetic host doubles, grants and two panel content fixtures. The clock test
 checks all 1,440 minutes and both adjacent invalid values. To reproduce the earlier failure, restore
 the same photo, pin and sequence with a different grant instant. The prior viewer displayed that
@@ -80,10 +105,9 @@ restore before and after sharing. They use an in-memory save callback. P30.15 at
 9c8124617c877fca3cf57ff3628cbf8a97819c92 projects transient feedback without a story
 instant. A covered grant can skip that feedback. Actual writer delivery, save codec and atomic
 storage remain open.
-The pinned Compose footer still needs to bind these rows in place of its single info string.
-PhotoDisplay tests use synthetic normalized coordinates and localized Info callbacks. They cover
-replacement during page lookup, stale footer actions, refused dispatch and dismissal during a share.
-Mounted gesture routing remains open.
+The isolated Compose tests drive a synthetic picture with touchscreen events and merged Info
+actions. They cover transform and page replacement and dismissal during a share. The production
+viewer still needs to replace its single Info string and connect its own gesture and writer hosts.
 Keep real host compilation, shutter check, P32.01, P26.10, P19.05,
 binding and lexicon delivery, viewer wiring, submission and Android SHOT open. Preserve the Book 1
 GO, P25.25, owner GO and approved immutable P26.01 holds.
