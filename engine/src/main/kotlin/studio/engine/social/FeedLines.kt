@@ -40,6 +40,17 @@ internal fun SessionState.feedSource(
     )
 }
 
+/** What the feeds of all apps took away by themselves. The phone's own search must not find it either. */
+internal fun SessionState.goneLines(past: Social.Past): Set<PlayerPin> {
+    val tables = (past.episodes + view).mapNotNull { it.pack?.let(SocialTable.TABLE::of) }
+    if (tables.all { it.rows.isEmpty() }) return emptySet()
+    val apps =
+        view.raw.cast.threads
+            .filter { it.kind == ThreadKind.APP }
+            .mapTo(mutableSetOf()) { it.host }
+    return apps.flatMapTo(mutableSetOf()) { feedSource(it, past).gone() }
+}
+
 private fun RevealedWorld.lines(
     app: AppId,
     from: Int,

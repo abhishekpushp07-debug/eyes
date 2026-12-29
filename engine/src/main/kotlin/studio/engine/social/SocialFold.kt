@@ -121,6 +121,18 @@ internal fun FeedSource.feed(): Social.Feed {
     )
 }
 
+/** Everything that still says something, comments too. What the player kept in other words is a thing of its own. */
+internal fun Social.Feed.things(): List<Thing> =
+    (kept + entries.filterIsInstance<PostView>() + stories)
+        .flatMap { it.comments + it }
+        .filter { it.line.body != null }
+
+/** The lines whose words of now stand nowhere in the feed, as those of a story that ended. */
+internal fun FeedSource.gone(): Set<PlayerPin> {
+    val there = feed().things().mapTo(HashSet()) { it.line.keep }
+    return lines.filter { it.item is Item.Bubble && it.wordings().last().first !in there }.mapTo(HashSet()) { it.place }
+}
+
 internal fun FeedSource.shown(
     line: FeedLine,
     bubble: Item.Bubble,

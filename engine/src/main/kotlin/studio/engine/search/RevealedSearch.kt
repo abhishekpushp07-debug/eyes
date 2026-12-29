@@ -51,7 +51,8 @@ internal class RevealedSearch private constructor(
             }
             next[ctx] = items
         }
-        return RevealedSearch(next, index, index.withDisplay(next, displayed), earlier, lastWords)
+        val shown = displayed.filterNot { lastWords[it.context].tookDown(it.source.seq) }
+        return RevealedSearch(next, index, index.withDisplay(next, shown), earlier, lastWords)
     }
 
     fun query(request: Query<Ctx>): List<Hit<Ctx>> = searchable.query(request).toPersistentList()
@@ -133,5 +134,8 @@ private fun SearchIndex<Ctx>.withDisplay(
     }
     return result
 }
+
+/** Whether the message [seq] says nothing any more. */
+internal fun Map<Int, String?>?.tookDown(seq: Int): Boolean = this != null && seq in this && this[seq] == null
 
 private fun List<Item>.item(seq: Long): Item? = getOrNull(binarySearchBy(seq) { it.seq.toLong() })
