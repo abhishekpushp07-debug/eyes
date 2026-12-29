@@ -6,6 +6,7 @@ import studio.media.stream.StreamSound.Live
 
 fun main() {
     switching()
+    for (cut in listOf(false, true)) transfer(cut)
     val changes = mutableListOf<Pair<String?, Int>>()
     val gains = mutableListOf<Float>()
     val base = Bed(null, 0.8f)
@@ -70,12 +71,13 @@ private fun switching() {
     check(!back.update(501, room, null, page.copy(cut = true), 0))
     back.pause()
     check(replacement.update(500, room, null, page, 200))
+    check(changes == listOf("bed" to 200, null to 0, "bed" to 200))
     val second = StreamSound.Opening()
     val switched = checkNotNull(mix.attach(second))
     check(mix.attach(first) == null)
     check(!replacement.update(510, room, null, null, 200))
     check(switched.update(0, room, null, page, 200))
-    check(changes == List(3) { listOf("bed" to 200, null to 0) }.flatten() + ("bed" to 200))
+    check(changes == List(2) { listOf("bed" to 200, null to 0) }.flatten() + ("bed" to 200))
     check(switched.update(1, room, null, page.copy(bed = "next"), 400))
     check(changes.takeLast(2) == listOf(null to 0, "next" to 400))
     check(switched.update(2, room, null, page.copy(cut = true), 25))
@@ -83,7 +85,7 @@ private fun switching() {
     check(mix.attach(second) == null && !switched.update(90, room, null, page, 10))
     check(switched.update(3, room, null, null, 25))
     mix.update(room, null, page, 10)
-    check(gains == listOf(0.4f, 0.8f) && changes.size == 11)
+    check(gains == listOf(0.4f, 0.8f) && changes.size == 9)
 
     val end = checkNotNull(mix.attach(StreamSound.Opening()))
     check(end.update(0, room, null, page, 200))
@@ -92,4 +94,37 @@ private fun switching() {
     check(changes.takeLast(3) == listOf("bed" to 200, null to 0, "room" to 100))
     check(!end.update(1, room, null, page, 10))
     println("P33.12 switched sink, ${changes.size} bed commands, silence and cancellation across 5 hosts")
+}
+
+private fun transfer(cut: Boolean) {
+    data class Sample(val activeMs: Long)
+    val changes = mutableListOf<Pair<String?, Int>>()
+    val gains = mutableListOf<Float>()
+    val room = Bed("room", 1f)
+    val mix = StreamSound(room, { id, ms -> changes += id to ms }, { gains += it })
+    val opening = StreamSound.Opening()
+    val live = Live("remote", "hall", false)
+    val start = Sample(100)
+    var current: Sample? = start
+    val old = checkNotNull(mix.attach(opening, { current }, Sample::activeMs))
+    check(old.update(start, room, null, live, 300))
+    current = start.copy()
+    check(!old.update(start, room, null, null, 20))
+    current = null
+    old.pause()
+    check(!old.update(start, room, null, live.copy(cut = true), 20))
+    check(mix.attach(opening, { current }, Sample::activeMs) == null)
+
+    val mark = start.copy()
+    val back = checkNotNull(mix.attach(opening, { mark }, Sample::activeMs))
+    check(!back.update(start, room, null, null, 20))
+    check(back.update(mark, room, null, live.copy(floating = true), 300))
+    check(changes == listOf("remote" to 300) && gains == listOf(.5f, .25f))
+    val latest = Bed("new", .7f)
+    val terminal = if (cut) live.copy(cut = true) else null
+    check(back.update(mark, latest, null, terminal, 15))
+    check(!back.update(mark, latest, null, live, 300))
+    check(mix.attach(opening, { mark }, Sample::activeMs) == null)
+    check(changes == listOf("remote" to 300, null to 0, "new" to 15) && gains.last() == latest.gain)
+    println("P33.12 selected sample, cut=$cut, one bed start and one immediate cancellation")
 }

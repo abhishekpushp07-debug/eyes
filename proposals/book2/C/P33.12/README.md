@@ -22,19 +22,43 @@ for lights down. Retain dim and cut for their bound lifetimes. The fake sink
 tests commands only. Live arbitration, gain ramps, real focus changes, asset
 and caption parity, listening checks and title-level controls remain open.
 
-For handoffs, keep one StreamSound on the serial ambient writer. Call
-attach(Opening()) for a new live occurrence, retaining that token through
-controller replacement. Capture the returned Host in callbacks. Supply its
-update with ordered, committed session active milliseconds, including while
-muted or bedless. No local timer or speed adjustment runs here. Equal times
-are allowed for an ordered mix change. Pass null on end and for subsequent
-base updates. Cut and end reject further live samples on that occurrence.
-On returning idle after a pause and end, attach a fresh token for base-only
-updates with null live. Use a new token again when the next stream opens.
-Use the direct update only before the first attach.
+## Ownership during return
 
-Pause the host on departure. Pause, replacement and opening switches cancel
-the outgoing stream fade immediately. Reattach only after any recap and
-notice. Supply the fresh mix immediately, using the same foreground clock.
-A switch may reuse an asset identifier. The fake sink checks the cancel before
-the restart. Actual mixer cancellation, seek position and persistence are open.
+Keep one StreamSound on the serial ambient writer. The two output callbacks
+must be synchronous, non-reentrant command sinks. Retain one Opening per
+occurrence. Only the lifecycle writer attaches hosts. For a timed visit,
+capture the selected director host in each new binding.
+
+```kotlin
+val audio = sound.attach(opening, { director.sample(owner) }, Checkpoint::activeMs)
+    ?: return
+val sample = director.sample(owner) ?: return
+audio.update(sample, base, scene, live, fadeMs)
+```
+
+Use a read-only latest lookup and time property. Send the exact checkpoint
+used to prepare the mix, including when muted or bedless. A later checkpoint
+at the same active time invalidates it. Ordered changes on one checkpoint
+are allowed. Attachment or update returns null or false on a stale request.
+The caller owns the trusted link between each occurrence and its director.
+The one-argument attach accepts ordered active milliseconds for callers
+without a director. Never mix binding modes within an occurrence. Direct
+update without a host works only before the first attach.
+
+For a view change or immediate foreground controller transfer, keep the
+same opening and attach again with the current owner. Immediately send
+the fresh mix. The old host cannot pause or end playback. A continuing
+bed keeps playing through the change. A refused controller transfer leaves
+the previous binding usable. No timer, speed conversion or history lives
+here. The director retains its clock and speed edits.
+
+On a real departure, call audio.pause() **before** pausing or retiring the
+director. A retired host can no longer cancel playback. This stops a stream
+immediately. Keep focus and base pause with the ambient writer. Reattach
+after recap and notice, then send the fresh mix. Send null live for end,
+or a cut flag, before closing or finishing the director. Either event
+restores the latest base and rejects further live samples. If already
+paused or the controller was lost, the lifecycle writer switches to a fresh
+base-only opening with null live. That switch also cancels any outgoing
+stream. Use a new opening for a new path, even with the same bed identifier.
+Actual mixer cancellation, seek position and durable identity remain open.

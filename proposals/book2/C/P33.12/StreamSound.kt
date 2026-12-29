@@ -22,7 +22,9 @@ internal class StreamSound(
     private var applied = initial
     private var stream = false
     private var opening: Opening? = null
-    private var owner: Host? = null
+    private var owner: Host<*>? = null
+    // A synchronous lookup can publish a newer mix, even on the same host at the same millisecond.
+    private var revision = 0L
 
     /** One per live occurrence, retained while paused. Only the lifecycle writer attaches hosts. */
     class Opening {
@@ -30,19 +32,37 @@ internal class StreamSound(
         internal var ended = false
     }
 
-    fun attach(next: Opening): Host? {
-        if (next.ended) return null
-        if (opening !== next) opening?.ended = true
-        stopStream()
-        opening = next
-        return Host(next).also { owner = it }
+    fun attach(next: Opening): Host<Long>? = attach(next, null) { it }
+
+    /** The session supplies its selected host's latest checkpoint and the active time on that checkpoint. */
+    fun <T : Any> attach(next: Opening, latest: (() -> T?)?, activeMs: (T) -> Long): Host<T>? {
+        val before = revision
+        if (next.ended || latest != null && latest() == null || revision != before) return null
+        revision++
+        if (opening !== next) {
+            opening?.ended = true
+            opening = next
+            owner = null
+            stopStream()
+        }
+        return Host(next, latest, activeMs).also { owner = it }
     }
 
-    inner class Host internal constructor(private val visit: Opening) {
+    inner class Host<T : Any> internal constructor(
+        private val visit: Opening,
+        private val latest: (() -> T?)?,
+        private val time: (T) -> Long
+    ) {
         /** Committed director time, including updates when no stream bed is audible. */
-        fun update(activeMs: Long, base: Bed, scene: String?, live: Live?, fadeMs: Int): Boolean {
-            if (owner !== this || activeMs < 0 || activeMs < visit.lastMs) return false
+        fun update(sample: T, base: Bed, scene: String?, live: Live?, fadeMs: Int): Boolean {
+            if (owner !== this) return false
+            val before = revision
+            val activeMs = time(sample)
+            if (revision != before) return false
+            if (latest != null && latest() !== sample || revision != before) return false
+            if (activeMs < 0 || activeMs < visit.lastMs) return false
             if (visit.ended && live != null) return false
+            revision++
             visit.lastMs = activeMs
             if (live == null || live.cut) visit.ended = true
             mix(base, scene, live, fadeMs)
@@ -50,7 +70,9 @@ internal class StreamSound(
         }
 
         fun pause() {
-            if (owner !== this) return
+            val before = revision
+            if (owner !== this || latest != null && latest() == null || revision != before) return
+            revision++
             owner = null
             stopStream()
         }
@@ -65,7 +87,9 @@ internal class StreamSound(
 
     /** Direct single-controller mode only. After attach, live samples must come through that host. */
     fun update(base: Bed, scene: String?, live: Live?, fadeMs: Int) {
-        if (opening == null) mix(base, scene, live, fadeMs)
+        if (opening != null) return
+        revision++
+        mix(base, scene, live, fadeMs)
     }
 
     private fun mix(base: Bed, scene: String?, live: Live?, fadeMs: Int) {
