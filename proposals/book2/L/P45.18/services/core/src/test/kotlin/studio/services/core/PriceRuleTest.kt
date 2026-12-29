@@ -1,9 +1,12 @@
 package studio.services.core
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import studio.services.core.fake.FakeStore
 import studio.services.core.pay.*
 
@@ -51,5 +54,73 @@ object PriceRuleTest {
         }
         val count = StoreFailure.entries.size
         println("PriceRuleTest passed: exact display, $count failures, retry, cancellation, 4 invalid replies")
+
+        var current = true
+        var cleared = 0
+        val host = PriceRule(store) { current }
+        val visible = checkNotNull(host.open(id) { cleared++ })
+        visible.load()
+        check(visible.details?.formattedPrice === item.formattedPrice)
+        check(host.open(id) { error("Duplicate opening") } == null)
+        host.retire()
+        host.retire()
+        check(visible.details == null && cleared == 1 && host.open(id) {} == null)
+        store.failure = StoreFailure.Unavailable
+        val returned = PriceRule(store) { current }
+        val offline = checkNotNull(returned.open(id) { cleared++ })
+        offline.load()
+        check(offline.details == null)
+        store.failure = null
+        offline.load()
+        check(offline.details == null)
+        offline.dismiss()
+        val retried = checkNotNull(returned.open(id) { cleared++ })
+        retried.load()
+        check(retried.details === item)
+        current = false
+        check(retried.details == null && cleared == 3)
+        current = true
+        check(returned.open(id) {} == null)
+
+        for (end in End.entries) {
+            val delayed = CompletableDeferred<ProductDetails>()
+            var calls = 0
+            val next = item.copy(formattedPrice = "fresh display")
+            val waiting = object : Store by store {
+                override suspend fun details(ids: List<ProductId>): StoreResult<List<ProductDetails>> {
+                    check(ids == listOf(id))
+                    calls++
+                    // Even an adapter that ignores cancellation can return successfully.
+                    val row = if (calls == 1) withContext(NonCancellable) { delayed.await() } else next
+                    return StoreResult.Value(listOf(row))
+                }
+            }
+            var live = true
+            var withdrawals = 0
+            val first = PriceRule(waiting) { live }
+            val old = checkNotNull(first.open(id) { withdrawals++ })
+            val load = launch(start = CoroutineStart.UNDISPATCHED) { old.load() }
+            check(calls == 1 && old.details == null)
+            old.load()
+            check(calls == 1)
+            when (end) {
+                End.Dismiss -> old.dismiss()
+                End.Replace -> first.retire()
+                End.Session -> live = false
+                End.Cancel -> load.cancel()
+            }
+            val replacement = if (end == End.Dismiss) first else PriceRule(waiting) { true }
+            val newer = checkNotNull(replacement.open(id) { error("Wrong sheet cleared") })
+            newer.load()
+            delayed.complete(item)
+            load.join()
+            check(old.details == null && newer.details === next && calls == 2)
+            if (end == End.Cancel) check(withdrawals == 0 && load.isCancelled)
+            old.dismiss()
+            check(withdrawals == 1 && newer.details === next)
+        }
+        println("PriceRuleTest: foreground withdrawal and retry, idle session loss, ${End.entries.size} delayed endings")
     }
+
+    private enum class End { Dismiss, Replace, Session, Cancel }
 }
