@@ -2,7 +2,11 @@ package studio.engine.bench
 
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.kernel.AssetId
+import studio.script.model.ir.Moment
+import studio.script.model.ir.Target
 import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundSide
 import studio.script.model.story.SoundTable
 
@@ -58,4 +62,25 @@ public object Bench {
         session: TitleSession,
         frame: SessionState,
     ): SoundTable? = session.revealedSound(frame)
+
+    /** The kind of answer a question takes: where in the recording, from which side, when it began, or which other recording. */
+    public enum class Form { MOMENT, SIDE, CLOCK, ROOMS }
+
+    /** Null when the open question is not for the bench, or has only a list. */
+    public fun form(
+        session: TitleSession,
+        frame: SessionState,
+    ): Form? = session.benchForm(frame)
+
+    /** "Here", in the 20 ms that [ms] lies in. How near is near enough only the question knows. */
+    public fun moment(
+        note: AssetId,
+        ms: Long,
+    ): Target = Moment(note, SoundBench.frameAt(ms))
+
+    /** "From this side." By the clock it is [studio.script.model.story.SoundClock.answer], and another room is a `Target.File`. */
+    public fun side(
+        note: AssetId,
+        side: SoundSide,
+    ): Target = Target.Hotspot(note, side.name.lowercase())
 }
