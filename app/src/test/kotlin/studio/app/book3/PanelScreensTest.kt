@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -29,11 +30,16 @@ import studio.app.tap
 import studio.app.titleLexicon
 import studio.engine.session.Intent
 import studio.engine.session.PackSource
+import studio.panel.PanelDay
+import studio.panel.PanelFile
+import studio.panel.PanelLine
+import studio.panel.PanelRecord
 import studio.panel.PanelReply
 import studio.platform.CrashGuard
 import studio.platform.CrashReport
 import studio.script.model.Lexicons
 import studio.script.model.Words
+import studio.script.model.words.P57AfterWords
 import studio.script.model.words.P57Words
 import studio.testkit.FakeWallClock
 import java.io.File
@@ -58,6 +64,12 @@ internal class PanelScreensTest {
                 .walk()
                 .filter { it.name == "page.jsonl" }
                 .joinToString("") { it.readText() }
+
+    /** Behind the door the panel speaks the language of the title. */
+    private val inTitle by lazy {
+        val title = runBlocking { app.graph.packs.title(MINI_ID) }.getOrNull()
+        titleLexicon(title?.lexicon, Words.of(title?.manifest?.locale))
+    }
 
     @Test
     fun theDoorStandsBeforeTheLibraryAndOpensOnce() {
@@ -111,6 +123,39 @@ internal class PanelScreensTest {
         }
     }
 
+    @Test
+    fun heIsAskedOnTheNextStartAndNeverAgain() {
+        start { activity ->
+            await { activity.shows(words(P57Words.DOOR_HEAD)) }
+            comesIn(activity)
+            await { activity.inLibrary }
+        }
+        finishAnEpisode()
+        val asked = inTitle.text(P57AfterWords.AFTER_NEXT)
+        start { activity ->
+            await { activity.shows(asked) }
+            assertFalse(activity.inLibrary, "the library waits")
+            activity.tap(inTitle.text(P57AfterWords.AFTER_SKIP))
+            await { activity.inLibrary }
+            assertFalse(activity.shows(asked))
+        }
+        start { activity ->
+            await { activity.inLibrary }
+            assertFalse(activity.shows(asked), "nobody is asked twice")
+        }
+    }
+
+    private val StudioActivity.inLibrary get() = host?.startup?.value != null
+
+    private fun start(evening: (StudioActivity) -> Unit) =
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { evening(it.get()) }
+
+    private fun finishAnEpisode() {
+        val page = app.folder.walk().single { it.name == "page.jsonl" }
+        val end = PanelRecord.Finished(PanelLine(FIRST, FIRST, FIRST, FIRST), PanelDay(FIRST))
+        page.appendText(checkNotNull(PanelFile.read(page.readText())?.lineFor(end)))
+    }
+
     private fun fall(): CrashReport =
         CrashGuard({ app.cacheDir }, FakeWallClock(), "test").run {
             enter(MINI_ID, FIRST)
@@ -130,15 +175,12 @@ internal class PanelScreensTest {
     private fun saysItLostHim(activity: StudioActivity) {
         val session = assertIs<RootState.InTitle>(activity.host?.state?.value).session
         session.intent(Intent.Unlock())
-        // Inside the phone the panel speaks the language of the title, before the door that of the app.
-        val title = assertNotNull(activity.host?.title?.value)
-        val words = titleLexicon(title.lexicon, Words.of(title.manifest.locale))
-        val name = words.text(P57Words.LOST_NAME)
+        val name = inTitle.text(P57Words.LOST_NAME)
         await { activity.ring(name) != null }
         elapse(A_WHILE_MS)
         assertTrue(assertNotNull(activity.ring(name))())
-        await { activity.shows(words.text(P57Words.LOST_WHO)) }
-        activity.tap(words.text(P57Words.LOST_WHO))
+        await { activity.shows(inTitle.text(P57Words.LOST_WHO)) }
+        activity.tap(inTitle.text(P57Words.LOST_WHO))
         elapse(A_WHILE_MS)
         await { "\"lost\"" in pages }
     }
