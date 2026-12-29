@@ -106,7 +106,8 @@ class PurchaseA11yTest {
         val progress = BuyProgress(pass, "Pending") { "Failed" }
         val speech = PendingAnnouncements(progress, session::current)
         suspend fun begin(): OfferSheet.Offer {
-            val attempt = checkNotNull(progress.pressBuy(sheetWith(store.details(listOf(pass)))))
+            val sheet = sheetWith(store.details(listOf(pass)))
+            val attempt = checkNotNull(progress.pressBuy(sheet, checkNotNull(sheet.visible)))
             store.outcomes += BuyState.Pending
             store.buy(pass).collect { progress.update(attempt, it) }
             check(speech.redraw() == listOf("Pending")) { "A new pending attempt must speak exactly once" }
@@ -141,7 +142,8 @@ class PurchaseA11yTest {
         check(progress.row === marker && speech.redraw().isEmpty())
         progress.cancelPending(pass, marker)
         check(progress.row == BuyProgress.Row(Action.Offer) && speech.redraw().isEmpty())
-        check(progress.pressBuy(sheetWith(StoreResult.Value(listOf(details)))) != null)
+        val sheet = sheetWith(StoreResult.Value(listOf(details)))
+        check(progress.pressBuy(sheet, checkNotNull(sheet.visible)) != null)
     }
 
     @Test fun restoredPendingStaysQuietThroughFailedAndEmptyRestoresUntilVerified() = runBlocking {
@@ -192,7 +194,8 @@ class PurchaseA11yTest {
             check(nodes.none { it.role == Role.Price })
             check(nodes.single { it.role == Role.Buy } == Node("Buy", Role.Buy, false))
             check(nodes.last() == Node("Restore", Role.Restore))
-            check(BuyProgress(pass, "Pending") { "Failed" }.pressBuy(sheet) == null)
+            val shown = checkNotNull(sheet.visible)
+            check(BuyProgress(pass, "Pending") { "Failed" }.pressBuy(sheet, shown) == null)
         }
     }
 
@@ -206,7 +209,8 @@ class PurchaseA11yTest {
         val events = mutableListOf<String>()
         fun rebind() { events += speech.redraw() }
         rebind()
-        val attempt = checkNotNull(progress.pressBuy(sheetWith(StoreResult.Value(listOf(details)))))
+        val sheet = sheetWith(StoreResult.Value(listOf(details)))
+        val attempt = checkNotNull(progress.pressBuy(sheet, checkNotNull(sheet.visible)))
         rebind()
         progress.update(attempt, BuyState.Pending)
         rebind()
