@@ -422,10 +422,52 @@ class CaseA11yTest {
         search.groups(8, 2)
         val live = read().single()
         assertFalse(next.speakHeading())
-        assertFalse(search.route(8, 2, next.group, shown) { error("retired row") })
+        assertFalse(next.action("Open", 8, 2, shown) { error("retired row") }.perform())
         assertTrue(live.speakHeading())
-        assertTrue(search.route(8, 2, live.group, live.rows.single()) { it == 1 })
+        assertTrue(live.action("Open", 8, 2, live.rows.single()) { it == 1 }.perform())
         assertEquals(listOf("Year 2021"), speech)
+    }
+
+    @Test fun emptyPreviewRetiresActionsEvenWhenTheSameSearchSurvivesReaderRestart() {
+        val row = Row(Source.INFO, "Source", "Text", 7)
+        val search = DaySearch(listOf(DayHit(7, 2, 2021, row)))
+        val group = search.groups(7, 2).single()
+        var preview: Any? = Any()
+        val reader = ForensicsA11y(words, false, speech::add) { preview }
+        val host = CaseA11y(reader)
+        fun read() = host.daySearch(search, "Day only") { "Year $it" }.single()
+        val old = read()
+        val open = old.action("Open", 7, 2, row, chosen::add)
+        preview = null
+        assertFalse(open.perform())
+        assertTrue(host.daySearch(search, "Day only") { error("retired year") }.isEmpty())
+        preview = Any()
+        val rebound = read()
+        val pin = rebound.action("Pin", 7, 2, row, chosen::add)
+        reader.depart()
+        assertFalse(pin.perform())
+        assertFalse(rebound.speakHeading())
+        val restarted = case(false).daySearch(search, "Day only") { "Year $it" }.single()
+        assertSame(group, restarted.group)
+        assertTrue(restarted.speakHeading())
+        val answer = restarted.action("Answer", 7, 2, row, chosen::add)
+        assertTrue(answer.perform())
+        assertFalse(answer.perform())
+        assertEquals(listOf(7), chosen)
+        assertEquals(listOf("Year 2021"), speech)
+    }
+
+    @Test fun emptyRollbackDuringHeadingFormattingDiscardsAllSections() {
+        val row = Row(Source.MESSAGE, "Source", "Text", 1)
+        val search = DaySearch(listOf(DayHit(7, 2, 2021, row), DayHit(7, 2, null, row)))
+        search.groups(7, 2)
+        val sections = case(false).daySearch(search, "Day only") {
+            assertTrue(search.replace { emptyList() })
+            "Year $it"
+        }
+        assertTrue(sections.isEmpty())
+        assertTrue(search.displayed.isEmpty())
+        assertTrue(speech.isEmpty())
     }
 
     @Test fun aYearlessDateUsesOnlyTheLocalizedHeadingAndAbsentDatesHaveNone() {

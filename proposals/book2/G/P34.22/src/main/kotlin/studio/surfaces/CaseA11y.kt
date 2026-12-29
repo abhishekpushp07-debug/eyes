@@ -154,10 +154,14 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
     class DaySection<T : Any>(
         val heading: String,
         val group: DaySearch.Group<T>,
+        private val search: DaySearch<T>,
         private val page: ForensicsA11y.Page,
     ) {
         val rows get() = group.rows
         fun speakHeading() = page.speak(heading)
+
+        fun action(label: String, day: Int, month: Int, row: DaySearch.Row<T>, perform: (T) -> Boolean) =
+            page.action(label) { search.route(day, month, group, row, perform) }
     }
 
     /** Enter the displayed search. Bind each heading before its existing answerable, pinnable rows. */
@@ -168,7 +172,11 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
     ): List<DaySection<T>> {
         reader.cancel()
         val groups = search.displayed
+        if (groups.isEmpty()) return emptyList()
         val page = reader.Page(groups) { search.displayed === groups }
-        return groups.map { DaySection(it.year?.let(year) ?: dayOnly, it, page) }
+        fun live() = page.observe { true }
+        if (!live()) return emptyList()
+        val sections = groups.map { DaySection(it.year?.let(year) ?: dayOnly, it, search, page) }
+        return if (live()) sections else emptyList()
     }
 }

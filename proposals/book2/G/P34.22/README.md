@@ -32,10 +32,12 @@ Refresh after every change or action, even a refusal. Each page accepts one acti
 - Select the current wheels with DaySearch.groups, then pass that DaySearch, a localized day-only
   label and a year formatter. Mark each section label as a heading before its rows. If the host
   supplies speech on heading focus, call speakHeading once instead of duplicating native speech.
-  Changing wheels or starting a visibility refresh immediately retires previous heading callbacks.
-  Keep the displayed group and row together for the live route. Refresh on date, visibility or
-  locale changes. Entering search cancels the previous spoken confirmation. It never settles a
-  return or starts Find.
+  Bind each eligible open, answer or pin with DaySection.action using the displayed wheels,
+  original row and localized action label. The action checks the reader preview and passes the
+  exact displayed group and row through DaySearch.route. Keep eligibility and confirmation with
+  the ordinary host. Empty or retired previews expose no sections, even if the search survives.
+  Refresh on date, visibility, preview or locale changes. Entering search cancels the previous
+  spoken confirmation. It never settles a return or starts Find.
 
 Synthetic JVM semantics only. Live P34.08 wiring, actual mini, Android, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,
