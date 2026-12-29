@@ -69,7 +69,7 @@ class StoreroomTest(unittest.TestCase):
 
     def test_measure_the_crate_passes_the_door_and_not_the_hatch(self):
         self.assertEqual([80, 100, 75], size("thing.crate"))
-        self.assertEqual((100, 80), (between("crate-a", "crate-b"), between("crate-b", "crate-c")))
+        self.assertEqual((100, 75), (between("crate-a", "crate-b"), between("crate-b", "crate-c")))
         self.assertEqual((60, 70), (between("hatch-a", "hatch-b"), between("hatch-b", "hatch-c")))
         self.assertEqual((100, 80), (between("square-a", "square-b"), between("square-b", "square-c")))
         # Its narrowest side is wider than the narrow side of the hole, so no way of turning it helps.

@@ -21,7 +21,6 @@ WALL = 12  # the cut edge a wall shows from above
 RECESS = 4  # doors and windows sit this deep, a thin line is all that stays of them from outside
 SLAB = 15  # what lies between a ceiling and the floor on top of it
 BOARD = 34  # the model stands on a board, this much wider than its lowest walls
-LAP = 0.4  # sheets reach a little past each other, so that no light falls through a corner
 KINDS = "level floor ceiling wall door window gap thing spot stand tape".split()
 OPENINGS = "door", "window", "gap"
 ANSWERS = "spot", "stand", "tape"  # what a question can be answered with: these share one list of names
@@ -104,7 +103,7 @@ def start():
         material(name, *look)
 
 
-def put(kind, id, faces, parent=None, at=(0, 0, 0), turn=0, bevel=0):
+def put(kind, id, faces, parent=None, at=(0, 0, 0), turn=0):
     """One named part. Its origin is `at`, its own y looks towards `turn`, and `faces` stay where they were given."""
     name = "north" if kind == "north" else named(kind, id)
     if name in bpy.data.objects:
@@ -118,9 +117,6 @@ def put(kind, id, faces, parent=None, at=(0, 0, 0), turn=0, bevel=0):
     for face, (_, tint) in zip(shape.faces, faces):
         face.material_index = tints.index(tint)
     bmesh.ops.remove_doubles(shape, verts=shape.verts, dist=CM / 100)
-    if bevel:
-        sharp = [e for e in shape.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(40)]
-        bmesh.ops.bevel(shape, geom=sharp, offset=bevel * CM, segments=1, affect="EDGES", clamp_overlap=True)
     way = Matrix.Translation([c * CM for c in at]) @ Matrix.Rotation(-math.radians(turn), 4, "Z")
     shape.transform(way.inverted())
     shape.to_mesh(mesh)
@@ -156,8 +152,7 @@ def level(id, corner, size, base=0, height=250, floor="concrete", holes=()):
 
 
 def ceiling(level, corner, size, holes=()):
-    low, high = [c - LAP for c in corner], [c + s + LAP for c, s in zip(corner, size)]
-    cuts = [[low[k], high[k], *(c for at, wide in holes for c in (at[k], at[k] + wide[k]))] for k in (0, 1)]
+    cuts = [[c for at, wide in ((corner, size), *holes) for c in (at[k], at[k] + wide[k])] for k in (0, 1)]
     sheet = cells(*cuts, lambda u, v: not any(inside(u, v, *h) for h in holes) and "ceiling")
     return put("ceiling", id_of(level), [([(*p, level["height"]) for p in reversed(q)], t) for q, t in sheet], level)
 
@@ -189,8 +184,8 @@ def wall(level, id, start, end, *openings):
         return here[0] if here else None
 
     cuts = [0, length, *(c for o in openings for c in (o.start, o.start + o.width))]
-    rows = [-LAP, high + LAP, *(c for o in openings for c in (o.sill or -LAP, o.top))]
-    sheet = cells([-LAP, length + LAP, *cuts[2:]], rows, lambda u, v: not hole(u, v) and "wall")
+    rows = [0, high, *(c for o in openings for c in (o.sill, o.top))]
+    sheet = cells(cuts, rows, lambda u, v: not hole(u, v) and "wall")
     faces = [([at(*p) for p in reversed(q)], tint) for q, tint in sheet]
     cuts = sorted(set(cuts))
     for a, b in zip(cuts, cuts[1:]):
@@ -206,8 +201,8 @@ def wall(level, id, start, end, *openings):
     return part
 
 
-def thing(level, id, faces, bevel=0.8):
-    return put("thing", id, faces, level, bevel=bevel)
+def thing(level, id, faces):
+    return put("thing", id, faces, level)
 
 
 def spot(level, id, at, reach, marker, facing=180):
