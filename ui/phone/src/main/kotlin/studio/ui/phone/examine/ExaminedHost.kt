@@ -67,7 +67,6 @@ public fun examinedPhone(
             images,
             visit?.shut(title),
         ) { visit?.shut(title)?.let { ShutPhone(session, title, it, images) } }
-    shut?.passNotices()
     CompositionLocalProvider(LocalExamGate provides gate, LocalShutPhone provides shut) {
         tapedPhone(session, title, visit, phone)
     }

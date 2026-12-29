@@ -14,20 +14,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import studio.engine.director.DirectorMode
 import studio.engine.phone.Examination
 import studio.engine.phone.examination
 import studio.engine.query.InteractionView
 import studio.engine.query.ThreadRow
 import studio.engine.query.selectors
-import studio.engine.session.Intent
 import studio.engine.session.TitleSession
-import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
 import studio.ui.phone.plugin.ImageSlot
@@ -90,21 +85,6 @@ internal class ShutPhone(
                         }.first()
                 touched = false
                 pad(asked)
-            }
-        }
-    }
-
-    /** What comes meanwhile is a notice on the glass. The story waits for no page that nobody can reach. */
-    @Composable
-    fun passNotices() {
-        LaunchedEffect(this) {
-            session.state.map { it.director }.filterNot { it.locked }.collect { story ->
-                val waiting = story.notices.lastOrNull()?.takeIf { story.mode == DirectorMode.WAITING_FOCUS }
-                if (waiting != null) {
-                    session.intent(Intent.Focus(waiting.context))
-                } else if (story.mode == DirectorMode.IDLE && story.focus is OpContext.InThread) {
-                    session.intent(Intent.Focus(null))
-                }
             }
         }
     }
