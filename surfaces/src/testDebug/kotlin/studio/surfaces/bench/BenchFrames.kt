@@ -46,6 +46,7 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "bench-ahead" to { deskFrame(Bench.Form.SIDE) },
         "bench-turned-right" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(100f)) } },
         "bench-half" to { deskFrame { half() } },
+        "bench-no-sound" to { deskFrame(noSound = true) },
         "mark-round" to { roundFrame() },
         "words-switch" to {
             Row(Modifier.padding(Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space16)) {
@@ -125,9 +126,11 @@ private val questions =
 @Composable
 private fun deskFrame(
     form: Bench.Form = Bench.Form.MOMENT,
+    noSound: Boolean = false,
     play: BenchDesk.() -> Unit = {},
 ) {
-    val phone = remember { BenchFixture.phone() }
+    val sounds = BenchSounds { _, at -> QuietAudio(at).also { it.mute.value = noSound } }
+    val phone = remember { BenchFixture.phone(sounds, wish = !noSound) }
     val desk = remember { BenchDesk(BenchFixture.bench, BenchFixture.TONE).apply(play) }
     val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
     questionFrame(
