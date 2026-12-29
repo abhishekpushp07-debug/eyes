@@ -57,8 +57,9 @@ The size of a delivery unit stays with P43.03.
 
 Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt`, `MediaWeights.kt`, `MediaGateTest`
 
-Refuses with the thing, the number, the limit and the cheapest way out: an object, a place, the films in either size, the rest of an episode over its share; an entry of a table that the phone would leave out without a word;
-no plain pictures, a plain picture that is not in the folder, a plainest form that cannot answer, a poster that gives its moment away, a file that nobody shows, a placeholder in a release.
+Refuses with the thing, the number, the limit and the cheapest way out: an object, a place, the films in either size, everything one episode installs (16 MiB); an entry of a table that the phone would leave out without a word;
+no plain pictures, a plain picture that is not in the folder, a plainest form that cannot answer, a poster that gives its moment away, a file that nobody shows, a placeholder or a large film in a release (no road brings one to a phone yet).
+`MediaLimit` in `assets/MediaLimits.kt` is the one table of sizes (decision 30). The average of a season, 8 MiB, stands there too; `seasonLimit` of S01 holds it.
 - [JVM] every break gives its one sentence; the good sample passes
 
 ## P69.04 [U] :sim: The plainest form can answer
@@ -66,7 +67,7 @@ no plain pictures, a plain picture that is not in the folder, a plainest form th
 Files: `sim/src/test/kotlin/studio/sim/PlainestFormTest.kt`
 
 The rule is `MediaRow.unanswerable` of P69.03. Here the robot proves it: it plays the fixture of Phase 68 with the targets of the plain pictures alone.
-- [SIM] every road ends as with the better form; without one region in one still the road is closed and the gate has named it
+- [SIM] every road ends as with the better form and nobody needs the written list; without one region the list is the only way left, and the gate has named it
 
 ## P69.05 [S] :script:compiler: The needs are settled
 

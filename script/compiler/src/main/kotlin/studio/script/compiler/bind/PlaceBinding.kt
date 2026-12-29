@@ -12,8 +12,8 @@ import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.script.compiler.assets.PlaceBudget
-import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 import studio.script.model.scene.FloorPlan
 import studio.script.model.scene.PlaceRef
@@ -23,59 +23,56 @@ import studio.script.model.scene.SpotOpens
 import studio.script.model.scene.StandPicture
 import studio.script.model.scene.StandingPoint
 import studio.script.model.scene.TapePoint
+import studio.script.model.story.PartName
 import studio.script.model.story.PlaceEntry
+import studio.script.model.story.PlaceRow
+import studio.script.model.story.PlaceRows
+import studio.script.model.story.PlaceTable
 
-public data class BoundPlaces(
-    val places: List<PlaceEntry>,
-    val plans: List<FloorPlan>,
-)
-
-/** What this episode may name, and one way to read a file of `assets/place` by its name. */
+/** The pins the player can hold up to this episode, and one way to read a file of `assets/place` by its name. */
 internal class PlaceScope(
     val pins: Set<PinId>,
-    val files: Set<AssetId>,
     val open: (String) -> ByteArray?,
 )
 
 /** The writer gives names to a drawing that came out of the model. No coordinate is ever written by hand. */
 internal fun bindPlaces(
-    places: List<BindingBlock>,
-    plans: List<BindingBlock>,
+    rows: PlaceRows,
     scope: PlaceScope,
-): Outcome<BoundPlaces> {
+    at: (String) -> SourceRef?,
+): Outcome<PlaceTable> {
     val problems = mutableListOf<Problem>()
-    val rooms = places.mapNotNull { PlaceReader(it, scope, problems).place() }
-    val drawings = plans.mapNotNull { PlaceReader(it, scope, problems).plan() }
-    for (block in (places + plans).groupBy { it["asset"] }.values.flatMap { it.drop(ONCE) }) {
-        problems.add(invalid(block.ref, "'${block["asset"]}' is bound twice", ProblemCode.BIND_DUPLICATE_KEY))
-    }
+
+    fun reader(
+        path: String,
+        id: AssetId,
+        names: List<PartName>,
+    ) = PlaceReader(id.value, names, scope) { problems.add(it.copy(ref = at(path))) }
+    val rooms = rows.place.mapIndexedNotNull { i, row -> reader("place[$i]", row.id, row.names).place(row) }
+    val drawings = rows.plan.mapIndexedNotNull { i, row -> reader("plan[$i]", row.id, row.names).plan() }
     val broken = problems.any { it.severity == Severity.ERROR }
-    return if (broken) Outcome.Err(problems) else Outcome.Ok(BoundPlaces(rooms, drawings), problems)
+    return if (broken) Outcome.Err(problems) else Outcome.Ok(PlaceTable(rooms, drawings), problems)
 }
 
-private const val ONCE = 1
-private const val PAIR = 2
 private const val SHOWN = 3
 private val labelled = setOf("stands", "spots", "tape", "areas", "marks", "openings")
-private val link = Regex("""(note|pin|file)\((.+)\)""")
 private val drawing = Json { explicitNulls = false }
 
 /** Every sentence says what is wrong and what to do about it. */
 private class PlaceReader(
-    private val block: BindingBlock,
+    private val asset: String,
+    private val names: List<PartName>,
     private val scope: PlaceScope,
-    private val problems: MutableList<Problem>,
+    private val problem: (Problem) -> Unit,
 ) {
-    private val asset = block["asset"].orEmpty()
-    private val names = block.children("names")
-    private val labels = names.associate { it["id"].orEmpty() to it["label"].orEmpty() }
+    private val labels = names.associate { it.id to it.label }
 
     private fun report(
         sentence: String,
         code: ProblemCode = ProblemCode.BIND_INVALID,
         severity: Severity = Severity.ERROR,
     ) {
-        problems.add(Problem(code, severity, sentence, block.ref))
+        problem(Problem(code, severity, sentence))
     }
 
     fun plan(): FloorPlan? {
@@ -83,22 +80,21 @@ private class PlaceReader(
         return plan.takeIf { named(it.names()) && sound(it.faults()) }
     }
 
-    fun place(): PlaceEntry? {
-        val pin = scope.pins.find { it.value == block["pin"] }
-        if (pin == null) report("No pin '${block["pin"].orEmpty()}' up to this episode. Give one the player gets")
-        val label = block["label"].orEmpty()
-        if (label.isBlank()) report("'$asset' needs a label. A screen reader speaks it")
+    fun place(row: PlaceRow): PlaceEntry? {
+        val known = row.pin in scope.pins
+        if (!known) report("No pin '${row.pin}' up to this episode. Give one the player gets")
+        if (row.label.isBlank()) report("'$asset' needs a label. A screen reader speaks it")
         // The complaint is made; the drawing itself is read as if it had one.
-        val drawn = read(PlaceRef.serializer(), "label" to JsonPrimitive(label.ifBlank { asset })) ?: return null
+        val drawn = read(PlaceRef.serializer(), "label" to JsonPrimitive(row.label.ifBlank { asset })) ?: return null
         val things = drawn.things.spots.map(PlaceSpot::id)
         val names = things + drawn.things.tape.map(TapePoint::id) + drawn.stands.map(StandingPoint::id)
         if (!named(names + drawn.floors.flatMap { it.names() })) return null
         val links = links(things.toSet())
-        if (!sound(drawn.faults()) || !pictured(drawn) || pin == null) return null
+        if (!sound(drawn.faults()) || !pictured(drawn) || !known) return null
         val spots = drawn.things.spots.map { it.copy(opens = links[it.id]) }
         return PlaceEntry(
-            pin,
-            PlaceRef(drawn.id, label, drawn.floors, drawn.stands, RoomThings(spots, drawn.things.tape)),
+            row.pin,
+            PlaceRef(drawn.id, row.label, drawn.floors, drawn.stands, RoomThings(spots, drawn.things.tape)),
         )
     }
 
@@ -108,7 +104,7 @@ private class PlaceReader(
     ): T? {
         val file = "$asset.json"
         val again = "Run tools/place/place.sh $asset"
-        val bytes = AssetId.of(asset).getOrNull()?.let { scope.open(file) }
+        val bytes = scope.open(file)
         if (bytes == null) {
             report("assets/place/$file is missing. $again", ProblemCode.ASSET_MISSING)
             return null
@@ -143,17 +139,12 @@ private class PlaceReader(
 
     /** A slip of the pen is reported as such, not as a missing label besides. */
     private fun named(known: List<String>): Boolean {
-        val twice = names.groupingBy { it["id"].orEmpty() }.eachCount().filterValues { it > ONCE }
         val unknown = labels.keys - known.toSet()
         val mute = known.distinct().filter { labels[it].isNullOrBlank() }
         when {
             unknown.isNotEmpty() -> {
                 val near = unknown.joinToString { "'$it' (the nearest is '${nearestKey(it, known)}')" }
                 report("Not in $asset: $near", ProblemCode.BIND_ANCHOR_NOT_FOUND)
-            }
-
-            twice.isNotEmpty() -> {
-                report("Named twice in $asset: ${twice.keys.joinToString()}. Keep one", ProblemCode.BIND_DUPLICATE_KEY)
             }
 
             mute.isNotEmpty() -> {
@@ -199,66 +190,24 @@ private class PlaceReader(
     private fun links(things: Set<String>): Map<String, SpotOpens> =
         buildMap {
             for (name in names) {
-                val id = name["id"].orEmpty()
-                val written = name["opens"] ?: continue
-                val opens = written.opens()
+                val opens = name.opens() ?: continue
                 when {
-                    id !in things -> {
-                        report("'$id' is no thing in $asset, so it opens nothing. Leave opens out")
+                    name.id !in things -> {
+                        report("'${name.id}' is no thing in $asset, so it opens nothing. Leave opens and note out")
                     }
 
-                    opens == null -> {
-                        report(
-                            "'$id' opens $written. Write note(\"..\"), a pin(P07) or a file(id) up to here",
-                        )
+                    // The name alone would tell a reader of the pack what is still to come.
+                    opens is SpotOpens.Pin && opens.id !in scope.pins -> {
+                        report("'${name.id}' opens ${opens.id}, and nobody has that yet. Name a pin up to this episode")
                     }
 
                     else -> {
-                        put(id, opens)
+                        put(name.id, opens)
                     }
                 }
             }
         }
 
-    private fun String.opens(): SpotOpens? {
-        val (kind, value) = link.matchEntire(trim())?.destructured ?: return null
-        val quoted = value.length > "\"\"".length && value.startsWith('"') && value.endsWith('"')
-        return when (kind) {
-            "note" -> value.takeIf { quoted }?.let { SpotOpens.Note(it.removeSurrounding("\"")) }
-            "pin" -> scope.pins.find { it.value == value }?.let(SpotOpens::Pin)
-            else -> scope.files.find { it.value == value }?.let(SpotOpens::File)
-        }
-    }
-
     private fun FloorPlan.names(): List<String> =
         walls.flatMap { wall -> wall.openings.map { it.id } } + areas.map { it.id } + marks.map { it.id }
 }
-
-/**
- * One question asks for one thing: a touch, a stand or a length. With two forms in one question the phone would show
- * the first, and the player could never give the other.
- */
-internal fun BindingBlock.checkPlace(
-    targets: Map<Int, List<Target>>,
-    places: List<PlaceRef>,
-): Problem? {
-    val forms = targets.values.flatten().map { target -> places.firstNotNullOfOrNull { it.form(target) } }
-    return when {
-        null in forms -> invalid(ref, "Name a thing or a stand of a bound place, or two different points of its tape")
-        forms.distinct().size > ONCE -> invalid(ref, "Ask for one of these: ${forms.distinct().joinToString()}")
-        else -> null
-    }
-}
-
-private fun PlaceRef.form(target: Target): String? {
-    val ends = if (target is Target.Sequence) target.items else listOf(target)
-    val names = ends.map { (it as? Target.Hotspot)?.takeIf { spot -> spot.asset == id }?.region }
-    return when {
-        target is Target.Sequence -> "a length".takeIf { names.toSet().size == PAIR && names.all(::measured) }
-        things.spots.any { it.id == names.single() } -> "a touch"
-        stands.any { it.id == names.single() } -> "a stand"
-        else -> null
-    }
-}
-
-private fun PlaceRef.measured(name: String?): Boolean = things.tape.any { it.id == name }

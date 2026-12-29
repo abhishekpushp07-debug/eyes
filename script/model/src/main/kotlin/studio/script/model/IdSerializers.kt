@@ -10,9 +10,12 @@ import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.CardId
 import studio.kernel.ContactId
+import studio.kernel.EndingId
 import studio.kernel.EpisodeId
+import studio.kernel.FactId
 import studio.kernel.MeterId
 import studio.kernel.Outcome
+import studio.kernel.PhoneId
 import studio.kernel.SeasonId
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
@@ -88,4 +91,22 @@ internal object CardIdSerializer : KSerializer<CardId> by IdCodec(
     "CardId",
     CardId.Companion::of,
     CardId::value,
+)
+
+internal object EndingIdSerializer : KSerializer<EndingId> by IdCodec(
+    "EndingId",
+    EndingId.Companion::of,
+    EndingId::value,
+)
+
+internal object FactIdSerializer : KSerializer<FactId> by IdCodec(
+    "FactId",
+    FactId.Companion::of,
+    FactId::value,
+)
+
+internal object PhoneIdSerializer : KSerializer<PhoneId> by IdCodec(
+    "PhoneId",
+    PhoneId.Companion::of,
+    PhoneId::value,
 )

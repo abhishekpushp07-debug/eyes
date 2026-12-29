@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.engine.place.Places
+import studio.engine.place.kept
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
@@ -122,18 +123,20 @@ internal class PlaceStoryTest {
         )
     }
 
+    /** What each option measures. The room is drawn by a script and the answers are written by hand, so they are compared. */
     @Test
     fun theFactsOfTheRoomCarryTheStory() {
         val room = PlaceTitle.place
-
-        fun read(
-            from: String,
-            to: String,
-        ) = checkNotNull(Places.reading(room, from, to)).centimetres
-        val hatch = listOf(read("hatch-a", "hatch-b"), read("hatch-b", "hatch-c"))
-        val crate = listOf(read("crate-a", "crate-b"), read("crate-b", "crate-c"))
-        assertTrue(crate.min() > hatch.max())
-        assertEquals(crate.sorted(), listOf(read("square-a", "square-b"), read("square-b", "square-c")).sorted())
+        val (sides, corners, crate, window) =
+            pack.interactions.last().options.map { option ->
+                option.targets.map { checkNotNull(Places.kept(room, it)).centimetres }
+            }
+        assertTrue("no way through: $crate against $sides", crate.min() > sides.max())
+        assertTrue("the long way across is the longest", corners.min() > sides.max())
+        assertEquals(listOf(1, 1, 2, 6), listOf(window, corners, sides, crate).map { it.size })
+        val dust = listOf(length("square-a", "square-b"), length("square-b", "square-c"))
+        val long = checkNotNull(Places.reading(room, "crate-a", "crate-b"))
+        assertTrue("the crate fits its square", long.centimetres in dust.map { Places.kept(room, it)?.centimetres })
         assertEquals(emptyList<String>(), room.faults())
     }
 }

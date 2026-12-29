@@ -36,7 +36,7 @@ public class MediaReport internal constructor(
             // An answer that is out of date stops the build. Here it must not, because this is where it is asked again.
             val title = Emitter.prepare(source, CompileOptions(release = release), secondLook = false)
             if (title.compilation.packs.isEmpty()) return Outcome.Err(title.compilation.problems)
-            return SecondYes.read(source.titleDir).map { yes -> report(title, yes) }
+            return Outcome.Ok(report(title, SecondYes.of(title.seasons.firstOrNull()?.books)))
         }
 
         private fun report(

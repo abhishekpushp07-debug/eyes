@@ -5,6 +5,7 @@ import studio.engine.session.SessionState
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.scene.PlaceRef
 import studio.script.model.scene.PlaceSpot
@@ -40,7 +41,7 @@ public object Places {
         pack: EpisodePack,
     ) {
         private val owner = WeakReference(pack)
-        val entries = pack.placeEntries().getOrNull().orEmpty()
+        val entries = pack.placeEntries()
         val closed = entries.mapValues { (_, entry) -> entry.place.withoutLinks() }
 
         fun of(pack: EpisodePack): Boolean = owner.get() === pack
@@ -141,15 +142,11 @@ private const val PAIR = 2
 
 private fun PlaceRef.spot(name: String) = Target.Hotspot(id, name)
 
-/**
- * Two ends without an order. S02 joins `SetOf` of P26.05 later. Then this is `SetOf(setOf(spot(from), spot(to)))`,
- * and [names] reads its items. Until then the order of the place makes both directions the same.
- */
-private fun PlaceRef.ends(reading: Places.Reading): Target =
-    Target.Sequence(listOf(spot(reading.from), spot(reading.to)))
+/** Two ends without an order: whoever starts at the other one has measured the same. */
+private fun PlaceRef.ends(reading: Places.Reading): Target = SetOf(setOf(spot(reading.from), spot(reading.to)))
 
-private fun Target.names(place: PlaceRef): List<String>? {
-    val items = if (this is Target.Sequence) items else listOf(this)
+internal fun Target.names(place: PlaceRef): List<String>? {
+    val items = if (this is SetOf) items else listOf(this)
     return items.map { (it as? Target.Hotspot)?.takeIf { spot -> spot.asset == place.id }?.region ?: return null }
 }
 

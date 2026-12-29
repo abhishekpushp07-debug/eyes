@@ -8,6 +8,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -29,8 +30,7 @@ internal class PlainestFormTest {
     private fun Target.names(): List<String> =
         when (this) {
             is Target.Hotspot -> listOf(region)
-            is Target.Sequence -> items.flatMap { it.names() }
-            else -> emptyList()
+            else -> parts().flatMap { it.names() }
         }
 
     /** The same questions, where a finger finds only [names]. */

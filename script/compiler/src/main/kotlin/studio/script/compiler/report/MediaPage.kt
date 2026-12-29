@@ -6,6 +6,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 
 private const val WHOLE = 100
+private const val ONE_EPISODE = 1
 private const val QUOTE = 90
 
 /** One page for the writer's phone: what every episode carries, what is too much, and what could be better seen. */
@@ -18,7 +19,9 @@ internal class MediaPage(
     ): String {
         val head =
             if (faults.isEmpty()) GOOD else list(faults)
-        return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + episodes.joinToString("") { episode(it) } +
+        val average = weights.installed() / episodes.size.coerceAtLeast(ONE_EPISODE)
+        val season = bar("The season, an episode on average", average, MediaLimit.SEASON)
+        return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + season + episodes.joinToString("") { episode(it) } +
             "</main></html>\n"
     }
 
@@ -44,18 +47,23 @@ internal class MediaPage(
         rows: List<MediaRow>,
     ): String {
         val films = pack.filmIds()
-        val rest = pack.shown() + rows.flatMap { it.files } - films
+        val installed = pack.shown() + rows.flatMap { it.files }
         val bars =
             listOf(
                 Triple("Films, small phone", films.sumOf(weights::small), MediaLimit.SMALL_FILMS),
                 Triple("Films, large phone", films.sumOf(weights::large), MediaLimit.LARGE_FILMS),
-                Triple("Everything else", rest.sumOf(weights::small), MediaLimit.REST),
+                Triple("All it installs", installed.sumOf(weights::small), MediaLimit.EPISODE),
             )
-        return bars.joinToString("") { (label, bytes, limit) ->
-            "<p class=bar>$label <b>${kilobytes(bytes)}</b> of ${kilobytes(limit.bytes)}" +
-                "<i style=\"width:${(bytes * WHOLE / limit.bytes).coerceAtMost(WHOLE.toLong())}%\"></i></p>"
-        }
+        return bars.joinToString("") { (label, bytes, limit) -> bar(label, bytes, limit) }
     }
+
+    private fun bar(
+        label: String,
+        bytes: Long,
+        limit: MediaLimit,
+    ): String =
+        "<p class=bar>$label <b>${kilobytes(bytes)}</b> of ${kilobytes(limit.bytes)}" +
+            "<i style=\"width:${(bytes * WHOLE / limit.bytes).coerceAtMost(WHOLE.toLong())}%\"></i></p>"
 
     private fun row(
         row: MediaRow,

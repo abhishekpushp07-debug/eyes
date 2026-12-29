@@ -40,12 +40,11 @@ import studio.script.model.story.FilmStills
 import studio.script.model.story.FilmStrip
 import studio.script.model.story.FilmTable
 import studio.script.model.story.PlaceEntry
+import studio.script.model.story.PlaceTable
 import studio.script.model.story.WallFeed
 import studio.script.model.story.WallSpan
 import studio.script.model.story.WallSpec
 import studio.script.model.story.WallTable
-import studio.script.model.story.storyTables
-import studio.script.model.story.withTables
 
 /** One episode with a room, an object, a film in a chat and a wall of two cameras. Each has one question or none. */
 @Suppress("MagicNumber") // Fixed sample.
@@ -103,11 +102,12 @@ internal object MediaSample {
             listOf(touch("room", touched, "lamp"), touch("elsewhere", "door"), touch("box", side)),
             direction = mapOf("model.0" to Json.parseToJsonElement(box) as JsonObject),
         ).withTables(
-            storyTables(listOf(PlaceEntry(PinId("P05"), place)), emptyList()) +
-                mapOf(
-                    FilmTable.NAME to FilmTable(films).encode(),
-                    WallTable.NAME to WallTable(listOf(wall)).encode(),
-                ),
+            emptyMap(),
+            mapOf(
+                PlaceTable.TABLE.run { name to encode(PlaceTable(listOf(PlaceEntry(PinId("P05"), place)))) },
+                FilmTable.NAME to FilmTable(films).encode(),
+                WallTable.NAME to WallTable(listOf(wall)).encode(),
+            ),
         )
 
     fun header(
@@ -127,14 +127,14 @@ internal object MediaSample {
             "img/e3/photo.webp" to 300,
             "clip/e3/call.mp4" to 900,
             "clip/e3/call.large.mp4" to 2_500,
-            "clip/e3/call-poster.webp" to 60,
-            "clip/e3/call-strip.webp" to 200,
+            "img/e3/call-poster.webp" to 60,
+            "img/e3/call-strip.webp" to 200,
             "clip/e3/cart.mp4" to 700,
             "clip/e3/cart.large.mp4" to 2_000,
-            "clip/e3/cart-poster.webp" to 50,
-            "clip/e3/cart-strip.webp" to 180,
-            "clip/e3/yard-quiet.webp" to 80,
-            "clip/e3/gate-quiet.webp" to 80,
+            "img/e3/cart-poster.webp" to 50,
+            "img/e3/cart-strip.webp" to 180,
+            "img/e3/yard-quiet.webp" to 80,
+            "img/e3/gate-quiet.webp" to 80,
         )
 
     /** The folder of the title in kilobytes, with [change] over it. A size below nought takes the file away. */

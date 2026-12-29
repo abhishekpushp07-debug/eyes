@@ -27,8 +27,7 @@ import studio.script.model.scene.StandPictures
 import studio.script.model.scene.StandingPoint
 import studio.script.model.scene.TapePoint
 import studio.script.model.story.PlaceEntry
-import studio.script.model.story.storyTables
-import studio.script.model.story.withTables
+import studio.script.model.story.PlaceTable
 
 /** A room of four by three metres with three things, two stands and four points for the tape. */
 @Suppress("MagicNumber") // Fixed room.
@@ -90,6 +89,12 @@ internal object PlaceSample {
                 Op.Lock("End", true)
         val pins = listOf(key, later).map { PinDef(it, it.value, "A thing to keep") }
         val pack = EpisodePack(source.header, ops, listOf(step, question, step), pins = pins)
-        return title to pack.withTables(storyTables(listOf(PlaceEntry(key, cell)), emptyList()))
+        return title to
+            pack.withTables(
+                emptyMap(),
+                PlaceTable.TABLE.run {
+                    mapOf(name to encode(PlaceTable(listOf(PlaceEntry(key, cell)))))
+                },
+            )
     }
 }

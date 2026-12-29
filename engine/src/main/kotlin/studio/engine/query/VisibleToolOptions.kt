@@ -7,12 +7,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.ToolKinds
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.matches
 import studio.engine.vm.matchingOption
 import studio.engine.vm.selection
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.ir.withParts
 
 internal fun SessionState.delayedToolRows(elapsedMs: Long): PersistentList<OptionView> {
     val delay = toolOptionDelayMs ?: return persistentListOf()
@@ -49,7 +51,7 @@ private fun SessionState.candidates(
     elapsedMs: Long,
 ): PersistentList<OptionView> {
     if (toolOptionDelayMs != null) return delayedOptions(elapsedMs)
-    if (prompt.present != Presentation.TOOL || prompt.tool !in COUNTED) return persistentListOf()
+    if (prompt.present != Presentation.TOOL || prompt.tool !in ToolKinds.counted) return persistentListOf()
     val pack = view.pack ?: return persistentListOf()
     val tried =
         view.raw.pending
@@ -95,24 +97,10 @@ private fun TitleSession.concrete(
     frame: SessionState,
     pattern: Target,
 ): Target? =
-    when (pattern) {
-        is Target.Against -> {
-            concrete(frame, pattern.target)?.let { Target.Against(pattern.claim, it) }
-        }
-
-        is Target.Sequence -> {
-            Target
-                .Sequence(pattern.items.mapNotNull { concrete(frame, it) })
-                .takeIf { it.items.size == pattern.items.size }
-        }
-
-        is Target.Message -> {
-            visibleMessage(frame, pattern)
-        }
-
-        else -> {
-            pattern
-        }
+    if (pattern is Target.Message) {
+        visibleMessage(frame, pattern)
+    } else {
+        pattern.withParts { concrete(frame, it) }
     }
 
 private fun TitleSession.visibleMessage(
@@ -132,10 +120,10 @@ private fun TitleSession.visibleInput(
     prompt: InteractionView,
     input: Input.Submit,
 ): Boolean =
-    when (prompt.tool) {
-        "cross" -> visibleCrossSubmission(frame, input)
-        "clock" -> visibleClockTarget(frame, input)
-        "compare" -> frame.pickerRow(this, input.target)
+    when {
+        prompt.handsInPieces -> visibleCrossSubmission(frame, input)
+        prompt.tool == "clock" -> visibleClockTarget(frame, input)
+        prompt.tool == "compare" -> frame.pickerRow(this, input.target)
         else -> false
     }
 
@@ -149,5 +137,4 @@ private fun SessionState.pickerRow(
         else -> false
     }
 
-private val COUNTED = setOf("clock", "cross")
 private const val NONE = 0
