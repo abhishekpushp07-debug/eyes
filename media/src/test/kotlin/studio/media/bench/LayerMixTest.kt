@@ -233,15 +233,4 @@ class LayerMixTest {
         assertTrue(times.sorted()[25] < 5_000_000)
         assertTrue(bytes < 10_000, "$bytes: the boxes of this test, nothing for each frame or piece")
     }
-
-    /** By name, because the classes of Android do not know the memory counter of the desktop. */
-    private fun allocated(): Long {
-        val threads = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
-        val count = Class.forName("com.sun.management.ThreadMXBean").getMethod("getCurrentThreadAllocatedBytes")
-        return count.invoke(threads) as Long
-    }
-
-    private companion object {
-        const val RATE = 48_000
-    }
 }

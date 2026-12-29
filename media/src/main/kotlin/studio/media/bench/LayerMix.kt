@@ -52,6 +52,9 @@ internal class LayerMix(
         left = DONE
     }
 
+    /** How much of [channel] is heard at this moment. For the thread that mixes. */
+    fun loud(channel: Int): Float = now[channel * PARTS + ON_LEFT] + now[channel * PARTS + ON_RIGHT]
+
     private fun target(
         levels: IntArray,
         turn: Int,
