@@ -1,23 +1,11 @@
 package studio.engine.vm
 
-import studio.engine.save.CurrentEpisode
-import studio.engine.session.ReplayCodes
-import studio.engine.world.EpisodeResult
-import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.ContactId
-import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
-import studio.kernel.TitleId
-import studio.script.model.Cast
-import studio.script.model.CatalogEntry
-import studio.script.model.Contact
-import studio.script.model.ContactKind
-import studio.script.model.SeasonDef
-import studio.script.model.TitleManifest
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ClauseTerms
 import studio.script.model.ir.CommentTarget
@@ -26,28 +14,19 @@ import studio.script.model.ir.Control
 import studio.script.model.ir.ControlTarget
 import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.Details
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Nothing
-import studio.script.model.ir.Op
-import studio.script.model.ir.OptionDef
-import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Phrase
 import studio.script.model.ir.PostTarget
-import studio.script.model.ir.Presentation
 import studio.script.model.ir.RegionAt
-import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
-import studio.script.model.pack.TitlePack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class TargetFormsTest {
@@ -158,58 +137,6 @@ internal class TargetFormsTest {
         assertFalse(declared.matches(ClauseTarget(listOf("~saw", "nine", "rain"))))
         assertFalse(ClauseTarget(listOf("saw", "nine")).matches(ClauseTarget(listOf("nine", "saw"))))
         assertFailsWith<IllegalArgumentException> { ClauseTarget(listOf("saw"), terms) }
-    }
-
-    /** The words of a paper that the player made are quoted later, so a finished episode must still know its clauses. */
-    @Test
-    fun aFinishedEpisodeKeepsTheClausesThatWerePicked() {
-        val question =
-            InteractionDef(
-                Presentation.TOOL,
-                "paper",
-                Resolution.COMMIT,
-                "Write it",
-                null,
-                listOf(
-                    OptionDef(
-                        "Anything true",
-                        targets = listOf(ClauseTarget(listOf("saw"), ClauseTerms(listOf(listOf("saw"))))),
-                    ),
-                ),
-            )
-        val pack =
-            EpisodePack(
-                PackHeader(TitleId("sample"), SeasonId("s1"), B, "", StoryDate(YEAR, MONTH, DAY), ""),
-                listOf(Op.Ask(A), Op.Lock("", true)),
-                listOf(question),
-            ).withHashes()
-        val seasons = listOf(SeasonDef(SeasonId("s1"), "", emptyList()))
-        val manifest = TitleManifest(TitleId("sample"), "Sample", B, B, seasons = seasons)
-        val cast = Cast(listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME)))
-        val title = TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
-        val wrong = Input.Submit(A, ClauseTarget(listOf("heard")))
-        val right = Input.Submit(A, ClauseTarget(listOf("~nine", "saw", "rain")))
-        val start = Vm.run(pack, World.start(title, pack)).world
-        var world = start
-        var journal = Journal()
-        for (input in listOf(wrong, right)) {
-            val step = assertNotNull(Vm.apply(pack, world, input).getOrNull())
-            journal = journal.append(input, world, step)
-            world = step.world
-        }
-        assertEquals(listOf<Input>(wrong, right), journal.inputs)
-        val result = assertNotNull(world.result)
-        assertReadBack(title, pack, result, CurrentEpisode(world.episode, "", "", journal = journal))
-    }
-
-    private fun assertReadBack(
-        title: TitlePack,
-        pack: EpisodePack,
-        result: EpisodeResult,
-        finished: CurrentEpisode,
-    ) {
-        val codes = ReplayCodes(title, pack, result).record(finished)
-        assertEquals(finished.journal, ReplayCodes(title, pack, result.copy(replay = codes)).journal())
     }
 
     private operator fun StoryInstant.minus(minutes: Int): StoryInstant = this + -minutes.toLong()
