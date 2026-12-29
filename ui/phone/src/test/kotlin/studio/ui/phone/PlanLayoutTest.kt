@@ -80,9 +80,26 @@ internal class PlanLayoutTest {
                 assertFalse(box.overlaps(signs.north) || box.overlaps(signs.ruler))
                 assertTrue(signs.pins.none { it.pin.sign != PlanSign.Tape && box.overlaps(Rect(it.centre, 20f)) })
             }
+            assertFalse(signs.labels.any { it.text.startsWith("Pin") && crosses(it.box, signs) })
             written += boxes.size
         }
         assertTrue("$written", written > 1500)
+    }
+
+    @Test
+    fun aNumberGoesWithoutItsNameRatherThanAcrossALine() {
+        fun written(name: String): Boolean {
+            val walls = listOf(100, 160).map { PlanWall("wall$it", PlanPoint(it, 0), PlanPoint(it, 400)) }
+            val lamp = PlanPin("lamp", name, PlanPoint(130, 200), PlanSign.Thing(1))
+            return PlanSigns(
+                FloorPlan("plan", PlanFrame(400, 400), walls),
+                listOf(lamp),
+                sizes,
+                pictures.first(),
+            ).labels.isNotEmpty()
+        }
+        assertTrue(written("Lamp"))
+        assertFalse(written("Lamp in the corridor"))
     }
 
     @Test
@@ -168,6 +185,16 @@ internal class PlanLayoutTest {
 
     private val sizes =
         PlanSizes(disc = 22f, gap = 8f, band = 60f, reach = 48f) { text -> Size(text.length * 12f, 32f) }
+
+    private fun crosses(
+        name: Rect,
+        signs: PlanSigns,
+    ): Boolean =
+        List(30) { signs.outline("mark$it") }.filterNotNull().any { corners ->
+            val thing =
+                Rect(corners.minOf { it.x }, corners.minOf { it.y }, corners.maxOf { it.x }, corners.maxOf { it.y })
+            name.overlaps(thing) && name.intersect(thing) != name
+        }
 
     private fun crowd(
         random: Random,
