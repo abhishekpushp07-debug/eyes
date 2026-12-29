@@ -73,6 +73,7 @@ class SyncCoordinatorTest {
         host.identity, { host.identity.state.value }, { allowed && client.consent(title) == true }, { false },
     )
     private val outbound = gate(phone, cloud)
+    private var afterLookup: suspend () -> Unit = {}
     private var afterCommit: suspend () -> Unit = {}
     private var afterQuota: suspend () -> Unit = {}
     private var afterDelete: suspend () -> Unit = {}
@@ -85,6 +86,7 @@ class SyncCoordinatorTest {
             val result = cloud.offer(title, admit)
             if (result !is Success) return result
             summaries++
+            afterLookup()
             val offer = result.value
             return Success(object : CloudOffer by offer {
                 override val deletionId = offer.deletionId.takeIf { deletionProof }
@@ -1491,6 +1493,67 @@ class SyncCoordinatorTest {
         head(1)
         host.on(Moment.Background)
         assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun aSuspendedSettingsReadOwnsTheWindowAcrossLogoutAndReselection() =
+        replaceDuringRead(loseRecord = false)
+
+    @Test fun aRetiredSettingsReplyStillDetectsLostReceipts() =
+        replaceDuringRead(loseRecord = true)
+
+    @Test fun cancellationOfARetiredSettingsReadStillDetectsLostReceipts() =
+        replaceDuringRead(loseRecord = true, cancel = true)
+
+    private fun replaceDuringRead(loseRecord: Boolean, cancel: Boolean = false) = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        assertTrue(checkNotNull(cloud.editConsent(title))(false))
+        val host = writerHost()
+        head(5)
+        val record = file.readBytes()
+        val reply = CompletableDeferred<Unit>()
+        afterLookup = { reply.await() }
+        var returned = false
+        val pending = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            host.deletion().also { returned = true }
+        }
+        assertEquals(1, summaries)
+        assertTrue(window.busy)
+        settings = null
+        phone.identity.publish(IdentityState.SignedOut)
+        phone.identity.publish(IdentityState.SignedIn(player, signed.displayName))
+        val replacement = phone.connect(store)
+        val grant = gate(phone, replacement)
+        active = Selection(player, replacement, grant, title, "1", active.local, store)
+        val next = coordinator(phone, replacement)
+        val freshHead = head(5, client = replacement)
+        assertNull(next.deletion())
+        assertNull(next.on(Moment.SignedIn))
+        assertNull(freshHead.reserve(active, window, now) { _, _ -> error("busy") })
+        assertTrue(window.busy)
+        if (loseRecord) check(file.delete())
+        if (cancel) pending.cancelAndJoin() else {
+            reply.complete(Unit)
+            assertNull(pending.await())
+        }
+        assertEquals(cancel, pending.isCancelled)
+        assertEquals(!cancel, returned)
+        assertTrue(!window.busy)
+        assertNull(window.failedAt)
+        if (loseRecord) file.writeBytes(record)
+        assertArrayEquals(record, file.readBytes())
+        assertArrayEquals(local(4).bytes(), (peer.download(title) as Success).value)
+        assertNull(host.deletion())
+        if (loseRecord) {
+            assertNull(next.deletion())
+        } else {
+            assertTrue(checkNotNull(next.deletion())())
+            assertSame(Failure.Missing, peer.download(title))
+        }
+        next.on(Moment.Background)
+        assertEquals(false, replacement.consent(title))
+        assertEquals(0, cloud.uploadAttempts + replacement.uploadAttempts)
+        assertEquals(0, outbound.count(CloudSave) + grant.count(CloudSave))
     }
 
     @Test fun aMissingReceiptAtConfirmationCannotReturnDuringDeletePreparation() = runBlocking {

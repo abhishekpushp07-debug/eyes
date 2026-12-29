@@ -159,7 +159,10 @@ write blocks sending. The checksum detects accidental corruption only.
 
 A live journal retains the exact bytes last read or published, at most
 65,536 bytes. Check them again on writer entry, before replacing the file,
-after offer lookup and replay, and at guarded submission after preparation. A missing or different record
+after offer lookup and replay, and at guarded submission after preparation.
+Keep the same title window busy across logout and reselection until a
+pending metadata read or download settles. Even a stale reply or cancellation
+checks the journal before releasing that window. A missing or different record
 retires the journal. Stop and reconcile with the trusted writer. Never
 recreate the record from memory. The comparison assumes exclusive ownership
 and cannot detect rollback before a cold open or guard against another

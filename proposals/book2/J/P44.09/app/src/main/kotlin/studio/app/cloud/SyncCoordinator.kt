@@ -177,19 +177,22 @@ internal class SyncCoordinator(
         if (!live()) return null
         var pending = true
         var admitted = false
-        try {
-            val result = submit {
+        val intact: Boolean
+        val result = try {
+            submit {
                 if (!pending) return@submit false
                 pending = false
-                admitted = context.isActive && live() && window.journal?.intact() != false
+                admitted = context.isActive && window.journal?.intact() != false && live()
                 admitted
             }
-            context.ensureActive()
-            if (!live() || result is Success && !admitted || window.journal?.intact() == false) return null
-            return result
         } finally {
             pending = false
+            // The title still owns this read on logout or cancellation. Check before releasing its window.
+            intact = window.journal?.intact() != false
         }
+        context.ensureActive()
+        if (!intact || !live() || result is Success && !admitted) return null
+        return result
     }
 
     /** First-install lookup at start or sign-in. This grant authorizes metadata only. */
