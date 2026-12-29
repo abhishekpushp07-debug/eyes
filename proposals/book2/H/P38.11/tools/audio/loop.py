@@ -34,10 +34,28 @@ def spectrum(samples):
 def points(pcm):
     if len(pcm) < MIN_SPAN + FADE + 1:
         raise ValueError("need at least eight seconds plus crossfade and a final crossing")
-    # Keep both positions exact in the millisecond binding.
-    crossings = [i for i in range(FADE, len(pcm), MS) if pcm[i-1] < 0 <= pcm[i]]
-    if len(crossings) > 128:
-        crossings = [crossings[i * (len(crossings) - 1) // 127] for i in range(128)]
+    # Prefer exact binding positions. Otherwise trim a common sub-ms prefix.
+    best = None
+    for offset in range(MS):
+        crossings = [i for i in range(FADE + offset, len(pcm), MS) if pcm[i-1] < 0 <= pcm[i]]
+        if not crossings or crossings[-1] - crossings[0] < MIN_SPAN:
+            continue
+        candidate = match(pcm, crossings, 8 if offset else 128)
+        if candidate is not None and (best is None or candidate < best):
+            best = candidate
+        if offset == 0 and best is not None and best[0] <= MAX_DISTANCE:
+            break
+    if best is None:
+        raise ValueError("no clean rising crossings eight seconds apart, record a longer take")
+    distance, jump, start, end = best
+    if distance > MAX_DISTANCE:
+        raise ValueError(f"spectral distance {distance:.4f} exceeds {MAX_DISTANCE}, record a longer take")
+    return start, end, jump, distance
+
+
+def match(pcm, crossings, limit):
+    if len(crossings) > limit:
+        crossings = [crossings[i * (len(crossings) - 1) // (limit - 1)] for i in range(limit)]
     frames = {}
     best = None
     for end in crossings:
@@ -54,12 +72,7 @@ def points(pcm):
             if best is None or candidate < best:
                 best = candidate
         frames[end] = right
-    if best is None:
-        raise ValueError("no clean rising crossings eight seconds apart, record a longer take")
-    distance, jump, start, end = best
-    if distance > MAX_DISTANCE:
-        raise ValueError(f"spectral distance {distance:.4f} exceeds {MAX_DISTANCE}, record a longer take")
-    return start, end, jump, distance
+    return best
 
 
 def render(source: Path, output: Path):
@@ -79,10 +92,11 @@ def render(source: Path, output: Path):
         pcm[tail] = round((1 - wet) * pcm[tail] + wet * pcm[start - FADE + i])
     if sys.byteorder != "little":
         pcm.byteswap()
+    trim = start % MS
     with output.open("xb") as stream, wave.open(stream, "wb") as wav:
-        wav.setparams((1, 2, RATE, end, "NONE", ""))
-        wav.writeframes(pcm[:end].tobytes())
-    return start, end, jump, distance
+        wav.setparams((1, 2, RATE, end - trim, "NONE", ""))
+        wav.writeframes(pcm[trim:end].tobytes())
+    return start - trim, end - trim, jump, distance, trim
 
 
 def main():
@@ -91,11 +105,11 @@ def main():
     args = parser.parse_args()
     output = args.file.with_suffix(".loop.wav")
     try:
-        start, end, jump, distance = render(args.file, output)
+        start, end, jump, distance, trim = render(args.file, output)
     except (ValueError, OSError, wave.Error, EOFError, struct.error) as exc:
         parser.error(str(exc) or "invalid WAV")
     print(f"loopStartMs = {start // MS}\nloopEndMs = {end // MS}")
-    print(f"# samples [{start}, {end}) jump {jump:.6f} <= {MAX_JUMP} distance {distance:.6f} <= {MAX_DISTANCE}")
+    print(f"# trimmed {trim} samples, output [{start}, {end}) jump {jump:.6f} <= {MAX_JUMP} distance {distance:.6f} <= {MAX_DISTANCE}")
 
 
 if __name__ == "__main__":

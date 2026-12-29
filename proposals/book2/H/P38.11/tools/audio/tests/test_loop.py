@@ -61,3 +61,26 @@ class LoopTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("record a longer take", result.stderr)
         self.assertFalse(self.output.exists())
+
+    def test_common_fractional_offset_is_trimmed_without_rounding_the_loop(self):
+        shift = 17
+        start = loop.FADE + shift
+        end = start + loop.MIN_SPAN
+        data = bytearray(struct.pack("<h", -100) * (end + 1))
+        for point in start, end:
+            struct.pack_into("<h", data, 2 * point, 100)
+        result = self.run_tool(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(tomllib.loads(result.stdout), {"loopStartMs": 50, "loopEndMs": 8050})
+        self.assertIn("trimmed 17 samples", result.stdout)
+        with wave.open(str(self.output), "rb") as wav:
+            self.assertEqual(wav.getnframes(), end - shift)
+            self.assertEqual(wav.readframes(end), data[shift*2:end*2])
+
+    def test_incompatible_spectra_leave_no_file(self):
+        data = struct.pack("<h", -1) * loop.FADE + struct.pack("<h", 0)
+        data += struct.pack("<h", -1000) * (loop.MIN_SPAN - 1) + struct.pack("<h", 0)
+        result = self.run_tool(data)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("spectral distance", result.stderr)
+        self.assertFalse(self.output.exists())
