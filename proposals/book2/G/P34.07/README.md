@@ -21,3 +21,7 @@ The public boundary is DateTokens.keys and DayKey. Construct DateTokens once fro
 Recognize one already visible field at a time. Keep the matching location in the caller.
 DateIndex and its posting types stay internal. The check also builds a separate Kotlin client
 without friend access to verify that a consumer can recognize dates across the module boundary.
+
+Compiler consumers use DateRecognizer(forms).scan on a single field from script:model.
+It emits every valid occurrence in text order. DateTokens keeps the engine API and
+deduplicates those occurrences within each field. Neither module needs the other's postings.
