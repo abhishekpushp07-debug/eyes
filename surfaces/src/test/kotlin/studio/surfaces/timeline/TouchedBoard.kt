@@ -67,6 +67,15 @@ internal class TouchedBoard(
 
     fun place(words: String): Rect = glass.place(words)
 
+    /** The colour beside the middle of the first thread at this minute. */
+    fun ink(minute: Double): Int =
+        glass.drawn().getPixel(
+            checkNotNull(desk).columns.thread(NONE).toInt() + BESIDE,
+            (names + axis.y(minute)).toInt(),
+        )
+
+    val words: NightWords get() = checkNotNull(desk).words
+
     fun pulled(): Pair<Float, Float> = glass.pulled()
 
     /** The last row of what lies at the foot, as his finger finds it. */
@@ -89,6 +98,7 @@ internal class TouchedBoard(
     private companion object {
         const val NONE = 0
         const val HALF = 2f
+        const val BESIDE = 2
         const val SETTLES = 400L
     }
 }

@@ -154,11 +154,12 @@ internal class Glass(
         color: Color,
         rows: IntRange,
     ): Int {
-        val glass = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
-        screen.draw(Canvas(glass))
-        val ink = color.toArgb()
+        val (glass, ink) = drawn() to color.toArgb()
         return rows.sumOf { y -> (NONE until glass.width).count { x -> glass.getPixel(x, y) == ink } }
     }
+
+    fun drawn(): Bitmap =
+        Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888).also { screen.draw(Canvas(it)) }
 
     fun nodes(merged: Boolean = false): List<SemanticsNode> =
         root().semanticsOwner.getAllSemanticsNodes(mergingEnabled = merged)

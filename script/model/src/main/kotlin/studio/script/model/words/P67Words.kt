@@ -34,6 +34,7 @@ public object P67Words {
     public const val CLOCK_RIGHT: String = "timeline.clock.right"
     public const val CLOCK_TOLD: String = "timeline.clock.told"
     public const val CLOCK_FORGOTTEN: String = "timeline.clock.forgotten"
+    public const val ABOUT: String = "timeline.about"
     public const val PRINTED: String = "timeline.printed"
     public const val REALLY: String = "timeline.really"
     public const val OPEN: String = "timeline.open"
@@ -96,6 +97,7 @@ public object P67Words {
                     "{clock} का समय सही है क्या?",
                     "Is the time of the {clock} right?",
                 ),
+            ABOUT to Line("{time} ke aaspaas", "{time} के आसपास", "about {time}"),
             PRINTED to Line("Kagaz pe {time}", "कागज़ पर {time}", "{time} on paper"),
             REALLY to Line("Asal mein {time}", "असल में {time}", "Really {time}"),
             OPEN to Line("Kholo", "खोलो", "Open"),

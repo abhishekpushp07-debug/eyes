@@ -61,6 +61,21 @@ internal class NightShotsTest {
         }
     }
 
+    /** Two of them did not look at a clock: the word, and pale ink over the minutes they may have meant. */
+    @Test
+    fun whatIsOnlyAboutRight() {
+        val small = ShotConfig.PhoneSmall
+        for (config in listOf(small, small.copy(dark = true, fontScale = ShotConfig.ACCESSIBLE_FONT))) {
+            Shot.capture("night-about", config) { sampleBoard(NightView(NightSamples.about), config.dark) }
+            Shot.capture("night-about-held", config) {
+                val view = remember { NightView(NightSamples.about) }
+                view.marks.touch(view.plan.rows().first { it is NightRow.Bare })
+                view.marks.grown = SilenceMark.DONE
+                sampleBoard(view, config.dark)
+            }
+        }
+    }
+
     /** The register is seven minutes fast. The bracket was there before he took the clock. */
     @Test
     fun theClockBeforeHalfWayAndAfter() {

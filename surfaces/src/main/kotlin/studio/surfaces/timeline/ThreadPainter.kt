@@ -32,6 +32,7 @@ internal class ThreadPainter(
     ) {
         if (strand.lane.things.isEmpty()) return
         hairline(spot, strand.span, strand.splits)
+        meant(spot, strand)
         for (stroke in strand.strokes) ink(spot, stroke)
         for (split in strand.splits) {
             for (side in listOf(Side.FIRST, Side.SECOND)) strandOf(split, side, spot)
@@ -81,6 +82,24 @@ internal class ThreadPainter(
     ) {
         val wide = if (stroke.thing == null) QUIET else STAY
         bar(spot, stroke.from to stroke.to, wide.dp.toPx(), inks.ink, stroke.ink.toFloat())
+    }
+
+    /** Where a time is only about right he may have meant any of these minutes: a stay, but a pale one. */
+    private fun DrawScope.meant(
+        spot: ThreadSpot,
+        strand: Strand,
+    ) {
+        fun pale(
+            at: ThreadSpot,
+            from: Double,
+            to: Double,
+            things: List<Thing>,
+        ) {
+            val about = things.maxOf { it.fact.about } * strand.scale
+            if (about > MIDDLE) bar(at, from - about to to + about, STAY.dp.toPx(), inks.ink, VAGUE)
+        }
+        for (knot in strand.knots) pale(beside(spot, knot), knot.from, knot.to, knot.things)
+        for (stroke in strand.strokes) stroke.thing?.let { pale(spot, stroke.from, stroke.to, listOf(it)) }
     }
 
     private fun DrawScope.bar(
@@ -135,11 +154,16 @@ internal class ThreadPainter(
         drawLine(inks.ink, Offset(spot.x - half, y), Offset(spot.x + half, y), HAIR.dp.toPx(), alpha = ink)
     }
 
+    private fun DrawScope.beside(
+        spot: ThreadSpot,
+        knot: Knot,
+    ) = ThreadSpot(spot.x + knot.lean.toFloat() * PART.dp.toPx(), spot.shift, spot.ink)
+
     private fun DrawScope.knot(
         spot: ThreadSpot,
         knot: Knot,
     ) {
-        val at = ThreadSpot(spot.x + knot.lean.toFloat() * PART.dp.toPx(), spot.shift, spot.ink)
+        val at = beside(spot, knot)
         val span = knot.from - knot.above to knot.to + knot.below
         val wide = BEAD.toFloat() * HALF
         if (knot.lean == MIDDLE) {
@@ -167,6 +191,7 @@ internal class ThreadPainter(
         const val TICK = 7f
         const val CLEAR = 1.5f
         const val PALE = 0.45f
+        const val VAGUE = 0.3f
         const val LOOSE = 0.45f
         const val FRAY = 8f
         const val PIECES = 5

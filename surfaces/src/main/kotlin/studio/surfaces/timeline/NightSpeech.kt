@@ -1,7 +1,7 @@
 package studio.surfaces.timeline
 
-import studio.kernel.StoryClock
 import studio.kernel.StoryDate
+import studio.script.model.story.Gap
 import studio.script.model.story.LaneFact
 
 /** The few words that are not written on any paper, in the language of the title. */
@@ -21,16 +21,18 @@ internal interface NightSpeech {
     /** Asked after a miss that this clock would have saved. */
     fun forgotten(dial: NightDial): String
 
+    /** A time, or a length, that somebody was not sure of. A bare number would claim more than he did. */
+    fun about(said: String): String
+
+    /** When it began, as sure as he was who said it. */
+    fun at(fact: LaneFact): String
+
     /** Nobody vouches for these minutes. */
-    fun silence(
-        from: StoryClock,
-        to: StoryClock,
-        minutes: Int,
-    ): String
+    fun silence(gap: Gap): String
 
     /** Two papers and one minute, said as evenly as the thread is drawn. */
     fun split(
-        time: StoryClock,
+        later: LaneFact,
         one: String,
         other: String,
     ): String

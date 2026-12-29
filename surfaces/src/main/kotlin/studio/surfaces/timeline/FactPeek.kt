@@ -216,11 +216,7 @@ private fun pile(
                 Alignment.CenterVertically,
             ) {
                 bead(thing in holding.things)
-                Text(
-                    thing.fact.at.clock
-                        .format(),
-                    style = Studio.type.label,
-                )
+                Text(view.night.speech.at(thing.fact), style = Studio.type.label)
                 Column {
                     Text(slip.words, style = Studio.type.body, maxLines = SHORT)
                     Text(slip.paper, Modifier, Studio.type.bodySmall, Studio.colors.onSurfaceMedium, SHORT)

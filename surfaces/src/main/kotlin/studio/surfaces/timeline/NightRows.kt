@@ -37,13 +37,13 @@ internal fun Night.says(row: NightRow): String =
     when (row) {
         is NightRow.Name -> row.lane.name
         is NightRow.Fact -> slip(row.thing).said
-        is NightRow.Bare -> row.quiet.gap.let { speech.silence(it.at.clock, it.until.clock, it.minutes) }
+        is NightRow.Bare -> speech.silence(row.quiet.gap)
         is NightRow.Double -> row.pair.says(speech)
     }
 
 private fun TwoPlaces.says(speech: NightSpeech): String {
     val later = if (first.from > second.from) first else second
-    return speech.split(later.fact.at.clock, first.note.short, second.note.short)
+    return speech.split(later.fact, first.note.short, second.note.short)
 }
 
 /** The place is what differs. Two things without one are told apart by their words. */

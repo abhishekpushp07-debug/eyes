@@ -165,6 +165,7 @@ private fun DrawScope.thread(
         }
 
         is NightRow.Fact -> {
+            if (!row.thing.isSure) meant(spot.x, inks.ink)
             bead(spot, row.thing.to > row.thing.from, inks.ink, inks.mark.takeIf { held })
         }
 
@@ -174,6 +175,15 @@ private fun DrawScope.thread(
             bead(spot + side, false, inks.second, inks.mark.takeIf { held })
         }
     }
+}
+
+/** Pale as on the line, where it reaches over all the minutes that may be meant. */
+private fun DrawScope.meant(
+    x: Float,
+    ink: Color,
+) {
+    val end = CLEAR.dp.toPx() + BROAD.dp.toPx()
+    drawLine(ink, Offset(x, end), Offset(x, size.height - end), BROAD.dp.toPx(), StrokeCap.Round, alpha = VAGUE)
 }
 
 private fun DrawScope.bead(
@@ -217,3 +227,5 @@ private const val LONG = 2.5f
 private const val CLEAR = 2.5f
 private const val THIN = 1.5f
 private const val THICK = 2
+private const val BROAD = 6
+private const val VAGUE = 0.3f
