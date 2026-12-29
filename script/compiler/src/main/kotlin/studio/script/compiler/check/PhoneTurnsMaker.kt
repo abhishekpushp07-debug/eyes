@@ -2,6 +2,7 @@ package studio.script.compiler.check
 
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.SameMessages
+import studio.script.compiler.resolve.LaidBefore
 import studio.script.compiler.resolve.PhoneCast
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
@@ -21,7 +22,9 @@ internal object PhoneTurnsMaker : TableMaker {
             val tree = trees.getValue(number)
             val first = tree.story.notes<StoryNote.Phone>().firstNotNullOfOrNull { phones.turn(it.note) } ?: continue
             val copies = copies(SameMessages(tree, input.tree.resolved.contexts), episode)
-            val turns = PhoneTurns(first.device.id, first.holder, away(phones, tree.story, episode), copies)
+            val old = earlier(phones, tree.story, episode, LaidBefore(tree, input.tree.resolved.times))
+            val away = (away(phones, tree.story, episode) + old).sortedBy { it.from }
+            val turns = PhoneTurns(first.device.id, first.holder, away, copies)
             into.put(number, PhoneTurns.TABLE, turns)
         }
     }
@@ -38,6 +41,23 @@ internal object PhoneTurnsMaker : TableMaker {
                     .filter { episode.sources.refs[it].line in block.lines }
             if (rows.isEmpty()) null else PhoneTurns.Away(phone, rows.first(), rows.last())
         }
+
+    /** Each run of lines from an earlier day that no block holds. */
+    private fun earlier(
+        phones: PhoneCast,
+        notes: StoryNotes,
+        episode: LoweredEpisode,
+        laid: LaidBefore,
+    ): List<PhoneTurns.Away> {
+        val refs = episode.sources.refs
+        val rows =
+            episode.pack.ops.indices
+                .filter { laid.ofEarlierDay(refs[it]) && !laid.inBlock(refs[it]) }
+        return rows.filter { it.dec() !in rows }.mapNotNull { first ->
+            val phone = phones.turnAt(notes, refs[first].line)?.device?.id ?: return@mapNotNull null
+            PhoneTurns.Away(phone, first, generateSequence(first) { it.inc() }.takeWhile(rows::contains).last())
+        }
+    }
 
     /** The first copy in the episode and each that comes again. */
     private fun copies(
