@@ -8,6 +8,7 @@ import studio.engine.world.Ctx
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FlagId
+import studio.script.model.Cast
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
 import studio.script.model.story.Sitting
@@ -22,7 +23,7 @@ internal class SittingBook(
             .of(pack)
             .orEmpty()
             .entries
-            .map { (id, sitting) -> BookedSitting(id, sitting, pack.played(sitting), pack.places(sitting)) }
+            .map { (id, sitting) -> BookedSitting(id, sitting, pack) }
             .sortedByDescending { it.sitting.from.pc }
 
     /** Where each question is asked. */
@@ -58,9 +59,15 @@ internal class SittingBook(
 internal class BookedSitting(
     val id: String,
     val sitting: Sitting,
-    val moves: List<PlayedMove>,
-    val places: Set<Ctx>,
-)
+    private val pack: EpisodePack,
+) {
+    val moves: List<PlayedMove> = pack.played(sitting)
+    val places: Set<Ctx> = pack.places(sitting)
+    private var veiled: Set<ContactId>? = null
+
+    /** Read once: one title has one cast. */
+    fun veiled(cast: Cast): Set<ContactId> = veiled ?: pack.veiled(sitting, cast).also { veiled = it }
+}
 
 /** One sitting at one frame. */
 internal class SittingReading(
@@ -77,8 +84,6 @@ internal class SittingReading(
     private val said = recordLines(frame, sitting, proceedings, entry.places)
     private val record = written()
 
-    /** The last thing the other side has said. */
-    val theirLast: WrittenPaper.Line? = record.lastOrNull(marks::opposes)?.line
     val view: SittingView = read()
 
     private fun written(): List<RecordLine> {
@@ -105,6 +110,8 @@ internal class SittingReading(
             move = move(),
             custody = sitting.custody?.at(frame.view.storyClock),
             outcome = outcome,
+            called = frame.seatNames(sitting, said, entry.veiled(frame.view.raw.cast)),
+            asked = record.indexOfLast(marks::opposes).takeIf { it in record.indices },
         )
     }
 
