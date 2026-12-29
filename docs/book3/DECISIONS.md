@@ -254,3 +254,6 @@ Nineteenth round, 29 December, 10:15 UTC.
     out. It belongs to the gate of each phase.
 86. **The story's clock never runs back in silence** (S07, P59.24): a line after `% IF … % END` without a minute of its own takes the time from before the branch, so 22:41 follows 22:55 on one road. The
     compiler warns at that line and names the road; it does not change the minute, or titles that are finished would change their bytes. The writer puts the minute in. S01.
+87. **Corrects 72: the facts of a season stand in `Carry`, not in `EpisodeResult`** (found by S15, measured with SaveFuzzTest; read in the code: `World.start` takes nothing from the evening before but its
+    `Carry`, and a running evening saves only that). `val facts: SeasonFacts? = null` is the last field of `Carry`, never written while it is null, and `WorldHash` counts it only when it is there, so old saves and
+    old hashes stay byte for byte. The type stays as S02 has it, with `phones`. It goes into the same hash that closes save format 3; everything else in that hash stays.
