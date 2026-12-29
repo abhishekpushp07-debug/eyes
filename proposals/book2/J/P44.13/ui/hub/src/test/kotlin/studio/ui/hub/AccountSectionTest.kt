@@ -1,0 +1,108 @@
+package studio.ui.hub
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import studio.kernel.TitleId
+import studio.services.core.cloud.CloudMeta
+import studio.services.core.cloud.CloudResult.Failure
+import studio.services.core.cloud.CloudResult.Success
+import studio.services.core.fake.FakeCloud
+import studio.services.core.identity.IdentityState
+import studio.services.core.identity.PlayerRef
+import studio.ui.hub.account.AccountSection
+
+class AccountSectionTest {
+    private val title = TitleId("sample")
+    private val other = TitleId("other")
+    private val player = IdentityState.SignedIn(PlayerRef(), "Sample")
+    private val store = FakeCloud.Store(player.player)
+    private val phone = FakeCloud.Phone(player)
+    private val cloud = phone.connect(store)
+    private val second = FakeCloud.Phone(player).connect(store)
+    private val owner = AccountSection()
+    private val meta = CloudMeta(1, 1f, 10, 500L, "a", 1)
+    private val local = byteArrayOf(3)
+
+    private suspend fun put(client: FakeCloud = cloud, target: TitleId = title, bytes: ByteArray = local) {
+        check(checkNotNull(client.editConsent(target))(true))
+        check(client.upload(target, bytes, meta) == Success(Unit))
+    }
+
+    private suspend fun show(client: FakeCloud = cloud, target: TitleId = title): AccountSection.SignedIn {
+        val offer = (client.offer(target) as Success).value
+        val delete: (suspend () -> Boolean)? = if (offer.meta == null) null else {
+            { offer.delete() == Success(Unit) }
+        }
+        return owner.signedIn(
+            player.displayName, client.consent(target) == true, checkNotNull(client.editConsent(target)), delete,
+        )
+    }
+
+    @Test fun onlyAnExplicitConfirmationDeletesThisTitlesRemoteCopy() = runBlocking {
+        put()
+        put(target = other)
+        val view = show()
+        check(view.displayName == player.displayName && view.keepingProgress && view.canDelete)
+        val cancel = checkNotNull(view.requestDelete())
+        check(cancel === view.requestDelete() && !cancel.answer(false))
+        val confirm = checkNotNull(view.requestDelete())
+        check(!cancel.answer(true) && cloud.peek(title) == Success(meta))
+        check(confirm.answer(true) && !confirm.answer(true))
+        check(cloud.peek(title) == Success(null) && cloud.peek(other) == Success(meta))
+        check(local.contentEquals(byteArrayOf(3)) && !show().canDelete)
+    }
+
+    @Test fun switchingOffStopsAnUploadInFlightAndRetiresTheQuestion() = runBlocking {
+        put()
+        val view = show()
+        val old = checkNotNull(view.requestDelete())
+        cloud.enqueue {
+            check(view.setEnabled(false))
+            null
+        }
+        check(cloud.upload(title, byteArrayOf(7), meta) == Failure.ConsentRequired)
+        check(!old.answer(true) && !view.setEnabled(true))
+        check(cloud.upload(title, local, meta) == Failure.ConsentRequired)
+        check((cloud.download(title) as Success).value.contentEquals(local))
+        val disabled = show()
+        check(!disabled.keepingProgress && checkNotNull(disabled.requestDelete()).answer(true))
+        check(cloud.consent(title) == false)
+    }
+
+    @Test fun identicalMetadataDoesNotLetAnOldConfirmationDeleteTheReplacement() = runBlocking {
+        put()
+        val old = checkNotNull(show().requestDelete())
+        cloud.enqueue {
+            put(second, bytes = byteArrayOf(7))
+            null
+        }
+        check(!old.answer(true) && !old.answer(true))
+        check((cloud.download(title) as Success).value.contentEquals(byteArrayOf(7)))
+        check(checkNotNull(show().requestDelete()).answer(true))
+    }
+
+    @Test fun navigationSelectionAndNewClientsRetireOldControls() = runBlocking {
+        put()
+        val first = checkNotNull(show().requestDelete())
+        val empty = show(target = other)
+        check(!first.answer(true) && empty.requestDelete() == null)
+        owner.leave()
+        check(!empty.setEnabled(true))
+        val old = checkNotNull(show().requestDelete())
+        val next = checkNotNull(phone.restart())
+        next.identity.publish(player)
+        val client = next.connect(store)
+        check(!old.answer(true) && client.peek(title) == Success(meta))
+        check(checkNotNull(show(client).requestDelete()).answer(true))
+    }
+
+    @Test fun unavailableHasNoActionsAndSignInNeedsALivePress() = runBlocking {
+        phone.identity.publish(IdentityState.SignedOut)
+        val stale = owner.signedOut { error("retired button") }
+        check(owner.unavailable() === AccountSection.Unavailable && !stale.press())
+        phone.identity.nextSignIn = player
+        val live = owner.signedOut { phone.identity.signIn() == player }
+        check(phone.identity.requests == 0 && live.press() && !live.press())
+        check(phone.identity.requests == 1 && cloud.uploadAttempts == 0)
+    }
+}
