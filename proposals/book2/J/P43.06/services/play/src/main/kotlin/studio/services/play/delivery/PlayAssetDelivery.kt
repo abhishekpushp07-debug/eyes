@@ -115,6 +115,16 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
     class Pending(val attempt: Dispatch, val generation: Long, val discardedAt: Long?)
     fun pending(): List<Pending> = staged.values.map { Pending(it.attempt, it.generation, it.discardedAt) }
 
+    /** Validate the whole ordered handover before a replacement writer can use any of its bindings. */
+    fun matchesPending(snapshot: List<Pending>): Boolean {
+        if (snapshot.size != staged.size) return false
+        val entries = staged.values.iterator()
+        return snapshot.all { item ->
+            val live = entries.next()
+            live.attempt === item.attempt && live.generation == item.generation && live.discardedAt == item.discardedAt
+        }
+    }
+
     /** Pin the trusted terminal before notifying the shell, even if no shell is attached. */
     fun pinDiscard(attempt: Dispatch, generation: Long, at: Long): Boolean {
         val installed = installation(attempt, generation, at) ?: return false

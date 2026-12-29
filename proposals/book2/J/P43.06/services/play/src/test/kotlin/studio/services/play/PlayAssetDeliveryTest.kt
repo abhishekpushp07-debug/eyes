@@ -265,4 +265,23 @@ class PlayAssetDeliveryTest {
         check(session.admit(Any(), file, 1003, true) == null)
         check(session.admit(Any(), file, 1004, true)?.number == 2)
     }
+
+    @Test fun handoverRequiresTheEntireCurrentTransportInventory() {
+        val first = checkNotNull(session.admit(client, file, 0, true))
+        check(session.settle(first, null, 1, 7))
+        val prior = session.pending()
+        val second = checkNotNull(session.admit(client, file.copy(file = "other"), 2, true))
+        check(session.settle(second, null, 3, 9))
+        val both = session.pending()
+        check(session.matchesPending(both))
+        check(!session.matchesPending(prior) && !session.matchesPending(prior + prior))
+        check(!session.matchesPending(both.reversed()))
+        check(!session.matchesPending(prior + ForegroundAttempts.Pending(second, 10, null)))
+        check(session.pinDiscard(second, 9, 4))
+        check(!session.matchesPending(both) && session.matchesPending(session.pending()))
+        check(session.discard(second, 9, 4) { _, _ -> true })
+        check(session.matchesPending(prior))
+        check(session.verify(first, 7, true, 5))
+        check(!session.matchesPending(prior) && session.matchesPending(emptyList()))
+    }
 }
