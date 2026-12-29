@@ -180,10 +180,10 @@ Twelfth round, 29 December, 08:34 UTC.
 
 Thirteenth round, 29 December, 08:52 UTC.
 
-68. **`films` and `walls` are picture tables**, and S13 changes all three places on its branch in one commit (`Films.kt:154`, `Walls.kt:112`, `FilmRows.kt:19`), S04 takes them with the join.
-    Read by the CTO: only `FilmQuery` reads them, for the screen and to refuse a live touch on something that was not shown; the right answer stands in the options, and those count in
-    the hash. So a better film leaves an evening running, and a film whose frame is the answer begins it again, both as it should be. Three tests: log before and film after; an answer
-    given before the film was changed stays as recorded (decision 52); a changed right frame still changes the hash.
+68. **`films` and `walls` are picture tables** (corrected 09:05 after S13 had tried it). `Films.kt:154` and `Walls.kt:112` are done in S13's 356ebd677. The third place, `FilmRows.kt:19`, stands only on
+    S04's branch: S04 sets `picture = true` there with the next join, or its rows land in the other half of the pack. An update that brings or mends a film restarts nobody. A right
+    frame that moves does not restart anybody either: `StructureHash` counts pins, flags and results of an option, never frames, and that stays so. An answer given before is safe
+    because the journal keeps the option (decision 52, S02); S13 adds that test when the journal is joined. Until then a frame is judged again on replay, so no such update goes out.
 69. **A finished case keeps the papers he laid, behind the option** (S15's question on 52). The option alone decides; the papers are only shown, in the case file, in the opened envelope and in
     the recap, and are never judged again. One that is gone is left out. The row stays as in 65984c3c2, with one point open: a message is kept as chat and `seq`, and a `seq` counts. A line put in
     front of it in the same chat must not make it show another man's sentence: name it the way S02 names a message, or show by a test that such an update begins the episode again.
