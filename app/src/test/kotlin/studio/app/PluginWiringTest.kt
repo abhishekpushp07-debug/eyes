@@ -42,8 +42,8 @@ internal class PluginWiringTest {
     private val plugins = PluginWiring.build()
 
     // Tools of Book 3 that a fixture title asks for already and no phase draws yet: the card asks instead. Whoever
-    // brings the tool in its PxxWiring takes the line out. case: S15, Phase 72. place: S13, Phase 68.
-    private val waitingTools = setOf("case", "place")
+    // brings the tool in its PxxWiring takes the line out. case: S15, Phase 72.
+    private val waitingTools = setOf("case")
 
     /** The phone app of a call is P64.17. */
     private val waitingApps = setOf("calls")
