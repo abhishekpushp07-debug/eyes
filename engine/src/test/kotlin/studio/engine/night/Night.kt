@@ -282,7 +282,10 @@ internal fun nightPack(
         pins = listOf(PinDef(CLUE, "Ticket", "A torn ticket")),
         places = mapOf(PlaceId("gate") to "East gate", PlaceId("yard") to "Yard"),
         direction = mapOf("doc.book" to page, "log.calls" to Json.parseToJsonElement("{\"rows\":$rows}").jsonObject),
-    ).withTables(listOfNotNull(table).associate { TimelineTable.TABLE.name to TimelineTable.TABLE.encode(it) })
+    ).withTables(
+        emptyMap(),
+        listOfNotNull(table).associate { TimelineTable.TABLE.name to TimelineTable.TABLE.encode(it) },
+    )
 }
 
 private fun at(time: String) = StoryInstant(DATE, checkNotNull(StoryClock.parse(time).getOrNull()))

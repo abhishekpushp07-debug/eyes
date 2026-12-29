@@ -49,7 +49,7 @@ internal class TimelineWordsTest {
         val pack = nightPack(nightTable.copy(facts = nightTable.facts + fact))
         val ops = pack.ops.map { if ((it as? Op.Say)?.body == Body.Text(HOME)) it.copy(body = PHOTO) else it }
         val drawn = with(pack) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
-        Night(drawn.withTables(pack.tables)).use { night ->
+        Night(drawn).use { night ->
             val rows =
                 night.frame.view
                     .items(OpContext.InThread(NEIGHBOUR))

@@ -256,7 +256,7 @@ internal class TimelinesTest {
             assertTrue(night.isEmpty(night.timelines, old))
             val tomorrow =
                 with(night.pack) { EpisodePack(header.copy(episode = header.episode.inc()), ops, interactions) }
-            val other = checkNotNull(Timelines.of(tomorrow.withTables(night.pack.tables)))
+            val other = checkNotNull(Timelines.of(tomorrow.withTables(emptyMap(), night.pack.direction)))
             assertTrue(night.isEmpty(other, night.session.state.value))
             assertNull(Timelines.of(nightPack(table = null)))
         }
