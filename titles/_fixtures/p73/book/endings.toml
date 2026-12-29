@@ -1,0 +1,24 @@
+# Which facts lead to which ending. A comma means "and", another row means "or".
+after = 4
+epilogue = true
+
+[[ending]]
+id = "names"
+name = "Six names"
+when = ["KEPT+WROTE"]
+
+[[ending]]
+id = "pocket"
+name = "In your pocket"
+when = ["KEPT-WROTE, chose e3 · How do you want to go home tomorrow? · Take the last bus"]
+
+[[ending]]
+id = "museum"
+name = "In a museum"
+when = ["WROTE-KEPT"]
+
+[[ending]]
+id = "minutes"
+name = "Two minutes"
+when = "otherwise"
+silent = ["lodd"]
