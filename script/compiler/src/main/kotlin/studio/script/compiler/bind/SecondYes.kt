@@ -1,66 +1,17 @@
 package studio.script.compiler.bind
 
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
-import studio.kernel.SourceRef
-import studio.kernel.validate
-import studio.script.compiler.read.TomlSource
-import studio.script.compiler.report.address
+import studio.script.compiler.lower.StoryData
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
 import studio.script.model.pack.StructureHash
-import java.nio.file.Files
-import java.nio.file.Path
 
-private const val FILE = "book/second-look.toml"
-private const val TABLE = "look"
 private const val MARK = 12
-private val answers = ListSerializer(ListSerializer(Target.serializer()))
-private val name = Regex("""(?<episode>[a-z0-9-]+\.e\d+)\.(q(?<question>\d+)|b\d+)""")
-
-internal enum class Said { OPEN, YES, NO, LATER }
-
-/**
- * One beat the writer was asked about. The tool writes [story] and [earlier] when it asks: which story it had read, and
- * what each option was answered with at that time. The writer adds [said] and [why].
- */
-internal data class SecondWord(
-    val item: String,
-    val story: String,
-    val earlier: List<List<Target>>,
-    val said: Said = Said.OPEN,
-    val why: String = "",
-) {
-    private val episode: String? = part("episode")
-    val question: Int? = part("question")?.toIntOrNull()?.dec()
-
-    fun isAbout(pack: EpisodePack): Boolean = episode == pack.address
-
-    private fun part(of: String): String? =
-        name
-            .matchEntire(item)
-            ?.groups
-            ?.get(of)
-            ?.value
-
-    fun toToml(): String =
-        listOf(
-            "item" to item,
-            "answer" to "",
-            "why" to "",
-            "story" to story,
-            "earlier" to Json.encodeToString(answers, earlier),
-        ).joinToString("\n", "[[$TABLE]]\n", "\n") { (key, value) -> "$key = ${JsonPrimitive(value)}" }
-}
 
 /**
  * Two packs with one mark have the same questions at the same places. Words, pictures and what a question is answered with
@@ -73,8 +24,8 @@ internal fun EpisodePack.storyMark(): String {
 
 /** What the tool writes down for [item] of this pack before anybody binds it again. */
 internal fun EpisodePack.ask(item: String): SecondWord {
-    val open = SecondWord(item, storyMark(), emptyList())
-    return open.copy(earlier = targets(open.question).orEmpty())
+    val open = SecondWord.ask(item, storyMark(), emptyList())
+    return SecondWord.ask(item, open.story, targets(open.question).orEmpty())
 }
 
 private fun EpisodePack.targets(question: Int?): List<List<Target>>? =
@@ -103,7 +54,7 @@ internal class SecondYes(
     /** A beat bound again keeps its earlier answers, because a save in the middle of the episode holds one of them. */
     fun apply(pack: EpisodePack): Outcome<EpisodePack> {
         val own = last(pack)
-        val faults = own.mapNotNull { word -> word.fault(pack)?.let { "$FILE: ${word.item} $it" } }
+        val faults = own.mapNotNull { word -> word.fault(pack)?.let { "${word.item} $it" } }
         if (faults.isNotEmpty()) {
             return Outcome.Err(
                 faults.map { Problem(ProblemCode.BIND_INVALID, Severity.ERROR, it) },
@@ -116,7 +67,7 @@ internal class SecondYes(
                 index,
                 old,
                 ->
-                yes[index]?.earlier?.let { was -> old.answered { option, now -> (now + was[option]).distinct() } }
+                yes[index]?.was?.let { was -> old.answered { option, now -> (now + was[option]).distinct() } }
                     ?: old
             }
         return Outcome.Ok(pack.asking(questions))
@@ -129,7 +80,7 @@ internal class SecondYes(
     fun askedAgain(pack: EpisodePack): List<SecondWord> =
         last(pack).filter { it.said == Said.YES && it.story != pack.storyMark() }.map { old ->
             val now = pack.ask(old.item)
-            if (old.earlier.size == now.earlier.size) now.copy(earlier = old.earlier) else now
+            if (old.was.size == now.was.size) now.copy(earlier = old.earlier) else now
         }
 
     private fun last(pack: EpisodePack) = words.filter { it.isAbout(pack) }.associateBy { it.item }.values
@@ -152,55 +103,33 @@ internal class SecondYes(
 
             said == Said.YES -> {
                 "would be right where an earlier answer was wrong. Bind it otherwise.".takeIf {
-                    !now.gives(earlier)
+                    !now.gives(was)
                 }
             }
 
             else -> {
-                "was bound a second time without a yes.".takeIf { same && now != earlier }
+                "was bound a second time without a yes.".takeIf { same && now != was }
             }
         }
     }
 
     companion object {
-        /** All episodes of [title] with what the writer said yes to. */
-        fun over(
-            title: Path,
-            packs: List<EpisodePack>,
-        ): Outcome<List<EpisodePack>> =
-            read(title).flatMap { yes ->
-                val done = packs.map(yes::apply)
-                val problems = done.flatMap { it.problemsOrEmpty() }
-                if (problems.isEmpty()) Outcome.Ok(done.mapNotNull { it.getOrNull() }) else Outcome.Err(problems)
-            }
-
-        fun read(title: Path): Outcome<SecondYes> {
-            val path = title.resolve(FILE)
-            if (Files.notExists(path)) return Outcome.Ok(SecondYes(emptyList()))
-            return TomlSource.read(path).flatMap { source ->
-                validate {
-                    val rows =
-                        (source.data[TABLE] as? JsonArray).orEmpty().map {
-                            it as? JsonObject
-                                ?: JsonObject(emptyMap())
-                        }
-                    SecondYes(
-                        rows.mapIndexedNotNull { index, row ->
-                            val word = row.word()
-                            check(
-                                word != null,
-                                ProblemCode.BIND_INVALID,
-                                SourceRef(FILE, source.line("$TABLE[$index]")),
-                            ) {
-                                "Expected item, answer (yes, no, later or empty), why with a yes or a no, story and earlier"
-                            }
-                            word
-                        },
-                    )
-                }
-            }
-        }
+        fun of(books: StoryData?): SecondYes =
+            SecondYes(
+                books
+                    ?.of(LookRows.TABLE)
+                    ?.value
+                    ?.look
+                    .orEmpty(),
+            )
     }
+}
+
+/** All episodes with what the writer said yes to. */
+internal fun SecondYes.over(packs: List<EpisodePack>): Outcome<List<EpisodePack>> {
+    val done = packs.map(::apply)
+    val problems = done.flatMap { it.problemsOrEmpty() }
+    return if (problems.isEmpty()) Outcome.Ok(done.mapNotNull { it.getOrNull() }) else Outcome.Err(problems)
 }
 
 /** None of the earlier answers may now belong to another option. */
@@ -227,20 +156,4 @@ private fun InteractionDef.answered(targets: (Int, List<Target>) -> List<Target>
     )
 
 private fun EpisodePack.asking(questions: List<InteractionDef>): EpisodePack =
-    EpisodePack(header, ops, questions, pages, pins, places, assets, direction, infoPages).withHashes()
-
-private fun JsonObject.word(): SecondWord? {
-    val text = keys.associateWith { (this[it] as? JsonPrimitive)?.content.orEmpty() }
-    val answer = text["answer"].orEmpty().ifBlank { "open" }
-    val said = Said.entries.firstOrNull { it.name.lowercase() == answer.lowercase() } ?: return null
-    val item = text["item"]?.takeIf(name::matches) ?: return null
-    val why = text["why"].orEmpty()
-    if (said in setOf(Said.YES, Said.NO) && why.isBlank()) return null
-    return try {
-        SecondWord(item, text.getValue("story"), Json.decodeFromString(answers, text.getValue("earlier")), said, why)
-    } catch (_: IllegalArgumentException) {
-        null
-    } catch (_: NoSuchElementException) {
-        null
-    }
-}
+    EpisodePack(header, ops, questions, pages, pins, places, assets, direction, infoPages, tables).withHashes()

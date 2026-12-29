@@ -53,14 +53,15 @@ internal class MediaGateTest {
             faults(mapOf("place/room.glb" to 2_621)).single(),
         )
         assertContains(faults(mapOf("model/box.glb" to 701)).single(), "model box weighs 701 KB of 700 KB")
-        val small = faults(mapOf("clip/e3/call.mp4" to 7_301)).single()
-        assertContains(small, "its films in the small size weighs 8,001 KB of 8,000 KB")
-        assertContains(small, "Heaviest: call 7,301 KB, cart 700 KB.")
+        val small = faults(mapOf("clip/e3/call.mp4" to 7_701)).single()
+        assertContains(small, "its films in the small size weighs 8,401 KB of 8,389 KB")
+        assertContains(small, "Heaviest: call 7,701 KB, cart 700 KB.")
         assertContains(
-            faults(mapOf("clip/e3/cart.large.mp4" to 21_501)).last(),
-            "large size weighs 24,001 KB of 24,000 KB",
+            faults(mapOf("clip/e3/cart.large.mp4" to 22_701)).last(),
+            "large size weighs 25,201 KB of 25,166 KB",
         )
-        assertContains(faults(mapOf("img/e3/photo.webp" to 9_500)).single(), "everything but films weighs 12,")
+        val whole = faults(mapOf("img/e3/photo.webp" to 14_000)).single()
+        assertContains(whole, "of 16,778 KB. Make one of the heaviest smaller. Heaviest: photo 14,000 KB, room ")
     }
 
     @Test
@@ -81,7 +82,6 @@ internal class MediaGateTest {
                 "place/room-round.webp",
                 "model/box.glb",
                 "clip/e3/call.mp4",
-                "clip/e3/cart.large.mp4",
             )
         for (path in sample) {
             val name = path.substringAfterLast('/').removeSuffix(".webp")
@@ -95,6 +95,13 @@ internal class MediaGateTest {
     fun oneFilmHasALimitOfItsOwn() {
         val long = faults(mapOf("clip/e3/cart.large.mp4" to 13_000)).single()
         assertEquals("s1.e3: film cart weighs 13,000 KB of 12,000 KB. Shorten it.", long)
+    }
+
+    @Test
+    fun aLargeFilmHoldsAReleaseBackAndNothingElse() {
+        val release = MediaSample.pack(header = MediaSample.header(true, emptyList()))
+        assertContains(faults(pack = release).first(), "has a large file, and no road brings it to a phone yet")
+        assertEquals(emptyList(), faults(mapOf("clip/e3/cart.large.mp4" to -1, "clip/e3/call.large.mp4" to -1)))
     }
 
     @Test
@@ -139,7 +146,7 @@ internal class MediaGateTest {
 
     @Test
     fun whatThePhoneWouldLeaveOutWithoutAWordIsSaidHere() {
-        val said = faults(pack = MediaSample.pack(place = MediaSample.room("crate"))).single()
+        val said = faults(pack = MediaSample.pack(place = MediaSample.room("crate"))).first()
         assertContains(said, "places.room left out")
         assertContains(said, "lamp")
     }
@@ -161,7 +168,7 @@ internal class MediaGateTest {
         val refs = listOf(AssetRef("photo", "image", true))
         assertEquals(emptyList(), faults(pack = MediaSample.pack(header = MediaSample.header(false, refs))))
         val release = MediaSample.pack(header = MediaSample.header(true, refs))
-        assertEquals("s1.e3: image photo is still a placeholder.", faults(pack = release).single())
+        assertEquals("s1.e3: image photo is still a placeholder.", faults(pack = release).first())
     }
 
     @Test

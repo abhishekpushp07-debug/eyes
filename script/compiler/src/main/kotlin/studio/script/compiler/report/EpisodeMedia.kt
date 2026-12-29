@@ -9,13 +9,13 @@ import studio.kernel.PinId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 import studio.script.model.scene.PlaceRef
 import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmTable
 import studio.script.model.story.WallSpec
 import studio.script.model.story.WallTable
 import studio.script.model.story.places
-import studio.script.model.story.tables
 
 private const val MODEL = "model."
 
@@ -51,18 +51,14 @@ internal data class MediaRow(
     fun gives(target: Target): Boolean =
         when (target) {
             is Target.Hotspot -> target.asset.value !in files + item || target.region in plain.names
-            is Target.Against -> gives(target.target)
-            is Target.Sequence -> target.items.all(::gives)
-            else -> true
+            else -> target.parts().all(::gives)
         }
 
     /** The names in this row that [target] touches. */
     fun touchedBy(target: Target): List<String> =
         when (target) {
             is Target.Hotspot -> listOf(target.region).filter { target.asset.value in files + item }
-            is Target.Against -> touchedBy(target.target)
-            is Target.Sequence -> target.items.flatMap(::touchedBy)
-            else -> emptyList()
+            else -> target.parts().flatMap(::touchedBy)
         }
 
     fun isAbout(option: OptionDef): Boolean = option.targets.any { it.speaksOf(files + item) }
@@ -75,8 +71,8 @@ internal val EpisodePack.address: String get() = "${header.season}.e${header.epi
 
 /** Every film, wall, place and model of this episode, in the order a writer meets the kinds. A film of a wall has no row of its own. */
 internal fun EpisodePack.mediaRows(): List<MediaRow> {
-    val films = FilmTable.read(tables[FilmTable.NAME]).getOrNull() ?: FilmTable()
-    val walls = WallTable.read(tables[WallTable.NAME]).getOrNull() ?: WallTable()
+    val films = films()
+    val walls = walls()
     val rows = walls.walls.map { it.row(films) } + places().values.map(PlaceRef::row) + models()
     val shown = rows.flatMapTo(mutableSetOf()) { it.files }
     return (films.films.filter { it.id.value !in shown }.map(FilmDef::row) + rows).map { row ->

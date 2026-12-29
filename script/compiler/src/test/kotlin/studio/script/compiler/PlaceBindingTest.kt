@@ -1,7 +1,12 @@
 package studio.script.compiler
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -14,14 +19,13 @@ import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.Severity
 import studio.kernel.SourceRef
-import studio.script.compiler.bind.BindingBlock
-import studio.script.compiler.bind.BoundPlaces
 import studio.script.compiler.bind.PlaceScope
 import studio.script.compiler.bind.bindPlaces
-import studio.script.compiler.bind.checkPlace
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.Target
 import studio.script.model.scene.SpotOpens
+import studio.script.model.story.PlaceRows
+import studio.script.model.story.PlaceTable
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
@@ -31,26 +35,17 @@ internal class PlaceBindingTest {
     val temporary = TemporaryFolder()
 
     private val asset = requireNotNull(AssetId.of("cell").getOrNull())
-    private val files = listOfNotNull(AssetId.of("stock-list").getOrNull()).toSet()
     private val shipped = setOf("cell.json", "cell-a.webp", "cell.glb")
-
-    private fun blocks(
-        kind: String,
-        text: String,
-    ): List<BindingBlock> {
-        val path = temporary.newFile().toPath()
-        Files.writeString(path, text)
-        return path.blocks(kind)
-    }
 
     private fun bind(
         text: String,
         there: Set<String> = shipped,
         room: String = ROOM,
-    ): Outcome<BoundPlaces> {
+    ): Outcome<PlaceTable> {
         val contents = mapOf("cell.json" to room.encodeToByteArray(), "cell.glb" to placeBytes())
-        val scope = PlaceScope(pins, files) { name -> (contents[name] ?: byteArrayOf()).takeIf { name in there } }
-        return bindPlaces(blocks("place", text), blocks("plan", text), scope)
+        val scope = PlaceScope(pins) { name -> (contents[name] ?: byteArrayOf()).takeIf { name in there } }
+        val path = temporary.newFile().toPath().also { Files.writeString(it, text) }
+        return bindRows(path, scope)
     }
 
     @Test
@@ -75,16 +70,19 @@ internal class PlaceBindingTest {
                 .label,
         )
         assertEquals("The table", floor.marks.single().label)
-        for (link in listOf("pin(P06)" to SpotOpens.Pin::class, "file(stock-list)" to SpotOpens.File::class)) {
-            val other = bind(BLOCK.replace("""note("Nailed shut")""", link.first))
-            val opens =
-                requireNotNull(other.getOrNull())
-                    .places
+        for (link in listOf(
+            "pin(P06)" to SpotOpens.Pin(PinId("P06")),
+            "file(list)" to SpotOpens.File(AssetId("list")),
+        )) {
+            val other = requireNotNull(bind(BLOCK.replace(NOTE, "opens = \"${link.first}\"")).getOrNull())
+            assertEquals(
+                link.second,
+                other.places
                     .single()
                     .place.things.spots
                     .single()
-                    .opens
-            assertEquals(link.second, requireNotNull(opens)::class)
+                    .opens,
+            )
         }
     }
 
@@ -96,12 +94,15 @@ internal class PlaceBindingTest {
                 Triple("""id = "box"""", """id = "bux"""", "Not in cell: 'bux' (the nearest is 'box')"),
                 Triple("""pin = "P05"""", """pin = "P09"""", "No pin 'P09' up to this episode"),
                 Triple("""label = "The cell"""", """label = """"", "'cell' needs a label"),
-                Triple("""id = "box"""", """id = "a"""", "Named twice in cell: a. Keep one"),
-                Triple("note(\"Nailed shut\")", "pin(P08)", "'box' opens pin(P08). Write"),
-                Triple("note(\"Nailed shut\")", "Nailed shut", "'box' opens Nailed shut. Write"),
                 Triple(
-                    """asset = "cell"""",
-                    """asset = "hall"""",
+                    """{ id = "a",""",
+                    """{ id = "a", note = "Here",""",
+                    "'a' is no thing in cell, so it opens nothing",
+                ),
+                Triple(NOTE, "opens = \"pin(P08)\"", "'box' opens P08, and nobody has that yet"),
+                Triple(
+                    """id = "cell"""",
+                    """id = "hall"""",
                     "assets/place/hall.json is missing. Run tools/place",
                 ),
             )
@@ -128,7 +129,7 @@ internal class PlaceBindingTest {
     @Test
     fun aDrawingNeedsNoModelAndNoPin() {
         val named = """names = [{ id = "door", label = "The door" }, { id = "table", label = "The table" }]"""
-        val bound = bind("[[plan]]\nasset = \"cell\"\n$named", setOf("cell.json"), "{\"id\":\"cell\",$FLOOR}")
+        val bound = bind("[[plan]]\nid = \"cell\"\n$named", setOf("cell.json"), "{\"id\":\"cell\",$FLOOR}")
         val plan = requireNotNull(bound.getOrNull()) { bound.problemsOrEmpty().toString() }.plans.single()
         assertEquals(
             "The door",
@@ -139,32 +140,6 @@ internal class PlaceBindingTest {
                 .label,
         )
         assertEquals("cell", plan.id)
-    }
-
-    @Test
-    fun aPlaceIsBoundOnce() {
-        val twice = bind(BLOCK + "\n" + BLOCK).problemsOrEmpty().single()
-        assertEquals("'cell' is bound twice", twice.message)
-        assertEquals(LINES_LATER, twice.ref?.line)
-    }
-
-    @Test
-    fun oneQuestionAsksForOneThing() {
-        val places = requireNotNull(bind(BLOCK).getOrNull()).places.map { it.place }
-        val question = blocks("choice", "[[choice]]\ntool = \"place\"").single()
-
-        fun spot(name: String) = Target.Hotspot(asset, name)
-
-        fun check(vararg options: Target): String? =
-            question.checkPlace(options.withIndex().associate { (i, target) -> i to listOf(target) }, places)?.message
-        val length = Target.Sequence(listOf(spot("left"), spot("right")))
-        assertNull(check(spot("box")))
-        assertNull(check(spot("a")))
-        assertNull(check(length))
-        assertEquals("Ask for one of these: a touch, a length", check(spot("box"), length))
-        val unnamed = "Name a thing or a stand of a bound place, or two different points of its tape"
-        val wrong = listOf(spot("left"), spot("door"), Target.Sequence(listOf(spot("left"), spot("left"))))
-        for (target in wrong) assertEquals(unnamed, check(spot("box"), target))
     }
 
     @Test
@@ -181,7 +156,7 @@ internal class PlaceBindingTest {
     }
 
     private fun refused(
-        bound: Outcome<BoundPlaces>,
+        bound: Outcome<PlaceTable>,
         sentence: String,
     ) {
         assertNull(bound.getOrNull())
@@ -191,45 +166,56 @@ internal class PlaceBindingTest {
     }
 }
 
-private fun Path.blocks(kind: String): List<BindingBlock> {
-    val source = requireNotNull(TomlSource.read(this).getOrNull())
-    return (source.data[kind] as? JsonArray).orEmpty().mapIndexed { i, block ->
-        BindingBlock(block as JsonObject, SourceRef(fileName.toString(), source.line("$kind[$i]")))
-    }
+/** The rows alone. A title that is compiled whole looks its pins and files up as well. */
+private fun bindRows(
+    file: Path,
+    scope: PlaceScope,
+): Outcome<PlaceTable> {
+    val source = requireNotNull(TomlSource.read(file).getOrNull())
+    val own = JsonObject(source.data.filterKeys { it == "place" || it == "plan" })
+    val rows = Json.decodeFromJsonElement<PlaceRows>(own.withTargets(""))
+    return bindPlaces(rows, scope) { SourceRef(file.fileName.toString(), source.line(it)) }
 }
+
+private val link = Regex("""(pin|file)\((.+)\)""")
+
+private fun JsonElement.withTargets(key: String): JsonElement =
+    when (this) {
+        is JsonObject -> {
+            JsonObject(mapValues { (name, value) -> value.withTargets(name) })
+        }
+
+        is JsonArray -> {
+            JsonArray(map { it.withTargets(key) })
+        }
+
+        is JsonPrimitive -> {
+            val found = link.matchEntire(content).takeIf { key == "opens" } ?: return this
+            val (kind, id) = found.destructured
+            Json.encodeToJsonElement<Target>(if (kind == "pin") Target.Pin(PinId(id)) else Target.File(AssetId(id)))
+        }
+    }
 
 private val pins = listOf("P05", "P06").mapNotNull { PinId.of(it).getOrNull() }.toSet()
 
-internal fun bindStoreRoom(title: Path): Outcome<BoundPlaces> {
-    val written = title.resolve("stand-in/e1.bind.toml").blocks("place")
-    return bindPlaces(written, emptyList(), PlaceScope(pins, emptySet(), placeFiles(title)))
-}
+internal fun bindStoreRoom(title: Path): Outcome<PlaceTable> =
+    bindRows(title.resolve("stand-in/e1.bind.toml"), PlaceScope(pins, placeFiles(title)))
 
-/** What `tools/place` made, when it is there. Until then the drawing written by hand and an empty picture for each name. */
-internal fun placeFiles(title: Path): (String) -> ByteArray? {
-    val made = title.resolve("assets/place")
-    if (Files.isDirectory(made)) return { name -> made.resolve(name).takeIf(Files::exists)?.let(Files::readAllBytes) }
-    val drawn = title.resolve("stand-in")
-    return { name ->
-        if (name.endsWith(".webp")) {
-            byteArrayOf()
-        } else {
-            drawn.resolve(name).takeIf(Files::exists)?.let(Files::readAllBytes)
-        }
-    }
-}
+/** What `tools/place` made. */
+internal fun placeFiles(title: Path): (String) -> ByteArray? =
+    { name -> title.resolve("assets/place/$name").takeIf(Files::exists)?.let(Files::readAllBytes) }
 
 private const val SPOTS = 6
 private const val TAPE = 8
 private const val STANDS = 4
 private const val FIRST_LINE = 1
-private const val LINES_LATER = 11
+private const val NOTE = "note = \"Nailed shut\""
 private const val BLOCK = """[[place]]
 pin = "P05"
-asset = "cell"
+id = "cell"
 label = "The cell"
 names = [
-  { id = "box", label = "A box", opens = 'note("Nailed shut")' }, { id = "left", label = "Left end" },
+  { id = "box", label = "A box", note = "Nailed shut" }, { id = "left", label = "Left end" },
   { id = "right", label = "Right end" }, { id = "a", label = "By the door" },
   { id = "door", label = "The door" }, { id = "table", label = "The table" },
 ]

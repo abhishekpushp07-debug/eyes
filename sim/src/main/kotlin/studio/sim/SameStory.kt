@@ -37,6 +37,7 @@ internal fun sameStory(
         aligned("info page", old.infoPages, new.infoPages) { _, before, after ->
             "a page changed".takeIf { before != after }
         }
+        if (old.tables != new.tables) add(Difference("episode", "another table of the story"))
         if (old.places != new.places) add(Difference("episode", "other names of places"))
         aligned("pin", old.pins, new.pins) { _, before, after -> "a pin changed".takeIf { before != after } }
         aligned("question", old.interactions, new.interactions) { index, before, after ->

@@ -105,6 +105,7 @@ Files:
 - `tools/place/pictures.py`
 
 From each stand one still (3:4, 1080 px wide, 75 degrees high) and one round strip (whole turn, 2880 by 800, its middle at the stand's facing), rendered from the baked atlas.
+The camera stands level and its frame is shifted down: the horizon lies one third from the top, in still, round and viewer alike, because what matters in a room lies low.
 For every name an index pass finds the pixels that are really visible, and writes them as a region, grown to at least 13 percent of the width so that a finger finds it.
 Hidden things get no region.
 
@@ -159,12 +160,12 @@ Files:
 ```toml
 [[place]]
 pin = "P05"
-asset = "storeroom"
+id = "storeroom"
 label = "The store room"
 [[place.names]]
 id = "crate"
 label = "Crate"
-opens = 'note("Nailed shut")'      # or pin(P07) or file(stock-list), or left out
+note = "Nailed shut"      # or opens = "pin(P07)", "file(stock-list)", or neither
 ```
 `[[plan]]` binds a drawing without a model for phases 54, 65 and 70. Coordinates come from `assets/place/<id>.json`; the writer only names things. Every name needs a label, because a screen reader speaks it.
 
@@ -318,9 +319,12 @@ Done when:
 Files:
 - `surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt`, its test; `engine/src/main/kotlin/studio/engine/place/TapePins.kt`, its test
 
-First touch holds, second touch reads, a third starts again. The line and the number stand in the picture and on the plan. "Keep" makes a pin of the player's own with the two labels and the number. A touch with no point near says so by a small shake and one word, not by a guess.
+First touch holds, second touch reads, a third starts again. The line and the number stand in the picture and on the plan. "Keep" makes a pin of the player's own with the two labels and the number. A kept reading can be carried: laid on a second pair of points,
+the old length lies over the new one to scale, in the picture and on the plan, and stands out at the end by the centimetres that are too many; the
+screen reader says both lengths and what is left over. A touch with no point near says so by a small shake and one word, not by a guess.
 
 Done when:
+- [JVM] CarriedLengthTest: the crate over the hatch stands out by the difference, in the direction of the second pair, from whichever end; a shorter one leaves a gap
 - [JVM] TapeTest: the same reading in three tiers and on the plan; keeping, listing and removing; a kept reading survives a save and a load and costs under 60 bytes
 
 ## P68.22 [U] :surfaces: Without eyes, without hands, without sound

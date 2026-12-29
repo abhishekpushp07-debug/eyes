@@ -4,17 +4,18 @@ import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.SeasonId
-import studio.script.compiler.bind.Said
 import studio.script.compiler.bind.SecondYes
+import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.ask
 import studio.script.compiler.bind.storyMark
+import studio.script.compiler.lower.readBooks
+import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
-import studio.script.model.story.tables
-import studio.script.model.story.withTables
+import studio.testkit.Fixtures
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -52,28 +53,17 @@ internal class SecondYesTest {
     }
 
     /** What the tool wrote, with the writer's hand in it, read back from the file. */
-    private fun words(vararg said: Pair<String, String>): Outcome<SecondYes> {
-        val title = Files.createTempDirectory("second")
-        try {
-            val file = Files.createDirectories(title.resolve("book")).resolve("second-look.toml")
-            Files.writeString(
-                file,
-                said.joinToString("\n") { (item, answer) ->
-                    old
-                        .ask(
-                            item,
-                        ).toToml()
-                        .replace(
-                            "answer = \"\"",
-                            "answer = \"$answer\"",
-                        ).replace("why = \"\"", "why = \"It is \\\"seen\\\"\"")
-                },
-            )
-            return SecondYes.read(title)
-        } finally {
-            title.toFile().deleteRecursively()
-        }
-    }
+    private fun words(vararg said: Pair<String, String>): Outcome<SecondYes> =
+        secondLook(
+            said.joinToString("\n") { (item, answer) ->
+                val hand = "why = \"It is \\\"seen\\\"\""
+                old
+                    .ask(item)
+                    .toToml()
+                    .replace("answer = \"\"", "answer = \"$answer\"")
+                    .replace("why = \"\"", hand)
+            },
+        )
 
     private fun answered(answer: String): SecondYes = assertIs<Outcome.Ok<SecondYes>>(words("s1.e3.q1" to answer)).value
 
@@ -96,11 +86,11 @@ internal class SecondYesTest {
         val proof = old.first(Target.Pin(PinId("P01")), Target.Pin(PinId("P02")))
         val word = proof.ask("s1.e3.q1")
         val moved = again(crate, lamp)
-        for (said in listOf(Said.OPEN, Said.NO, Said.LATER)) {
-            val refused = SecondYes(listOf(word.copy(said = said))).apply(moved).problemsOrEmpty()
+        for (said in listOf("", "no", "later")) {
+            val refused = SecondYes(listOf(word.copy(answer = said, why = "Seen"))).apply(moved).problemsOrEmpty()
             assertContains(refused.single().message, "without a yes")
         }
-        val bound = SecondYes(listOf(word.copy(said = Said.YES))).apply(moved).getOrNull()
+        val bound = SecondYes(listOf(word.copy(answer = "yes", why = "Seen"))).apply(moved).getOrNull()
         assertEquals(
             listOf(crate, Target.Pin(PinId("P01"))),
             bound
@@ -114,7 +104,7 @@ internal class SecondYesTest {
 
     @Test
     fun aRoomOrAFilmMoreDoesNotMakeAnotherStoryAndAnotherSeasonIsNotMeant() {
-        val filmedAsWell = again(filmed, lamp).withTables(old.tables)
+        val filmedAsWell = again(filmed, lamp).withTables(emptyMap(), old.direction)
         assertEquals(old.storyMark(), filmedAsWell.storyMark())
         val next = with(old) { EpisodePack(header.copy(season = SeasonId("s2")), ops + Op.Hold(1), interactions) }
         assertEquals(next, answered("yes").apply(next).getOrNull())
@@ -123,10 +113,10 @@ internal class SecondYesTest {
     @Test
     fun whatIsNoQuestionIsSaidAndABeatNeedsTheSameStoryToo() {
         val nowhere = old.ask("s1.e3.q99")
-        assertEquals(emptyList(), nowhere.earlier)
-        val refused = SecondYes(listOf(nowhere.copy(said = Said.YES))).apply(old).problemsOrEmpty()
+        assertEquals(emptyList(), nowhere.was)
+        val refused = SecondYes(listOf(nowhere.copy(answer = "yes", why = "Seen"))).apply(old).problemsOrEmpty()
         assertContains(refused.single().message, "is no question of this story")
-        val beat = SecondYes(listOf(old.ask("s1.e3.b1").copy(said = Said.YES)))
+        val beat = SecondYes(listOf(old.ask("s1.e3.b1").copy(answer = "yes", why = "Seen")))
         assertEquals(old, beat.apply(old).getOrNull())
         val longer = again(crate, lamp, old.ops + Op.Hold(1))
         assertContains(
@@ -176,8 +166,36 @@ internal class SecondYesTest {
     fun theLastWordCountsAndAnUnreadableOneIsNamedWithItsLine() {
         val twice = assertIs<Outcome.Ok<SecondYes>>(words("s1.e3.q1" to "no", "s1.e3.q1" to "yes")).value
         assertTrue(twice.apply(again(filmed, lamp)).getOrNull() != null)
-        assertEquals(1, words("s1.e3.q1" to "perhaps").problemsOrEmpty().size)
-        val none = assertIs<Outcome.Ok<SecondYes>>(SecondYes.read(Files.createTempDirectory("none"))).value
-        assertEquals(old, none.apply(old).getOrNull())
+        val fault = words("s1.e3.q2" to "no", "s1.e3.q1" to "perhaps").problemsOrEmpty().single()
+        assertContains(fault.message, "Answer yes, no or later")
+        assertEquals("book/second-look.toml", fault.ref?.file)
+        assertEquals(old, SecondYes.of(null).apply(old).getOrNull())
+    }
+
+    @Test
+    fun aYesWithoutAWhyAndAHandInTheToolsLineAreRefused() {
+        val row = old.ask("s1.e3.q1").toToml()
+        val bare = secondLook(row.replace("answer = \"\"", "answer = \"no\"")).problemsOrEmpty()
+        assertContains(bare.single().message, "need a why")
+        val torn = secondLook(row.replace("earlier = \"[", "earlier = \"")).problemsOrEmpty()
+        assertContains(torn.single().message, "as the tool wrote it")
+        assertContains(secondLook(row.replace("s1.e3.q1", "q1")).problemsOrEmpty().single().message, "is no beat")
+    }
+}
+
+/** The road of `book/second-look.toml` through the compiler, with [text] in it. */
+internal fun secondLook(text: String): Outcome<SecondYes> {
+    val title = Files.createTempDirectory("second").resolve("mini")
+    try {
+        Fixtures
+            .repoRoot()
+            .resolve("titles/_fixtures/mini")
+            .toFile()
+            .copyRecursively(title.toFile())
+        Files.writeString(Files.createDirectories(title.resolve("book")).resolve("second-look.toml"), text)
+        val source = checkNotNull(ManifestReader.read(title).getOrNull())
+        return readBooks(source, emptyList(), StoryTables.all.title).map(SecondYes::of)
+    } finally {
+        title.parent.toFile().deleteRecursively()
     }
 }

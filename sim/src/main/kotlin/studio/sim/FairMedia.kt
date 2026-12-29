@@ -9,6 +9,7 @@ import studio.kernel.Rng
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.report.MediaNeed
 import studio.script.compiler.report.mediaNeeds
+import studio.script.compiler.report.mediaShown
 import studio.script.model.ir.Op
 import studio.script.model.pack.TitlePack
 import java.util.BitSet
@@ -23,6 +24,10 @@ internal class FairMedia(
     private val episodes: List<LoweredEpisode>,
 ) {
     private val needs = episodes.map { it.pack.mediaNeeds() }
+    private val shows = episodes.map { it.pack.mediaShown() }
+
+    /** What each season has seen so far. A film keeps its message, so whoever saw it in Episode 1 has it in Episode 3. */
+    private val seen = ConcurrentHashMap<Int, Set<String>>()
     private val asked = ConcurrentHashMap<MediaNeed, Int>()
     private val missed = ConcurrentHashMap<MediaNeed, Int>()
 
@@ -41,7 +46,6 @@ internal class FairMedia(
         }
     }
 
-    @Suppress("UnusedParameter") // The campaign counts its runs.
     private fun play(
         run: Int,
         episode: Int,
@@ -52,20 +56,14 @@ internal class FairMedia(
         val index = episode.dec()
         val pack = episodes[index].pack
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
-        val hands = Hands(needs[index], shownBefore(index))
+        val before = if (previous == null) emptySet() else seen[run].orEmpty()
+        val hands = Hands(needs[index], before)
         val trace = VmRun(pack, title.manifest.vocab, hands::observe).play(World.start(title, pack, carry), policy, rng)
         hands.asked.forEach { asked.merge(it, ONCE, Int::plus) }
         (hands.asked - hands.held).forEach { missed.merge(it, ONCE, Int::plus) }
+        seen[run] = before + shows[index].filterValues { beats -> beats.any(hands.shown::get) }.keys
         return trace
     }
-
-    /** A film keeps its message, and the message stays in its chat. So one that an earlier episode shows is still there. */
-    private fun shownBefore(index: Int): Set<String> =
-        needs
-            .take(index)
-            .flatten()
-            .filter { it.beats.isNotEmpty() }
-            .mapTo(mutableSetOf()) { it.item }
 
     /** One road through one episode. What comes into the hands while a question is still open is in time. */
     private class Hands(
@@ -74,7 +72,7 @@ internal class FairMedia(
     ) {
         val asked = mutableSetOf<MediaNeed>()
         val held = mutableSetOf<MediaNeed>()
-        private val shown = BitSet()
+        val shown = BitSet()
 
         fun observe(step: Step) {
             step.visited.forEach(shown::set)

@@ -12,25 +12,25 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 
 /** Only the session owner writes. Snapshots hold operation addresses, never a world or a message body. */
-internal class SessionMediaIndex {
+internal class SessionMediaIndex : SessionIndex {
     @Volatile
     private var published: Index? = null
 
-    fun begin(
+    override fun begin(
         playback: Long,
         step: Step,
-        restored: PersistentMap<Int, MediaOrigin>?,
+        boot: Restored?,
     ) {
-        published = Index(playback, restored ?: persistentHashMapOf<Int, MediaOrigin>().recordMediaOrigins(step))
+        published = Index(playback, boot?.media ?: persistentHashMapOf<Int, MediaOrigin>().recordMediaOrigins(step))
     }
 
-    fun append(step: Step) {
+    override fun append(step: Step) {
         val active = published ?: return
         val next = active.addresses.recordMediaOrigins(step)
         if (next !== active.addresses) published = Index(active.playback, next)
     }
 
-    fun clear() {
+    override fun clear() {
         published = null
     }
 

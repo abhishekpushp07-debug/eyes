@@ -15,11 +15,16 @@ internal class MediaWeights(
 
     fun large(id: String): Long = files.find { it.id == id + LARGE }?.size ?: small(id)
 
+    fun hasLarge(id: String): Boolean = files.any { it.id == id + LARGE }
+
+    /** What lies on every phone. The large films do not, and what the binding reads never leaves the workshop. */
+    fun installed(): Long = files.filterNot { it.id.endsWith(LARGE) || it.path.endsWith(".json") }.sumOf { it.size }
+
     /** The files that [row] cannot be shown without, better form and plain one, and that the folder does not hold. */
     fun absent(row: MediaRow): List<String> {
         val better =
             when (row.kind) {
-                MediaKind.FILM, MediaKind.WALL -> row.rich.flatMap { listOf("$it.mp4", "$it$LARGE.mp4") }
+                MediaKind.FILM, MediaKind.WALL -> row.rich.map { "$it.mp4" }
                 MediaKind.MODEL, MediaKind.PLACE -> listOf("${row.item}.glb")
             }.filter { name -> files.none { it.path.endsWith("/$name") } }
         val pictures = row.plain.files + if (row.kind == MediaKind.PLACE) row.rich - row.item else emptySet()

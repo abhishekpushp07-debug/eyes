@@ -16,6 +16,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
@@ -24,7 +25,6 @@ import studio.script.model.story.FilmSize
 import studio.script.model.story.FilmStills
 import studio.script.model.story.FilmStrip
 import studio.script.model.story.FilmTable
-import studio.script.model.story.withTables
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -97,17 +97,41 @@ internal class FairMediaTest {
         assertEquals(2, said.count { "in 20 of 20 seasons it was not there yet. Show it first." in it })
     }
 
+    /** Asks about the film and shows nothing. */
+    private fun later(first: LoweredEpisode): LoweredEpisode {
+        val header = first.pack.header.copy(episode = 2, assetRefs = emptyList())
+        val pack = first.pack.again(header, listOf(Op.Ask(1), Op.Lock("End", true)))
+        return LoweredEpisode(pack, OpSourceMap(first.sources.refs.take(2)))
+    }
+
+    private fun EpisodePack.again(
+        header: PackHeader,
+        ops: List<Op>,
+    ) = EpisodePack(header, ops, interactions, pins = pins, direction = direction).withTables(tables)
+
     @Test
     fun aFilmOfAnEarlierEpisodeIsStillInItsChat() {
         val first = episode(both, branch = false)
-        val header = first.pack.header.copy(episode = 2, assetRefs = emptyList())
-        val second =
-            with(
-                first.pack,
-            ) { EpisodePack(header, listOf(Op.Ask(1), Op.Lock("End", true)), interactions, direction = direction) }
-        val season = listOf(first, LoweredEpisode(second, OpSourceMap(first.sources.refs.take(2))))
-        assertEquals(emptyList(), FairMedia(title, season).unfair(20, 1))
-        assertEquals(1, FairMedia(title, season.drop(1)).unfair(20, 1).size)
+        assertEquals(emptyList(), FairMedia(title, listOf(first, later(first))).unfair(20, 1))
+        assertEquals(1, FairMedia(title, listOf(later(first))).unfair(20, 1).size)
+    }
+
+    @Test
+    fun aFilmNobodyAskedAboutWasSeenAllTheSame() {
+        val whole = episode(both, branch = false)
+        val refs = listOf(AssetRef("call", "clip", false, op = 0))
+        val header = whole.pack.header.copy(assetRefs = refs)
+        val quiet =
+            EpisodePack(header, both + Op.Lock("End", true), pins = listOf(pin)).withTables(whole.pack.tables)
+        val first = LoweredEpisode(quiet, OpSourceMap(whole.sources.refs.take(3)))
+        assertEquals(emptyList(), FairMedia(title, listOf(first, later(whole))).unfair(20, 1))
+    }
+
+    @Test
+    fun whoTookTheOtherRoadInTheFirstEpisodeStillLacksItInTheSecond() {
+        val first = episode(both, branch = true)
+        val said = FairMedia(title, listOf(first, later(first))).unfair(50, 1).map { it.substringBefore(',') }
+        assertEquals(1, said.count { it == "s1.e2:10 asks about film call" })
     }
 
     private fun parse(text: String) =

@@ -4,9 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.engine.place.Places
 import studio.engine.place.Places.Ask
+import studio.engine.place.kept
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
@@ -57,7 +59,7 @@ internal class PlaceTiersTest {
             listOf(Touch(Ask.STAND, "b")),
             listOf(
                 Touch(Ask.TAPE, "hatch-c", "hatch-a"),
-                Touch(Ask.TAPE, "crate-a", "crate-c"),
+                Touch(Ask.TAPE, "crate-a", "crate-b"),
                 Touch(Ask.TAPE, "window-b", "window-a"),
                 Touch(Ask.TAPE, "hatch-c", "hatch-b"),
             ),
@@ -97,7 +99,7 @@ internal class PlaceTiersTest {
     ): String? {
         val pictures = stands.associate { it.id to it.pictures?.let(shown) }
         if (ask == Ask.STAND) return pictures.entries.single { it.value?.asset == pictures.getValue(name)?.asset }.key
-        val picture = pictures.values.filterNotNull().first { seen -> seen.regions.any { it.id == name } }
+        val picture = pictures.values.filterNotNull().find { seen -> seen.regions.any { it.id == name } } ?: return null
         val (x, y) = picture.regions.first { it.id == name }.inside()
         return picture.regions
             .filter { region -> holds(ask).any { it.id == region.id } && region.covers(x, y) }
@@ -162,13 +164,39 @@ internal class PlaceTiersTest {
         assertNotEquals("the hash tells right from wrong", good, hash(wrong))
     }
 
+    /** A round strip is low, so a point at its foot may be in none of them. It is never taken for another one. */
     @Test
-    fun everyNameOfThePlaceIsFoundInEveryTier() {
+    fun aTierFindsTheNameOrNothing() {
         for (ask in Ask.entries) {
             for (name in place.holds(ask).map { it.id }) {
-                assertEquals("$ask $name", listOf(name, name, name), Tier.entries.map { place.found(it, ask, name) })
+                assertEquals(
+                    "$ask $name",
+                    listOf(name, name),
+                    listOf(Tier.FULL, Tier.STILL).map { place.found(it, ask, name) },
+                )
+                assertTrue("$ask $name", place.found(Tier.ROUND, ask, name) in listOf(name, null))
             }
         }
+    }
+
+    @Test
+    fun everyOptionCanBeGivenInEveryTier() {
+        for (tier in Tier.entries) {
+            for (option in pack.interactions.flatMap { it.options }) {
+                assertTrue("$tier: ${option.label}", option.targets.any { place.reachable(tier, it) })
+            }
+        }
+    }
+
+    private fun PlaceRef.reachable(
+        tier: Tier,
+        target: Target,
+    ): Boolean {
+        val reading = Places.kept(this, target)
+        if (reading != null) return listOf(reading.from, reading.to).all { found(tier, Ask.TAPE, it) == it }
+        val name = (target as Target.Hotspot).region
+        val ask = if (stands.any { it.id == name }) Ask.STAND else Ask.TOUCH
+        return found(tier, ask, name) == name
     }
 
     @Test

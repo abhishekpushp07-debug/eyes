@@ -1,6 +1,8 @@
 package studio.sim
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.place.Places
@@ -14,14 +16,13 @@ import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.scene.PlaceRef
 import studio.script.model.story.PlaceEntry
-import studio.script.model.story.storyTables
-import studio.script.model.story.withTables
+import studio.script.model.story.PlaceTable
 import studio.testkit.Fixtures
 import java.nio.file.Files
 
 /**
- * The fixture title with its place. The compiler does not know `[[place]]` yet, so the bind file waits in `stand-in` and
- * is read here. Once `Binder` calls `bindPlaces`, it moves to `seasons/s1`, and [bound] is what the compiler gives.
+ * The fixture title with its place. `hotspot(storeroom, ..)` and `set(..)` are no words of a binding file yet, so ours
+ * waits in `stand-in` and is read here. With them it moves to `seasons/s1`, and [bound] is what the compiler gives.
  */
 internal object PlaceTitle {
     private val folder = Fixtures.repoRoot().resolve("titles/_fixtures/p68")
@@ -39,23 +40,17 @@ internal object PlaceTitle {
     val plain: EpisodePack = inputs.episodes.single()
 
     val place: PlaceRef by lazy {
-        val made = folder.resolve("assets/place/storeroom.json")
-        val drawn = Files.readString(if (Files.exists(made)) made else folder.resolve("stand-in/storeroom.json"))
+        val drawn = Files.readString(folder.resolve("assets/place/storeroom.json"))
         val labels =
             Regex("""\{ id = "([^"]+)", label = "([^"]+)"""").findAll(written).associate { found ->
                 found.groupValues.let { (_, id, label) -> id to label }
             } + (asset.value to "The store room")
-        val spoken =
-            Regex(""""id"\s*:\s*"([^"]+)"""").replace(drawn) { id ->
-                id.value + labels[id.groupValues.last()]?.let { ""","label":"$it"""" }.orEmpty()
-            }
-        // A region has a name too, and no label.
         val reader =
             Json {
                 ignoreUnknownKeys = true
                 explicitNulls = false
             }
-        reader.decodeFromString(PlaceRef.serializer(), spoken)
+        reader.decodeFromJsonElement(PlaceRef.serializer(), reader.parseToJsonElement(drawn).labelled(labels))
     }
 
     val bound: EpisodePack by lazy {
@@ -82,8 +77,34 @@ internal object PlaceTitle {
                 assets,
                 direction + blocks,
             )
-        }.withTables(storyTables(listOf(PlaceEntry(pin, place)), emptyList()))
+        }.withTables(
+            emptyMap(),
+            PlaceTable.TABLE.run { mapOf(name to encode(PlaceTable(listOf(PlaceEntry(pin, place))))) },
+        )
     }
+
+    /** The drawing knows names, the bind file says what they are called. */
+    private fun JsonElement.labelled(labels: Map<String, String>): JsonElement =
+        when (this) {
+            is JsonArray -> {
+                JsonArray(map { it.labelled(labels) })
+            }
+
+            is JsonObject -> {
+                val label = labels[(this["id"] as? JsonPrimitive)?.content]
+                JsonObject(
+                    mapValues {
+                        it.value.labelled(
+                            labels,
+                        )
+                    } + listOfNotNull(label?.let { "label" to JsonPrimitive(it) }),
+                )
+            }
+
+            else -> {
+                this
+            }
+        }
 
     private fun String.blocks(kind: String): List<String> = "\n$this".split("\n[[$kind]]\n").let { it - it.first() }
 
