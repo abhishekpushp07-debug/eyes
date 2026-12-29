@@ -200,7 +200,9 @@ object BatchQueueTest {
             check(reopen().pending(Usage).isEmpty() && reopen().remembered() == listOf(first.id))
             check(q.append(Diagnostics, id(18), byteArrayOf(8)))
             val prior = q.selectCrashes().single()
+            check(q.pendingCrash(prior))
             check(q.reserveCrash(prior)!!.single() == 8.toByte())
+            check(!q.pendingCrash(prior))
             check(q.append(Usage, id(19), byteArrayOf(9)))
             check(q.currentCrash(prior) && !reopen().currentCrash(prior))
             q.forget(setOf(id(18)))
@@ -213,6 +215,12 @@ object BatchQueueTest {
             q.finishCrash(replacement, rejected = false)
             q.finishCrash(replacement, rejected = true)
             check(!q.currentCrash(replacement) && id(18) in reopen().remembered())
+            q.withPost {
+                val failure = runCatching { q.withPost { error("interrupted") } }
+                check(failure.exceptionOrNull()?.message == "interrupted")
+                check(!q.withDeletionSelection { error("post still active") })
+            }
+            check(q.withDeletionSelection { id(18) in it })
             println("BatchQueueTest PASS bounds, halt, consent, expiry, rollback, corruption, retries and replies")
         } finally {
             root.toFile().deleteRecursively()

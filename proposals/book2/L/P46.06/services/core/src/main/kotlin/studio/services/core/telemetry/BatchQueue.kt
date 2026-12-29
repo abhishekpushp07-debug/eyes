@@ -115,10 +115,23 @@ class BatchQueue(
         edit { rows, _ -> rows.removeAll { it.purpose != null } }
     }
 
+    // A deletion requested inside a synchronous post must wait for the reply or interruption.
+    private var outstanding = 0
+
+    fun <T> withPost(post: () -> T): T {
+        outstanding++
+        return try {
+            post()
+        } finally {
+            outstanding--
+        }
+    }
+
     // The selection shrinks on each committed removal, even if the ID is immediately reused.
     private var deleting: MutableSet<BatchId>? = null
 
     internal fun withDeletionSelection(send: (Set<BatchId>) -> Boolean): Boolean {
+        if (outstanding != 0) return false
         check(deleting == null)
         val ids = remembered().toMutableSet()
         deleting = ids
@@ -146,6 +159,9 @@ class BatchQueue(
         crashes.clear()
         return pending(Diagnostics).map { id -> CrashSelection(id).also { crashes[id] = it } }
     }
+
+    fun pendingCrash(ticket: CrashSelection): Boolean =
+        !ticket.reserved && ticket.id in pending(Diagnostics) && crashes[ticket.id] === ticket
 
     fun reserveCrash(ticket: CrashSelection): ByteArray? {
         if (deletionPending() || crashes[ticket.id] !== ticket || ticket.reserved) return null

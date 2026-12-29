@@ -80,3 +80,8 @@ replacement invalidates the selection, even if identical bytes return under the 
 Check `currentCrash` immediately before dispatch. Pass that selection to `finishCrash`
 once. A refusal retires only its own reference. A new startup invalidates old selections.
 Keep production IDs unique. No selection is written to the file.
+
+Wrap each synchronous transport call in `withPost` on this same writer. While any call is
+outstanding, `withDeletionSelection` returns false without submitting IDs. The marker
+and references survive for the next trigger. Only the count is process-local. After an
+interruption the collector must still serialize late writes against deletion.
