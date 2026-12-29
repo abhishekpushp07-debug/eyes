@@ -115,7 +115,7 @@ public class MemoryBudget(tier: DeviceTier) {
         public fun tryGrow(additionalBytes: Long): Boolean
         /** Stop growth and reject late delivery. Cancellation alone frees nothing. */
         public fun cancel()
-        /** On successful completion, return unused capacity and keep the result pinned. */
+        /** Complete once. If sampling fails, discard the result and release after terminal cleanup. */
         public fun retain(actualBytes: Long): Boolean
         /** Call only after terminal cleanup and the last reference have both been confirmed. */
         public fun release()
@@ -144,13 +144,13 @@ public class MemoryBudget(tier: DeviceTier) {
         }
 
         override fun release() = exclusive {
-            pending = false
             if (bytes > 0L) settle(0L)
         }
 
         private fun settle(remaining: Long) {
-            sample() // A smaller result or release must not hide an intervening hard crossing.
+            // A failed sample may delay the refund, but cannot reopen growth or delivery.
             pending = false
+            sample()
             account(pool).reserved -= bytes - remaining
             bytes = remaining
         }

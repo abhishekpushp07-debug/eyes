@@ -476,6 +476,57 @@ class MemoryBudgetTest {
         }
     }
 
+    @Test fun interruptedRetainRejectsASmallerDuplicateAndPreservesTheVisiblePeak() {
+        for (tier in DeviceTier.entries) {
+            val budget = MemoryBudget(tier)
+            val pictures = Fake("decoded-pictures", 0L)
+            val meter = Fake("drawn-pages", 0L)
+            budget.register(pictures)
+            budget.register(meter)
+            val pin = requireNotNull(budget.tryReserve(pictures, 9L))
+            pictures.size = budget.hardBytes - 8L
+            pictures.visible = pictures.size
+            meter.readsBeforeFailure = 0
+            assertThrows(IllegalStateException::class.java) { pin.retain(5L) }
+            meter.readsBeforeFailure = null
+            assertFalse(pin.retain(1L))
+            assertEquals(9L, pin.bytes)
+            budget.onPressure(PressureLevel.CRITICAL)
+            assertNull(budget.tryReserve(pictures, 1L))
+            pin.cancel()
+            pin.release()
+            val action = budget.check()
+            assertEquals(pictures.visible, action.remainingBytes)
+            assertEquals(budget.hardBytes + 1L, budget.peakBytes)
+            assertTrue(action.dropBackdrops && action.requestStills)
+            assertFalse(budget.check().requestStills)
+        }
+    }
+
+    @Test fun interruptedRetainStopsGrowthThroughCancellationAndTerminalRetry() {
+        val budget = MemoryBudget(DeviceTier.Lite)
+        val cues = Fake("loaded-cues", 0L)
+        budget.register(cues)
+        val pin = requireNotNull(budget.tryReserve(cues, 9L))
+        cues.readsBeforeFailure = 0
+        assertThrows(IllegalStateException::class.java) { pin.retain(9L) }
+        cues.readsBeforeFailure = null
+        assertFalse(pin.tryGrow(1L))
+        assertFalse(pin.retain(9L))
+        pin.cancel()
+        cues.readsBeforeFailure = 0
+        assertThrows(IllegalStateException::class.java) { pin.release() }
+        cues.readsBeforeFailure = null
+        assertEquals(9L, budget.check().remainingBytes)
+        assertFalse(pin.retain(1L))
+        pin.release()
+        val retry = requireNotNull(budget.tryReserve(cues, budget.hardBytes))
+        pin.release()
+        assertEquals(budget.hardBytes, budget.check().remainingBytes)
+        retry.release()
+        assertEquals(0L, budget.check().remainingBytes)
+    }
+
     @Test fun interruptedTerminalReleaseRejectsGrowthAndDeliveryUntilTheRefundSucceeds() {
         val budget = MemoryBudget(DeviceTier.Lite)
         val pool = Fake("measured-text", 0L)

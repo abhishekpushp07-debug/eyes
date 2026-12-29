@@ -1,6 +1,6 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The 33 memory tests cover pressure, asynchronous
+Isolated Kotlin/JVM draft for `:platform`. The 35 memory tests cover pressure, asynchronous
 reservations and strip refunds. The strip harness adds one JVM test and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
 
@@ -58,7 +58,10 @@ Releasing six instead lets all eight stay. The test repeats both cases on every 
    a reservation or its increase. A failed first attempt leaves no charge to release.
    On completion, call `retain(actualBytes)` once after freeing scratch space. A positive
    size within the reservation keeps that many bytes pinned through the last use. Publish
-   only if accepted. An overrun violates the contract and a transient peak cannot be undone.
+   only if accepted. A valid completion closes growth and delivery before sampling.
+   If sampling fails, discard the result. The full charge stays pinned through cancellation
+   until terminal release succeeds. Even a smaller duplicate completion cannot reduce it.
+   An overrun violates the contract and a transient peak cannot be undone.
 3. Call `cancel()` to stop growth and reject late delivery. This leaves the whole charge
    in place. On failure, cancellation or successful use, call `release()` only after
    terminal cleanup and the last reference. If sampling fails during release, growth and
