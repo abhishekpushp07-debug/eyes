@@ -116,9 +116,9 @@ private fun lately(
     seen: List<FieldRun.Step>,
     brief: FieldBrief.Raid,
 ) {
-    val now = seen.filter { it.minute == seen.last().minute }
+    val (now, past) = seen.partition { it.minute == seen.last().minute }
     val color = Studio.colors.accent
-    Text(Studio.lexicon.minute(now, brief), Modifier.liveRegion(polite = true), Studio.type.label, color)
+    Text(Studio.lexicon.minute(now, brief, past), Modifier.liveRegion(polite = true), Studio.type.label, color)
 }
 
 @Composable

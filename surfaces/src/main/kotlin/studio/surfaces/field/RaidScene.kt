@@ -27,9 +27,13 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.toOffset
 import studio.script.model.scene.FloorPlan
 import studio.script.model.scene.PlanPoint
 import studio.script.model.story.FieldBrief
@@ -179,6 +183,9 @@ private fun unitMark(
 ) {
     val start = remember(plan, unit) { plan.start(draft.brief, unit) }
     var moved by remember { mutableStateOf(Offset.Zero) }
+
+    // Other marks may have pushed it aside, so it does not lie on its start.
+    var place by remember { mutableStateOf(Offset.Zero) }
     val chosen = draft.picked == unit
     val drag =
         Modifier.pointerInput(draft, unit, plan, lens) {
@@ -187,7 +194,7 @@ private fun unitMark(
                 onDragCancel = { moved = Offset.Zero },
                 onDragEnd = {
                     val map = lens.map(plan.frame)
-                    plan.caught(unit, map.of(start) + moved, map, SNAP.dp.toPx())?.let { draft.post(unit, it) }
+                    plan.caught(unit, place + moved, map, SNAP.dp.toPx())?.let { draft.post(unit, it) }
                     moved = Offset.Zero
                 },
             ) { finger, by ->
@@ -195,7 +202,8 @@ private fun unitMark(
                 moved += by
             }
         }
-    Pressable({ draft.pick(unit.takeIf { !chosen }) }, Modifier.at(start).offset { moved.round() }.then(drag)) {
+    val here = Modifier.at(start).onPlaced { place = it.positionInParent() + it.size.center.toOffset() }
+    Pressable({ draft.pick(unit.takeIf { !chosen }) }, here.offset { moved.round() }.then(drag)) {
         callSign(unit, chosen)
     }
 }

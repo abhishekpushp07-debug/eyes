@@ -20,6 +20,7 @@ import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.StudioTheme
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -79,6 +80,49 @@ internal class RunStageTest {
         assertTrue(calm.seen.any { it == "${words.minutes(3)}\nside door: Open, somebody got out" }, "${calm.seen}")
         assertTrue(calm.seen.last().endsWith("\nyard door: Six is too late"), "${calm.seen}")
     }
+
+    /** What he sent them for stands on the screen for its three seconds, however much he was in a hurry. */
+    @Test
+    fun theLastMinuteLastsAsLongForWhoeverIsInAHurry() {
+        val clock = RunClock()
+        clock.hurry()
+        spokenScreen({ LaunchedEffect(clock) { clock.run(last = 1) {} } }) {
+            advance(MINUTE / 3)
+            assertEquals(1 to false, clock.minute to clock.over)
+            advance(MINUTE * 2 / 3)
+            assertFalse(clock.over)
+            advance(MINUTE / 2)
+            assertTrue(clock.over)
+        }
+    }
+
+    /** One man through two doors. Told twice alike, he would look like two who got away. */
+    @Test
+    fun whoeverGoesThroughASecondDoorIsNoSecondMan() {
+        val run = HouseSample.run(HouseSample.late)
+        val lines = mapOf(3 to "side door: Open, somebody got out", 4 to "yard door: Open, he got through here too")
+        for ((minute, line) in lines) {
+            spokenScreen({
+                fieldDesk { runStage(HouseSample.sent(HouseSample.late, minute), run, HouseSample.plan) }
+            }) {
+                assertEquals(line, nodes().first { SemanticsProperties.LiveRegion in it.config }.label)
+                assertTrue(nodes().any { it.label == words.text(P65Words.OPENED) }, "the plan shows the open door")
+            }
+        }
+    }
+
+    /** Held and yet it cost something: the line says why. */
+    @Test
+    fun aWoundHasItsReason() =
+        spokenScreen({
+            fieldDesk {
+                val draft = HouseSample.sent(HouseSample.costly, minute = 3)
+                runStage(draft, HouseSample.run(HouseSample.costly), HouseSample.plan)
+            }
+        }) {
+            val said = nodes().first { SemanticsProperties.LiveRegion in it.config }.label
+            assertTrue("side door: Stopped\nside door: Too few. Two is hurt" in said, said)
+        }
 
     @Test
     fun theEndCannotBeHurried() {
