@@ -202,7 +202,7 @@ private fun onePage(
     val zoom = remember(size, window) { ZoomState(size, window, CLOSEST) }
     if (open != null) SideEffect { flight.front = zoom }
     val film = picture.clip?.takeIf { open?.running == true && !flight.leaving }
-    // A film that moves takes no answer. It is asked where it stands still, with a player and without.
+    // Nobody is asked about a film that moves. The question waits where it stands still, with a player and without.
     val asked = table.links.spot.takeIf { film == null }
     val words = Studio.lexicon
     val sight =
