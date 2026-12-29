@@ -95,9 +95,9 @@ public data class DirectorState(
     @IntroducedAt("1.4")
     val timePolicy: TimePolicy = TimePolicy.Standard,
     @IntroducedAt("1.4")
-    val deadline: DeadlineState? = null,
+    val deadline: TimePolicy.Deadline? = null,
     @IntroducedAt("1.4")
-    val span: SpanState? = null,
+    val span: TimePolicy.Span? = null,
     @IntroducedAt("1.4")
     val call: CallState = CallState.Idle,
     /** Where the words of [call] stand in the pack. Null when it has none. */

@@ -8,6 +8,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import studio.engine.casefile.Book
+import studio.engine.casefile.book
 import studio.engine.director.ClockSleeper
 import studio.engine.director.Cue
 import studio.engine.director.Gate
@@ -272,6 +274,18 @@ public class TitleSession(
         val season = snapshot ?: return persistentListOf()
         val found = withContext(storage?.io ?: EmptyCoroutineContext) { read(season) }
         return if (state.value === frame) found else persistentListOf()
+    }
+
+    /** The season as [frame] shows it. Null once the frame belongs to a run that is over. */
+    @JvmSynthetic
+    internal suspend fun book(frame: SessionState): Book? {
+        var snapshot: SeasonState? = null
+        actor.mailbox.barrier(actor.reader) {
+            if (state.value.playback == frame.playback) snapshot = actor.saving?.season ?: SeasonState()
+            true
+        }
+        val season = snapshot ?: return null
+        return withContext(storage?.io ?: EmptyCoroutineContext) { archive.book(frame, season) }
     }
 
     // StateFlow may retain the published instance after an equal focus update. Reject a different

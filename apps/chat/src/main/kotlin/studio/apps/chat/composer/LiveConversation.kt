@@ -126,7 +126,9 @@ private fun mountedArea(
             }
 
             BottomKind.OPTIONS -> {
-                projected.tray?.let { liveReplies(host, sender, token, it) }
+                projected.tray?.let { tray ->
+                    timedReplies(sender.playback.session, state, style) { liveReplies(host, sender, token, tray) }
+                }
             }
 
             BottomKind.TOOL, BottomKind.PROOF -> {

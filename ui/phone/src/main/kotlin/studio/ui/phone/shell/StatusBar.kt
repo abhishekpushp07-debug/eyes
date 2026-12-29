@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,6 +28,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
 import studio.ui.kit.Studio
+import studio.ui.phone.clock.LocalStretch
+import studio.ui.phone.clock.MinuteRing
+import studio.ui.phone.clock.stretch
 import studio.ui.phone.plugin.ImageServices
 
 internal data class StatusProfile(
@@ -53,8 +57,11 @@ internal fun installedStatus(
     val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
     val label = installation.title.lexicon["notice.notifications"] ?: "Notifications"
-    statusBar(now, profile, style, pull?.openHandle(label, LocalAlertAccess.current) ?: Modifier) {
-        titleIndicators(installation, images)
+    val stretch = installation.owner.stretch()
+    CompositionLocalProvider(LocalStretch provides stretch.value) {
+        statusBar(now, profile, style, pull?.openHandle(label, LocalAlertAccess.current) ?: Modifier) {
+            titleIndicators(installation, images)
+        }
     }
 }
 
@@ -108,7 +115,7 @@ internal fun statusBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(separation),
     ) {
-        if (clock != null) BasicText(clock, style = style, maxLines = SINGLE_LINE)
+        if (clock != null) MinuteRing(LocalStretch.current) { BasicText(clock, style = style, maxLines = SINGLE_LINE) }
         BasicText(
             profile.carrier,
             Modifier.weight(CARRIER_WEIGHT),

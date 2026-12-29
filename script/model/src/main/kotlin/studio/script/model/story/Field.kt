@@ -30,13 +30,16 @@ public data class FieldTable(
     }
 }
 
-/** A short burst with a call sign. [on] names the event that sets it off, for instance `reached.gate`. */
+/**
+ * A short burst with a call sign. [on] names the event that sets it off, for instance `reached.gate`. Where a unit does it
+ * or stands there, this unit speaks and [sign] stays empty.
+ */
 @Serializable
 public data class RadioCall(
     val on: String,
-    val sign: String,
+    val sign: String? = null,
     val line: String,
-    val voice: AssetId? = null,
+    @Shows("voice") val voice: AssetId? = null,
 )
 
 @Serializable
@@ -45,7 +48,7 @@ public sealed interface FieldBrief {
     @Serializable
     @SerialName("watch")
     public data class Watch(
-        val clip: AssetId,
+        @Shows("clip") val clip: AssetId,
         val shots: Int,
         val sights: List<Sight>,
     ) : FieldBrief
@@ -55,7 +58,7 @@ public sealed interface FieldBrief {
     public data class Sight(
         val frame: Int,
         val line: String,
-        val still: AssetId? = null,
+        @Shows("image") val still: AssetId? = null,
     )
 
     /** The order holds one move a corner: the way taken, and `near` or `far` behind it, as [step] writes them. */

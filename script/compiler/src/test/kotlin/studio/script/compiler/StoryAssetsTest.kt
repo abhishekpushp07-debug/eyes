@@ -133,4 +133,26 @@ internal class StoryAssetsTest {
         val missing = AssetManifest.collect(source, tables).missing
         assertEquals(setOf("door-cam", "yard", "gate-cam"), missing - AssetManifest.collect(source).missing)
     }
+
+    @Test
+    fun aPhoneOfItsOwnNamesItsPicturesAndTheMicrophoneIsDrawnByTheShell() {
+        val root = title()
+        val phone =
+            """
+            [[phone]]
+            id = "red"
+            owner = "self"
+            [phone.profile]
+            wallpaper = "red-wall"
+            indicators = [{ icon = "status-microphone", label = "Recorder" }, { icon = "red-dot", label = "Watched" }]
+            """
+        root
+            .resolve("book")
+            .createDirectories()
+            .resolve("phones.toml")
+            .writeText(phone.trimIndent())
+        val source = assertNotNull(ManifestReader.read(root).getOrNull())
+        val missing = AssetManifest.collect(source).missing
+        assertEquals(setOf("red-wall", "red-dot"), missing.filter { "red" in it || "status" in it }.toSet())
+    }
 }

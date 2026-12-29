@@ -174,3 +174,18 @@ Twelfth round, 29 December, 08:34 UTC.
     P70.08. The crews check the ground first (P57.02, P57.06, P54.01, P70.01, P51.01) and only set the rows back if it does not hold. S11 switches the check on when these are through.
 66. **Each crew mends its own work orders for the index**: `python3 tools/book3/pockets.py` names 156 faults, mostly a check that names no test file by its whole path. After that S11 writes
     `docs/book3/pockets.json`, reads `phase-63-forms.md` too, and the ledger check is worth something.
+67. **`sim/.../ThroughEpisode.kt` belongs to P69.11 (S13)**, where it stands with its test since 50681913d. P60.02 (S05) extends it and depends on it: what S13 has says in words why a season is
+    not finished; S05 adds the contract of its order beside it in the same file (`ThroughEpisode`, `EpisodeThrough`, the seasons in and out, the seed of the one that stood still) and
+    does not write a second search for unseen passages and ungiven answers.
+
+Thirteenth round, 29 December, 08:52 UTC.
+
+68. **`films` and `walls` are picture tables** (corrected 09:05 after S13 had tried it). `Films.kt:154` and `Walls.kt:112` are done in S13's 356ebd677. The third place, `FilmRows.kt:19`, stands only on
+    S04's branch: S04 sets `picture = true` there with the next join, or its rows land in the other half of the pack. An update that brings or mends a film restarts nobody. A right
+    frame that moves does not restart anybody either: `StructureHash` counts pins, flags and results of an option, never frames, and that stays so. An answer given before is safe
+    because the journal keeps the option (decision 52, S02); S13 adds that test when the journal is joined. Until then a frame is judged again on replay, so no such update goes out.
+69. **A finished case keeps the papers he laid, behind the option** (S15's question on 52). The option alone decides; the papers are only shown, in the case file, in the opened envelope and in
+    the recap, and are never judged again. One that is gone is left out. The row stays as in 65984c3c2, with one point open: a message is kept as chat and `seq`, and a `seq` counts. A line put in
+    front of it in the same chat must not make it show another man's sentence: name it the way S02 names a message, or show by a test that such an update begins the episode again.
+70. Accepted for good, so they leave the hand pages: a second "online" faster than 240 ms comes and stays its four seconds (S03); only a right code is free, a wrong one the writer has an answer
+    for costs its minutes (S06).
