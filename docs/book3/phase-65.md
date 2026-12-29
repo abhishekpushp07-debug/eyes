@@ -57,10 +57,8 @@ Depends on: P65.01
 
 Files:
 - `app/src/main/kotlin/studio/app/book3/PhaseWiring.kt`
-- `app/src/main/kotlin/studio/app/book3/PlayingTitle.kt`
 - `app/src/main/kotlin/studio/app/PluginWiring.kt`
 - `app/src/test/kotlin/studio/app/PluginWiringTest.kt`
-- `ui/settings/src/main/kotlin/studio/ui/settings/SettingsRow.kt`
 - `ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt`
 
 Each phase owns `PxxWiring.kt`, which exists and is listed already. Today's titles keep the same apps, the same tools and their order. A phase can
