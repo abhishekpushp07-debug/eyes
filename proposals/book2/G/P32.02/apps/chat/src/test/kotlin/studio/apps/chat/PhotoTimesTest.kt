@@ -152,4 +152,30 @@ internal class PhotoTimesTest {
         }
         assertNull(panel.prepare(panel.rows.last(), attempt))
     }
+
+    @Test fun lookupCannotOverwriteANewerSelectionOrCrossAWholePanelDispatch() {
+        val attempt = DetailsAnswer.Attempt()
+        var duringRead: (() -> Unit)? = null
+        val panel = requireNotNull(PhotoTimes.fromGrant(Grant(pin, 42, sent), sent, words, {
+            val action = duringRead
+            duringRead = null
+            action?.invoke()
+            true
+        }) { it.clock.format() })
+        val (taken, shared) = panel.rows
+        lateinit var nested: (DetailsAnswer.Attempt?) -> Choice<Int>?
+        duringRead = { nested = requireNotNull(panel.prepare(shared, attempt)) }
+        assertNull(panel.prepare(taken, attempt))
+        duringRead = { assertNull(nested(attempt)) }
+        assertEquals(Choice(42, Field.SENT), nested(attempt))
+        duringRead = {
+            val inner = requireNotNull(panel.prepare(shared, attempt))
+            assertEquals(Choice(42, Field.SENT), inner(attempt))
+        }
+        assertNull(panel.prepare(taken, attempt))
+        val target = DetailsAnswer.Details(DetailsAnswer.Panel.Photo("p"))
+        duringRead = { attempt.dispatch(target) { _, _ -> false } }
+        assertNull(panel.prepare(taken, attempt))
+        assertEquals(Choice(42, Field.TAKEN), requireNotNull(panel.prepare(taken, attempt))(attempt))
+    }
 }

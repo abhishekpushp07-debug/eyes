@@ -11,6 +11,7 @@ internal class PhotoTimes<M : Any> private constructor(
     words: Words,
     format: (StoryInstant) -> String,
     capture: Capture,
+    private val current: () -> Boolean = { true },
 ) {
     constructor(
         message: M,
@@ -46,7 +47,24 @@ internal class PhotoTimes<M : Any> private constructor(
             format: (StoryInstant) -> String = { it.clock.format() },
         ): PhotoTimes<M>? {
             val grant = revealed.singleOrNull { it.pin == pin && it.occurrence == message } ?: return null
-            return PhotoTimes(message, sent, words, format, grant)
+            return fromGrant(grant, sent, words, { true }, format)
+        }
+
+        fun <M : Any> fromGrant(
+            grant: Grant<M>,
+            sent: StoryInstant,
+            words: Words,
+            current: () -> Boolean,
+            format: (StoryInstant) -> String,
+        ): PhotoTimes<M>? {
+            var valid = true
+            fun live(): Boolean {
+                if (valid && !current()) valid = false
+                return valid
+            }
+            if (!live()) return null
+            val guarded = { at: StoryInstant -> if (live()) format(at) else "" }
+            return PhotoTimes(grant.occurrence, sent, words, guarded, grant, ::live).takeIf { live() }
         }
     }
 
@@ -76,20 +94,35 @@ internal class PhotoTimes<M : Any> private constructor(
         selected = null
     }
 
+    private fun live(): Boolean {
+        if (open && !current()) dismiss()
+        return open
+    }
+
     /** Resolve against the currently displayed panel, never translated text or a row number. */
     fun select(row: Row): Choice<M>? {
         val field = row.field ?: return null
         if (!open || rows.none { it === row }) return null
-        return Choice(message, field).also { selected = it }
+        // Lookup can synchronously select and confirm another row, leaving no selection behind.
+        val choice = Choice(message, field)
+        selected = choice
+        return choice.takeIf { live() && selected === choice }
     }
 
     /** A delayed confirmation must still own the selection and the same live question attempt. */
     fun prepare(row: Row, attempt: DetailsAnswer.Attempt): ((DetailsAnswer.Attempt?) -> Choice<M>?)? {
         if (!attempt.available) return null
-        val choice = select(row) ?: return null
         val issued = attempt.dispatches
+        val choice = select(row) ?: return null
+        if (issued != attempt.dispatches) {
+            selected = null
+            return null
+        }
+        var used = false
         return confirm@{ current ->
-            if (selected !== choice) return@confirm null
+            if (used || selected !== choice) return@confirm null
+            used = true
+            if (!live() || selected !== choice) return@confirm null
             selected = null
             choice.takeIf { current === attempt && attempt.available && issued == attempt.dispatches }
         }
