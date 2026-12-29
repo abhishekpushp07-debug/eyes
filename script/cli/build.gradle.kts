@@ -18,6 +18,7 @@ application {
 // Loose chapter checks must never take diagnostic text from the caller's working directory.
 tasks.processResources {
     from(rootProject.file("docs/dsl-diagnostics.md"))
+    from(rootProject.file("docs/questions.md"))
 }
 
 tasks.processTestResources {

@@ -186,6 +186,9 @@ public enum class ProblemCode {
     STORY_CHAPTER_GAP,
     STORY_CHAPTER_SEALED,
     STORY_SEAL_BROKEN,
+    STORY_NAME_ALIKE,
+    STORY_PHONE_OWNER,
+    STORY_TITLE_OPEN,
 }
 
 public enum class Severity {

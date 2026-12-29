@@ -1,5 +1,6 @@
 package studio.script.cli
 
+import studio.script.cli.story.Questions
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -123,11 +124,6 @@ private val guidance by lazy {
         "LOOSE_NOTE_BETWEEN" to "Move this note before the question or after its last reply.",
         NOTE_UNREAD to
             "Compare this note with the table of notes in docs/dsl.md. It cannot be read, or stands in the wrong place.",
-        PHONE_NAME to "Nobody in these chapters has the name of this phone. Is it spelled right?",
-        WAY_OPEN to "How does the player do this? The words after HOW are for people only.",
-        LOCK_OPEN to "In which chapter does this open?",
-        SAME_ALONE to "On which other phone does this message stand?",
-        SEARCH_COUNT to "Choose words found in exactly one earlier message on this phone.",
         UNKNOWN to "Review the indicated line.",
-    ) + fixed
+    ) + Questions.rows.mapValues { it.value.words } + fixed
 }
