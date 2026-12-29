@@ -7,6 +7,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.vm.Input
 import studio.script.model.LexKeys
+import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.surfaces.toolShot
@@ -30,6 +31,7 @@ internal class LeakPeopleTest {
             val names = sample.faces.map { it.name }
             assertEquals(names, nodes().map { it.label }.filter { it in names }, "In the order of the title, unmarked")
             assertTrue(SemanticsProperties.Disabled in nodes().single { it.label == confirm }.config)
+            assertTrue(nodes().filter { it.label in names }.all { it.description.isEmpty() }, "Nobody is called twice")
             pick(names.last())
             assertEquals(emptyList(), sent, "A face alone is no answer")
             pick(names.first())

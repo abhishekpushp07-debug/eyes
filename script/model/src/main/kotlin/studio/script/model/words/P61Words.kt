@@ -21,7 +21,7 @@ public object P61Words {
         PhaseWords(
             "knows.",
             LEAK_MINE to Line("Ye mere shabd hain.", "ये मेरे शब्द हैं।", "These are my words."),
-            LEAK_LAID to Line("{line} {both}", "{line} {both}", "{line} {both}"),
+            LEAK_LAID to Line("{line}\n{both}", "{line}\n{both}", "{line}\n{both}"),
             LEAK_BOTH to Line("Dono mein: {words}", "दोनों में: {words}", "In both: {words}"),
             LEAK_NOTHING to
                 Line("Dono mein ek bhi shabd same nahi", "दोनों में एक भी शब्द एक सा नहीं", "Not one word in both"),

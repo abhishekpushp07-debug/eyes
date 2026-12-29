@@ -253,7 +253,9 @@ private val glide = spring<Float>(stiffness = Spring.StiffnessMediumLow)
 private const val FILL = 1f
 private const val FIRST = 0
 private const val THIRD = 3
-internal const val PALE = 0.6f
+
+/** The words that do not fit are read too: 4.5 to 1 on his bubble and on the paper, by day and at night. */
+private const val PALE = 0.7f
 private const val INSET_DP = 16
 private const val PAD_DP = 12
 private const val EDGE_DP = 18
