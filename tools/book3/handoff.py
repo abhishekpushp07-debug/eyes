@@ -33,6 +33,13 @@ def silent(pocket, row):
     return [kind for kind in ordered if not re.search(rf"\b{kind}\b|{NAMED.get(kind, kind)}", row["checks"] or "")]
 
 
+def unrun(pocket, row):
+    """The kinds of which the row of a done pocket itself says that they did not run: `[SHOT] open: ...`, `DEV not run`, `JVM: WallTest has not run`."""
+    ordered = dict.fromkeys(check["kind"] for check in pocket["checks"])
+    parts = (row["checks"] or "").split(";")
+    return [kind for kind in ordered if any(re.search(rf"\b{kind}\b\]?:? (open|waits|waiting)\b|\b{kind}\b.*\bnot run\b", part) for part in parts)]
+
+
 def compare(pockets, rows):
     """({pocket id: mark}, faults). A pocket without a row is not begun, and a row without a pocket is a fault."""
     marks, faults, known = {}, [], {pocket["id"]: pocket for pocket in pockets}
@@ -48,6 +55,7 @@ def compare(pockets, rows):
             marks[key] = mark
             if mark == "done":
                 faults += [f"{key}: is done, and its row says nothing about [{kind}]" for kind in silent(known[key], row)]
+                faults += [f"{key}: is done, and its row says that [{kind}] did not run" for kind in unrun(known[key], row)]
     return {key: marks.get(key, FREE) for key in known}, faults
 
 
