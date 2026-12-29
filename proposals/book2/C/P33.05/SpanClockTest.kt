@@ -122,11 +122,43 @@ private fun longEpochAcrossMidnight() {
     check(clock.label?.description == "00:00 / 00:01")
 }
 
+private fun selectedSamples() {
+    for (pause in listOf(false, true)) for (rate in Rate.entries) {
+        val visit = Visit()
+        val run = visit.run
+        val old = visit.host
+        var ticks = 0
+        val slot = SpanClock(1439, run, { time, end -> "$time / $end" }) { ticks++ }
+        check(old.change(60_000, rate))
+        val before = run.checkpoint()
+        check(slot.sample(old, before, true))
+        val saved = if (pause) checkNotNull(old.pause(60_000)) else before
+        val now = if (pause) 960_000L else 60_000L
+        val fresh = checkNotNull(run.restore(saved, now))
+        val current = run.checkpoint()
+        val label = checkNotNull(slot.label)
+        check(!slot.sample(old, current, true) && !slot.sample(fresh, saved, true))
+        slot.sample(null, Rate.Standard, true)
+        check(slot.sample(fresh, current, true) && slot.label === label && label.alertEnd == (rate != Rate.Untimed))
+        check(fresh.change(now, Rate.DoubleTime))
+        check(!slot.sample(fresh, current, true) && slot.sample(fresh, run.checkpoint(), true))
+        check(fresh.tick(now + 20_000))
+        val mark = run.checkpoint()
+        check(mark.activeMs == 80_000L && slot.sample(fresh, mark, true))
+        check(slot.sample(fresh, mark, true) && ticks == 1)
+        check(run.history().last() == Edit(60_000, Rate.DoubleTime))
+        check(fresh.tick(now + 120_000))
+        check(!slot.sample(old, run.checkpoint(), true) && slot.label != null)
+        check(slot.sample(fresh, run.checkpoint(), true) && slot.label == null)
+    }
+}
+
 fun main() {
     minuteAndMarks()
     pauseReturnAndRateHistory()
     manualAndMuted()
     fractionalTurn()
     longEpochAcrossMidnight()
-    println("P33.05 5/5, one label change at 60,000 ms, six motion steps, ten tick requests")
+    selectedSamples()
+    println("P33.05 6/6, eight host switches, one label change at 60,000 ms, six motion steps, ten tick requests")
 }

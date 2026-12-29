@@ -8,10 +8,15 @@ java -cp /tmp/span-clock.jar studio.ui.phone.SpanClockTestKt
 java -cp /tmp/span-clock.jar studio.ui.phone.SpanClockShotsTestKt
 ```
 
-Retain one SpanClock per visit. Pass the bound start epoch minute as a Long,
-run.entered and the initial rate. Supply a localized description of both times and a shared Tick request. The owner
-passes the span and rate from the same selected sample, including at edits, pause and
-return. Null or zero remaining permanently closes this slot and restores the ordinary clock.
+For a visit with controller switches use SpanClock(firstMinute, run, describe, tick).
+Keep this slot and the shared Tick sink for the visit. After each edit and restore,
+sample(host, run.checkpoint(), haptics) on the same serialized UI path. The director
+rejects withdrawn hosts and outdated checkpoints even when times match. A pause
+freezes the slot until the selected host samples again. Zero remaining closes it.
+
+For a single source the original constructor accepts the start epoch minute,
+run.entered and initial rate. Only that form accepts direct span and rate samples,
+including null to restore the ordinary clock. Keep describe pure and non-reentrant on both paths.
 
 The original cap stays fixed. Current totalMs can include time spent at several rates.
 Rounding the scaled remainder up preserves the director's whole-millisecond cue boundaries.

@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import studio.engine.director.RealtimeRun
 import studio.engine.director.RealtimeRun.Rate
 import studio.engine.director.SpanState
 
@@ -13,6 +14,15 @@ class SpanClock(
 ) {
     data class Label(val time: String, val end: String, val alertEnd: Boolean, val description: String)
 
+    private var visit: RealtimeRun? = null
+
+    constructor(
+        firstMinute: Long, run: RealtimeRun,
+        describe: (time: String, end: String) -> String, tick: () -> Unit
+    ) : this(firstMinute, run.entered, run.history().first().rate, describe, tick) {
+        visit = run
+    }
+
     private val end = entered.endsAt.epochMinute
     private val length = end - firstMinute
     private val capMs = entered.totalMs / initialRate.allowance()
@@ -25,7 +35,7 @@ class SpanClock(
     init {
         require(firstMinute in 0L..end && capMs in 60_000..150_000)
         require(length <= Long.MAX_VALUE / 60 / capMs)
-        sample(entered, initialRate, false)
+        update(entered, initialRate, false)
     }
 
     private fun Rate.allowance() = if (this == Rate.Untimed) 1L else Rate.Standard.units / units
@@ -35,7 +45,17 @@ class SpanClock(
         return hour + ":" + (at % 60).toString().padStart(2, '0')
     }
 
+    fun sample(host: RealtimeRun.Host, state: RealtimeRun.Checkpoint, haptics: Boolean): Boolean {
+        if (visit?.current(host, state) != true) return false
+        update(state.span, state.rate, haptics)
+        return true
+    }
+
     fun sample(span: SpanState?, rate: Rate, haptics: Boolean) {
+        if (visit == null) update(span, rate, haptics)
+    }
+
+    private fun update(span: SpanState?, rate: Rate, haptics: Boolean) {
         if (span == null || span.remainingMs == 0L || length == 0L) {
             elapsedMs = capMs
             label = null
