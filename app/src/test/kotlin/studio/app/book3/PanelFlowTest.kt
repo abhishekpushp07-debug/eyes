@@ -103,7 +103,8 @@ internal class PanelFlowTest {
     ) {
         val passed = backgroundScope.launch { host.pass() }
         testScheduler.runCurrent()
-        assertEquals(MINI_ID, host.door.value)
+        assertEquals(MINI_ID, host.door.value?.title)
+        assertEquals(false, host.door.value?.keyLost)
         assertFalse(passed.isCompleted)
         assertNull(packs.title(MINI_ID).getOrNull())
         val yes = PanelYes(promise = ONE, counts = ONE)
@@ -111,22 +112,26 @@ internal class PanelFlowTest {
         assertFalse(folder.exists())
         assertTrue(host.knock(invitation, yes))
         testScheduler.runCurrent()
+        assertFalse(passed.isCompleted, "he sees the seal open before he goes in")
+        host.enter()
+        testScheduler.runCurrent()
         assertNull(host.door.value)
         assertTrue(passed.isCompleted)
         assertTrue("\"counts\":1" in pages)
     }
 
-    private suspend fun getsLost(evening: Evening): PanelLine {
+    private suspend fun TestScope.getsLost(evening: Evening): PanelLine {
         val desk = assertNotNull(evening.host.desk.value)
         val line = assertNotNull(desk.line.value)
         evening.host.atDesk { it.lost(line, LostWhy.WHO) }
+        testScheduler.runCurrent()
         assertTrue("\"lost\"" in pages, pages)
         evening.end()
         assertNull(evening.host.desk.value)
         return line
     }
 
-    private suspend fun comesBack(
+    private suspend fun TestScope.comesBack(
         host: PanelHost,
         reply: PanelReply,
         line: PanelLine,
@@ -139,8 +144,10 @@ internal class PanelFlowTest {
         )
         assertEquals(listOf("We changed this."), host.replies(MINI_ID).map { it.text })
         host.atDesk { it.read(reply) }
+        testScheduler.runCurrent()
         assertTrue(host.replies(MINI_ID).isEmpty(), "nobody is told a thing twice")
         host.atDesk { it.answered(line, AfterQuestion.NEXT_TONIGHT, AfterAnswer.YES) }
+        testScheduler.runCurrent()
         assertFalse(AfterQuestion.NEXT_TONIGHT in desk.open(line))
         assertTrue(AfterQuestion.HARDEST in desk.open(line))
     }
@@ -155,7 +162,6 @@ internal class PanelFlowTest {
             val evening = evening(packs)
             assertTrue(evening.playing.isCompleted)
             assertNull(evening.host.desk.value)
-            assertNull(evening.host.atDesk { it.page.value })
             assertTrue(evening.host.replies(MINI_ID).isEmpty())
             evening.end()
             assertFalse(folder.exists())

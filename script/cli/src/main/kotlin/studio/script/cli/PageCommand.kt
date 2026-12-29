@@ -1,0 +1,67 @@
+package studio.script.cli
+
+import studio.panel.PanelDay
+import java.io.IOException
+import java.nio.file.Path
+import java.time.LocalDate
+
+/** Writes the page once, or with `--watch` anew whenever something in the private folder has changed. */
+internal fun pageCommand(
+    call: PanelCall,
+    folder: PanelFolder,
+) {
+    val title = call.file(call.operands.last())
+    when (call.words.drop(call.operands.size)) {
+        emptyList<String>() -> call.output.appendLine(writePage(folder, title))
+        listOf(WATCH) -> watch(call, folder, title)
+        else -> refuse("Expected nothing or $WATCH")
+    }
+}
+
+/** Looks every second. A folder that is kept in step with a phone or another computer tells nobody of its changes. */
+private fun watch(
+    call: PanelCall,
+    folder: PanelFolder,
+    title: Path,
+) {
+    call.output.appendLine("Drop the players' files into the folder. Ctrl+C ends this.")
+    var written: Any? = null
+    try {
+        while (true) {
+            val now = folder.state()
+            if (now != written) call.output.appendLine(attempt { writePage(folder, title) })
+            written = now
+            Thread.sleep(LOOK_MS)
+        }
+    } catch (_: InterruptedException) {
+        call.output.appendLine("Ended")
+    }
+}
+
+/** A script in the middle of a change, or a file that is still being copied, must not end the evening. */
+private fun attempt(write: () -> String): String =
+    try {
+        write()
+    } catch (refusal: Refusal) {
+        "Not yet: ${refusal.message}"
+    } catch (_: IOException) {
+        "Not yet: a file could not be read"
+    }
+
+private fun writePage(
+    folder: PanelFolder,
+    title: Path,
+): String {
+    val now = ScriptSheet.all(title)
+    val kept = folder.sheets().associate { it.at to it.text() }
+    now.filter { kept[it.at] != it.text() }.forEach { folder.write(it.file, it.text()) }
+    val older = folder.sheets().filter { sheet -> now.none { it.at == sheet.at } }
+    val sheets = (now + older).sortedWith(compareBy({ it.at.season }, { it.at.episode }))
+    val files = folder.handedIn()
+    val today = PanelDay(LocalDate.now().toEpochDay().toInt())
+    val page = PanelPage(PanelPapers(files, sheets, folder.replies(), folder.bookOrNew(), today)).html()
+    return "${files.size.of("file")}: ${folder.write(PanelFolder.PAGE, page)}"
+}
+
+private const val WATCH = "--watch"
+private const val LOOK_MS = 1_000L

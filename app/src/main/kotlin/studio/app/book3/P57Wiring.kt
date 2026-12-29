@@ -1,4 +1,45 @@
 package studio.app.book3
 
-/** Phase 57: the player panel. */
-internal object P57Wiring : PhaseWiring
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
+import studio.panel.PanelDesk
+import studio.ui.kit.layout.safeTop
+import studio.ui.settings.panel.LostMe
+import studio.ui.settings.panel.LostMeState
+
+/** Phase 57: the player panel. All of it is absent for somebody who was not invited or does not want to be counted. */
+internal object P57Wiring : PhaseWiring {
+    @Composable
+    override fun Around(
+        at: PlayingTitle,
+        content: @Composable () -> Unit,
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            content()
+            val panel = LocalPanel.current ?: return@Box
+            val desk by panel.desk.collectAsState()
+            desk?.let { Ring(panel, it) }
+        }
+    }
+}
+
+@Composable
+private fun Ring(
+    panel: PanelHost,
+    desk: PanelDesk,
+) {
+    val page by desk.page.collectAsState()
+    if (page.yes.counts == null) return
+    val state =
+        remember(panel, desk) {
+            LostMeState({ desk.line.value }) { at, why -> panel.atDesk { it.lost(at, why) } }
+        }
+    LifecycleStartEffect(state) { onStopOrDispose { state.settle() } }
+    LostMe(state, Modifier.safeTop())
+}

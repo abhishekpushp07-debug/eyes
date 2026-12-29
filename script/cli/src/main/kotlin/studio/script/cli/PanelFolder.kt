@@ -3,10 +3,12 @@ package studio.script.cli
 import studio.panel.PanelBook
 import studio.panel.PanelFile
 import studio.panel.PanelGuest
+import studio.panel.PanelReply
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.attribute.FileTime
 import kotlin.io.path.name
 import kotlin.streams.asSequence
 
@@ -24,6 +26,8 @@ internal class PanelFolder(
         return PanelBook.read(text(path.resolve(BOOK)))
             ?: refuse("The panel book is damaged, or a later studioc wrote it. It was left as it is")
     }
+
+    fun bookOrNew(): PanelBook = if (hasBook) book() else PanelBook()
 
     fun save(book: PanelBook) = write(BOOK, book.text())
 
@@ -45,6 +49,25 @@ internal class PanelFolder(
     fun handedIn(): List<PanelFile> =
         others().sortedBy { Files.getLastModifiedTime(it) }.mapNotNull { PanelFile.read(text(it)) }
 
+    /** The answers the writer has saved so far. */
+    fun replies(): List<PanelReply> {
+        val file = path.resolve(PanelReply.FILE)
+        if (!Files.exists(file)) return emptyList()
+        return PanelReply.read(text(file)).ifEmpty { refuse("${PanelReply.FILE} holds no answer that can be read") }
+    }
+
+    fun sheets(): List<ScriptSheet> =
+        others()
+            .filter { it.parent == path && it.name.startsWith(ScriptSheet.NAME) }
+            .mapNotNull { ScriptSheet.read(it.name, text(it)) }
+
+    /** Changes as soon as anything but the page itself does. */
+    fun state(): Map<Path, Pair<Long, FileTime>> =
+        (others() + path.resolve(BOOK)).filter(Files::exists).associateWith {
+            Files.size(it) to
+                Files.getLastModifiedTime(it)
+        }
+
     /** Removes every file that carries the guest's mark or code, and the page, on which his words may stand unmarked. */
     fun forget(guest: PanelGuest): Int {
         Files.deleteIfExists(path.resolve(PAGE))
@@ -57,10 +80,15 @@ internal class PanelFolder(
         return his.size
     }
 
-    /** What only its name connects with the guest. Nothing in it says so for certain, so the owner decides. */
-    fun namedAfter(guest: PanelGuest): List<Path> =
+    /** What only its name connects with the guest, and what is too large to be searched here. The owner looks himself. */
+    fun unsure(guest: PanelGuest): List<Path> =
         Files.walk(path).use { all ->
-            all.asSequence().filter { it != path && it.name.contains(guest.name, ignoreCase = true) }.toList()
+            all
+                .asSequence()
+                .filter {
+                    it != path &&
+                        (it.name.contains(guest.name, ignoreCase = true) || Files.size(it) > LARGEST)
+                }.toList()
         }
 
     private fun others(): List<Path> {
@@ -70,10 +98,11 @@ internal class PanelFolder(
         }
     }
 
-    private fun text(file: Path) = Files.readAllBytes(file).decodeToString()
+    private fun text(file: Path) = if (Files.size(file) > LARGEST) "" else Files.readAllBytes(file).decodeToString()
 
     companion object {
         const val BOOK = "panel-book.json"
         const val PAGE = "panel-page.html"
+        private const val LARGEST = 16_000_000L
     }
 }
