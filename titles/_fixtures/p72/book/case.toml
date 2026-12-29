@@ -1,8 +1,0 @@
-[[seal]]
-id = "tuesday"
-at = 'e2 · Put a name in the drawer.'
-opens = ['e4 · Here is what you wrote on Tuesday.']
-[[seal]]
-id = "wednesday"
-at = 'e3 · Say it once, for the drawer.'
-opens = ['e4 · And this is what you laid down for me yesterday.']

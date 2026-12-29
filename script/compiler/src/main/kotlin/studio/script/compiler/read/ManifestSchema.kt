@@ -94,29 +94,12 @@ internal class ManifestSchema(
         }
     }
 
-    private fun matches(
-        value: JsonPrimitive,
-        type: SerialDescriptor,
-    ): Boolean {
-        if (value.isString) {
-            return type.kind == PrimitiveKind.STRING ||
-                (type.kind == SerialKind.ENUM && value.content in type.elementNames)
-        }
-        return when (type.kind) {
-            PrimitiveKind.INT -> value.intOrNull != null
-            PrimitiveKind.LONG -> value.longOrNull != null
-            PrimitiveKind.DOUBLE -> value.doubleOrNull?.isFinite() == true
-            PrimitiveKind.BOOLEAN -> value.booleanOrNull != null
-            else -> false
-        }
-    }
-
     private fun scalar(
         path: String,
         value: JsonPrimitive,
         type: SerialDescriptor,
     ) {
-        if (!matches(value, type)) return reject(path, type)
+        if (!value.fits(type)) return reject(path, type)
         // Every kernel ID used in these two manifests has the same lowercase slug contract.
         if (type.serialName.startsWith("studio.kernel.") && type.serialName.removeSuffix("?").endsWith("Id")) {
             val valid = TitleId.of(value.content).getOrNull() != null
@@ -134,5 +117,20 @@ internal class ManifestSchema(
     private companion object {
         const val MAP_VALUE = 1
         const val LIST_VALUE = 0
+    }
+}
+
+/** Whether a TOML value can stand where this type is expected. */
+internal fun JsonPrimitive.fits(type: SerialDescriptor): Boolean {
+    if (isString) {
+        return type.kind == PrimitiveKind.STRING ||
+            (type.kind == SerialKind.ENUM && content in type.elementNames)
+    }
+    return when (type.kind) {
+        PrimitiveKind.INT -> intOrNull != null
+        PrimitiveKind.LONG -> longOrNull != null
+        PrimitiveKind.DOUBLE -> doubleOrNull?.isFinite() == true
+        PrimitiveKind.BOOLEAN -> booleanOrNull != null
+        else -> false
     }
 }
