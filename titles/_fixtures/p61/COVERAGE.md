@@ -15,7 +15,8 @@ Phase 61's own title: three short episodes, one feeling each. Every word in it w
 | `UNHEARD` | the lie went to the other one | nobody comes | 04.00 to 05.00, boat to Holm |
 
 - The person who leaked did it out of kindness: the eighty was the phone. So the right name hurts as well, and the player says *leave it on*.
-- `MISNAMED` costs a friend: the key under the bin, the rolls already bought, and one cool question at the end.
+- `MISNAMED` costs a friend: the key under the bin, the rolls already bought, and one cool question at the end. The other friend waits at the
+  weighbridge in the morning, because nobody told her that it is off, and a stranger in a good coat knows her name.
 - `LOST` costs the brother his papers until Friday.
 - The gate book is one page in both worlds. Which line of it lies is written in `book/ledger.toml` (`forged`, `given`).
 - In every world the player learns before episode 3 which phone stands in the window, so the lie can be aimed.
