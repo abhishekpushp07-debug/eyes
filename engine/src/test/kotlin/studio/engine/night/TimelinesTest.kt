@@ -95,6 +95,21 @@ internal class TimelinesTest {
             assertEquals("Ticket" to Target.Pin(CLUE), entry.from to entry.source)
         }
 
+    /** Whatever he reads on the line is a word of the story. No name of ours is ever shown to him. */
+    @Test
+    fun threadsPlacesAndClocksCarryTheWordsThatHeReads() =
+        evening { night ->
+            night.keepLine()
+            night.keepRow()
+            night.goOn()
+            night.play(Input.SavePin(HIDDEN, night.seq("Stop", HIDDEN)))
+            val board = night.board()
+            assertEquals(listOf("Guard", "Desk phone", "••••"), board.lanes.map { it.name })
+            assertEquals(listOf("East gate", null, null, null), board.entries.map { it.place })
+            val told = checkNotNull(board.told(board.clocks.single()))
+            assertEquals("N" to "That clock runs fast, seven minutes", told.from to told.text)
+        }
+
     @Test
     fun aClockIsKnownWithTheSentenceThatTellsItAndNotOneItemEarlier() =
         evening { night ->
@@ -159,9 +174,15 @@ internal class TimelinesTest {
         val known =
             told.map { source ->
                 val clocks = nightTable.clocks.map { it.copy(told = source) }
-                Night(nightPack(nightTable.copy(clocks = clocks))).use { it.board().clocks.size }
+                Night(nightPack(nightTable.copy(clocks = clocks))).use { night ->
+                    night.board().let { board -> board.clocks.map { board.told(it)?.text } }
+                }
             }
-        assertEquals(listOf(ONE, ONE, ONE, FIRST, FIRST, FIRST), known)
+        val nobody = emptyList<String?>()
+        assertEquals(
+            listOf(listOf("Out by the gate"), listOf("21:15 · In"), listOf(null), nobody, nobody, nobody),
+            known,
+        )
     }
 
     /** The contact behind a number is known to the pack and not to the player. */

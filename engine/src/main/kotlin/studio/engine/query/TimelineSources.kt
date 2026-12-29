@@ -61,13 +61,26 @@ internal class KeptThings(
         }
 
     /** A clock's error is known when the sentence that tells it can be read, whether it is kept or not. */
-    fun readable(source: Target): Boolean =
+    fun read(source: Target): Timelines.Told? =
         when (source) {
-            is Target.Message -> bubbles(source.thread).any { it.words() == source.fragment }
-            is Target.Line -> passage(source.file, source) != null
-            is LogRowTarget -> passage(source.file, source) != null
-            else -> find(source) != null
-        }
+            is Target.Message -> {
+                bubbles(
+                    source.thread,
+                ).find { it.words() == source.fragment }?.let { message(source.thread, it) }
+            }
+
+            is Target.Line -> {
+                passage(source.file, source)
+            }
+
+            is LogRowTarget -> {
+                passage(source.file, source)
+            }
+
+            else -> {
+                find(source)
+            }
+        }?.let { Timelines.Told(it.text, it.from) }
 
     private fun message(pin: PlayerPin): Kept? {
         val rows = frame.view.items(OpContext.InThread(pin.thread))

@@ -280,6 +280,7 @@ internal fun nightPack(
         ),
         listOf(question, asked),
         pins = listOf(PinDef(CLUE, "Ticket", "A torn ticket")),
+        places = mapOf(PlaceId("gate") to "East gate", PlaceId("yard") to "Yard"),
         direction = mapOf("doc.book" to page, "log.calls" to Json.parseToJsonElement("{\"rows\":$rows}").jsonObject),
     ).withTables(listOfNotNull(table).associate { TimelineTable.TABLE.name to TimelineTable.TABLE.encode(it) })
 }
