@@ -11,6 +11,61 @@ internal class GateControl(
     data class Saved(val occurrence: Long, val gate: SetGate?)
     enum class Result { Held, Waiting, Released }
 
+    /** Owned by the handover writer outside both restorable copies. Null current means spent. */
+    data class Receipt(val initial: Saved, val setAt: Long, val current: Saved? = initial)
+
+    interface Journal {
+        fun selected(): Receipt?
+        // Atomically check the authorized selection and full prior receipt before replacing it.
+        fun replace(previous: Receipt, next: Receipt): Boolean
+    }
+
+    companion object {
+        fun recover(
+            authorized: Long?,
+            journal: Journal,
+            nowEpochMs: () -> Long,
+            effectiveEnd: (Long, Long, Long) -> Long,
+            reveal: () -> Unit,
+        ): GateControl? {
+            if (authorized == null || authorized <= 0) return null
+            val receipt = journal.selected() ?: return null
+            val current = receipt.current ?: return null
+            val original = receipt.initial.gate
+            val gate = current.gate
+            if (receipt.initial.occurrence != authorized || current.occurrence != authorized) return null
+            if (original != null && receipt.setAt > original.untilEpochMs) return null
+            if (gate != null && (original == null || gate.reason != original.reason ||
+                    gate.untilEpochMs > original.untilEpochMs)) return null
+            return GateControl(nowEpochMs, { journal.selected()?.current?.occurrence }).apply {
+                high = Long.MAX_VALUE
+                saved = current
+                start = reveal
+                if (gate != null && original != null) {
+                    capAt = { now -> effectiveEnd(receipt.setAt, original.untilEpochMs, now) }
+                }
+                var prior = receipt
+                advance = { next ->
+                    val updated = prior.copy(current = next)
+                    journal.replace(prior, updated).also { if (it) prior = updated }
+                }
+            }
+        }
+    }
+
+    private var advance: ((Saved?) -> Boolean)? = null
+
+    private fun publish(next: Saved?): Boolean {
+        val commit = advance
+        if (commit != null) {
+            // A failed or ambiguous write retires this handle before any reveal can run.
+            saved = null
+            if (!commit(next)) return false
+        }
+        saved = next
+        return true
+    }
+
     private var high = 0L
     private var busy = false
     private var capAt: ((Long) -> Long)? = null
@@ -60,15 +115,18 @@ internal class GateControl(
             } else null
             if (selectedOccurrence() != copy.occurrence || saved != copy) return Result.Held
             if (gate != null && now != null && end != null && now < end) {
-                if (end != gate.untilEpochMs) saved = copy.copy(gate = gate.copy(untilEpochMs = end))
+                if (end != gate.untilEpochMs && !publish(copy.copy(gate = gate.copy(untilEpochMs = end)))) {
+                    return Result.Held
+                }
                 return Result.Waiting
             }
             capAt = null
-            saved = copy.copy(gate = null)
+            if (gate != null && !publish(copy.copy(gate = null))) return Result.Held
             if (!available() || selectedOccurrence() != copy.occurrence) return Result.Held
             val release = start ?: return Result.Held
             // A lost reply can follow a successful reveal. Never repeat that attempt from a save.
-            withdraw(copy.occurrence)
+            if (!publish(null)) return Result.Held
+            start = null
             release()
             return Result.Released
         } finally {

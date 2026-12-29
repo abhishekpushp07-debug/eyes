@@ -148,4 +148,91 @@ class GateControlTest {
         assertEquals(Result.Released, timed.resume(cleared) { true })
         assertEquals(1, starts)
     }
+
+    private val initial = GateControl.Receipt(copy, 6)
+    private var record: GateControl.Receipt? = initial
+    private var loseReply = false
+    private val journal = object : GateControl.Journal {
+        override fun selected() = record?.takeIf { it.initial.occurrence == selected }
+        override fun replace(previous: GateControl.Receipt, next: GateControl.Receipt): Boolean {
+            if (selected() != previous) return false
+            record = next
+            if (loseReply && next.current == null) error("uncertain spend")
+            return true
+        }
+    }
+
+    private fun restore(id: Long? = selected, reveal: () -> Unit = { starts++ }) =
+        GateControl.recover(id, journal, { now }, { set, end, at -> minOf(end, at + (end - set)) }, reveal)
+
+    @Test fun recoveredOwnersRaceForOneStartEvenAfterBothSavesRollBack() {
+        val first = assertNotNull(restore {
+            starts++
+            error("lost reveal")
+        })
+        val stale = assertNotNull(restore())
+        val copies = List(2) { copy.copy() }
+        assertEquals(Result.Waiting, first.resume(copy) { error("early") })
+        now = 10
+        assertFailsWith<IllegalStateException> { first.resume(copy) { true } }
+        for (rollback in copies) {
+            assertNull(restore())
+            assertEquals(Result.Held, stale.resume(rollback, OpenNow) { true })
+        }
+        assertEquals(1, starts)
+    }
+
+    @Test fun missingPackPersistsExitAndStaleOwnerCannotClaimIt() {
+        val active = assertNotNull(restore())
+        val stale = assertNotNull(restore())
+        assertEquals(Result.Held, active.resume(copy, OpenNow) { false })
+        val cleared = copy.copy(gate = null)
+        assertEquals(cleared, record?.current)
+        assertEquals(Result.Held, stale.resume(copy, OpenNow) { true })
+        val fresh = assertNotNull(restore())
+        assertEquals(Result.Held, fresh.resume(copy) { true })
+        assertEquals(Result.Released, fresh.resume(cleared) { true })
+        assertEquals(1, starts)
+    }
+
+    @Test fun lostSpendReplyNeverStartsOrRearms() {
+        loseReply = true
+        val active = assertNotNull(restore())
+        assertFailsWith<IllegalStateException> { active.resume(copy, OpenNow) { true } }
+        assertNull(active.saved)
+        assertNull(restore())
+        assertNull(active.begin(2, null) { error("untrusted") })
+        assertEquals(0, starts)
+    }
+
+    @Test fun restoredShorterWaitKeepsTheOriginalCapAndRejectsOldCopies() {
+        now = 2
+        val active = assertNotNull(restore())
+        assertEquals(Result.Waiting, active.resume(copy) { false })
+        val shorter = copy.copy(gate = gate.copy(untilEpochMs = 6))
+        assertEquals(shorter, record?.current)
+        now = 3
+        val fresh = assertNotNull(restore())
+        assertEquals(Result.Held, fresh.resume(copy, OpenNow) { true })
+        assertEquals(Result.Waiting, fresh.resume(shorter) { false })
+        assertEquals(shorter, fresh.saved)
+        now = 6
+        assertEquals(Result.Released, fresh.resume(shorter) { true })
+        assertEquals(1, starts)
+    }
+
+    @Test fun missingOrMismatchedAuthorityHolds() {
+        assertNull(restore(null))
+        assertNull(restore(2))
+        record = initial.copy(current = copy.copy(gate = gate.copy(untilEpochMs = 11)))
+        assertNull(restore())
+        record = initial
+        val active = assertNotNull(restore())
+        assertEquals(Result.Held, active.resume(copy, OpenNow) {
+            selected = null
+            true
+        })
+        assertNull(restore(1))
+        assertEquals(0, starts)
+    }
 }

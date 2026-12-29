@@ -5,7 +5,18 @@ new handover can begin an increasing occurrence. Bind its release to that exact 
 Retire on selection changes. Never reconstruct an owner or issue a new occurrence from a restored save.
 Loss of authority holds. After an uncertain release reconcile the committed handover before proceeding.
 
-Use beginTimed for a new live wait with its original set time and the host-supplied pure
+For process recovery the handover writer must install an independent Receipt once at
+the trusted boundary, keyed by a unique, increasing occurrence bound to this handover.
+Pass its separately authorized ID to recover. Journal.selected returns only that selection.
+Journal.replace compares the complete prior receipt and authorized selection atomically,
+durably commits before returning true, and never re-enters the controller. Keep calls serialized.
+Neither a save nor a notification may seed the journal. Publish the recovered saved value
+to repair stale display copies before accepting gestures. A cleared gate with a missing pack
+remains eligible. Null current is terminal. Reconcile failed writes against the journal,
+never infer success from the display. A crash after spending can lose a reveal and requires
+handover reconciliation. No automatic reissue. The JVM tests use an in-memory journal.
+
+For a retained single-process owner use beginTimed for a new live wait with its original set time and the host-supplied pure
 P39.04 CadenceMath::effectiveEnd. Plain begin accepts an already adjusted gate or no wait.
 On load, tick or clock change call resume before publishing eligibility. A shorter deadline
 replaces the saved gate without changing its occurrence. Publish the latest saved projection
