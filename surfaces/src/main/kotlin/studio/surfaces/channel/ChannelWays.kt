@@ -13,7 +13,10 @@ internal data class ChannelWay(
     val last: String,
 )
 
-/** The writer's order, and nothing that sets one way above another. A way without a face is no row. */
+/**
+ * The writer's order, and nothing that sets one way above another. A way without a face is no row. A conversation whose
+ * app is not on this phone keeps its row without the app: the card could not show the ways instead.
+ */
 internal fun Watch.Channel.rows(
     title: TitlePack,
     inPerson: String,
@@ -29,5 +32,8 @@ internal fun Watch.Channel.rows(
 
 private fun TitlePack.appOf(way: Target.Thread): String? {
     val host = cast.threads.firstOrNull { it.id == way.id }?.host ?: return null
-    return manifest.apps.firstOrNull { it.id == host }?.label
+    return manifest.apps
+        .firstOrNull { it.id == host }
+        ?.label
+        .orEmpty()
 }

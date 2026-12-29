@@ -48,13 +48,23 @@ internal class TalkReader(
     private val lines = mutableMapOf<SourceRef, Moment>()
     private val speeches = mutableListOf<Speech>()
     private val turns = mutableListOf<DoorTurn>()
+    private val answers = mutableMapOf<SourceRef, MutableList<Speech>>()
 
     fun read(episodes: List<LoweredEpisode>): Talk {
         season.episodes.flatMap { it.ast?.items.orEmpty() }.forEach(::archive)
         episodes.sortedBy { it.pack.header.episode }.forEach(::episode)
         val doors = turns.groupBy { it.door }.mapValues { (_, all) -> all.sortedBy { it.at } }
         val seats = people.flatMapTo(mutableSetOf()) { (thread, all) -> all.map { Door.Seat(thread, it) } }
-        return Talk(player, chapters, speeches, seats + doors.keys.filterIsInstance<Door.Seat>(), doors, steps, lines)
+        return Talk(
+            player,
+            chapters,
+            speeches,
+            seats + doors.keys.filterIsInstance<Door.Seat>(),
+            doors,
+            steps,
+            lines,
+            answers,
+        )
     }
 
     /** Lines of an old conversation make no op. */
@@ -86,10 +96,16 @@ internal class TalkReader(
             line(Moment(base + pc), Place(ref, thread, halls.near(pc, null)), listOf(op))
             question?.options?.forEachIndexed { index, option ->
                 val own = options[ref]?.getOrNull(index) ?: ref
-                line(Moment(base + pc, index), Place(own, thread, halls.near(pc, index)), option.outcome)
+                val place = Place(own, thread, halls.near(pc, index))
+                line(Moment(base + pc, index), place, option.outcome)
+                if (question.settles(index)) {
+                    answers.getOrPut(ref) { mutableListOf() }.add(place.silent(Moment(base + pc, index, AT_ONCE)))
+                }
             }
         }
     }
+
+    private fun Place.silent(at: Moment) = Speech(ref, at, player, thread, near.takeIf { thread == null }, emptyList())
 
     private fun line(
         at: Moment,
@@ -174,6 +190,8 @@ internal class TalkReader(
     }
 
     private companion object {
+        /** The answer itself, before its first word. */
+        const val AT_ONCE = -1
         val windowTurns = mapOf("watch.opened" to true, "watch.closed" to false)
         val groupTurns =
             mapOf(

@@ -49,51 +49,6 @@ late belongs to the moment it was given, not to the op of its question. So `pcOf
 `Watch` is called on every recomposition. Decoding a JsonObject each time is out of the question, and a cache per crew is five caches. Please:
 `public fun <T : Any> EpisodePack.table(name: String, form: KSerializer<T>): T?`, memoized inside the pack instance (a private transient map; not in equality, not encoded).
 
-## S01 · `ClockBinding.file` and `ClockArtifact.contains` (P61.14): a register that goes over midnight
-Every row gets the date of the file, so `time(23:00,00:00)` on a book with the rows 22:00, 23:00, 00:00, 01:00 is refused ("Check the clock artifact, its rows and time span"). PaperLines (P61.07) and the engine (GapAnswer.kt) both read: an hour that goes backwards is the next day. The same three lines here, in `file`:
-```kotlin
-var last = StoryInstant(entry.details.date, StoryClock(0))
-val times = doc.block.children("rows").map { row ->
-    val time = StoryClock.parse(row["time"].orEmpty()).getOrNull() ?: return null
-    last = StoryInstant(last.date, time).let { if (it < last) it + DAY else it }
-    last
-}
-```
-A label over more than a day: two lines under each other are always less than a day apart, so in `contains`, before `if (last - first >= DAY)`:
-`if (timestamps.zipWithNext().any { (a, b) -> a.clock == target.from && b.clock == target.to }) return true`
-On such a label two stretches that share half of their hours are ONE answer for the machine (`Target.Time` has no date: 09:00-21:00 and 08:00-20:00 the next day). Worth BIND_TARGET_SHARED.
-
-## S06 · Files app: the night book, and any two lines can be marked
-
-`form = "book"` on a `[[log]]` is a register that a person kept by hand (P61.20, `log/NightBook.kt`, new, touches nothing of yours). It needs one line in `EpisodeFiles.reading`, at `logScreen(file.id, rows, headers, answers = answers)`:
-
-```kotlin
-if (pack.isBook(content)) nightBook(file.id, rows, headers, answers) else logScreen(file.id, rows, headers, answers = answers)
-```
-
-In the printed form 01:00 to 03:00 counts as the right answer 01:00 to 02:00, because `Target.Time.overlaps` is content with half, and 23:00 to 00:00 becomes 00:00 to 23:00 (`LogViewer.gap` sorts its two ends). `Ledgers.name(owner, frame, stretch, miss)` (P61.14) refuses what is not a pair of neighbours; `Ledgers.gaps(owner, frame)` says which pairs there are. For a question that is not about a register `gaps` is null and the old way stays.
-
-## S01 · `BindingKeys`: one word for the night book
-
-`"log" to setOf("id", "rows", "columns", "form")`, and only `"book"` is a value of it.
-
-## S01 · `:script:cli`: a verb for the writer's ledger page (P61.22)
-`LedgerReport.of(source, season): Outcome<String>` is there and has no caller, since `Commands.kt` is yours. As `missing` does it:
-
-```kotlin
-"ledger" -> ledger(source)
-
-private fun ledger(source: TitleSource): List<Problem> {
-    val directory = Files.createDirectories(reports(source))
-    return source.manifest.seasons.map { checkSeason(source, it) }.flatMap { season ->
-        val page = LedgerReport.of(source, season)
-        page.getOrNull()?.ifEmpty { null }?.let { Files.writeString(directory.resolve("ledger-${season.tree.season.id.value}.md"), it) }
-        page.problemsOrEmpty()
-    }
-}
-```
-The page is private text. It belongs under `build/reports/titles`, never beside a pack, and `PrivateLines` should know the name `ledger-*.md`.
-
 ## S02 · `ui/phone/.../shell/SurfaceDrawing.kt`: one statement (P53.20)
 In `InstalledSurfaces.dialog`, before the last two lines. A request with the words of the app is drawn by `AskedPermission.kt` (ours);
 every other dialog stays as it is. Nothing else in your file was touched. If you move `dialog`, take the statement with you:
@@ -153,3 +108,19 @@ if (options.release) problems.replaceAll { if (it.code in shipped) it.copy(sever
 
 private val shipped = setOf(ProblemCode.STORY_WATCH_UNFAIR)
 ```
+
+## S01 · read, please: three small pieces of ours in your files (decision 83)
+- `ClockBinding.file`: a register is read downwards, a time that goes back belongs to the next day. On a page longer than a day two lines under each other are a
+  stretch, two far ones are not. An info page keeps the old rule. `ClockBindingTest`: 2 new tests, red before.
+- `DocBinding`: `form = "book"` on a `[[log]]`, any other word is refused with a sentence. `DocBindingTest`: 1 new test, red before.
+- `:script:cli`: `studioc ledger <title>` writes `build/reports/titles/<title>/ledger-<season>.md` (`LedgerCommand.kt`, one line each in `Args`, `Commands`, `Main`). On your
+  branch `Args` has another shape; the only line that counts there is `"ledger"` in the set of commands. `PrivateLines` needs nothing: no line of the page can stand in a pack.
+
+## S14 · could he have seen the paper he quotes? (HOLES G58, G59; P71.12)
+Built (b8cd7c0a5): one internal function in `script/compiler`, package `check`, on `Readable` (`WatchBooks.readable(input)` gives it once a season):
+`fun signed(ask: SourceRef, person: ContactId, by: SourceRef): Reach`: was he there, or did he read along, when the question at `ask` was answered for good, before `by` is played?
+You pass the line of `[[statement]] at`, the speaker of the quoting line, and that line. `Yes` is silent, `No` and `Unless(flags)` are a **warning** with the road, never an error.
+A road on which the player did not sign is left out, because your own check speaks there already. A scene that names nobody counts as "anybody can have been there".
+What the ledger cannot know is who was shown the paper later. The writer needs one word for it. Our proposal, the name is yours: an optional `through = 'e2 message(rask, "I gave it
+to Kit")'` in the row of the quote. With it you call `reaches(through, speaker, at)`, which exists, and `signed` is not asked. Whether the sentence stood on the page stays with you.
+Every answer that settles the question counts as signing, because your `signed()` makes a paper of each. If "I don't sign" stands as an option on the same question, tell us.

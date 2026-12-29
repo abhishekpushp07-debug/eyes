@@ -81,6 +81,7 @@ internal class Talk(
     val turns: Map<Door, List<DoorTurn>>,
     private val steps: List<Step>,
     private val lines: Map<SourceRef, Moment>,
+    private val answers: Map<SourceRef, List<Speech>>,
 ) {
     private val said = speeches.groupBy { it.ref }
 
@@ -101,6 +102,9 @@ internal class Talk(
     fun chapter(op: Int): Chapter = chapters.last { it.ops.first <= op }
 
     fun said(line: SourceRef): List<Speech> = said[line].orEmpty()
+
+    /** Every answer that settles the question at this line, without words: who is there when it is given, and who reads along. */
+    fun settled(question: SourceRef): List<Speech> = answers[question].orEmpty()
 
     /** Where a line begins. Null when it is never played, such as a line of an old conversation. */
     fun moment(line: SourceRef): Moment? = lines[line]
