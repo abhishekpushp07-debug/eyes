@@ -39,4 +39,13 @@ internal class VocabTest {
         assertEquals("map", decoded.toolFor("PATH · Follow clues"))
         assertEquals(setOf("Respond"), decoded.replyPrompts)
     }
+
+    @Test
+    fun quotedSpeechIsWrittenOnlyByATitleThatChoosesIt() {
+        val chosen = Json.encodeToString(Vocab.serializer(), Vocab(quotedSpeech = true))
+        assertEquals(true, Json.decodeFromString(Vocab.serializer(), chosen).quotedSpeech)
+        val every = Json { encodeDefaults = true }
+        assertEquals(false, "quotedSpeech" in every.encodeToString(Vocab.serializer(), Vocab()))
+        assertEquals(false, Json.decodeFromString(Vocab.serializer(), "{}").quotedSpeech)
+    }
 }

@@ -1,11 +1,16 @@
 package studio.script.compiler
 
+import studio.kernel.ContactId
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.lowerMessage
 import studio.script.compiler.resolve.Media
+import studio.script.compiler.resolve.MediaMessage
 import studio.script.compiler.resolve.MediaTags
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import kotlin.test.Test
@@ -51,6 +56,31 @@ class MediaTagsTest {
         assertContains(result.warnings.single().message, "voice note")
     }
 
+    @Test
+    fun aFilmHasItsLengthAndKeepsItsCaption() {
+        val film = read("[video, 1.24] the gate")
+        assertEquals(MediaMessage("the gate", listOf(Media.Video(FILM_SECONDS))), film.value)
+        assertEquals(emptyList(), film.warnings)
+        val body = Body.Media("video", seconds = FILM_SECONDS, caption = "the gate")
+        val from = ContactId("guest")
+        assertEquals(
+            listOf(body),
+            lowerMessage(message("[video, 1.24] the gate"), from, film.value, null).map {
+                (it as Op.Say).body
+            },
+        )
+        assertEquals(listOf(Media.VideoLoop("")), read("[video loop]").value.media)
+        for (wrong in listOf("[video, 1.75]", "[video, 1.5]", "[video, 84]", "[video]")) {
+            val result = read(wrong)
+            assertEquals(MediaMessage(wrong, emptyList()), result.value)
+            assertEquals(ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN, result.warnings.single().code)
+        }
+    }
+
+    private fun read(text: String) = MediaTags.extract(message(text))
+
+    private fun message(text: String) = Item.Message("09:00", "ME", text, true, SourceRef("fixture.story", MEDIA_LINE))
+
     private fun record(
         episode: EpisodeAst,
         rows: MutableList<List<String>>,
@@ -76,6 +106,7 @@ class MediaTagsTest {
             is Media.Screenshot -> "screenshot"
             is Media.Scan -> "scan"
             is Media.VideoLoop -> "loop"
+            is Media.Video -> "video"
             Media.LocationPin -> "pin"
             is Media.Voice -> "voice"
             is Media.ForwardBundle -> "forward.bundle"
@@ -89,6 +120,7 @@ class MediaTagsTest {
         const val MEDIA_LINE = 2
         const val SINGLE = 1
         const val PAIR = 2
+        const val FILM_SECONDS = 84
         const val SHORT_VOICE_SECONDS = 38
         const val MEDIUM_VOICE_SECONDS = 72
         const val LONG_VOICE_SECONDS = 130
