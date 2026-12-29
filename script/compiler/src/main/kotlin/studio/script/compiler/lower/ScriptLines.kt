@@ -94,7 +94,8 @@ internal class TitleLines(
         message: String,
     ) = Outcome.Err(listOf(invalid(ref, message)))
 
-    private companion object {
-        val place = Regex("""(?:([a-z0-9-]+) )?e(\d+) (.+)""")
+    companion object {
+        /** Season, episode and the words that name the line. */
+        val place: Regex = Regex("""(?:([a-z0-9-]+) )?e(\d+) (.+)""")
     }
 }
