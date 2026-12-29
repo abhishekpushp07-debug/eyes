@@ -19,9 +19,10 @@ internal class MediaPage(
     ): String {
         val head =
             if (faults.isEmpty()) GOOD else list(faults)
-        val average = weights.installed() / episodes.size.coerceAtLeast(ONE_EPISODE)
-        val season = bar("The season, an episode on average", average, MediaLimit.SEASON)
         val loads = episodes.map { it.pack }.loads()
+        val films = loads.values.flatMap { it.films }.sumOf(weights::small)
+        val average = (weights.installed() - films) / episodes.size.coerceAtLeast(ONE_EPISODE)
+        val season = bar("Without films, an episode on average", average, MediaLimit.SEASON)
         return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + season +
             episodes.joinToString("") { episode(it, loads.getValue(it.pack)) } +
             "</main></html>\n"
@@ -52,7 +53,7 @@ internal class MediaPage(
             listOf(
                 Triple("Films, small phone", load.films.sumOf(weights::small), MediaLimit.SMALL_FILMS),
                 Triple("Films, large phone", load.films.sumOf(weights::large), MediaLimit.LARGE_FILMS),
-                Triple("All it brings", load.files.sumOf(weights::small), MediaLimit.EPISODE),
+                Triple("Everything else", load.others.sumOf(weights::small), MediaLimit.EPISODE),
             )
         return bars.joinToString("") { (label, bytes, limit) -> bar(label, bytes, limit) }
     }
