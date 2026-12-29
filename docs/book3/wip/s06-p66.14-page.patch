@@ -1,0 +1,404 @@
+# Base: b32629d792d25f4935ed3759eb53dee25b0298fd (in book3/s06). NEVER COMPILED. P66.14, the page of a walk. The message below holds the breaks of P66.24.
+From fbd2c44cd4fb17852038da876de707a151490c1e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 11:34:01 +0000
+Subject: [PATCH] wip P66.14: The page of a walk, never compiled
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+WalkFacts (an AtStop: stops, ends, what has no file, playing time), WalkPage (static HTML, no script), the sheet walk-page.html, OrderedWalkTest writes app/build/walk/page.html after each walk, each walk has its own picture folder (before, two roads overwrote each other's pictures).
+Missing: WalkPageTest. (1) mini, whole season, camera all = true: stops on the page = beats, every img file exists, minutes = PlayingTime, empty = assetRefs with placeholder. (2) no line of more than one word that glass.shown had at a stop is in the page; no http, script, url( or {{. (3) a hand for Ways.REPLY that throws Lost: 'Stopped' comes first under Found, lost.png is shown.
+Then k.sh fix on the walk files, and walk.sh should print the page's path.
+
+P66.24 so far, scratch copy of s06-a fb53bcc28, order: walk.sh mini 1 --roads wrong. Unbroken: '1 of 1 walks ended, 0 findings, 0 open', exit 0; the season on the best road the same.
+1 fixture, e1.bind.toml: the right clock answer is bound to 23:49 instead of 23:48. RUN. Said word for word: 'ends as the engine does · episode 1, WrongFirst · 30 s / not run: a real phone, sound, real time, pictures of every stop (--film) / mini · wrong · 1 of 1 walks ended · 0 findings · 0 open', exit 0. MISSED.
+2 Timeline.kt outgoing: == player becomes != player (whose words are on whose side). NOT RUN to its end.
+3 MessageGraphics.kt messageInk: onBubbleIn becomes bubbleIn (invisible words). NOT RUN.
+4 AnswerMiss.kt report: pending is never set (a wrong answer meets silence). NOT RUN.
+5 MessengerTimeline.kt row: a second message in a row of one speaker is not drawn. NOT RUN.
+6 OpenInteraction.kt: labels = options.asReversed() (the neighbour's answer; already in P66.08, only to judge the sentence). NOT RUN.
+Where the pages leave a stranger alone: in a fresh clone walk.sh cannot write build/walk-*.txt, because build/ is missing, and says the robot 'is red or did not run'; walk_report names app/build/walk/lost.png, the file lies in app/build/walk/OrderedWalkTest/in the hand/; mini names pictures that nobody has made and the walk does not say so.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FchHRniWxRhFNGHdr2pitr
+---
+ app/src/test/kotlin/studio/app/walk/Hand.kt   |  21 +--
+ .../kotlin/studio/app/walk/OrderedWalkTest.kt |  21 ++-
+ .../test/kotlin/studio/app/walk/WalkCase.kt   |   7 +-
+ .../test/kotlin/studio/app/walk/WalkFacts.kt  |  80 +++++++++++
+ .../test/kotlin/studio/app/walk/WalkPage.kt   | 129 ++++++++++++++++++
+ tools/book3/walk-page.html                    |  41 ++++++
+ 6 files changed, 285 insertions(+), 14 deletions(-)
+ create mode 100644 app/src/test/kotlin/studio/app/walk/WalkFacts.kt
+ create mode 100644 app/src/test/kotlin/studio/app/walk/WalkPage.kt
+ create mode 100644 tools/book3/walk-page.html
+
+diff --git a/app/src/test/kotlin/studio/app/walk/Hand.kt b/app/src/test/kotlin/studio/app/walk/Hand.kt
+index fac1f4c2c..f4a437746 100644
+--- a/app/src/test/kotlin/studio/app/walk/Hand.kt
++++ b/app/src/test/kotlin/studio/app/walk/Hand.kt
+@@ -68,18 +68,19 @@ internal class Asked(
+         question.options.singleOrNull { it.index == option }?.label ?: throw Lost("Option $option is not shown")
+ 
+     /** The name of the way to answer: a tool by its kind, everything else by one of [Ways]. */
+-    val way: String
+-        get() =
+-            when (input) {
+-                Input.Send -> Ways.SEND
+-                is Input.Fill -> Ways.PAGE
+-                is Input.PinIt -> Ways.CLAIM
+-                is Input.Dismiss -> Ways.DISMISS
+-                is Input.Timeout -> Ways.WAIT
+-                else -> question.way
+-            }
++    val way: String get() = input.way(::question)
+ }
+ 
++internal fun Input.way(question: () -> InteractionView): String =
++    when (this) {
++        Input.Send -> Ways.SEND
++        is Input.Fill -> Ways.PAGE
++        is Input.PinIt -> Ways.CLAIM
++        is Input.Dismiss -> Ways.DISMISS
++        is Input.Timeout -> Ways.WAIT
++        else -> question().way
++    }
++
+ internal val InteractionView.way: String get() = tool.takeIf { present == Presentation.TOOL } ?: present.way
+ 
+ internal val Presentation.way: String
+diff --git a/app/src/test/kotlin/studio/app/walk/OrderedWalkTest.kt b/app/src/test/kotlin/studio/app/walk/OrderedWalkTest.kt
+index 1fd9d8ede..d9464fbcc 100644
+--- a/app/src/test/kotlin/studio/app/walk/OrderedWalkTest.kt
++++ b/app/src/test/kotlin/studio/app/walk/OrderedWalkTest.kt
+@@ -5,6 +5,8 @@ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.ParameterizedRobolectricTestRunner
+ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
++import studio.testkit.Fixtures
++import java.io.File
+ 
+ /** The walk that somebody asked for by name: any title of this repository, one evening or all of them, road by road. */
+ @RunWith(ParameterizedRobolectricTestRunner::class)
+@@ -13,14 +15,27 @@ internal class OrderedWalkTest(
+ ) : WalkCase() {
+     @Test fun `as ordered`() {
+         assumeNotNull(walk)
+-        stage { stage ->
++        val home = File(PICTURES)
++        val name = checkNotNull(walk).toString()
++        stage(camera = WalkCamera(File(home, WalkFacts.folder(name)))) { stage ->
++            val plans = walk.plans(stage.title)
+             val finding = StopFinding(stage.player, stage.finger, stage.words)
+-            stage.play(checkNotNull(walk).plans(stage.title), atStop = listOf(WalkSave(stage.player), finding))
+-            finding.found().forEach { System.out.appendLine("finding=$it") }
++            val facts = WalkFacts(name, plans) { stage.player.state }
++            try {
++                stage.play(plans, atStop = listOf(WalkSave(stage.player), finding, facts))
++            } finally {
++                facts.found = finding.found()
++                facts.found.forEach { System.out.appendLine("finding=$it") }
++                walked += facts
++                WalkPage(checkNotNull(WalkOrder.given).title.value, walked, home).write(Fixtures.read(WalkPage.SHEET))
++            }
+         }
+     }
+ 
+     internal companion object {
++        /** The walks of this order so far. The page is written anew after each, so that a build that dies leaves one. */
++        private val walked = mutableListOf<WalkFacts>()
++
+         // Without an order there is one empty walk, because a test class must have a test.
+         @JvmStatic
+         @Parameters(name = "{0}")
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkCase.kt b/app/src/test/kotlin/studio/app/walk/WalkCase.kt
+index 348b53f1e..01b5c139c 100644
+--- a/app/src/test/kotlin/studio/app/walk/WalkCase.kt
++++ b/app/src/test/kotlin/studio/app/walk/WalkCase.kt
+@@ -22,6 +22,11 @@ internal abstract class WalkCase {
+     /** Pictures of this test lie in a folder of its own. */
+     protected fun stage(
+         held: HeldPhone = HeldPhone("in the hand"),
++        camera: WalkCamera = WalkCamera(File("$PICTURES/${javaClass.simpleName}/${held.name}")),
+         play: (WalkStage) -> Unit,
+-    ) = WalkStage(frames, held, WalkCamera(File("build/walk/${javaClass.simpleName}/${held.name}"))).use(play)
++    ) = WalkStage(frames, held, camera).use(play)
++
++    protected companion object {
++        const val PICTURES = "build/walk"
++    }
+ }
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkFacts.kt b/app/src/test/kotlin/studio/app/walk/WalkFacts.kt
+new file mode 100644
+index 000000000..279004232
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/WalkFacts.kt
+@@ -0,0 +1,80 @@
++package studio.app.walk
++
++import kotlinx.coroutines.CoroutineDispatcher
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.sim.walk.PlayingTime
++import studio.sim.walk.WalkPlan
++import studio.testkit.VirtualDirector
++import java.io.File
++import kotlin.coroutines.ContinuationInterceptor
++
++/** What a walk can say about itself in numbers, kinds and names of files, without a word of the story. [WalkPage] shows it. */
++internal class WalkFacts(
++    val walk: String,
++    plans: List<WalkPlan>,
++    private val state: () -> SessionState,
++) : AtStop {
++    val evenings = plans.map(::Evening)
++
++    /** What [StopFinding] has to say. Each line begins with its stop. */
++    var found = emptyList<String>()
++
++    /** Where the pictures of this walk lie. */
++    val folder: String = folder(walk)
++
++    /** Null: every evening came to its end. */
++    val stopped: Evening? get() = evenings.firstOrNull { !it.ended }
++
++    override fun stop(
++        plan: WalkPlan,
++        answer: Int,
++    ) {
++        val way = plan.beats[answer].input.way { state().interaction ?: throw Lost("Nothing is asked") }
++        evening(plan).stops += way
++    }
++
++    override fun end(plan: WalkPlan) {
++        evening(plan).ended = true
++    }
++
++    private fun evening(plan: WalkPlan) = evenings.single { it.plan === plan }
++
++    internal class Evening(
++        val plan: WalkPlan,
++    ) {
++        val number: Int = plan.pack.header.episode
++        val answers: Int = plan.beats.size
++
++        /** The questions to which the walk has come, each by the way to answer it. */
++        val stops = mutableListOf<String>()
++        var ended = false
++
++        /** Whatever the story names and nobody has made yet: its kind and its name. */
++        val empty: List<Pair<String, String>> =
++            plan.pack.header.assetRefs
++                .filter { it.placeholder }
++                .map { it.kind to it.id }
++
++        fun name(stop: Int) = "e$number-${stop.inc()}"
++
++        fun picture(
++            folder: File,
++            stop: Int,
++        ) = File(folder, "${name(stop)}-${stops[stop]}.png")
++
++        fun time(): PlayingTime =
++            VirtualDirector<TitleSession, SessionState>(
++                { scope, clock ->
++                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                    TitleSession(scope, plan.title, plan.pack, clock, carry = plan.before, dispatcher = dispatcher)
++                },
++                { it.state },
++            ).use { PlayingTime.of(plan, it.director, it::advance) }
++    }
++
++    companion object {
++        /** Two roads have the same stops, so each has a folder of its own. */
++        fun folder(walk: String): String = walk.replace(Regex("[^\\p{L}\\p{N}=]+"), "-").trim('-')
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkPage.kt b/app/src/test/kotlin/studio/app/walk/WalkPage.kt
+new file mode 100644
+index 000000000..30cc8b2cb
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/WalkPage.kt
+@@ -0,0 +1,129 @@
++package studio.app.walk
++
++import studio.sim.walk.Reader
++import java.io.File
++import kotlin.math.roundToInt
++
++/**
++ * All walks of an order on one sheet: what was found, then each road as a row of small pictures. A word of the story is only
++ * in the pictures. They and the page lie in [home], which is never committed.
++ */
++internal class WalkPage(
++    private val title: String,
++    private val walks: List<WalkFacts>,
++    private val home: File,
++) {
++    fun write(sheet: String): File {
++        home.mkdirs()
++        return File(home, "page.html").also { it.writeText(html(sheet)) }
++    }
++
++    fun html(sheet: String): String =
++        listOf("title" to title, "sum" to sum(), "found" to found(), "roads" to roads())
++            .plus(listOf("minutes" to minutes(), "empty" to empty()))
++            .fold(sheet) { page, (place, words) -> page.replace("{{$place}}", words) }
++
++    private fun sum(): String {
++        val evenings = walks.flatMap { it.evenings }
++        val open = walks.count { it.stopped != null } + walks.sumOf { it.found.size }
++        return listOf(
++            "${walks.count { it.stopped == null }} of ${walks.size} walks ended",
++            "${evenings.sumOf { it.stops.size }} of ${evenings.sumOf { it.answers }} stops seen",
++            "$open open",
++        ).joinToString(" · ")
++    }
++
++    private fun found(): String {
++        val lines = walks.flatMap { walk -> listOfNotNull(walk.lost()) + walk.found.map { walk.finding(it) } }
++        return if (lines.isEmpty()) "<p>Nothing.</p>" else lines.joinToString("\n", "<ul>\n", "\n</ul>") { "<li>$it</li>" }
++    }
++
++    private fun WalkFacts.lost(): String? {
++        val evening = stopped ?: return null
++        val where =
++            if (evening.stops.isEmpty()) {
++                "before the first question of evening ${evening.number}"
++            } else {
++                evening.name(evening.stops.lastIndex).let { "<a href=\"#$folder-$it\">$it</a>, or on the way to the next" }
++            }
++        return "<b class=\"bad\">Stopped</b> at $where · $walk. The reason is in build/walk-glass.txt."
++    }
++
++    private fun WalkFacts.finding(line: String): String {
++        val stop = line.substringBefore(':')
++        return "<a href=\"#$folder-$stop\">$stop</a>${line.removePrefix(stop).plain()} · $walk"
++    }
++
++    private fun roads() =
++        walks.joinToString("\n") { walk ->
++            walk.evenings.joinToString("\n", "<h3>${walk.walk}</h3>\n") { evening ->
++                val end = if (evening.ended) "ended" else "did not end"
++                val stops = evening.stops.indices.joinToString("\n") { walk.stop(evening, it) }
++                "<p class=\"sum\">Evening ${evening.number} · ${evening.answers} answers · $end</p>\n" +
++                    "<div class=\"road\">\n$stops\n${walk.last(evening)}</div>"
++            }
++        }
++
++    private fun WalkFacts.stop(
++        evening: WalkFacts.Evening,
++        stop: Int,
++    ): String {
++        val name = evening.name(stop)
++        val mark = if (found.any { it.startsWith("$name:") }) " class=\"bad\"" else ""
++        val picture = evening.picture(File(folder), stop)
++        return "<figure id=\"$folder-$name\"$mark>${shown(picture, name)}" +
++            "<figcaption>$name ${evening.stops[stop]}</figcaption></figure>"
++    }
++
++    /** What the glass showed when the walk could not go on. */
++    private fun WalkFacts.last(evening: WalkFacts.Evening): String {
++        val left = if (evening === stopped) LAST.map { File(folder, it) }.filter { File(home, it.path).exists() } else emptyList()
++        return left.joinToString("") {
++            val name = it.nameWithoutExtension
++            "<figure class=\"bad\">${shown(it, name)}<figcaption>$name</figcaption></figure>\n"
++        }
++    }
++
++    private fun shown(
++        picture: File,
++        name: String,
++    ) = if (File(home, picture.path).exists()) {
++        "<img loading=\"lazy\" src=\"${picture.path}\" alt=\"The glass at $name\">"
++    } else {
++        "<div></div>"
++    }
++
++    private fun minutes(): String {
++        val rows =
++            walks.flatMap { walk ->
++                walk.evenings.map { evening ->
++                    val time = evening.time()
++                    listOf("${evening.number}", walk.walk) + Reader.entries.map { "${time.of(it).all.roundToInt()}" }
++                }
++            }
++        return table(listOf("Evening", "Walk") + Reader.entries.map { it.name.lowercase() }, rows)
++    }
++
++    private fun empty(): String {
++        val rows =
++            walks
++                .flatMap { it.evenings }
++                .distinctBy { it.number }
++                .flatMap { evening -> evening.empty.map { (kind, name) -> listOf("${evening.number}", kind, name.plain()) } }
++        return if (rows.isEmpty()) "<p>Nothing.</p>" else table(listOf("Evening", "Kind", "Name"), rows)
++    }
++
++    private fun table(
++        head: List<String>,
++        rows: List<List<String>>,
++    ) = rows.joinToString("\n", "<table>\n<tr>${head.joinToString("") { "<th>$it</th>" }}</tr>\n", "\n</table>") { row ->
++        "<tr>${row.joinToString("") { "<td>$it</td>" }}</tr>"
++    }
++
++    private fun String.plain() = replace("&", "&amp;").replace("<", "&lt;")
++
++    companion object {
++        const val SHEET = "tools/book3/walk-page.html"
++        private val LAST = listOf("lost.png", "parting.png")
++    }
++}
+diff --git a/tools/book3/walk-page.html b/tools/book3/walk-page.html
+new file mode 100644
+index 000000000..6c889300a
+--- /dev/null
++++ b/tools/book3/walk-page.html
+@@ -0,0 +1,41 @@
++<!doctype html>
++<html lang="en">
++<!-- The sheet of a walk. app/src/test/.../walk/WalkPage.kt fills the places in double braces. No script, nothing from a network. -->
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width">
++<title>{{title}}: a walk</title>
++<style>
++  :root { color-scheme: light dark; --ink: light-dark(#17211f, #e6eeec); --soft: light-dark(#52615e, #a5b5b1);
++    --line: light-dark(#cbd6d3, #3a4744); --bad: light-dark(#a32219, #ffada4); --ground: light-dark(#f6f8f7, #101716); }
++  body { margin: 0 auto; max-width: 76rem; padding: 2rem 1.25rem 5rem; font: 1rem/1.5 system-ui, sans-serif; color: var(--ink);
++    background: var(--ground); }
++  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0; }
++  h2 { font-size: 1.125rem; margin: 3rem 0 .5rem; }
++  h3 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
++  p, ul { margin: .25rem 0; }
++  a { color: inherit; }
++  .sum, small, figcaption { color: var(--soft); }
++  .bad { color: var(--bad); }
++  .road { display: flex; gap: .75rem; overflow-x: auto; padding: 0 0 .75rem; margin: 0; }
++  figure { flex: 0 0 8.5rem; margin: 0; scroll-margin: 1rem; }
++  figure img, figure div { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 412 / 915; object-fit: cover;
++    border: 1px solid var(--line); }
++  figure.bad img, figure.bad div { border: 3px solid var(--bad); }
++  figure:target figcaption { text-decoration: underline; }
++  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
++  th, td { padding: .25rem 1.5rem .25rem 0; text-align: left; border-bottom: 1px solid var(--line); }
++</style>
++<h1>{{title}}</h1>
++<p class="sum">{{sum}}</p>
++<h2>Found</h2>
++{{found}}
++<h2>Roads</h2>
++{{roads}}
++<h2>Minutes</h2>
++<p class="sum">Worked out by a robot. The times for reading and thinking are guesses.</p>
++{{minutes}}
++<h2>Not made yet</h2>
++{{empty}}
++<h2>Not on this page</h2>
++<p>How it feels on a real phone, how it sounds, whether the story is any good.</p>
++</html>
+-- 
+2.43.0
+
