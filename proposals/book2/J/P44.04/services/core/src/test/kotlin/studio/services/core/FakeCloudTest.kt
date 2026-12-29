@@ -730,6 +730,22 @@ class FakeCloudTest {
         check(b.peek(title) == Success(null))
     }
 
+    @Test fun onlyTheWinningOfferNamesTheDeletionAcrossClients() = runBlocking {
+        check(a.present().deletionId == null)
+        a.allow()
+        check(a.upload(title, bytes, meta) is Success)
+        val first = a.present()
+        val winner = b.present()
+        val id = checkNotNull(winner.deletionId)
+        check(first.deletionId != id)
+        check(winner.delete { true } is Success)
+        check(first.delete { true } == Failure.Conflict)
+        check(a.present().deletionId == id)
+        check(phone.connect(store).present().deletionId == id)
+        check(b.delete(title) is Success)
+        check(checkNotNull(b.present().deletionId) != id)
+    }
+
     @Test fun deletionSurvivesClientReplacementWithoutAByteRead() = runBlocking {
         val empty = a.present()
         check(empty.meta == null && empty.absence == Absence.NeverWritten)

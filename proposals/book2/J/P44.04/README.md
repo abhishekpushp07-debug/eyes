@@ -111,6 +111,13 @@ default for providers without this history. Never infer first use from a
 null peek. The evidence expires with the offer and carries no authority to
 send. This is fake-store history only. The real provider remains held.
 
+For a deleted slot, `deletionId` names the exact deletion across observations
+and replacement clients. For an occupied slot the fake reserves a fresh
+opaque ID for removal through that offer alone. A competing offer cannot
+claim that ID. Every removal, even a repeated raw delete, changes it. Use
+only equality, never ordering. The ID contains no save, player or device
+data. Leave it null for an untouched slot or without equivalent proof.
+
 ## Deletion coordinated with local sync
 
 Use the guarded offer overload `delete(admit)` for settings. It defaults to

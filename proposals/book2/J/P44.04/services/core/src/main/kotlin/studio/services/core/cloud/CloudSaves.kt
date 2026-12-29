@@ -1,5 +1,6 @@
 package studio.services.core.cloud
 
+import java.util.UUID
 import studio.kernel.TitleId
 
 public data class CloudMeta(
@@ -47,6 +48,9 @@ public interface CloudOffer {
     public val title: TitleId
     public val meta: CloudMeta?
     public val absence: Absence get() = Absence.Unknown
+
+    /** Exact tombstone observed, or reserved for this occupied offer's deletion. Null without proof. */
+    public val deletionId: UUID? get() = null
 
     /** No I/O. False when continuity cannot be established. True grants no permission to write. */
     public fun isCurrent(): Boolean

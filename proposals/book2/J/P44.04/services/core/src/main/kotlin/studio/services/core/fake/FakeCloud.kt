@@ -1,5 +1,6 @@
 package studio.services.core.fake
 
+import java.util.UUID
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import studio.kernel.TitleId
@@ -52,7 +53,7 @@ public class FakeCloud private constructor(
 
     public class Store(internal val player: PlayerRef) {
         // A delete leaves a distinct revision so a suspended first upload cannot undo it.
-        internal class Revision(val save: Pair<CloudMeta, ByteArray>?) {
+        internal class Revision(val save: Pair<CloudMeta, ByteArray>?, val deletionId: UUID? = null) {
             // Retaining an old offer must not keep the old save bytes alive.
             val token = Any()
         }
@@ -116,6 +117,7 @@ public class FakeCloud private constructor(
             meta == null -> Absence.Deleted
             else -> Absence.Unknown
         }
+        override val deletionId = if (meta == null) observed?.deletionId else UUID.randomUUID()
         private val revision = observed?.token
         private val session = identity.session
         private val choice = profile.choices[title]
@@ -186,7 +188,8 @@ public class FakeCloud private constructor(
         private suspend fun remove(operation: Operation, admit: () -> Boolean): CloudResult<Unit> = dispatch(operation) {
             if (!admit()) return@dispatch Failure.Conflict
             invalid(operation)?.let { return@dispatch it }
-            store.saves[title] = Store.Revision(null)
+            val id = if (meta == null) UUID.randomUUID() else checkNotNull(deletionId)
+            store.saves[title] = Store.Revision(null, id)
             Success(Unit)
         }
     }
