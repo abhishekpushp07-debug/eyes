@@ -17,6 +17,24 @@ internal class HistoryExit(
 
 internal data class ExitSummary(val records: List<ExitRecord>, val userClosures: Int, val updates: Int)
 
+// Local selection only. Apply the trusted cutoff before reducing incident times to days.
+internal class DiagnosticsWindow<Grant : Any>(private val grant: Grant, private val afterMillis: Long) {
+    fun read(
+        previousReadMillis: Long,
+        readMillis: Long,
+        history: List<HistoryExit>?,
+        guardCrashMillis: Long? = null,
+        currentWindow: () -> DiagnosticsWindow<Grant>?,
+        currentGrant: () -> Grant?
+    ): ExitSummary? {
+        fun active() = currentGrant() === grant && currentWindow() === this
+        val lower = maxOf(previousReadMillis, afterMillis)
+        if (afterMillis < 0 || readMillis < lower || !active()) return null
+        val summary = readExits(lower, readMillis, history, guardCrashMillis)
+        return summary.takeIf { active() }
+    }
+}
+
 private const val LIMIT_MARKER = "per-app memory limit exceeded"
 
 internal fun readExits(
