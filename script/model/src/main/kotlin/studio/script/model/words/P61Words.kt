@@ -2,5 +2,31 @@ package studio.script.model.words
 
 /** Ledgers: who knows, who touched, who watched. Owner S03. */
 public object P61Words {
-    internal val words = PhaseWords("knows.")
+    /** Under his own message, when the question asks which one it was. */
+    public const val LEAK_MINE: String = "knows.leak.mine"
+
+    /** Spoken for a message that the sentence lies on: the line, then the words that stand in both. */
+    public const val LEAK_LAID: String = "knows.leak.laid"
+    public const val LEAK_BOTH: String = "knows.leak.both"
+    public const val LEAK_NOTHING: String = "knows.leak.nothing"
+
+    /** What a touch does, for a screen reader. */
+    public const val LEAK_LAY: String = "knows.leak.lay"
+    public const val LEAK_LIFT: String = "knows.leak.lift"
+
+    /** One line of a chat, spoken: with whom, when, what. */
+    public const val LEAK_LINE: String = "knows.leak.line"
+
+    internal val words =
+        PhaseWords(
+            "knows.",
+            LEAK_MINE to Line("Ye mere shabd hain.", "ये मेरे शब्द हैं।", "These are my words."),
+            LEAK_LAID to Line("{line} {both}", "{line} {both}", "{line} {both}"),
+            LEAK_BOTH to Line("Dono mein: {words}", "दोनों में: {words}", "In both: {words}"),
+            LEAK_NOTHING to
+                Line("Dono mein ek bhi shabd same nahi", "दोनों में एक भी शब्द एक सा नहीं", "Not one word in both"),
+            LEAK_LAY to Line("Patti yahan rakho", "पट्टी यहाँ रखें", "Lay the strip here"),
+            LEAK_LIFT to Line("Patti utha lo", "पट्टी उठा लें", "Take the strip off"),
+            LEAK_LINE to Line("{name}, {time}: {words}", "{name}, {time}: {words}", "{name}, {time}: {words}"),
+        )
 }
