@@ -1,4 +1,432 @@
-base 37392377a (book3/s11 of 11:00), two commits of the worker, P75.06 .09 .10, NOT PROVED: git apply --3way --binary
+# base 3a916e007: git am -3 s11-season.mbox
+From cb00c1d2d13897736a49412f19a2ba16132281d5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:32:50 +0000
+Subject: [PATCH 1/3] P75.07: Films are weighed apart, against the limits their
+ owner writes, and yellow comes at 80 percent
+
+Decisions 74 and 92, G43. An episode has three weights in media.json: without its films, its small films, its large films.
+Each is held against the limit that stands beside it in the same report, and that has to be the number of season.toml.
+A missing film weight waits, one byte too much fails. The sum of a season went: the mean holds for any number of episodes.
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqEeGF7JB1LCxgJLHrK
+---
+ docs/book3/season.toml            | 16 +++++--
+ tools/book3/season_limits.py      | 48 ++++++++++++++-----
+ tools/book3/season_report.py      | 21 +++++----
+ tools/book3/test_season_gate.py   | 11 +++--
+ tools/book3/test_season_limits.py | 78 +++++++++++++++++++++++--------
+ tools/book3/test_season_report.py |  7 ++-
+ 6 files changed, 130 insertions(+), 51 deletions(-)
+
+diff --git a/docs/book3/season.toml b/docs/book3/season.toml
+index 337c12ef6..9af1f3a0a 100644
+--- a/docs/book3/season.toml
++++ b/docs/book3/season.toml
+@@ -12,13 +12,19 @@ why = "One player who cannot go on is one too many, however rare the road."
+ [episode_mean_bytes]
+ from = "docs/budgets.md | Episode media, average | 1"
+ 
++# What one episode weighs, in three parts (decision 92). S13 writes the parts of each episode into media.json, and beside them, as `limit_<name>`, what
++# MediaLimits.kt allows. The weights are held against that, and that has to be the number here: nobody raises a limit in one place alone.
+ [episode_bytes]
+-value = 20000000
+-why = "Decision 74: 8 MB for its small films and 12 MB for the rest. S13's MediaLimits.kt owns both: `from` its table in budgets.md once that is joined."
++value = 12000000
++why = "Decision 92: what an episode installs without its films. Less than others take, for weak phones and slow networks."
+ 
+-[season_bytes]
+-value = 100000000
+-why = "Twelve episodes at the mean, and a little for what the whole title shares."
++[films_small_bytes]
++value = 8000000
++why = "Decision 92: the films a phone installs with the episode, in their small size."
++
++[films_large_bytes]
++value = 24000000
++why = "Decision 92: the same films in their large size, which are never installed. Three times the small ones."
+ 
+ [cold_start_ms]
+ from = "docs/budgets.md | Cold start to first hub frame | 1"
+diff --git a/tools/book3/season_limits.py b/tools/book3/season_limits.py
+index 0fc317dad..ac3563f3d 100644
+--- a/tools/book3/season_limits.py
++++ b/tools/book3/season_limits.py
+@@ -15,7 +15,11 @@ ROOT = Path(__file__).resolve().parents[2]
+ SEASON = "docs/book3/season.toml"
+ # docs/budgets.md counts in thousands: its 15 MB are the 15000000 bytes of docs/book1/slice.toml.
+ UNITS = {"KB": 1000, "MB": 1_000_000, "ms": 1, "percent": 1, "": 1}
+-EPISODE = re.compile(r"episode_bytes_([1-9]\d*)")
++# The three weights of an episode in media.json, `films_small_bytes_3`. Beside them stands `limit_films_small_bytes`.
++SHARES = {"episode_bytes": "without its films", "films_small_bytes": "in small films", "films_large_bytes": "in large films"}
++WEIGHT = re.compile(rf"({'|'.join(SHARES)})_([1-9]\d*)")
++# From four fifths of a limit on it is said aloud, and it still passes (decision 74).
++YELLOW = 80
+ 
+ 
+ def value(cell):
+@@ -56,20 +60,40 @@ def limits(data, read):
+     return found, faults
+ 
+ 
++def weights_of(numbers):
++    """{share: {episode: bytes}} of what media.json counts."""
++    weights = {share: {} for share in SHARES}
++    for name, size in numbers.items():
++        if match := WEIGHT.fullmatch(name):
++            weights[match[1]][int(match[2])] = size
++    return weights
++
++
++def unweighed(numbers, weights, episodes):
++    """What is missing before anything can be weighed."""
++    for share, sizes in weights.items():
++        if not sizes or sorted(sizes) != list(range(1, episodes + 1)):
++            yield f"media: of {episodes} episodes these have a weight {SHARES[share]}: {', '.join(map(str, sorted(sizes))) or 'none'}"
++        if f"limit_{share}" not in numbers:
++            yield f"media: does not say what an episode may weigh {SHARES[share]}"
++
++
+ def weigh(claim, found, episodes):
+-    """The claim about the weights of all [episodes]. [claim] is what season_reports says of media.json."""
++    """The claim about the weights of all [episodes]. [claim] is what season_reports says of media.json. A weight near its limit is yellow and passes."""
+     if claim.report is None:
+         return claim
+-    weights = {int(match[1]): size for name, size in claim.report["numbers"].items() if (match := EPISODE.fullmatch(name))}
+-    if not weights or sorted(weights) != list(range(1, episodes + 1)):
+-        word = reports.FAILED if claim.word == reports.FAILED else reports.WAITING
+-        weighed = ", ".join(map(str, sorted(weights))) or "none"
+-        return reports.Claim(word, (*claim.reasons, f"media: of {episodes} episodes these have a weight: {weighed}"), claim.report)
+-    whole = sum(weights.values())
+-    measured = [(f"episode {number}", size, "episode_bytes") for number, size in sorted(weights.items())]
+-    measured += [(f"the mean of {len(weights)} episodes", whole / len(weights), "episode_mean_bytes"), ("the season", whole, "season_bytes")]
+-    heavy = tuple(f"media: {name} has {size:.0f} bytes, at most {found[key]:.0f}" for name, size, key in measured if size > found[key])
+-    return reports.Claim(reports.FAILED if heavy else claim.word, claim.reasons + heavy, claim.report)
++    numbers = claim.report["numbers"]
++    weights = weights_of(numbers)
++    if missing := tuple(unweighed(numbers, weights, episodes)):
++        return reports.Claim(reports.FAILED if claim.word == reports.FAILED else reports.WAITING, claim.reasons + missing, claim.report)
++    limit = {share: numbers[f"limit_{share}"] for share in SHARES}
++    red = [f"media: allows {limit[share]:.0f} bytes {words}, season.toml {found[share]:.0f}" for share, words in SHARES.items() if limit[share] != found[share]]
++    measured = [(f"episode {number}", size, SHARES[share], limit[share]) for share, sizes in weights.items() for number, size in sorted(sizes.items())]
++    own = weights["episode_bytes"].values()
++    measured.append((f"the mean of {episodes} episodes", sum(own) / episodes, SHARES["episode_bytes"], found["episode_mean_bytes"]))
++    red += [f"media: {name} has {size:.0f} bytes {words}, at most {most:.0f}" for name, size, words, most in measured if size > most]
++    yellow = [f"media: yellow, {name} has {size:.0f} of {most:.0f} bytes {words}" for name, size, words, most in measured if YELLOW * most <= 100 * size <= 100 * most]
++    return reports.Claim(reports.FAILED if red else claim.word, (*claim.reasons, *red, *yellow), claim.report)
+ 
+ 
+ def load():
+diff --git a/tools/book3/season_report.py b/tools/book3/season_report.py
+index 68a17b2be..dccfa5a7a 100644
+--- a/tools/book3/season_report.py
++++ b/tools/book3/season_report.py
+@@ -14,7 +14,7 @@ import endings
+ import season_gate as gate
+ from endings import SIGNS
+ from season_debt import OWED
+-from season_limits import EPISODE
++from season_limits import weights_of
+ from season_reports import FAILED, PASSED, WAITING, build_of, judge
+ 
+ WIDTH = 140
+@@ -22,21 +22,24 @@ MOST = 12
+ """So many reasons of one claim are read. The rest is a number, and the gate itself prints them all."""
+ 
+ 
+-def lines_of(result):
++def lines_of(result, name=True):
+     reasons, more = result.claim.reasons[:MOST], len(result.claim.reasons) - MOST
+-    return [f"- {result.text} ({result.name})", *(f"  {reason}" for reason in reasons), *([f"  and {more} more"] if more > 0 else [])]
++    return [f"- {result.text}" + (f" ({result.name})" if name else ""), *(f"  {reason}" for reason in reasons), *([f"  and {more} more"] if more > 0 else [])]
+ 
+ 
+ def numbers_of(found):
+-    """Endings with their runs, and the heaviest episode. Empty as long as nobody has written them down."""
++    """Endings with their runs, and the episode of which a phone installs the most. Empty as long as nobody has written them down."""
+     said = {result.name: result.claim.report["numbers"] for result in found if result.claim.report}
+     campaign, lines = said.get("campaign", {}), []
+     for ending in endings.ids({"numbers": campaign}):
+         lines.append(f"- {ending}: {campaign[endings.RUNS + ending]:g} of {campaign.get('seasons', 0):g} robot seasons")
+-    weights = {int(match[1]): size for name, size in said.get("media", {}).items() if (match := EPISODE.fullmatch(name))}
+-    if weights:
+-        heaviest = max(weights, key=weights.get)
+-        lines.append(f"- the heaviest is episode {heaviest} with {weights[heaviest] / 1e6:.1f} MB, all together {sum(weights.values()) / 1e6:.1f} MB")
++    weights = weights_of(said.get("media", {}))
++    films = weights["films_small_bytes"]
++    installed = {number: size + films.get(number, 0) for number, size in weights["episode_bytes"].items()}
++    if installed:
++        heaviest = max(installed, key=installed.get)
++        lines.append(f"- the heaviest is episode {heaviest} with {installed[heaviest] / 1e6:.1f} MB installed, {films.get(heaviest, 0) / 1e6:.1f} MB of it films, "
++                     f"all together {sum(installed.values()) / 1e6:.1f} MB")
+     return lines
+ 
+ 
+@@ -61,7 +64,7 @@ def page(found, debts, build, day):
+     if by_word[FAILED]:
+         text += ["## Failed", ""] + [line for result in by_word[FAILED] for line in lines_of(result)] + [""]
+     if by_word[PASSED]:
+-        text += ["## Passed", ""] + [f"- {result.text}" for result in by_word[PASSED]] + [""]
++        text += ["## Passed", ""] + [line for result in by_word[PASSED] for line in lines_of(result, name=False)] + [""]
+     if numbers := numbers_of(found):
+         text += ["## In numbers", "", *numbers, ""]
+     if debts:
+diff --git a/tools/book3/test_season_gate.py b/tools/book3/test_season_gate.py
+index 589a8961e..5b29d1a28 100644
+--- a/tools/book3/test_season_gate.py
++++ b/tools/book3/test_season_gate.py
+@@ -12,13 +12,14 @@ from season_reports import FAILED, PASSED, WAITING
+ 
+ BUILD = gate.reports.Build("p75", "3f9a01c2d4e5" + "0" * 52, "5b470c502aaa" + "0" * 28, 2, 4)
+ FOUND = {
+-    "seasons": 10000, "stuck": 0, "episode_bytes": 24e6, "episode_mean_bytes": 8e6, "season_bytes": 100e6,
++    "seasons": 10000, "stuck": 0, "episode_mean_bytes": 8e6, "episode_bytes": 12e6, "films_small_bytes": 8e6, "films_large_bytes": 24e6,
+     "cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "languages": 3, "strangers": 3, "panel_people": 30, "panel_ended": 20,
+ }
+ PHONE = {"cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "memory_mb": 200, "battery": 0}
+ NUMBERS = {
+     "missing": {}, "endings": {}, "phone-plain": {}, "readers": {}, "strangers": {},
+-    "media": {"episode_bytes_1": 8e6, "episode_bytes_2": 8e6},
++    "media": {"limit_episode_bytes": 12e6, "limit_films_small_bytes": 8e6, "limit_films_large_bytes": 24e6,
++              "episode_bytes_1": 6e6, "films_small_bytes_1": 4e6, "films_large_bytes_1": 9e6, "episode_bytes_2": 6e6, "films_small_bytes_2": 0, "films_large_bytes_2": 0},
+     "campaign": {"seasons": 10000, "stuck": 0, "ending:home": 6000, "ending:away": 3999, "ending:late": 1},
+     "phone-floor": PHONE, "phone-middle": PHONE, "phone-reference": PHONE,
+     "panel": {"players": 30, "ended": 20, "playing": 0},
+@@ -57,7 +58,8 @@ class SeasonGateTest(unittest.TestCase):
+ 
+     def test_each_of_the_five_faults_is_named(self):
+         self.only("campaign", FAILED, "no robot reached late", 1, campaign=report({**NUMBERS["campaign"], "ending:late": 0}))
+-        self.only("media", FAILED, "episode 2 has 24000001 bytes", 1, media=report({"episode_bytes_1": 0, "episode_bytes_2": 24_000_001}))
++        self.only("media", FAILED, "episode 2 has 12000001 bytes without its films", 1, media=report({**NUMBERS["media"], "episode_bytes_1": 0, "episode_bytes_2": 12_000_001}))
++        self.only("media", FAILED, "episode 1 has 8000001 bytes in small films", 1, media=report({**NUMBERS["media"], "films_small_bytes_1": 8_000_001}))
+         self.only("missing", FAILED, "episode 2, picture cart: placeholder", 1, missing=report({}, [fault("picture", "placeholder")]))
+         self.only("media", FAILED, "clip cart: no_plain_form", 1, media=report(NUMBERS["media"], [fault("clip", "no_plain_form")]))
+         self.only("phone-floor", WAITING, "not written yet", 2, phone_floor=None)
+@@ -81,7 +83,8 @@ class SeasonGateTest(unittest.TestCase):
+             key = name.replace("-", "_")
+             self.only(name, WAITING, f"{name}: has seen {seen} {wanted}", 2, **{key: report(NUMBERS[name], seen=seen)})
+             self.assertEqual(0, gate.code(self.run_gate(**{key: report(NUMBERS[name], seen=seen + 1)})))
+-        self.only("media", WAITING, "of 2 episodes these have a weight: 1", 2, media=report({"episode_bytes_1": 8e6}))
++        less = {name: size for name, size in NUMBERS["media"].items() if name != "films_small_bytes_2"}
++        self.only("media", WAITING, "of 2 episodes these have a weight in small films: 1", 2, media=report(less))
+ 
+     def test_an_ending_that_the_robots_do_not_name_is_lost(self):
+         less = {key: number for key, number in NUMBERS["campaign"].items() if key != "ending:late"}
+diff --git a/tools/book3/test_season_limits.py b/tools/book3/test_season_limits.py
+index 6ac69363d..cec6baeae 100644
+--- a/tools/book3/test_season_limits.py
++++ b/tools/book3/test_season_limits.py
+@@ -7,21 +7,24 @@ import season_limits as limits
+ from season_reports import FAILED, PASSED, WAITING, Claim
+ 
+ BUDGETS = "| Budget | Floor device |\n| Episode media, average | 8 MB | same |\n| Cold start | 700 ms | 400 ms |\n| Robots | 0 faults | same |\n"
+-FOUND = {"episode_bytes": 24e6, "episode_mean_bytes": 8e6, "season_bytes": 100e6}
++FOUND = {"episode_mean_bytes": 8e6, "episode_bytes": 12_000_000, "films_small_bytes": 8_000_000, "films_large_bytes": 24_000_000}
++ALLOWED = {f"limit_{share}": FOUND[share] for share in limits.SHARES}
+ 
+ 
+ def read(file):
+     return BUDGETS if file == "budgets.md" else ""
+ 
+ 
+-def media(*sizes, word=PASSED, **others):
+-    numbers = {f"episode_bytes_{number}": size for number, size in enumerate(sizes, 1) if size is not None}
+-    return Claim(word, (), {"numbers": {**numbers, **others}})
++def media(*sizes, word=PASSED, films=0, **others):
++    """Every episode has [films] in both sizes. One with the size None has no weight at all."""
++    shares = (("episode_bytes", lambda size: size), ("films_small_bytes", lambda size: films), ("films_large_bytes", lambda size: films))
++    numbers = {f"{share}_{number}": of(size) for number, size in enumerate(sizes, 1) if size is not None for share, of in shares}
++    return Claim(word, (), {"numbers": {**ALLOWED, **numbers, **others}})
+ 
+ 
+ def weigh(claim, episodes=None):
+-    """As many [episodes] as the report has numbers, if the test says nothing else."""
+-    return limits.weigh(claim, FOUND, episodes or len(claim.report["numbers"]))
++    """As many [episodes] as the report has weights without films, if the test says nothing else."""
++    return limits.weigh(claim, FOUND, episodes or sum(name.startswith("episode_bytes") for name in claim.report["numbers"]))
+ 
+ 
+ class SeasonLimitsTest(unittest.TestCase):
+@@ -47,34 +50,68 @@ class SeasonLimitsTest(unittest.TestCase):
+             self.assertEqual(({}, [f"a: {value!r} is no limit"]), self.one(value=value, why="None."))
+ 
+     def test_one_byte_over_fails_with_the_number_of_the_episode(self):
+-        self.assertEqual(PASSED, weigh(media(24_000_000, 0, 0)).word)
+-        claim = weigh(media(0, 24_000_001, 0, 0))
+-        self.assertEqual((FAILED, 1), (claim.word, len(claim.reasons)))
+-        self.assertIn("episode 2 ", claim.reasons[0])
++        self.assertEqual(PASSED, weigh(media(12_000_000, 0, 0)).word)
++        claim = weigh(media(0, 12_000_001, 0, 0))
++        self.assertEqual((FAILED, ("media: episode 2 has 12000001 bytes without its films, at most 12000000",)), claim[:2])
++
++    def test_one_byte_of_film_too_much_fails_in_each_size(self):
++        for share, most, words in (("films_small_bytes", 8_000_000, "in small films"), ("films_large_bytes", 24_000_000, "in large films")):
++            self.assertEqual(PASSED, weigh(media(0, 0, **{f"{share}_2": most})).word)
++            claim = weigh(media(0, 0, **{f"{share}_2": most + 1}))
++            self.assertEqual((FAILED, (f"media: episode 2 has {most + 1} bytes {words}, at most {most}",)), claim[:2])
++
++    def test_films_do_not_count_into_the_rest_nor_into_the_mean(self):
++        claim = weigh(media(8_000_000, 8_000_000, films=6_000_000))
++        self.assertEqual((PASSED, ("media: yellow, the mean of 2 episodes has 8000000 of 8000000 bytes without its films",)), claim[:2])
++
++    def test_a_film_without_a_weight_waits_and_no_film_is_a_weight(self):
++        self.assertEqual((PASSED, ()), weigh(media(5, 5))[:2])
++        for share, words in (("films_small_bytes", "in small films"), ("films_large_bytes", "in large films")):
++            claim = media(5, 5)
++            del claim.report["numbers"][f"{share}_2"]
++            self.assertEqual((WAITING, (f"media: of 2 episodes these have a weight {words}: 1",)), weigh(claim)[:2])
++
++    def test_from_four_fifths_on_it_is_yellow_and_passes(self):
++        self.assertEqual((PASSED, ()), weigh(media(9_599_999, 0, films_small_bytes_2=6_399_999, films_large_bytes_2=19_199_999))[:2])
++        claim = weigh(media(9_600_000, 0, films_small_bytes_2=6_400_000, films_large_bytes_2=19_200_000))
++        self.assertEqual((PASSED, ("media: yellow, episode 1 has 9600000 of 12000000 bytes without its films",
++                                   "media: yellow, episode 2 has 6400000 of 8000000 bytes in small films",
++                                   "media: yellow, episode 2 has 19200000 of 24000000 bytes in large films")), claim[:2])
++        both = weigh(media(12_000_001, 9_600_000, 0, 0))
++        self.assertEqual((FAILED, ["episode 1 has", "yellow, episode 2"]), (both.word, [" ".join(reason.split()[1:4]) for reason in both.reasons]))
++
++    def test_a_limit_is_read_from_the_report_and_nobody_raises_it_alone(self):
++        for share in limits.SHARES:
++            claim = weigh(media(5, **{f"limit_{share}": FOUND[share] * 2}))
++            self.assertEqual(FAILED, claim.word)
++            self.assertIn(f"season.toml {FOUND[share]}", claim.reasons[0])
++            silent = media(5)
++            del silent.report["numbers"][f"limit_{share}"]
++            self.assertEqual((WAITING, 1), (weigh(silent).word, len(weigh(silent).reasons)))
+ 
+     def test_a_season_of_heavy_episodes_fails_by_its_mean(self):
+-        self.assertEqual(PASSED, weigh(media(8_000_000, 8_000_000)).word)
+-        self.assertIn("the mean of 2", weigh(media(8_000_000, 8_000_002)).reasons[0])
+-        self.assertEqual(PASSED, weigh(media(*[8_000_000] * 12)).word)
+-        self.assertEqual(1, len(weigh(media(*[8_000_000] * 13)).reasons))
++        for count in (2, 12, 19):
++            self.assertEqual(PASSED, weigh(media(*[8_000_000] * count)).word)
++            claim = weigh(media(*[8_000_000] * (count - 1), 8_000_000 + 2 * count))
++            self.assertEqual((FAILED, (f"media: the mean of {count} episodes has 8000002 bytes without its films, at most 8000000",)), claim[:2])
+ 
+     def test_an_episode_without_a_weight_waits_and_a_fault_stays_a_fault(self):
+         for claim in (media(), media(None, 5), media(5, None, 5), media(other=5)):
+-            self.assertEqual(WAITING, weigh(claim).word)
++            self.assertEqual(WAITING, weigh(claim, 1).word)
+         for claim in (media(5, word=FAILED), media(word=FAILED)):
+-            self.assertEqual(FAILED, weigh(claim).word)
++            self.assertEqual(FAILED, weigh(claim, 1).word)
+         absent = Claim(WAITING, ("media: not written yet",))
+         self.assertEqual(absent, weigh(absent, 3))
+ 
+     def test_the_last_episode_left_out_waits_and_a_second_name_hides_nothing(self):
+-        for claim, episodes in ((media(5, 5), 3), (media(5, 5, 5), 2), (media(24_000_001, episode_bytes_01=5), 2)):
++        for claim, episodes in ((media(5, 5), 3), (media(5, 5, 5), 2), (media(12_000_001, episode_bytes_01=5), 2)):
+             self.assertEqual(WAITING, weigh(claim, episodes).word)
+-        self.assertEqual("media: of 3 episodes these have a weight: 1, 2", weigh(media(5, 5), 3).reasons[0])
++        self.assertEqual("media: of 3 episodes these have a weight without its films: 1, 2", weigh(media(5, 5), 3).reasons[0])
+ 
+     def test_the_command_ends_with_the_word_of_the_weights(self):
+         with patch.object(limits.reports, "build_of", return_value=limits.reports.Build("p75", "abc", "e1", 2, 3)), redirect_stdout(io.StringIO()):
+             self.assertEqual(0, limits.main([]))
+-            for claim, code in ((media(5, 5), 0), (media(5, 99_000_000), 1), (media(5), 2)):
++            for claim, code in ((media(5, 5), 0), (media(5, 12_000_001), 1), (media(5), 2)):
+                 with patch.object(limits.reports, "claims", return_value={"media": claim}):
+                     self.assertEqual(code, limits.main(["build/titles/p75"]))
+             with patch.object(limits, "load", return_value=({}, ["a: nothing"])):
+@@ -83,7 +120,8 @@ class SeasonLimitsTest(unittest.TestCase):
+     def test_the_real_file_is_in_order(self):
+         found, faults = limits.load()
+         self.assertEqual([], faults)
+-        self.assertLessEqual({"seasons", "stuck", "episode_bytes", "episode_mean_bytes", "season_bytes"}, set(found))
++        self.assertLessEqual({"seasons", "stuck", "episode_mean_bytes", *limits.SHARES}, set(found))
++        self.assertEqual([12e6, 8e6, 24e6], [found[share] for share in limits.SHARES], "decision 92")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tools/book3/test_season_report.py b/tools/book3/test_season_report.py
+index d46346c74..93152af3b 100644
+--- a/tools/book3/test_season_report.py
++++ b/tools/book3/test_season_report.py
+@@ -42,7 +42,7 @@ FAILED: 10 passed, 1 failed, 1 waiting.
+ - home: 6000 of 10000 robot seasons
+ - away: 3999 of 10000 robot seasons
+ - late: 1 of 10000 robot seasons
+-- the heaviest is episode 1 with 8.0 MB, all together 16.0 MB
++- the heaviest is episode 1 with 10.0 MB installed, 4.0 MB of it films, all together 16.0 MB
+ 
+ ## Debts
+ 
+@@ -66,6 +66,11 @@ class SeasonReportTest(unittest.TestCase):
+         self.assertLess(text.index("## Failed"), text.index("## Passed"))
+         self.assertNotIn("## Waits", page())
+ 
++    def test_what_is_yellow_is_read_although_it_has_passed(self):
++        text = page(media=report({**NUMBERS["media"], "films_small_bytes_1": 6_400_000}))
++        self.assertIn("- light enough, and a plain form for everything\n  media: yellow, episode 1 has 6400000 of 8000000 bytes in small films\n", text)
++        self.assertTrue(text.split("\n")[2].startswith("PASSED: 12 passed"))
++
+     def test_no_line_is_longer_than_140(self):
+         long = {**fault("clip", "x" * 90), "id": "y" * 90}
+         for text in (page(), page(missing=report({}, [long] * 40)), page(**{name.replace("-", "_"): None for name in gate.NAMES})):
+-- 
+2.43.0
+
+
+From 3078ac8c7adb2ed604a1c6a87790fc4bc90bd62b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:58:32 +0000
+Subject: [PATCH 2/3] wip, not proved: P75.06, P75.09, P75.10: Decoders are
+ counted, the season without 3D and video, both forms reach the same world
+
+The patch wip/s11-season-app.patch on the round, not compiled since. PlainModeKt is in the forbidden list of ReleaseDexTest, not run.
+New and expected red: theBackOfThePhoneLeadsFromTheReelToTheFeed. By reading, the app is wrong and not the test: ReelPager.kt has no
+PageBackHandler(acts.leave), so the phone's back pops the whole app and he stands on the home screen. No progress is lost, only his place.
+S09 has mended it on its own branch, ebcff1776 (P63.17), which is neither in the round nor in its waiting hash b060e617a.
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqEeGF7JB1LCxgJLHrK
+---
+ .../kotlin/studio/app/debug/DebugMenu.kt      |   2 +-
+ .../kotlin/studio/app/debug/PlainMode.kt      |  29 +++
+ .../main/kotlin/studio/app/book3/P54Wiring.kt |   7 +-
+ app/src/test/kotlin/studio/app/SlicePlayer.kt |   4 +-
+ .../studio/app/book3/CountedDecoders.kt       | 139 +++++++++++
+ .../studio/app/book3/DecoderLimitTest.kt      | 176 ++++++++++++++
+ .../test/kotlin/studio/app/book3/FilmTitle.kt | 226 ++++++++++++++++++
+ .../kotlin/studio/app/book3/PlainModeTest.kt  | 138 +++++++++++
+ .../kotlin/studio/app/book3/SeasonWalkTest.kt | 179 ++++++++++++++
+ ...on-adrift-full-w360dp-h640dp-night-1.0.png | Bin 0 -> 30194 bytes
+ ...adrift-full-w360dp-h640dp-notnight-1.0.png | Bin 0 -> 30222 bytes
+ ...n-adrift-plain-w360dp-h640dp-night-1.0.png | Bin 0 -> 30194 bytes
+ ...drift-plain-w360dp-h640dp-notnight-1.0.png | Bin 0 -> 30222 bytes
+ ...on-hammer-full-w360dp-h640dp-night-1.0.png | Bin 0 -> 22929 bytes
+ ...hammer-full-w360dp-h640dp-notnight-1.0.png | Bin 0 -> 22933 bytes
+ ...n-hammer-plain-w360dp-h640dp-night-1.0.png | Bin 0 -> 22929 bytes
+ ...ammer-plain-w360dp-h640dp-notnight-1.0.png | Bin 0 -> 22933 bytes
+ ...ason-home-full-w360dp-h640dp-night-1.0.png | Bin 0 -> 21217 bytes
+ ...n-home-full-w360dp-h640dp-notnight-1.0.png | Bin 0 -> 21293 bytes
+ ...son-home-plain-w360dp-h640dp-night-1.0.png | Bin 0 -> 21217 bytes
+ ...-home-plain-w360dp-h640dp-notnight-1.0.png | Bin 0 -> 21293 bytes
+ .../src/test/kotlin/ReleaseDexTest.kt         |   1 +
+ 22 files changed, 898 insertions(+), 3 deletions(-)
+ create mode 100644 app/src/debug/kotlin/studio/app/debug/PlainMode.kt
+ create mode 100644 app/src/test/kotlin/studio/app/book3/CountedDecoders.kt
+ create mode 100644 app/src/test/kotlin/studio/app/book3/DecoderLimitTest.kt
+ create mode 100644 app/src/test/kotlin/studio/app/book3/FilmTitle.kt
+ create mode 100644 app/src/test/kotlin/studio/app/book3/PlainModeTest.kt
+ create mode 100644 app/src/test/kotlin/studio/app/book3/SeasonWalkTest.kt
+ create mode 100644 app/src/test/snapshots/season-adrift-full-w360dp-h640dp-night-1.0.png
+ create mode 100644 app/src/test/snapshots/season-adrift-full-w360dp-h640dp-notnight-1.0.png
+ create mode 100644 app/src/test/snapshots/season-adrift-plain-w360dp-h640dp-night-1.0.png
+ create mode 100644 app/src/test/snapshots/season-adrift-plain-w360dp-h640dp-notnight-1.0.png
+ create mode 100644 app/src/test/snapshots/season-hammer-full-w360dp-h640dp-night-1.0.png
+ create mode 100644 app/src/test/snapshots/season-hammer-full-w360dp-h640dp-notnight-1.0.png
+ create mode 100644 app/src/test/snapshots/season-hammer-plain-w360dp-h640dp-night-1.0.png
+ create mode 100644 app/src/test/snapshots/season-hammer-plain-w360dp-h640dp-notnight-1.0.png
+ create mode 100644 app/src/test/snapshots/season-home-full-w360dp-h640dp-night-1.0.png
+ create mode 100644 app/src/test/snapshots/season-home-full-w360dp-h640dp-notnight-1.0.png
+ create mode 100644 app/src/test/snapshots/season-home-plain-w360dp-h640dp-night-1.0.png
+ create mode 100644 app/src/test/snapshots/season-home-plain-w360dp-h640dp-notnight-1.0.png
+
 diff --git a/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt b/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt
 index 3120a2b5a..a7c467f34 100644
 --- a/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt
@@ -14,7 +442,7 @@ index 3120a2b5a..a7c467f34 100644
  }
 diff --git a/app/src/debug/kotlin/studio/app/debug/PlainMode.kt b/app/src/debug/kotlin/studio/app/debug/PlainMode.kt
 new file mode 100644
-index 000000000..138479642
+index 000000000..10f880d62
 --- /dev/null
 +++ b/app/src/debug/kotlin/studio/app/debug/PlainMode.kt
 @@ -0,0 +1,29 @@
@@ -30,9 +458,9 @@ index 000000000..138479642
 +import studio.ui.kit.effects.DeviceTier
 +
 +/**
-+ * Started with `--ez studio.debug.plain true` the phone is a weak one: no 3D, no decoder, small pictures. It says no more than
-+ * such a phone says of itself: its tier, which decides over 3D and the size of pictures, and its memory, which decides over
-+ * the decoders.
++ * Started with `--ez studio.debug.plain true` the phone is a weak one: no 3D, no decoder, small pictures. It says no more
++ * than such a phone says of itself: its tier, which decides over 3D and the size of pictures, and its memory, which
++ * decides over the decoders.
 + */
 +@Composable
 +internal fun PlainMode(
@@ -249,10 +677,10 @@ index 000000000..27def9df6
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/DecoderLimitTest.kt b/app/src/test/kotlin/studio/app/book3/DecoderLimitTest.kt
 new file mode 100644
-index 000000000..c49ff284a
+index 000000000..6a832813c
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/DecoderLimitTest.kt
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,176 @@
 +package studio.app.book3
 +
 +import android.media.MediaCodec
@@ -308,6 +736,16 @@ index 000000000..c49ff284a
 +                assertTrue(CountedDecoders.mostFilms(screen) <= limit, "$screen opened more than $limit")
 +                player.host.exit()
 +            }
++        }
++
++    /** The back of the phone takes away the reel and nothing else. He must not have to look for the feed again. */
++    @Test
++    fun theBackOfThePhoneLeadsFromTheReelToTheFeed() =
++        SlicePlayer(frames).use { player ->
++            player.show("reels", pages.getValue("reels"))
++            player.back()
++            val posts = listOf(FilmTitle.FIRST, FilmTitle.SECOND)
++            assertEquals(posts, posts.filter { post -> player.nodes().any { row -> row.labels().any { post in it } } })
 +        }
 +
 +    /** Somebody opens a decoder beside the wiring and forgets it. */
@@ -6385,4 +6823,1326 @@ nII98%27I3}=l^dDA2N1=x|pq&qXB$_DRAYIon^H-;=w-w2r3sj
 
 literal 0
 HcmV?d00001
+
+diff --git a/build-logic/convention/src/test/kotlin/ReleaseDexTest.kt b/build-logic/convention/src/test/kotlin/ReleaseDexTest.kt
+index 0026ffbbd..04218757f 100644
+--- a/build-logic/convention/src/test/kotlin/ReleaseDexTest.kt
++++ b/build-logic/convention/src/test/kotlin/ReleaseDexTest.kt
+@@ -33,6 +33,7 @@ class ReleaseDexTest {
+             "studio.app.BenchmarkActivity",
+             "studio.app.PickerBenchmarkActivity",
+             "studio.app.debug.DoctorMenu",
++            "studio.app.debug.PlainModeKt",
+             "studio.app.gallery.GalleryKt",
+         )
+ 
+-- 
+2.43.0
+
+
+From 854dbbd07f0409c97a17da0fc7922146b3beb786 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:58:32 +0000
+Subject: [PATCH 3/3] wip, not proved: P75.11: The phone's world is held
+ against the computer's, and a kill at a seeded answer has to end in the same
+ one
+
+Green: the Python side, test_season_run 23, test_kill_robot 13, test_season_health 11, ten breaks each caught.
+Not compiled: :sim:robotSeason with RobotSeasonTest, and in the app WorldProbe, StartProbe, Robot, DebugIntents, DebugRobotTest.
+WorldProbe.kt has no Android and is compiled by :sim too, so the robot of the computer is the robot of the phone.
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqEeGF7JB1LCxgJLHrK
+---
+ .../kotlin/studio/app/debug/DebugIntents.kt   |   5 +-
+ .../kotlin/studio/app/debug/DebugMenu.kt      |   4 +-
+ .../debug/kotlin/studio/app/debug/Robot.kt    |  48 +++---
+ .../kotlin/studio/app/debug/StartProbe.kt     |  55 +++++-
+ .../kotlin/studio/app/debug/WorldProbe.kt     |  73 ++++----
+ .../kotlin/studio/app/debug/DebugRobotTest.kt |  53 +++++-
+ .../src/main/kotlin/StudioCoveragePlugin.kt   |   5 +-
+ .../test/kotlin/StudioCoveragePluginTest.kt   |   2 +-
+ sim/build.gradle.kts                          |  37 ++++-
+ .../test/kotlin/studio/sim/RobotSeasonTest.kt | 140 ++++++++++++++++
+ tools/device/kill-test.sh                     |   3 +-
+ tools/device/kill_robot.py                    |  16 +-
+ tools/device/season-run.sh                    |   4 +-
+ tools/device/season_run.py                    | 100 +++++++----
+ tools/device/test_kill_robot.py               |  25 ++-
+ tools/device/test_season_health.py            |   1 +
+ tools/device/test_season_run.py               | 157 +++++++++++++++---
+ 17 files changed, 590 insertions(+), 138 deletions(-)
+ create mode 100644 sim/src/test/kotlin/studio/sim/RobotSeasonTest.kt
+
+diff --git a/app/src/debug/kotlin/studio/app/debug/DebugIntents.kt b/app/src/debug/kotlin/studio/app/debug/DebugIntents.kt
+index e3b4e4088..128d6ee12 100644
+--- a/app/src/debug/kotlin/studio/app/debug/DebugIntents.kt
++++ b/app/src/debug/kotlin/studio/app/debug/DebugIntents.kt
+@@ -3,14 +3,13 @@ package studio.app.debug
+ import android.content.Intent
+ import studio.kernel.TitleId
+ 
+-internal enum class RobotPolicy { FIRST, RIGHT, RANDOM }
+-
+ internal data class DebugIntents(
+     val title: TitleId?,
+     val menu: Boolean,
+     val play: Boolean,
+     val policy: RobotPolicy,
+     val seed: Long,
++    val stop: Int?,
+ ) {
+     companion object {
+         fun from(intent: Intent?): DebugIntents {
+@@ -21,9 +20,11 @@ internal data class DebugIntents(
+                 intent?.getBooleanExtra("studio.debug.play", false) == true,
+                 RobotPolicy.entries.firstOrNull { it.name.equals(selected, ignoreCase = true) } ?: RobotPolicy.FIRST,
+                 intent?.getLongExtra("studio.debug.seed", DEFAULT_SEED) ?: DEFAULT_SEED,
++                intent?.getIntExtra("studio.debug.stop", NOWHERE)?.takeIf { it > NOWHERE },
+             )
+         }
+     }
+ }
+ 
+ private const val DEFAULT_SEED = 1L
++private const val NOWHERE = 0
+diff --git a/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt b/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt
+index a7c467f34..e902390b6 100644
+--- a/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt
++++ b/app/src/debug/kotlin/studio/app/debug/DebugMenu.kt
+@@ -91,7 +91,7 @@ private fun DebugPanels(
+ }
+ 
+ private class Tools(
+-    launch: DebugIntents,
++    private val launch: DebugIntents,
+     val export: () -> Unit,
+ ) {
+     var visible by mutableStateOf(launch.menu)
+@@ -114,7 +114,7 @@ private class Tools(
+         try {
+             report =
+                 withContext(host.graph.dispatchers.default) {
+-                    val status = model.play(session, policy, seed)
++                    val status = model.play(session, policy, seed, launch.stop, ::killAt)
+                     model.log(session)
+                     "Robot · $status"
+                 }
+diff --git a/app/src/debug/kotlin/studio/app/debug/Robot.kt b/app/src/debug/kotlin/studio/app/debug/Robot.kt
+index 7ced86fe7..5a3d7f8b8 100644
+--- a/app/src/debug/kotlin/studio/app/debug/Robot.kt
++++ b/app/src/debug/kotlin/studio/app/debug/Robot.kt
+@@ -1,5 +1,6 @@
+ package studio.app.debug
+ 
++import android.os.Process
+ import android.util.Log
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.withTimeoutOrNull
+@@ -9,14 +10,16 @@ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+-import studio.engine.vm.WorldHash
+-import studio.kernel.EndingId
+-import studio.script.model.story.EndingTable
++import studio.engine.vm.Input
++import studio.engine.world.Status
+ 
++/** Right after the answer with the number [stop] of this episode comes [kill], whether that answer is saved or not. */
+ internal suspend fun WorldProbe.play(
+     session: TitleSession,
+     policy: RobotPolicy,
+     seed: Long,
++    stop: Int? = null,
++    kill: (Int) -> Unit = {},
+ ): SessionStatus {
+     session.setAutoSend(false)
+     session.intent(Intent.SetPace(Pace.INSTANT))
+@@ -37,11 +40,23 @@ internal suspend fun WorldProbe.play(
+                 }
+             }
+         if (after == null || after.lastRejection != null) return session.state.value.status
+-        if (request is Intent.Play && !accept(request.input)) return after.status
++        if (request is Intent.Play && !goesOn(request.input, stop, kill)) return after.status
+     }
+     return session.state.value.status
+ }
+ 
++/** Never killed after the last answer: then the app would open the next episode, and season_run.py waits for the end of this one. */
++private fun WorldProbe.goesOn(
++    input: Input,
++    stop: Int?,
++    kill: (Int) -> Unit,
++): Boolean {
++    if (!accept(input)) return false
++    val dies = stop != null && answers >= stop && step.world.status != Status.ENDED
++    if (dies) kill(answers)
++    return !dies
++}
++
+ private fun WorldProbe.request(
+     state: SessionState,
+     policy: RobotPolicy,
+@@ -63,26 +78,17 @@ private fun SessionState.navigation(): Intent? {
+     }
+ }
+ 
+-internal fun WorldProbe.log(session: TitleSession) {
+-    for (line in report(session.state.value)) Log.i("Studio", line)
++/** As `am force-stop` does it: no callback runs and nothing is saved any more. */
++internal fun killAt(answers: Int) {
++    Log.i("Studio", lastWord(answers))
++    Process.killProcess(Process.myPid())
+ }
+ 
+-/** What `tools/device` reads in the log. season_run.py needs the line of the episode before the one of the robot. */
+-internal fun WorldProbe.report(state: SessionState): List<String> {
+-    val episode = "episode ${step.world.episode.episode} ended" + ending()?.let { ", $it" }.orEmpty()
+-    val robot = "world hash ${WorldHash.of(step.world)} revealed seq ${state.view.revealed} ${state.status}"
+-    return if (state.status == SessionStatus.EPISODE_ENDED) listOf(episode, robot) else listOf(robot)
+-}
++/** season_run.py waits for this line. Without it a dead app has crashed. */
++internal fun lastWord(answers: Int): String = "killed after answer $answers"
+ 
+-/** The ending of the road that was played, from the table in the pack. No earlier episode carries that table. */
+-private fun WorldProbe.ending(): EndingId? {
+-    val table = EndingTable.TABLE.of(pack) ?: return null
+-    val results = season.record(step.world.result ?: return null).results.take(table.after)
+-    val settled =
+-        results.flatMapIndexed { index, result ->
+-            result.attempts.mapNotNull { at -> at.settled?.let { EndingTable.Settled(index.inc(), at.index, it) } }
+-        }
+-    return results.getOrNull(table.after.dec())?.let { table.of(it.flags, settled.toSet()) }?.id
++internal fun WorldProbe.log(session: TitleSession) {
++    for (line in report(session.state.value)) Log.i("Studio", line)
+ }
+ 
+ private const val ACTION_BUDGET = 5000
+diff --git a/app/src/debug/kotlin/studio/app/debug/StartProbe.kt b/app/src/debug/kotlin/studio/app/debug/StartProbe.kt
+index 68fe5a84c..18e666183 100644
+--- a/app/src/debug/kotlin/studio/app/debug/StartProbe.kt
++++ b/app/src/debug/kotlin/studio/app/debug/StartProbe.kt
+@@ -1,13 +1,20 @@
+ package studio.app.debug
+ 
++import kotlinx.collections.immutable.toPersistentMap
+ import studio.app.RootHost
+ import studio.app.RootState
+ import studio.engine.save.SaveCodec
++import studio.engine.save.SaveFile
+ import studio.engine.vm.ReplayResult
+ import studio.engine.vm.Replayer
++import studio.engine.vm.Vm
+ import studio.engine.vm.WorldHash
++import studio.engine.world.Carry
++import studio.engine.world.EpisodeKey
+ import studio.engine.world.World
+ import studio.kernel.Hash
++import studio.script.model.ir.EpisodePack
++import studio.script.model.pack.TitlePack
+ 
+ /** Do not attach diagnostics to an unrelated or already completed episode. */
+ internal suspend fun RootHost.startProbe(): WorldProbe? {
+@@ -17,8 +24,48 @@ internal suspend fun RootHost.startProbe(): WorldProbe? {
+     val save = graph.store(active.titleId).load().getOrNull() ?: return null
+     val current = save.current ?: return null
+     val pack = graph.packs.episode(current.key).getOrNull() ?: return null
+-    val start = World.start(installed, pack, current.carry, current.seed)
+-    val replay = Replayer.replay(pack, start, current.journal) as? ReplayResult.Finished ?: return null
+-    if (state.value !== active || active.session.debugHash() != WorldHash.of(replay.step.world)) return null
+-    return WorldProbe(pack, replay.step, Hash.sha256(SaveCodec.encode(save)).hex, save.season)
++    val probe = save.probe(installed, pack) ?: return null
++    return probe.takeIf { state.value === active && active.session.debugHash() == WorldHash.of(it.step.world) }
++}
++
++/** Where the save stands. Null when it has no open episode, or its answers no longer fit the [pack]. */
++internal fun SaveFile.probe(
++    title: TitlePack,
++    pack: EpisodePack,
++): WorldProbe? {
++    val open = current ?: return null
++    val start = World.start(title, pack, open.carry, open.seed)
++    val replay = Replayer.replay(pack, start, open.journal) as? ReplayResult.Finished ?: return null
++    return WorldProbe(pack, replay.step, Hash.sha256(SaveCodec.encode(this)).hex, season, open.journal.inputs.size)
++}
++
++internal enum class CarryPreset { DEFAULT, LOW, HIGH }
++
++internal fun CarryPreset.build(title: TitlePack): Carry =
++    Carry(
++        meters =
++            title.manifest.meters
++                .associate { meter ->
++                    val level =
++                        when (this) {
++                            CarryPreset.DEFAULT -> meter.start
++                            CarryPreset.LOW -> meter.min
++                            CarryPreset.HIGH -> meter.max
++                        }
++                    meter.id to level
++                }.toPersistentMap(),
++    )
++
++/** Developer jumps are isolated simulations. They never overwrite an automatic slot. */
++internal suspend fun RootHost.preview(
++    number: Int,
++    preset: CarryPreset,
++    seed: Long,
++): WorldProbe? {
++    val installed = title.value ?: return null
++    val manifest = installed.manifest
++    val season = manifest.seasons.firstOrNull { it.episodes.any { ref -> ref.number == number } } ?: return null
++    val key = EpisodeKey(manifest.id, season.id, number)
++    val pack = graph.packs.episode(key).getOrNull() ?: return null
++    return WorldProbe(pack, Vm.run(pack, World.start(installed, pack, preset.build(installed), seed)))
+ }
+diff --git a/app/src/debug/kotlin/studio/app/debug/WorldProbe.kt b/app/src/debug/kotlin/studio/app/debug/WorldProbe.kt
+index 75f6bb677..8624f629c 100644
+--- a/app/src/debug/kotlin/studio/app/debug/WorldProbe.kt
++++ b/app/src/debug/kotlin/studio/app/debug/WorldProbe.kt
+@@ -1,62 +1,40 @@
+ package studio.app.debug
+ 
+-import kotlinx.collections.immutable.toPersistentMap
+-import studio.app.RootHost
+ import studio.engine.query.interactionView
++import studio.engine.session.SessionState
++import studio.engine.session.SessionStatus
+ import studio.engine.vm.Block
+ import studio.engine.vm.Input
+ import studio.engine.vm.Step
+ import studio.engine.vm.Vm
+ import studio.engine.vm.WorldHash
+-import studio.engine.world.Carry
+-import studio.engine.world.EpisodeKey
+ import studio.engine.world.SeasonState
+-import studio.engine.world.World
++import studio.kernel.EndingId
+ import studio.kernel.Rng
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.PagePart
+ import studio.script.model.ir.Presentation
+-import studio.script.model.pack.TitlePack
+-
+-internal enum class CarryPreset { DEFAULT, LOW, HIGH }
+-
+-internal fun CarryPreset.build(title: TitlePack): Carry =
+-    Carry(
+-        meters =
+-            title.manifest.meters
+-                .associate { meter ->
+-                    val level =
+-                        when (this) {
+-                            CarryPreset.DEFAULT -> meter.start
+-                            CarryPreset.LOW -> meter.min
+-                            CarryPreset.HIGH -> meter.max
+-                        }
+-                    meter.id to level
+-                }.toPersistentMap(),
+-    )
+-
+-/** Developer jumps are isolated simulations. They never overwrite an automatic slot. */
+-internal suspend fun RootHost.preview(
+-    number: Int,
+-    preset: CarryPreset,
+-    seed: Long,
+-): WorldProbe? {
+-    val installed = title.value ?: return null
+-    val manifest = installed.manifest
+-    val season = manifest.seasons.firstOrNull { it.episodes.any { ref -> ref.number == number } } ?: return null
+-    val key = EpisodeKey(manifest.id, season.id, number)
+-    val pack = graph.packs.episode(key).getOrNull() ?: return null
+-    return WorldProbe(pack, Vm.run(pack, World.start(installed, pack, preset.build(installed), seed)))
+-}
++import studio.script.model.story.EndingTable
++
++internal enum class RobotPolicy { FIRST, RIGHT, RANDOM }
+ 
+-/** The reader receives only intents. A separate VM tracks accepted inputs for diagnostics and answer keys. */
++/**
++ * The reader receives only intents. A separate VM tracks accepted inputs for diagnostics and answer keys.
++ * This file knows nothing of Android: `:sim` compiles it too, so that a computer plays the season of season_run.py with
++ * the very same robot.
++ */
+ internal class WorldProbe(
+     val pack: EpisodePack,
+     var step: Step,
+     val saveHash: String? = null,
+     val season: SeasonState = SeasonState(),
++    answers: Int = 0,
+ ) {
++    /** How many inputs this episode has taken, those of the save included. */
++    var answers = answers
++        private set
++
+     fun next(
+         policy: RobotPolicy,
+         seed: Long,
+@@ -159,6 +137,7 @@ internal class WorldProbe(
+         val after = Vm.apply(pack, step.world, input).getOrNull() ?: return false
+         if (step.world === after.world) return false
+         step = after
++        answers++
+         return true
+     }
+ 
+@@ -179,3 +158,21 @@ internal class WorldProbe(
+             }
+         }
+ }
++
++/** What `tools/device` reads in the log. season_run.py needs the line of the episode before the one of the robot. */
++internal fun WorldProbe.report(state: SessionState): List<String> {
++    val episode = "episode ${step.world.episode.episode} ended" + ending()?.let { ", $it" }.orEmpty()
++    val robot = "world hash ${WorldHash.of(step.world)} revealed seq ${state.view.revealed} ${state.status}"
++    return if (state.status == SessionStatus.EPISODE_ENDED) listOf(episode, robot) else listOf(robot)
++}
++
++/** The ending of the road that was played, from the table in the pack. No earlier episode carries that table. */
++internal fun WorldProbe.ending(): EndingId? {
++    val table = EndingTable.TABLE.of(pack) ?: return null
++    val results = season.record(step.world.result ?: return null).results.take(table.after)
++    val settled =
++        results.flatMapIndexed { index, result ->
++            result.attempts.mapNotNull { at -> at.settled?.let { EndingTable.Settled(index.inc(), at.index, it) } }
++        }
++    return results.getOrNull(table.after.dec())?.let { table.of(it.flags, settled.toSet()) }?.id
++}
+diff --git a/app/src/testDebug/kotlin/studio/app/debug/DebugRobotTest.kt b/app/src/testDebug/kotlin/studio/app/debug/DebugRobotTest.kt
+index ed461a7b4..2699e50df 100644
+--- a/app/src/testDebug/kotlin/studio/app/debug/DebugRobotTest.kt
++++ b/app/src/testDebug/kotlin/studio/app/debug/DebugRobotTest.kt
+@@ -1,5 +1,9 @@
+ package studio.app.debug
+ 
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.cancelAndJoin
++import kotlinx.coroutines.test.TestScope
+ import kotlinx.coroutines.test.runTest
+ import org.junit.Test
+ import studio.app.BootResult
+@@ -10,6 +14,7 @@ import studio.app.TestPacks
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.vm.Vm
++import studio.engine.vm.WorldHash
+ import studio.engine.world.EpisodeKey
+ import studio.engine.world.Status
+ import studio.engine.world.World
+@@ -51,6 +56,49 @@ internal class DebugRobotTest {
+             }
+         }
+ 
++    /** The app goes on from its save, whether the last answer is in it or not, and nobody could tell from the world. */
++    @Test
++    fun aRobotThatIsKilledComesToTheSameWorld() =
++        runTest {
++            val (whole, answers) = evening(emptyList())
++            val places = (EPISODE until answers).toList()
++            assertEquals(whole to answers, evening(places))
++        }
++
++    /** The hash of the session at the end, and how many answers it took. The app dies after each of [places]. */
++    private suspend fun TestScope.evening(places: List<Int>): Pair<String, Int> {
++        val packs = TestPacks()
++        val graph = TestGraph(TestDispatchers(testScheduler), packs).graph
++        val title = packs.installed(MINI_ID)
++        val died = mutableListOf<Int>()
++        for (place in places + null) {
++            val process = Job(coroutineContext[Job])
++            try {
++                val scope = CoroutineScope(coroutineContext + process)
++                val session = checkNotNull(graph.session(MINI_ID).open(scope, title).getOrNull())
++                check(session.flush())
++                val save = checkNotNull(graph.store(MINI_ID).load().getOrNull())
++                val pack = checkNotNull(packs.episode(checkNotNull(save.current).key).getOrNull())
++                val robot = checkNotNull(save.probe(title, pack))
++                robot.play(session, RobotPolicy.RANDOM, SEED, place) {
++                    died += it
++                    throw Killed()
++                }
++                assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
++                assertEquals(places, died)
++                assertEquals(session.debugHash(), WorldHash.of(robot.step.world))
++                return WorldHash.of(robot.step.world) to robot.answers
++            } catch (_: Killed) {
++                assertEquals(listOf("${died.last()}"), listOf(lastWord(died.last())).read("KILLED"))
++            } finally {
++                process.cancelAndJoin()
++            }
++        }
++        error("It never ended")
++    }
++
++    private class Killed : Exception()
++
+     /** The table comes with the last episodes and names the ending by what was settled on the way. */
+     private fun WorldProbe.saysWhatTheToolReads(frame: SessionState) {
+         val chosen = checkNotNull(step.world.result).attempts.first { it.settled != null }
+@@ -63,9 +111,10 @@ internal class DebugRobotTest {
+             assertEquals(listOf("1", ending), WorldProbe(last, step).report(frame).read("EPISODE"))
+         }
+         assertEquals(listOf("1", ""), report(frame).read("EPISODE"))
+-        assertEquals(listOf(SessionStatus.EPISODE_ENDED.name), report(frame).read("ROBOT"))
++        val hash = WorldHash.of(step.world)
++        assertEquals(listOf(hash, SessionStatus.EPISODE_ENDED.name), report(frame).read("ROBOT"))
+         val playing = report(frame.copy(status = SessionStatus.PLAYING))
+-        assertEquals(listOf(SessionStatus.PLAYING.name), listOf(playing.single()).read("ROBOT"))
++        assertEquals(listOf(hash, SessionStatus.PLAYING.name), listOf(playing.single()).read("ROBOT"))
+     }
+ 
+     /** The form of a line stands in the tool alone. The whole line has to fit, and the episode comes first. */
+diff --git a/build-logic/convention/src/main/kotlin/StudioCoveragePlugin.kt b/build-logic/convention/src/main/kotlin/StudioCoveragePlugin.kt
+index 5357851bf..68b258068 100644
+--- a/build-logic/convention/src/main/kotlin/StudioCoveragePlugin.kt
++++ b/build-logic/convention/src/main/kotlin/StudioCoveragePlugin.kt
+@@ -32,9 +32,10 @@ class StudioCoveragePlugin : Plugin<Project> {
+         val threshold = minimumLineCoverage[path]
+         extensions.configure<KoverProjectExtension> {
+             currentProject.instrumentation.disabledForTestTasks.add(CLOCK_TEST)
+-            // Both campaigns are asked for by name: one before an export, one before the gate of a whole season.
++            // These are asked for by name: before an export, before the gate of a season, before a phone plays it.
+             if (path == ":sim") {
+-                currentProject.instrumentation.disabledForTestTasks.addAll("finalCampaign", "seasonCampaign")
++                currentProject.instrumentation.disabledForTestTasks
++                    .addAll("finalCampaign", "seasonCampaign", "robotSeason")
+             }
+             reports {
+                 filters {
+diff --git a/build-logic/convention/src/test/kotlin/StudioCoveragePluginTest.kt b/build-logic/convention/src/test/kotlin/StudioCoveragePluginTest.kt
+index 1c71ce879..cacffde05 100644
+--- a/build-logic/convention/src/test/kotlin/StudioCoveragePluginTest.kt
++++ b/build-logic/convention/src/test/kotlin/StudioCoveragePluginTest.kt
+@@ -15,7 +15,7 @@ class StudioCoveragePluginTest {
+         val root = ProjectBuilder.builder().withProjectDir(temp.root).build()
+         val simulator = child(root, "sim")
+         val control = child(child(root, "other"), "sim")
+-        assertEquals(setOf(CLOCK_TEST, "finalCampaign", "seasonCampaign"), disabledTasks(simulator))
++        assertEquals(setOf(CLOCK_TEST, "finalCampaign", "seasonCampaign", "robotSeason"), disabledTasks(simulator))
+         assertEquals(setOf(CLOCK_TEST), disabledTasks(control))
+     }
+ 
+diff --git a/sim/build.gradle.kts b/sim/build.gradle.kts
+index e00f5ec3c..c1dabc3f1 100644
+--- a/sim/build.gradle.kts
++++ b/sim/build.gradle.kts
+@@ -51,20 +51,32 @@ tasks.withType<Test>().configureEach {
+ 
+ val finalCampaignClass = "studio/sim/FinalCampaignTest.class"
+ val seasonCampaignClass = "studio/sim/SeasonCampaignRun.class"
++val robotSeasonClass = "studio/sim/RobotSeasonRun.class"
++val playedTitle: String = providers.gradleProperty("studio.title").getOrElse("p75")
++
++// The robot that plays on the phone, compiled here too. It is one file without Android: no second robot could differ.
++val phoneRobot =
++    objects.sourceDirectorySet("phoneRobot", "The robot of the debug app").apply {
++        srcDir(rootProject.file("app/src/debug/kotlin"))
++        include("studio/app/debug/WorldProbe.kt")
++    }
++kotlin.sourceSets.test { kotlin.source(phoneRobot) }
+ 
+ tasks.named<Test>("test") {
+-    exclude(finalCampaignClass, seasonCampaignClass)
++    exclude(finalCampaignClass, seasonCampaignClass, robotSeasonClass)
+ }
+ 
+-tasks.register<Test>("seasonCampaign") {
++/** Plays the title of the command line and writes [report], which names the engine it was made with. */
++fun Test.playsSeason(
++    played: String,
++    report: Provider<RegularFile>,
++) {
+     group = "verification"
+-    description = "Play whole seasons of one title and write build/reports/season/campaign.json: which ending each came to."
+     val tests = sourceSets.test.get()
+     testClassesDirs = tests.output.classesDirs
+     classpath = tests.runtimeClasspath
+-    include(seasonCampaignClass)
+-    systemProperty("studio.title", providers.gradleProperty("studio.title").getOrElse("p75"))
+-    systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
++    include(played)
++    systemProperty("studio.title", playedTitle)
+     val engine =
+         providers.exec {
+             workingDir(rootDir)
+@@ -76,14 +88,25 @@ tasks.register<Test>("seasonCampaign") {
+             .get()
+             .trim(),
+     )
+-    val report = rootProject.layout.buildDirectory.file("reports/season/campaign.json")
+     outputs.file(report)
+     outputs.upToDateWhen { false }
+     // A run that dies must not leave the report of an older one behind.
+     doFirst { report.get().asFile.delete() }
++}
++
++tasks.register<Test>("seasonCampaign") {
++    description = "Play whole seasons of one title and write build/reports/season/campaign.json: which ending each came to."
++    playsSeason(seasonCampaignClass, rootProject.layout.buildDirectory.file("reports/season/campaign.json"))
++    systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
+     writesSeasonReport()
+ }
+ 
++tasks.register<Test>("robotSeason") {
++    description = "Play the season of tools/device/season_run.py with the robot of the phone: the worlds it has to reach."
++    val lines = rootProject.layout.buildDirectory.file("reports/device/season-$playedTitle-computer.jsonl")
++    playsSeason(robotSeasonClass, lines)
++}
++
+ tasks.register<Test>("finalCampaign") {
+     group = "verification"
+     description = "Play 24,000 carried seasons from the selected release packs."
+diff --git a/sim/src/test/kotlin/studio/sim/RobotSeasonTest.kt b/sim/src/test/kotlin/studio/sim/RobotSeasonTest.kt
+new file mode 100644
+index 000000000..aac65cbaf
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/RobotSeasonTest.kt
+@@ -0,0 +1,140 @@
++package studio.sim
++
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonNull
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.int
++import kotlinx.serialization.json.jsonObject
++import kotlinx.serialization.json.jsonPrimitive
++import kotlinx.serialization.json.put
++import org.junit.Test
++import studio.app.debug.RobotPolicy
++import studio.app.debug.WorldProbe
++import studio.app.debug.ending
++import studio.engine.vm.Vm
++import studio.engine.vm.WorldHash
++import studio.engine.world.SeasonState
++import studio.engine.world.Status
++import studio.engine.world.World
++import studio.kernel.EndingId
++import studio.kernel.Hash
++import studio.testkit.Fixtures
++import java.nio.file.Files
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++import kotlin.test.assertTrue
++
++/** What one episode came to: a phone with the same title, the same robot and the same seed has to come to the same. */
++internal data class RobotEvening(
++    val episode: Int,
++    val hash: String,
++    val ending: EndingId?,
++    val answers: Int,
++)
++
++/**
++ * The season as `tools/device/season_run.py` has it played: the robot of the debug app itself, and the seed of an episode
++ * is its number.
++ */
++internal fun CompiledInputs.robotSeason(seed: (Int) -> Long = Int::toLong): List<RobotEvening> {
++    var season = SeasonState()
++    return episodes.mapIndexed { at, pack ->
++        val episode = at.inc()
++        val start = World.start(title, pack, season.carryFor(episode))
++        val robot = WorldProbe(pack, Vm.run(pack, start), season = season)
++        while (true) {
++            check(robot.accept(robot.next(RobotPolicy.RANDOM, seed(episode)) ?: break)) { "Episode $episode: refused" }
++        }
++        val world = robot.step.world
++        check(world.status == Status.ENDED) { "Episode $episode stops at ${world.cursor.pc}: ${world.status}" }
++        season = season.record(checkNotNull(world.result))
++        RobotEvening(episode, WorldHash.of(world), robot.ending(), robot.answers)
++    }
++}
++
++/** Only the task `robotSeason` runs it. season_run.py holds the phone against these lines. */
++internal class RobotSeasonRun {
++    @Test
++    fun theRobotOfThePhonePlaysTheSeason() {
++        val id = System.getProperty("studio.title")
++        val build = Fixtures.repoRoot().resolve("build")
++        val lines =
++            renew(
++                build.resolve("reports/device/season-$id-computer.jsonl"),
++                { LocalSimulation.load(id).robotSeason() },
++            ) {
++                val hash = Hash.sha256(Files.readAllBytes(build.resolve("titles/$id/index.json"))).hex
++                it.lines(hash, System.getProperty("studio.engine"))
++            }
++        System.out.appendLine("$id: ${lines.map { it.answers }} answers, ${lines.mapNotNull { it.ending }}")
++    }
++}
++
++internal fun List<RobotEvening>.lines(
++    build: String,
++    engine: String,
++): String =
++    joinToString("") { evening ->
++        val line =
++            buildJsonObject {
++                put("build", build.take(SIGNS))
++                put("engine", engine.take(SIGNS))
++                put("episode", evening.episode)
++                put("ending", evening.ending?.value)
++                put("hash", evening.hash)
++                put("answers", evening.answers)
++            }
++        "$line\n"
++    }
++
++/** `SIGNS` of season_run.py. */
++private const val SIGNS = 12
++
++internal class RobotSeasonTest {
++    private val title = LocalSimulation.load(FIXTURE)
++
++    @Test
++    fun theSameSeedsComeToTheSameWorldsAndOthersDoNot() {
++        val season = title.robotSeason()
++        assertEquals(title.episodes.indices.map(Int::inc), season.map { it.episode })
++        assertEquals(season, title.robotSeason())
++        val others = (FIRST..SEEDS).map { shift -> title.robotSeason { (it + shift).toLong() } }
++        assertTrue(others.any { it != season }, "no seed changes an answer")
++    }
++
++    /** What an evening leaves behind is in the world of the next one, so a phone that loses it is found out. */
++    @Test
++    fun anotherAnswerInTheFirstEveningIsSeenInTheLast() {
++        val last =
++            (FIRST..SEEDS).map { seed ->
++                title
++                    .robotSeason { episode -> (if (episode == FIRST) seed else episode).toLong() }
++                    .last()
++                    .hash
++            }
++        assertNotEquals(FIRST, last.distinct().size)
++    }
++
++    @Test
++    fun theToolReadsEveryFieldOfALine() {
++        val evenings = title.robotSeason()
++        val lines = evenings.lines("0123456789abcdef", "fedcba9876543210").trimEnd().lines()
++        val fields = lines.map { Json.parseToJsonElement(it).jsonObject }
++        val worlds = fields.map { it.text("hash") to it.getValue("answers").jsonPrimitive.int }
++        assertEquals(evenings.map { it.hash to it.answers }, worlds)
++        val made = fields.map { it.text("build") to it.text("engine") }.toSet()
++        assertEquals(setOf("0123456789ab" to "fedcba987654"), made)
++        assertEquals(evenings.map { it.ending == null }, fields.map { it.getValue("ending") is JsonNull })
++        val tool = Files.readString(Fixtures.repoRoot().resolve("tools/device/season_run.py"))
++        for (name in listOf("hash", "ending", "answers")) assertTrue("same[\"$name\"]" in tool, name)
++        assertTrue("SIGNS = $SIGNS\n" in tool)
++    }
++
++    private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
++
++    private companion object {
++        const val FIRST = 1
++        const val SEEDS = 12
++    }
++}
+diff --git a/tools/device/kill-test.sh b/tools/device/kill-test.sh
+index 0ee2d4557..65d55688e 100755
+--- a/tools/device/kill-test.sh
++++ b/tools/device/kill-test.sh
+@@ -1,5 +1,6 @@
+ #!/usr/bin/env bash
+ # Run from a checkout with one unlocked test device selected by ANDROID_SERIAL.
++#   tools/device/kill-test.sh [the seed that an earlier run has printed]
+ set -euo pipefail
+ cd "$(dirname "$0")/../.."
+ adb_tool="${ADB:-adb}"
+@@ -32,4 +33,4 @@ run="$(python3 -c 'import secrets; print(secrets.randbits(128))')"
+ "$adb_tool" shell run-as "$application" mkdir -p no_backup
+ printf '%s\n' "$run" | "$adb_tool" shell -T run-as "$application" sh -c "'cat > no_backup/kill-run'"
+ 
+-python3 tools/device/kill_robot.py "$adb_tool" "$application" "$run"
++python3 tools/device/kill_robot.py "$adb_tool" "$application" "$run" "$@"
+diff --git a/tools/device/kill_robot.py b/tools/device/kill_robot.py
+index 44dabb1b4..8b0b95b2b 100644
+--- a/tools/device/kill_robot.py
++++ b/tools/device/kill_robot.py
+@@ -1,4 +1,4 @@
+-"""Kill a live mini player. Every launch continues where the previous process died."""
++"""Kill a live mini player. Every launch continues where the previous process died. The places come from a seed, so that a failure can be had again."""
+ 
+ import random
+ import re
+@@ -16,6 +16,12 @@ class Frame(NamedTuple):
+     elapsed: int
+ 
+ 
++def places(seed, answers, most=3):
++    """The answers of an episode after which season_run.py has the app killed. Never the last one: behind it the app goes on to the next episode."""
++    inside = range(1, answers)
++    return sorted(random.Random(seed).sample(inside, min(most, len(inside))))
++
++
+ def parse_frame(fields):
+     if fields[1] == "FAIL":
+         raise RuntimeError("Device reported a checkpoint failure")
+@@ -80,7 +86,11 @@ def verify(frames, killed_ms, after):
+         raise RuntimeError(f"Reveal {after.revealed} predates the two-second limit at {floor}")
+ 
+ 
+-def play(adb_tool, application, token):
++def play(adb_tool, application, token, seed=None):
++    seed = seed or str(random.randrange(10**9))
++    print(f"Seed {seed}", flush=True)
++    moments = random.Random(seed)
++
+     def adb(*args):
+         try:
+             return subprocess.check_output([adb_tool, *args], text=True, stderr=subprocess.PIPE, timeout=60)
+@@ -122,7 +132,7 @@ def play(adb_tool, application, token):
+                 if passes == 20:
+                     break
+             wait_for(lambda frames: any(f.event == "BEFORE" and f.inputs > 0 for f in frames))
+-            time.sleep(random.uniform(0.05, 3.0))
++            time.sleep(moments.uniform(0.05, 3.0))
+             # /proc/uptime and Android's elapsedRealtime both include deep sleep.
+             uptime = adb("shell", "cat /proc/uptime && am force-stop " + application)
+             killed_ms = uptime_ms(uptime)
+diff --git a/tools/device/season-run.sh b/tools/device/season-run.sh
+index 5e24fc367..6a0ff52b3 100755
+--- a/tools/device/season-run.sh
++++ b/tools/device/season-run.sh
+@@ -1,12 +1,14 @@
+ #!/usr/bin/env bash
+ # A whole season on one phone, played by a robot. ANDROID_SERIAL names the test phone. What it writes and how it goes on: season_run.py.
+ # What the season takes from the phone: season_health.py. The battery needs adb over Wi-Fi.
+-#   tools/device/season-run.sh floor|middle|reference <title> [--live] [--new]
++#   tools/device/season-run.sh floor|middle|reference <title> [--live] [--kill] [--new]
+ set -euo pipefail
+ cd "$(dirname "$0")/../.."
+ [[ $# -ge 2 && $1 =~ ^(floor|middle|reference)$ && $2 =~ ^[a-z0-9-]+$ ]] || { sed -n '4s/^#  *//p' "$0" >&2; exit 2; }
+ tier=$1 title=$2; shift 2
+ engine=$(python3 tools/book3/season_reports.py --engine)
+ # Only an app that holds this title alone goes on to the next episode when it is started again. Its robot is in the debug build.
++# The computer plays the same seeds first: the phone has to come to the same worlds.
++./gradlew :sim:robotSeason "-Pstudio.title=$title"
+ ./gradlew :app:assembleDebug -Pstudio.applicationId=studio.app.seasonrun "-Pstudio.solo=$title"
+ exec python3 tools/device/season_health.py "$tier" app/build/outputs/apk/debug "$engine" "$@"
+diff --git a/tools/device/season_run.py b/tools/device/season_run.py
+index 10ca781a0..7660878f5 100644
+--- a/tools/device/season_run.py
++++ b/tools/device/season_run.py
+@@ -3,11 +3,13 @@
+ 
+ tools/device/season-run.sh floor p75            in one sitting, or on from where the last call stopped
+ tools/device/season-run.sh floor p75 --live     one episode, then call it again on another day
++tools/device/season-run.sh floor p75 --kill     the app is killed up to three times in each episode, and has to come to the same end
+ tools/device/season-run.sh floor p75 --new      from a clean install once more, after a run that has failed
+ 
+-The lines lie in build/reports/device/season-<tier>-<sitting|live>.jsonl: build, engine, tier, episode, seconds, ending, and no word of the story. Those
+-of another build or another engine do not count. season-run.sh asks season_reports.py for the engine and hands it in. Exit code 0 when every episode is
+-played and one ending is named, 1 when the app has crashed or stood still, 2 when something is still to come, a pulled cable too.
++The lines lie in build/reports/device/season-<tier>-<sitting|live>[-killed].jsonl: build, engine, tier, episode, seconds, ending, hash of the world, and no
++word of the story. Those of another build or another engine do not count. season-run.sh asks season_reports.py for the engine and hands it in, and first has
++the same robot play the same seeds on this computer (:sim:robotSeason). Exit code 0 when every episode is played, came to the world of the computer, and one
++ending is named, 1 when the app has crashed, stood still or come to another world, 2 when something is still to come, a pulled cable too.
+ """
+ import argparse
+ import hashlib
+@@ -21,6 +23,7 @@ from pathlib import Path
+ from typing import Callable, NamedTuple
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "book3"))
++from kill_robot import places
+ from phone_ready import adb_command, find_adb
+ from season_reports import FAILED, PASSED, WAITING
+ 
+@@ -34,7 +37,9 @@ LONGEST, PAUSE = 1800, 2
+ # To install a whole season with its films takes a weak phone longer than any other command.
+ INSTALLING = 600
+ CRASH = re.compile(r"FATAL EXCEPTION|Fatal signal|Abort message|ANR in ")
+-ROBOT = re.compile(r"^world hash [0-9a-f]{64} revealed seq \d+ ([A-Z_]+)\s*$", re.M)
++ROBOT = re.compile(r"^world hash ([0-9a-f]{64}) revealed seq \d+ ([A-Z_]+)\s*$", re.M)
++# The last word of an app that was told to die after this answer.
++KILLED = re.compile(r"^killed after answer (\d+)\s*$", re.M)
+ # The app has to write this line before the one of its robot: `episode 2 ended`, and `episode 2 ended, home` once an ending is reached.
+ EPISODE = re.compile(r"^episode (\d+) ended(?:, ([a-z0-9-]+))?\s*$", re.M)
+ 
+@@ -57,20 +62,20 @@ def made_of(run):
+ 
+ 
+ def read(log, episode):
+-    """What the phone's log says of this launch: (None, None) while the robot plays, or "crash", "stopped", "ended" with the ending."""
++    """What the phone's log says of this launch: Nones while the robot plays, or "crash", "stopped", "ended" with the ending and the hash of the world."""
+     if CRASH.search(log):
+-        return "crash", None
++        return "crash", None, None
+     robot = ROBOT.findall(log)
+     if not robot:
+-        return None, None
+-    if robot != ["EPISODE_ENDED"]:
+-        return "stopped", None
++        return None, None, None
++    if [status for _, status in robot] != ["EPISODE_ENDED"]:
++        return "stopped", None, None
+     said = EPISODE.findall(log)
+     numbers = [int(number) for number, _ in said]
+     if numbers != [episode]:
+         # A robot plays on without its cable, and then the app is further than these lines.
+         raise RuntimeError(f"Episode {episode} should have ended, and the app names {numbers or 'none'}. Begin again with --new.")
+-    return "ended", said[0][1] or None
++    return "ended", said[0][1] or None, robot[0][0]
+ 
+ 
+ def process(adb):
+@@ -82,21 +87,42 @@ def launch(adb, *extras):
+     return adb("shell", "am", "start", "-S", "-W", "-n", f"{PACKAGE}/studio.app.StudioActivity", *extras)
+ 
+ 
+-def one(run, episode, clock=time.monotonic, wait=time.sleep):
+-    """The robot plays one episode. The solo app goes on to the next one by itself at each start."""
+-    since = run.adb("shell", "date", "+%s.%N")
+-    launch(run.adb, "--ez", "studio.debug.play", "true", "--es", "studio.debug.policy", "RANDOM", "--el", "studio.debug.seed", str(episode))
++def one(run, episode, cuts=(), clock=time.monotonic, wait=time.sleep):
++    """The robot plays one episode. After each answer in [cuts] the app is killed, and the next launch goes on where the save stands. Last the answers after
++    which it has died: behind a pulled cable they are later ones."""
++    died = []
++    for cut in (*cuts, None):
++        (word, ending, world), log = until(run, episode, cut, clock, wait)
++        if word != "killed":
++            break
++        died += map(int, KILLED.findall(log))
++    return "not_killed" if word == "ended" and cuts and not died else word, ending, world, died
++
++
++def until(run, episode, cut, clock, wait):
++    """One launch, up to the end of the episode or to the answer after which the app dies: what [read] says, and the log. The solo app goes on to the next
++    episode by itself at each start."""
++    since, log = run.adb("shell", "date", "+%s.%N"), ""
++    # The seed of an episode is its number. :sim:robotSeason takes the same.
++    launch(run.adb, "--ez", "studio.debug.play", "true", "--es", "studio.debug.policy", "RANDOM", "--el", "studio.debug.seed", str(episode),
++           *(("--ei", "studio.debug.stop", str(cut)) if cut else ()))
+     pid, end = process(run.adb), clock() + LONGEST
+     while pid:
+         # The process is asked first: whatever it wrote before it was gone is then in the log.
+         gone = process(run.adb) != pid
+-        word, ending = read(run.adb("logcat", "-d", f"--pid={pid}", "-T", since, "-v", "raw"), episode)
+-        if word or gone:
+-            return word or "crash", ending
++        log = run.adb("logcat", "-d", f"--pid={pid}", "-T", since, "-v", "raw")
++        found = read(log, episode)
++        if found[0]:
++            return found, log
++        if gone:
++            break
+         if clock() >= end:
+-            return "stopped", None
++            return ("stopped", None, None), log
+         wait(PAUSE)
+-    return "crash", None
++    if cut and not pid:
++        # It can be dead before anybody has asked for its number.
++        log = run.adb("logcat", "-d", "-T", since, "-v", "raw", "-s", "Studio:I")
++    return ("killed" if cut and KILLED.search(log) else "crash", None, None), log
+ 
+ 
+ def judge(lines, count):
+@@ -111,16 +137,19 @@ def judge(lines, count):
+     return (PASSED, f"{count} episodes, {endings.pop()}") if len(endings) == 1 else (FAILED, "more than one ending")
+ 
+ 
+-def play(run, lines, write, live=False, around=lambda run, episode: nullcontext(), step=one):
+-    """Goes on behind the last of [lines]. A lost phone is an error and leaves no line, so the same episode comes again."""
++def play(run, lines, write, twin, live=False, kill=False, around=lambda run, episode: nullcontext(), step=one):
++    """Goes on behind the last of [lines]. A lost phone is an error and leaves no line, so the same episode comes again. [twin]: the lines of the computer."""
+     while judge(lines, run.count)[0] == WAITING and len(lines) < run.count:
+-        episode = len(lines) + 1
++        episode, same = len(lines) + 1, twin[len(lines)]
++        cuts = places(f"{run.build}-{episode}", same["answers"]) if kill else []
+         with around(run, episode):
+             start = time.monotonic()
+-            word, ending = step(run, episode)
++            word, ending, world, died = step(run, episode, cuts)
+             seconds = round(time.monotonic() - start)
++        if word == "ended" and (ending, world) != (same["ending"], same["hash"]):
++            word = "another_world"
+         told = {"seconds": seconds, "ending": ending} if word == "ended" else {"failed": word}
+-        lines.append({**made_of(run), "tier": run.tier, "episode": episode, **told})
++        lines.append({**made_of(run), "tier": run.tier, "episode": episode, **told, "hash": world, **({"killed_after": died} if kill else {})})
+         write(lines[-1])
+         if live:
+             break
+@@ -153,15 +182,24 @@ def install(adb, apk, fresh):
+         raise RuntimeError("Another app is on the phone than the one of this run. Begin again with --new.")
+ 
+ 
+-def load(file, run):
+-    """The lines of this app. Those of an older one are of no use to anybody, and a file with a hole or a line too many proves nothing."""
++def load(file, run, *fields):
++    """The lines of this app, if each has all [fields]. Those of an older one are of no use to anybody, and a file with a hole or a line too many proves
++    nothing."""
+     try:
+         lines = [dict(json.loads(line)) for line in file.read_text().splitlines()] if file.is_file() else []
+     except (ValueError, TypeError):
+         lines = [{}]
+     if [line.get("episode") for line in lines] != list(range(1, len(lines) + 1)):
+         raise RuntimeError(f"{file.name} is damaged. Begin again with --new.")
+-    return lines if all(made_of(run).items() <= line.items() for line in lines) else []
++    return lines if all(made_of(run).items() <= line.items() and line.keys() >= set(fields) for line in lines) else []
++
++
++def computer(run):
++    """What the same robot came to on this computer, with the same seeds. Without it nobody could say whether the phone is right."""
++    lines = load(REPORTS / f"season-{run.title}-computer.jsonl", run, "hash", "ending", "answers")
++    if len(lines) != run.count:
++        raise RuntimeError(f"This computer has not played the season yet: ./gradlew :sim:robotSeason -Pstudio.title={run.title}")
++    return lines
+ 
+ 
+ def walk(argv, around=lambda run, episode: nullcontext(), adb=None):
+@@ -171,14 +209,16 @@ def walk(argv, around=lambda run, episode: nullcontext(), adb=None):
+     parser.add_argument("folder", type=Path, help="where the app was built")
+     parser.add_argument("engine", help="what season_reports.py --engine has said")
+     parser.add_argument("--live", action="store_true")
++    parser.add_argument("--kill", action="store_true")
+     parser.add_argument("--new", action="store_true")
+     args = parser.parse_args(argv)
+     apk, title, build, count = packed(args.folder)
+-    file = REPORTS / f"season-{args.tier}-{'live' if args.live else 'sitting'}.jsonl"
++    file = REPORTS / f"season-{args.tier}-{'live' if args.live else 'sitting'}{'-killed' if args.kill else ''}.jsonl"
+     run = Run(adb, title, build, args.engine, args.tier, count, file)
+-    lines = [] if args.new else load(file, run)
++    lines = [] if args.new else load(file, run, "hash")
+     if judge(lines, count)[0] != WAITING or len(lines) == count:
+         return run, lines
++    twin = computer(run)
+     run = run._replace(adb=adb or adb_command(find_adb(), INSTALLING))
+     if run.adb("shell", "getprop", "ro.kernel.qemu") == "1":
+         raise RuntimeError("An emulator says nothing about a phone.")
+@@ -186,7 +226,7 @@ def walk(argv, around=lambda run, episode: nullcontext(), adb=None):
+     run.file.parent.mkdir(parents=True, exist_ok=True)
+     if not lines:
+         run.file.write_text("")
+-    play(run, lines, lambda line: add(run.file, line), args.live, around)
++    play(run, lines, lambda line: add(run.file, line), twin, args.live, args.kill, around)
+     return run, lines
+ 
+ 
+diff --git a/tools/device/test_kill_robot.py b/tools/device/test_kill_robot.py
+index 6c7b16905..cf6bda66c 100644
+--- a/tools/device/test_kill_robot.py
++++ b/tools/device/test_kill_robot.py
+@@ -1,7 +1,7 @@
+ import unittest
+ from unittest.mock import patch
+ 
+-from kill_robot import Frame, observations, play, uptime_ms, verify
++from kill_robot import Frame, observations, places, play, uptime_ms, verify
+ 
+ 
+ class KillRobotTest(unittest.TestCase):
+@@ -92,6 +92,15 @@ class KillRobotTest(unittest.TestCase):
+         with self.assertRaises(RuntimeError):
+             verify(self.shown, 3000, self.after._replace(inputs=6))
+ 
++    def test_the_places_of_a_seed_are_always_the_same_and_never_the_end(self):
++        self.assertEqual(places("a-1", 40), places("a-1", 40))
++        self.assertEqual(20, len({tuple(places(f"a-{number}", 400)) for number in range(20)}))
++        for answers, most in ((0, 0), (1, 0), (2, 1), (3, 2), (40, 3)):
++            for seed in range(50):
++                found = places(seed, answers)
++                self.assertEqual((most, sorted(set(found))), (len(found), found))
++                self.assertTrue(all(1 <= answer < answers for answer in found), found)
++
+     def test_twenty_live_stops_use_the_frame_published_during_each_delay(self):
+         launch = -1
+         stopped = False
+@@ -117,7 +126,13 @@ class KillRobotTest(unittest.TestCase):
+                 return "3.25 0.00"
+             return ""
+ 
+-        with patch("kill_robot.subprocess.check_output", adb), patch("kill_robot.time.sleep"), patch("builtins.print"):
+-            play("adb", "studio.app.devicetest", "123")
+-        self.assertEqual(20, stops)
+-        self.assertEqual(20, launch)
++        moments = []
++        for seed in (None, "7", "7"):
++            launch, stops = -1, 0
++            with patch("kill_robot.subprocess.check_output", adb), patch("kill_robot.time.sleep") as sleep, patch("builtins.print") as said:
++                play("adb", "studio.app.devicetest", "123", seed)
++            self.assertEqual((20, 20), (stops, launch))
++            self.assertRegex(said.call_args_list[0].args[0], r"^Seed \d+$")
++            moments.append(sleep.call_args_list)
++        self.assertEqual(moments[1], moments[2], "the same seed kills at the same moments")
++        self.assertNotEqual(moments[0], moments[1])
+diff --git a/tools/device/test_season_health.py b/tools/device/test_season_health.py
+index a92cc07a9..9e9d4be76 100644
+--- a/tools/device/test_season_health.py
++++ b/tools/device/test_season_health.py
+@@ -53,6 +53,7 @@ class SeasonHealthTest(unittest.TestCase):
+         self.addCleanup(folder.cleanup)
+         self.folder = Path(folder.name)
+         self.hash = run_samples.build(self.folder)
++        run_samples.computed(self.folder / "REPORTS", self.hash, run_samples.ENGINE)
+         # The clock is asked three times more until an episode is measured, so each lasts ten minutes.
+         clock = patch.object(health.time, "monotonic", side_effect=range(0, 10**9, health.TEN_MINUTES // 3))
+         for change in (patch.object(health.season_run, "REPORTS", self.folder / "REPORTS"), patch.object(health, "FOLDER", self.folder / "FOLDER"),
+diff --git a/tools/device/test_season_run.py b/tools/device/test_season_run.py
+index 17c29845a..32dc2db93 100644
+--- a/tools/device/test_season_run.py
++++ b/tools/device/test_season_run.py
+@@ -18,12 +18,15 @@ from season_reports import FAILED, PASSED, WAITING
+ READY = "--------- beginning of main\ntitle ready\n"
+ 
+ 
+-def robot(status="EPISODE_ENDED"):
+-    return f"world hash {'0a' * 32} revealed seq 41 {status}\n"
++WORLD = "0a" * 32
+ 
+ 
+-def ended(episode, ending=""):
+-    return READY + f"episode {episode} ended{ending and ', ' + ending}\n" + robot()
++def robot(status="EPISODE_ENDED", world=WORLD):
++    return f"world hash {world} revealed seq 41 {status}\n"
++
++
++def ended(episode, ending="", world=WORLD):
++    return READY + f"episode {episode} ended{ending and ', ' + ending}\n" + robot(world=world)
+ 
+ 
+ CRASHED = READY + "FATAL EXCEPTION: main\nProcess: studio.app.seasonrun, PID: 481\njava.lang.IllegalStateException\n"
+@@ -53,6 +56,50 @@ class Phone:
+         return [call[0] for call in self.calls if call[0] in ("install", "uninstall")]
+ 
+ 
++class Living(Phone):
++    """An app with a save. Its world is made of its answers, nine in each episode. Killed after an answer it has not saved that one yet, and gives it again.
++    With [twice] it has saved it, and gives it again all the same."""
++
++    def __init__(self, twice=False):
++        super().__init__()
++        self.twice, self.episode, self.saved = twice, 1, []
++
++    def __call__(self, *args):
++        if "studio.debug.play" in args:
++            self.logs, self.dead = iter([self.play(int(args[-1]) if args[-2] == "studio.debug.stop" else None)]), False
++        elif "pidof" in args[-1]:
++            # It is asked twice: once behind the launch, and once before its log is read.
++            self.pid, self.dead = "" if self.dead else "481", "killed" in self.log
++        return super().__call__(*args)
++
++    def play(self, stop):
++        answers = list(self.saved)
++        while len(answers) < ANSWERS:
++            answers.append(f"answer {len(answers)}")
++            if stop and stop <= len(answers) < ANSWERS:
++                self.saved = answers if self.twice else answers[:-1]
++                if self.twice:
++                    self.saved[-1:] *= 2
++                return READY + f"killed after answer {len(answers)}\n"
++        self.saved, self.episode = [], self.episode + 1
++        return ended(self.episode - 1, "home" if self.episode == 4 else "", world_of(answers))
++
++
++ANSWERS = 9
++
++
++def world_of(answers):
++    return hashlib.sha256("\n".join(answers).encode()).hexdigest()
++
++
++def computed(reports, build, engine, *worlds):
++    """What :sim:robotSeason writes: (hash, ending) of each episode."""
++    reports.mkdir(parents=True, exist_ok=True)
++    lines = [{"build": build[:12], "engine": engine[:12], "episode": number, "ending": ending, "hash": world, "answers": ANSWERS}
++             for number, (world, ending) in enumerate(worlds or [(WORLD, None), (WORLD, "home"), (WORLD, "home")], 1)]
++    (reports / "season-p75-computer.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines))
++
++
+ def build(folder, version=1, package=season.PACKAGE):
+     """An app with three episodes in [folder]. Gives the hash of its title."""
+     packs = [{"path": f"s1/e0{number}.pack"} for number in (1, 2, 3)]
+@@ -75,6 +122,10 @@ class SeasonRunTest(unittest.TestCase):
+         reports.start()
+         self.addCleanup(reports.stop)
+         self.hash = build(self.folder)
++        self.computed()
++
++    def computed(self, *worlds, engine=ENGINE):
++        computed(self.folder / "reports", self.hash, engine, *worlds)
+ 
+     def run_season(self, phone, *flags, engine=ENGINE):
+         with redirect_stdout(io.StringIO()) as out, patch.object(season.time, "sleep"):
+@@ -85,11 +136,11 @@ class SeasonRunTest(unittest.TestCase):
+         return [json.loads(line) for line in (self.folder / f"reports/season-floor-{mode}.jsonl").read_text().splitlines()]
+ 
+     def test_the_lines_of_an_episode_are_read(self):
+-        for log, seen in {ended(1): ("ended", None), ended(1, "far-out"): ("ended", "far-out"), READY: (None, None), "": (None, None),
+-                          READY + "episode 1 ended\n": (None, None), READY + robot("PLAYING"): ("stopped", None), READY + robot("FAULTED"): ("stopped", None),
+-                          CRASHED: ("crash", None), ended(1) + CRASHED: ("crash", None), "Fatal signal 11 (SIGSEGV)": ("crash", None),
+-                          "Abort message: 'x'": ("crash", None), "ANR in " + season.PACKAGE: ("crash", None), "old " + robot(): (None, None),
+-                          robot().replace("0a", "a", 1): (None, None), ended(1) + robot(): ("stopped", None)}.items():
++        for log, seen in {ended(1): ("ended", None, WORLD), ended(1, "far-out"): ("ended", "far-out", WORLD), READY: (None, None, None), "": (None, None, None),
++                          READY + "episode 1 ended\n": (None, None, None), READY + robot("PLAYING"): ("stopped", None, None), READY + robot("FAULTED"): ("stopped", None, None),
++                          CRASHED: ("crash", None, None), ended(1) + CRASHED: ("crash", None, None), "Fatal signal 11 (SIGSEGV)": ("crash", None, None),
++                          "Abort message: 'x'": ("crash", None, None), "ANR in " + season.PACKAGE: ("crash", None, None), "old " + robot(): (None, None, None),
++                          robot().replace("0a", "a", 1): (None, None, None), ended(1) + robot(): ("stopped", None, None)}.items():
+             self.assertEqual(seen, season.read(log, 1), log)
+         for log in (READY + robot(), ended(2), ended(1) + "episode 1 ended\n", ended(1).replace("ended", "ended later"), "no " + ended(1)[len(READY):]):
+             with self.assertRaisesRegex(RuntimeError, "should have ended"):
+@@ -98,7 +149,7 @@ class SeasonRunTest(unittest.TestCase):
+     def test_the_phone_is_asked_in_these_words(self):
+         """The first real phone has to understand them. A changed word shows here and not on the evening of the season."""
+         phone = Phone(ended(2, "home"))
+-        self.assertEqual(("ended", "home"), season.one(season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 3, None), 2))
++        self.assertEqual(("ended", "home", WORLD, []), season.one(season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 3, None), 2))
+         self.assertEqual([
+             "shell date +%s.%N",
+             "shell am start -S -W -n studio.app.seasonrun/studio.app.StudioActivity --ez studio.debug.play true --es studio.debug.policy RANDOM "
+@@ -115,9 +166,9 @@ class SeasonRunTest(unittest.TestCase):
+             (root / name).write_text(f'#!/bin/sh\n[ "$2" = --engine ] && echo e1 || echo {name} "$@"\n')
+             (root / name).chmod(0o755)
+         said = lambda *words: subprocess.run(["bash", script, *words], capture_output=True, text=True, env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}"})
+-        self.assertEqual(["gradlew :app:assembleDebug -Pstudio.applicationId=studio.app.seasonrun -Pstudio.solo=p75",
+-                          "python3 tools/device/season_health.py floor app/build/outputs/apk/debug e1 --live --new"],
+-                         said("floor", "p75", "--live", "--new").stdout.splitlines())
++        self.assertEqual(["gradlew :sim:robotSeason -Pstudio.title=p75", "gradlew :app:assembleDebug -Pstudio.applicationId=studio.app.seasonrun -Pstudio.solo=p75",
++                          "python3 tools/device/season_health.py floor app/build/outputs/apk/debug e1 --live --kill --new"],
++                         said("floor", "p75", "--live", "--kill", "--new").stdout.splitlines())
+         for words in ((), ("floor",), ("weak", "p75"), ("floor", "../p75")):
+             wrong = said(*words)
+             self.assertEqual((2, "", True), (wrong.returncode, wrong.stdout, wrong.stderr.startswith("tools/device/season-run.sh floor|middle")), words)
+@@ -132,7 +183,7 @@ class SeasonRunTest(unittest.TestCase):
+         self.assertEqual((0, "passed  p75 on floor: 3 episodes, home"), self.run_season(phone))
+         self.assertEqual([(self.hash[:12], "floor", 1, None), (self.hash[:12], "floor", 2, "home"), (self.hash[:12], "floor", 3, "home")],
+                          [(line["build"], line["tier"], line["episode"], line["ending"]) for line in self.lines()])
+-        self.assertEqual({"build", "engine", "tier", "episode", "seconds", "ending"}, set().union(*self.lines()))
++        self.assertEqual({"build", "engine", "tier", "episode", "seconds", "ending", "hash"}, set().union(*self.lines()))
+         self.assertEqual(["install"], phone.installed())
+ 
+     def test_a_crash_in_the_middle_fails_and_closes_the_run(self):
+@@ -148,17 +199,17 @@ class SeasonRunTest(unittest.TestCase):
+     def test_an_app_that_is_gone_or_stands_still_has_failed_without_a_word(self):
+         phone, times = Phone(READY, READY), iter(range(0, 10_000, 600))
+         run = season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 1, None)
+-        self.assertEqual(("stopped", None), season.one(run, 1, lambda: next(times), lambda pause: None))
++        self.assertEqual(("stopped", None, None, []), season.one(run, 1, (), lambda: next(times), lambda pause: None))
+         pids = iter(["481", "481", "512"])
+         run = season.Run(lambda *args: next(pids) if "pidof" in args[-1] else READY, "p75", "0" * 64, ENGINE, "floor", 1, None)
+-        self.assertEqual(("crash", None), season.one(run, 1, lambda: 0, lambda pause: None))
++        self.assertEqual(("crash", None, None, []), season.one(run, 1, (), lambda: 0, lambda pause: None))
+         phone.pid = ""
+-        self.assertEqual(("crash", None), season.one(run._replace(adb=phone), 1))
++        self.assertEqual(("crash", None, None, []), season.one(run._replace(adb=phone), 1))
+ 
+     def test_an_app_that_went_after_its_last_line_has_ended(self):
+         pids = ["", "481"]
+         run = season.Run(lambda *args: pids.pop() if "pidof" in args[-1] else READY if pids else ended(1), "p75", "0" * 64, ENGINE, "floor", 1, None)
+-        self.assertEqual(("ended", None), season.one(run, 1, lambda: 0, lambda pause: None))
++        self.assertEqual(("ended", None, WORLD, []), season.one(run, 1, (), lambda: 0, lambda pause: None))
+ 
+     def test_a_pulled_cable_waits_and_the_same_episode_comes_again(self):
+         phone = Phone(ended(1), RuntimeError("no phone"))
+@@ -171,6 +222,69 @@ class SeasonRunTest(unittest.TestCase):
+         self.assertEqual(0, self.run_season(back)[0])
+         self.assertEqual(([1, 2, 3], []), ([line["episode"] for line in self.lines()], back.installed()))
+ 
++    def test_another_world_than_on_the_computer_fails_and_closes_the_run(self):
++        for log in (ended(2, "home", world="0b" * 32), ended(2, "adrift"), ended(2)):
++            phone = Phone(ended(1), log, ended(3, "home"))
++            self.assertEqual((1, "failed  p75 on floor: episode 2: another_world"), self.run_season(phone, "--new"))
++            self.assertEqual([1, 2], [line["episode"] for line in self.lines()])
++        self.computed((WORLD, None), ("0b" * 32, "home"), (WORLD, "home"))
++        self.assertEqual(1, self.run_season(Phone(*WHOLE), "--new")[0])
++        self.assertEqual(0, self.run_season(Phone(ended(1), ended(2, "home", world="0b" * 32), ended(3, "home")), "--new")[0])
++
++    def test_without_the_season_of_the_computer_no_phone_is_asked(self):
++        phone, file = Phone(*WHOLE), self.folder / "reports/season-p75-computer.jsonl"
++        for ruin in (lambda: self.computed((WORLD, None)), lambda: computed(self.folder / "reports", "f" * 64, ENGINE), file.unlink):
++            ruin()
++            with self.assertRaisesRegex(RuntimeError, r"not played the season yet: ./gradlew :sim:robotSeason -Pstudio.title=p75"):
++                self.run_season(phone)
++        self.assertEqual([], phone.calls)
++
++    def living(self):
++        world = world_of([f"answer {number}" for number in range(ANSWERS)])
++        self.computed((world, None), (world, None), (world, "home"))
++
++    def test_an_app_that_is_killed_comes_to_the_same_world(self):
++        self.living()
++        phone = Living()
++        self.assertEqual((0, "passed  p75 on floor: 3 episodes, home"), self.run_season(phone, "--kill"))
++        cuts = [season.places(f"{self.hash}-{number}", ANSWERS) for number in (1, 2, 3)]
++        self.assertEqual(cuts, [line["killed_after"] for line in self.lines("sitting-killed")])
++        self.assertEqual([3, 3, 3], list(map(len, cuts)))
++        self.assertEqual(12, sum("studio.debug.play" in call for call in phone.calls), "three kills and one end in each episode")
++        self.assertEqual(0, self.run_season(Living())[0], "without a kill it is a run of its own")
++        self.assertNotIn("killed_after", self.lines()[0])
++
++    def test_an_answer_given_twice_after_a_kill_is_another_world(self):
++        self.living()
++        self.assertEqual((1, "failed  p75 on floor: episode 1: another_world"), self.run_season(Living(twice=True), "--kill"))
++        self.assertEqual(3, len(self.lines("sitting-killed")[0]["killed_after"]))
++        self.assertEqual(0, self.run_season(Living(twice=True))[0], "only the kill shows it")
++
++    def test_an_app_that_does_not_die_when_it_should_proves_nothing(self):
++        self.assertEqual((1, "failed  p75 on floor: episode 1: not_killed"), self.run_season(Phone(*WHOLE), "--kill"))
++        self.assertEqual((1, "failed  p75 on floor: episode 1: crash"), self.run_season(Phone(CRASHED), "--kill", "--new"))
++
++    def test_an_app_that_dies_by_itself_between_two_kills_has_crashed(self):
++        """The system may take it away without a word. That is no kill of ours, and the season would go on over it."""
++        pids = iter(["481", "481", ""])
++        run = season.Run(lambda *args: next(pids) if "pidof" in args[-1] else READY, "p75", "0" * 64, ENGINE, "floor", 1, None)
++        self.assertEqual(("crash", None, None, []), season.one(run, 1, (2,), lambda: 0, lambda pause: None))
++
++    def test_an_app_that_is_dead_before_it_is_looked_for_was_killed_all_the_same(self):
++        phone = Phone("killed after answer 2\n", "killed after answer 4\n", ended(1))
++        run = season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 1, None)
++        phone.pid = ""
++        self.assertEqual(("crash", None, None, [2, 4]), season.one(run, 1, (2, 4)))
++
++    def test_a_cable_pulled_between_two_kills_goes_on_behind_them(self):
++        """The robot has gone on alone to answer 6, and is told to die after 2 once more."""
++        self.living()
++        phone = Living()
++        phone.saved = [f"answer {number}" for number in range(6)]
++        run = season.Run(phone, "p75", self.hash, ENGINE, "floor", 3, None)
++        word, _, world, died = season.one(run, 1, (2, 5, 8), lambda: 0, lambda pause: None)
++        self.assertEqual(("ended", world_of([f"answer {number}" for number in range(ANSWERS)]), [7, 7, 8]), (word, world, died))
++
+     def test_an_emulator_is_no_phone(self):
+         with self.assertRaisesRegex(RuntimeError, "emulator"):
+             self.run_season(lambda *args: "1" if "ro.kernel.qemu" in args else "")
+@@ -181,6 +295,7 @@ class SeasonRunTest(unittest.TestCase):
+         self.assertEqual(([1, 2, 3], ["install"]), ([line["episode"] for line in self.lines("live")], phone.installed()))
+ 
+     def test_a_season_without_its_ending_does_not_pass(self):
++        self.computed(*[(WORLD, None)] * 3)
+         self.assertEqual((2, "waiting p75 on floor: the app has named no ending"), self.run_season(Phone(ended(1), ended(2), ended(3))))
+         lines = [{"episode": number, "ending": ending} for number, ending in enumerate((None, "home", "adrift"), 1)]
+         self.assertEqual(FAILED, season.judge(lines, 3)[0])
+@@ -190,6 +305,7 @@ class SeasonRunTest(unittest.TestCase):
+         self.assertEqual(0, self.run_season(Phone(*WHOLE))[0])
+         phone = Phone(*WHOLE)
+         self.assertEqual((0, []), (self.run_season(phone)[0], phone.calls), "nothing is open")
++        self.computed(engine="f" * 40)
+         self.assertEqual(0, self.run_season(phone, engine="f" * 40)[0])
+         self.assertEqual((["f" * 12] * 3, ["install"]), ([line["engine"] for line in self.lines()], phone.installed()))
+ 
+@@ -205,13 +321,16 @@ class SeasonRunTest(unittest.TestCase):
+             self.assertEqual([], phone.calls, text)
+         file.write_text(one.replace(ENGINE[:12], "f" * 12) + two)
+         self.assertEqual((0, ["install"]), (self.run_season(phone)[0], phone.installed()), "half of an older app is an older app")
++        file.write_text("".join(json.dumps({key: value for key, value in line.items() if key != "hash"}) + "\n" for line in map(json.loads, (one, two, three))))
++        self.assertEqual((0, ["install"]), (self.run_season(phone := Phone(*WHOLE))[0], phone.installed()), "an evening whose world nobody has kept")
+         file.write_text("")
+         self.assertEqual(2, self.run_season(Phone(ended(1)), "--live")[0])
+ 
+     def test_another_build_begins_anew_and_another_app_is_refused(self):
+         phone = Phone(*WHOLE[:2], *WHOLE)
+         self.assertEqual([2, 2], [self.run_season(phone, "--live")[0] for _ in range(2)])
+-        build(self.folder, version=2)
++        self.hash = build(self.folder, version=2)
++        self.computed()
+         self.assertEqual(2, self.run_season(phone, "--live")[0])
+         self.assertEqual([1], [line["episode"] for line in self.lines("live")])
+         self.assertEqual(["install", "uninstall", "install"], phone.installed())
+-- 
+2.43.0
 
