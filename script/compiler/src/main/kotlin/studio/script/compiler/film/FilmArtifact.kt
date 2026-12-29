@@ -57,9 +57,17 @@ internal class FilmChoices(
         }
         val parsed = parser.resolve(choice)
         val targets = parsed.getOrNull() ?: return Outcome.Err(parsed.problemsOrEmpty())
-        val strange = targets.values.flatten().firstOrNull { !artifact.shows(it) }
-        if (strange != null) {
-            val message = "An option points outside $artifact"
+        val message =
+            if (targets.values.flatten().all { artifact.shows(it) }) {
+                targets.entries.firstOrNull { artifact.lost(it.value) }?.let { (option, _) ->
+                    val (first, second) = artifact.ids
+                    "\"${choice.item.options[option].label}\" tells a time of $second alone. " +
+                        "He answers in the time of $first, so name it there too"
+                }
+            } else {
+                "An option points outside $artifact"
+            }
+        if (message != null) {
             return Outcome.Err(listOf(invalid(block.ref, message, ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT)))
         }
         val fields = JsonObject(block.data + ("artifact" to JsonPrimitive("$artifact")))
@@ -73,6 +81,12 @@ internal class FilmChoices(
 
     private fun known(artifact: FilmArtifact) =
         artifact.ids.all { id -> file.blocks(artifact.kind).any { it["id"] == id } }
+
+    /** Of two takes the first gives the time. A moment or a stretch of the second alone is in nobody's hand. */
+    private fun FilmArtifact.lost(option: List<Target>): Boolean {
+        val times = option.filter { it is Moment || it is Stretch }
+        return kind == FILM && times.isNotEmpty() && times.none { it.clip() == ids.first() }
+    }
 
     private fun FilmArtifact.shows(target: Target): Boolean =
         when (target) {

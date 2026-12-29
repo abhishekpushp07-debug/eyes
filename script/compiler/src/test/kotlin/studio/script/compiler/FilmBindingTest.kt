@@ -1,6 +1,7 @@
 package studio.script.compiler
 
 import studio.kernel.AssetId
+import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.ProblemCode.BIND_CLIP_INVALID
 import studio.kernel.ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT
@@ -173,6 +174,26 @@ internal class FilmBindingTest {
             BIND_TARGET_NOT_IN_ARTIFACT to "An option points outside film(gate)",
             strange.code to strange.message,
         )
+    }
+
+    /** The page of two takes stops and marks in the first one. A thing can be touched in either. */
+    @Test
+    fun aTimeOfTheSecondTakeAloneIsRefused() {
+        fun faults(vararg changes: Pair<String, String>): List<Problem> {
+            val text = FilmText.bind().replace("frames = 20,", "frames = 200,")
+            return FilmTitle(STORY, changes.fold(text) { all, (old, new) -> all.replace(old, new) }).faults()
+        }
+
+        val turned = "\"film(yard)\"" to "\"film(gate,yard)\""
+        val moment = "\"moment(yard, 8.40)\"" to "\"moment(yard, 8.40)\", \"moment(gate, 5.0)\""
+        val stretch = "\"stretch(yard" to "\"stretch(gate, 2.0, 6.0)\", \"stretch(yard"
+        assertEquals(
+            "\"Just after the gate\" tells a time of yard alone. He answers in the time of gate, so name it there too",
+            faults(turned, stretch).single().message,
+        )
+        assertContains(faults(turned, moment).single().message, "\"While somebody walks\" tells a time of yard alone")
+        assertEquals(emptyList(), faults(turned, moment, stretch))
+        assertEquals(emptyList(), faults("\"film(yard)\"" to "\"film(yard,gate)\""))
     }
 
     @Test
