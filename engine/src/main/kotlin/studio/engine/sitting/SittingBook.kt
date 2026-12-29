@@ -23,7 +23,9 @@ internal class SittingBook(
             .entries
             .map { (id, sitting) -> BookedSitting(id, sitting, pack.played(sitting)) }
             .sortedByDescending { it.sitting.from.pc }
-    val origins by lazy { Origins(pack) }
+
+    /** Where each question is asked. */
+    val asks by lazy(pack::asks)
 
     /** The sitting that is going on, until something after it is on the screen. */
     fun open(
@@ -31,7 +33,7 @@ internal class SittingBook(
         files: FileDirectory? = null,
     ): SittingReading? {
         for (entry in sittings) {
-            val proceedings = frame.proceedings(entry.sitting, origins) ?: continue
+            val proceedings = frame.proceedings(entry.sitting, asks) ?: continue
             return if (proceedings.left) null else SittingReading(this, frame, entry, proceedings, files)
         }
         return null
@@ -85,7 +87,7 @@ internal class SittingReading(
 
     /** A question has no row. It has been reached when it is open, for the machine stands at it, or when it was answered. */
     private fun floor(): ContactId? {
-        val rows = proceedings.rows.mapNotNull { it.origin?.pc }
+        val rows = proceedings.rows.mapNotNull { it.pc }
         val answered =
             entry.moves.filter { move ->
                 frame.answers(move.ask).any { it.seq <= frame.view.revealed.inc() }
@@ -116,7 +118,7 @@ internal class SittingReading(
     private fun settled(): Set<FlagId> {
         val world = frame.view.raw
         val (before, after) =
-            book.origins.asks.entries
+            book.asks.entries
                 .partition { it.value < sitting.until.pc }
 
         fun List<Map.Entry<Int, Int>>.flags() =

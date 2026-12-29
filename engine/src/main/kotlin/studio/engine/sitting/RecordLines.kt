@@ -28,7 +28,7 @@ internal data class RecordLine(
 internal fun recordLines(
     frame: SessionState,
     sitting: Sitting,
-    proceedings: Proceedings? = frame.view.pack?.let { frame.proceedings(sitting, Origins(it)) },
+    proceedings: Proceedings? = frame.proceedings(sitting),
 ): PersistentList<RecordLine> {
     val words = frame.words()
     val rows = proceedings?.rows.orEmpty()

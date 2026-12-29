@@ -86,10 +86,9 @@ internal class RecordLinesTest {
 
     @Test
     fun aSittingThatHasNotBegunHasNoLine() {
-        val origins = Origins(room.pack)
         assertTrue(lines(ONE).isEmpty())
-        assertNull(room.frame(ONE).proceedings(sitting, origins))
-        assertNotNull(room.frame(FIRST_ROW).proceedings(sitting, origins))
+        assertNull(room.frame(ONE).proceedings(sitting))
+        assertNotNull(room.frame(FIRST_ROW).proceedings(sitting))
     }
 
     @Test
@@ -99,7 +98,7 @@ internal class RecordLinesTest {
         val scene = SceneStarts(PlaceId("hall"), partialBeats = beats.take(TWO).toPersistentList())
         val frame = before.copy(director = before.director.copy(scene = scene))
         assertEquals("Did you lock the door?", recordLines(frame, sitting).last().line.text)
-        assertFalse(assertNotNull(frame.proceedings(sitting, Origins(room.pack))).over)
+        assertFalse(assertNotNull(frame.proceedings(sitting)).over)
     }
 
     @Test
@@ -122,6 +121,14 @@ internal class RecordLinesTest {
             other.play(Input.Choose(NONE, option))
             assertEquals(expected, recordLines(other.frame(), sitting(from = OTHER - TWO, until = OTHER)).size)
         }
+    }
+
+    @Test
+    fun theSameWordsSaidAgainAfterwardsDoNotKeepTheSittingOpen() {
+        val twice = Room(listOf(enter(desk), says(chair, "Go on."), says(chair, "Go on."), Op.Lock("End", true)))
+        val last = assertNotNull(twice.frame(ONE).proceedings(sitting(from = ONE, until = TWO)))
+        assertTrue(last.over)
+        assertFalse(last.left)
     }
 
     @Test
