@@ -79,7 +79,20 @@ internal class FloorPlanTest {
         assertFalse(plan.sees(PlanPoint(100, 10), PlanPoint(100, 390)), "through its length")
         assertFalse(plan.sees(PlanPoint(100, 390), PlanPoint(100, 10)), "and back")
         assertTrue(plan.sees(PlanPoint(100, 210), PlanPoint(100, 390)), "in line with it and beyond")
+        assertTrue(plan.sees(PlanPoint(60, 10), PlanPoint(60, 390)), "along it, but beside it")
         assertTrue(twoRooms.sees(PlanPoint(100, 0), PlanPoint(300, 0)), "a camera and a thing on one outer wall")
+    }
+
+    @Test
+    fun anOpeningWithoutAnEndOverlapsWhatStandsBehindIt() {
+        val gaps =
+            listOf(
+                PlanOpening("a", OpeningKind.GAP, "A", 10, Int.MAX_VALUE),
+                PlanOpening("b", OpeningKind.GAP, "B", 20, 10),
+            )
+        val wall = PlanWall("w", PlanPoint(0, 0), PlanPoint(100, 0), gaps)
+        val faults = FloorPlan("g", PlanFrame(100, 100), listOf(wall)).faults()
+        assertEquals(listOf("a: the opening does not fit into w", "b: the opening overlaps a"), faults)
     }
 
     @Test
