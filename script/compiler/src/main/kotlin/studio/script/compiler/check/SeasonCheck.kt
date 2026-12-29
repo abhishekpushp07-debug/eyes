@@ -88,6 +88,7 @@ internal class SeasonRules(
                 // 53
                 WatchBooks,
                 WatcherQuoteCheck,
+                Channels,
                 // 54
                 // 57
                 // 58
@@ -113,6 +114,7 @@ internal class SeasonRules(
                 // 52
                 // 53
                 WatchBooks,
+                Channels,
                 // 54
                 // 57
                 // 58

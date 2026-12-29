@@ -1,8 +1,6 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
@@ -26,6 +24,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.story.ChannelWords
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -122,8 +121,8 @@ internal class ChannelAnswerTest {
             }
         val question = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Tell Tove", null, options)
         val ops = before + listOf(inThread(TOVE_CHAT), say(TOVE, "Where is it?"))
-        val fields = JsonObject(mapOf("words" to JsonPrimitive(words)))
-        val direction = if (bound) mapOf("choice.${ops.size}" to fields) else emptyMap()
+        val table = ChannelWords.TABLE.encode(ChannelWords(mapOf(FIRST to words)))
+        val direction = if (bound) mapOf(ChannelWords.TABLE.name to table) else emptyMap()
         return EpisodePack(
             fixture.second.header,
             ops + Op.Ask(FIRST) + Op.Lock("End", true),

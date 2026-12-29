@@ -1,21 +1,23 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import studio.engine.session.SessionState
-import studio.engine.vm.choiceDirection
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.ChannelWords
 
 /** The words are bound once, and each answer names its way itself, so a sheet can never show a way that leads nowhere. */
 internal fun SessionState.channel(): Watch.Channel? {
     val prompt = interaction?.takeIf { it.tool == "channel" } ?: return null
     val pack = view.pack ?: return null
-    val words = (pack.choiceDirection(prompt.index)?.get("words") as? JsonPrimitive)?.contentOrNull ?: return null
+    val words =
+        ChannelWords.TABLE
+            .of(pack)
+            ?.words
+            ?.get(prompt.index) ?: return null
     val tried =
         view.raw.pending
             .attempt(prompt.index)
