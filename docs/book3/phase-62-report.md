@@ -36,7 +36,7 @@ Open (P62.24).
 
 | Found by the second reader | What the player would have met | Now |
 | --- | --- | --- |
-| The fog over a covered sound got thinner while the voice was being turned down | the answer could be seen before it could be heard | picture, ear and words follow one rule |
+| One fog lay over all layers, whatever the ear made of each | the answer could be seen before it could be heard | picture, ear and words follow one rule |
 | A held finger let the strip run on | the line slid away from the place just found | a finger that rests lets go without a run |
 | A leak of the voice in part of a recording passed the tool | words of the voice in the layer behind it | judged word by word |
 | Knocks counted as a cut in the hum | a false trail nobody wrote | only the steady tone itself counts |
