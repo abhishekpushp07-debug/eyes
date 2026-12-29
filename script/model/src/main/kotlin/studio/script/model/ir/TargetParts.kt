@@ -9,6 +9,7 @@ public fun Target.parts(): List<Target> =
         is Target.Against -> listOf(target)
         is Target.Sequence -> items
         is SetOf -> items.toList()
+        is Grounds -> legs
         is Phrase -> listOf(of)
         is Details -> listOf(of)
         is ControlTarget -> listOfNotNull(on)
@@ -25,6 +26,7 @@ public fun Target.withParts(change: (Target) -> Target?): Target? =
         is Target.Against -> change(target)?.let { Target.Against(claim, it) }
         is Target.Sequence -> items.each(change)?.let { Target.Sequence(it) }
         is SetOf -> items.each(change)?.let { SetOf(it.toSet()) }
+        is Grounds -> laid(change)
         is Phrase -> change(of)?.let { copy(of = it) }
         is Details -> change(of)?.let(::Details)
         is ControlTarget -> if (on == null) this else change(on)?.let { copy(on = it) }

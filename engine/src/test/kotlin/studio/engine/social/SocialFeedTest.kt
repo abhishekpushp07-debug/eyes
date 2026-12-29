@@ -19,15 +19,14 @@ import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
 class SocialFeedTest {
-    private val before = SocialTable(posts = listOf(Post("old", -1)))
     private val first =
         SocialTable(
-            posts = listOf(Post("gate", 0, likes = listOf(Tally(day(1, 21), 4), Tally(day(2, 7), 90)))),
-            stories = listOf(Story("sleeve", 2, minutes = 600, watchers = listOf(Watcher(bo, day(1, 22, 30))))),
-            reels = listOf(Reel("cart", 4, AssetId("cart-clip"), AssetId("cart-poster"), "The cart rolls past.")),
-            comments = listOf(Comment("where", 1, on = "gate"), Comment("nice", 3, on = "sleeve")),
+            post = listOf(Post("gate", pc(0), likes = listOf(Tally(day(1, 21), 4), Tally(day(2, 7), 90)))),
+            story = listOf(Story("sleeve", pc(2), minutes = 600, watchers = listOf(Watcher(bo, day(1, 22, 30))))),
+            reel = listOf(Reel("cart", pc(4), AssetId("cart-clip"), AssetId("cart-poster"), "The cart rolls past.")),
+            comment = listOf(Comment(pc(1), on = "gate", id = "where"), Comment(pc(3), on = "sleeve")),
         )
-    private val second = SocialTable(comments = listOf(Comment("late", 0, on = "gate")))
+    private val second = SocialTable(comment = listOf(Comment(pc(0, 2), on = "gate")))
     private val lines =
         listOf(
             line(-1, day(1, 9), "Last winter"),
@@ -46,13 +45,13 @@ class SocialFeedTest {
         count: Int,
         minute: StoryInstant? = lines[count - 1].item.at,
         kept: Set<PlayerPin> = emptySet(),
-    ) = source(lines.take(count), minute, 0 to before, 1 to first, 2 to second, kept = kept).feed()
+    ) = source(lines.take(count), minute, first, second, kept = kept).feed()
 
     @Test
     fun twoEpisodesMakeOneFeedNewestFirst() {
         val feed = at(lines.size)
         val ids = feed.entries.map { (it as? Social.PostView)?.id ?: "note" }
-        assertEquals(listOf("line-2-3", "line-2-2", "note", "cart", "gate", "old"), ids)
+        assertEquals(listOf("line-2-3", "line-2-2", "note", "cart", "gate", "line-1--1"), ids)
         val gate = feed.entries.filterIsInstance<Social.PostView>().single { it.id == "gate" }
         assertEquals(listOf("Where is Kay?", "Still nobody?"), gate.comments.map { it.words })
         assertEquals(90, gate.likes)
