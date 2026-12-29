@@ -1,0 +1,224 @@
+base 102ab6b5fab14472045ca5a25e0365a1d7719d75
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt
+index 6a8dc6153..c0ac6b451 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt
+@@ -26,6 +26,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.semantics.ProgressBarRangeInfo
++import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.onClick
+ import androidx.compose.ui.semantics.progressBarRangeInfo
+@@ -107,7 +108,8 @@ private fun fader(
+     ) {
+         Text(
+             Studio.lexicon.text(P62Words.of(kind)),
+-            Modifier.padding(horizontal = Studio.dimens.space16),
++            // The fader says its name itself, and is one stop for the reader.
++            Modifier.padding(horizontal = Studio.dimens.space16).clearAndSetSemantics {},
+             Studio.type.label,
+             if (gone) Studio.colors.onSurfaceLow else Studio.colors.onSurfaceHigh,
+         )
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt
+index 23889c82b..664fda099 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt
+@@ -15,3 +15,23 @@ internal fun SoundBench.nextHeard(
+     val heard = marks.filter { layer(it) != null }.mapNotNull { clearFrom(it, mix) }.sorted()
+     return heard.firstOrNull { it > atMs } ?: heard.firstOrNull()
+ }
++
++/**
++ * Where a swipe of the reader from [here] to [there] stops: where the words change first, or else [there]. In whole seconds a
++ * short sound would never be said. What is hidden stops nobody, for only what the page shows anyway counts.
++ */
++internal fun SoundBench.stop(
++    here: Long,
++    there: Long,
++    mix: Mix,
++): Long {
++    val now = page(here, mix)
++    val edges = marks.flatMap { listOf(it.fromMs, it.toMs, it.fromMs - FREE_MS, it.toMs + FREE_MS) }.sorted()
++    val way =
++        if (there > here) {
++            edges.filter { it in here + NEXT..there }
++        } else {
++            edges.map { it - NEXT }.filter { it in there..<here }.asReversed()
++        }
++    return way.firstOrNull { page(it, mix) != now } ?: there
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/Shelves.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/Shelves.kt
+index cafca2f68..f841fb772 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/Shelves.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/Shelves.kt
+@@ -51,7 +51,7 @@ internal fun shelves(
+         val free = room.maxHeight - answers.height - whole.height
+         val spare = free - least.roundToPx()
+         val said = words.measure(upTo(spare - peek))
+-        val moved = tools.measure(upTo(maxOf(spare - said.height, peek)))
++        val moved = tools.measure(wide)
+         val high = maxOf(free - said.height - moved.height, least.roundToPx())
+         val tape = recording.measure(Constraints.fixed(room.maxWidth, high))
+         layout(room.maxWidth, room.maxHeight) {
+@@ -60,7 +60,7 @@ internal fun shelves(
+                 part.place(FIRST, top)
+                 top += part.height
+             }
+-            answers.place(FIRST, room.maxHeight - answers.height)
++            answers.place(FIRST, top)
+         }
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt
+index 4f37bb592..1e0add9ec 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt
+@@ -119,7 +119,7 @@ internal fun strip(
+     Spacer(
+         modifier
+             .clipToBounds()
+-            .place(reel, scene.lengthMs, Studio.lexicon)
++            .place(reel, scene.lengthMs, Studio.lexicon) { here, there -> scene.bench.stop(here, there, hands().mix()) }
+             .pointerInput(tape, reel) { slide(tape, reel, scope) }
+             .drawWithCache {
+                 val brush = TapeBrush(scene, tape, density, figures.height)
+@@ -225,12 +225,13 @@ private suspend fun PointerInputScope.point(
+     reel.rest()
+ }
+ 
+-/** The reader hears whole seconds while the strip runs or rests, and moves by one second at a time. */
++/** The reader hears the place while the strip runs or rests, and moves by one second at a time, or less if it has to [stop]. */
+ @Composable
+ internal fun Modifier.place(
+     reel: Reel,
+     lengthMs: Long,
+     words: Lexicon,
++    stop: (here: Long, there: Long) -> Long,
+ ): Modifier {
+     val tenths by remember(reel) { derivedStateOf { reel.placeMs / TENTH_MS } }
+     return semantics {
+@@ -246,7 +247,7 @@ internal fun Modifier.place(
+         setProgress { second ->
+             if (!second.isFinite()) return@setProgress false
+             reel.hold()
+-            reel.move((second * SECOND_MS).roundToLong().coerceIn(START, lengthMs))
++            reel.move(stop(reel.placeMs, (second * SECOND_MS).roundToLong().coerceIn(START, lengthMs)))
+             reel.rest()
+             true
+         }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt
+index d92a208a2..329531b94 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt
+@@ -29,7 +29,7 @@ import kotlin.math.floor
+ /** What strip and map are drawn from. */
+ @Immutable
+ internal class StripScene(
+-    bench: SoundBench,
++    val bench: SoundBench,
+     val inks: List<LayerInk>,
+     val ground: Color,
+     val tick: Color,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt
+index 9b64fc9a5..f575239d8 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt
+@@ -190,8 +190,9 @@ private fun room(
+             .fillMaxHeight()
+             .clipToBounds()
+             .semantics { contentDescription = side.name }
+-            .place(side.reel, side.bench.lengthMs, Studio.lexicon)
+-            .pointerInput(tape, side.reel) { slide(tape, side.reel, scope) }
++            .place(side.reel, side.bench.lengthMs, Studio.lexicon) { here, there ->
++                side.bench.stop(here, there, RoomOnly.mix())
++            }.pointerInput(tape, side.reel) { slide(tape, side.reel, scope) }
+             .drawWithCache {
+                 val brush = TapeBrush(side.scene, tape, density, ORIGIN)
+                 onDrawBehind {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NextSoundTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NextSoundTest.kt
+index d6157f0cf..c6ebaf8d5 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NextSoundTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NextSoundTest.kt
+@@ -43,6 +43,42 @@ internal class NextSoundTest {
+         }
+     }
+ 
++    /** The way of a swipe, looked at in every millisecond. */
++    @Test
++    fun aSwipeStopsWhereTheWordsChangeAndNowhereElse() {
++        val swipes =
++            (0L until bench.lengthMs - 1_000 step 700).flatMap { here ->
++                listOf(here to here + 1_000, here to (here - 1_000).coerceAtLeast(0))
++            }
++        for (mix in listOf(Mix(), Mix(voice = 0), Mix(voice = 50, room = 50), Mix(turn = 100))) {
++            for ((here, there) in swipes) {
++                val now = bench.page(here, mix)
++                val way = if (there > here) here..there else here downTo there
++                val first = way.firstOrNull { bench.page(it, mix) != now } ?: there
++                assertEquals(first, bench.stop(here, there, mix), "$mix from $here to $there")
++            }
++        }
++    }
++
++    /** Second by second to the end: every sound that can be heard is said, however short, and no other. */
++    @Test
++    fun whoeverSwipesThroughTheRecordingMissesNoSound() {
++        for (mix in mixes) {
++            val steps =
++                generateSequence(0L) { bench.stop(it, (it + 1_000).coerceAtMost(bench.lengthMs), mix) }
++                    .takeWhile { it < bench.lengthMs }
++            val said = steps.flatMap { bench.page(it, mix).plain }.map { it.id }.toSet()
++            assertEquals(
++                bench.marks
++                    .filter { bench.clearFrom(it, mix) != null }
++                    .map { it.id }
++                    .toSet(),
++                said,
++                "$mix",
++            )
++        }
++    }
++
+     /** A recording in which the hidden sounds are not there at all gives the reader the very same way. */
+     @Test
+     fun itNeverTellsWhereSomethingIsHidden() {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SpokenBenchTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SpokenBenchTest.kt
+index 1d57a327d..ee0ad5f44 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SpokenBenchTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SpokenBenchTest.kt
+@@ -19,6 +19,7 @@ import studio.script.model.story.SoundTable
+ import studio.script.model.words.P62Words
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.description
++import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+@@ -100,12 +101,25 @@ internal class SpokenBenchTest {
+                 fun level(level: Int) = words.text(P62Words.LEVEL, "level" to level.toString())
+                 val name = P62Words.of(kind)
+                 assertEquals(level(100), named(name).state)
++                val stops = nodes().filter { words.text(name) in listOf(it.description, it.label) }
++                assertEquals(1, stops.size, "one fader is one stop")
+                 move(name, 28f)
+                 assertEquals(level(30), named(name).state, "in steps of ten")
+                 assertEquals(30f, desk.hands.level(kind))
+             }
+         }
+ 
++    /** The break lasts four tenths of a second, and a swipe is a second long. */
++    @Test
++    fun aShortSoundIsSaidToWhoeverSwipesOverIt() =
++        bench {
++            move(P62Words.of(LayerKind.VOICE), 0f)
++            desk.reel.jump(14_900L)
++            move(P62Words.PLACE, 15.9f)
++            assertEquals(BenchFixture.CUT, desk.reel.placeMs)
++            assertTrue(nodes().any { "The hum breaks off" in it.description })
++        }
++
+     @Test
+     fun theReaderHearsThePlaceToWhichTheStripWasMoved() =
+         bench {

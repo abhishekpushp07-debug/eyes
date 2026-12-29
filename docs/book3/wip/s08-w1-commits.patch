@@ -1,0 +1,1201 @@
+base a6533b3e9ca38efb3d609b1809817449e15a3bb5 (s08-w1 at 9d364c9e2beaad982cff262576ef0fee91204d93)
+diff --git a/docs/book3/WORDS.md b/docs/book3/WORDS.md
+index 2cef800c0..83981fffa 100644
+--- a/docs/book3/WORDS.md
++++ b/docs/book3/WORDS.md
+@@ -21,6 +21,9 @@ composable. Never write the key by hand. A Compose test without a phone host wra
+ Check it: `tools/book3/g.sh :script:model:test --tests '*WordsTest'`. It wants all three forms, the same `{places}` in each, your
+ prefix, no key twice, Hindi in Devanagari, the other two not. A new word does not change the API dump or a pack.
+ 
++One key goes without your prefix: `tool.miss.<tool>`, what the phone says after a wrong answer in that tool. The `missLine` of the
++question wins over it, and without either the phone says `tool.miss.default`.
++
+ ## How it should sound
+ 
+ - Hinglish as a young Indian types it to a friend: "Padh ke dekho", not "Kripya padhein". Short. The player is "tum" or nobody.
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P62Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P62Words.kt
+index 14304c3e1..45b999ee7 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P62Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P62Words.kt
+@@ -23,6 +23,7 @@ public object P62Words {
+     public const val SOMETHING: String = "sound.written.something"
+     public const val NOTHING: String = "sound.written.nothing"
+     public const val MUTED: String = "sound.muted"
++    public const val GONE: String = "sound.gone"
+     public const val SAID: String = "sound.written.said"
+     public const val SAID_FROM: String = "sound.written.said.from"
+     public const val HOURS: String = "sound.hour.lay"
+@@ -47,6 +48,7 @@ public object P62Words {
+     public const val FROM_RIGHT: String = "sound.turn.from.right"
+     public const val NEXT_SOUND: String = "sound.next"
+     public const val TRIED: String = "sound.tried"
++    public const val MISS: String = "tool.miss.bench"
+ 
+     internal val words =
+         PhaseWords(
+@@ -80,6 +82,12 @@ public object P62Words {
+                     "आवाज़ नहीं: हेडफ़ोन निकला है, या कॉल चल रही है",
+                     "No sound: headphones are out, or a call is on",
+                 ),
++            GONE to
++                Line(
++                    "Recording yahan chal nahi sakti. Usmein jo hai, woh likha hai.",
++                    "रिकॉर्डिंग यहाँ चल नहीं सकती। उसमें जो है, वह लिखा है।",
++                    "The recording cannot be played here. The words tell what is in it.",
++                ),
+             SAID to Line("{layer}: {text}", "{layer}: {text}", "{layer}: {text}"),
+             SAID_FROM to Line("{layer}, {side}: {text}", "{layer}, {side}: {text}", "{layer}, {side}: {text}"),
+             HOURS to Line("Jahan yeh sunai de, wahan rakho", "जहाँ यह सुनाई दे, वहाँ रखो", "Lay it where you hear it"),
+@@ -109,6 +117,8 @@ public object P62Words {
+             FROM_RIGHT to Line("Daayein se", "दाएँ से", "From the right"),
+             NEXT_SOUND to Line("Agli awaaz", "अगली आवाज़", "Next sound"),
+             TRIED to Line("Pehle hi aazmaya", "पहले ही आज़माया", "Already tried"),
++            // A place, a side, an hour or a recording: true for all four, and for whoever hears nothing.
++            MISS to Line("Yeh nahi hai. Kuch aur aazmao.", "यह नहीं है। कुछ और आज़माओ।", "Not this one. Try another."),
+         )
+ 
+     public fun of(layer: LayerKind): String =
+diff --git a/script/model/src/test/kotlin/studio/script/model/WordsTest.kt b/script/model/src/test/kotlin/studio/script/model/WordsTest.kt
+index 49025788d..d9773ef39 100644
+--- a/script/model/src/test/kotlin/studio/script/model/WordsTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/WordsTest.kt
+@@ -96,7 +96,9 @@ internal class WordsTest {
+         return phases.flatMap { phase ->
+             phase.lines.flatMap { (key, line) ->
+                 listOfNotNull(
+-                    "does not begin with ${phase.prefix}".takeUnless { key.startsWith(phase.prefix) },
++                    "does not begin with ${phase.prefix}".takeUnless {
++                        key.startsWith(phase.prefix) || key.startsWith(TOOL_MISS)
++                    },
+                     "defined twice".takeUnless { seen.add(key) },
+                 ).plus(line.faults()).map { "$key: $it" }
+             }
+@@ -116,6 +118,8 @@ internal class WordsTest {
+     }
+ 
+     private companion object {
++        /** The shell looks for this word by the name of the tool, so it cannot carry the prefix of a phase. */
++        const val TOOL_MISS = "tool.miss."
+         const val FIRST = 51
+         const val LAST = 75
+     }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt
+index 6cd5d59ff..1948bd23b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt
+@@ -125,6 +125,15 @@ internal class BenchDesk(
+         clock = clock.pressed(hour, reel.placeMs)
+     }
+ 
++    /** The reader's way along the strip: like a finger that knows where the next sound begins. */
++    fun next(): Boolean {
++        val to = bench.nextHeard(reel.placeMs, hands.mix()) ?: return false
++        reel.hold()
++        reel.move(to)
++        reel.rest()
++        return true
++    }
++
+     /** Play, or stop. Whoever stops a round wants the pin. */
+     fun press() {
+         when {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
+index 3a407138a..33d07fa2d 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
+@@ -126,8 +126,8 @@ internal fun clockBar(
+ ) {
+     Box(Modifier.fillMaxWidth().heightIn(min = barHeight(lines = NEXT))) {
+         val clock = desk.clock ?: return@Box
+-        val began = Studio.lexicon.text(P62Words.BEGAN, "time" to clock.begins.format())
+-        answerKey(began, desk.wrong(clock.answer)) { answer(clock.answer) }
++        val label = Studio.lexicon.text(P62Words.ANSWER, "place" to clock.begins.format())
++        answerKey(label, desk.wrong(clock.answer)) { answer(clock.answer) }
+     }
+ }
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+index df08a3250..4706b6ee7 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+@@ -21,7 +21,9 @@ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.CustomAccessibilityAction
+ import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.customActions
+ import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.dp
+@@ -121,7 +123,7 @@ internal fun benchScreen(
+             words = { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) },
+             map = {
+                 Column(side) {
+-                    if (reasons.lost(desk.mute)) whyMute()
++                    whySilent(reasons.why(desk.run == BenchRun.BROKEN, desk.mute))
+                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                         playKey(desk)
+                         Column(Modifier.weight(WHOLE)) {
+@@ -144,7 +146,9 @@ private fun tape(
+     desk: BenchDesk,
+     scene: StripScene,
+ ) {
+-    strip(scene, desk.reel, { desk.hands }, Modifier.fillMaxSize()) { desk.mark }
++    val next = Studio.lexicon.text(P62Words.NEXT_SOUND)
++    val reader = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(next, desk::next)) }
++    strip(scene, desk.reel, { desk.hands }, Modifier.fillMaxSize().then(reader)) { desk.mark }
+     laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
+ }
+ 
+@@ -194,15 +198,20 @@ private fun sounding(
+     writtenSound(desk.bench, page, aloud, modifier, desk.said)
+ }
+ 
+-/** The strip runs and the ear gets nothing. Without this line a listener would think that there is nothing to hear. */
++/** The ear gets nothing. Without this line a listener would think that there is nothing to hear. */
+ @Composable
+-internal fun whyMute(modifier: Modifier = Modifier) =
++internal fun whySilent(
++    why: String?,
++    modifier: Modifier = Modifier,
++) {
++    if (why == null) return
+     Text(
+-        Studio.lexicon.text(P62Words.MUTED),
++        Studio.lexicon.text(why),
+         modifier.semantics { liveRegion = LiveRegionMode.Polite },
+         Studio.type.label,
+         Studio.colors.onSurfaceHigh,
+     )
++}
+ 
+ @Composable
+ private fun playKey(desk: BenchDesk) {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt
+new file mode 100644
+index 000000000..23889c82b
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt
+@@ -0,0 +1,17 @@
++package studio.surfaces.bench
++
++import studio.engine.bench.Bench.Mix
++import studio.engine.bench.clearFrom
++import studio.script.model.story.SoundBench
++
++/**
++ * The next thing that can be heard with the faders as they are, and after the last one the first again. Nothing here counts
++ * what is hidden or leads to it: whoever walks from sound to sound learns no more than an ear.
++ */
++internal fun SoundBench.nextHeard(
++    atMs: Long,
++    mix: Mix,
++): Long? {
++    val heard = marks.filter { layer(it) != null }.mapNotNull { clearFrom(it, mix) }.sorted()
++    return heard.firstOrNull { it > atMs } ?: heard.firstOrNull()
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt
+index 03b4c8090..70cf7de15 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt
+@@ -161,8 +161,19 @@ internal data class WordReasons(
+     /** Not a sound reaches this player: the voices are off, the phone is mute, or the recording is [broken], for good or for now. */
+     val unheard: Boolean get() = titleSilent || broken || phone.silent
+ 
+-    /** Whoever turned the sound off knows where it is. Everybody else has to be told when the bench is [mute]. */
+-    fun lost(mute: Boolean): Boolean = mute && !titleSilent && !phone.silent
++    /**
++     * The word that says why nothing sounds. Files that are [gone] took the play key with them, so everybody is told. Of a bench
++     * that is [mute] for now nobody hears who turned the sound off: they know where it is.
++     */
++    fun why(
++        gone: Boolean,
++        mute: Boolean,
++    ): String? =
++        when {
++            gone -> P62Words.GONE
++            mute && !titleSilent && !phone.silent -> P62Words.MUTED
++            else -> null
++        }
+ }
+ 
+ /** What the settings of the phone tell about its owner. */
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt
+index caa609ceb..7cd695b51 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt
+@@ -49,7 +49,7 @@ internal fun roomsPage(
+         twoRooms(here, there, { desk.heard }, reasons.shown, Modifier.weight(WHOLE))
+         roomNames(names, chosen, { desk.choose(others[it]) })
+         val side = Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16)
+-        if (reasons.lost(desk.mute)) whyMute(side)
++        whySilent(reasons.why(desk.broken, desk.mute), side)
+         Row(side, Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
+             Box(Modifier.weight(WHOLE)) {
+                 if (other != null && !desk.broken) turnKey(desk.heard != null, desk::press, Modifier.fillMaxWidth())
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt
+index d7dd33eff..7fc1b6d9e 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt
+@@ -1,83 +1,185 @@
+ package studio.surfaces.bench
+ 
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.collections.immutable.toPersistentList
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.engine.bench.Bench
++import studio.kernel.Lexicon
+ import studio.script.model.Words
++import studio.script.model.ir.Target
++import studio.script.model.story.LayerKind
++import studio.script.model.story.SoundClock
+ import studio.script.model.story.SoundTable
+ import studio.script.model.words.P62Words
+ import studio.surfaces.SpokenScreen
++import studio.surfaces.activate
++import studio.surfaces.clickable
+ import studio.surfaces.description
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ 
+ /** The bench by the reader's own actions, without a finger and without a look at the screen. */
+ @Suppress("MagicNumber")
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK])
+ internal class BenchA11yTest {
++    private val note = BenchFixture.bench.note
++    private val said = mutableListOf<Target>()
++
++    @Test
++    fun aPieceCutOutIsFoundByTheReaderAlone() =
++        inThreeLanguages(Bench.Form.MOMENT) { words ->
++            press(words.text(P62Words.PLAY))
++            press(words.text(P62Words.PAUSE))
++            slide(words.text(P62Words.of(LayerKind.VOICE)), 0f)
++            nextUntil(words, "The hum breaks off")
++            press(words.text(P62Words.MARK))
++            tried(words, P62Words.ANSWER, Bench.moment(note, BenchFixture.CUT))
++        }
++
++    @Test
++    fun aSideIsFoundByTheReaderAlone() =
++        inThreeLanguages(Bench.Form.SIDE) { words ->
++            slide(words.text(P62Words.TURN), 100f)
++            nextUntil(words, words.text(P62Words.RIGHT))
++            tried(words, P62Words.FROM_RIGHT, Target.Hotspot(note, "right"))
++        }
++
++    @Test
++    fun anHourIsFoundByTheReaderAlone() =
++        inThreeLanguages(Bench.Form.CLOCK) { words ->
++            slide(words.text(P62Words.of(LayerKind.VOICE)), 0f)
++            nextUntil(words, "A long high tone")
++            press("Factory siren")
++            tried(words, P62Words.ANSWER, SoundClock(knownHours.first(), 8_000L).answer)
++        }
++
++    @Test
++    fun aRoomIsFoundByTheReaderAlone() {
++        for ((language, words) in languages) {
++            loudPhone()
++            val desks = listOf(office, officeAgain, garage).map { BenchDesk(it.bench, 8_000L) }
++            val rooms = RoomsDesk(desks.first())
++            val others = desks.drop(1).toPersistentList()
++            spokenScreen({
++                benchWords(language) {
++                    roomsPage(rooms, others, roomsPhone(), ::sentBy) {
++                        said += it
++                        desks.first().missed(it)
++                    }
++                }
++            }) {
++                press(checkNotNull(sentBy(officeAgain.bench.note)).name)
++                press(words.text(P62Words.IN_TURN))
++                tried(words, P62Words.ANSWER, Target.File(officeAgain.bench.note))
++            }
++        }
++    }
++
++    /** Recording and place, what sounds here, faders, mark. */
++    @Test
++    fun theReaderGoesFromTheRecordingToTheMark() =
++        inThreeLanguages(Bench.Form.MOMENT) { words ->
++            val order = nodes().sortedWith(compareBy({ it.turn }, { it.boundsInRoot.top }, { it.boundsInRoot.left }))
++            val layers = LayerKind.entries.map { words.text(P62Words.of(it)) }
++            val names = listOf(words.text(P62Words.PLACE), words.text(P62Words.SOMETHING)) + layers
++            val at = names.map { name -> order.indexOfFirst { it.description.endsWith(name) } }
++            val all = at + order.indexOfFirst { it.label == words.text(P62Words.MARK) }
++            assertTrue(-1 !in all && all == all.sorted(), "$all")
++        }
++
+     /** Words and no key for them: who hears nothing must not have to find out that there are any. */
+     @Test
+     fun aPhoneThatCannotPlayTheRecordingSaysItInWords() {
+         loudPhone()
+         val audio = QuietAudio(0L)
+         val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
+-        bench(desk, { _, _ -> audio }, asked = false) {
+-            assertEquals(1, said(P62Words.PLAY))
+-            assertEquals(1, said(P62Words.WRITTEN))
+-            assertEquals(0, said(P62Words.SOMETHING))
++        val phone = BenchFixture.phone({ _, _ -> audio }, wish = false)
++        val words = Words.of("en")
++        spokenScreen({
++            benchWords { askedBench(desk, phone, Bench.Form.MOMENT, SoundTable(emptyList(), emptyList())) {} }
++        }) {
++            fun here(vararg keys: String) = keys.map { key -> nodes().count { words.text(key) in it.description } }
++            assertEquals(listOf(1, 1, 0), here(P62Words.PLAY, P62Words.WRITTEN, P62Words.SOMETHING))
+             audio.run.value = BenchRun.BROKEN
+-            assertEquals(listOf(0, 0, 1), listOf(P62Words.PLAY, P62Words.WRITTEN, P62Words.SOMETHING).map { said(it) })
++            assertEquals(listOf(0, 0, 1), here(P62Words.PLAY, P62Words.WRITTEN, P62Words.SOMETHING))
+         }
+     }
+ 
+-    /** The plug was pulled. The strip runs on, and whoever listens must not think that there is nothing to hear. */
+-    @Test
+-    fun aPhoneThatLetsNoSoundOutSaysWhyAndSaysTheSoundsInWords() {
+-        loudPhone()
+-        val audio = QuietAudio(BenchFixture.TONE)
+-        val seen = listOf(P62Words.MUTED, P62Words.WRITTEN, P62Words.SOMETHING)
+-        val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
+-        bench(desk, { _, _ -> audio }, asked = false) {
+-            assertEquals(listOf(0, 1, 0), seen.map { said(it) })
+-            audio.play()
+-            audio.mute.value = true
+-            assertEquals(listOf(1, 0, 1), seen.map { said(it) })
+-            assertEquals(1, said(P62Words.PAUSE), "it can be stopped as ever")
+-            audio.mute.value = false
+-            assertEquals(listOf(0, 1, 0), seen.map { said(it) })
++    private fun inThreeLanguages(
++        form: Bench.Form,
++        play: SpokenScreen.(Lexicon) -> Unit,
++    ) {
++        for ((language, words) in languages) {
++            loudPhone()
++            val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
++            val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
++            spokenScreen({
++                benchWords(language) {
++                    askedBench(desk, BenchFixture.phone(), form, SoundTable(emptyList(), hours)) {
++                        said += it
++                        desk.missed(it)
++                    }
++                }
++            }) { play(words) }
+         }
+-        val off = QuietAudio(0L).also { it.mute.value = true }
+-        bench(BenchDesk(BenchFixture.bench, BenchFixture.TONE), { _, _ -> off }, asked = false, silent = true) {
+-            assertEquals(listOf(0, 0, 1), seen.map { said(it) }, "who turned the voices off knows why")
++    }
++
++    /** The key gives this [answer], and after a miss it says that it was tried and gives it once more. */
++    private fun SpokenScreen.tried(
++        words: Lexicon,
++        key: String,
++        answer: Target,
++    ) {
++        said.clear()
++        val name = words.text(key).substringBefore('{')
++        val tried = words.text(P62Words.TRIED)
++        for (state in listOf(null, tried)) {
++            advance(450)
++            val here = named(name)
++            assertEquals(state, here.config.getOrNull(SemanticsProperties.StateDescription), name)
++            here.activate()
+         }
++        assertEquals(listOf(answer, answer), said)
+     }
+ 
+-    private fun bench(
+-        desk: BenchDesk,
+-        sounds: BenchSounds,
+-        asked: Boolean?,
+-        silent: Boolean = false,
+-        play: SpokenScreen.() -> Unit,
+-    ) = spokenScreen(
+-        {
+-            benchWords {
+-                askedBench(
+-                    desk,
+-                    BenchFixture.phone(sounds, wish = asked, silent = silent),
+-                    Bench.Form.MOMENT,
+-                    SoundTable(emptyList(), emptyList()),
+-                ) {}
+-            }
+-        },
+-        play,
+-    )
++    private fun SpokenScreen.nextUntil(
++        words: Lexicon,
++        text: String,
++    ) {
++        repeat(BenchFixture.bench.marks.size) {
++            if (nodes().any { text in it.description }) return
++            custom(words.text(P62Words.NEXT_SOUND))
++        }
++        assertTrue(nodes().any { text in it.description }, text)
++    }
++
++    private fun SpokenScreen.slide(
++        name: String,
++        to: Float,
++    ) {
++        val fader = nodes().single { it.description == name }
++        check(fader.config[SemanticsActions.SetProgress].action?.invoke(to) == true)
++    }
+ 
+-    private fun SpokenScreen.said(key: String): Int {
+-        val words = Words.of("en").text(key)
+-        return nodes().count { words in it.description || words in it.label }
++    private fun SpokenScreen.press(name: String) = named(name).activate()
++
++    private fun SpokenScreen.named(name: String): SemanticsNode {
++        val keys = nodes().filter { it.clickable }
++        return checkNotNull(keys.singleOrNull { name in it.description.ifEmpty { it.label } }) {
++            "$name among ${keys.map { it.label + it.description }}"
++        }
+     }
++
++    private val SemanticsNode.turn get() = config.getOrNull(SemanticsProperties.TraversalIndex) ?: 0f
++
++    private val languages = listOf("en", "hi", "hi-Latn").associateWith(Words::of)
+ }
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt
+index 05473ed92..aad9776b5 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt
+@@ -68,7 +68,7 @@ internal class BenchPluginTest {
+             phone.ask(plugin, Target.Time(StoryClock(971), StoryClock(971))) {
+                 progress(PLACE, 9.5f)
+                 press("The big bell, every day, 16:12")
+-                key("Began 16:11")
++                key("This is it: 16:11")
+             }
+             spokenScreen({ benchWords { plugin.Surface(phone.request(plugin), Sent()) } }) {
+                 press("Una, 3 Mar, 17:05")
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+index f3e940322..4cda9181b 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
+ import androidx.compose.ui.semantics.getOrNull
+ import androidx.compose.ui.unit.Density
+ import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
+ import org.junit.Before
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -28,6 +29,7 @@ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNull
++import kotlin.test.assertTrue
+ 
+ /** The whole bench, moved by its own keys. One recording lies on it, and two hours are known. */
+ @Suppress("MagicNumber")
+@@ -85,16 +87,16 @@ internal class BenchScreenTest {
+     }
+ 
+     @Test
+-    fun theKeySaysWhenItBeganOnceAnHourIsLaidAndMovesNoFader() =
++    fun theKeyAnswersWithTheHourOnceASlipIsLaidAndMovesNoFader() =
+         screen(Bench.Form.CLOCK) {
+             val high = top("Voice")
+-            assertEquals(0, nodes().count { "Began" in it.label })
++            assertEquals(0, nodes().count { "This is it" in it.label })
+             press("Factory siren, on the notice, 16:20")
+             advance(MEANT)
+             assertEquals(SoundClock(siren, BenchFixture.TONE), desk.clock)
+             assertEquals(high, top("Voice"))
+             assertEquals(1, count("Began 16:19, ended 16:20"))
+-            pick("Began 16:19")
++            pick("This is it: 16:19")
+             assertEquals(listOf<Target>(SoundClock(siren, BenchFixture.TONE).answer), said)
+         }
+ 
+@@ -158,7 +160,9 @@ internal class BenchScreenTest {
+         desk.set(Hands(voice = 0f))
+         screen(Bench.Form.MOMENT, asked = true, enlarged = true) {
+             val strip = nodes().single { it.description == "Place in the recording" }
+-            assertEquals(88, strip.size.height)
++            // A phone lets large lines grow less than the desk does, so the line is asked and not counted.
++            val line = with(Density(1f, 2f)) { 20.sp.roundToPx() }
++            assertEquals(line + line + 8, strip.size.height)
+         }
+     }
+ 
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/FingerScreen.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/FingerScreen.kt
+index 3307a5d29..cc38082b5 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/FingerScreen.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/FingerScreen.kt
+@@ -1,11 +1,15 @@
+ package studio.surfaces.bench
+ 
++import android.graphics.Bitmap
++import android.graphics.Canvas
+ import android.media.AudioManager
+ import android.os.SystemClock
+ import android.view.MotionEvent
+ import androidx.compose.runtime.BroadcastFrameClock
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.InternalComposeUiApi
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.luminance
+ import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.platform.WindowRecomposerFactory
+@@ -59,6 +63,16 @@ internal class FingerScreen(
+         (view.getChildAt(FIRST) as RootForTest).measureAndLayoutForTest()
+     }
+ 
++    /** How bright the glass is there. */
++    fun light(
++        x: Float,
++        y: Float,
++    ): Float {
++        val glass = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
++        view.draw(Canvas(glass))
++        return Color(glass.getPixel(x.toInt(), y.toInt())).luminance()
++    }
++
+     private fun touch(
+         type: Int,
+         x: Float,
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
+index b99eb3b5f..5db515ff8 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
+@@ -18,6 +18,8 @@ import org.robolectric.annotation.Config
+ import studio.engine.bench.Bench
+ import studio.script.model.Words
+ import studio.script.model.story.LayerKind
++import studio.script.model.story.SoundBench
++import studio.script.model.story.SoundMark
+ import studio.script.model.story.SoundTable
+ import studio.script.model.words.P62Words
+ import studio.surfaces.SpokenScreen
+@@ -44,7 +46,7 @@ internal class LargeLettersTest {
+     fun aSide() = everywhere(Bench.Form.SIDE, P62Words.FROM_RIGHT) { set(Hands(turn = 100)) }
+ 
+     @Test
+-    fun anHour() = everywhere(Bench.Form.CLOCK, P62Words.BEGAN) { if (clock == null) lay(knownHours.first()) }
++    fun anHour() = everywhere(Bench.Form.CLOCK, P62Words.ANSWER) { if (clock == null) lay(knownHours.first()) }
+ 
+     @Test
+     fun aRoom() {
+@@ -85,6 +87,33 @@ internal class LargeLettersTest {
+         }
+     }
+ 
++    /** Three sounds at once, each in a sentence that needs more than one line. */
++    @Test
++    fun longWordsOfThreeSoundsAtOnceAreWhole() {
++        val texts =
++            listOf(
++                "A deep voice" to 0,
++                "A hum with a thin tone that rubs against it" to 2,
++                "One heavy stroke of metal that rings out slowly" to 3,
++            )
++        val marks = texts.map { (text, channel) -> SoundMark("sound-$channel", 0L, 8_000L, text, channel) }
++        val full = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, marks)
++        for (scale in listOf(1f, 1.5f)) {
++            loudPhone()
++            val desk = BenchDesk(full, 4_000L).apply { set(Hands(voice = 40f)) }
++            small(scale, "en", {
++                questionFrame("Where was a piece cut out?", "bench") {
++                    askedBench(desk, BenchFixture.phone(), Bench.Form.MOMENT, SoundTable(emptyList(), emptyList())) {}
++                }
++            }) {
++                val page = full.page(desk.reel.placeMs, desk.hands.mix())
++                assertEquals(Page(marks), page, "all three are plain")
++                nodes()
++                assertEquals(0, desk.said.maxValue, "at $scale")
++            }
++        }
++    }
++
+     private fun BenchDesk.follow(ms: Long) = apply { reel.follow(ms) }
+ 
+     /** Every sound under the line, with the voice up, half down and gone: no line of its words is cut. */
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt
+new file mode 100644
+index 000000000..a1abc1590
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt
+@@ -0,0 +1,56 @@
++package studio.surfaces.bench
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.size
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.graphics.Canvas
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.graphics.Paint
++import androidx.compose.ui.unit.dp
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.AssetId
++import studio.script.model.story.LayerKind
++import studio.script.model.story.SoundBench
++import studio.script.model.story.SoundLayer
++import kotlin.test.Test
++import kotlin.test.assertTrue
++
++/** The picture of a long recording is folded, forty seconds to a row. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class LongRecordingTest {
++    private val room = SoundLayer(LayerKind.ROOM, 2, 2, AssetId("room"))
++    private val bench = SoundBench(AssetId("long"), AssetId("layers"), 100_000L, listOf(room), emptyList())
++
++    /** Silent but for a second in the middle of its second row, from 45 to 46 s. */
++    private val picture =
++        ImageBitmap(2_000, 3 * 128).also { image ->
++            val white = Paint().also { it.color = Color.White }
++            Canvas(image).drawRect(Rect(250f, 128f, 300f, 256f), white)
++        }
++
++    @Test
++    fun underTheLineLiesTheRowInWhichTheRecordingStands() {
++        val scene =
++            StripScene(bench, listOf(LayerInk(LayerKind.ROOM, picture, Color.White)), Color.Black, Color.Black)
++        val reel = Reel(0L)
++        fingerScreen({
++            Box { Box(Modifier.size(300.dp, 200.dp)) { strip(scene, reel, { Hands() }, Modifier.fillMaxSize()) } }
++        }) {
++            val seen =
++                listOf(5_500L, 45_500L, 85_500L).associateWith { place ->
++                    reel.jump(place)
++                    pause(50)
++                    light(160f, 100f)
++                }
++            assertTrue(seen.getValue(45_500L) > 0.9f, "the sound of its own second: $seen")
++            assertTrue(seen.filterKeys { it != 45_500L }.values.all { it < 0.1f }, "and no other row: $seen")
++        }
++    }
++}
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/MarkTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/MarkTest.kt
+index 4e5f3f07c..d721c0aac 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/MarkTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/MarkTest.kt
+@@ -129,6 +129,8 @@ internal class MarkTest {
+         assertFalse(desk.reel.hold())
+         audio.play()
+         assertTrue(desk.reel.hold())
++        desk.reel.move(5_000L)
++        assertEquals("under 5000", audio.told.last(), "the ear hears what the finger passes")
+         desk.reel.rest()
+         assertEquals("off", audio.told.last())
+         desk.press()
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NextSoundTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NextSoundTest.kt
+new file mode 100644
+index 000000000..d6157f0cf
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NextSoundTest.kt
+@@ -0,0 +1,61 @@
++package studio.surfaces.bench
++
++import studio.engine.bench.Bench.Mix
++import studio.engine.bench.clearFrom
++import studio.script.model.story.LayerKind
++import studio.script.model.story.SoundBench
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** "Next sound" leads the reader to what an ear would find, and is silent about everything else. */
++@Suppress("MagicNumber")
++internal class NextSoundTest {
++    private val bench = BenchFixture.bench
++    private val mixes =
++        listOf(0, 40, 50, 100).flatMap { voice ->
++            listOf(0, 40, 100).flatMap { rest -> listOf(-100, 0, 100).map { Mix(voice, rest, 100 - rest, it) } }
++        }
++
++    /** Every place from the start on, until it begins again. */
++    private fun SoundBench.walk(mix: Mix): List<Long> {
++        val first = nextHeard(-1L, mix) ?: return emptyList()
++        return listOf(first) + generateSequence(nextHeard(first, mix)) { nextHeard(it, mix) }.takeWhile { it != first }
++    }
++
++    @Test
++    fun itLeadsToTheNextThingThatCanBeHeardAndAfterTheLastToTheFirst() {
++        val open = Mix(voice = 0)
++        assertEquals(listOf(0L, 8_000L, 10_600L, 15_000L, 15_400L), bench.walk(open))
++        assertEquals(10_600L, bench.nextHeard(9_000L, open))
++        assertEquals(0L, bench.nextHeard(33_000L, open))
++        assertNull(bench.nextHeard(0L, Mix(0, 0, 0)), "nothing sounds")
++    }
++
++    @Test
++    fun whereItLeadsTheSoundStandsThereInWords() {
++        for (mix in mixes) {
++            for (at in bench.walk(mix)) {
++                val plain = bench.page(at, mix).plain
++                assertTrue(plain.any { bench.clearFrom(it, mix) == at }, "$mix at $at")
++            }
++        }
++    }
++
++    /** A recording in which the hidden sounds are not there at all gives the reader the very same way. */
++    @Test
++    fun itNeverTellsWhereSomethingIsHidden() {
++        var hidden = 0
++        for (mix in mixes) {
++            val (heard, secret) =
++                bench.marks.partition {
++                    bench.layer(it)?.kind == LayerKind.VOICE || bench.clearFrom(it, mix) != null
++                }
++            hidden += secret.size
++            val without = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, heard)
++            assertEquals(without.walk(mix), bench.walk(mix), "$mix")
++        }
++        assertTrue(hidden > 20, "the mixes hide enough to prove it: $hidden")
++    }
++}
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/RoomsPageTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/RoomsPageTest.kt
+index 42b5e79bf..a0f073dd1 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/RoomsPageTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/RoomsPageTest.kt
+@@ -174,6 +174,7 @@ internal class RoomsPageTest {
+             assertEquals(0, said(hum))
+             turns.broken.value = true
+             assertEquals(1 to 0, said(hum) to said(key))
++            assertEquals(1, said(Words.of("en").text(P62Words.GONE)))
+         }
+     }
+ 
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SilenceTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SilenceTest.kt
+index d9a8a4f97..e5b64c782 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SilenceTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SilenceTest.kt
+@@ -4,11 +4,20 @@ import android.media.AudioManager
+ import android.provider.Settings
+ import android.view.accessibility.AccessibilityManager
+ import android.view.accessibility.CaptioningManager
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.RuntimeEnvironment
+ import org.robolectric.Shadows.shadowOf
+ import org.robolectric.annotation.Config
++import studio.engine.bench.Bench
++import studio.script.model.Words
++import studio.script.model.story.SoundTable
++import studio.script.model.words.P62Words
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ 
+@@ -44,6 +53,53 @@ internal class SilenceTest {
+         }
+     }
+ 
++    /** Without volume the running words are all there is, so the reader says each new one at once. */
++    @Test
++    fun aMutePhoneSaysNewWordsWhileTheRecordingRuns() {
++        for (level in listOf(0, 5)) {
++            volume(level)
++            val audio = QuietAudio(BenchFixture.TONE)
++            val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
++            val asked = SoundTable(emptyList(), emptyList())
++            spokenScreen({
++                benchWords { askedBench(desk, BenchFixture.phone({ _, _ -> audio }), Bench.Form.MOMENT, asked) {} }
++            }) {
++                nodes()
++                audio.run.value = BenchRun.RUNS
++                val live = nodes().count { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
++                assertEquals(if (level == 0) 1 else 0, live, "volume $level")
++            }
++        }
++    }
++
++    /** Files that are gone are told to everybody. A plug that was pulled is no news to who turned the sound off. */
++    @Test
++    fun whoeverWaitsForASoundIsToldWhyNoneComes() {
++        val words = Words.of("en")
++        for (level in listOf(5, 0)) {
++            volume(level)
++            val audio = QuietAudio(BenchFixture.TONE)
++            val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
++            val asked = SoundTable(emptyList(), emptyList())
++            spokenScreen({
++                benchWords { askedBench(desk, BenchFixture.phone({ _, _ -> audio }), Bench.Form.MOMENT, asked) {} }
++            }) {
++                fun told() =
++                    nodes()
++                        .filter { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite }
++                        .map { it.label }
++                        .filter { line -> listOf(P62Words.MUTED, P62Words.GONE).any { words.text(it) == line } }
++                assertEquals(emptyList(), told())
++                audio.mute.value = true
++                assertEquals(listOf(words.text(P62Words.MUTED)).filter { level > 0 }, told(), "volume $level")
++                audio.mute.value = false
++                assertEquals(emptyList(), told())
++                audio.run.value = BenchRun.BROKEN
++                assertEquals(listOf(words.text(P62Words.GONE)), told(), "volume $level")
++            }
++        }
++    }
++
+     /** A real phone writes the volume into its settings, and the bench listens there. */
+     private fun volume(level: Int) {
+         phone.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_MUSIC, level, 0)
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SpokenBenchTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SpokenBenchTest.kt
+new file mode 100644
+index 000000000..1d57a327d
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SpokenBenchTest.kt
+@@ -0,0 +1,116 @@
++package studio.surfaces.bench
++
++import androidx.compose.foundation.ScrollState
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.height
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.dp
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.bench.Bench
++import studio.script.model.Words
++import studio.script.model.story.LayerKind
++import studio.script.model.story.SoundTable
++import studio.script.model.words.P62Words
++import studio.surfaces.SpokenScreen
++import studio.surfaces.description
++import studio.surfaces.spokenScreen
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What each instrument tells the reader, on the bench as it is composed. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class SpokenBenchTest {
++    private val words = Words.of("en")
++    private val audio = QuietAudio(BenchFixture.TONE)
++    private val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
++
++    private fun bench(
++        titleSilent: Boolean = false,
++        play: SpokenScreen.() -> Unit,
++    ) {
++        loudPhone()
++        val phone = BenchFixture.phone({ _, _ -> audio }, silent = titleSilent)
++        spokenScreen({
++            benchWords { askedBench(desk, phone, Bench.Form.MOMENT, SoundTable(emptyList(), emptyList())) {} }
++        }, play)
++    }
++
++    private val SemanticsNode.state get() = config.getOrNull(SemanticsProperties.StateDescription)
++
++    private fun SpokenScreen.named(key: String) = nodes().single { it.description == words.text(key) }
++
++    private fun SpokenScreen.move(
++        key: String,
++        to: Float,
++    ) = check(named(key).config[SemanticsActions.SetProgress].action?.invoke(to) == true)
++
++    /** Over a sound that somebody hears the reader is silent. Otherwise the words are all there is. */
++    @Test
++    fun newWordsAreSaidAtOnceUnlessTheRecordingIsHeard() {
++        fun SpokenScreen.live() =
++            nodes()
++                .single { words.text(P62Words.SOMETHING) in it.description }
++                .config
++                .getOrNull(SemanticsProperties.LiveRegion) != null
++        for (silent in listOf(false, true)) {
++            audio.run.value = BenchRun.RESTS
++            bench(titleSilent = silent) {
++                assertTrue(live(), "at rest")
++                audio.run.value = BenchRun.RUNS
++                assertEquals(silent, live(), "it runs, and the title is silent: $silent")
++            }
++        }
++    }
++
++    @Test
++    fun theBarOfSomethingHiddenStandsAmongTheWords() {
++        val high =
++            listOf(false, true).map { something ->
++                val scroll = ScrollState(0)
++                val page = Page(BenchFixture.bench.marks.take(1), something)
++                spokenScreen({
++                    benchWords {
++                        // The first box gets the size of the screen, whatever it asks for.
++                        Box {
++                            Box(
++                                Modifier.height(24.dp),
++                            ) { writtenSound(BenchFixture.bench, page, true, scroll = scroll) }
++                        }
++                    }
++                }) { nodes() }
++                scroll.maxValue
++            }
++        assertEquals(0, high.first(), "one line and nothing else")
++        assertTrue(high.last() >= 24, "with something hidden there is one more: $high")
++    }
++
++    @Test
++    fun eachFaderSaysItsLevelAndFollowsTheReader() =
++        bench {
++            for (kind in LayerKind.entries) {
++                fun level(level: Int) = words.text(P62Words.LEVEL, "level" to level.toString())
++                val name = P62Words.of(kind)
++                assertEquals(level(100), named(name).state)
++                move(name, 28f)
++                assertEquals(level(30), named(name).state, "in steps of ten")
++                assertEquals(30f, desk.hands.level(kind))
++            }
++        }
++
++    @Test
++    fun theReaderHearsThePlaceToWhichTheStripWasMoved() =
++        bench {
++            assertEquals(words.spokenPlace(9_000L), named(P62Words.PLACE).state)
++            move(P62Words.PLACE, 23.4f)
++            assertEquals(words.spokenPlace(23_400L), named(P62Words.PLACE).state)
++        }
++}
+diff --git a/tools/book3/compose/tests.txt b/tools/book3/compose/tests.txt
+index c60e4c88b..585c5e118 100644
+--- a/tools/book3/compose/tests.txt
++++ b/tools/book3/compose/tests.txt
+@@ -49,6 +49,9 @@
+ :ui:phone studio/ui/phone/examine/ExamStripShotsTest.kt
+ :surfaces studio/surfaces/bench/TurnTest.kt
+ :surfaces studio/surfaces/bench/LargeLettersTest.kt
++:surfaces studio/surfaces/bench/NextSoundTest.kt
++:surfaces studio/surfaces/bench/SpokenBenchTest.kt
++:surfaces studio/surfaces/bench/LongRecordingTest.kt
+ :surfaces studio/surfaces/field/FieldShots.kt
+ :surfaces studio/surfaces/field/StreetSample.kt
+ :surfaces studio/surfaces/field/FollowSceneTest.kt
+diff --git a/tools/book3/compose/tests/surfaces/studio/surfaces/bench/FingerScreen.kt b/tools/book3/compose/tests/surfaces/studio/surfaces/bench/FingerScreen.kt
+index c836bd416..1963e4db0 100644
+--- a/tools/book3/compose/tests/surfaces/studio/surfaces/bench/FingerScreen.kt
++++ b/tools/book3/compose/tests/surfaces/studio/surfaces/bench/FingerScreen.kt
+@@ -1,7 +1,11 @@
+ package studio.surfaces.bench
+ 
+ import androidx.compose.runtime.Composable
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.luminance
+ import androidx.compose.ui.input.pointer.PointerEventType
++import java.io.File
++import javax.imageio.ImageIO
+ import studio.ui.kit.StudioTheme
+ import studio.ui.testkit.Desk
+ import studio.ui.testkit.ShotConfig
+@@ -23,6 +27,11 @@ internal class FingerScreen(private val desk: Desk) {
+ 
+     fun pause(ms: Long) = desk.advance(ms)
+ 
++    fun light(x: Float, y: Float): Float {
++        val glass = ImageIO.read(desk.save(File.createTempFile("glass", ".png")))
++        return Color(glass.getRGB(x.toInt(), y.toInt())).luminance()
++    }
++
+     private fun touch(type: PointerEventType, x: Float, y: Float) {
+         desk.touch(type, x, y)
+         desk.advance(FRAME)
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+index 7611ac0af..d1c219395 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+@@ -14,6 +14,7 @@ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.runtime.staticCompositionLocalOf
+ import androidx.compose.ui.Modifier
+@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
+ import kotlinx.coroutines.delay
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
++import studio.kernel.Lexicon
+ import studio.script.model.LexKeys
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Text
+@@ -40,14 +42,19 @@ internal class AnswerMiss(
+ 
+     private class Hint(
+         val index: Int,
++        val tool: String?,
+         val line: String?,
+-    )
++    ) {
++        /** The author's own line, then the word of this tool, and only then the one that serves them all. */
++        fun text(words: Lexicon): String =
++            line ?: words.snapshot()[TOOL_MISS + tool] ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
++    }
+ 
+     private fun report(frame: SessionState) {
+         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
+         val prompt = frame.interaction ?: return
+         choices?.missed(frame)
+-        pending = Hint(prompt.index, frame.toolMissLine)
++        pending = Hint(prompt.index, prompt.tool, frame.toolMissLine)
+     }
+ 
+     @Composable
+@@ -73,8 +80,9 @@ internal class AnswerMiss(
+             if (pending === hint) pending = null
+         }
+         if (current) {
++            val words = Studio.lexicon
+             Text(
+-                hint.line ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT),
++                remember(hint, words) { hint.text(words) },
+                 Modifier
+                     .fillMaxWidth()
+                     .background(Studio.colors.surface2)
+@@ -87,6 +95,7 @@ internal class AnswerMiss(
+     }
+ 
+     private companion object {
++        const val TOOL_MISS = "tool.miss."
+         const val HINT_LINES = 2
+         const val HINT_MS = 2_000L
+     }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/AnswerMissTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/AnswerMissTest.kt
+new file mode 100644
+index 000000000..54e12a0fe
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/AnswerMissTest.kt
+@@ -0,0 +1,109 @@
++package studio.ui.phone
++
++import androidx.compose.runtime.CompositionLocalProvider
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.kernel.Lexicon
++import studio.script.model.Words
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.testkit.VirtualDirector
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.shell.AnswerMiss
++import studio.ui.phone.shell.LocalAnswerMiss
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** A miss in a tool: the author's line, then the word of the tool, then the word for all of them. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class AnswerMissTest {
++    private val english = Words.of("en")
++
++    @Test
++    fun aToolWithAWordOfItsOwnSaysThatWord() {
++        assertEquals("Not this one. Try another.", missed("bench", english))
++        assertEquals("Yeh nahi hai. Kuch aur aazmao.", missed("bench", Words.of("hi-Latn")))
++    }
++
++    @Test
++    fun aToolWithoutOneSaysTheWordForAll() = assertEquals("No matches found.", missed("search", english))
++
++    @Test
++    fun theAuthorsLineWinsOverBoth() {
++        for (tool in listOf("bench", "search")) assertEquals(OWN, missed(tool, english, OWN))
++    }
++
++    @Test
++    fun aTitleMayChangeTheWordOfATool() {
++        val title = Lexicon.layered(english, Lexicon(mapOf("tool.miss.bench" to OWN)))
++        assertEquals(OWN, missed("bench", title))
++    }
++
++    /** What stands on the glass after one miss with this [tool]. */
++    private fun missed(
++        tool: String,
++        words: Lexicon,
++        line: String? = null,
++    ): String {
++        var said = ""
++        session(tool, line).use { time ->
++            time.advance(NOW)
++            time.director.intent(Intent.SetPace(Pace.INSTANT))
++            time.director.intent(Intent.Unlock())
++            time.advanceUntilIdle()
++            val feedback = AnswerMiss(time.director, null)
++            var miss: (SessionState) -> Unit = {}
++            withShell({
++                StudioTheme(reduceMotion = true) {
++                    CompositionLocalProvider(LocalStudioLexicon provides words) {
++                        feedback.Provide { miss = LocalAnswerMiss.current }
++                    }
++                }
++            }) { view ->
++                miss(time.director.state.value)
++                view.settleShell()
++                said = view.shellText().single()
++            }
++        }
++        return said
++    }
++
++    private fun session(
++        tool: String,
++        line: String?,
++    ): VirtualDirector<TitleSession, SessionState> {
++        val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene), Op.Ask(FIRST)), follow = false)
++        val ask = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Where?", null, listOf(OptionDef("Here")))
++        val direction = line?.let { mapOf("choice.1" to JsonObject(mapOf("missLine" to JsonPrimitive(it)))) }
++        val episode = EpisodePack(story.episode.header, story.episode.ops, listOf(ask), direction = direction.orEmpty())
++        return VirtualDirector(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, story.title, episode, clock, dispatcher = dispatcher)
++            },
++            { it.state },
++        )
++    }
++
++    private companion object {
++        const val NOW = 0L
++        const val FIRST = 0
++        const val OWN = "Read the label once more."
++    }
++}

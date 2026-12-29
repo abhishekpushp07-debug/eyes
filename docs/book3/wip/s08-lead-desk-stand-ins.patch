@@ -1,0 +1,33 @@
+base a6533b3e9ca38efb3d609b1809817449e15a3bb5
+diff --git a/tools/book3/compose/instead/ui/phone/studio/ui/phone/clock/NeedsTime.kt b/tools/book3/compose/instead/ui/phone/studio/ui/phone/clock/NeedsTime.kt
+new file mode 100644
+index 000000000..8e043216c
+--- /dev/null
++++ b/tools/book3/compose/instead/ui/phone/studio/ui/phone/clock/NeedsTime.kt
+@@ -0,0 +1,7 @@
++package studio.ui.phone.clock
++
++import androidx.compose.runtime.Composable
++
++/** The desktop has no settings of a phone that could ask for more time. */
++@Composable
++public fun needsTime(): Boolean = false
+diff --git a/tools/book3/compose/instead/ui/phone/studio/ui/phone/paper/Dusk.kt b/tools/book3/compose/instead/ui/phone/studio/ui/phone/paper/Dusk.kt
+new file mode 100644
+index 000000000..b2a5d89d7
+--- /dev/null
++++ b/tools/book3/compose/instead/ui/phone/studio/ui/phone/paper/Dusk.kt
+@@ -0,0 +1,13 @@
++package studio.ui.phone.paper
++
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.BlendMode
++import androidx.compose.ui.graphics.GraphicsLayerScope
++
++/** Only a phone draws the tooth of the paper: it needs an Android bitmap. */
++internal fun Modifier.dusk(lamp: LampState): Modifier = this
++
++/** Newer than the desktop version used here. What lies on something else covers it. */
++internal var GraphicsLayerScope.blendMode: BlendMode
++    get() = BlendMode.SrcOver
++    set(_) = Unit

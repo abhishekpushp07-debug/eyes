@@ -1,0 +1,94 @@
+base a577d9529923ace3a49dff0742c3592c520f6552
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+index df08a3250..d9a550992 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+@@ -121,7 +121,7 @@ internal fun benchScreen(
+             words = { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) },
+             map = {
+                 Column(side) {
+-                    if (reasons.lost(desk.mute)) whyMute()
++                    Unit
+                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                         playKey(desk)
+                         Column(Modifier.weight(WHOLE)) {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt
+index 03b4c8090..c2f4632ce 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt
+@@ -51,7 +51,7 @@ internal class Caught(
+             last = atMs
+         }
+         hear(now.plain, atMs)
+-        last = if (runs) atMs else NOWHERE
++        last = atMs
+         faders = mix
+         return if (runs) now.copy(plain = (now.plain + left(now.plain)).inOrder(bench)) else now
+     }
+@@ -66,19 +66,19 @@ internal class Caught(
+             val clear = passed.firstOrNull { mark.during(it) && bench.clarity(mark, faders, it) == Clarity.CLEAR }
+             (clear ?: atMs.takeIf { mark in plain })?.let { since[mark] = it }
+         }
+-        since.entries.removeAll { (mark, from) -> mark !in plain && atMs >= from + mark.readingMs }
++        since.entries.removeAll { (mark, from) -> mark !in plain && atMs >= maxOf(from, mark.toMs) + mark.readingMs }
+     }
+ 
+     /** What nobody has read yet, but one sound in a place, and none where a new one is [plain]. */
+     private fun left(plain: List<SoundMark>): List<SoundMark> {
+         val taken = plain.map(bench::place)
+         val rows = since.keys.groupBy(bench::place).filterKeys { it !in taken }
+-        return rows.values.map { row -> row.maxBy(since::getValue) }
++        return rows.values.map { row -> row.minBy(since::getValue) }
+     }
+ 
+     private companion object {
+         /** So far no frame carries the strip: somebody has put it elsewhere. */
+-        const val JUMP_MS = 1_000L
++        const val JUMP_MS = 5_000L
+         const val NOWHERE = -JUMP_MS - 1
+ 
+         /** Shorter than the shortest moment in which a pause gives a sound away, and than a frame. */
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsDesk.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsDesk.kt
+index 5cd0b2ba2..f0d3f4956 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsDesk.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsDesk.kt
+@@ -131,11 +131,11 @@ internal fun SoundBench.meetsAt(): Long {
+     return places
+         .filter { at -> rooms.any { it.during(at) } }
+         .ifEmpty { places }
+-        .maxWith(compareBy(::quiet, { -abs(it - lengthMs / MIDDLE) }))
++        .maxWith(compareBy({ -quiet(it) }, { -abs(it - lengthMs / MIDDLE) }))
+ }
+ 
+ /** As much as stands in half the width of a phone, and twice as long as a turn. */
+-private const val HALF_MS = 4_000L
++private const val HALF_MS = 3_000L
+ private const val ENDS = 3
+ private const val MIDDLE = 2
+ private const val GRAIN_MS = 100L
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt
+index caa609ceb..91603e9a8 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt
+@@ -38,7 +38,7 @@ internal fun roomsPage(
+ ) {
+     val sounds = phone.rooms()
+     val words = phone.words()
+-    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.broken || desk.mute)
++    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.broken)
+     val names = roomChoices(others, desk, sent)
+     val other = desk.other(others)
+     val chosen = others.indexOf(other).takeIf { it >= FIRST }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt
+index d92a208a2..b320ec3d0 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt
+@@ -114,7 +114,7 @@ internal class TapeBrush(
+         ink: LayerInk,
+         light: Float,
+     ) {
+-        if (light <= ORIGIN) return
++        if (light <= ORIGIN || listOf(light).isEmpty()) return
+         for (row in tape.rowAt(from)..tape.rowAt(to)) {
+             val sharp = if (map) null else ink.sharp(row)
+             piece(sharp ?: ink.whole ?: return, sharp == null, row, ink.tint, light)

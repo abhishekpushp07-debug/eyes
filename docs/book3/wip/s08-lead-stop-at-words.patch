@@ -1,0 +1,230 @@
+base a6533b3e9ca38efb3d609b1809817449e15a3bb5
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt
+index 6cd5d59ff..c934951b6 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt
+@@ -85,6 +85,10 @@ internal class BenchDesk(
+ 
+     /** How far the words are scrolled. A place that is high enough for them never needs it. */
+     val said = ScrollState(FIRST)
++    val caught = Caught(bench)
++
++    /** The screen says so: not a sound reaches this player, and the words stand for all of it. */
++    var byWords = false
+     private var misses: Set<Target> by mutableStateOf(emptySet())
+ 
+     /** An hour the player knows, laid on a sound of this recording. */
+@@ -122,21 +126,21 @@ internal class BenchDesk(
+     }
+ 
+     fun lay(hour: SoundHour) {
+-        clock = clock.pressed(hour, reel.placeMs)
++        clock = clock.pressed(hour, meant() ?: reel.placeMs)
+     }
+ 
+     /** Play, or stop. Whoever stops a round wants the pin. */
+     fun press() {
+         when {
+             mark.round -> endRound()
+-            audio?.now == BenchRun.RUNS -> audio?.pause()
++            audio?.now == BenchRun.RUNS -> rest()
+             else -> audio?.play()
+         }
+     }
+ 
+     /** The strip stops on the pin, so that the next press can only mean this place. */
+     fun pin() {
+-        audio?.pause()
++        rest()
+         mark = mark.set(reel.placeMs, bench.lengthMs)
+         stand()
+     }
+@@ -165,6 +169,15 @@ internal class BenchDesk(
+ 
+     fun wrong(answer: Target): Boolean = answer in misses
+ 
++    private fun rest() {
++        val began = meant()
++        audio?.pause()
++        if (began != null) seek(began)
++    }
++
++    /** Whoever goes by words can only read them once their sound has begun, and a press on time comes late. It means that beginning. */
++    private fun meant(): Long? = if (byWords && audio?.now == BenchRun.RUNS) caught.began(reel.placeMs) else null
++
+     private fun endRound() {
+         mark = mark.copy(round = false)
+         audio?.pause()
+@@ -173,9 +186,12 @@ internal class BenchDesk(
+     }
+ 
+     private fun stand() {
+-        val pin = mark.pinMs ?: return
+-        reel.jump(pin)
+-        audio?.seek(pin)
++        seek(mark.pinMs ?: return)
++    }
++
++    private fun seek(toMs: Long) {
++        reel.jump(toMs)
++        audio?.seek(toMs)
+     }
+ 
+     /** A finger that leaves the second of the round is looking for something else. */
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+index df08a3250..ca297c575 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.Immutable
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+@@ -113,6 +114,7 @@ internal fun benchScreen(
+             phone.titleSilent(),
+             words,
+         ).copy(broken = desk.run == BenchRun.BROKEN || desk.mute)
++    SideEffect { desk.byWords = reasons.unheard }
+     val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
+     val side = Modifier.padding(horizontal = Studio.dimens.space16)
+     val parts =
+@@ -186,9 +188,8 @@ private fun sounding(
+     reasons: WordReasons,
+     modifier: Modifier,
+ ) {
+-    val caught = remember(desk) { Caught(desk.bench) }
+-    val page by remember(caught) {
+-        derivedStateOf { caught.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
++    val page by remember(desk) {
++        derivedStateOf { desk.caught.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
+     }
+     val aloud = desk.run != BenchRun.RUNS || reasons.unheard
+     writtenSound(desk.bench, page, aloud, modifier, desk.said)
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt
+index 03b4c8090..511503b86 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt
+@@ -36,6 +36,7 @@ internal class Caught(
+     private val bench: SoundBench,
+ ) {
+     private val since = mutableMapOf<SoundMark, Long>()
++    private var first = NOWHERE
+     private var last = NOWHERE
+     private var faders = Mix()
+ 
+@@ -48,6 +49,7 @@ internal class Caught(
+         val now = bench.page(atMs, mix)
+         if (!runs || atMs - last !in START..JUMP_MS) {
+             since.clear()
++            first = atMs
+             last = atMs
+         }
+         hear(now.plain, atMs)
+@@ -56,6 +58,9 @@ internal class Caught(
+         return if (runs) now.copy(plain = (now.plain + left(now.plain)).inOrder(bench)) else now
+     }
+ 
++    /** Where the words that somebody answers to at [atMs] began, if they came while the strip ran, and not long ago. */
++    fun began(atMs: Long): Long? = since.values.filter { it > first && atMs - it in ANSWER_MS..JUMP_MS }.maxOrNull()
++
+     /** What is [plain] now, and what was since the last frame, when the faders stood as they did then. */
+     private fun hear(
+         plain: List<SoundMark>,
+@@ -81,6 +86,9 @@ internal class Caught(
+         const val JUMP_MS = 1_000L
+         const val NOWHERE = -JUMP_MS - 1
+ 
++        /** No eye and no thumb is quicker. */
++        const val ANSWER_MS = 150L
++
+         /** Shorter than the shortest moment in which a pause gives a sound away, and than a frame. */
+         const val STEP_MS = 5L
+     }
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt
+index d7dd33eff..1e6cea47a 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt
+@@ -13,6 +13,8 @@ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
+ 
+ /** The bench by the reader's own actions, without a finger and without a look at the screen. */
+ @Suppress("MagicNumber")
+@@ -47,8 +49,10 @@ internal class BenchA11yTest {
+             audio.mute.value = true
+             assertEquals(listOf(1, 0, 1), seen.map { said(it) })
+             assertEquals(1, said(P62Words.PAUSE), "it can be stopped as ever")
++            assertTrue(desk.byWords)
+             audio.mute.value = false
+             assertEquals(listOf(0, 1, 0), seen.map { said(it) })
++            assertFalse(desk.byWords)
+         }
+         val off = QuietAudio(0L).also { it.mute.value = true }
+         bench(BenchDesk(BenchFixture.bench, BenchFixture.TONE), { _, _ -> off }, asked = false, silent = true) {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+index f3e940322..b6ccc2d8e 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
+ import androidx.compose.ui.semantics.getOrNull
+ import androidx.compose.ui.unit.Density
+ import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
+ import org.junit.Before
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -158,7 +159,9 @@ internal class BenchScreenTest {
+         desk.set(Hands(voice = 0f))
+         screen(Bench.Form.MOMENT, asked = true, enlarged = true) {
+             val strip = nodes().single { it.description == "Place in the recording" }
+-            assertEquals(88, strip.size.height)
++            // Android makes large letters grow less than small ones, the desk does not.
++            val line = with(Density(1f, 2f)) { 20.sp.roundToPx() }
++            assertEquals(line + line + 8, strip.size.height)
+         }
+     }
+ 
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/WrittenSoundTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/WrittenSoundTest.kt
+index 3fe35ac4e..ea6cbe513 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/WrittenSoundTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/WrittenSoundTest.kt
+@@ -184,6 +184,33 @@ internal class WrittenSoundTest {
+         )
+     }
+ 
++    /** The knock begins at 3.0. Whoever reads of it and presses is late, and means the knock all the same. */
++    @Test
++    fun whoGoesByWordsStopsWhereTheyBegan() {
++        fun stopped(
++            atMs: Long,
++            byWords: Boolean = true,
++            fromMs: Long = 0L,
++            stop: BenchDesk.() -> Unit = BenchDesk::press,
++        ): BenchDesk {
++            val desk = BenchDesk(bench, fromMs)
++            desk.open { _, at -> QuietAudio(at) }
++            desk.byWords = byWords
++            desk.press()
++            for (at in fromMs..atMs step 16) {
++                desk.reel.follow(at)
++                desk.caught.page(at, true, alone)
++            }
++            return desk.apply(stop)
++        }
++        assertEquals(3_003L, stopped(3_600L).reel.placeMs)
++        assertEquals(3_000L, stopped(3_600L) { pin() }.mark.pinMs)
++        assertEquals(3_600L, stopped(3_600L, byWords = false).reel.placeMs, "an ear is on time")
++        assertEquals(3_104L, stopped(3_104L).reel.placeMs, "nobody can have read that yet")
++        assertEquals(4_800L, stopped(4_800L).reel.placeMs, "that was something else")
++        assertEquals(3_600L, stopped(3_600L, fromMs = 3_040L).reel.placeMs, "it stood there before the strip ran")
++    }
++
+     @Test
+     fun aNewSoundTakesThePlaceOfTheOneBefore() {
+         val next = SoundMark("next", 3_150L, 5_000L, "Steps", 3)

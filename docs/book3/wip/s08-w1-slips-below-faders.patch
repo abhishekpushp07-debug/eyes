@@ -1,0 +1,176 @@
+base 9d364c9e2beaad982cff262576ef0fee91204d93
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
+index 33d07fa2d..5749b0eea 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
+@@ -90,7 +90,7 @@ internal fun askedBench(
+     val hours = remember(table) { table.hours.toPersistentList() }
+     // The head belongs to the question about a side. Without it nothing could bring a turned one back.
+     LaunchedEffect(desk, form) { if (form != Bench.Form.SIDE) desk.set(desk.hands.turned(Hands.NONE)) }
+-    benchScreen(desk, phone, hours) {
++    benchScreen(desk, phone, hours, form == Bench.Form.CLOCK) {
+         when (form) {
+             Bench.Form.SIDE -> askedSide(desk, answer)
+             Bench.Form.CLOCK -> clockBar(desk, answer)
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+index 4706b6ee7..819fd9470 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+@@ -94,13 +94,14 @@ public class BenchMemory {
+ /**
+  * The bench: the recording above, what sounds in it below, and everything a thumb moves at the bottom, where it never shifts.
+  * The question itself stands in the bar of the phone, and [bar] answers it. Known [hours] can be laid on any recording at any
+- * time: a player may date one that nobody asks about.
++ * time: a player may date one that nobody asks about. Only where the question [asksHour] do they stand before the faders.
+  */
+ @Composable
+ internal fun benchScreen(
+     desk: BenchDesk,
+     phone: BenchPhone,
+     hours: PersistentList<SoundHour>,
++    asksHour: Boolean = false,
+     bar: @Composable () -> Unit,
+ ) {
+     val sounds = phone.sounds()
+@@ -128,13 +129,13 @@ internal fun benchScreen(
+                         playKey(desk)
+                         Column(Modifier.weight(WHOLE)) {
+                             stripMap(scene, desk.reel, { desk.hands }) { desk.mark }
+-                            if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs)
++                            if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs, asked = asksHour)
+                         }
+                         wordsSwitch(reasons, { words.ask(!reasons.shown) })
+                     }
+                 }
+             },
+-            tools = { tools(desk, hours, side) },
++            tools = { tools(desk, hours, asksHour, side) },
+             key = { Column(side.padding(bottom = Studio.dimens.space8)) { bar() } },
+         )
+     val slip = figuresHigh() + Studio.dimens.space8
+@@ -157,6 +158,7 @@ private fun tape(
+ private fun tools(
+     desk: BenchDesk,
+     hours: PersistentList<SoundHour>,
++    asksHour: Boolean,
+     side: Modifier,
+ ) {
+     val kinds =
+@@ -167,8 +169,13 @@ private fun tools(
+                 .toPersistentList()
+         }
+     Column(Modifier.verticalScroll(rememberScrollState())) {
+-        hourRail(hours, desk.clock, desk::lay, Modifier.padding(top = Studio.dimens.space8))
++        val space = Modifier.padding(top = Studio.dimens.space8)
++        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)
+         faders(kinds, { desk.hands }, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
++        if (!asksHour && hours.isNotEmpty()) {
++            slipsSay(side)
++            hourRail(hours, desk.clock, desk::lay, space)
++        }
+     }
+ }
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt
+index 950f4cdd9..487feb10d 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt
+@@ -80,14 +80,15 @@ internal fun hourRail(
+ }
+ 
+ /**
+- * Hangs right below the map and is as wide, so a time stands where its moment is. It says first what a slip is for, and then
+- * what came of it: when the recording began and when it ended. It never says that a slip fits.
++ * Hangs right below the map and is as wide, so a time stands where its moment is. Where an hour is [asked] for it says first what
++ * a slip is for, and then what came of it: when the recording began and when it ended. It never says that a slip fits.
+  */
+ @Composable
+ internal fun hourAxis(
+     clock: SoundClock?,
+     lengthMs: Long,
+     modifier: Modifier = Modifier,
++    asked: Boolean = true,
+ ) {
+     val line =
+         with(LocalDensity.current) {
+@@ -95,18 +96,16 @@ internal fun hourAxis(
+                 .toDp()
+         }
+     Box(modifier.fillMaxWidth().height(line + AXIS.dp + AXIS.dp), Alignment.Center) {
+-        if (clock == null) {
+-            Text(
+-                Studio.lexicon.text(P62Words.HOURS),
+-                style = Studio.type.label,
+-                color = Studio.colors.onSurfaceMedium,
+-                maxLines = NEXT,
+-            )
+-        }
++        if (asked && clock == null) slipsSay()
+         times(clock, lengthMs)
+     }
+ }
+ 
++/** What a slip is for. */
++@Composable
++internal fun slipsSay(modifier: Modifier = Modifier) =
++    Text(Studio.lexicon.text(P62Words.HOURS), modifier, Studio.type.label, Studio.colors.onSurfaceMedium, NEXT)
++
+ /** A slip that is laid leaves its empty place behind, so that it can be found and taken back. */
+ @Composable
+ private fun slip(
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+index 4cda9181b..84ea65235 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+@@ -100,6 +100,26 @@ internal class BenchScreenTest {
+             assertEquals(listOf<Target>(SoundClock(siren, BenchFixture.TONE).answer), said)
+         }
+ 
++    /** Known hours are at hand on every question, and in the way of none: only the one that asks for an hour has them on top. */
++    @Test
++    fun theSlipsStandBelowTheFadersWhereNobodyAsksForAnHour() {
++        val slip = "Factory siren, on the notice, 16:20"
++        val say = "Lay it where you hear it"
++        for (form in listOf(Bench.Form.MOMENT, Bench.Form.SIDE)) {
++            screen(form) {
++                assertEquals(listOf("Behind", say, slip), listOf(slip, say, "Behind").sortedBy { top(it) }, "$form")
++                val high = listOf("Behind", say, slip).map { top(it) }
++                press(slip)
++                assertEquals(1, count("Began 16:19, ended 16:20"), "$form")
++                assertEquals(high, listOf("Behind", say, slip).map { top(it) }, "$form: a slip that is laid moves nothing")
++                press(slip)
++            }
++        }
++        screen(Bench.Form.CLOCK) {
++            assertEquals(listOf(say, slip, "Voice"), listOf("Voice", slip, say).sortedBy { top(it) })
++        }
++    }
++
+     @Test
+     fun theKeySaysTheSideTheHeadLooksTo() =
+         screen(Bench.Form.SIDE) {
+@@ -175,13 +195,12 @@ internal class BenchScreenTest {
+     ) {
+         val quiet = BenchFixture.phone({ _, _ -> audio }, wish = asked)
+         val phone = BenchPhone(quiet.sounds, quiet.rooms, quiet.pictures, { silent }, quiet.words)
+-        val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
+         val (high, letters) = if (enlarged) 460.dp to 2f else 800.dp to 1f
+         spokenScreen({
+             CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
+                 Box {
+                     Box(Modifier.height(high)) {
+-                        benchWords { askedBench(desk, phone, form, SoundTable(emptyList(), hours)) { said += it } }
++                        benchWords { askedBench(desk, phone, form, SoundTable(emptyList(), knownHours)) { said += it } }
+                     }
+                 }
+             }
+@@ -192,7 +211,8 @@ internal class BenchScreenTest {
+ 
+     private fun SpokenScreen.count(words: String) = nodes().count { words in it.description }
+ 
+-    private fun SpokenScreen.top(name: String) = nodes().single { it.description == name }.boundsInRoot.top
++    private fun SpokenScreen.top(name: String) =
++        nodes().first { name == it.description || name == it.label }.boundsInRoot.top
+ 
+     private companion object {
+         const val MEANT = 500L
