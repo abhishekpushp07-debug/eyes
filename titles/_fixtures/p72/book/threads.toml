@@ -1,0 +1,20 @@
+[[thread]]
+id = "list"
+made = 'e1 · I will send you the list of keys tomorrow.'
+kept = ['e2 · Here is the list, as I said.']
+words = "I will send you the list of keys tomorrow."
+[[thread]]
+id = "why"
+made = 'e1 · I will tell you why it matters.'
+kept = ['e4 · You wanted to know why it matters.']
+words = "I will tell you why it matters."
+[[thread]]
+id = "copy"
+made = 'e1 · I will bring the copy, if I can find it.'
+kept = ['e3 · I found the copy, as I said.']
+words = "I will bring the copy, if I can find it."
+[[thread]]
+id = "silence"
+made = 'flag QUIET'
+kept = ['e4 · Nobody told you that I had asked.']
+words = "I will tell nobody that you asked."
