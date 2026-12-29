@@ -37,8 +37,12 @@ public fun TitleSession.lockView(frame: SessionState): LockView? =
 internal fun SessionState.lockView(looks: List<Look>): LockView? {
     val lock = askedLock() ?: return null
     val tried = looks.filter { it.belongsTo(episode) }.mapNotNull { it.target.triedAt(lock) }
-    return LockView(lock.pad, lock.before, lock.minutes, tried.toPersistentSet())
+    return LockView(lock.pad.shown(), lock.before, lock.minutes, tried.toPersistentSet())
 }
+
+/** A real phone never tells how many dots it waits for. What no screen gets, no screen can show. */
+private fun LockPad.shown(): LockPad =
+    if (kind == LockPad.Kind.PATTERN) LockPad(kind, LockPad.SHORTEST, marks) else this
 
 /** The wrong tries outlive a killed app, and with them the way to the list of reasons. */
 internal fun PersistentMap<Int, Int>.withTries(

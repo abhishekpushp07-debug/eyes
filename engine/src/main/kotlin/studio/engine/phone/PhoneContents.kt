@@ -1,11 +1,12 @@
 package studio.engine.phone
 
+import studio.engine.director.RevealedWorld
 import studio.engine.query.ChatPicture
 import studio.engine.query.chatPictures
 import studio.engine.session.SessionState
-import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.FileDirectory
@@ -49,10 +50,15 @@ internal class PhoneContents(
     fun photos(): List<Shelved> =
         table?.photos.orEmpty().mapNotNull { photo ->
             if (photo.phone != phone) return@mapNotNull null
-            val brought = photo.after?.let { frame.rowOf(it) ?: return@mapNotNull null }
+            val brought = photo.after?.let { frame.view.playedAt(it) ?: return@mapNotNull null }
             val shelf = table?.shelf(photo, frame.view.storyClock)
             if (shelf == null || shelf == Shelf.Gone) null else Shelved(photo, shelf, brought)
         }
+
+    private val minutes = mutableMapOf<Int, StoryInstant?>()
+
+    /** Many pictures may come with one row. */
+    fun minuteOf(row: Int): StoryInstant? = minutes.getOrPut(row) { frame.view.minuteOf(row) }
 
     fun closed(album: String): Boolean = Door.Album(album) in shut
 
@@ -74,23 +80,19 @@ internal class PhoneContents(
     class Shelved(
         val photo: Photo,
         val shelf: Shelf,
-        val brought: Item?,
+        /** The row that added it. Null: it was there before the episode began. */
+        val row: Int?,
     )
-}
-
-/** What the player saw when the story came to this operation, or null before that. */
-private fun SessionState.rowOf(operation: Int): Item? {
-    val seq = view.playedAt(operation) ?: return null
-    val places =
-        view.raw.threads.keys
-            .map(OpContext::InThread) + view.raw.timelines.keys
-    return places.firstNotNullOfOrNull { place ->
-        val rows = view.items(place)
-        rows.getOrNull(rows.binarySearchBy(seq) { it.seq })
-    }
 }
 
 private fun SessionState.conversations(): List<ThreadId> =
     view.raw.cast.threads
         .filter { it.kind != ThreadKind.ARCHIVE }
         .map { it.id }
+
+/** Rows are numbered across all conversations and scenes, so the row may stand in any of them. */
+private fun RevealedWorld.minuteOf(row: Int): StoryInstant? =
+    (raw.threads.keys.map(OpContext::InThread) + raw.timelines.keys).firstNotNullOfOrNull { place ->
+        val items = items(place)
+        items.getOrNull(items.binarySearchBy(row) { it.seq })?.at
+    }

@@ -14,6 +14,7 @@ import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -47,6 +48,7 @@ import studio.script.model.story.PhoneTurns
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.StoryEvents
+import studio.script.model.story.StoryLine
 
 /** Two phones. The spare one lies on the table from nine until it is asked for again, and a lock may stand before it. */
 @Suppress("MagicNumber") // Minutes and codes are written where the story of the sample is told.
@@ -106,12 +108,24 @@ internal object ExamSample {
     }
 
     /** The question at operation [ASK] waits in front of the lock when there is one. */
+    @Suppress("LongParameterList") // Each test names the one thing that is different in its story.
     fun episode(
         exam: Exam = Exam(spare, minutes = 40),
         lock: LockDef? = null,
         photos: PhotoTable? = null,
         fields: Map<String, Int> = mapOf("onTimeout" to 2),
+        art: List<AssetRef> = listOf(AssetRef(picture.id.value, "image", placeholder = true, op = 5)),
+        again: Boolean = false,
     ): EpisodePack {
+        val copy =
+            if (again) {
+                listOf(
+                    Op.Enter(OpContext.InThread(group.id)),
+                    Op.Say(kit, Body.Media("photo"), at(543)),
+                )
+            } else {
+                emptyList()
+            }
         val ops =
             listOf(
                 Op.Enter(OpContext.InThread(foreign.id)),
@@ -120,13 +134,15 @@ internal object ExamSample {
                 Op.Enter(OpContext.InThread(chat.id)),
                 Op.Say(nell, Body.Text("The shelf is empty"), at(541)),
                 Op.Say(nell, Body.Media("photo"), at(542)),
-                Op.Ask(0),
-                Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600)),
-                Op.Enter(OpContext.InThread(foreign.id)),
-                Op.Say(kit, Body.Text("Thank you"), at(601)),
-                Op.Ask(1),
-                Op.Lock("End", true),
-            )
+            ) + copy +
+                listOf(
+                    Op.Ask(0),
+                    Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600)),
+                    Op.Enter(OpContext.InThread(foreign.id)),
+                    Op.Say(kit, Body.Text("Thank you"), at(601)),
+                    Op.Ask(1),
+                    Op.Lock("End", true),
+                )
         val tables =
             mapOf(
                 PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)),
@@ -134,7 +150,7 @@ internal object ExamSample {
                 LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOfNotNull(lock))),
             ) + listOfNotNull(photos).associate { PhotoTable.TABLE.name to PhotoTable.TABLE.encode(it) }
         val header =
-            base.second.header.copy(assetRefs = listOf(AssetRef(picture.id.value, "image", placeholder = true, op = 5)))
+            base.second.header.copy(assetRefs = art)
         val direction = mapOf("choice.$ASK" to JsonObject(fields.mapValues { JsonPrimitive(it.value) }))
         return EpisodePack(header, ops, questions(), direction = direction).withTables(tables)
     }
@@ -158,7 +174,14 @@ internal object ExamSample {
     fun lock(
         before: LockDef.Door = LockDef.Door.Phone(spare),
         minutes: Int = 4,
-    ): LockDef = LockDef("glass", LockPad(LockPad.Kind.DIGITS, 4, emptyList()), minutes, before, ASK)
+    ): LockDef =
+        LockDef(
+            "glass",
+            LockPad(LockPad.Kind.DIGITS, 4, emptyList()),
+            minutes,
+            before,
+            StoryLine(SeasonId("s1"), 1, ASK),
+        )
 
     fun open(episode: EpisodePack): SessionClock =
         (title to episode).sessionClock().also {
