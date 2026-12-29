@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -58,15 +59,19 @@ internal class StackSave private constructor(val send: Send, val accepted: Boole
         fun install(revision: Long, slot: Path): Boolean {
             val image = pending ?: return false
             if (revision != latest) return false
-            val temp = Files.createTempFile(slot.toAbsolutePath().parent, "stack", ".tmp")
-            try {
-                Files.write(temp, image)
+            return stage(slot, image) { temp ->
                 Files.move(temp, slot, ATOMIC_MOVE, REPLACE_EXISTING)
                 retire()
-                return true
-            } finally {
-                Files.deleteIfExists(temp)
+                true
             }
+        }
+
+        /** Immutable capture used by the autosave worker. A retry may prepare the same image again. */
+        fun encode(inputs: List<Input>, bytes: ByteArray, decode: (ByteArray) -> List<Input>?): ByteArray? {
+            if (inputs.size < prefix.size || inputs.subList(0, prefix.size) != prefix) return null
+            val copy = bytes.clone()
+            if (copy.isEmpty() || decode(copy) != inputs) return null
+            return envelope(send, position, option, inputs.size, copy)
         }
 
         companion object {
@@ -96,6 +101,20 @@ internal class StackSave private constructor(val send: Send, val accepted: Boole
     }
 
     companion object {
+        /** The owner checks its fence immediately before the atomic rename, after all slow work. */
+        fun stage(slot: Path, image: ByteArray, publish: (Path) -> Boolean): Boolean {
+            val temp = Files.createTempFile(slot.toAbsolutePath().parent, "stack", ".tmp")
+            try {
+                FileOutputStream(temp.toFile()).use {
+                    it.write(image)
+                    it.fd.sync()
+                }
+                return publish(temp)
+            } finally {
+                Files.deleteIfExists(temp)
+            }
+        }
+
         // Match the original typed selection even when two answers resolve to the same choice.
         private fun key(send: Send): ByteArray? {
             val input = send.input

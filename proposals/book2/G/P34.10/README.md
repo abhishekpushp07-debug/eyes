@@ -1,9 +1,11 @@
 # P34.10 · Stack pins
 
 Run `bash check.sh LIB BASE CORE` with Git, JDK 21, Kotlin 2.5.0 compiler jars, JUnit 4.13.2 and
-Hamcrest Core 1.3. BASE is the technical checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
+Hamcrest Core 1.3 with kotlinx-coroutines-core-jvm 1.11.0. BASE is the technical checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 CORE is kotlinx-serialization-core-jvm 1.10.0. Use sibling P26.05, P26.08 and P31.17.
-Pass the P31.17 directory as argument four if stored separately. Targets JVM 17 with warnings as errors.
+Pass the P31.17 directory as argument four if stored separately. Argument five defaults to BASE.
+For a split technical checkout pass the root containing SessionSave, Autosave, WallClock and SaveCodec
+there. All eight session, save and input sources are checked by blob identity. Target JVM 17 with warnings as errors.
 
 Use one visible PaperPin board per content revision and size. Render each source miniature once
 and fan them in binding order. Return Art with that fan and the same miniatures keyed by file.
@@ -120,12 +122,50 @@ reads. Install the exact image, record the result, reopen again and acknowledge 
 SessionStackTest also checks a lost callback, stale and duplicate outcomes, changed prefixes,
 wrong typed answers, every truncated length and a single-byte change at every position.
 
-The JVM check verifies the pinned blobs for Input, SessionState and TitleSession. It compiles
+## Checkpoint ownership across host replacement
+
+Create one StackSlot for the session's private path on its single storage owner. Retain it
+across all host changes. Use the following path instead of the direct writer experiment above.
+
+1. Reserve one Operation with the original run and Send during handoff. Keep it with the
+   actor while retiring the UI. A competing reservation must wait until reconciliation.
+   On the actor, call record with the original input, both journals and the definitive
+   result before the next command. A changed world alone cannot prove a save. A known
+   refusal also needs a checkpoint even if nothing else changed. Force a new capture for
+   that case independently of normal save deduplication.
+2. Call capture once per offered session revision. Supply an encoder that closes over that
+   exact immutable checkpoint, including view progress. The IO worker runs ticket.install
+   and may retry it on failure. This syncs a temporary file and checks ownership again at
+   the atomic rename. A newer offer supersedes the ticket even when the journal is identical.
+   A divergent journal, run change or replacement cannot take over this slot. Delay those
+   changes until the old operation is settled.
+3. Reopen the same picker journal and use the new host for operation.reconcile. It requires
+   the latest offered image to be installed and verifies it again before recording and
+   acknowledging the exact Send. Only this path may acknowledge a submission owned by the
+   slot. A parent acknowledgement or an early actor callback leaves the operation reserved.
+   Rebuild and press again after a refusal. Pending Find never touches the provider.
+
+To reproduce, run the check above. In SessionStackTest, dispatch one paper, offer progress
+1 then 2 before the worker starts and remount. Flush once. Offer a later choice with progress
+3 then 4 and replace the host before flushing again. Reconciliation must wait for progress 4,
+with one actor dispatch and zero additional evidence reads. The other cases force an IO retry
+after refusal, supersede a ticket inside decoding, change the offer during reconciliation
+and inject a corrupt compressed payload.
+
+The check inserts the pinned SessionActor.save and SessionSave.capture bodies into a temporary
+fixture. Only the Revision construction is replaced in capture, to bind each ticket at offer
+time. It runs the pinned Autosave worker, SaveCodec.envelope and SaveCodec.checked with synthetic
+journal and progress bytes, episode, retry policy and director. The recording actor supplies
+the definitive result in these tests. The fixture starts with an empty previous snapshot for
+each operation. An unchanged refusal against an existing production snapshot still needs the
+explicit capture hook above. Keep this experimental file separate from any production slot.
+
+The JVM check also compiles
 Choose and Submit without wire annotations, the decision gate and the playFrom forwarding
 method against a recording actor. The test uses real target declarations, the P26.08 file
 journal, synthetic choice checkpoints and same-directory atomic replacement. No production
 slot is read or written. Keep fixture out of production. Full actor and VM integration,
-the real save codec, production scheduling, process death and power loss remain open.
+generated save serializers, production slot integration, scheduling, process death and power loss remain open.
 
 A writer-provided fresh id and the selected paper's exact anchor create a line pin request.
 The existing writer owns uniqueness, persistence and settlement. An early acknowledgement never

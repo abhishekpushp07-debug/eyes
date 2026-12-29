@@ -1,0 +1,118 @@
+package studio.engine.session
+
+import java.io.IOException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import studio.engine.save.SaveCodec
+import studio.engine.vm.Input
+import studio.kernel.SaveFormat
+import studio.kernel.WallClock
+import studio.surfaces.StackSlot
+
+// Synthetic director, timing, retry and payload. Capture, conflation and byte envelope come from the pinned source.
+internal enum class SaveHealth { OK, FAILING }
+internal class WriteRetry(private val clock: WallClock) {
+    var due = 0L
+    var health = SaveHealth.OK
+    fun record(ok: Boolean) {
+        health = if (ok) SaveHealth.OK else SaveHealth.FAILING
+        due = if (ok) 0 else clock.monotonicMs() + 5000
+    }
+}
+
+internal object TestClock : WallClock {
+    override fun monotonicMs() = System.nanoTime() / 1_000_000
+    override fun epochMs() = 0L
+}
+
+internal fun encode(inputs: List<Input>, progress: Int): ByteArray {
+    val journal = inputs.joinToString(",") {
+        val choice = it as Input.Choose
+        "${choice.interaction}:${choice.option}"
+    }
+    return SaveCodec.envelope(SaveFormat.CURRENT, "$progress|$journal".encodeToByteArray())
+}
+
+internal fun decode(bytes: ByteArray) = SaveCodec.checked(bytes) { version, text ->
+    require(version == SaveFormat.CURRENT && '|' in text)
+    val progress = text.substringBefore('|').toInt()
+    val journal = text.substringAfter('|').split(',').filter { it.isNotEmpty() }.map {
+        Input.Choose(it.substringBefore(':').toInt(), it.substringAfter(':').toInt())
+    }
+    progress to journal
+}.getOrNull()
+
+internal data class Journal(val inputs: List<Input>)
+internal data class Point(val progress: Int, val ended: Boolean = false)
+internal data class Episode(val episode: Int = 1)
+internal class World(val episode: Episode = Episode())
+internal data class Current(val key: Episode, val journal: Journal, val point: Point, val playSeconds: Long)
+internal class Checkpoint(
+    val pack: Unit, val world: World, val journal: Journal, val point: Point, carry: Unit,
+    seed: Long, val paused: Boolean, val dismissedDraft: Int?,
+) {
+    fun episode(seconds: Long) = Current(world.episode, journal, point, seconds)
+}
+
+internal data class FileImage(
+    val current: Current? = null, val view: Int? = null, val updatedMs: Long = 0, val playSeconds: Long = 0,
+) {
+    val season get() = this
+    val results = emptyList<Int>()
+    fun compact(title: Unit, pack: Unit, world: World) = this
+}
+
+private val SessionState.viewState get() = this
+private fun SessionState.withDraftDismissal(dismissed: Int?) = dismissed
+private const val ZERO_SECONDS = 0L
+
+internal class CheckpointActor(
+    scope: CoroutineScope,
+    io: CoroutineDispatcher,
+    val current: SessionState,
+    private val operation: StackSlot.Operation,
+    private val run: Int,
+    report: (SaveHealth) -> Unit,
+) {
+    private val clock = TestClock
+    private val title = Unit
+    private val episode = Unit
+    private val world = World()
+    private val openingCarry = Unit
+    private val seed = 0L
+    private val saving: CheckpointActor? = this
+    private val loop get() = this
+    private val output get() = this
+    private val playTime get() = this
+    private var latest = FileImage()
+    private var journal = Journal(emptyList())
+    private var point = Point(0)
+    private fun elapsed(key: Episode, paused: Boolean) = 0L
+    private fun reportProgress(current: Current) = Unit
+    private fun checkpoint(read: (Point, Boolean, Int?) -> Checkpoint) = read(point, false, null)
+    private val writer = Autosave<StackSlot.Ticket>(scope, io, clock, { _, health -> report(health) }) { revision ->
+        try {
+            revision.install()
+        } catch (_: IOException) {
+            false
+        }
+    }
+
+    private fun revision(state: Checkpoint, run: Int, replacement: Boolean): StackSlot.Ticket {
+        val current = checkNotNull(latest.current)
+        check(current.journal === state.journal)
+        return checkNotNull(operation.capture(run, replacement, current.journal.inputs) {
+            encode(current.journal.inputs, current.point.progress)
+        })
+    }
+
+    fun advance(inputs: List<Input>, progress: Int) {
+        if (journal.inputs != inputs) journal = Journal(inputs)
+        point = Point(progress)
+        save()
+    }
+
+    suspend fun flush() = writer.flush()
+    fun close() = writer.close()
+
+    // Insert SessionActor.save and SessionSave.capture.
