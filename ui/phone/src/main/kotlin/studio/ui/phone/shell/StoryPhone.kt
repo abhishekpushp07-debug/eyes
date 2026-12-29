@@ -22,6 +22,10 @@ import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.toEdges
+import studio.ui.phone.call.LocalCallPlace
+import studio.ui.phone.call.callLayer
+import studio.ui.phone.call.leaving
+import studio.ui.phone.call.over
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
@@ -80,7 +84,7 @@ public fun StoryPhone(
             }
         CompositionLocalProvider(LocalHistoryPlace provides history) {
             installedFrame(surfaces, image, palette, { signal(it) }) {
-                surfaces.installedPages(slots, notices, theme, overrides, minute)
+                callLayer(session, mount.host) { surfaces.installedPages(slots, notices, theme, overrides, minute) }
             }
         }
     }
@@ -188,9 +192,10 @@ private fun pageLayers(
     val mount = surfaces.mount
     val state = mount.controller.state
     val title = installation.title
+    val call = LocalCallPlace.current
     val alerts =
         if (state.allowsAlerts) {
-            sessionAlertContents(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+            sessionAlertContents(notices, theme.alert, theme.motion, theme.pill, call.leaving(mount.navigation::open))
         } else {
             AlertContents()
         }
@@ -198,7 +203,7 @@ private fun pageLayers(
         alerts.pill()
         // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
         if (state.scene != null) alerts.transient()
-        phonePage(state.pageLayout(), alerts.transient, Modifier.weight(FULL)) {
+        phonePage(state.pageLayout(), call.over(alerts.transient), Modifier.weight(FULL)) {
             shellLayers(mount.controller::state, slots, surfaces::back)
             if (state.scene == null && state.allowsAlerts) installation.tools.dock(this, mount.host)
         }
