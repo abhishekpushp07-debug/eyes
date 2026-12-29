@@ -366,7 +366,8 @@ Files:
 A dark frame, the gate in it, the clock of the story in the corner. Most of the time nothing happens, and that is the scene. One big round
 button keeps the picture. The roll below shows the kept pictures and the empty places left; a kept picture can be looked at while the watch goes on.
 A click and a short vibration in the same frame as the touch. Nothing blinks, nothing says "now". When the roll is full or he lays the camera
-down, the pictures are his answer. Without a clip the stills stand on one line of time.
+down, the pictures are his answer. Without a clip the stills stand on one line of time, each of them for four seconds or longer. A look into a
+chat or the settings costs no picture and gives none back.
 
 Done when:
 - [JVM] WatchSceneTest: a touch keeps the frame on the screen and not the next one; a full roll refuses with a word; laying down asks once

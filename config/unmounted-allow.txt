@@ -28,5 +28,4 @@ engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt S14's reader of a 
 media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.
 script/compiler/src/main/kotlin/studio/script/compiler/check/SittingCheck.kt S14 lists its check among S01's season rules in Phase 71.
 surfaces/src/main/kotlin/studio/surfaces/hearing/RecordPage.kt S14's page of the record, mounted with the tool of Phase 71.
-surfaces/src/main/kotlin/studio/surfaces/field/FollowScene.kt P65.17 shows it through the FieldPlugin and takes this line out.
-surfaces/src/main/kotlin/studio/surfaces/field/RaidScene.kt P65.17 shows it through the FieldPlugin and takes this line out.
+surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
