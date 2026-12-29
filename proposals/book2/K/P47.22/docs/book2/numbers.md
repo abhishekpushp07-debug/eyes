@@ -20,8 +20,8 @@ No phone runs. All measurements remain open.
 | P06.22 | Episode pack | 60 KB compressed | not yet measured |
 | P06.10 | Mean episode media | 8 MB | not yet measured |
 | P11.25 | Robot campaign | 24,000 runs, zero faults and dead ends, <90 s on CI | not yet measured |
-| P35.04 | Stored result | 6 KB | not yet measured |
-| P35.04 | Whole save | 48 KB | not yet measured |
+| P35.04 | Stored result | <6 KB | not yet measured |
+| P35.04 | Whole save | <48 KB | not yet measured |
 | P35.16 | Bound campaign | 24,000 seasons, zero faults and dead ends, <120 s on CI | not yet measured |
 | P36.04 | Micro preview | 32 bytes | not yet measured |
 | P39.06 | Arrival notifications | 1 per title per day, 3 across titles | not yet measured |
@@ -29,7 +29,7 @@ No phone runs. All measurements remain open.
 | P46.09 | Raw telemetry retention | 30 days | not yet measured |
 | P46.10 | Choice shares | at least 50 players, round to 5% | not yet measured |
 | P47.09 | Season search index | <3 MB | not yet measured |
-| P47.11 | Loaded cues | 6 MB | not yet measured |
+| P47.11 | Loaded cues | 6 MB ceiling, stress peak <6 MB | not yet measured |
 | P47.17 | Heap delta after seasons 2 and 3 | 5 MB from season 1 | not yet measured |
 | P47.18 | Frames drawn at rest in 5 s | 0 | not yet measured |
 | P47.20 | Arm64 base with first script | 15 MB retained, ADR bound 18 MB | not yet measured |

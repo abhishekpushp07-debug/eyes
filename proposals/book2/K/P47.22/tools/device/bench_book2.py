@@ -64,7 +64,7 @@ BUDGETS = {
     'caseLate': pair('2'), 'caseGrowthMb': every('2'),
     'seasonThreadMs': pair('250'), 'seasonHistoryMb': every(None),
     'previewFrames': pair('1'), 'pictureMs': pair('120'), 'sceneFrameMs': every(None),
-    'pairMb': every('110'), 'objectSwitchMs': every('120'), 'warmVoiceMs': every('80'),
+    'pairMb': pair(None, '<110'), 'objectSwitchMs': (None, '120', '120', '120'), 'warmVoiceMs': every('80'),
     'guidanceDeltaMs': every(None), 'languageMs': pair('300'), 'verify12MbMs': pair('600'),
     'deliveredOpenMs': every(None), 'servicesDeltaMs': pair('<40'), 'storeDrops': every('0'),
     'profileColdMs': every(None), 'profileFirstOpenMs': every(None),
@@ -86,8 +86,8 @@ OTHER = (
     ('P06.22', 'Episode pack', '60 KB compressed'),
     ('P06.10', 'Mean episode media', '8 MB'),
     ('P11.25', 'Robot campaign', '24,000 runs, zero faults and dead ends, <90 s on CI'),
-    ('P35.04', 'Stored result', '6 KB'),
-    ('P35.04', 'Whole save', '48 KB'),
+    ('P35.04', 'Stored result', '<6 KB'),
+    ('P35.04', 'Whole save', '<48 KB'),
     ('P35.16', 'Bound campaign', '24,000 seasons, zero faults and dead ends, <120 s on CI'),
     ('P36.04', 'Micro preview', '32 bytes'),
     ('P39.06', 'Arrival notifications', '1 per title per day, 3 across titles'),
@@ -95,7 +95,7 @@ OTHER = (
     ('P46.09', 'Raw telemetry retention', '30 days'),
     ('P46.10', 'Choice shares', 'at least 50 players, round to 5%'),
     ('P47.09', 'Season search index', '<3 MB'),
-    ('P47.11', 'Loaded cues', '6 MB'),
+    ('P47.11', 'Loaded cues', '6 MB ceiling, stress peak <6 MB'),
     ('P47.17', 'Heap delta after seasons 2 and 3', '5 MB from season 1'),
     ('P47.18', 'Frames drawn at rest in 5 s', '0'),
     ('P47.20', 'Arm64 base with first script', '15 MB retained, ADR bound 18 MB'),
@@ -163,6 +163,7 @@ class Reading:
     key: str
     value: str
     attempts: int | None = None
+    object_route: str | None = None
 
 
 def numbers(phones, readings):
@@ -195,9 +196,13 @@ def numbers(phones, readings):
         value = Decimal(sample.value)
         if value < 0 and key != 'servicesDeltaMs':
             raise ValueError('Negative observation')
+        route = {'pairMb': 'two-live', 'objectSwitchMs': 'preloaded-live'}.get(key)
+        if sample.object_route != route:
+            raise ValueError('Wrong or missing object route')
         if not value and key in ('coldMs', 'lockMs', 'scrollP95Ms', 'touchFrames', 'chatPssMb', 'viewerPssMb',
-                                  'decodeMs', 'loadMs'):
-            raise ValueError('Missing positive Book 1 timing or count')
+                                  'decodeMs', 'loadMs', 'pairMb', 'objectSwitchMs',
+                                  'firstFrameMs', 'seekMs', 'stepBackMs'):
+            raise ValueError('Missing positive timing, memory or count')
         if key == 'wrongSeeksOf50':
             if type(sample.attempts) is not int or sample.attempts != 50 or value > 50:
                 raise ValueError('Need exactly 50 seeks')
@@ -209,6 +214,11 @@ def numbers(phones, readings):
         target = Decimal(limit.lstrip('<'))
         passed = value < target if limit.startswith('<') else value <= target
         by_phone[phone][key] = (sample.value, sample.run, 'pass' if passed else 'fail')
+    for values in by_phone.values():
+        if 'seekMs' in values:
+            proof = values.get('wrongSeeksOf50')
+            if not proof or proof[1] != values['seekMs'][1] or proof[2] != 'pass':
+                raise ValueError('Seek time needs 50 correct seeks on this phone and run')
     lines = ['# P47.22 · Benchmarks by phone', '', 'Isolated draft. Each phone is reported separately.',
              'The dry plan lists the phone rows and their proposed sources. No device adapter is connected.',
              'Limits are inclusive maxima unless marked with <. Ms means milliseconds and Mb means decimal MB.',

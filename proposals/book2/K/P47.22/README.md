@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The eight tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
+The eleven tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
@@ -37,6 +37,17 @@ prove provenance, device identity or completion. The eventual collector must ver
 keep the raw run beside each ID, including all 50 clip seeks. Unsettled targets reject scored
 input. Keep raw observations separately, including both P47.19 brightness and drain records.
 Do not overwrite that pocket's report with this empty template.
+
+P37.14 permits two live objects only on Reference. For pairMb, supply object_route='two-live'
+and a positive measured delta strictly below 110 MB to pass. For objectSwitchMs require
+object_route='preloaded-live' before timing, never on Lite. The active renderer, P47.21 policy,
+and preloaded state must be verified upstream. A numeric comparator alone cannot verify them.
+Floor's pair always uses stills. Switch time concerns a single object, conditional on live support.
+A phone without the eligible route contributes no scored timing for that route.
+
+P48.24 first frame, seek and step-back times must be positive. Only submit seekMs with a
+wrongSeeksOf50 reading of zero for 50 trials on that same phone in that same run. Keep any
+failed frame counts. Do not submit their seek time for scoring. Input order is immaterial.
 
 ## Still open
 

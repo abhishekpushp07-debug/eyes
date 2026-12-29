@@ -93,3 +93,46 @@ class BenchPlanTest(unittest.TestCase):
                     replace(other, build=''), replace(other, tier='unknown')):
             with self.assertRaises(ValueError):
                 numbers([FLOOR, bad], [])
+
+    def test_pair_requires_two_live_on_reference_and_strict_memory(self):
+        ref = replace(FLOOR, tier='Reference')
+        reading = Reading(ref, 'P37.24/bench-objects.sh', 'O', 'pairMb', '110', object_route='two-live')
+        for value, status in [('109.999999', 'pass'), ('110', 'fail'), ('110.001', 'fail')]:
+            report = numbers([ref], [replace(reading, value=value)])
+            self.assertIn(f'| pairMb | <110 | {value} | O | {status} |', report)
+        for tier in ('Lite', 'Floor', 'Mid'):
+            other = replace(ref, tier=tier)
+            with self.assertRaises(ValueError):
+                numbers([other], [replace(reading, phone=other)])
+        for route in (None, 'stills', 'preloaded-live'):
+            with self.assertRaises(ValueError):
+                numbers([ref], [replace(reading, object_route=route)])
+
+    def test_switch_requires_live_preload_and_never_lite(self):
+        switch = Reading(FLOOR, 'P37.24/bench-objects.sh', 'O', 'objectSwitchMs', '120', object_route='preloaded-live')
+        for tier in ('Reference', 'Mid', 'Floor'):
+            phone = replace(FLOOR, tier=tier)
+            report = numbers([phone], [replace(switch, phone=phone)])
+            self.assertIn('| 120 | O | pass |', report)
+        lite = replace(FLOOR, tier='Lite')
+        for bad in (replace(switch, phone=lite), replace(switch, object_route=None),
+                    replace(switch, object_route='two-live'), replace(switch, value='0'),
+                    replace(SAMPLE, object_route='preloaded-live')):
+            with self.assertRaises(ValueError):
+                numbers([bad.phone], [bad])
+
+    def test_seek_time_needs_same_run_phone_and_correct_frames(self):
+        seeks = Reading(FLOOR, 'P48.24/bench-clips.sh', 'A', 'wrongSeeksOf50', '0', 50)
+        timing = Reading(FLOOR, seeks.driver, 'A', 'seekMs', '300')
+        other = replace(FLOOR, label='other')
+        for pair in ([timing, seeks], [seeks, timing]):
+            self.assertIn('| seekMs | 300 | 300 | A | pass |', numbers([FLOOR], pair))
+        for proof in (replace(seeks, run='B'), replace(seeks, value='1'), replace(seeks, phone=other)):
+            for pair in ([timing, proof], [proof, timing]):
+                with self.assertRaises(ValueError):
+                    numbers([FLOOR, other], pair)
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [timing])
+        for name in ('firstFrameMs', 'seekMs', 'stepBackMs'):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [seeks, replace(timing, key=name, value='0')])
