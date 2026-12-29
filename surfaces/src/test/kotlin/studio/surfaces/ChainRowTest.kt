@@ -125,6 +125,40 @@ internal class ChainRowTest {
             assertEquals(listOf("Proof 1 of 2: Gate book. 21:12, in, one van", "Proof 2 of 2: $WEIGHED"), places())
         }
 
+    /** Another line of it may be a voice of its own, so it stays in the hand, and one sees that a piece of it is gone. */
+    @Test
+    fun aPaperOfWhichALineIsLaidLacksACorner() =
+        sit(chain) {
+            layVan()
+            assertEquals(words("hearing.table.laid"), onTheTable(GATE_BOOK)?.state)
+            assertNull(onTheTable(TICKET)?.state)
+            nodes().single { it.description.startsWith("Proof 1 ") }.activate()
+            assertEquals(words("hearing.table.marked"), onTheTable(GATE_BOOK)?.state)
+        }
+
+    @Test
+    fun aPaperThatIsLaidWholeLeavesTheHand() =
+        sit(chain) {
+            pull(TICKET)
+            lay()
+            assertNull(onTheTable(TICKET))
+            nodes().single { it.description.startsWith("Proof 1 ") }.activate()
+            assertNotNull(onTheTable(TICKET))
+        }
+
+    /** He looked it up again: now it is in his hand, and its place in the row is free. */
+    @Test
+    fun fetchingItAgainTakesItOutOfTheRow() =
+        sit(chain) {
+            pull(TICKET)
+            lay()
+            pick(words("hearing.table.all"))
+            nodes()
+            assertEquals(true, attach?.invoke(Target.File(ticket)))
+            pick(words("hearing.paper.back"))
+            assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: still empty."), places())
+        }
+
     private fun refused(
         voice: String,
         reason: String,
@@ -150,6 +184,8 @@ internal class ChainRowTest {
     }
 
     private fun Desk.places() = nodes().map { it.description }.filter { it.startsWith("Proof ") }
+
+    private fun Desk.onTheTable(paper: String) = nodes().find(paper)
 
     private fun Desk.said(words: String) = nodes().firstOrNull { it.label == words }
 

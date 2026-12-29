@@ -87,7 +87,7 @@ internal fun hearing(
                     )
                     state.chain?.let { chainRow(sheet.answered(state.held), it, state.word, acts.takeOut) }
                     state.word?.let { benchWord(it) }
-                    tableEdge(state.table, acts.fetch)
+                    tableEdge(state.table, state.chain, acts.fetch)
                 }
                 if (reading != null) paperInHand(reading, sheet.answered(state.held), state, acts)
             }

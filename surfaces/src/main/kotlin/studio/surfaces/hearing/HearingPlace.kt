@@ -96,7 +96,8 @@ internal class HearingPlace(
     ) {
         val chain = state.chain ?: return
         proofs[chain.next] = paper.tendered(mark)
-        chain.lay(ChainLink(paper.paper.title, mark?.let(paper.paper.lines::getOrNull) ?: paper.paper.words))
+        val his = paper.paper
+        chain.lay(ChainLink(his.title, mark?.let(his.lines::getOrNull) ?: his.words, his.id, mark))
     }
 
     suspend fun quiet(
@@ -144,6 +145,11 @@ internal class HearingPlace(
         val known = papers.firstOrNull { it.has(target) }
         val paper = known ?: find(target) ?: return false
         if (known == null) fetched += paper
+        // A paper is in one place: in his hand again, it is no longer in the row.
+        state.chain
+            ?.whole(paper.paper.id)
+            ?.takeIf { it >= NONE }
+            ?.let(::takeOut)
         state.table.has(papers.map { it.paper })
         state.table.pull(paper.paper.id)
         val line = paper.line(target)
