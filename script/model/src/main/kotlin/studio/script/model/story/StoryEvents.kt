@@ -4,7 +4,7 @@ import studio.script.model.ir.SysEvent
 
 /** Story facts that travel as system events. The compiler writes them, the engine reads them, nobody ever sees one. */
 public object StoryEvents {
-    /** The phone changes hands. */
+    /** The phone changes hands. It is as silent as the others, but the story stops until the player takes the new one up. */
     public const val HANDOVER: String = "phone.handover"
 
     /** Somebody begins to read a conversation on another screen, or stops. */
