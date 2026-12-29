@@ -20,7 +20,11 @@ class PurchaseCoordinator(
     private val current: () -> Boolean,
     private val pending: (ProductId, Boolean) -> Unit,
     private val publish: (Entitlements) -> Unit,
+    private val plan: ((Entitlements, Set<ProductId>) -> RemovalPlan)? = null,
 ) {
+    /** Install the exact playthrough exception after disk commit, even if acknowledgement needs a retry. */
+    class RemovalPlan(val removals: Map<ProductId, Removal>, val committed: () -> Unit)
+
     private val writer = Mutex()
 
     suspend fun refresh(): StoreResult<Entitlements> = query(null, null)
@@ -45,30 +49,42 @@ class PurchaseCoordinator(
                     return Failure(StoreFailure.Rejected)
                 }
             }
-            for (row in rows) {
-                val proof = Purchase(row.receipt, row.signature)
-                if (!disk.record(row.product, proof)) return Failure(StoreFailure.Rejected)
+            val proofs = rows.associate { it.product to Purchase(it.receipt, it.signature) }
+            val decision = plan?.invoke(disk.read(), ids.toSet())
+            currentCoroutineContext().ensureActive()
+            if (!current() || !disk.reconcile(proofs, decision?.removals.orEmpty())) {
+                return Failure(StoreFailure.Rejected)
             }
+            decision?.committed?.invoke()
             val saved = disk.read()
-            val purchased = saved.purchased()
-            for (row in rows) {
-                if (row.product !in purchased) return Failure(StoreFailure.Rejected)
-                if (!acknowledged(row)) {
-                    when (val result = store.acknowledge(row.token)) {
-                        is Failure -> return result
-                        is Value -> Unit
-                    }
-                    currentCoroutineContext().ensureActive()
-                    if (!current()) return Failure(StoreFailure.Rejected)
-                }
-                pending(row.product, false)
-            }
-            // Missing purchases need P45.11 reconciliation before this can become a restore result.
-            if (purchased != ids) return Failure(StoreFailure.Rejected)
-            publish(saved)
-            Value(saved)
+            if (saved.purchased() != ids) return Failure(StoreFailure.Rejected)
+            publishAfterAcknowledgement(rows, saved)
         } catch (_: IOException) {
             Failure(StoreFailure.Error)
         }
+    }
+
+    private suspend fun publishAfterAcknowledgement(
+        rows: List<Purchased>,
+        saved: Entitlements,
+    ): StoreResult<Entitlements> {
+        for (row in rows) {
+            val known = acknowledged(row)
+            currentCoroutineContext().ensureActive()
+            if (!current()) return Failure(StoreFailure.Rejected)
+            if (!known) {
+                when (val result = store.acknowledge(row.token)) {
+                    is Failure -> return result
+                    is Value -> Unit
+                }
+                currentCoroutineContext().ensureActive()
+                if (!current()) return Failure(StoreFailure.Rejected)
+            }
+            pending(row.product, false)
+        }
+        currentCoroutineContext().ensureActive()
+        if (!current()) return Failure(StoreFailure.Rejected)
+        publish(saved)
+        return Value(saved)
     }
 }

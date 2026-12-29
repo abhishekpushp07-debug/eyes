@@ -149,6 +149,21 @@ class PurchaseCoordinatorTest {
         }
     }
 
+    @Test fun secondRejectedProofCannotLeaveTheFirstOnDisk() = runBlocking {
+        with(Fixture()) {
+            val other = ProductId("beta")
+            val source = object : Store by store {
+                override suspend fun owned() = Value(listOf(paid, paid.copy(product = other, token = "second")))
+            }
+            val coordinator = PurchaseCoordinator(
+                source, disk(), { true }, { error("uncommitted") }, { active },
+                { _, _ -> error("pending") }, { error("published") },
+            )
+            check(coordinator.refresh() == Failure(StoreFailure.Rejected))
+            check(!Files.exists(held) && store.acknowledgements.isEmpty())
+        }
+    }
+
     @Test fun staleQueryCannotGrantAccess() = runBlocking {
         with(Fixture()) {
             buy(paid)

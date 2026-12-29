@@ -30,9 +30,13 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-The tests use synthetic data, one fake account and five injected stops. A failed
+Six tests use synthetic data, one fake account and five injected stops. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
-Missing purchases require P45.11 reconciliation before returning a complete snapshot.
-Keep batch atomicity, cancellation and account races, pending expiry, three-day retry
-scheduling, real lifecycle, billing, P45.05–07, P45.11–12 wiring and all holds open.
+Every proof is checked before a single atomic replacement. Without a plan the
+coordinator rejects missing purchases before applying any additions. For a complete,
+authoritative query only, pass a pure P45.11 plan bound to this session and the original
+playthrough. Install its decision in memory with a nonthrowing committed callback on
+the writer. See P45.11/check.sh for a mixed refund and purchase across an ack retry.
+Keep cancellation and account races, pending expiry, three-day retry scheduling,
+real lifecycle, billing, P45.05–07, production P45.11–12 wiring and all holds open.
 No real payment, network or signing. Unverified.
