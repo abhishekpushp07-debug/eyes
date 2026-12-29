@@ -133,3 +133,22 @@ private fun Checkpoint.episode(seconds: Long): CurrentEpisode =
         totalOps = pack.ops.size,
         playSeconds = seconds,
     )
+
+internal fun SessionActor.save(replacement: Boolean = false) {
+    val writer = saving ?: return
+    val point =
+        loop.checkpoint { screen, paused, dismissed ->
+            Checkpoint(episode, world, journal, screen, openingCarry, seed, paused, dismissed)
+        }
+    writer.capture(point, output.current, run, replacement)
+}
+
+internal suspend fun SessionActor.saveAndFlush(): Boolean {
+    val writer = saving ?: return true
+    save()
+    val ok = writer.flush()
+    // Close may finish the actor before the worker's queued acknowledgement is read.
+    val health = writer.health
+    if (ok || health is SaveHealth.FAILING) output.acknowledge(output.current, journal.inputs.size, health)
+    return ok
+}

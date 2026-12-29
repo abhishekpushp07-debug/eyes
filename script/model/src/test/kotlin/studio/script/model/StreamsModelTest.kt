@@ -23,9 +23,9 @@ class StreamsModelTest {
 
     @Test
     fun aBroadcastOfSixCuesComesBackEqual() {
-        assertEquals(listOf(stream), StreamDef.read(StreamDef.table(listOf(stream))).getOrNull())
+        val table = StreamTable(listOf(stream))
+        assertEquals(table, StreamTable.TABLE.decode(StreamTable.TABLE.encode(table)))
         assertTrue(stream.problems(ops).isEmpty())
-        assertEquals(emptyList(), StreamDef.read(null).getOrNull())
     }
 
     @Test
