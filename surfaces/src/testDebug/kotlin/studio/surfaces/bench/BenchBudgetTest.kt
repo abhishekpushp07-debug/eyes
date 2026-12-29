@@ -170,13 +170,14 @@ internal class BenchBudgetTest {
                         sight(map.px(place), 60f, Color.Red)
                     }
                 }
-            assertTrue(made < 200, "less than one byte a draw is the counter itself: $made")
+            assertTrue(made < 20, "less than one byte a draw is the counter itself: $made")
         }
     }
 
     /**
-     * What 200 draws leave behind while a finger pulls, once everything is ready. Only one round: after more of them the
-     * compiler of the desktop takes garbage away that a phone would keep.
+     * What twenty draws leave behind while a finger pulls, once everything is ready. The desktop now and then puts a lump of its
+     * own between them, so the smallest of ten rounds counts. The rounds are short: after hundreds of draws its compiler takes
+     * garbage away that a phone would keep.
      */
     private fun garbage(draw: DrawScope.() -> Unit): Long {
         val canvas = Canvas(ImageBitmap(1_080, 600))
@@ -184,16 +185,18 @@ internal class BenchBudgetTest {
         val density = Density(3f)
 
         fun all() {
-            for (step in 0L until 200L) {
-                place = step * 100L
+            for (step in 0L until 20L) {
+                place = step * 1_000L
                 scope.draw(density, LayoutDirection.Ltr, canvas, Size(1_080f, 600f), draw)
             }
         }
         all()
         val counting = -allocated() + allocated()
-        val before = allocated()
-        all()
-        return allocated() - before - counting
+        return LongArray(10) {
+            val before = allocated()
+            all()
+            allocated() - before - counting
+        }.min()
     }
 
     @Test

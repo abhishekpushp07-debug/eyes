@@ -9,9 +9,9 @@ computer while other builds ran on it, never on a phone. `BenchBudgetTest` holds
 | Work memory while one picture is read, for a moment, given back after it | not set | 8.4 MB for the small whole and for the last row, 5.0 MB for the middle row, 1.4 MB for the first |
 | Left after leaving * | 0 | 0 pictures. One sound is open at a time and it is closed on leaving (`BenchDoorTest`) |
 | First picture of the whole page, pictures in hand, 720 by 1280, drawn without a graphics chip * | 100 ms | 57 ms |
-| Garbage of 200 draws while a finger pulls, strip and map * | 0 | under one byte a draw, which is the counter itself; one small list a layer would show as 170. The running time above them costs 144 bytes a draw, which Compose makes for every sign |
+| Garbage of a draw while a finger pulls, strip and map * | 0 | under one byte, which is the counter itself, also before any compiler has improved the code. The running time above them costs 144 bytes a draw, which Compose makes for every sign |
 | `clarity` for all forty marks * | 0.1 ms | 0.03 to 0.05 ms; 0.21 ms before, while every look at a layer made a set |
-| All that is written under the strip, once for each frame * | not set | 0.01 ms |
+| All that is written under the strip, once for each frame, with what is still to be read * | not set | 0.003 ms, 99 of 100 frames under 0.01 ms, 0.06 ms after a frame of a whole second |
 | Reading the small whole of one layer | not set | 17 to 33 ms, for three layers 60 to 80 ms |
 | Reading a sharp row | not set | 2 to 3 ms for the first, 7 to 17 ms for the last |
 | A layered file against its note, both ears, as loud as each other | not set | within 0.3 dB in the three recordings of the fixture, and not one sample apart |
