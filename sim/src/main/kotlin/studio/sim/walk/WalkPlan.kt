@@ -1,0 +1,104 @@
+package studio.sim.walk
+
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.vm.WorldHash
+import studio.engine.world.Carry
+import studio.engine.world.World
+import studio.kernel.Rng
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
+import studio.sim.FirstRight
+import studio.sim.OptionKey
+import studio.sim.Policy
+import studio.sim.Random
+import studio.sim.Stop
+import studio.sim.VmRun
+import studio.sim.WrongFirst
+
+/** Which answers a player gives. */
+public sealed interface Road {
+    /** Every answer is right the first time. */
+    public data object Best : Road
+
+    /** Every wrong answer once, then the right one. */
+    public data object WrongFirst : Road
+
+    /** Answers drawn from [seed]. The same seed is the same road for ever. */
+    public data class Seeded(
+        val seed: Long,
+    ) : Road
+}
+
+/** How far the story is told and what it made of the world. Two players who stand equal have seen and done the same. */
+public data class Stand(
+    val told: Int,
+    val hash: String,
+)
+
+/** One answer, and where it leads. */
+public data class Beat(
+    val input: Input,
+    val after: Stand,
+)
+
+/**
+ * One episode on one road, played by the engine alone. The walk through the real screens gives the same answers and must
+ * stand where this plan stands, after the opening and after each beat.
+ */
+@Suppress("LongParameterList") // Made in one place, below.
+public class WalkPlan internal constructor(
+    public val title: TitlePack,
+    public val pack: EpisodePack,
+    public val road: Road,
+    /** What the season had left behind when this episode began. */
+    public val before: Carry,
+    public val opening: Stand,
+    public val beats: List<Beat>,
+    /** What the next episode begins with. */
+    public val after: Carry,
+    internal val picks: Set<OptionKey>,
+) {
+    /** The next episode on the same road. Another season begins with empty hands. */
+    public fun next(episode: EpisodePack): WalkPlan {
+        val goesOn = episode.header.season == pack.header.season
+        return of(title, episode, road, if (goesOn) after else Carry())
+    }
+
+    public companion object {
+        /** Fails when the road does not reach an end: a plan is a whole episode or none. */
+        public fun of(
+            title: TitlePack,
+            episode: EpisodePack,
+            road: Road = Road.Best,
+            before: Carry = Carry(),
+        ): WalkPlan {
+            val stands = mutableListOf<Stand>()
+            val play = VmRun(episode, title.manifest.vocab) { stands.add(it.stand()) }
+            val run = play.play(World.start(title, episode, before), road.policy(), Rng(road.seed()))
+            check(run.stop == Stop.ENDED) {
+                "Episode ${episode.header.episode} on $road stops at input ${run.journal.size}: ${run.stop}"
+            }
+            val beats = run.journal.zip(stands.drop(OPENING), ::Beat).toPersistentList()
+            val after = checkNotNull(run.world.result).carry
+            return WalkPlan(title, episode, road, before, stands.first(), beats, after, run.picks.keys)
+        }
+
+        private const val OPENING = 1
+    }
+}
+
+public fun Step.stand(): Stand = Stand(world.seq, WorldHash.of(world))
+
+private fun Road.policy(): Policy<Input> =
+    when (this) {
+        Road.Best -> FirstRight()
+        Road.WrongFirst -> WrongFirst()
+        is Road.Seeded -> Random()
+    }
+
+private fun Road.seed(): Long = if (this is Road.Seeded) seed else FIXED_SEED
+
+/** Some answers have many right forms, such as a phrase of a message. A road without a seed always takes the same one. */
+private const val FIXED_SEED = 1L
