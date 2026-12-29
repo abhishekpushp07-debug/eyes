@@ -35,7 +35,11 @@ internal fun PaperDesk.foldSurface(
     val envelopes = question.others.map { drawn(it) }
     var chosen by rememberSaveable(key) { mutableStateOf(opened.envelope) }
     val envelope = envelopes.firstOrNull { it.sheet.file.value == chosen }
-    val table = remember(key) { FoldTable(FoldedSheet(question.held.size, folds), opened, envelope?.sheet?.size) }
+    val sheet = remember(key) { FoldedSheet(question.held.size, folds) }
+    val table =
+        rememberSaveable(key, saver = FoldTable.saver(sheet, envelope?.sheet?.size)) {
+            FoldTable(sheet, opened, envelope?.sheet?.size)
+        }
     val hands = rememberCoroutineScope()
     val time = foldTime()
     val lex = Studio.lexicon
