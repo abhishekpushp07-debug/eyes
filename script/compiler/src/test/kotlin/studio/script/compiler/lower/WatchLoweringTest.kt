@@ -1,12 +1,19 @@
 package studio.script.compiler.lower
 
+import studio.kernel.SeasonId
 import studio.script.compiler.SmallTitle
 import studio.script.compiler.bookFaults
+import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.check.WatchBooks
 import studio.script.compiler.check.WatchCodes
+import studio.script.compiler.read.TitleSource
+import studio.script.model.SeasonDef
+import studio.script.model.TitleManifest
 import studio.script.model.story.BEFORE_EPISODE
 import studio.script.model.story.DeviceNames
 import studio.script.model.story.WatchTable
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 @Suppress("MagicNumber") // Lines of a made-up season.
@@ -145,6 +152,24 @@ internal class WatchLoweringTest {
         assertEquals(refused, faults("from = $two"))
         assertEquals(refused, faults("until = $two"))
         assertEquals(emptyList(), faults("from = $two\ngiven = '-CUT'"), "the writer said it himself")
+    }
+
+    @Test
+    fun aBorderInABranchIsRefusedWhenAnotherSeasonFollows() {
+        fun faults(words: String): List<String> {
+            val one = title.with("watch" to row("a", words))
+            assertEquals(emptyList(), one.bookFaults(), "nothing follows")
+            val old = title.source
+            val manifest = old.manifest
+            val seasons = manifest.seasons + SeasonDef(SeasonId("s2"), "Two", emptyList())
+            val longer = TitleManifest(manifest.id, manifest.name, manifest.version, manifest.engineApi, "en", seasons)
+            val source = TitleSource(old.titleDir, longer, old.cast, emptyMap(), emptyList())
+            return WatchBooks.check(SeasonInput(source, one.tree, one.episodes, one.books)).map { it.message }
+        }
+        assertContains(faults("from = 'e2 message(tove, \"He opened\")'").single(), "This window opens inside a branch")
+        assertEquals(emptyList(), faults("from = 'e2 message(tove, \"He opened\")'\ngiven = 'LENT'"))
+        assertContains(faults("until = 'e4 message(tove, \"I have\")'").single(), "This window shuts inside a branch")
+        assertEquals(emptyList(), faults("given = '-CUT'"))
     }
 
     @Test

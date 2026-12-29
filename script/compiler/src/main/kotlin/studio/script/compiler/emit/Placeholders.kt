@@ -12,6 +12,7 @@ import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.bind.InfoPages
 import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.assets
+import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.TitleSource
 import studio.script.model.LexKeys
@@ -33,6 +34,12 @@ public object Placeholders {
         release: Boolean = false,
     ): Outcome<List<EpisodePack>> {
         val problems = mutableListOf<Problem>()
+        val filed =
+            source
+                .fileDeclarations()
+                .getOrNull()
+                ?.pictures()
+                .orEmpty()
         val packs =
             season.episodes.map { lowered ->
                 val header = lowered.pack.header
@@ -44,7 +51,7 @@ public object Placeholders {
                 val pack =
                     lowered.pack
                         .withInfoPages(info.getOrNull().orEmpty().values)
-                        .withAssets(release, resolver.resolve())
+                        .withAssets(release, resolver.resolve(filed))
                 pack.withContentHash(digest(pack.encode()))
             }
         return if (problems.any { it.severity == Severity.ERROR }) {
@@ -66,7 +73,8 @@ private class MediaRefs(
     private val overrides = episode.bindings.overrides
     private val refs = mutableListOf<AssetRef>()
 
-    fun resolve(): List<AssetRef> {
+    /** A picture in [filed] is asked for by its name alone, so the one that a message or a table shows already is enough. */
+    fun resolve(filed: List<NamedAsset>): List<AssetRef> {
         lowered.pack.ops.forEachIndexed { pc, op ->
             val ref = lowered.sources.refs[pc]
             when (op) {
@@ -77,10 +85,10 @@ private class MediaRefs(
         }
         val named =
             overrides.file
-                ?.story
                 ?.assets()
                 .orEmpty()
         named.distinctBy { it.id to it.kind }.mapTo(refs, ::fromTable)
+        filed.filterNot { file -> refs.any { it.id == file.id && it.kind == file.kind } }.mapTo(refs, ::fromTable)
         return refs.toList()
     }
 
@@ -173,7 +181,15 @@ private class MediaRefs(
     private fun fromTable(named: NamedAsset): AssetRef {
         val asset = find(named.id, named.kind, named.ref)
         val shape = asset?.facts?.takeIf { it.width > NONE && it.height > NONE }?.run { "$width:$height" }
-        return AssetRef(named.id, named.kind, asset == null, shape ?: "4:3", hash = asset?.sha256)
+        val picture = named.alt?.let { PictureMetadata(it, emptyList()) }
+        return AssetRef(
+            named.id,
+            named.kind,
+            asset == null,
+            shape ?: "4:3",
+            hash = asset?.sha256,
+            picture = picture,
+        )
     }
 
     /** An artist note can request a placeholder, but its words never enter the player pack. */

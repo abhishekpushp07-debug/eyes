@@ -15,6 +15,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -83,6 +84,7 @@ class StudioTitlePackPlugin : Plugin<Project> {
                 tasks.register<StudioTitleAssets>("stage${mode}TitleAssets") {
                     compiled.set(task.flatMap { it.destination })
                     assets.set(layout.buildDirectory.dir("generated/$output"))
+                    takeSealedTitles(target, isRelease)
                 }
             }
         }
@@ -268,13 +270,18 @@ abstract class StudioTitleAssets : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val compiled: DirectoryProperty
 
+    @get:Input @get:Optional
+    abstract val sealed: Property<Boolean>
+
     @get:OutputDirectory abstract val assets: DirectoryProperty
 
     @TaskAction
     fun stage() {
+        if (sealed.getOrElse(false)) requireSealedTitles(compiled.get().asFile)
         files.sync {
             into(assets)
-            from(compiled) { into("titles") }
+            from(compiled) { into("titles").exclude(KEY_LIST) }
+            from(compiled) { into("seal").include(KEY_LIST) }
         }
         // APK archives may omit directory entries, so publish the exact selected title IDs explicitly.
         val root = assets.get().dir("titles").asFile

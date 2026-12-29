@@ -122,7 +122,8 @@ the lamp at the top gives the number, two steps (W2 #026). The glow in LAYERS (W
 Written by the crew, not by the player. The numbers are those of the hesitations above. "Open" means that it is not in the code yet.
 
 1. **Two faults, one in the app.** A picture that only `files.toml` names was never put into the pack of its episode, so Files showed its title and nothing else, and HAND and LIGHT lay there
-   blank. The cure is `docs/book3/wip/s07-file-pictures.patch`, tested, in S01's files: **open** until S01 or the CTO says who carries it. The other fault was the terminal phone: it read pictures
+   blank. Mended in S01's
+   `Placeholders.kt` and `FilesReader.kt`, as decision 83 allows (`StoryAssetsTest`; every other title keeps its bytes). The other fault was the terminal phone: it read pictures
    on the main thread, where the app refuses to. Repaired in `tools/book3/desk/walk`. With both the notes are there, and a letter can be lifted out (seen in the real app, 29 December).
 2. A wrong verdict no longer reaches the host, which closes a tool. Sheet and marks stay, and the phone says the writer's line (`missLine`). `PaperReaderTest`.
 3. Each verdict owes its own number of places, so "Two machines" with two reasons says "Too little to be sure yet". A pair that speaks against the verdict gets the line of 2: that the marks do

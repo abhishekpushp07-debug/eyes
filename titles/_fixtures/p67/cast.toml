@@ -1,0 +1,58 @@
+[[contacts]]
+id = "jo"
+name = "Jo"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "mrs-rao"
+name = "Mrs Rao"
+typing = { cps=14.0 }
+brushOffs = ["Paper, please.", "That is a feeling."]
+exhausted = "I am locking the front door."
+[[contacts]]
+id = "tarun"
+name = "Tarun"
+typing = { cps=24.0, burstGapMs=220, hesitationChance=0.2 }
+[[contacts]]
+id = "binod"
+name = "Binod"
+typing = { cps=8.0 }
+[[contacts]]
+id = "nafisa"
+name = "Nafisa"
+
+[[threads]]
+id = "evening"
+written = "GROUP · Evening Shift"
+title = "Evening Shift"
+kind = "GROUP"
+host = "chat"
+members = ["jo", "tarun", "binod", "mrs-rao"]
+[[threads]]
+id = "mrs-rao"
+written = "Mrs Rao"
+title = "Mrs Rao"
+kind = "CHAT"
+host = "chat"
+members = ["jo", "mrs-rao"]
+[[threads]]
+id = "tarun"
+written = "Tarun"
+title = "Tarun"
+kind = "CHAT"
+host = "chat"
+members = ["jo", "tarun"]
+[[threads]]
+id = "binod"
+written = "Binod"
+title = "Binod"
+kind = "CHAT"
+host = "chat"
+members = ["jo", "binod"]
+[[threads]]
+id = "files"
+written = "Files"
+title = "Files"
+kind = "APP"
+host = "files"
+members = ["jo"]

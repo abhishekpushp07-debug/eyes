@@ -1,6 +1,8 @@
 package studio.surfaces
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -44,7 +46,20 @@ internal class SpokenScreen(private val desk: Desk) {
         advance(SIGN)
     }
 
+    fun touch(points: List<Offset>, restMs: Long = FRAME) {
+        nodes()
+        desk.touch(PointerEventType.Press, points.first().x, points.first().y)
+        advance(restMs)
+        for (point in points.drop(1)) {
+            desk.touch(PointerEventType.Move, point.x, point.y)
+            advance(FRAME)
+        }
+        desk.touch(PointerEventType.Release, points.last().x, points.last().y)
+        advance(FRAME)
+    }
+
     private companion object {
+        const val FRAME = 16L
         const val SETTLE = 96L
         const val SIGN = 700L
     }

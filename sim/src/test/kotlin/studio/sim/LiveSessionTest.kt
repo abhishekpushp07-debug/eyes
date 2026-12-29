@@ -27,6 +27,7 @@ internal fun runLiveSession(
     data: CompiledInputs,
     seed: Long,
     pace: Pace,
+    watch: (SessionState) -> Unit = {},
     observe: (SessionState, Input) -> Unit = { _, _ -> },
 ): SessionRun {
     val pack = data.episodes.first()
@@ -47,6 +48,7 @@ internal fun runLiveSession(
         val summary = "$record ${state.status} ${state.director.mode} ${state.director.locked}"
         assertEquals(Stop.ENDED, record.stop, "Session run $seed $summary")
         assertTrue(record.revealed > ZERO)
+        time.timeline().forEach { watch(it.state) }
         session.intent(Intent.Close)
         time.advance(NOW)
         record

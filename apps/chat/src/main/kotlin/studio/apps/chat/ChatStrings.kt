@@ -30,6 +30,7 @@ internal class ChatStrings(
     val header =
         HeaderWords(
             online = lexicon.text(LexKeys.CHAT_ONLINE),
+            again = lexicon.text(P53Words.ONLINE_AGAIN),
             seen = { lexicon.text(LexKeys.CHAT_LAST_SEEN, "when" to it) },
             members = ::joinNames,
             heading = { title, subtitle ->
