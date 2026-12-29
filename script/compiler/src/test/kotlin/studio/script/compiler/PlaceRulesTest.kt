@@ -1,14 +1,22 @@
 package studio.script.compiler
 
 import studio.kernel.AssetId
+import studio.kernel.PinId
 import studio.kernel.SourceRef
+import studio.script.compiler.check.PlaceRules
+import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.mixedQuestions
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.OpSourceMap
+import studio.script.compiler.lower.StoryData
+import studio.script.compiler.lower.Written
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
@@ -16,6 +24,9 @@ import studio.script.model.ir.Target
 import studio.script.model.scene.PlaceRef
 import studio.script.model.scene.RoomThings
 import studio.script.model.scene.TapePoint
+import studio.script.model.story.PlaceRow
+import studio.script.model.story.PlaceRows
+import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -66,5 +77,30 @@ internal class PlaceRulesTest {
             )
         val sentence = "Name a thing or a stand of a bound place, or two different points of its tape"
         for (target in wrong) assertEquals(sentence, said(things.first(), target), "$target")
+    }
+
+    /** Two episodes with the room in the first one. [given] is the episode that hands out its pin. */
+    private fun season(given: Int): SeasonInput {
+        val title = Fixtures.repoRoot().resolve("titles/_fixtures/p68")
+        val source = checkNotNull(ManifestReader.read(title).getOrNull())
+        val pin = PinId("P05")
+        val rows = PlaceRows(listOf(PlaceRow(room.id, pin, "The room", emptyList())))
+        val written =
+            Written(rows, "e01.bind.toml", checkNotNull(TomlSource.read(title.resolve("title.toml")).getOrNull()))
+        val episodes =
+            (1..2).map { number ->
+                val pins = listOf(PinDef(pin, "P05", "A key")).filter { number == given }
+                val header = MediaSample.header().copy(episode = number)
+                val pack = EpisodePack(header, listOf(Op.Lock("End", true)), emptyList(), pins = pins)
+                val tables = if (number == 1) StoryData(mapOf(PlaceRows.TABLE to written)) else StoryData()
+                LoweredEpisode(pack, OpSourceMap(listOf(SourceRef("e$number.story", 1))), tables)
+            }
+        return SeasonInput(source, bindSeason(source, source.manifest.seasons.single(), false), episodes)
+    }
+
+    @Test
+    fun aRoomNeedsAPinThatSomebodyCanHaveByThen() {
+        fun late(given: Int) = PlaceRules.check(season(given)).count { "No pin 'P05' up to this episode" in it.message }
+        assertEquals(listOf(0, 1), listOf(late(given = 1), late(given = 2)))
     }
 }
