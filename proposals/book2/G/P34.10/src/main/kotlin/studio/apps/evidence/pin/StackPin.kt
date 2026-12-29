@@ -20,7 +20,8 @@ internal class StackPin<I : Any>(
     data class Whole(val pin: String) : Choice
     data class File(val file: String) : Choice
 
-    private val papers = board.details(id)
+    // A restored visit can reuse the board cache, but must issue fresh detail actions.
+    private val papers = board.details(id).map { it.copy() }
     init {
         require(papers.size >= 2)
     }

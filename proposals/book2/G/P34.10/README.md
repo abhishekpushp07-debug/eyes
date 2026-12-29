@@ -7,7 +7,9 @@ Use one visible PaperPin board per content revision and size. Render each source
 and fan them in binding order. Return Art with that fan and the same miniatures keyed by file.
 Return null on a partial render to allow retry. PaperPin caches every non-null image, so a malformed
 set of keys hides the card and detail until the board is replaced. Draw the fan with stackSize and
-the exact script caption. Use each listed Detail to open at the resolved file, page and line.
+the exact script caption. Rebuild StackPin on restore even when reusing a cached board.
+Capture the displayed Detail for each action and invoke open or pin on the current StackPin.
+Each visit issues fresh details bound to the resolved file, page and line.
 
 Use one Picker per question and projection and invoke choose on the current instance. Filter the
 stack before offering it and recheck each target at dispatch. Retire old instances when replaced.
