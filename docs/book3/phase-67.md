@@ -386,8 +386,7 @@ Depends on: P67.13
 Files:
 - `script/model/src/main/kotlin/studio/script/model/words/P67Words.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt` and `NightCoach.kt`
-- `surfaces/src/test/kotlin/studio/surfaces/timeline/NightSentencesTest.kt`
-- `surfaces/src/test/kotlin/studio/surfaces/timeline/NightCoachTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/timeline/NightCoachTest.kt` (NightSentencesTest lies beside it)
 
 Every word in Hinglish, Hindi and English; numbers with their unit in the right form. A sign for the question bar: a thread with a bare stretch. The first use is shown once by a finger that touches the
 bare stretch, and never again.
