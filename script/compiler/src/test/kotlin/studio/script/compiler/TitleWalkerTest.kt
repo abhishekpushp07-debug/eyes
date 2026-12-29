@@ -54,7 +54,7 @@ class TitleWalkerTest {
                 "extra.toml",
                 "extras/video.webm",
             )
-        assertEquals(allowed.sorted(), inventory(allowed + excluded))
+        assertEquals((allowed + roads).sorted(), inventory(allowed + excluded + roads + strays))
     }
 
     @Test
@@ -64,6 +64,7 @@ class TitleWalkerTest {
         val document = Files.createFile(external.resolve("title.toml"))
         Files.createSymbolicLink(title.resolve("title.toml"), document)
         Files.createSymbolicLink(title.resolve("seasons"), external)
+        Files.createSymbolicLink(Files.createDirectory(title.resolve("book")).resolve("desk.toml"), document)
         assertEquals(emptyList(), TitleWalker.files(title))
     }
 
@@ -86,5 +87,45 @@ class TitleWalkerTest {
             val root = fs.getPath("/")
             TitleWalker.files(root).map { root.relativize(it).invariantSeparatorsPathString }
         }
+    }
+
+    private companion object {
+        val roads =
+            listOf(
+                "sounds.toml",
+                "book/desk.toml",
+                "book/two-words.toml",
+                "assets/clip/e1/gate.mp4",
+                "assets/clip/e1/gate.large.mp4",
+                "assets/place/room.glb",
+                "assets/place/room.json",
+                "assets/place/room-door.webp",
+                "assets/audio/bench/e1/street.ogg",
+                "assets/audio/bench/e1/street.bench.json",
+            )
+        val strays =
+            listOf(
+                "book/.desk.toml",
+                "book/_desk.toml",
+                "book/Desk.toml",
+                "book/two words.toml",
+                "book/desk.json",
+                "book/more/desk.toml",
+                "books/desk.toml",
+                "assets/clip/gate.mp4",
+                "assets/clip/e1/.gate.mp4",
+                "assets/clip/e1/Gate.mp4",
+                "assets/clip/e1/gate.big.mp4",
+                "assets/clip/e1/gate.mov",
+                "assets/clip/two/gate.mp4",
+                "assets/place/_room.glb",
+                "assets/place/e1/room.glb",
+                "assets/place/room.gltf",
+                "assets/place/Room.json",
+                "assets/audio/bench/street.ogg",
+                "assets/audio/bench/e1/Street.ogg",
+                "assets/audio/bench/e1/street.json",
+                "assets/audio/bench/e1/street.peaks.json",
+            )
     }
 }

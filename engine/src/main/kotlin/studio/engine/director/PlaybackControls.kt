@@ -43,6 +43,7 @@ internal fun Playback.thaw() {
             clockWaitUntilMs = if (pause.clockWaiting) clockWaitDeadline() else null,
         )
     if (pause.focus != current.focus) changeFocus(pause.focus)
+    comeAnyway()
 }
 
 internal fun Playback.changePace(pace: Pace) {

@@ -30,7 +30,9 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `missLine` | nonblank string | tool setting | `"Look at the time again"` |
 | `choice` | `optionPolicy` | `always` or `never` | tool setting | `"always"` |
 | `choice` | `optionDelayMs` | positive integer in milliseconds | tool setting | `12000` |
-| `choice` | `deadline` | positive integer in seconds | no deadline | `10` |
+| `choice` | `deadline` | positive integer in seconds, or a story time | no deadline | `10` or `"06:00"` |
+| `choice` | `seconds` | positive integer in seconds | from the title's curve | `40` beside a deadline at a story time |
+| `choice` | `ring` | positive integer in rings of three seconds | no deadline | `6` gives the player 18 seconds |
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
 | `choice` | `draft` | string | absent | `Follow-up draft` |
@@ -50,6 +52,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
 | `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
+| `choice.option` | `call` | `answer`, `decline`, `message` or `ringout` | absent | `"answer"` |
 | `pin` | `id` | pin ID | required | `P01` |
 | `pin` | `grant` | enum | auto | `manual` |
 | `pin` | `source` | target reference | absent | `info(contact)` |
@@ -101,8 +104,10 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `stage` | `cue` | cue ID | absent | `door-bell` |
 | `stage` | `tension` | number 0–1 | unchanged | `0.5` |
 | `stage` | `ambient` | sound ID | absent | `room-tone` |
+| `stage` | `realtime` | table with `until` and an optional `cap` | none | `{ until = "21:15", cap = 120 }` |
 | `stage` | `lockKeeps` | boolean | false | `true` retains the original lock-screen preview after deletion |
 | `stage` | `forwardedCount` | positive integer | absent | `2` for two forwarded lines in chat narration |
+| `stage` | `hand` | `call` | the story dials by itself | `"call"` on a `Calling` line |
 | `doc` | `id` | string | required | `receipt` |
 | `doc` | `template` | string | default template | `typewritten` |
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
@@ -141,6 +146,49 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 
 Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
 
+## Clocks
+
+Nobody writes a timer. A clock is one line in a binding, and the player may give himself more time or none at all.
+
+**A question that runs out.** `deadline` is the time the player has once he sees the question. Mark the option that comes when it is over with `onTimeout`.
+
+```toml
+[[choice]]
+at = "Do I call him back?"
+deadline = "06:00"
+
+[[choice.option]]
+at = "Let it ring"
+onTimeout = true
+```
+
+A plain number is seconds. A story time is the minute at which the chance is gone: the compiler turns the minutes left into 25 to 90 seconds, on the title's own curve, and the screen can show the minute. Set `seconds` beside it to choose them yourself. A story time may lie up to twelve hours ahead, over midnight too. Everything else has passed.
+
+A clock needs a question the story waits for. A question that waits for the right answer cannot run out. A proof with patience may close without an answer, as it does when he gives up. Every other one needs its `onTimeout`.
+
+**An evening in real time.** `realtime` opens a stretch at a message or an event. `until` is the minute at which it ends and `cap` the seconds it lasts.
+
+```toml
+[[stage]]
+at = 'message(contact, 21:00, "Are you there?")'
+realtime = { until = "21:15", cap = 120 }
+```
+
+Every message between the two arrives at its own minute, whatever the player looks at. A stretch may cross midnight: an `until` that is earlier in the day than its beginning means the next day, so 23:50 to 00:10 lasts twenty minutes. The same minute as the beginning is an error. Without `cap` the stretch goes at the player's pace: the evening has a clock, and nothing in it runs out. A stretch also ends where the next one begins.
+
+A timed stretch has no scene in it, no notebook page and no question that waits for the right answer, because what is late comes at once. The title decides how much real time it asks for, in `title.toml`:
+
+```toml
+[pacing]
+minDeadlineSeconds = 25
+maxDeadlineSeconds = 90
+timedStretches = 1
+minStretchSeconds = 60
+maxStretchSeconds = 150
+```
+
+`timedStretches` counts the stretches with a `cap` in one episode.
+
 ## Help while answering
 
 For search, cross-examination and comparison, the list of options normally becomes available on the third miss. Other tools have no default miss limit. Set defaults for bound questions in `title.toml` under `[toolMiss.search]`, `[toolMiss.cross]` or `[toolMiss.compare]`. Use `line` for the feedback text and at most one of `limit`, `optionDelayMs` or `optionPolicy` for access to the list.
@@ -176,6 +224,9 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Target | Example |
 | --- | --- |
 | Claim and evidence | `against(arrival, pin(P01))` |
+| Case on its grounds | `grounds(pin(P01), pin(P02) \| file(receipt))` |
+| The same case with one ground empty | `lacks(2)` |
+| Any papers, in a sealed case | `grounds(*)` |
 | Ordered prefix | `sequence(pin(P01), file(receipt), *)` |
 | Message | `message(contact, 06:05, "I found it")` |
 | Pin | `pin(P01)` |
@@ -189,6 +240,11 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
+
+In a case, commas part the grounds and `|` parts the papers that can hold one of them. `2 of (pin(P01) | pin(P02) | pin(P03))`
+asks for two of the three. `lacks(2)` is the right option of the same question while its second ground is empty. When he
+chooses a sentence first, write `against(<claim>, grounds(...))` on every option. No case names more than eight papers, and
+each ground can be held on every road that leads to the question.
 
 ## File directory
 
@@ -249,6 +305,105 @@ digits and hyphens. The page reserves `created`, `description` and the `event-`
 prefix. Use `info(contact, notice)` to target an authored row. A page becomes
 available at its reveal sequence. Event rows appear as the story reveals them.
 
+## Feed
+
+A post is an ordinary message. It stands under a heading with the name of an app of `kind = "social"`
+in `title.toml` and the name of a page, such as `@ Noticeboard · Ines`. Declare that heading in `cast.toml` with
+`kind = "APP"` and the app as its `host`. Without any block the line is a plain post. A block says what
+a line *is*. Its words, its writer and its minute stay in the script.
+
+```toml
+[[account]]
+who = "ines"
+about = "Late trains, early lunches"
+picture = "ines-face"
+followers = [{ count = 1204 }]
+
+[[post]]
+id = "platform"
+at = 'message(page, 21:40, "Last train")'
+likes = [{ count = 3 }, { time = "22:30", count = 12 }]
+
+[[story]]
+id = "night-bus"
+at = 'message(page, 22:05, "On the night bus")'
+lasts = "10h"
+watchers = [
+    { time = "22:06", who = "bruno" },
+    { time = "8 Mar 2031 · 07:10", who = "orla" },
+]
+
+[[reel]]
+id = "arrival"
+at = 'message(page, 22:20, "Look who is here")'
+clip = "bus-stop"
+poster = "bus-stop-still"
+words = "A bus pulls in. The clock over the door says ten past eleven."
+
+[[comment]]
+at = 'message(page, 21:55, "Nice coat")'
+on = "platform"
+```
+
+- `id` is a short name of your own. Comments and answers use it. A comment needs one only if an answer points at it.
+- `at` is the message, written like every other anchor. One line belongs to one block.
+- `lasts` is a number of hours or minutes, `"24h"` or `"90m"`. Without it a story stays up for a day. The shortest is
+  half an hour.
+- `time` is a minute of the story. A clock alone is on the day of the post. After midnight write the date too, as in
+  `"8 Mar 2031 · 07:10"`. The first number of a list needs no time: it stands there from the start.
+- `who` is a person of `cast.toml`, by id or by name.
+- `clip`, `poster` and `picture` are file names without folder and ending. `words` is what somebody reads
+  who cannot see or hear the clip.
+- `on` is the id of a post, story or reel further up, or of an earlier episode.
+
+## Changed words
+
+People edit and delete what they wrote, in a feed and in any chat. In the script that is a system line below the
+message. The block says which message it is about.
+
+```toml
+[[edit]]
+at = 'event("21:58 · Ines changed it to")'
+of = 'message(page, 21:40, "Last train")'
+
+[[edit]]
+at = 'event("22:01 · Ines changed it to")'
+of = 'message(page, 21:40, "Last train")'
+```
+
+- `at` is the system line, `of` the message further up under the same heading. A second change names the same message.
+- The words change where the message stands. Search and previews follow. A pin keeps the words it was made from.
+- `This message was deleted` takes a message down. For new words, teach `title.toml` the wording once. The part
+  called `text` is the new message, and `who` is its writer:
+
+```toml
+[[eventPatterns]]
+kind = "msg.edited"
+pattern = '^(?<who>.+) changed it to "(?<text>.+)"$'
+```
+
+## Broadcast
+
+A broadcast runs in an app of `kind = "stream"`. The script tells it in ordinary lines, and one block says which of
+them the window shows.
+
+```toml
+[[stream]]
+app = "beam"
+open = 'event("23:10 · Beam · Ines is live")'
+captions = ['event("Ines holds up a key")']
+effects = [{ at = 'event("The lamp goes out")', show = "lights-down" }]
+end = 'event("Beam · The broadcast has ended")'
+```
+
+- `open` is the notice of the app, a line that begins with the app's name: `* 23:10 · Beam · Ines is live · 61,204 watching`.
+- `captions` are lines that tell what the picture shows. They appear as written, beat by beat.
+- What people write in the room are ordinary messages between `open` and `end`. They need no block.
+- `effects` names a line and what happens there: `lights-down`, `white-out` or `cut`.
+- `end` may be left out. The broadcast then ends with the next scene elsewhere or with the episode.
+- The number of viewers comes from the script alone: a number in front of the word *watching* in the notice or a
+  caption. Symbols become reactions when a caption quotes them after the word *chat*, as in `The chat fills with "🔑"`.
+
 ## Diagnostics
 
 - `BIND_TARGET_NOT_IN_ARTIFACT` — check the time against the selected clock artifact.
@@ -267,12 +422,48 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
 - `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates.
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
+- `BIND_DEADLINE_RETRY` — take the deadline from a question that waits for the right answer, or let it accept any.
+- `BIND_DEADLINE_PASSED` — name a minute after the last message before the question.
+- `BIND_TIMEOUT_NOWHERE` — mark one option with `onTimeout`, on a question the story waits for.
+- `BIND_REALTIME_ORDER` — end the stretch at a later minute than it begins.
+- `BIND_REALTIME_LIMIT` — keep `cap` in the range of the title, and leave it out in every stretch the title does not allow to be timed.
+- `BIND_REALTIME_AWAY` — end the stretch before the scene, or leave `cap` out.
+- `BIND_REALTIME_RETRY` — end the stretch before the page or the question that waits for the right answer, or leave `cap` out.
 - `BIND_HOLD_TOO_LONG` — shorten the unskippable hold to 12 seconds or less.
 - `BIND_DOCUMENT_MISMATCH` — align document or info content with its referenced pin.
 - `BIND_FILE_TARGET_MISSING` — check the file, folder, author block, visibility trigger and target line. Supply document content before release.
 - `BIND_SEED_THREAD_UNKNOWN` — declare the history thread in the cast.
 - `BIND_SEED_INVALID` — check the sender, date and mutually exclusive history fields.
 - `BIND_INFO_PIN_MISMATCH` — compare the pinned text with the pin description.
+- `BIND_TABLE_UNKNOWN` — rename the file or block to one the title format knows.
+- `BIND_TABLE_INVALID` — check the keys and values of this table against its format.
+- `BIND_TABLE_REFERENCE` — name a contact, thread, file, flag or line that exists in this title.
+- `BIND_PHONE_INVALID` — give the phone an ID, an owner from the cast and at least one conversation.
+- `BIND_PHONE_THREAD_SHARED` — keep each conversation on one phone and mark the second copy of a message with SAME.
+- `BIND_WATCH_INVALID` — give the watch a channel, a reader and a beginning.
+- `BIND_CLIP_INVALID` — check the clip, its frames and the marked moments.
+- `BIND_WALL_INVALID` — give the wall two to six clips with a common clock.
+- `BIND_ALBUM_INVALID` — check the album, its pictures and what the picture facts claim.
+- `BIND_PAPER_INVALID` — check the marked features, layers or torn edges of the paper.
+- `BIND_PAPER_UNKNOWN` — name a paper of this episode and a place that it declares.
+- `BIND_FACT_INVALID` — give the fact one ID and a first line that states it.
+- `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
+- `BIND_SOCIAL_LINE` — point the block at one message under the heading of a page, and keep its times inside its life.
+- `BIND_SOCIAL_GONE` — let the post or story exist before it disappears or is deleted.
+- `BIND_STREAM_CUE` — open with a notice of the app and point at lines that tell what the picture shows.
+- `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
+- `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
+- `BIND_FIND_COUNT` — make the number of finds agree with the messages that hold the words.
+- `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call.
+- `BIND_FIELD_INVALID` — check the places, the orders and the outcomes of the field work.
+- `BIND_TIMELINE_INVALID` — give the entry a lane, a time and a source on the phone.
+- `BIND_TIMELINE_NO_ANSWER` — mark a gap or a clash that the facts of this timeline really have.
+- `BIND_PLACE_INVALID` — check the model, the standing points and the floor plan of the place.
+- `BIND_SITTING_INVALID` — check the seat, the questions and the exhibits of the sitting.
+- `BIND_CLAUSE_INVALID` — check the clauses and make sure that one allowed paper exists.
+- `BIND_CASE_INVALID` — check the claims and grounds of the case.
+- `BIND_ENDING_INVALID` — give every ending an ID and a condition over flags of this season.
+- `BIND_CREDITS_INVALID` — check the sections and names of the credits.
 
 ## Minimum coverage
 
@@ -284,6 +475,39 @@ A silent `[[choice.option]]` may specify `glyph = "opened"`, `"called"`, `"visit
 A `[[stage]]` pointing to narration in a conversation may specify `forwardedCount = 2` for two forwarded lines.
 The count must be a positive integer. A scene, spoken option or unrelated event cannot carry the mark.
 The title setting `showActions = false` suppresses action rows and leaves the original narration in place.
+
+## A ringing phone
+
+A call needs no binding. Bind one to put a choice on the ringing screen, or to let the player press the button.
+
+```toml
+[[choice]]
+at = "Wim is calling"
+ring = 6
+
+[[choice.option]]
+at = "Pick up"
+call = "answer"
+
+[[choice.option]]
+at = "I have it"
+say = true
+call = "message"
+
+[[choice.option]]
+at = "Let it ring"
+call = "ringout"
+
+[[stage]]
+at = 'event("Calling · Tove")'
+hand = "call"
+```
+
+Give every option of the choice one role, and no role twice. `message` needs an option that is sent as text. `ring` counts rings of
+three seconds. It is the deadline of the choice, so leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout`
+option happens; without one the question closes and the story goes on. Leave `ring` out and the phone rings until the player decides.
+`hand` waits on a `Calling` line until the player calls. It needs a contact of the cast and an app of the kind `calls`.
+Without a screen for calls the same choice is an ordinary sheet, and the story is the same.
 
 ## Models
 

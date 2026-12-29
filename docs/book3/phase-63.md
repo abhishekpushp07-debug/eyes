@@ -332,5 +332,4 @@ Done when:
 
 # The promised message forms
 
-P63.26 to P63.37, written in `docs/book3/phase-63-forms.md` when the engine half of this phase stands: a message set for later that sends itself, a message edited where it
-stands, a search inside one paper, a search that finds nothing or a stated number.
+P63.26 to P63.37 stand in `docs/book3/phase-63-forms.md`.

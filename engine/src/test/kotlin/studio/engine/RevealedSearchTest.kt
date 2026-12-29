@@ -100,7 +100,7 @@ internal class RevealedSearchTest {
                 Op.Say(actor, Body.Media("voice", caption = "caption", transcript = "transcript"), at + ONE.toLong()),
                 Op.Enter(a),
                 Op.Narrate(listOf("visible", "later")),
-                Op.Sys(SysEvent("marker", mapOf("raw" to "internal"))),
+                Op.Sys(SysEvent("ledger.open", mapOf("raw" to "internal"))),
                 Op.Grant(pin, GrantMode.AUTO),
                 Op.Say(actor, Body.Doc("document")),
                 Op.Ask(ONE),
