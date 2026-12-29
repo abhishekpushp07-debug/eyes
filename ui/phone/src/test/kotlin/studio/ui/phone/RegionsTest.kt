@@ -1,10 +1,10 @@
-package studio.apps.chat
+package studio.ui.phone
 
-import studio.apps.chat.media.ImagePoint
-import studio.apps.chat.media.PictureRegion
-import studio.apps.chat.media.RegionShape
-import studio.apps.chat.media.Regions
-import studio.apps.chat.media.ZoomGeometry
+import studio.ui.phone.media.ImagePoint
+import studio.ui.phone.media.PictureRegion
+import studio.ui.phone.media.RegionShape
+import studio.ui.phone.media.Regions
+import studio.ui.phone.media.ZoomGeometry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

@@ -1,4 +1,4 @@
-package studio.apps.chat.media
+package studio.ui.phone.media
 
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -8,7 +8,7 @@ import studio.script.model.ThreadKind
 import studio.ui.phone.plugin.maskedNumber
 
 /** The VM knows the cast identity even when the current chat must conceal it. */
-internal fun Cast.mediaSender(
+public fun Cast.mediaSender(
     thread: ThreadId,
     id: ContactId?,
 ): String? {

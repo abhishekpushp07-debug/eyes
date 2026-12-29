@@ -1,10 +1,10 @@
-package studio.apps.chat
+package studio.ui.phone
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
-import studio.apps.chat.media.ImagePoint
-import studio.apps.chat.media.ZoomGeometry
-import studio.apps.chat.media.ZoomState
+import studio.ui.phone.media.ImagePoint
+import studio.ui.phone.media.ZoomGeometry
+import studio.ui.phone.media.ZoomState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

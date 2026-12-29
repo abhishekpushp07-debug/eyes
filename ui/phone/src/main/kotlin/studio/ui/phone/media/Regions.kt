@@ -1,4 +1,4 @@
-package studio.apps.chat.media
+package studio.ui.phone.media
 
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.PersistentList
@@ -18,34 +18,34 @@ private const val SLOP_DP = 12f
 private val ImagePoint.validFraction: Boolean get() = x in ZERO..UNIT && y in ZERO..UNIT
 
 /** All variants own their coordinates. A mutable list must never change a displayed target. */
-internal sealed interface RegionShape {
-    data class Rect(
-        val start: ImagePoint,
-        val end: ImagePoint,
+public sealed interface RegionShape {
+    public data class Rect(
+        public val start: ImagePoint,
+        public val end: ImagePoint,
     ) : RegionShape
 
     /** Radius is a fraction of the shorter image dimension, so a circle stays round. */
-    data class Circle(
-        val center: ImagePoint,
-        val radius: Float,
+    public data class Circle(
+        public val center: ImagePoint,
+        public val radius: Float,
     ) : RegionShape
 
-    data class Polygon(
-        val vertices: PersistentList<ImagePoint>,
+    public data class Polygon(
+        public val vertices: PersistentList<ImagePoint>,
     ) : RegionShape {
-        constructor(vertices: List<ImagePoint>) : this(vertices.toPersistentList())
+        public constructor(vertices: List<ImagePoint>) : this(vertices.toPersistentList())
     }
 }
 
 @Immutable
-internal data class PictureRegion(
-    val id: String,
-    val shape: RegionShape,
-    val altLabel: String? = null,
+public data class PictureRegion(
+    public val id: String,
+    public val shape: RegionShape,
+    public val altLabel: String? = null,
 )
 
 /** Use exactly the viewer's fit, zoom, dismissal and rubber-band offset, including during a gesture. */
-internal class Regions(
+public class Regions(
     private val zoom: ZoomGeometry,
     density: Float,
 ) {
@@ -55,15 +55,15 @@ internal class Regions(
 
     private val mapped: Boolean get() = extent.x > ZERO && extent.y > ZERO
 
-    fun screen(image: ImagePoint): ImagePoint = origin + ImagePoint(extent.x * image.x, extent.y * image.y)
+    public fun screen(image: ImagePoint): ImagePoint = origin + ImagePoint(extent.x * image.x, extent.y * image.y)
 
-    fun image(screen: ImagePoint): ImagePoint? {
+    public fun image(screen: ImagePoint): ImagePoint? {
         if (!screen.finite || !mapped) return null
         val local = screen - origin
         return ImagePoint(local.x / extent.x, local.y / extent.y)
     }
 
-    fun hit(
+    public fun hit(
         point: ImagePoint,
         regions: List<PictureRegion>,
     ): String? {
@@ -81,7 +81,7 @@ internal class Regions(
         return result
     }
 
-    fun tap(
+    public fun tap(
         point: ImagePoint,
         regions: List<PictureRegion>,
         onRegionTap: ((String) -> Unit)?,

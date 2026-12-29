@@ -1,4 +1,4 @@
-package studio.apps.chat.media
+package studio.ui.phone.media
 
 import studio.script.model.ir.ImageRegion
 import studio.script.model.ir.PictureMetadata
@@ -12,7 +12,7 @@ private const val RECT = 4
 private const val TRIANGLE = 6
 
 /** The reader has validated the geometry. A disabled comparison never receives target labels. */
-internal fun PictureMetadata.activeRegions(comparing: Boolean): List<PictureRegion> =
+public fun PictureMetadata.activeRegions(comparing: Boolean): List<PictureRegion> =
     if (comparing) regions.mapNotNull { it.forViewer() } else emptyList()
 
 private fun ImageRegion.forViewer(): PictureRegion? {
