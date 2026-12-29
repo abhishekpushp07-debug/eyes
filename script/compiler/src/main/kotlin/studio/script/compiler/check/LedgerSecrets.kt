@@ -6,15 +6,15 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.ast.Item
 import studio.script.model.story.LedgerBook
 
-/** What stays on the writer's desk: what a fact is. What the script itself says is no secret. */
+/** What stays on the writer's desk: what a fact is. What the script of any season says is no secret. */
 internal object LedgerSecrets {
-    fun of(season: CheckedSeason): Map<String, SourceRef> {
-        val book = season.books.of(LedgerBook.TABLE) ?: return emptyMap()
-        val said =
-            season.tree.episodes
-                .flatMap { it.ast?.items.orEmpty() }
-                .map { Fold.normalize(it.said()) }
-        val facts = book.value.fact.mapIndexed { index, fact -> fact.words to book.at("fact[$index].is") }
+    fun of(seasons: List<CheckedSeason>): Map<String, SourceRef> {
+        val items = seasons.flatMap { it.tree.episodes }.flatMap { it.ast?.items.orEmpty() }
+        val said = items.map { Fold.normalize(it.said()) }
+        val facts =
+            seasons.mapNotNull { it.books.of(LedgerBook.TABLE) }.flatMap { book ->
+                book.value.fact.mapIndexed { index, fact -> fact.words to book.at("fact[$index].is") }
+            }
         return facts.toMap().filterKeys { words -> said.none { Fold.normalize(words) in it } }
     }
 
@@ -25,7 +25,7 @@ internal object LedgerSecrets {
             is Item.Notif -> text
             is Item.LedgerLine -> text
             is Item.Pin -> "$title $description"
-            is Item.Choice -> (options.map { it.label } + prompt).joinToString("\n")
+            is Item.Choice -> (options.flatMap { listOf(it.label, it.outcome) } + prompt).joinToString("\n")
             is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen, is Item.BranchClose -> ""
         }
 }

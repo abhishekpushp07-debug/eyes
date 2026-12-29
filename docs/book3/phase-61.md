@@ -122,7 +122,7 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/KnowledgeCheckTest.kt`
 
 For every `[[acts]]` and every quotation with a fact: is there, in every world in which that line is played, an earlier row that tells him? If not, `STORY_COULD_NOT_KNOW` at the line, with the shortest set of answers that leads there and the
-nearest row that comes too late ("he is told at e2.story:41"). Learned face to face counts when he was present. A fact he set himself is known to him.
+nearest row that comes too late ("he is told at e2.story:41"). Learned face to face counts when he was present. A fact he set himself is known to him. The quotations are held by `WatcherQuoteCheck` (P53.06), which finds them without a row; this check reads the `[[acts]]`.
 
 Done when:
 - [JVM] KnowledgeCheckTest: told too late, told in the other branch, told on a way he does not read: three seeded errors with exact lines, and the repaired twin of each is clean
@@ -151,8 +151,8 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/FairLeak.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/FairLeakTest.kt`
 
-A row `[[leak]]` in `book/ledger.toml` names a question with tool `leak`, the lines that came back (`came`, one for each world) and a fact. In every world that reaches it the player must have sent at least two versions of that fact, the sentence that came back must share a run of words with
-exactly one of them which no other version has, and that version must have reached the person who said it by a road the ledger knows. `STORY_LEAK_UNFAIR` otherwise, with the world. The options are the player's messages or people.
+A row `[[leak]]` in `book/ledger.toml` names a question with tool `leak`, the lines that came back (`came`, one for each world) and a fact. In every world that reaches it one of the lines has been said, the player has sent at least two versions of that fact, the sentence that came back shares a run of words with
+exactly one of them which no other version has, that version went to one place only, and it reached the person who said it by a road the ledger knows, a scene in `[[told]]` included. `STORY_LEAK_UNFAIR` otherwise, with the world. The options are the player's messages or people.
 
 Done when:
 - [JVM] FairLeakTest: one version only, both versions fit, neither fits, a road that does not exist, and a fair one in both worlds
@@ -299,8 +299,8 @@ Files:
 - `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/LabelState.kt`
 - `apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt`
 
-The label is a log of the title's file directory that names its thing, so level 0 and the search know it already. A thing kept as evidence carries it as a printed form: "handed over by, taken by, day, minute", one ruled line for each hand, filled in as handwriting. It turns up under the thing in its detail when the first of its lines is known. While a question asks for it, the space between two lines can be pressed (48 dp, whatever the font) and is marked
-like a pencil stroke at the side. No line is red, none is empty on purpose. A name the player has not met is a signature he cannot read yet.
+The label is a log of the title's file directory that names its thing, so level 0 and the search know it already. A thing kept as evidence carries it as a printed form: "handed over by, taken by, day, minute", one ruled line for each hand, filled in as handwriting. It turns up under the thing in its detail when the first of its lines is known. While a question asks for it, the space between two lines can be pressed (48 dp, whatever the font).
+Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch. No line is red, none is empty on purpose. A name the player has not met is a signature he cannot read yet.
 
 Done when:
 - [JVM] CustodyLabelTest: rows, press between, marks, semantics "between 06:10 and 09:40"; [SHOT] two, four, nine lines, font 1.5
@@ -326,7 +326,7 @@ Files:
 - `apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt`
 - `apps/files/src/test/kotlin/studio/apps/files/NightBookTest.kt`
 
-A register that a person kept by hand (`[[log]]` with `form = "book"`): ruled page, one hand, the round, the initials, page turns by the night. The hour nobody walked is an ordinary distance between two lines, as it is in a real book: the page shows what was written and not what was not. Pressing between two lines selects both, as the log does today.
+A register that a person kept by hand (`[[log]]` with `form = "book"`): ruled page, one hand, the round, the initials, page turns by the night. The hour nobody walked is an ordinary distance between two lines, as it is in a real book: the page shows what was written and not what was not. Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch.
 Lists of cameras keep the printed form.
 
 Done when:

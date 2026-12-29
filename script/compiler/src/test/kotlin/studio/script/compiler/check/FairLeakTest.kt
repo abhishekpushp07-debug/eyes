@@ -14,7 +14,7 @@ internal class FairLeakTest {
     private val story = "seasons/s1/e1.story"
     private val riser = "21:47 Odell: I'm an early riser myself. Before the lorries wake up."
 
-    /** The lines and the one message of the faults that [edits] make. */
+    /** The number and the messages of the faults that [edits] make. */
     private fun unfair(
         file: String,
         vararg edits: Pair<String, String>,
@@ -26,8 +26,7 @@ internal class FairLeakTest {
             found
                 .map { it.message }
                 .distinct()
-                .singleOrNull()
-                .orEmpty()
+                .joinToString()
     }
 
     @Test

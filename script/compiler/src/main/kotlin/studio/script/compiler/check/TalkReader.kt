@@ -47,7 +47,7 @@ internal class TalkReader(
     private val chapters = mutableListOf<Chapter>()
     private val lines = mutableMapOf<SourceRef, Moment>()
     private val speeches = mutableListOf<Speech>()
-    private val turns = mutableListOf<Turn>()
+    private val turns = mutableListOf<DoorTurn>()
 
     fun read(episodes: List<LoweredEpisode>): Talk {
         season.episodes.flatMap { it.ast?.items.orEmpty() }.forEach(::archive)
@@ -138,12 +138,12 @@ internal class TalkReader(
                 ?.rules
                 .orEmpty()
                 .keys
-        (before - chapter.rules.keys).mapTo(turns) { Turn(start, Door.Window(it), opens = false, carried = true) }
+        (before - chapter.rules.keys).mapTo(turns) { DoorTurn(start, Door.Window(it), opens = false, carried = true) }
         for (rule in chapter.rules.values) {
             val door = Door.Window(rule.id)
-            turns.add(Turn(start, door, rule.from == BEFORE_EPISODE, carried = true))
-            if (rule.from != BEFORE_EPISODE) turns.add(Turn(Moment(start.op + rule.from), door, opens = true))
-            rule.until?.let { turns.add(Turn(Moment(start.op + it), door, opens = false)) }
+            turns.add(DoorTurn(start, door, rule.from == BEFORE_EPISODE, carried = true))
+            if (rule.from != BEFORE_EPISODE) turns.add(DoorTurn(Moment(start.op + rule.from), door, opens = true))
+            rule.until?.let { turns.add(DoorTurn(Moment(start.op + it), door, opens = false)) }
         }
     }
 
@@ -153,7 +153,7 @@ internal class TalkReader(
         thread: ThreadId?,
     ) {
         val fields = event.fields
-        fields["rule"]?.let { rule -> windowTurns[event.kind]?.let { turns.add(Turn(at, Door.Window(rule), it)) } }
+        fields["rule"]?.let { rule -> windowTurns[event.kind]?.let { turns.add(DoorTurn(at, Door.Window(rule), it)) } }
         val opens = groupTurns[event.kind]
         if (opens == null || thread == null || thread !in groups) return
         val one = fields["target"] ?: fields["who"] ?: fields["member"] ?: fields["contact"]
@@ -166,9 +166,11 @@ internal class TalkReader(
             ).mapNotNull { cast.groupContact(it)?.id }
         // A founding also puts everybody out who is not named.
         if (event.kind == EventKinds.GROUP_CREATED) {
-            (people[thread].orEmpty() - named.toSet()).mapTo(turns) { Turn(at, Door.Seat(thread, it), opens = false) }
+            (people[thread].orEmpty() - named.toSet()).mapTo(
+                turns,
+            ) { DoorTurn(at, Door.Seat(thread, it), opens = false) }
         }
-        named.mapTo(turns) { Turn(at, Door.Seat(thread, it), opens) }
+        named.mapTo(turns) { DoorTurn(at, Door.Seat(thread, it), opens) }
     }
 
     private companion object {

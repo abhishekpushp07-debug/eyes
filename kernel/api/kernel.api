@@ -144,6 +144,25 @@ public final class studio/kernel/EmojiTable {
 	public final fun unicodeVersion (I)Ljava/lang/Integer;
 }
 
+public final class studio/kernel/EndingId {
+	public static final field Companion Lstudio/kernel/EndingId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/EndingId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/EndingId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
 public final class studio/kernel/EngineApi {
 	public static final field CURRENT I
 	public static final field INSTANCE Lstudio/kernel/EngineApi;
@@ -170,6 +189,25 @@ public final class studio/kernel/EpisodeId {
 }
 
 public final class studio/kernel/EpisodeId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/FactId {
+	public static final field Companion Lstudio/kernel/FactId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/FactId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/FactId$Companion {
 	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
 }
 
@@ -347,6 +385,25 @@ public final class studio/kernel/PackFormat {
 	public static final field INSTANCE Lstudio/kernel/PackFormat;
 }
 
+public final class studio/kernel/PhoneId {
+	public static final field Companion Lstudio/kernel/PhoneId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/PhoneId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/PhoneId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
 public final class studio/kernel/PinId {
 	public static final field Companion Lstudio/kernel/PinId$Companion;
 	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/PinId;
@@ -410,27 +467,56 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field ASSET_MISSING Lstudio/kernel/ProblemCode;
 	public static final field ASSET_TOO_LARGE Lstudio/kernel/ProblemCode;
 	public static final field ASSET_UNUSED Lstudio/kernel/ProblemCode;
+	public static final field BIND_ALBUM_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_ANCHOR_AMBIGUOUS Lstudio/kernel/ProblemCode;
 	public static final field BIND_ANCHOR_NOT_FOUND Lstudio/kernel/ProblemCode;
+	public static final field BIND_BENCH_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_CALL_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_CASE_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_CLAIM_NOT_IN_SCRIPT Lstudio/kernel/ProblemCode;
+	public static final field BIND_CLAUSE_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_CLIP_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_COMPARE_ASPECT Lstudio/kernel/ProblemCode;
 	public static final field BIND_COMPARE_WRONG_IMAGE Lstudio/kernel/ProblemCode;
+	public static final field BIND_CREDITS_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_CUE_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field BIND_DOCUMENT_MISMATCH Lstudio/kernel/ProblemCode;
 	public static final field BIND_DUPLICATE_KEY Lstudio/kernel/ProblemCode;
+	public static final field BIND_EDIT_LINE Lstudio/kernel/ProblemCode;
+	public static final field BIND_ENDING_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_FACT_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_FIELD_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_FILE_TARGET_MISSING Lstudio/kernel/ProblemCode;
+	public static final field BIND_FIND_COUNT Lstudio/kernel/ProblemCode;
 	public static final field BIND_HOLD_TOO_LONG Lstudio/kernel/ProblemCode;
 	public static final field BIND_INFO_PIN_MISMATCH Lstudio/kernel/ProblemCode;
 	public static final field BIND_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_LATER_LINE Lstudio/kernel/ProblemCode;
 	public static final field BIND_OPTION_NOT_FOUND Lstudio/kernel/ProblemCode;
+	public static final field BIND_PAPER_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_PAPER_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field BIND_PHONE_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_PHONE_THREAD_SHARED Lstudio/kernel/ProblemCode;
 	public static final field BIND_PIN_SOURCE_UNREACHABLE Lstudio/kernel/ProblemCode;
+	public static final field BIND_PLACE_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_REGION_BOUNDS Lstudio/kernel/ProblemCode;
 	public static final field BIND_REGION_OVERLAP Lstudio/kernel/ProblemCode;
 	public static final field BIND_SEED_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_SEED_THREAD_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field BIND_SEQUENCE_SHADOWED Lstudio/kernel/ProblemCode;
+	public static final field BIND_SITTING_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_SOCIAL_GONE Lstudio/kernel/ProblemCode;
+	public static final field BIND_SOCIAL_LINE Lstudio/kernel/ProblemCode;
+	public static final field BIND_STREAM_CUE Lstudio/kernel/ProblemCode;
+	public static final field BIND_TABLE_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_TABLE_REFERENCE Lstudio/kernel/ProblemCode;
+	public static final field BIND_TABLE_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field BIND_TARGET_NOT_IN_ARTIFACT Lstudio/kernel/ProblemCode;
 	public static final field BIND_TARGET_SHARED Lstudio/kernel/ProblemCode;
+	public static final field BIND_TIMELINE_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_TIMELINE_NO_ANSWER Lstudio/kernel/ProblemCode;
+	public static final field BIND_WALL_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_WATCH_INVALID Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_BACKWARD_JUMP Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INPUT_INVALID Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INVALID_ACTION Lstudio/kernel/ProblemCode;
@@ -446,6 +532,8 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field PACK_INVARIANT Lstudio/kernel/ProblemCode;
 	public static final field PACK_NOT_A_PACK Lstudio/kernel/ProblemCode;
 	public static final field PACK_PRIVATE_TEXT Lstudio/kernel/ProblemCode;
+	public static final field PACK_SEAL_BROKEN Lstudio/kernel/ProblemCode;
+	public static final field PACK_SEAL_LOCKED Lstudio/kernel/ProblemCode;
 	public static final field PACK_UNKNOWN_ENUM Lstudio/kernel/ProblemCode;
 	public static final field PACK_WRONG_EPISODE Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_NESTED Lstudio/kernel/ProblemCode;
@@ -523,7 +611,32 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_TOOL_EMPTY Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_TYPING_RANGE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_VOICE_NO_TRANSCRIPT Lstudio/kernel/ProblemCode;
+	public static final field STORY_ANSWER_ABSENT Lstudio/kernel/ProblemCode;
+	public static final field STORY_DATE_CLASH Lstudio/kernel/ProblemCode;
+	public static final field STORY_ENDING_NONE Lstudio/kernel/ProblemCode;
+	public static final field STORY_ENDING_SHARED Lstudio/kernel/ProblemCode;
+	public static final field STORY_ENDING_UNREACHED Lstudio/kernel/ProblemCode;
+	public static final field STORY_FACT_BEFORE_KNOWN Lstudio/kernel/ProblemCode;
+	public static final field STORY_FLAG_UNREAD Lstudio/kernel/ProblemCode;
+	public static final field STORY_HELD_TWICE Lstudio/kernel/ProblemCode;
+	public static final field STORY_NAME_CLASH Lstudio/kernel/ProblemCode;
+	public static final field STORY_NEED_OPEN Lstudio/kernel/ProblemCode;
+	public static final field STORY_NEED_PLANNED Lstudio/kernel/ProblemCode;
+	public static final field STORY_PAPER_FALSE_FIT Lstudio/kernel/ProblemCode;
+	public static final field STORY_PAPER_NO_GROUND Lstudio/kernel/ProblemCode;
+	public static final field STORY_PASSAGE_UNENTERED Lstudio/kernel/ProblemCode;
+	public static final field STORY_PHONE_CLOCK Lstudio/kernel/ProblemCode;
+	public static final field STORY_PHONE_NOT_HELD Lstudio/kernel/ProblemCode;
+	public static final field STORY_PHONE_UNSURE Lstudio/kernel/ProblemCode;
+	public static final field STORY_PROOF_SAME_SOURCE Lstudio/kernel/ProblemCode;
 	public static final field STORY_RULE_FAILED Lstudio/kernel/ProblemCode;
+	public static final field STORY_RULE_UNREACHABLE Lstudio/kernel/ProblemCode;
+	public static final field STORY_SAME_MESSAGE_DIFFERS Lstudio/kernel/ProblemCode;
+	public static final field STORY_THREAD_OPEN Lstudio/kernel/ProblemCode;
+	public static final field STORY_TWO_PLACES Lstudio/kernel/ProblemCode;
+	public static final field STORY_WATCHER_COULD_NOT_READ Lstudio/kernel/ProblemCode;
+	public static final field STORY_WATCHER_QUOTE Lstudio/kernel/ProblemCode;
+	public static final field STORY_WATCH_UNFAIR Lstudio/kernel/ProblemCode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/ProblemCode;
 	public static fun values ()[Lstudio/kernel/ProblemCode;

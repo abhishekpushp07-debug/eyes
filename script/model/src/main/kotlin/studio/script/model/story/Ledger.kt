@@ -64,6 +64,7 @@ public data class Told(
 @Serializable
 public data class Label(
     val pin: PinId,
+    @Shows(Shows.PAPER)
     val file: AssetId,
 )
 

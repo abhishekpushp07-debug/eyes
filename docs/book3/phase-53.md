@@ -179,7 +179,8 @@ Files:
 
 Before the first `channel` question with a watched way the player must have had a chance to notice: a window through the other person's account or
 through his own was open during at least one message he could see, or a row names the line that gives it away (`told = <anchor>`), and that line
-stands on every road to the question. Otherwise `STORY_WATCH_UNFAIR`, a warning, an error in a release.
+stands on every road to the question. Otherwise `STORY_WATCH_UNFAIR`, a warning, an error in a release. A sign that stood for less than four seconds is no
+chance to notice.
 
 Done when:
 - [JVM] FairWatchTest: a sign before, a sign after, a hint in one branch only, a silent window without a hint
@@ -336,8 +337,8 @@ Files:
 - `apps/chat/src/test/kotlin/studio/apps/chat/SignLabelTest.kt`
 
 Under the name stands "online". While `sign` is `AGAIN` a second "online" comes in beside it, in the same size and colour, 240 ms after the message has left, without a sound and
-without a dot that blinks. While it is `ALONE` the last-seen line turns into "online" and nobody answers. Both go when the next item comes. The screen reader says it once,
-politely, after the message's own announcement: "online, online". Reduced motion: it stands there. It is never larger, brighter or explained.
+without a dot that blinks. While it is `ALONE` the last-seen line turns into "online" and nobody answers. Once it has come in it stays at least four
+seconds, also when her answer comes sooner, and goes at once only when the window shuts; the screen reader says "online, and online again" after her answer has been read. Reduced motion: it stands there. It is never larger, brighter or explained.
 
 Done when:
 - [JVM] SignLabelTest: text and semantics for each state; [SHOT] header in the three states, narrow phone, font 1.5; nothing is cut
