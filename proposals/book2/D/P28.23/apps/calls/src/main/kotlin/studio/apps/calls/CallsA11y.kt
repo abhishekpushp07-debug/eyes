@@ -62,36 +62,50 @@ internal class CallsA11y(
         if (caller.isBlank() || !live()) return null
         val saved = host.save ?: return null
         if (saved.state !is Ringing || saved.open.staged != (offer is Offer.Choice)) return null
-        val actions = when (offer) {
-            is Offer.Performed -> listOf(Control.Answer)
-            is Offer.Choice -> listOfNotNull(
-                offer.answer?.let { Control.Answer },
-                offer.decline?.let { Control.Decline },
-                offer.message?.let { Control.Message },
-            )
-        }
-        val arrival = Incoming(caller, actions)
+        val arrival = description(caller, offer)
         if (arrivals.add(saved.open.id)) announce(arrival)
         return Node(arrival, offer.durationMs, live, press)
     }
 
-    inner class Node(
+    private fun description(caller: String, offer: Offer) = Incoming(caller, when (offer) {
+        is Offer.Performed -> listOf(Control.Answer)
+        is Offer.Choice -> listOfNotNull(
+            offer.answer?.let { Control.Answer },
+            offer.decline?.let { Control.Decline },
+            offer.message?.let { Control.Message },
+        )
+    })
+
+    /** Resolve the original option and record arrival outside the restoring writers. Unknown history holds. */
+    fun recovered(
+        caller: String,
+        key: RealInterruptions.Key,
+        visit: RealInterruptions.Visit,
+        claimArrival: (Long) -> Boolean?,
+        messageLabel: (RealInterruptions.Key, Int) -> String?,
+    ): RecoveredNode? {
+        if (caller.isBlank() || !visit.matches(host, key)) return null
+        val offer = key.offer ?: return null
+        val message = (offer as? Offer.Choice)?.message
+        val label = message?.let {
+            messageLabel(key, it.toIntOrNull() ?: return null)?.takeIf(String::isNotBlank) ?: return null
+        }
+        val arrival = description(caller, offer)
+        if (claimArrival(key.occurrence) ?: return null) announce(arrival)
+        return RecoveredNode(arrival, offer.durationMs, key, visit, label)
+    }
+
+    abstract inner class RingNode(
         val description: Incoming,
-        private val waitMs: Long,
-        private val live: () -> Boolean,
-        private val press: (Long, Control) -> CallReplies.Visit.Sheet?,
+        protected val waitMs: Long,
+        protected val live: () -> Boolean,
+        private val covered: () -> Boolean,
     ) {
-        val actions get() = if (live() && sheet?.text == null) description.actions else emptyList()
+        val actions get() = if (live() && !covered()) description.actions else emptyList()
 
         fun ring(sound: Boolean, ringHaptic: Boolean, reduceMotion: Boolean): Ring? {
             if (!live()) return null
             return Ring(sound, ringHaptic, reduceMotion, host.save?.activeMs ?: return null)
-        }
-
-        /** Supply the active time delta once. Only Message opens a sheet and requires a second action. */
-        fun perform(control: Control, ms: Long): CallReplies.Visit.Sheet? {
-            if (ms < 0 || control !in actions) return null
-            return press(ms, control).also { sheet = it }
         }
 
         /** Reader query only. Count the current cycle until its final millisecond. */
@@ -99,6 +113,54 @@ internal class CallsA11y(
             if (!live()) return null
             val elapsed = host.save?.activeMs ?: return null
             return ((waitMs - elapsed + Offer.CYCLE_MS - 1) / Offer.CYCLE_MS).toInt()
+        }
+    }
+
+    inner class Node(
+        description: Incoming,
+        waitMs: Long,
+        live: () -> Boolean,
+        private val press: (Long, Control) -> CallReplies.Visit.Sheet?,
+    ) : RingNode(description, waitMs, live, { sheet?.text != null }) {
+        /** Supply the active time delta once. Only Message opens a sheet and requires a second action. */
+        fun perform(control: Control, ms: Long): CallReplies.Visit.Sheet? {
+            if (ms < 0 || control !in actions) return null
+            return press(ms, control).also { sheet = it }
+        }
+    }
+
+    /** P28.10 reply semantics on the P28.21 writer. No restored gesture can supply elapsed time. */
+    inner class RecoveredNode(
+        description: Incoming,
+        waitMs: Long,
+        key: RealInterruptions.Key,
+        private val visit: RealInterruptions.Visit,
+        private val label: String?,
+    ) : RingNode(description, waitMs, { visit.matches(host, key) }, { visit.reply != null }) {
+        fun sample(): Int? {
+            if (!live()) return null
+            visit.sample()
+            if (!live()) return null
+            val elapsed = host.save?.activeMs ?: return null
+            return 1 + (elapsed * 3 / waitMs).toInt()
+        }
+
+        fun perform(control: Control): Sheet? {
+            if (control !in actions) return null
+            visit.sample(control) ?: return null
+            return Sheet(visit.reply ?: return null)
+        }
+
+        inner class Sheet(private val token: Any) {
+            val text get() = label.takeIf { live() && visit.reply === token }
+
+            fun cancel() {
+                if (text != null) visit.cancel()
+            }
+
+            fun choose() {
+                if (text != null) visit.confirm()
+            }
         }
     }
 

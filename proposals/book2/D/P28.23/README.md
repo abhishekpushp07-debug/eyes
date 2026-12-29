@@ -33,10 +33,34 @@ by attachEnd across the screen and endAction. Detach on pause or navigation. Wit
 replacement or fallback. Deliver ended only from the P28.08 final reveal. Record announcement IDs
 before synchronous delivery. Hold on ambiguous delivery.
 
+## Recovered actions
+
+For a fresh P28.21 writer, call `recovered` only after the selected visit gains focus. Supply
+the same independent Key, including occurrence, opening, original option indices and timeout.
+Use `recover` for a Paused receipt. An Active record requires `recoverAfterDeath` with independent
+confirmation that this exact writer revision and its audio have stopped. Two local saves establish
+neither termination nor selection. The host retires the old visit before changing selection.
+
+Use synchronous, non-reentrant callbacks on the serial writer. Resolve `messageLabel` from that
+key and the original zero-based option in the trusted binding. Preserve its exact spacing. Keep
+`claimArrival` outside both views and all writer replacements. Return true on the first recorded
+claim for the selected occurrence, false if already announced and null on uncertainty. Hold on
+missing wording or unknown history. A genuine new ring requires its own occurrence, even when
+the opening and all displayed words match.
+
+Use this one node for touch and reader actions. Each tick calls `sample()` once for the three
+dots. A gesture calls `perform(control)`, `choose()` or `cancel()` once. Only P28.21 reads the
+clock. Keep the host ticking while a sheet covers the controls. Querying actions, rings left,
+text or pulse adds no time. Discard the sheet on cancellation, loss or replacement. Its token
+cannot dismiss or confirm a subsequent reply. A deadline tie goes to Timeout.
+
 ## Scope
 
 Nine CallsA11yTest cases include a synthetic answer, two identical lines with distinct IDs and one
-performed end. A separate BoundSemanticsTest harness checks all four outcomes of one P28.09 binding.
+performed end. Four BoundSemanticsTest cases use a synthetic 12-second P28.09 choice.
+The recovered case pauses after eight seconds, skips 90 seconds away, then drives message 0,
+decline 1, timeout 2 and answer 3 with one millisecond left. Other cases cover certified writer
+replacement, stale sheets, wrong selections, missing labels and unknown arrival history.
 Only this harness imports compiler types. The apps remain separate and share no runtime dependency.
 
 Original dependencies P28.06, P28.10 and P27.23 stand. Real mini-title evidence, Android semantics,
