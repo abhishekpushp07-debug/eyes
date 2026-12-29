@@ -12,9 +12,39 @@ import studio.app.film.FilmGate
 import studio.app.film.FilmInterruption
 import studio.app.film.FilmPhase
 import studio.app.film.FilmView
+import studio.app.film.FilmVisit
 
 class FilmGateTest {
     private fun opening() = FilmGate(FilmView.New, 120_000)
+
+    @Test fun closedVisitRestoresItsOwnExitBeforeAndAfterDelivery() {
+        for (replay in listOf(false, true)) {
+            val gate = if (replay) FilmGate(FilmView.Closed, 120_000, replayRequested = true) else opening()
+            gate.position(5000)
+            val resumed = FilmGate(gate.checkpoint(), 120_000)
+            assertEquals(FilmPhase.OFFER, resumed.phase)
+            resumed.skip()
+            val pending = resumed.checkpoint()
+            assertEquals(FilmVisit(FilmView.Closed, replay, false), pending)
+            val restored = FilmGate(pending, null, setOf(FilmInterruption.BACKGROUND))
+            assertEquals(FilmPhase.CLOSED, restored.phase)
+            assertNull(restored.takeExit())
+            restored.interrupt(FilmInterruption.BACKGROUND, false)
+            val expected = if (replay) FilmExit.RETURN_TO_TITLE else FilmExit.BEGIN_EPISODE
+            assertEquals(expected, restored.takeExit())
+            assertNull(FilmGate(restored.checkpoint(), 120_000).takeExit())
+            assertEquals(FilmExit.BEGIN_EPISODE, FilmGate(restored.view, 120_000).takeExit())
+            assertEquals(FilmPhase.PLAYING, FilmGate(restored.view, 120_000, replayRequested = true).phase)
+        }
+    }
+
+    @Test fun inconsistentVisitSnapshotsAreRejected() {
+        val playing = FilmView.InProgress(100, true)
+        for (snapshot in listOf({ FilmVisit(FilmView.New, false, false) },
+            { FilmVisit(playing, false, false) }, { FilmVisit(playing, true, true) })) {
+            assertTrue(runCatching(snapshot).exceptionOrNull() is IllegalArgumentException)
+        }
+    }
 
     @Test fun oneSyntheticEpisodeEntryAtEveryExitTime() {
         // A tiny consumer records only the gate's actual outputs, including any duplicate callbacks.

@@ -11,25 +11,50 @@ internal enum class FilmPhase { PLAYING, INTERRUPTED, OFFER, CLOSED }
 internal enum class FilmInterruption { CALL, BACKGROUND }
 internal enum class FilmExit { BEGIN_EPISODE, RETURN_TO_TITLE }
 
+/** Restore only for the same visit. The title's Closed marker alone loses the exit destination. */
+internal data class FilmVisit(val view: FilmView, val replay: Boolean, val delivered: Boolean) {
+    init {
+        require(view != FilmView.New)
+        require(view !is FilmView.InProgress || (view.replay == replay && !delivered))
+    }
+}
+
 /** One visit, on the UI thread after comfort. The only output to navigation is takeExit(). */
-internal class FilmGate(
+internal class FilmGate private constructor(
     saved: FilmView,
     durationMs: Long?,
-    replayRequested: Boolean = false,
-    interruptions: Set<FilmInterruption> = emptySet(),
+    private val replay: Boolean,
+    interruptions: Set<FilmInterruption>,
+    private var delivered: Boolean,
 ) {
+    constructor(
+        saved: FilmView,
+        durationMs: Long?,
+        replayRequested: Boolean = false,
+        interruptions: Set<FilmInterruption> = emptySet(),
+    ) : this(
+        if (saved == FilmView.Closed && replayRequested) FilmView.New else saved,
+        durationMs, (saved as? FilmView.InProgress)?.replay ?: replayRequested, interruptions, false,
+    )
+
+    constructor(
+        visit: FilmVisit,
+        durationMs: Long?,
+        interruptions: Set<FilmInterruption> = emptySet(),
+    ) : this(visit.view, durationMs, visit.replay, interruptions, visit.delivered)
+
     private val lastMs = (durationMs?.takeIf { it in 1L..120_000L } ?: 0L) - 1L
     private val blockers = interruptions.toMutableSet()
-    private val replay = (saved as? FilmView.InProgress)?.replay ?: replayRequested
     private var playing = saved !is FilmView.InProgress && blockers.isEmpty()
-    private var delivered = false
 
     var view: FilmView = when {
-        lastMs < 0 || (saved == FilmView.Closed && !replay) -> FilmView.Closed
+        lastMs < 0 || saved == FilmView.Closed -> FilmView.Closed
         saved is FilmView.InProgress -> saved.copy(positionMs = saved.positionMs.coerceIn(0L, lastMs))
         else -> FilmView.InProgress(0, replay)
     }
         private set
+
+    fun checkpoint() = FilmVisit(view, replay, delivered)
 
     val phase: FilmPhase
         get() = when {
