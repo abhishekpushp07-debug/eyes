@@ -84,17 +84,20 @@ internal class SettledGenerations(private val directory: Path) {
 
     private val physical = directory.resolveSibling("${directory.fileName}.physical")
     private val sequence = DispatchReceipts(physical)
+    val available get() = sequence.committed() != null
 
     /** Only on a new installation. Loss of an existing sequence requires independent recovery. */
     fun provision() {
+        Files.createFile(directory.resolveSibling("${directory.fileName}.provisioned"))
         Files.createDirectory(physical)
         sequence.provision()
     }
 
-    /** Claim before exposing a new immutable tree. Failed writes can leave gaps, never reusable numbers. */
-    fun register(id: UnitId, generation: Long) = sequence.consume(generation) && access(id) { path, key ->
-        publishReceipt(physical.resolve(path.fileName), record(key, generation))
-        true
+    /** An interrupted claim holds the inventory until its owner independently reconciles the sequence. */
+    fun register(id: UnitId, generation: Long) = access(id) { path, key ->
+        sequence.consume(generation) {
+            publishReceipt(physical.resolve(path.fileName), record(key, generation))
+        }
     }
 
     private fun matches(path: Path, key: ByteArray, generation: Long): Boolean {
@@ -105,7 +108,8 @@ internal class SettledGenerations(private val directory: Path) {
     }
 
     fun current(id: UnitId, generation: Long) = generation > 0 && access(id) { path, key ->
-        matches(physical.resolve(path.fileName), key, generation)
+        generation <= (sequence.committed() ?: return@access false) &&
+            matches(physical.resolve(path.fileName), key, generation)
     }
 
     fun confirms(id: UnitId, generation: Long) = current(id, generation) && access(id) { path, key ->
@@ -186,17 +190,30 @@ internal class DispatchReceipts(private val directory: Path) {
         publish(0)
     }
 
+    /** Negative values reserve a physical generation across both sides of its per-file rename. */
+    fun committed(): Long? = try {
+        val bytes = if (Files.isRegularFile(path, NOFOLLOW_LINKS))
+            Files.newInputStream(path, NOFOLLOW_LINKS).use { it.readNBytes(17) } else null
+        if (bytes?.size != 16) null else {
+            val data = ByteBuffer.wrap(bytes)
+            data.long.takeIf { it >= 0 && data.long == it.inv() }
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: SecurityException) {
+        null
+    }
+
     /** Retire even a refused press in this writer. Recovery requires a fresh request. */
-    fun consume(epoch: Long): Boolean {
+    fun consume(epoch: Long, publishClaim: (() -> Unit)? = null): Boolean {
         if (epoch <= seen) return false
         seen = epoch
         return try {
-            if (!Files.isRegularFile(path, NOFOLLOW_LINKS)) return false
-            val bytes = Files.newInputStream(path, NOFOLLOW_LINKS).use { it.readNBytes(17) }
-            if (bytes.size != 16) return false
-            val data = ByteBuffer.wrap(bytes)
-            val prior = data.long
-            if (prior < 0 || data.long != prior.inv() || epoch <= prior) return false
+            if (epoch <= (committed() ?: return false)) return false
+            if (publishClaim != null) {
+                publish(-epoch)
+                publishClaim()
+            }
             publish(epoch)
             true
         } catch (_: IOException) {
@@ -220,7 +237,7 @@ internal interface DeliveryWriter : PackDelivery {
     /** Check the calling shell and enqueue cancellation of the original dispatch in one writer turn. */
     fun requestStop(caller: Any, attempt: Attempt): Boolean
     val receipts: DispatchReceipts
-    /** Check both the exact storage owner and the complete, current transport binding. */
+    /** Check the exact owner, its available sequence and the complete, current transport binding. */
     val installationsCurrent: Boolean
     val installationWriter: Any
     fun generation(id: UnitId): Long?

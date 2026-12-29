@@ -92,7 +92,7 @@ class DeliveryCoordinatorTest {
         override lateinit var receipts: DispatchReceipts
         override var installationWriter = transport.authority
         override val installationsCurrent get() = installationWriter === transport.authority &&
-            installations.owner === owner && transport.matchesPending(bound)
+            installations.owner === owner && owner.available && transport.matchesPending(bound)
         override fun generation(id: UnitId) =
             if (installationsCurrent) installations.generation(id, generations[id]) else null
         override fun state(unit: UnitId) = cells.getValue(unit)
@@ -1450,5 +1450,108 @@ class DeliveryCoordinatorTest {
         Files.delete(directory.resolve("consumed"))
         open()
         check(!owner.register(id, n + 1))
+    }
+
+    private val physical get() = settledDir.resolveSibling("settled.physical")
+    private val counter get() = physical.resolve("consumed")
+    private fun sequence(n: Long) = java.nio.ByteBuffer.allocate(16).putLong(n).putLong(n.inv()).array()
+
+    @Test fun interruptedPhysicalPublicationFreezesTheClaimAndEarlierInventory() = runBlocking {
+        val id = file(1)
+        val next = file(2)
+        val first = open()
+        arrive(id)
+        check(first.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        val prior = generations.getValue(id)
+        val index = Files.list(physical).use { it.toList().single { file -> file != counter } }
+        val old = Files.readAllBytes(index)
+        Files.delete(index)
+        Files.createDirectory(index) // Force the atomic move of the per-file record to fail.
+        val claimed = prior + 1
+        check(!owner.register(id, claimed))
+        Files.delete(index)
+        Files.write(index, old)
+        val cold = open()
+        check(cold.reconcile(select(next, Trigger.Entered)) == null && starts.isEmpty()) {
+            "failed registration exposed the earlier tree"
+        }
+        check(Files.readAllBytes(counter).contentEquals(sequence(-claimed)))
+        check(!owner.current(id, prior) && !owner.current(id, claimed) && !owner.attest(id, prior))
+        check(!owner.register(next, claimed) && !owner.register(id, claimed + 1))
+        check(checked == 1 && port.active == null)
+    }
+
+    @Test fun unpublishedSequenceCannotSettleEvenAfterThePhysicalRename() = runBlocking {
+        val id = file(1)
+        val first = open()
+        val issued = select(id, Trigger.CurrentRequested)
+        first.reconcile(issued)
+        arrive(id)
+        val pending = port.transport.pending().single()
+        val proof = Files.readAllBytes(counter)
+        check(proof.contentEquals(sequence(pending.generation)))
+        beforeVerdict = { Files.write(counter, sequence(-pending.generation)) }
+        check(first.reconcile(issued) == null) { "unfinished registration settled a charge" }
+        beforeVerdict = {}
+        check(files.single().storage.installed(pending.generation) != null)
+        val cold = open()
+        check(port.client !== issued.client && pending.attempt.client === issued.client)
+        check(!owner.current(id, pending.generation) && !owner.attest(id, pending.generation))
+        check(!port.recordVerification(port.installationWriter, id, pending.generation, true))
+        check(cold.reconcile(select(id, Trigger.CurrentRequested)) == null)
+        check(port.transport.pending().single().attempt === pending.attempt && !port.beginForeground(1))
+        Files.write(counter, proof) // Restore independently captured committed inventory.
+        check(cold.reconcile(issued) == null && first.reconcile(issued) == null)
+        check(cold.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(port.transport.pending().isEmpty() && starts == listOf(id) && checked == 1)
+    }
+
+    @Test fun missingSequenceConsumesThePressEvenWithNoInstalledFiles() = runBlocking {
+        val id = file(1)
+        link.set(Link.Metered)
+        val first = open()
+        val proof = Files.readAllBytes(counter)
+        Files.delete(counter)
+        val press = select(id, Trigger.CurrentRequested, mobile = true)
+        check(first.reconcile(press) == null && starts.isEmpty()) { "missing register admitted a new transfer" }
+        val fresh = open()
+        val second = select(id, Trigger.CurrentRequested, mobile = true)
+        check(fresh.reconcile(second) == null && !owner.register(id, 1))
+        Files.write(counter, proof)
+        check(first.reconcile(press) == null && fresh.reconcile(press) == null)
+        fresh.reconcile(second)
+        fresh.reconcile(select(id, Trigger.CurrentRequested))
+        check(starts.isEmpty())
+        fresh.reconcile(select(id, Trigger.CurrentRequested, mobile = true))
+        check(starts == listOf(id) && port.active?.client === port.client)
+    }
+
+    @Test fun truncatedOrInconsistentSequenceCannotConfirmAnExistingTree() {
+        val id = file(1)
+        arrive(id)
+        val n = generations.getValue(id)
+        val proof = Files.readAllBytes(counter)
+        for (bad in listOf(proof.copyOf(8), proof + 0, proof.clone().also { it[15]++ }, sequence(-n))) {
+            Files.write(counter, bad)
+            open()
+            check(!owner.confirms(id, n) && !owner.attest(id, n)) { "damaged sequence confirmed a tree" }
+            check(!owner.register(id, n + 1))
+        }
+        Files.write(counter, sequence(0))
+        check(!owner.current(id, n))
+        Files.write(counter, proof)
+        check(owner.confirms(id, n))
+    }
+
+    @Test fun losingThePhysicalDirectoryCannotTurnReplacementIntoFirstInstall() {
+        val id = file(1)
+        check(owner.register(id, 1))
+        Files.list(physical).use { it.forEach(Files::delete) }
+        Files.delete(physical)
+        open()
+        check(runCatching { owner.provision() }.exceptionOrNull() is java.io.IOException) {
+            "repeated setup reset a lost physical sequence"
+        }
+        check(Files.notExists(physical) && !owner.register(id, 1) && !owner.register(id, 2))
     }
 }
