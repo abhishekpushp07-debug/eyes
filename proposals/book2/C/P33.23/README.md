@@ -32,11 +32,14 @@ a 1,000 ms fuse to Extended at 200 ms. The line remains at 80 percent. Pause at
 1,199 ms and return ten minutes later. The line remains at 46.7 percent and
 the reader must wait one more foreground millisecond to select an option.
 
-Use fuse for a physical touch with its separate down age.
-Advance the selected deadline before each press. Return null on expiry or stale input.
-Use Press.allowed at touch-down too. Rebind on reader changes and discard old gestures.
-Route through the single host confirmation owner. Return false while arming, refresh
-the labels, and return true only on terminal acceptance. Dismiss rows on outside exit.
+For plain physical touch use the selected FuseChoice.bind(reader) host. Update
+from each selected director sample even when a down is ignored. Pass separate
+down and up events, pause both hosts on departure and rebind on return. The
+probe rejects an early down released at 1,200 ms, then takes a fresh semantics
+action at the same age. One receipt closes both sets of rows. For a custom
+confirmation flow use fuse with an explicit Press. Keep one confirmation owner.
+Return false while arming, refresh the labels, and return true only on terminal
+acceptance. Dismiss rows on outside exit.
 
 Only the combined tests access the other proposals' internals. The 24 plans cover 12
 states per theme for PhoneSmall at 1.3. The tray reserves a synthetic 144 dp below the

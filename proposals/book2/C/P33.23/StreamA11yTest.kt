@@ -129,9 +129,11 @@ private fun editedFuseOnReturn() {
     var owner = checkNotNull(run.restore(run.checkpoint(), 0))
     check(owner.open(0, 4, 1_000))
     val sheet = FuseChoice(listOf("A"), "Pass", FuseChoice.Position.SheetTop, checkNotNull(owner.fuse(0, 4)).sample())
+    var touch = sheet.bind(reader = true)
     var now = 200L
+    fun line() = checkNotNull(owner.fuse(now, 4)).sample()
     fun fraction(): Float {
-        check(sheet.advance(checkNotNull(owner.fuse(now, 4)).sample()) == null)
+        check(touch.update(line()) == null)
         var value = -1f
         sheet.draw { _, line -> value = line }
         return value
@@ -143,9 +145,12 @@ private fun editedFuseOnReturn() {
     lateinit var readerRows: List<Button>
     fun bind(reader: Boolean): List<Button> {
         val selected = owner
+        val sheetHost = touch
         val initial = checkNotNull(selected.prompt(now, 4)).initialMs
         return host.fuseAt(0, initial, listOf("A"), reader, { now },
-            { selected.prompt(it, 4)?.ageMs }) { at, option -> selected.choose(at, 4, option) }
+            { selected.prompt(it, 4)?.ageMs }) { at, option ->
+            selected.choose(at, 4, option).also { accepted -> if (accepted) sheetHost.pause() }
+        }
     }
     val heard = mutableListOf<String>()
     val access = visit(heard) { readerRows = bind(true) }
@@ -153,16 +158,32 @@ private fun editedFuseOnReturn() {
     check(bind(false).isEmpty())
     now = 1_199
     check(!readerRows.click("A") && fraction() == 0.467f)
+    val old = touch
+    val oldRow = sheet.rows.single()
+    check(old.down(1, oldRow, line()) == null)
     val paused = checkNotNull(owner.pause(now))
     host.pause()
+    old.pause()
+    check(sheet.rows.isEmpty())
     now += 600_000
     owner = checkNotNull(run.restore(paused, now))
     host = access.attach()
+    touch = sheet.bind(reader = true)
     val fresh = bind(true)
     check(fraction() == 0.467f && !fresh.click("A"))
+    val row = sheet.rows.single()
+    check(touch.down(2, row, line()) == null)
     now++
+    check(old.up(1, oldRow, line()) == null && touch.up(2, row, line()) == null)
+    check(fraction() == 2_800f / 6_000f)
+    val boundary = line()
+    check(touch.down(3, row, boundary) == null)
     check(!readerRows.click("A") && fresh.click("A") && !fresh.click("A"))
-    check(run.journal() == listOf(Decision(4, 1_200, 0)) && heard == listOf("Length 1000"))
+    check(sheet.rows.isEmpty() && touch.up(3, row, boundary) == null)
+    val receipt = run.journal().single() as Decision
+    check(receipt == Decision(4, 1_200, 0) && owner.consume(receipt) && !owner.consume(receipt))
+    check(heard == listOf("Length 1000"))
+    check(run.history() == listOf(Edit(0, Rate.Standard), Edit(200, Rate.Extended)))
 }
 
 private fun oldInputsAndFreshOccurrences() {
