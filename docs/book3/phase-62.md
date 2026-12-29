@@ -171,6 +171,7 @@ clock question whose hour and mark do not lead to the declared time; a sound beh
 
 Done when:
 - [JVM] SoundBindingTest: the four forms bind; each of the nine refusals has its own fixture and its own words
+- [JVM] BenchSidecarTest: layers that no `[[bench]]` opens are named with their size (G33); a question about rooms needs both rooms in words
 - [JVM] SoundPackTest: a title without a bench compiles to the bytes it had; a better word for a sound restarts no saved game (decision 60)
 
 ## P62.08 [S] titles: The fixture title of the phase
@@ -358,6 +359,7 @@ words before he presses: "Shuru hui: 4:09 pm". The time under the line would be 
 
 Done when:
 - [JVM] SoundClockTest: over midnight both ways; the minute is the one in which the beginning lies; a slip on the wrong sound gives a wrong time and no warning
+- [JVM] SoundClockTest: the answer of the bench is the true minute, so a recorder that runs fast is put right once, on the line (G48)
 - [SHOT] slips, slip laid
 
 ## P62.20 [U] :engine :surfaces: Two rooms
