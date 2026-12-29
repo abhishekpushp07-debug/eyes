@@ -119,6 +119,20 @@ internal class GapAnswerTest {
     }
 
     @Test
+    fun thePaperMayBeOfAnEarlierEpisode() {
+        val before = header.episode - 1
+        val today = ask(between)
+        val kept = today.direction.mapKeys { (key) -> key.replace("log.", "log.${header.season.value}.$before.") }
+        val pack = EpisodePack(header, today.ops, today.interactions, direction = kept)
+        play(pack, episode = before) { frame ->
+            assertEquals<List<Target.Time>?>(between.map(::stretch), Ledgers.gaps(director, frame)?.between)
+            assertTrue(Ledgers.name(director, frame, stretch(between.last()), none))
+            advanceUntilIdle()
+            assertNull(Ledgers.gaps(director, director.state.value), "it is answered")
+        }
+    }
+
+    @Test
     fun withoutThePaperOrTheQuestionThereIsNothingToPress() {
         val later = FileVisibility.Granted(PinId("later"), header.season)
         play(ask(between), later) { assertNull(Ledgers.gaps(director, it), "he has not got it yet") }

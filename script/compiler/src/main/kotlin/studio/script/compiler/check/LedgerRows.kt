@@ -9,6 +9,7 @@ import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LedgerLowering
 import studio.script.compiler.lower.Written
 import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileOrigin
 import studio.script.model.story.Held
 import studio.script.model.story.Label
 import studio.script.model.story.LeakRow
@@ -19,6 +20,7 @@ import studio.script.model.story.Paper
 /** A register of this season, read. It lies in [episode]. */
 internal class ReadPaper(
     val paper: Paper,
+    val log: FileContent.Log,
     val episode: Int,
     val lines: List<PaperLine>,
     /** Where it stands in the file, `paper[2]`. */
@@ -105,7 +107,8 @@ internal class LedgerReading(
         val lines =
             PaperLines(row, input.source.cast) { fault(path, "$it of '${row.file}'") }
                 .read(checkNotNull(file).details.date, table)
-        return ReadPaper(row, episode, lines, path)
+        val log = FileContent.Log(document.id, FileOrigin(input.tree.season.id, episode))
+        return ReadPaper(row, log, episode, lines, path)
     }
 
     /** Both say two things, neither says nothing. */
@@ -134,7 +137,9 @@ internal class LedgerReading(
 
 /** Finds the faults of the ledger, and puts into every episode what a pack may know of it. */
 internal object LedgerBooks : SeasonCheck, TableMaker {
-    override fun check(input: SeasonInput): List<Problem> {
+    override fun check(input: SeasonInput): List<Problem> = EarlierPapers.check(input) + faults(input)
+
+    private fun faults(input: SeasonInput): List<Problem> {
         val book = input.books.of(LedgerBook.TABLE) ?: return emptyList()
         val read = LedgerReading(input, book).read()
         val rows = read.getOrNull() ?: return read.problemsOrEmpty()
@@ -161,5 +166,6 @@ internal object LedgerBooks : SeasonCheck, TableMaker {
             val table = LedgerTable(told[episode].orEmpty(), labels.distinct(), asked)
             if (table != LedgerTable()) into.put(episode, LedgerTable.TABLE, table)
         }
+        EarlierPapers.keep(input, rows.papers, into)
     }
 }
