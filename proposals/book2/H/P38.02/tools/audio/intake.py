@@ -11,6 +11,7 @@ import tempfile
 import tomllib
 import wave
 from array import array
+from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 
@@ -129,6 +130,13 @@ def encode(binary, pcm, target):
     return ogg, len(decoded) / (4 * RATE), loudness, peak
 
 
+# These keys cannot also be asset IDs in the compiler's pack projection.
+RESERVED = {
+    "source", "performer", "input_sha256", "output_sha256", "seconds", "lufs", "peak",
+    "consent", "tool", "model", "imitates", "licence",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("title", type=Path, help="existing private staging directory")
@@ -142,6 +150,8 @@ def main():
     args = parser.parse_args()
     if args.fit is not None and args.kind != "voice":
         parser.error("--fit requires a voice note")
+    if args.asset in RESERVED:
+        parser.error("asset slug reserved for audio metadata")
     if not re.fullmatch("[a-z][a-z0-9_-]{0,127}", args.asset) or not args.by.strip() or not args.licence.strip():
         parser.error("expected a lowercase asset slug, author and licence")
     try:
@@ -161,11 +171,17 @@ def main():
         data = dict(source=args.source, performer=args.by.strip(), licence=args.licence.strip(),
                     input_sha256=sha256(raw).hexdigest(), output_sha256=sha256(ogg).hexdigest(),
                     seconds=f"{seconds:.9f}", lufs=str(loudness), peak=str(peak))
+        # Match the compiler's decimal time and count the entire container.
+        if args.kind == "voice" and len(ogg) > Decimal(data["seconds"]) * 6000:
+            raise ValueError("voice exceeds 48 kbps including container")
+        sidecar = (json.dumps(data, sort_keys=True) + "\n").encode("ascii")
+        if len(sidecar) > 65536:
+            raise ValueError("audio metadata exceeds 64 KiB")
         with tempfile.TemporaryDirectory(dir=args.title) as folder:
             bundle = Path(folder) / args.asset
             bundle.mkdir(mode=0o700)
             (bundle / f"{args.asset}.ogg").write_bytes(ogg)
-            (bundle / "sidecar.json").write_text(json.dumps(data, sort_keys=True) + "\n", encoding="utf-8")
+            (bundle / "sidecar.json").write_bytes(sidecar)
             bundle.rename(destination)
     except (OSError, EOFError, RuntimeError, wave.Error, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         parser.error(str(error) or "invalid input")

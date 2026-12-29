@@ -38,12 +38,12 @@ class Intake(unittest.TestCase):
             out.setparams((2, 2, 24000, 0, "NONE", ""))
             out.writeframes(frames + bytes(2400 * 4))
 
-    def intake(self, asset, kind="voice", by=True, ok=True, fit=None):
+    def intake(self, asset, kind="voice", by=True, ok=True, fit=None, author="fixture"):
         cmd = [sys.executable, str(SCRIPT), str(self.root), str(self.wav), "--as", asset,
                "--kind", kind, "--source", "generated", "--licence", "test"]
         if fit is not None:
             cmd.extend(["--fit", fit])
-        result = subprocess.run(cmd + (["--by", "fixture"] if by else []), capture_output=True)
+        result = subprocess.run(cmd + (["--by", author] if by else []), capture_output=True)
         self.assertEqual(result.returncode, 0 if ok else 2, result.stderr)
         if not ok:
             self.assertFalse((self.root / asset).exists())
@@ -115,3 +115,15 @@ class Intake(unittest.TestCase):
             self.assertAlmostEqual(float(data["lufs"]), -19, delta=0.5)
             self.assertLess(float(data["peak"]), -2)
         self.intake("retake", fit="0.30", ok=False)
+
+    def test_container_budget_uses_decoded_time_not_a_minimum_length(self):
+        self.noise(8000, 0.19)
+        media, data = self.intake("short")
+        self.assertLessEqual(len(media), float(data["seconds"]) * 6000)
+        self.noise(8000, 0.20)
+        self.intake("over", ok=False)
+
+    def test_compiler_reserved_name_and_escaped_metadata_limit(self):
+        self.noise(8000)
+        self.intake("consent", ok=False)
+        self.intake("long", author="अ" * 11000, ok=False)

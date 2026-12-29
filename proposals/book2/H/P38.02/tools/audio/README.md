@@ -31,3 +31,9 @@ region toward the tag by up to 3% in either direction before fades and margins.
 An unreachable tag or a decoded result more than one second away fails without a
 bundle. Retake or revise the tag. The sidecar always records actual decoded time.
 The compiler must still check every reference to that take.
+
+Choose a lowercase slug starting with a letter, up to 128 letters, digits, underscores
+or hyphens. Avoid the metadata keys in RESERVED. The escaped sidecar must fit 64 KiB.
+The complete voice Ogg must average at most 6,000 bytes per decoded second.
+Packet boundaries can make a slightly longer take exceed the limit even when
+a shorter one fits. Check the final file size for each take before staging it.
