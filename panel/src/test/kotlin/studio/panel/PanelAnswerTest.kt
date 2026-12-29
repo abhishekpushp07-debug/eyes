@@ -1,5 +1,6 @@
 package studio.panel
 
+import studio.engine.director.TimePolicy
 import studio.engine.session.Intent
 import studio.engine.session.SessionNotice
 import studio.engine.session.SessionState
@@ -34,8 +35,9 @@ class PanelAnswerTest {
 
     private fun played(
         lines: String,
+        clocks: TimePolicy = TimePolicy.Standard,
         change: (EpisodePack) -> EpisodePack,
-    ): Kept = Kept().also { kept -> MiniPhone(kept, change).use { it.playAll(lines) } }
+    ): Kept = Kept().also { kept -> MiniPhone(kept, clocks, change).use { it.playAll(lines) } }
 
     /** Nell asks for one proof and takes the first she is given: the number helps her, the other two do not. */
     private fun givenToThePorter(pin: String): List<String> {
@@ -65,15 +67,14 @@ class PanelAnswerTest {
         assertEquals(listOf("miss 40 tool"), tool.briefs(" 40"))
     }
 
-    /** The clock ran out, and the story chose for him or went on without an answer. He did nothing at all. */
+    /** The clock runs out by itself, and the story chooses for him or goes on without him. He did nothing at all. */
     @Test
     fun aQuestionThatRanOutOfTimeWasNotAnswered() {
-        val timeIsUp = """{"type":"timeout","interaction":1}"""
         for (instead in listOf(null, NOTHING, ONE)) {
-            val late = played(FIRST_CHAT.lines()[ONE] + "\n" + timeIsUp) { it.waitsBriefly(SECOND_QUESTION, instead) }
+            val late = played(FIRST_CHAT.lines()[ONE]) { it.waitsBriefly(SECOND_QUESTION, instead) }
             assertEquals(listOf("solved 6"), late.briefs(" "), "$instead")
         }
-        val inTime = played(FIRST_CHAT) { it.waitsBriefly(SECOND_QUESTION, ONE) }
+        val inTime = played(FIRST_CHAT, TimePolicy.Untimed) { it.waitsBriefly(SECOND_QUESTION, ONE) }
         assertEquals(listOf("solved 14"), inTime.briefs(" 14"))
     }
 

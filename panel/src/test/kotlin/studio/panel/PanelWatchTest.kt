@@ -99,7 +99,7 @@ class PanelWatchTest {
         val offered: (EpisodePack) -> EpisodePack = { pack ->
             pack.with(ops = pack.ops.map { if (it is Op.Grant) it.copy(mode = GrantMode.MANUAL) else it })
         }
-        MiniPhone(kept, offered).use {
+        MiniPhone(kept, change = offered).use {
             it.playAll("""{"type":"pin","pin":"P01"}""")
             assertEquals(emptyList(), kept.records)
             assertNotNull(it.state.interaction)

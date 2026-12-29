@@ -181,15 +181,8 @@ class PanelPageTest {
 
     private fun PanelEvening.roadOf(name: String): String {
         panel("invite", "$folder", "--name", name)
-        val book = checkNotNull(PanelBook.read(Files.readString(folder.resolve(PanelFolder.BOOK))))
-        val mark =
-            checkNotNull(
-                BuildMark.of(
-                    book.guests
-                        .last()
-                        .door.mark,
-                ),
-            )
+        val his = PanelFolder(folder).book().guests.last()
+        val mark = checkNotNull(BuildMark.of(his.door.mark))
         player("3, option, Which number, 1", yes = PanelYes(FIRST, FIRST, FIRST), mark = mark)
         return write()
     }

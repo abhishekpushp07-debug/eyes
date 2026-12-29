@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
+import studio.engine.director.TimePolicy
 import studio.engine.save.AtomicStore
 import studio.engine.session.FileSpace
 import studio.engine.session.Intent
@@ -158,6 +159,7 @@ internal fun EpisodePack.with(
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class MiniPhone(
     private val kept: Kept,
+    clocks: TimePolicy = TimePolicy.Standard,
     private val change: (EpisodePack) -> EpisodePack = { it },
 ) : AutoCloseable {
     private val title =
@@ -195,6 +197,7 @@ internal class MiniPhone(
         scope.launch(eager) { session.cues.collect { watch.hear(it.id) } }
         kept.pause?.let(watch::back)
         kept.pause = null
+        session.setTimePolicy(clocks)
         act(Intent.Resume)
         act(Intent.SetPace(Pace.FAST))
         act(Intent.DismissRecap(state.playback))
