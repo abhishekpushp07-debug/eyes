@@ -22,6 +22,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Invariants
 import studio.engine.vm.MediaOrigin
 import studio.engine.vm.Step
+import studio.engine.vm.StoryRows
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
 import studio.engine.world.EpisodeResult
@@ -48,6 +49,7 @@ internal data class Restored(
     val notice: SessionNotice? = null,
     val files: FileTimeline? = null,
     val media: PersistentMap<Int, MediaOrigin>? = null,
+    val story: StoryRows? = null,
 )
 
 internal fun rebuild(
