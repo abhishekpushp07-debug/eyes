@@ -35,7 +35,8 @@ internal class MediaGate(
         pack: EpisodePack,
         rows: List<MediaRow>,
     ): List<String> =
-        pack.torn() + rows.flatMap { things(it) + plainest(it, pack) + it.unspoken(pack) } + pack.posters() +
+        pack.torn() + rows.flatMap { things(it) + plainest(it, pack) + it.unspoken(pack) } + pack.untold() +
+            pack.posters() +
             pack.filmIds().flatMap { over("film $it", setOf(it), MediaLimit.FILM, "Shorten it.", weights::large) } +
             shares(pack, rows) + pack.placeholders() + undelivered(pack)
 

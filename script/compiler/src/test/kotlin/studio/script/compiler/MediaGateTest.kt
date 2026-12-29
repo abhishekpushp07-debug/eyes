@@ -9,7 +9,11 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Moment
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.RegionAt
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.scene.PlaceRef
 import studio.script.model.scene.RoomThings
@@ -142,6 +146,35 @@ internal class MediaGateTest {
         }
         assertEquals(emptyList(), asked(told))
         assertContains(asked(FilmWords()).single(), "film call is asked about and says nothing in words")
+    }
+
+    @Test
+    fun aLineOfTheTextLeadsToEveryMomentThatIsAskedFor() {
+        val call = AssetId("call")
+        val door = FilmThing("door", "The door", listOf(ThingPlace(0, listOf(0.1, 0.1, 0.2, 0.2))))
+        val words = FilmWords(listOf(MomentMark(40, 60, "The lamp goes out.")), listOf(HeardLine(70, 80, "A latch.")))
+        val film = MediaSample.film("call").copy(words = words, things = listOf(door))
+        val pack = MediaSample.pack(films = listOf(film, MediaSample.film("cart")))
+
+        fun asked(vararg ways: Target) = faults(pack = pack.asking(1) { OptionDef("Then", targets = ways.toList()) })
+        val told =
+            listOf(Moment(call, 42, 2), Moment(call, 70), Stretch(call, 41, 61, 1), RegionAt(call, 30, "door", 40)) +
+                SetOf(setOf(Moment(call, 40), Moment(call, 70)))
+        for (way in told) assertEquals(emptyList(), asked(way), "$way")
+        val untold =
+            mapOf(
+                Moment(call, 50, 4) to "46 to 54",
+                Moment(call, 60) to "60",
+                Stretch(call, 40, 90) to "90",
+                Stretch(call, 60, 80) to "60",
+                RegionAt(call, 10, "door", 39) to "10 to 39",
+                SetOf(setOf(Moment(call, 40), Moment(call, 5))) to "5",
+            )
+        for ((way, at) in untold) {
+            assertContains(asked(way).single(), "film call: question 2 is answered at frame $at, and no line")
+        }
+        assertEquals(emptyList(), asked(Moment(call, 5), Moment(call, 40)), "one way is enough")
+        assertContains(asked(RegionAt(call, 40, "window")).single(), "option 1 of question 2 cannot be given")
     }
 
     @Test

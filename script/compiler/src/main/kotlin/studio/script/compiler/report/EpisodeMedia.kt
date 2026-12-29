@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.PinId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.scene.PlaceRef
@@ -51,6 +52,7 @@ internal data class MediaRow(
     fun gives(target: Target): Boolean =
         when (target) {
             is Target.Hotspot -> target.asset.value !in files + item || target.region in plain.names
+            is RegionAt -> target.clip.value !in files + item || target.region in plain.names
             else -> target.parts().all(::gives)
         }
 
@@ -58,6 +60,7 @@ internal data class MediaRow(
     fun touchedBy(target: Target): List<String> =
         when (target) {
             is Target.Hotspot -> listOf(target.region).filter { target.asset.value in files + item }
+            is RegionAt -> listOf(target.region).filter { target.clip.value in files + item }
             else -> target.parts().flatMap(::touchedBy)
         }
 

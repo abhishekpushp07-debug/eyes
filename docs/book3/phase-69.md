@@ -167,8 +167,10 @@ What an answer needs was in hand before the question closed, on every road, and 
 needs (a pin, or the message that shows it) and refuses two things under one label and a film that says nothing in words. The robot
 looks whether every road leads past the message. Both speak through the gate of P69.03 and `SimStudio.through`.
 
-Open until S02's `Moment` and phones in turn are joined: a right moment that no line of the film tells, and a film that lies on another phone.
-- [SIM] a road round the message, a thing nobody shows and an earlier episode; [JVM] two labels alike, a film without words
+A right moment needs a line of the film's text that begins inside it (`MediaMoments.kt`), because who cannot see goes from line to line.
+
+Open until phones in turn are joined: a film that lies on another phone.
+- [SIM] a road round the message, a thing nobody shows and an earlier episode; [JVM] two labels alike, a film without words, a moment without its line
 
 ## P69.14 [S] :sim: Carried on over twelve episodes
 
