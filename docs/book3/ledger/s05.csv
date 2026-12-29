@@ -8,8 +8,8 @@ P57.06,built,c404f2874,2026-12-29,"ReleasedTitleTest 10; ReleasedEndingsTest 6; 
 P57.07,done,473cebc30,2026-12-29,KeyRotationTest 6,built by W1; checked by the lead; the unnoticed break (a store with two keys) now has a test that goes red with it
 P57.08,done,f2077b142,2026-12-29,TamperTest 11; ClearTextTest 4,built by W1; checked by the lead: both breaks caught; no real APK has been scanned yet
 P57.09,pending-device,95ea4a9fd,2026-12-29,JVM: SealedSourceTest 7; SoundFolderTest 3; the trusted list read as the app reads it (dc06f003a),built by W1; confirmed by W3 and audit 3. It stood as done by a mistake of the lead: the DEV check (2 MB in under 60 ms more on the mid phone) has never run
-P57.10,built,fcd7ddf40,2026-12-29,JVM: DoorKeysTest; SaveBackupTest 1,"confirmed by W3 with one more fault that he mended (816dc51cc: a kept key stays when the key store fails later); nobody has read that mend; DEV check (update, restart) not run"
-P57.11,done,b34583a,2026-12-29,PanelFileTest 6,built by W2; checked by the lead who broke it three ways and saw a red test each time
+P57.10,built,9cd4ad1c5,2026-12-29,"JVM: DoorKeysTest; SaveBackupTest; DebugStartTest 2 (whole :app and :platform 312 tests, 8 red, none of them here)","asks for its folder only when it needs it (S13); 816dc51cc read by a second reader who found no fault, his breaks have not run; DEV check (update, restart) not run"
+P57.11,built,b34583a,2026-12-29,PanelFileTest 6,built by W2; checked by the lead who broke it three ways and saw a red test each time; back to built on 29 December: the added done-when (a whole evening with only the promise) is written and has not run
 P57.12,built,e652264f4,2026-12-29,JVM: PanelWatchTest; PanelSessionTest; PanelAnswerTest; GivenAnswerTest; the whole panel module 88 tests with 0 failed,W1 did not confirm the first form; W2 mended his five findings (7ea0ea768); waits for W1 or another to read it once more
 P57.13,built,f03acd743,2026-12-29,JVM: PanelReportTest and PanelBookTest,mended by W2; the lead has read it and found nothing; of his breaks one was red (words he took back) and the one of `place` in facts() was not run to its end
 P57.14,built,fa31e0c0c,2026-12-29,JVM: PanelPageTest and TraceTest and others of the panel in script/cli: 0 failed on e652264f4,no name and no mark on the page (HOLES G24); mended by W2; the lead has read it; his breaks have not run
@@ -32,4 +32,4 @@ P60.14,built,fc43357f0,2026-12-29,JVM: RoundLettersTest 3 (three breaks red),bui
 P60.15,built,367e1ef75,2026-12-29,DOC: docs/book3/round-store.md,"built by the lead; NOBODY HAS WALKED IT; the store's own pages cannot be reached from here, so its rules come from search results, and its minutes are not measured"
 P60.16,done,8aaaf32f0,2026-12-29,BrokenTest 5; PanelScreensTest,built by the lead; confirmed by W3 who found no way for a word to get in
 P60.17,done,6f1958026,2026-12-29,JVM: PhaseOfTest,built by W2; confirmed by W1 who added the missing tests
-P60.18,done,6f1958026,2026-12-29,JVM: RemarkTest,built by W2; confirmed by W1 who added the missing tests
+P60.18,built,6f1958026,2026-12-29,JVM: RemarkTest,built by W2; confirmed by W1 who added the missing tests; back to built on 29 December: G25 (a crash is a ground) is written and was never compiled
