@@ -2,6 +2,7 @@ package studio.ui.phone.shell
 
 import studio.engine.query.AppNotice
 import studio.engine.query.appInfoFacts
+import studio.engine.query.canInspectApp
 import studio.engine.query.routeAppInfo
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -33,7 +34,7 @@ internal class SessionAppInfo(
     private fun current(): Frame? {
         val shown = frame ?: return null
         val source = expected ?: return null
-        return shown.takeIf { visible() === shown.facts.app && frame === shown && session.state.value === source }
+        return shown.takeIf { visible() === shown.facts.app && frame === shown && session.canInspectApp(source) }
     }
 
     fun longPress(

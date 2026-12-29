@@ -1,5 +1,7 @@
 # Sourced by check.sh. Keep the mounted actor, command, and director logic pinned to the checked files.
 patch -s --fuzz=0 -o "$out/Actor.source" "$session/SessionActor.kt" < producer/SessionActor.patch
+patch -s --fuzz=0 -o "$out/State.source" "$session/SessionState.kt" < producer/SessionState.patch
+patch -s --fuzz=0 -o "$out/SessionPublication.kt" "$session/SessionPublication.kt" < producer/SessionPublication.patch
 patch -s --fuzz=0 -o "$out/Title.source" "$session/TitleSession.kt" < producer/TitleSession.patch
 {
     echo 'package studio.engine.session'
@@ -14,7 +16,7 @@ patch -s --fuzz=0 -o "$out/Title.source" "$session/TitleSession.kt" < producer/T
     echo 'data class SessionState(val view: View, val director: DirectorState, val status: SessionStatus,'
     echo '    val playback: Long = 0L, val restoredRecap: Recap? = null, val lastRejection: studio.kernel.Problem? = null,'
     echo '    val committedInputs: Int = 0, val saveHealth: SaveHealth = SaveHealth.OK) {'
-    sed -n '/^    public val interaction:/p; /^    public val decisionContext:/,/^        }/p' "$session/SessionState.kt"
+    sed -n '/^    @get:JvmSynthetic/,/^    internal var appDisclosure:/p; /^    public val interaction:/p; /^    public val decisionContext:/,/^        }/p' "$out/State.source"
     echo '}'
     echo 'class TitleSession(private val actor: Actor, private val title: Title) {'
     sed -n '/^    internal fun appDisclosure(/p; /^    internal fun hasApp(/p; /^    public fun playFrom(/,/^    }/p; /^    public val state:/p' "$out/Title.source"
@@ -26,8 +28,9 @@ patch -s --fuzz=0 -o "$out/Title.source" "$session/TitleSession.kt" < producer/T
 private fun SessionState.acceptsProof(prompt: InteractionView, input: Input.Present): Boolean = error("not a proof")
 private fun SessionState.canAsk(prompt: InteractionView, input: Input.Hint): Boolean = error("not a hint")
 private typealias SessionFileIndex = Index
-internal class SessionActor(initial: SessionState) {
-    val output = SessionPublication(initial, persistent = false)
+internal class SessionActor(initial: SessionState, persistent: Boolean) {
+    val output = SessionPublication(initial, persistent)
+    var run = 0
     val episode = checkNotNull(initial.view.pack)
     val loop = RevealLoop(initial.director)
     val mailbox = sessionMailbox()
@@ -37,12 +40,15 @@ internal class SessionActor(initial: SessionState) {
     val files = Index()
     val mediaOrigins = Index()
     val storage: Storage? = null
-    val saving: Saving? = null
+    val saving = if (persistent) Saving() else null
     fun save(replacement: Boolean) = Unit
     fun tapMounted(director: DirectorState): Boolean = error("not a send")
 KOTLIN
     sed -n '/^    val appHistory =/p' "$out/Actor.source"
+    sed -n '/^    private fun committed(/,/^    }/p' "$out/Actor.source"
+    echo '    fun complete(owner: Int, count: Int, frame: SessionState, health: SaveHealth) = committed(owner, count, frame, health)'
     echo '    fun begin(step: Step, boot: Boot?) {'
+    echo '        run++'
     sed -n '/^        appHistory.begin(/p' "$out/Actor.source"
     echo '        loop.onStep(step)'
     echo '        appHistory.publish(output.current, loop.playback.progress.completed)'

@@ -1,0 +1,12 @@
+--- a/SessionState.kt
++++ b/SessionState.kt
+@@ -49,4 +49,9 @@
+     val restoredRecap: Recap? = null,
+ ) {
++    // Assigned by the actor before publication. Never part of a public copy, equality or toString.
++    @get:JvmSynthetic
++    @set:JvmSynthetic
++    internal var appDisclosure: studio.engine.query.AppDisclosure? = null
++
+     public val episode: EpisodeKey get() = view.raw.episode
+     public val interaction: InteractionView? get() = view.interaction

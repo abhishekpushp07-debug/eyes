@@ -8,10 +8,10 @@ CORE is kotlinx-serialization-core-jvm 1.10.0. Compile model, engine and phone s
 The check uses P26.05 ReadingTargets with the pinned Target, Interaction and AppDef. It verifies
 fifteen source blobs, compiles Emit directly and redirects Item's collection imports to the local
 stand-in. It isolates AppDef from catalog validation and Input and Journal from wire serializers.
-The check applies the two producer patches to temporary
+The check applies the four producer patches to temporary
 copies only. It compiles the pinned director scheduleEmits, checkpoint, SessionState decision gate,
-TitleSession forwarding, mounted decision checks, command queue, actor playFrom, apply and publish
-bodies, and SessionPublication. It drives the actual coroutine channel one command at a time.
+TitleSession forwarding, mounted decision checks, command queue, actor playFrom, apply, publish
+and committed bodies, and SessionPublication. It drives the actual coroutine channel one command at a time.
 The recording actor remains for contradictory callback tests. Synthetic steps stand in for the VM.
 The fixture director runs a deterministic wait with no timers. Synthetic world, view, metadata,
 startup, collections, save and unused controls surround the pinned bodies. Exclude fixture/, host/
@@ -71,9 +71,15 @@ can become notice rows. A choice can explain one matching close. The current pla
 and director must still match when the page is opened. Navigation or save copies retaining
 all three may share the disclosure. A rewind clears it. A restored last step, regressing
 cursor or interrupted step cannot establish history, so App info stays unavailable until
-a trusted rebuild or a fresh run. A pending save can leave an older frame visible while the
-actor holds a newer one. Only the latest projection is retained, so the page can be temporarily
-unavailable during that interval. The UI cannot supply its own event list.
+a trusted rebuild or a fresh run. The UI cannot supply its own event list.
+
+Each new frame carries its immutable prefix in an internal property assigned before publication.
+The actor alone copies this reference for an unchanged view, director and playback. An ordinary
+public copy gets no disclosure. A pending save leaves the older displayed prefix intact. A partial
+acknowledgement uses the captured frame's prefix, even if the actor has advanced. A full receipt
+or memory-only failure uses the current frame. Restart or an invalid cursor revokes previous
+disclosures, including a menu, delayed mount or panel waiting for confirmation. The fixture issues
+synthetic receipts through the pinned committed mailbox callback. It runs without a save writer or disk.
 
 For a narrow reproduction, mount the synthetic permission dialog, choose Allow and drain
 the command queue. An intervening wait leaves the grant absent. Finish the wait without

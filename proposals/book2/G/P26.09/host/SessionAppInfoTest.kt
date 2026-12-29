@@ -181,7 +181,7 @@ internal class SessionAppInfoTest {
         assertEquals(2, actor.requests.size)
     }
 
-    private inner class Mounted {
+    private inner class Mounted(persistent: Boolean = false) {
         val grantedAt = StoryInstant(StoryDate(2024, 3, 1), StoryClock(5))
         val ask = InteractionView(4, Presentation.DIALOG, place, listOf(Option(0), Option(1)))
         val search = InteractionView(0, Presentation.TOOL, place)
@@ -189,7 +189,7 @@ internal class SessionAppInfoTest {
         val initial = state().copy(view = View(
             World(clock = grantedAt, question = ask), 1, pack, ask, mapOf(place to listOf(request)),
         ))
-        val writer = Actor(initial, mounted = true)
+        val writer = Actor(initial, mounted = true, persistent = persistent)
         val title = TitleSession(writer, Title(Manifest(AppDef.defaults)))
         val holder = SessionAppInfo(title, journal, labels, { app }, ui::addLast, misses::add)
         val responses = mutableListOf<Boolean>()
@@ -273,6 +273,102 @@ internal class SessionAppInfoTest {
         ui.removeFirst()()
         assertEquals(listOf<Input>(Input.Choose(4, 1)), writer.inputs())
         assertTrue(journal.ready(title.state.value))
+    }
+
+    @Test
+    fun saveHoldsTheGrantBehindTheVisibleDialogUntilAcknowledged() = with(Mounted(persistent = true)) {
+        choose(1)
+        val saved = writer.capture()
+        writer.advance()
+        assertSame(initial, title.state.value)
+        assertEquals("None", page()?.rows?.single()?.value)
+        assertNull(page()?.answer)
+        saved()
+        assertEquals(1, title.state.value.committedInputs)
+        assertEquals("Files", page()?.rows?.single()?.label)
+        assertTrue(assertNotNull(page()?.answer).confirm())
+        writer.drain()
+        ui.removeFirst()()
+        assertNull(page()?.answer)
+        assertEquals(listOf<Input>(Input.Choose(4, 1), Input.Submit(0, panel)), writer.inputs())
+    }
+
+    @Test
+    fun partialSaveShowsOnlyItsOwnDisclosureEvenAfterAnotherInput() = with(Mounted(persistent = true)) {
+        choose(1)
+        val beforeClose = writer.capture()
+        writer.advance()
+        writer.apply(Input.Submit(0, panel))
+        val finished = writer.capture()
+        beforeClose()
+        assertEquals(1, title.state.value.committedInputs)
+        assertEquals(DirectorMode.HOLDING, title.state.value.director.mode)
+        assertEquals("None", page()?.rows?.single()?.value)
+        finished()
+        assertEquals(2, title.state.value.committedInputs)
+        assertEquals("Files", page()?.rows?.single()?.label)
+        beforeClose()
+        assertEquals(2, title.state.value.committedInputs)
+        assertEquals("Files", page()?.rows?.single()?.label)
+    }
+
+    @Test
+    fun memoryOnlyPublicationAndRecoveryKeepTheSameGrant() = with(Mounted(persistent = true)) {
+        choose(1)
+        writer.advance()
+        writer.fail()
+        assertTrue(title.state.value.saveHealth is SaveHealth.FAILING)
+        assertEquals("Files", page()?.rows?.single()?.label)
+        writer.capture()()
+        assertEquals(SaveHealth.OK, title.state.value.saveHealth)
+        assertEquals("Files", page()?.rows?.single()?.label)
+    }
+
+    @Test
+    fun onlyCopiesWithTheSameViewDirectorAndPlaybackInheritTheDisclosure() {
+        for (change in listOf<(SessionState) -> SessionState>(
+            { it.copy(playback = it.playback.inc()) },
+            { it.copy(view = state().view) },
+            { it.copy(director = it.director.copy(), committedInputs = 2) },
+        )) with(Mounted()) {
+            choose(1)
+            writer.advance()
+            val frame = title.state.value
+            writer.offer(frame.copy(committedInputs = 1))
+            assertEquals("Files", page()?.rows?.single()?.label)
+            writer.offer(change(title.state.value))
+            assertNull(page())
+        }
+    }
+
+    @Test
+    fun restorationInvalidatesTheDisplayedGrantAndDiscardsOldSaveCallbacks() = with(Mounted(persistent = true)) {
+        choose(1)
+        writer.advance()
+        val old = writer.capture()
+        writer.fail()
+        val visible = title.state.value
+        val answer = assertNotNull(page()?.answer)
+        writer.begin(last, restoring = true)
+        old()
+        assertSame(visible, title.state.value)
+        assertFalse(answer.confirm())
+        assertNull(page())
+        assertEquals(listOf<Input>(Input.Choose(4, 1)), writer.inputs())
+    }
+
+    @Test
+    fun restorationInvalidatesAnUnopenedMenuAndAPendingMount() {
+        for (open in listOf(false, true)) with(Mounted()) {
+            choose(1)
+            writer.advance()
+            val visible = title.state.value
+            val menu = assertNotNull(holder.longPress(visible, null, notices))
+            val placement = if (open) assertNotNull(menu.open()) else null
+            writer.begin(last, restoring = true)
+            assertSame(visible, title.state.value)
+            if (placement == null) assertNull(menu.open()) else assertNull(placement.mount())
+        }
     }
 
     @Test

@@ -8,11 +8,12 @@ import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.StoryInstant
 
+/** One immutable prefix per publication. Navigation and save copies can share it. */
+internal class AppDisclosure(val run: Any, val rows: List<AppReveal>)
+
 /** Written only by the session actor. The director cursor counts every emit, including non-items. */
 internal class AppHistory {
-    private class Published(val frame: SessionState, val rows: List<AppReveal>)
-
-    @Volatile private var published: Published? = null
+    @Volatile private var run: Any? = null
     private var rows = emptyList<AppReveal>()
     private var pending: List<Emit>? = null
     private var completed = 0
@@ -20,7 +21,7 @@ internal class AppHistory {
     private var decidedAt: StoryInstant? = null
 
     fun begin(step: Step, restoring: Boolean) {
-        published = null
+        run = if (restoring) null else Any()
         rows = emptyList()
         // A restored last step cannot prove what happened earlier in the saved run.
         pending = if (restoring) null else step.emits
@@ -34,7 +35,7 @@ internal class AppHistory {
         // Never infer a skipped close, reinstall or request from a later step.
         if (completed != previous.size) {
             pending = null
-            published = null
+            run = null
             return
         }
         pending = step.emits
@@ -47,7 +48,7 @@ internal class AppHistory {
         val emits = pending ?: return
         if (through !in completed..emits.size) {
             pending = null
-            published = null
+            run = null
             return
         }
         while (completed < through) {
@@ -68,16 +69,9 @@ internal class AppHistory {
             }
             rows = rows + AppReveal(index, emit)
         }
-        published = Published(frame, rows)
+        frame.appDisclosure = AppDisclosure(checkNotNull(run), rows)
     }
 
-    /** Save acknowledgements may copy the frame. Never join a different view, director or playback. */
-    fun read(frame: SessionState): List<AppReveal>? {
-        val snapshot = published ?: return null
-        val original = snapshot.frame
-        if (frame.playback != original.playback || frame.view !== original.view || frame.director !== original.director) {
-            return null
-        }
-        return snapshot.rows
-    }
+    /** A previous run or a broken reveal cursor invalidates even a still-visible snapshot. */
+    fun read(frame: SessionState): List<AppReveal>? = frame.appDisclosure?.takeIf { it.run === run }?.rows
 }

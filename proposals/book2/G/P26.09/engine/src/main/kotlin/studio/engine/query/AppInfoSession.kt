@@ -28,8 +28,11 @@ public fun TitleSession.appInfoFacts(
     }
     val facts = revealedAppFacts(visible, storage, reveals, reveals.size.toLong(), notices, null) ?: return null
     val answer = if (!answerable || frame.appTargets().isEmpty()) null else Details(Target.App(visible.id))
-    return facts.copy(answer = answer).takeIf { state.value === frame }
+    return facts.copy(answer = answer).takeIf { state.value === frame && appDisclosure(frame) === reveals }
 }
+
+/** A run can end before the next playback has a visible frame. Recheck before opening or mounting. */
+public fun TitleSession.canInspectApp(frame: SessionState): Boolean = canInspect(frame) && appDisclosure(frame) != null
 
 private fun TitleSession.canInspect(frame: SessionState): Boolean =
     state.value === frame && frame.status == SessionStatus.PLAYING && frame.restoredRecap == null &&
@@ -58,7 +61,7 @@ public fun TitleSession.routeAppInfo(
     miss: (SessionState) -> Unit,
     send: () -> Boolean,
 ): Boolean {
-    if (!canInspect(frame) || frame.interaction?.index != input.interaction) return false
+    if (!canInspectApp(frame) || frame.interaction?.index != input.interaction) return false
     val app = (input.target as? Details)?.of as? Target.App ?: return false
     if (input != Input.Submit(input.interaction, Details(app)) || !hasApp(app)) return false
     val targets = frame.appTargets()

@@ -1,0 +1,26 @@
+--- a/SessionPublication.kt
++++ b/SessionPublication.kt
+@@ -52,4 +52,12 @@
+         inputs = count
+-        current = next
+-        if (!held) show(next, inputs)
++        current = next.inheritDisclosure(current)
++        if (!held) show(current, inputs)
++    }
++
++    private fun SessionState.inheritDisclosure(source: SessionState): SessionState {
++        if (appDisclosure == null && playback == source.playback &&
++            view === source.view && director === source.director) {
++            appDisclosure = source.appDisclosure
++        }
++        return this
+     }
+@@ -68,6 +76,6 @@
+                 offer(current.copy(committedInputs = count))
+             } else if (count > current.committedInputs) {
+-                current = current.acknowledge(count, health)
+-                show(snapshot.acknowledge(count, health), count)
++                current = current.acknowledge(count, health).inheritDisclosure(current)
++                show(snapshot.acknowledge(count, health).inheritDisclosure(snapshot), count)
+             }
+         } else {

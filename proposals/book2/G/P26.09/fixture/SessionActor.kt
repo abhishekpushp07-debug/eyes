@@ -45,11 +45,11 @@ class Title(val manifest: Manifest)
 class Manifest(val apps: List<AppDef>)
 
 // The spy can deliver duplicate or contradictory callbacks. The mounted path uses the pinned mailbox.
-class Actor(initial: SessionState, mounted: Boolean = false) {
+class Actor(initial: SessionState, mounted: Boolean = false, persistent: Boolean = false) {
     class Request(val source: SessionState, val input: Input, val completed: (Boolean, String?) -> Unit)
 
     val current = MutableStateFlow(initial)
-    private val live = if (mounted) SessionActor(initial) else null
+    private val live = if (mounted) SessionActor(initial, persistent) else null
     internal val appHistory = live?.appHistory ?: AppHistory()
     val state = live?.output?.state ?: current
     val requests = mutableListOf<Request>()
@@ -68,6 +68,28 @@ class Actor(initial: SessionState, mounted: Boolean = false) {
     fun pause() = checkNotNull(live).loop.state.let { it.value = it.value.copy(mode = DirectorMode.PAUSED) }
     fun advance() = runBlocking { checkNotNull(live).run { loop.playback.finish(); publish() } }
     fun inputs() = checkNotNull(live).journal.inputs.toList()
+
+    // Keep the same immutable publication, owner and count that a writer would return to committed().
+    fun capture(): () -> Unit {
+        val engine = checkNotNull(live)
+        val owner = engine.run
+        val frame = engine.output.current
+        val count = engine.journal.inputs.size
+        return {
+            engine.complete(owner, count, frame, SaveHealth.OK)
+            drain()
+        }
+    }
+
+    fun apply(input: Input) = runBlocking { checkNotNull(live).apply(input) }
+    fun offer(frame: SessionState) = checkNotNull(live).output.offer(frame)
+    fun fail() {
+        val engine = checkNotNull(live)
+        val failure = SaveHealth.FAILING()
+        checkNotNull(engine.saving).health = failure
+        engine.complete(engine.run, engine.journal.inputs.size, engine.output.current, failure)
+        drain()
+    }
 
     fun seed(frame: SessionState, request: Step, answer: Step, at: StoryInstant, choice: Input.Choose, count: Int) {
         appHistory.begin(request, false)
@@ -95,7 +117,10 @@ internal fun SessionState.advance(
 internal enum class SessionNotice { RESTORED_FROM_BACKUP }
 internal class Storage(val boot: Restore?)
 internal class Restore(val notice: SessionNotice?)
-internal class Saving { fun flush(): Boolean = error("no storage") }
+internal class Saving {
+    var health: SaveHealth = SaveHealth.OK
+    fun flush(): Boolean = error("no storage")
+}
 internal fun SessionState.restoring(boot: Restore?, recap: Recap?) = this
 internal fun SessionState.justEnded(previous: SessionState) = false
 sealed interface SaveHealth { data object OK : SaveHealth; class FAILING : SaveHealth }

@@ -54,7 +54,7 @@ cp="$core:$lib/kotlin-stdlib-2.5.0.jar"
     "$reading" "$out/Apps.kt" -d "$out/model.jar"
 cp="$out/model.jar:$cp:$lib/kotlinx-coroutines-core-jvm-1.11.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
 cp="$cp:$lib/kotlin-test-2.5.0.jar:$lib/kotlin-test-junit-2.5.0.jar"
-"${compile[@]}" -classpath "$cp" "$out"/{Input,Journal,Item,Director,Shell,Loop}.kt "$session/SessionPublication.kt" "$vm/Emit.kt" fixture engine/src/main/kotlin -d "$out/engine.jar"
+"${compile[@]}" -classpath "$cp" "$out"/{Input,Journal,Item,Director,Shell,Loop}.kt "$out/SessionPublication.kt" "$vm/Emit.kt" fixture engine/src/main/kotlin -d "$out/engine.jar"
 cp="$out/engine.jar:$cp"
 "${compile[@]}" -classpath "$cp" ui/phone/src/main/kotlin ui/phone/src/test/kotlin host -d "$out/phone.jar"
 "${jvm[@]}" -cp "$out/phone.jar:$cp" org.junit.runner.JUnitCore studio.ui.phone.AppInfoPageTest \
