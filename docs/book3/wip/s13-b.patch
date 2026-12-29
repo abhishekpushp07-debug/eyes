@@ -1,0 +1,40 @@
+base 12eb25832d531783edbfc825c5dc52a721477aac
+record again: surfaces/src/test/snapshots/place-sheet-tape-w360dp-h640dp-notnight-1.5.png
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt
+index 112098f10..3461d09ec 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSheetShotsTest.kt
+@@ -32,7 +32,8 @@ private const val WHOLE = 1f
+ internal class PlaceSheetShotsTest {
+     private val place = StoreRoomPlace.named
+     private val small = ShotConfig.PhoneSmall
+-    private val screens = listOf(small, small.copy(dark = true), small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
++    private val screens = listOf(small, small.copy(dark = true))
++    private val large = small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)
+     private val media = PlaceMedia(null) { null }
+     private val crate = checkNotNull(Places.evidence(place, "crate-a", "crate-b"))
+ 
+@@ -64,9 +65,10 @@ internal class PlaceSheetShotsTest {
+     private fun shoot(
+         name: String,
+         ask: Ask,
++        on: List<ShotConfig>,
+         vararg touched: String,
+     ) {
+-        for (screen in screens) {
++        for (screen in on) {
+             val open = OpenPlace(place, ask, PlaceSession(place).open(PlaceMeans(model = false, rounds = false)))
+             touched.forEach { open.touch(listOf(it)) }
+             if (ask == Ask.TAPE) open.shelf = TapeShelf().keep(crate).carry(crate)
+@@ -79,8 +81,9 @@ internal class PlaceSheetShotsTest {
+     }
+ 
+     @Test
+-    fun aSlipLiesOnThePicture() = shoot("place-sheet-slip", Ask.TOUCH, "c", "crate")
++    fun aSlipLiesOnThePicture() = shoot("place-sheet-slip", Ask.TOUCH, screens + large, "c", "crate")
+ 
++    /** Large letters are measured in [LargeLettersTest]: the soft edges of the tape differ there by more than a shot allows. */
+     @Test
+-    fun theTapeLiesInTheBar() = shoot("place-sheet-tape", Ask.TAPE, "d", "hatch-b", "hatch-c")
++    fun theTapeLiesInTheBar() = shoot("place-sheet-tape", Ask.TAPE, screens, "d", "hatch-b", "hatch-c")
+ }
