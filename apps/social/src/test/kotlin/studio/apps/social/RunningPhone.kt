@@ -40,6 +40,7 @@ import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryLine
+import studio.script.model.story.StoryTable
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
