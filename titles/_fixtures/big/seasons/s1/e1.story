@@ -1,8 +1,8 @@
 = EP 1 | Stock Day | 3 Mar 2031 | A long day of counting shelves, made up only to be long.
+# PHONE: Olin, from 06:00
 * 06:00 · You are at the stock room · first van at seven
 # THEN: the day runs from van to van
 # TICKS: one, then two
-# PHONE: Olin, from 06:00
 * Olin has the phone now.
 @ SMS · Dorn
 # MEDIA: P0100

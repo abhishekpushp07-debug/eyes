@@ -67,6 +67,14 @@ internal class PhoneFaultsTest {
                 "06:10 Kit: Look.\n? Reply\n- [ok] Yes => Kit: \"Good.\"\n- [ok] No => Kit: \"Pity.\"",
             )
         assertContains(question.single().message, "while the phone lies away")
+        for (line in listOf(
+            "* You wake up and look for the phone.",
+            "* Calling · Kit · ringing",
+            "! 06:20 · Kit: Up?",
+        )) {
+            val lived = away("06:00 to 07:30", "06:10 Kit: Look.\n$line")
+            assertContains(lived.firstOrNull()?.message.orEmpty(), "while the phone lies away", message = line)
+        }
     }
 
     @Test
