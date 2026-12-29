@@ -3,6 +3,7 @@ package studio.app
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +46,8 @@ class PurchaseUiBoundaryTest {
     private val sessions = RestorePurchases.Sessions()
     private var ownershipQueries = 0
     private var ownershipFailure: StoreFailure? = null
+    private var clearCalls = 0
+    private var deletions = 0
 
     private inner class Host(dir: Path) {
         private val progress = dir.resolve("completed")
@@ -79,16 +82,20 @@ class PurchaseUiBoundaryTest {
         private var clearUnconfirmed = false
         var beforeMarker = {}
         var afterMarker = {}
-        val line = BuyProgress(pass, "waiting", restoredPending =
-            if (Files.exists(pending)) ProductId(Files.readString(pending)) else null) { it.name }
-        private val restored = line.row.takeIf { it.action == Action.None }
-        private val payment = restored?.let { store.pendingAttempt(pass) }
+        private val opening = marker()
+        private val payment = store.pendingAttempt(pass)
+        // A surviving fake payment can block another press even if its marker write failed.
+        val line = BuyProgress(pass, "waiting", opening ?: payment?.let { pass }) { it.name }.also {
+            // A marker-free reopening can use verified local access without a store reply.
+            if (it.row.action == Action.Offer) it.ownership(disk.read())
+        }
+        private val restored = line.row.takeIf { opening == pass && it.action == Action.None }
         lateinit var callback: suspend (BuyState) -> StoreResult<Entitlements>
             private set
 
         // Synthetic authority only. Revoke the exact pending payment on the same writer as the marker.
         fun cancelRestored(): Boolean {
-            if (restored == null || !binding.current() || line.row !== restored || !waiting()) return false
+            if (restored == null || !binding.current() || line.row !== restored || marker() != pass) return false
             if (payment == null || store.pendingAttempt(pass) !== payment) return false
             store.revoke(pass)
             Files.delete(pending)
@@ -134,15 +141,18 @@ class PurchaseUiBoundaryTest {
             pending = { product, waiting ->
                 check(product == pass)
                 clearUnconfirmed = !waiting
+                if (!waiting) clearCalls++
                 beforeMarker()
-                if (waiting) Files.writeString(pending, product.value) else Files.deleteIfExists(pending)
+                if (waiting) Files.writeString(pending, product.value)
+                else if (Files.deleteIfExists(pending)) deletions++
                 afterMarker()
                 clearUnconfirmed = false
             },
             publish = line::ownership,
         )
 
-        fun waiting() = Files.exists(pending)
+        fun marker() = if (Files.exists(pending)) ProductId(Files.readString(pending)) else null
+        fun waiting() = marker() != null
 
         suspend fun start() {
             check(owner.commit(client, checkNotNull(owner.prepare(client))))
@@ -171,6 +181,7 @@ class PurchaseUiBoundaryTest {
 
         // A service event drives scheduling. Rendering a row never requests a file.
         private suspend fun schedule() {
+            if (!binding.current() || line.row.action == Action.None) return
             val key = FileKey(next.title, next.chapter, next.file, next.version)
             val status = if (next in verified) Status.Verified else Status.Missing
             val facts = Facts(Trigger.ForegroundBetweenChapters, title.value, 1, ++epoch,
@@ -394,6 +405,152 @@ class PurchaseUiBoundaryTest {
             ownershipFailure = null
         }
     }
+
+    private suspend fun rejectLate(host: Host) {
+        val queries = ownershipQueries
+        val clears = clearCalls
+        val marker = host.marker()
+        val payment = store.pendingAttempt(pass)
+        val quiet = host.line.row
+        for (event in listOf(BuyState.Pending, BuyState.Cancelled, BuyState.Failed(StoreFailure.Error), paid)) {
+            check(host.callback(event) == Failure(StoreFailure.Rejected))
+            check(ownershipQueries == queries && clearCalls == clears && host.line.row === quiet)
+            check(host.marker() == marker && store.pendingAttempt(pass) === payment)
+        }
+    }
+
+    private suspend fun cancelAndReplace(deleted: Boolean, replaceInClear: Boolean) {
+        val dir = files.root.toPath()
+        val old = first()
+        check(old.buy(BuyState.Pending) is Value)
+        val firstPayment = checkNotNull(store.pendingAttempt(pass))
+        val quiet = old.line.row
+        val queries = ownershipQueries
+        store.revoke(pass)
+        ownershipFailure = StoreFailure.Unavailable
+        lateinit var fresh: Host
+        val interrupt: () -> Unit = {
+            if (replaceInClear) fresh = Host(dir)
+            throw IOException()
+        }
+        if (deleted) old.afterMarker = interrupt else old.beforeMarker = interrupt
+        val reply = old.callback(BuyState.Cancelled)
+        if (!replaceInClear) fresh = Host(dir)
+        check(reply == Failure(if (replaceInClear) StoreFailure.Rejected else StoreFailure.Error))
+        check(old.line.row === quiet && old.pressPassRow() == null && clearCalls == 1)
+        check(ownershipQueries == queries && store.pendingAttempt(pass) == null && !store.settle(firstPayment, paid))
+        val opening = fresh.line.row
+        fun unchanged() {
+            check(fresh.marker() == (if (deleted) null else pass) && fresh.line.row === opening)
+            check(opening == if (deleted) BuyProgress.Row(Action.Offer) else quiet)
+            check(!fresh.cancelRestored() && store.pendingAttempt(pass) == null && presses == 1)
+            check(fresh.history().contentEquals(byteArrayOf(1)) && fresh.sheet.visible == null)
+            if (!deleted) check(fresh.pressPassRow() == null)
+            fresh.locked()
+        }
+        unchanged()
+        fresh.start()
+        check(fresh.refresh() == Failure(StoreFailure.Unavailable))
+        check(old.refresh() == Failure(StoreFailure.Rejected) && ownershipQueries == queries + 2)
+        rejectLate(old)
+        unchanged()
+        ownershipFailure = null
+        check((fresh.refresh() as Value).value.owned().isEmpty())
+        unchanged()
+        if (!deleted) return // No payment handle can identify the surviving marker.
+        check(fresh.buy(BuyState.Pending) is Value)
+        val nextPayment = checkNotNull(store.pendingAttempt(pass))
+        check(nextPayment !== firstPayment && !store.settle(firstPayment, paid))
+        rejectLate(old)
+        check(fresh.marker() == pass && fresh.line.row == quiet && fresh.pressPassRow() == null)
+        check(store.settle(nextPayment, paid))
+        repeat(2) { check(fresh.refresh() is Value) }
+        check(!fresh.waiting() && fresh.row() == EpisodeAccess.Ready && fresh.fetches == 1)
+        check(presses == 2 && acknowledgements == 1 && store.acknowledgements == setOf(paid.token))
+    }
+
+    @Test fun replaceDuringCancellationBeforeDelete() = runBlocking {
+        cancelAndReplace(deleted = false, replaceInClear = true)
+    }
+
+    @Test fun replaceDuringCancellationAfterDelete() = runBlocking {
+        cancelAndReplace(deleted = true, replaceInClear = true)
+    }
+
+    @Test fun replaceAfterCancellationFailedBeforeDelete() = runBlocking {
+        cancelAndReplace(deleted = false, replaceInClear = false)
+    }
+
+    @Test fun replaceAfterCancellationFailedAfterDelete() = runBlocking {
+        cancelAndReplace(deleted = true, replaceInClear = false)
+    }
+
+    @Test fun livePendingWithoutMarkerBlocksAnotherPress() = runBlocking {
+        val old = first()
+        old.beforeMarker = { throw IOException() }
+        check(old.buy(BuyState.Pending) == Failure(StoreFailure.Error))
+        val payment = checkNotNull(store.pendingAttempt(pass))
+        ownershipFailure = StoreFailure.Unavailable
+        val fresh = Host(files.root.toPath())
+        check(!fresh.waiting() && fresh.pressPassRow() == null) { "Missing marker exposed a second purchase" }
+        fresh.start()
+        rejectLate(old)
+        ownershipFailure = null
+        check((fresh.refresh() as Value).value.owned().isEmpty())
+        check(!fresh.waiting() && !fresh.cancelRestored() && fresh.line.row == BuyProgress.Row(Action.None, "waiting"))
+        fresh.locked()
+        check(store.pendingAttempt(pass) === payment && store.settle(payment, paid))
+        repeat(2) { check(fresh.refresh() is Value) }
+        check(fresh.row() == EpisodeAccess.Ready && fresh.fetches == 1 && presses == 1 && acknowledgements == 1)
+    }
+
+    private suspend fun settledAndReplace(deleted: Boolean) {
+        val dir = files.root.toPath()
+        val old = first()
+        check(old.buy(BuyState.Pending) is Value)
+        val quiet = old.line.row
+        check(store.settle(checkNotNull(store.pendingAttempt(pass)), paid))
+        if (deleted) old.afterMarker = { throw IOException() } else old.beforeMarker = { throw IOException() }
+        check(old.callback(paid) == Failure(StoreFailure.Error))
+        val held = dir.resolve("held")
+        fun key() = checkNotNull(Files.readAttributes(held, BasicFileAttributes::class.java).fileKey())
+        val committed = key()
+        val proof = Files.readAllBytes(held)
+        fun unchanged() {
+            check(key() == committed && Files.readAllBytes(held).contentEquals(proof))
+            check(old.line.row === quiet && old.fetches == 0 && presses == 1)
+            check(store.pendingAttempt(pass) == null && acknowledgements == 1)
+            check(store.acknowledgements == setOf(paid.token))
+        }
+        check(old.marker() == (if (deleted) null else pass) && clearCalls == 1)
+        check(old.row() == NeedsDownload(4))
+        rejectLate(old) // Retired by settlement even before replacing the session.
+        unchanged()
+        ownershipFailure = StoreFailure.Unavailable
+        val fresh = Host(dir)
+        check(fresh.line.row == if (deleted) BuyProgress.Row(Action.Delivery) else quiet) {
+            "Reopening ignored the verified grant or the actual pending marker"
+        }
+        check(fresh.pressPassRow() == null && !fresh.cancelRestored())
+        fresh.start()
+        check(fresh.refresh() == Failure(StoreFailure.Unavailable) && old.refresh() == Failure(StoreFailure.Rejected))
+        rejectLate(old)
+        unchanged()
+        check(fresh.fetches == if (deleted) 1 else 0)
+        check(fresh.waiting() == !deleted && clearCalls == 1)
+        ownershipFailure = null
+        repeat(2) {
+            check((fresh.refresh() as Value).value.purchased() == setOf(pass))
+            check(!fresh.waiting() && fresh.line.row == BuyProgress.Row(Action.Delivery) && fresh.fetches == 1)
+            check(fresh.row() == EpisodeAccess.Ready && fresh.history().contentEquals(byteArrayOf(1)))
+            unchanged()
+        }
+        check(clearCalls == 3 && deletions == 1)
+    }
+
+    @Test fun reopenAfterAcknowledgementBeforeDelete() = runBlocking { settledAndReplace(deleted = false) }
+
+    @Test fun reopenAfterAcknowledgementAfterDelete() = runBlocking { settledAndReplace(deleted = true) }
 
     @Test fun ambiguousPendingWriteStaysQuietThroughCancellationAndRestart() = runBlocking {
         val host = first()
