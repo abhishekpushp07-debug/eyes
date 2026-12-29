@@ -37,7 +37,8 @@ public class PlacePictures(
 
     private fun show() {
         views.value = camera.view
-        sights.value = camera.sight()
+        // A picture was taken from a stand. It stays as it is while the page goes on to something else.
+        if (camera.view is PlaceView.Inside) sights.value = camera.sight()
     }
 
     /** The size of the picture on the screen. */
