@@ -102,6 +102,9 @@ Builder B. Depends on: P63.33. Table `finds` and the head `found("words", file)`
 Done when:
 - [JVM] FindBindingTest: refused: a number below what the shown pages hold; a number for a whole paper; two numbers for one word; a question whose word is not stated and not in the paper
 
+Open, for the lead to decide. The first three are refused. The fourth waits for a way to ask it: the writer would type `targets = ['found("insulin", harbour-report)']`.
+That needs the answer `Target.Found(file, words)` in the model (S02), its head in `TargetHeads.kt` (S01) and a strip that hands it in (P63.35).
+
 ## P63.35 [U] :apps:files with S06: The strip over the paper
 
 Builder C, in a folder of its own `apps/files/.../find/`; S06 mounts it. One field, "3 of 7", a thin rail at the paper's edge with a tick for every place, so the player sees at a glance
