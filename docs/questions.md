@@ -25,6 +25,7 @@ A question that stops the evening is on top of the page. Until it is settled the
 | `STORY_NAME_ALIKE` | Two names look almost the same. Are they one person? | two people / one person, I write the second name under `aliases` in cast.toml | They are two people. | no |
 | `STORY_PHONE_OWNER` | Nobody of this name writes or gets a message. Is the name of the phone spelled right? | yes, a new person / no, I mend the line | A new person owns this phone. | no |
 | `STORY_TITLE_OPEN` | Only you know what belongs here. It stands behind `# ?` on this line. | I write it there and delete the mark / it is right as it stands | What the studio wrote stays. | no |
+| `SEMANTIC_PIN_UNDEFINED` | This answer asks for a paper that no line before it gives. Where does the player find it? | I write its `+` line above the question / I take it out of the answer | No chapter moves in. | yes |
 | `INTAKE_HOW` | How does the player do this? The words after HOW are for people only. | one of the ways in docs/dsl.md / something new, I describe it to the studio | It plays as a plain question with its answers. | no |
 | `INTAKE_LOCK` | In which chapter does this open? | I write the chapter / it never opens | It stays locked. | no |
 | `INTAKE_PHONE_NAME` | Nobody in these chapters has the name of this phone. Is it spelled right? | yes, a new person / no, I mend the line | The lines that follow stay on the phone before. | no |

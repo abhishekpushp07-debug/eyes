@@ -29,6 +29,7 @@ class QuestionTest {
         listOf(PHONE_NAME, WAY_OPEN, LOCK_OPEN, SAME_ALONE, SEARCH_COUNT, NewVersion.LOST) +
             ProblemCode.entries.map { it.name }.filter { code ->
                 listOf(
+                    "SEMANTIC_PIN_UNDEFINED",
                     "STORY_CHAPTER_",
                     "STORY_SEAL_",
                     "STORY_NAME_ALIKE",
