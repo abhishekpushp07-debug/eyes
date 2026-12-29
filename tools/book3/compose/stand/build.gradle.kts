@@ -11,6 +11,7 @@ dependencies {
     api(project(":collection"))
     api(libs.coroutines.core)
     api(libs.junit)
+    api(libs.kotlin.test)
     for (part in listOf("runtime:runtime", "ui:ui", "foundation:foundation", "animation:animation")) {
         api("org.jetbrains.compose.$part-desktop:$compose")
     }

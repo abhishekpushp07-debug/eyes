@@ -1,0 +1,30 @@
+# What a film becomes. How the numbers were found: README.md.
+seconds = { clip = 90, opening = 120 }
+fastest = 30        # A quicker film is thinned to this many frames a second.
+longest_shape = 1.8 # Long side by short side: 16 to 9 and a little for rounding.
+keys_per_second = 2
+
+[small]
+short_side = 360
+quality = 27        # x264 crf: lower is better and heavier.
+most = 70           # kB a second, whatever the picture does.
+
+[large]
+short_side = 540
+quality = 26
+most = 200
+
+[sound]
+hertz = 48000
+bits = 48000
+
+[poster]
+quality = 72
+
+[strip]
+long_side = 160     # Of one still.
+sheet = 2048        # No side of the sheet is longer.
+per_second = 2
+fewest = 24
+most = 96           # But never less than one still a second.
+quality = 70

@@ -41,10 +41,10 @@ Depends on: nothing
 Files:
 - `settings.gradle.kts`
 - `docs/architecture/modules.toml`
-- `build-logic/convention/src/main/kotlin/CheckModuleGraphTask.kt`
+- `docs/decisions/ADR-3065-book3-modules.md`
 - `build-logic/convention/src/test/kotlin/StudioModulesTest.kt`
 
-Seven modules with their edges (ADR-3065 says why), so that no crew waits for a shared file: `:media:video`, `:apps:calls`, `:apps:photos`, `:apps:social`,
+Seven modules with their edges, so that no crew waits for a shared file: `:media:video`, `:apps:calls`, `:apps:photos`, `:apps:social`,
 `:apps:casefile` for Android, `:desk` and `:panel` pure. A module may be the parent of another one.
 
 Done when:
@@ -57,23 +57,29 @@ Depends on: P65.01
 
 Files:
 - `app/src/main/kotlin/studio/app/book3/PhaseWiring.kt`
-- `app/src/main/kotlin/studio/app/book3/PlayingTitle.kt`
-- `app/src/main/kotlin/studio/app/PluginWiring.kt`
 - `app/src/test/kotlin/studio/app/PluginWiringTest.kt`
+- `app/src/test/kotlin/studio/app/book3/PhaseOrderTest.kt`
+- `ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt`
 
-Each phase owns `PxxWiring.kt`, which exists and is listed already. Today's titles keep the same apps, the same tools and their order.
+Each phase owns `PxxWiring.kt`, which exists and is listed already. Today's titles keep the same apps, the same tools and their order. A phase can
+also stand around the playing phone (`Around`) and around the library and the settings (`Outside`), add a line to the settings
+(`LocalSettingsRows`), and name the first movement of its tool for the coach (`gestures`). There is one player for the whole phone
+(`P54Wiring.rememberVideo`), null until Phase 54 has one.
 
 Done when:
 - [JVM] PluginWiringTest: a phase that adds an app is in the phone and in the catalog; a kind that is registered twice stops the start and is named
+- [JVM] PluginWiringTest: the coach stands in a tool whose movement a phase names, and in no other
+- [JVM] PhaseOrderTest: the first phase stands outermost and the phone is drawn once
+- [JVM] SettingsRowTest: a line that a phase brings stands in the settings
 
 ## P65.03 [U] :script:model: Words of Book 3, one file per phase
 
 Depends on: nothing
 
 Files:
-- `script/model/src/main/kotlin/studio/script/model/words/Words.kt`
+- `script/model/src/main/kotlin/studio/script/model/Words.kt`
 - `script/model/src/main/kotlin/studio/script/model/words/P65Words.kt`
-- `script/model/src/test/kotlin/studio/script/model/words/WordsTest.kt`
+- `script/model/src/test/kotlin/studio/script/model/WordsTest.kt`
 - `docs/book3/WORDS.md`
 
 Every new word in Hinglish, Hindi and English, each phase with its own prefix, and nothing of it in a save or a structure hash.
@@ -107,9 +113,13 @@ Files:
 - `build-logic/convention/src/test/kotlin/CheckReleaseContentsTaskTest.kt`
 
 A new folder under `titles/_fixtures` is forbidden in a release from the moment it exists. A hash or a class that contains its name is not a leak.
+Every asset of a title lies uncompressed in the APK (decision 31), so that a film or a recording plays from its place. It is named by its digest and
+has no ending: the build's rule goes by the last digit, and the release check reads each entry.
 
 Done when:
 - [JVM] CheckReleaseContentsTaskTest: the leak of a new fixture folder is refused by name; an innocent `p52` is not
+- [JVM] CheckReleaseContentsTaskTest: an APK with a compressed asset of a title is refused by the name of the asset
+- [BUILD] a release APK of a title with one film and one recording passes checkReleaseContents
 
 ## P65.06 [U] :build-logic: A gate for what a merge changed
 
@@ -298,7 +308,9 @@ Done when:
 Depends on: P65.14
 
 Files:
-- `titles/_fixtures/p65/`
+- `titles/_fixtures/p65/title.toml`
+- `titles/_fixtures/p65/seasons/s1/e1.story`
+- `titles/_fixtures/p65/seasons/s1/e1.bind.toml`
 - `sim/src/test/kotlin/studio/sim/FieldFixtureTest.kt`
 
 One evening in a made-up market: a watch on a gate, a walk behind a man with an umbrella, a raid on a printing shed. Each outcome says a different
@@ -460,11 +472,9 @@ Depends on: P65.24, P65.16
 Files:
 - `docs/book3/phase-65-report.md`
 - `docs/book3/ledger/s11.csv`
-- `sim/src/test/kotlin/studio/sim/FieldFixtureTest.kt`
-- `sim/src/test/kotlin/studio/sim/FieldMovesTest.kt`
 
 One page: what is there, measured numbers, what is open.
 
 Done when:
-- [SIM] FieldFixtureTest and FieldMovesTest again, and the exit gate above, line by line, with its number
+- [BUILD] the exit gate above, line by line, with its number
 - [DOC] phase-65-report.md

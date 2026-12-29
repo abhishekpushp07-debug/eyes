@@ -7,6 +7,7 @@ import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.kernel.Outcome
 import studio.kernel.ThreadId
+import studio.script.model.ir.Target
 
 public sealed interface Intent {
     public data class Play(
@@ -28,6 +29,12 @@ public sealed interface Intent {
         val thread: ThreadId,
         val through: Int,
         val playback: Long,
+    ) : Intent
+
+    /** One thing opened on the phone in hand, a wrong code included. It is what the player saw, never a story action. */
+    public data class Look(
+        val playback: Long,
+        val target: Target,
     ) : Intent
 
     /** Mark just one demonstrated tool, keeping newer navigation and read marks intact. */

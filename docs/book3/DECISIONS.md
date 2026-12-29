@@ -88,3 +88,21 @@ Fifth round, 29 December, 06:50 UTC. Two independent readers went through all wo
     it at the source, with a test on a title of three episodes: the pack of the first holds no word of a later pin. This changes the bytes of existing packs once, on
     purpose; saves and replays of existing titles must still open. The same question goes to every new table of Book 3: a table of a title may not carry words of an
     episode that is not open yet. Until then `studioc seal` goes on emptying them for testers.
+
+Sixth round, 29 December, 07:00 UTC.
+
+41. **`AUDIT-1.md` holds what independent readers broke**, by crew. The serious points are mended before new pockets, each with a test that was red first. P70.02, P70.03,
+    P68.02, P68.03, P68.09 and P68.12 go back to `built` until then. P51.04, P62.03, P70.01, P71.01, P71.02 and P52.01 are confirmed by it.
+42. **Marked words are compared as they stand.** The fold for typed search drops vowel signs, so पिता and पति counted as the same word, and ₹500 as $500. Words the player
+    marks on the screen are compared with their marks and symbols; only capital letters and spaces are levelled. This is serious, whatever the audit calls it. Every
+    crew that compares story words tests one pair in Devanagari.
+43. **A right answer is stored by its option and its place in it**, never by a number that counts across options, so that an ordinary text update cannot change an old answer.
+    P52.06 stays out of the join until this is in, because save format 3 would freeze it. A finished save may carry the new form; an old one must open.
+
+Seventh round, 29 December, 07:05 UTC.
+
+44. **Save format 3 may join as a draft** (changes the third sentence of 43): S01, S03 and others already stand on it, and holding it back would hold them back. It is a draft
+    until S02 has put the answer in its new form and says so on its page; until then no build with it goes to a tester, and it may still change without a step for older
+    saves. Saves of format 1 and 2 must open the whole time.
+45. **The time limits of `PackBudgetTest` and `SearchBudgetTest` count the time of their own thread**, as S02 proposes. The limits stay where they are. Once at every gate the
+    old wall clock is measured too, alone, with `quiet.sh`. S11 makes the change.

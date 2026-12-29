@@ -92,17 +92,33 @@ public object Cases {
         sentence: ClaimId?,
         papers: List<Target>,
         refused: (Weak) -> Unit,
+    ): Boolean = lay(owner, frame, Table(sentence, papers.toPersistentList()), { it() }, refused)
+
+    /**
+     * The same for a screen that shows it. [held] gets a sentence that holds and may let the papers close first:
+     * the story goes on only when the screen calls send.
+     */
+    public fun lay(
+        owner: TitleSession,
+        frame: SessionState,
+        table: Table,
+        held: (send: () -> Unit) -> Unit,
+        refused: (Weak) -> Unit,
     ): Boolean {
         val case = OpenCase.of(owner, frame) ?: return false
-        val answer = case.answer(sentence, papers) ?: return false
+        val answer = case.answer(table.sentence, table.papers) ?: return false
+        val weak = { case.weakPoint(table.sentence, table.papers) }
         if (case.isKnown(answer)) {
-            refused(case.weakPoint(sentence, papers))
+            refused(weak())
             return true
         }
-        val held = case.isHeld(answer)
-        owner.playFrom(frame, Input.Submit(case.index, answer)) { accepted, _ ->
-            if (accepted && !held) refused(case.weakPoint(sentence, papers))
+        val holds = case.isHeld(answer)
+        val send = {
+            owner.playFrom(frame, Input.Submit(case.index, answer)) { accepted, _ ->
+                if (accepted && !holds) refused(weak())
+            }
         }
+        if (holds) held(send) else send()
         return true
     }
 

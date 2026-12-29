@@ -49,8 +49,9 @@ internal data class Road(
 
 /**
  * Every road through a season, for a few watched facts. To the watched facts the walk adds each flag that decides
- * whether a place is reached at which one of them comes true; every other branch goes both ways. Roads that agree in
- * these facts are one road from there on, so nothing is guessed and the number stays small.
+ * whether a place is reached at which one of them comes true. In every other branch nothing of this happens, so it does
+ * not matter whether he goes in. Roads that agree in these facts are one road from there on: nothing is guessed, and the
+ * number stays small.
  *
  * What it takes for granted: he holds the pin that a proof asks for, and a pin he may pick up is there to be picked up.
  */

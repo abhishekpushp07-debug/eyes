@@ -80,6 +80,41 @@ class RaidRunTest {
     }
 
     @Test
+    fun `every step says who it was and at which door`() {
+        val run = shed.play(orderOf("yard" to "two", "gate" to "one"))
+        assertEquals(
+            listOf(
+                "left one gate",
+                "left two yard",
+                "reached one gate",
+                "open the guest yard",
+                "reached two yard",
+                "gone two yard",
+                "held the guest gate",
+                "hurt one gate",
+            ),
+            run?.steps?.map { "${it.event.name.lowercase()} ${it.who} ${it.at}" },
+        )
+    }
+
+    @Test
+    fun `each unit that comes after him finds the open door for itself`() {
+        val early = FieldScene(brief, FieldTruth.Raid(listOf(guest.copy(minute = SOON))))
+        val gone = early.play(orderOf("yard" to "one", "yard" to "two"))?.steps?.filter { it.name == "gone.yard" }
+        assertEquals(listOf(IN_TIME to "one", LATE to "two"), gone?.map { it.minute to it.who })
+    }
+
+    @Test
+    fun `of two who are too few the first in the brief is hurt and not the first at the door`() {
+        val truth = FieldTruth.Raid(listOf(guest.copy(strength = WEAK + STRONG + WEAK)))
+        for (units in listOf(brief.units, brief.units.reversed())) {
+            val run = FieldScene(brief.copy(units = units), truth).play(orderOf("gate" to "one", "gate" to "two"))
+            assertEquals(Degree.COSTLY, run?.degree)
+            assertEquals("$LATE hurt.${units.first().id}", run.told().last())
+        }
+    }
+
+    @Test
     fun `whoever does not matter costs only and the worst runner decides`() {
         val helper = FieldTruth.Runner("a helper", SOON, listOf("roof"), STRONG, matters = false)
         val both = orderOf("gate" to "one", "gate" to "two")
