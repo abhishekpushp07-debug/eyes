@@ -19,11 +19,15 @@ class ReturningPlayer(
 
     fun known(book: SkillBook): Set<Skill> = book.known() + inferred
 
-    /** A story reset keeps this view and its book. Explicit forget also retires old prompt claims. */
+    /** Retire delayed callbacks across title handles, keeping both the book and imported knowledge. */
+    fun storyReset() {
+        generation = Any()
+    }
+
     fun forget(book: SkillBook) {
         book.forgetAll()
         inferred.clear()
-        generation = Any()
+        storyReset()
     }
 
     fun open(book: SkillBook, interaction: Interaction) = open(book, Skill.of(interaction).first())
@@ -48,6 +52,9 @@ class ReturningPlayer(
         private var claimed = false
         val active get() = !closed && ticket === generation
         val available get() = active && !claimed && !demonstrated
+
+        /** A coach or reader callback can synchronously close this occurrence or reset the player. */
+        inline fun whileActive(action: () -> Boolean): Boolean = active && action() && active
 
         fun claim(stuck: Int): Boolean {
             require(stuck in 0..3)

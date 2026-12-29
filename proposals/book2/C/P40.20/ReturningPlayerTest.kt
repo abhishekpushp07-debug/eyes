@@ -20,6 +20,15 @@ fun main() {
         a.record(Skill.Compare, SkillEvent.DoneUnaided)
         a.record(Skill.Proof, SkillEvent.Demonstrated)
         val mixed = Interaction(Kind.Proof, setOf(Form.Pin, Form.Pair))
+        val before = existing.open(a, mixed)
+        val delayed = existing.open(b, Skill.Search)
+        check(!before.whileActive {
+            existing.storyReset()
+            true
+        })
+        check(!delayed.whileActive { error("retired callback") })
+        check(!delayed.claim(2) && !before.showAgain() && a.progress(Skill.Proof).shown)
+        check(!existing.open(b, Skill.Search).firstUse)
         val afterReset = existing.open(book("A"), mixed)
         val secondTitle = existing.open(b, Skill.Compare)
         for (prompt in listOf(afterReset, secondTitle)) {
@@ -53,6 +62,10 @@ fun main() {
         check(restored.known(a) == setOf(Skill.Search, Skill.Choose, Skill.Clock))
         check(restored.known(b) == restored.known(a))
         check(a.known().isEmpty()) // Never forge a demonstration or successful answer.
+        val pending = restored.open(b, Skill.Clock)
+        restored.storyReset()
+        check(!pending.claim(2) && !pending.showAgain())
+        check(restored.known(b) == setOf(Skill.Search, Skill.Choose, Skill.Clock))
         val known = restored.open(a, Skill.Search)
         check(!known.firstUse && !known.claim(1) && known.claim(2))
         val recreated = ReturningPlayer(false, setOf(1, 2)) {
@@ -63,11 +76,17 @@ fun main() {
         val newSkill = restored.open(b, Skill.Case)
         check(newSkill.firstUse && newSkill.claim(1))
         val old = restored.open(a, Skill.Clock)
-        restored.forget(b)
+        check(!old.whileActive {
+            check(old.claim(2))
+            restored.forget(b)
+            true
+        })
         check(!old.claim(2) && !old.showAgain() && restored.known(a).isEmpty())
-        check(restored.open(a, Skill.Clock).firstUse)
+        val fresh = restored.open(a, Skill.Clock)
+        check(fresh.firstUse && fresh.whileActive { fresh.claim(1) })
+        check(!fresh.whileActive { fresh.close(); true } && !fresh.active)
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.20 two titles, one mixed primary, replay, close, two completed episodes, three inferred skills, forget")
+    println("P40.20 two titles, one mixed primary, two story resets, replay, close, three inferred skills, nested forget")
 }

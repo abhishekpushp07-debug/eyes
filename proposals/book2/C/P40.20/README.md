@@ -27,8 +27,10 @@ Retain one P40.05 policy per prompt in surfaces. The phone has no dependency
 on surfaces. Evaluate on the serialized guide owner, off the render thread.
 
 ```kotlin
-prompt.active && policy.visible(context, prompt.available, prompt.returning) {
-    prompt.claim(context.stuck)
+prompt.whileActive {
+    policy.visible(context, prompt.available, prompt.returning) {
+        prompt.claim(context.stuck)
+    }
 }
 ```
 
@@ -36,9 +38,15 @@ Send a settings replay to `prompt.showAgain()` while open. This clears shown
 flags across this player's titles. An untouched returning prompt can now
 show the mark from level two. Its allowance and any previous dismissal
 stay fixed. Use `book.showAgain()` between prompts. Close both the prompt
-and policy on exit. For a full reset, call `player.forget(book)` on the same
-owner so existing prompt callbacks retire. Other owners do not share that
-in-memory lifetime. Supply the current guidance level each frame.
+and policy on exit. On a story reset call `player.storyReset()` once on the
+shared owner. All open prompts retire, while imported knowledge, shown flags
+and spent first-use allowances survive. Use `player.forget(book)` for a full
+reset. Calling the book directly bypasses prompt retirement. Other owners
+do not share this in-memory lifetime. Supply the current guidance each frame.
+
+Use the same prompt for P40.22. Recheck after each callback, before the next
+side effect. The guard drops a result if that callback closed or reset the
+prompt. It cannot undo work already accepted by a writer.
 
 The P40.12 hub owns the install receipt independently of both reset paths.
 Persisting inferred knowledge across process death, restoring the actual
