@@ -7,12 +7,15 @@ import studio.services.core.delivery.UnitId
 internal class ForegroundAttempts(private val vacant: () -> Boolean) {
     private val counts = mutableMapOf<UnitId, Int>()
     private val failed = mutableMapOf<UnitId, Failure>()
+    private val staged = mutableMapOf<UnitId, Installed>()
+    private var foreground = 0L
     var active: Dispatch? = null
         private set
     var stopping = false
         private set
 
-    private data class Terminal(val reason: DeliveryFailure?, val at: Long)
+    private data class Terminal(val reason: DeliveryFailure?, val at: Long, val generation: Long?)
+    private class Installed(val attempt: Dispatch, val generation: Long, val at: Long)
     private var terminal: Terminal? = null
 
     enum class Start { Accepted, Refused, Unknown }
@@ -26,6 +29,14 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
     )
     private class Failure(val attempt: Dispatch, val reason: DeliveryFailure, val at: Long)
 
+    /** Only the lifecycle owner can attest a new foreground. Shell replacement is not a boundary. */
+    fun beginForeground(sequence: Long): Boolean {
+        if (sequence <= foreground || active != null || staged.isNotEmpty() || !vacant()) return false
+        foreground = sequence
+        counts.clear()
+        return true
+    }
+
     /** Call only after the current policy has admitted this exact request, including current consent and room. */
     fun admit(
         client: Any,
@@ -35,7 +46,7 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
         transfer: Any = Any(),
         start: (Dispatch) -> Start = { Start.Accepted },
     ): Dispatch? {
-        if (active != null || nowMs < 0) return null
+        if (active != null || nowMs < 0 || id in staged) return null
         val count = counts[id] ?: 0
         if (count >= 3) return null
         val prior = failed[id]
@@ -46,7 +57,7 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
                 DeliveryFailure.StorageFull, DeliveryFailure.Unavailable -> false
             }
             if (!explicit && (!transient || prior.attempt.client !== client)) return null
-            if (nowMs - prior.at < count * 1_000L) return null
+            if (nowMs - prior.at < prior.attempt.number * 1_000L) return null
         }
         if (!vacant()) return null
         val next = Dispatch(client, id, count + 1, nowMs, transfer)
@@ -70,9 +81,10 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
     }
 
     /** Supply the original transport event again after cleanup if the rescan was busy or inconclusive. */
-    fun settle(attempt: Dispatch, failure: DeliveryFailure?, nowMs: Long): Boolean {
+    fun settle(attempt: Dispatch, failure: DeliveryFailure?, nowMs: Long, generation: Long? = null): Boolean {
         if (attempt !== active || nowMs < attempt.admittedAt) return false
-        val event = Terminal(failure, nowMs)
+        if (generation != null && (generation <= 0 || failure != null)) return false
+        val event = Terminal(failure, nowMs, generation)
         if (terminal != null && terminal != event) return false
         terminal = event
         if (!vacant()) return false
@@ -81,6 +93,16 @@ internal class ForegroundAttempts(private val vacant: () -> Boolean) {
         stopping = false
         failed.remove(attempt.id)
         if (failure != null) failed[attempt.id] = Failure(attempt, failure, nowMs)
+        if (generation != null) staged[attempt.id] = Installed(attempt, generation, nowMs)
+        return true
+    }
+
+    /** A verified marker or definitive corruption resolves the original charge at discovery time. */
+    fun verify(attempt: Dispatch, generation: Long, valid: Boolean, nowMs: Long): Boolean {
+        val installed = staged[attempt.id] ?: return false
+        if (installed.attempt !== attempt || installed.generation != generation || nowMs < installed.at) return false
+        staged.remove(attempt.id)
+        if (!valid) failed[attempt.id] = Failure(attempt, DeliveryFailure.Integrity, nowMs)
         return true
     }
 }

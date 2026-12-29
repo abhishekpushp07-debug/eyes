@@ -10,6 +10,68 @@ class PlayAssetDeliveryTest {
     private val file = UnitId("alpha", "x", "1")
     private val session = ForegroundAttempts { true }
 
+    @Test fun installedRequiresItsExactDispatchGenerationAndDiscoveryTime() {
+        var vacant = true
+        val window = ForegroundAttempts { vacant }
+        val first = checkNotNull(window.admit(client, file, 1, false))
+        check(!window.settle(first, DeliveryFailure.Store, 2, 7))
+        check(!window.settle(first, null, 2, 0))
+        vacant = false
+        check(!window.settle(first, null, 2, 7))
+        vacant = true
+        check(!window.settle(first, null, 2, 8) && !window.settle(first, null, 2))
+        check(window.settle(first, null, 2, 7))
+        check(window.admit(client, file, 3, true) == null)
+        val wrong = ForegroundAttempts.Dispatch(client, file, 1, 1, first.transfer)
+        check(!window.verify(wrong, 7, false, 3))
+        check(!window.verify(first, 8, true, 3) && !window.verify(first, 7, false, 1))
+        val newer = checkNotNull(window.admit(client, file.copy(version = "2"), 3, true))
+        check(window.verify(first, 7, false, 100))
+        check(!window.verify(first, 7, true, 101) && window.active === newer)
+        check(window.settle(newer, null, 101, 8) && window.verify(newer, 8, true, 102))
+        check(window.admit(client, file, 1099, true) == null)
+        check(window.admit(client, file, 1100, false) == null)
+        val second = checkNotNull(window.admit(Any(), file, 1100, true))
+        check(second.number == 2 && window.settle(second, null, 1101, 9))
+        check(!window.verify(first, 9, false, 1102) && window.verify(second, 9, true, 1102))
+        check(window.admit(client, file, 1102, false)?.number == 3)
+    }
+
+    @Test fun foregroundBoundaryRequiresDrainAndAnAdvancingLifecycleSequence() {
+        var vacant = true
+        val window = ForegroundAttempts { vacant }
+        check(window.beginForeground(1))
+        val first = checkNotNull(window.admit(client, file, 0, true))
+        check(!window.beginForeground(2) && window.requestStop(first))
+        check(!window.beginForeground(2) && window.settle(first, null, 1, 9))
+        check(!window.beginForeground(2) && window.verify(first, 9, true, 1))
+        vacant = false
+        check(!window.beginForeground(2))
+        vacant = true
+        val second = checkNotNull(window.admit(client, file, 2, true))
+        check(second.number == 2 && window.settle(second, null, 3))
+        check(window.beginForeground(2))
+        val fresh = checkNotNull(window.admit(client, file, 4, true))
+        check(fresh.number == 1 && window.settle(fresh, null, 4))
+        check(!window.beginForeground(2) && !window.beginForeground(1))
+        check(window.admit(client, file, 5, true)?.number == 2)
+    }
+
+    @Test fun rotationResetsCountWithoutForgivingFailuresOrTransferringRetryRights() {
+        for (reason in listOf(DeliveryFailure.Denied, DeliveryFailure.Network, DeliveryFailure.Integrity)) {
+            val window = ForegroundAttempts { true }
+            val first = checkNotNull(window.admit(client, file, 0, false))
+            check(window.settle(first, reason, 1))
+            check(window.admit(client, file, 1001, true) { ForegroundAttempts.Start.Refused } == null)
+            check(window.beginForeground(1))
+            val fresh = Any()
+            check(window.admit(fresh, file, 1000, true) == null)
+            check(window.admit(fresh, file, 1001, false) == null)
+            if (reason != DeliveryFailure.Network) check(window.admit(client, file, 1001, false) == null)
+            check(window.admit(fresh, file, 1001, true)?.number == 1)
+        }
+    }
+
     @Test fun initialAttemptThenGrowingDelayThenCeilingForEachTransientReason() {
         for (reason in listOf(DeliveryFailure.Network, DeliveryFailure.Store)) {
             val window = ForegroundAttempts { true }
