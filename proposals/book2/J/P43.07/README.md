@@ -19,3 +19,18 @@ The older AccessDelivery overload remains available for trusted, already aggrega
 ## Integration holds
 
 A21 P35.07 now distinguishes Available(key), PackMissing(key), SeasonComplete and EngineTooOld. D17 still exposes opaque NoNext. Do not reinterpret it or derive a key from a missing file. An approved mapping must preserve profile, title, season, checkpoint and revision, then recheck the handover after restore or installation. Only a fresh available key can authorize a start. This synthetic proposal has no production session binding, disk verifier, P26.04 integration or exhaustive hub and phone callers. Retain Book 1 GO, P26.01 and P42.25 holds. This is partial evidence for P43.07.
+
+## Optional D18 and A21 display adapter
+
+This separate source set supersedes the earlier D17 limitation for a writer providing D18 SelectedEpisode. Keep base checks independent. Pass an authoritative SelectionDelivery object from the writer, replaced on **every** selection, restore, revision, occurrence, policy, entitlement, installation or verification change. Read only one profile and season per snapshot. Supply stable collections and the canonical versioned pack from the matching catalogue. A null result means hold and requery. An exact PackMissing target may receive an offer, but once all bytes verify it still returns the original missing stop. Only a new Available query can produce Ready. No display result starts a session or consumes a durable occurrence. The writer must restore after uncertainty and recheck everything before starting.
+
+Run in this folder. Use the same jars as above, D P39.02 with handover from 514a5905, A proposals at 1cf92e9a907fb828cc7dd5709eec35ccd75275c8 and kernel package sources from 5318a2bc. P35.03 SeasonFacts.kt matches blob 025b7c48a3632e119e23a351f84831d0ed559fb0 at both that commit and 4541de3fb179e2e86484c1376abeb5a4351cd2db. The test-only visibility adjustment to A20's EpisodeKey matches the public engine declaration. Engine, services and consumer compile separately without friend paths. The four new tests join 21 prior controls. No real session, UI, Android or formal acceptance evidence.
+
+```bash
+export P39_02=/checkout-d/proposals/book2/D/P39.02
+export A20=/checkout/proposals/book2/A/P35.07
+export A21=/checkout/proposals/book2/A/P35.07
+export KERNEL=/absolute/path/to/kernel/src/main/kotlin/studio/kernel
+export FACTS=/checkout/proposals/book2/A/P35.03/src/main/kotlin/studio/engine/world/SeasonFacts.kt
+JARS=/absolute/path/to/jars bash check-handover.sh
+```
