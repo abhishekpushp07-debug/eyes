@@ -94,13 +94,14 @@ internal class CallTale {
 
     fun ringing(
         asks: Boolean,
+        seconds: Int? = null,
         play: Scene.(TitleSession) -> Unit,
     ) {
         val story =
             VirtualDirector(
                 { scope, clock ->
                     val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                    TitleSession(scope, title, episode(asks), clock, dispatcher = dispatcher)
+                    TitleSession(scope, title, episode(asks, seconds), clock, dispatcher = dispatcher)
                 },
                 { it.state },
             )
@@ -125,7 +126,11 @@ internal class CallTale {
         }
     }
 
-    private fun episode(asks: Boolean): EpisodePack {
+    /** [seconds]: how long it rings before nobody has answered. */
+    private fun episode(
+        asks: Boolean,
+        seconds: Int?,
+    ): EpisodePack {
         val ring = SysEvent("call.incoming", mapOf("kind" to "voice", "who" to ravi.name))
         val end = SysEvent("call.ended", mapOf("who" to ravi.name, "dur" to "0 min 20 sec"))
         val ops =
@@ -152,7 +157,9 @@ internal class CallTale {
             ).map { OptionDef(it, say = it, outcome = listOf(Op.Say(me.id, Body.Text(it)))) }
         val question = InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Take it?", null, options)
         val roles = JsonArray(listOf(JsonPrimitive("answer"), JsonPrimitive("decline")))
-        val direction = mapOf("choice.${ops.indexOf(Op.Ask(QUESTION))}" to JsonObject(mapOf("call" to roles)))
+        val clock = seconds?.let { mapOf("deadline" to JsonPrimitive(it), "onTimeout" to JsonPrimitive(SECOND)) }
+        val told = JsonObject(mapOf("call" to roles) + clock.orEmpty())
+        val direction = mapOf("choice.${ops.indexOf(Op.Ask(QUESTION))}" to told)
         val header = PackHeader(manifest.id, SeasonId("s1"), FIRST, "One", StoryDate(YEAR, FIRST, FIRST), "")
         return if (asks) EpisodePack(header, ops, listOf(question), direction = direction) else EpisodePack(header, ops)
     }
