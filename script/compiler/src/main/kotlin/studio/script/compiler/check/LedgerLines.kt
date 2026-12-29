@@ -1,0 +1,122 @@
+package studio.script.compiler.check
+
+import studio.kernel.ContactId
+import studio.kernel.FactId
+import studio.kernel.Fold
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.SourceRef
+import studio.script.compiler.bind.invalid
+import studio.script.compiler.lower.Written
+import studio.script.model.ir.InteractionDef
+import studio.script.model.story.Fact
+import studio.script.model.story.LedgerBook
+import studio.script.model.story.StoryLine
+import studio.script.model.story.Witness
+
+/** Words that carry a fact. */
+internal class Telling(
+    val fact: FactId,
+    val speech: Speech,
+)
+
+/** Somebody does or says what he can only do when he knows it. */
+internal class Deed(
+    val fact: FactId,
+    val who: Set<ContactId>,
+    val at: Moment,
+    val ref: SourceRef,
+)
+
+/** Where the script tells the facts of the ledger, and where somebody acts on one. Lines of another season stay out. */
+internal class LedgerLines(
+    private val input: SeasonInput,
+    private val book: Written<LedgerBook>,
+) {
+    val readable: Readable = WatchBooks.readable(input)
+    val problems = mutableListOf<Problem>()
+    private val talk = readable.talk
+
+    val told: List<Telling> =
+        rows("told", book.value.told, Fact::told).flatMap { (path, row) ->
+            val at = moment(path, row) ?: return@flatMap emptyList()
+            val words = if (row.who.isEmpty()) words(at) else listOf(spoken(row, at))
+            if (words.none { it.thread != null || it.near != null }) {
+                fault(path, "Nobody hears this line. Write a [[told]] that says 'who'")
+            }
+            words.map { Telling(row.fact, it) }
+        }
+
+    val acts: List<Deed> =
+        rows("acts", book.value.acts, Fact::acts).mapNotNull { (path, row) ->
+            val at = moment(path, row) ?: return@mapNotNull null
+            val who = row.who.ifEmpty { words(at).mapNotNull { it.from } }.toSet()
+            if (who.isEmpty()) fault(path, "Nobody speaks in this line. Write an [[acts]] that says 'who'")
+            Deed(row.fact, who, at, ref(row))
+        }
+
+    /** A line that stands with its fact and a row that stands for itself are the same thing. */
+    private fun rows(
+        name: String,
+        written: List<Witness>,
+        lines: (Fact) -> List<StoryLine>,
+    ): List<Pair<String, Witness>> {
+        val short =
+            book.value.fact.flatMapIndexed { index, fact ->
+                lines(fact).mapIndexed { line, at -> "fact[$index].$name[$line]" to Witness(fact.id, at) }
+            }
+        val all = short + written.mapIndexed { index, row -> "$name[$index]" to row }
+        return all.filter { (_, row) -> row.at.season == input.tree.season.id }
+    }
+
+    /** Null when the row does not say which answer it means. */
+    private fun moment(
+        path: String,
+        row: Witness,
+    ): Moment? {
+        val op =
+            talk.chapters
+                .first { it.number == row.at.episode }
+                .ops.first + row.at.pc
+        val question = talk.step(op).question
+        val words = row.option
+        if (question == null || words == null) {
+            if (question != null) fault(path, "This is a question. Write a row of its own that says which 'option'")
+            if (words != null) fault("$path.option", "There is no question at this line")
+            return Moment(op).takeIf { question == null && words == null }
+        }
+        val option = question.starting(words).singleOrNull()
+        if (option == null) fault("$path.option", "No single answer begins with these words")
+        return option?.let { Moment(op, it) }
+    }
+
+    private fun InteractionDef.starting(words: String): List<Int> {
+        val key = Fold.normalize(words)
+        return options.indices.filter { index ->
+            listOfNotNull(options[index].say, options[index].label).any { Fold.normalize(it).startsWith(key) }
+        }
+    }
+
+    /** What the player says with an answer counts, not what comes back. */
+    private fun words(at: Moment): List<Speech> {
+        val all = talk.speeches.filter { it.at?.op == at.op && it.at.option == at.option }
+        return if (at.option == null) all else all.filter { it.from == talk.player }.ifEmpty { all }
+    }
+
+    private fun spoken(
+        row: Witness,
+        at: Moment,
+    ) = Speech(ref(row), at, null, null, row.who.toSet(), emptyList())
+
+    private fun ref(row: Witness): SourceRef =
+        input.episodes
+            .first { it.pack.header.episode == row.at.episode }
+            .sources.refs[row.at.pc]
+
+    private fun fault(
+        path: String,
+        message: String,
+    ) {
+        problems.add(invalid(book.at(path), message, ProblemCode.BIND_FACT_INVALID))
+    }
+}
