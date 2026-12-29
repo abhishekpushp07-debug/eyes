@@ -1,0 +1,11 @@
+id,status,commit,date,checks,notes
+P67.01,built,c772177ac,2026-12-29,"JVM TimelineTest 18 of 18; 300 random nights against counting every minute; 3 of 3 deliberate breaks of order and shared roads caught","D's first check found roads not shared along a chain of names and a hollow test of the order; both mended, D looks again. API"
+P67.02,built,5591dbc79,2026-12-29,"JVM TimelineTableTest 4 of 4; 11 kinds of unsound table cannot be built","Goes through StoryTable. D looks again. API"
+P67.03,built,5591dbc79,2026-12-29,"JVM TimelinesTest 9 of 9","B broke 17 places, 9 survived; 6 have a test now. Open: a message kept in another episode, and the order of messages and stated facts. One has no effect today. B looks again. API"
+P67.05,built,d96a0d72c,2026-12-29,"JVM TimelineBookTest 4 of 4","C checks. API"
+P67.06,built,fb2e1a471,2026-12-29,"JVM CallRecordBookTest 3 of 3","C checks. API"
+P67.07,built,5f7571be8,2026-12-29,"Android build of :surfaces exit 0; LaneAxisTest 7 of 7, NightFallTest 3 of 3","D checks"
+P67.08,built,6f7806446,2026-12-29,"Android build of :surfaces exit 0; StrandsTest 10 of 10","D checks"
+P67.14,blocked,5591dbc79,2026-12-29,"JVM TimelineAnswersTest 6 of 6, TimelineQuestionTest 2 of 2; three more tests pass only with the patch","Two changes in files of S02: docs/blockers/P67.14.md. API"
+P67.22,built,b49094bb0,2026-12-29,"JVM P67NightTest 6 of 6 at 5591dbc79","Has to run again after d96a0d72c changed the reader of the table. B checks"
+P74.01,built,3cecf9575,2026-12-29,"JVM RoadsTest 9 of 9; 1500 random small seasons agree with playing every road","B checks whether Nowhere is a proof. API"
