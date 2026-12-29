@@ -1,5 +1,6 @@
 package studio.script.compiler.emit
 
+import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -168,7 +169,6 @@ private fun named(
                         it,
                         tables,
                     ).getOrNull()
-                    ?.story
             }.flatMap { it.assets() }
     val books =
         tables.title.flatMap { table ->
@@ -176,7 +176,9 @@ private fun named(
             val toml = path?.let { TomlSource.read(it).getOrNull() }
             toml?.let { table.assets(path.name, it) }.orEmpty()
         }
-    return (episodes + books).mapTo(mutableSetOf()) { it.id }
+    val benches = BenchFiles(source.titleDir)
+    val notes = episodes.filter { it.kind == "voice" }.mapNotNull { AssetId.of(it.id).getOrNull() }
+    return (episodes + books).mapTo(mutableSetOf()) { it.id } + notes.flatMap(benches::behind).map { it.value }
 }
 
 /** Folder, ending and kind. The first line that fits wins. Each road of TitleWalker below assets/ has its line. */

@@ -40,7 +40,6 @@ import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryLine
-import studio.script.model.story.StoryTable
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -115,10 +114,14 @@ internal fun evening(
     streams: StreamTable = StreamTable(),
     edits: EditTable = EditTable(),
     films: List<FilmDef> = emptyList(),
+    sheets: List<FilmDef> = films,
 ): EpisodePack {
-    val sheets = films.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
+    val pictured = sheets.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
     val pack =
-        EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = sheets), ops.toList())
+        EpisodePack(
+            PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = pictured),
+            ops.toList(),
+        )
     val rows =
         listOf(
             SocialTable.TABLE row social,

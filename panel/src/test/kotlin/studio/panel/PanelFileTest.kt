@@ -33,6 +33,7 @@ class PanelFileTest {
             PanelRecord.Lost(at, day, LostWhy.TOO_MUCH),
             PanelRecord.Answer(at, day, AfterQuestion.HARDEST, AfterAnswer.PEOPLE),
             PanelRecord.Answer(at, day, AfterQuestion.REMEMBER),
+            PanelRecord.Broken(at, day, BrokenHow.FELL),
             PanelRecord.Finished(at, day),
         )
     private val yes = PanelYes(promise = ONCE, counts = ONCE)

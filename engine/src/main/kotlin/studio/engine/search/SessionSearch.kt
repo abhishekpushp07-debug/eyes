@@ -7,6 +7,7 @@ import studio.engine.edit.strayEdits
 import studio.engine.files.RevealedFiles
 import studio.engine.query.InteractionView
 import studio.engine.query.incomingMessages
+import studio.engine.query.lasting
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -160,7 +161,7 @@ internal class SessionSearch(
         for (thread in frame.view.incomingMessages().keys) {
             if (thread !in allowed) continue
             val context = OpContext.InThread(thread)
-            val rows = frame.view.items(context)
+            val rows = frame.view.lasting(thread)
             chats[context] =
                 if (thread in saved) {
                     rows.filter { row ->

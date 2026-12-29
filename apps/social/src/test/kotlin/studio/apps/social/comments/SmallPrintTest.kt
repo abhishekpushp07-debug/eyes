@@ -130,6 +130,14 @@ internal class SmallPrintTest {
             assertTrue("Nobody commented." in said())
         }
 
+    @Test
+    fun whoeverHasTheWordsBeforeCanReadThemAlsoWhenNothingCanBeKept() =
+        opened(persistentListOf(PostSamples.states[EDITED].copy(take = null))) {
+            press("Ben, 23:49. ${PostSamples.WORDS} Edited at 23:52")
+            advance(SETTLE)
+            assertTrue(PostSamples.BEFORE in said())
+        }
+
     private fun labels(language: String): List<String> {
         val words = SocialWords(Words.of(language))
         return PostSamples.states.map(words::spoken)

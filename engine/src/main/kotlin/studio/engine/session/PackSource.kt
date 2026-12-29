@@ -20,6 +20,12 @@ public interface PackSource {
 
     public suspend fun episode(key: EpisodeKey): Outcome<EpisodePack>
 
+    /** The episode as an earlier build had it, by its structure hash. Null when this build does not carry it. */
+    public suspend fun earlier(
+        key: EpisodeKey,
+        structure: String,
+    ): EpisodePack? = null
+
     public fun openAsset(
         title: TitleId,
         asset: AssetId,

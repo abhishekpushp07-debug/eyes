@@ -9,11 +9,15 @@ import studio.apps.social.feed.Said
 import studio.apps.social.feed.SmallPrint
 import studio.engine.social.Social
 import studio.engine.world.PlayerPin
+import studio.kernel.AssetId
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.Words
 import studio.script.model.ir.Body
+import studio.script.model.story.Reel
+import studio.script.model.story.StoryLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -102,6 +106,14 @@ internal class PageFacesTest {
         )
         assertNull(lost.post("home"))
         assertEquals("home", pages(kept = listOf(host)).post("home")?.post?.id, "a post that only he still has")
+    }
+
+    @Test
+    fun aReelThatWasTakenDownOpensWhatPeopleWroteAndNoEmptyStage() {
+        val clip = Reel("home", StoryLine(SeasonId("s"), 1, 1), AssetId("room"), AssetId("poster"), "A room")
+        val standing = post(line(1, "Home.")).copy(reel = clip)
+        assertEquals(Place(Kind.REEL, "home"), pages(standing).open("home"))
+        assertEquals(Place(Kind.POST, "home"), pages(standing.copy(line = line(1, null, removal))).open("home"))
     }
 
     @Test

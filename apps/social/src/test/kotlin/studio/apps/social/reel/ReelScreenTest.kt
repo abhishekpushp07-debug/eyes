@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -115,6 +116,18 @@ internal class ReelScreenTest {
     }
 
     @Test
+    fun whoCanTakeNothingMoreCanStillGiveBack() {
+        val full = ReelSamples.reel("one").copy(take = false, kept = persistentSetOf(1))
+        watching(player = false, reel = full) {
+            assertFalse(KEEP in said())
+            press("One frame on")
+            advance(64)
+            press("Let go")
+            assertEquals(listOf("one" to 1), kept)
+        }
+    }
+
+    @Test
     fun whoLeavesClosesTheClips() {
         watching {}
         assertTrue(ClipRole.entries.all { video.at(it) == null })
@@ -138,11 +151,12 @@ internal class ReelScreenTest {
         reduceMotion: Boolean = false,
         player: Boolean = true,
         first: ReelPlace = ReelPlace("one"),
+        reel: ReelFace = ReelSamples.reel("one"),
         block: SocialHost.() -> Unit,
     ) = onScreen({
         StudioTheme(reduceMotion = reduceMotion) {
             spokenIn(ENGLISH) {
-                val reels = persistentListOf(ReelSamples.reel("one"), ReelSamples.reel("two"))
+                val reels = persistentListOf(reel, ReelSamples.reel("two"))
                 val acts = ReelActs({ _, _ -> }, { id, frame -> kept += id to frame }) { left = true }
                 val show = Show({ asset, modifier -> ReelSamples.Painted(asset, modifier) }, video.takeIf { player })
                 ReelScreen(reels, first, acts, show)

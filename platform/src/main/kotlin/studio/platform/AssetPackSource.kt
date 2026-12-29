@@ -105,6 +105,9 @@ public class AssetPackSource(
             true
         }
 
+    /** Whether this app trusts a studio at all. False in every public build. */
+    public val sealed: Boolean get() = seal.stands
+
     /** True when he was in before and this phone can no longer read the key of his door. */
     public fun lost(id: TitleId): Boolean = seal.doors.lost(id)
 
@@ -154,6 +157,25 @@ public class AssetPackSource(
         expected: ContentHash,
     ): Outcome<EpisodePack> = readEpisode(key, expected)
 
+    /** Only the index says which editions there are, so a save can never name a file. */
+    override suspend fun earlier(
+        key: EpisodeKey,
+        structure: String,
+    ): EpisodePack? =
+        withContext(dispatchers.io) {
+            val source = folders.select(key.title).getOrNull() ?: return@withContext null
+            val path = key.earlierPaths(structure).firstOrNull(source.index::holds) ?: return@withContext null
+            checked { source.read(key, path) }.getOrNull()
+        }
+
+    private fun TitleSource.read(
+        key: EpisodeKey,
+        path: String,
+    ): Outcome<EpisodePack> {
+        val expected = PackExpectation(key.title, key.season, key.episode, title.cast, release)
+        return PackReader.read(index.pack(path, open), expected)
+    }
+
     private suspend fun readEpisode(
         key: EpisodeKey,
         digest: ContentHash?,
@@ -162,11 +184,7 @@ public class AssetPackSource(
             if (key.episode <= ZERO || SeasonId.of(key.season.value).getOrNull() == null) return@withContext missing()
             folders.select(key.title).flatMap { source ->
                 if (digest != null && digest != source.index.digest(key)) return@flatMap mismatch()
-                checked {
-                    val bytes = source.index.pack(key.packPath, source.open)
-                    val expected = PackExpectation(key.title, key.season, key.episode, source.title.cast, release)
-                    PackReader.read(bytes, expected)
-                }
+                checked { source.read(key, key.packPath) }
             }
         }
 

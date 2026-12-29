@@ -2,6 +2,7 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -46,8 +47,7 @@ internal class Ledger(
         seq: Int,
     ): Ledgers.Version? {
         val thread = row.on ?: return null
-        val rows = frame.view.items(OpContext.InThread(thread))
-        val bubble = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble
+        val bubble = frame.view.row(OpContext.InThread(thread), seq) as? Item.Bubble
         val words = bubble?.body as? Body.Text ?: return null
         return Ledgers.Version(thread, seq, words.text)
     }
@@ -73,6 +73,11 @@ internal class Ledger(
     private fun FlagExpr?.held(seq: Int): Boolean =
         this == null || terms.all { term -> (frame.view.setAt(term.flag)?.let { it < seq } ?: false) != term.negated }
 }
+
+internal fun RevealedWorld.row(
+    context: OpContext,
+    seq: Int,
+): Item? = items(context).run { getOrNull(binarySearchBy(seq) { it.seq }) }
 
 private const val START = 0
 private const val FIRST = 1

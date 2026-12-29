@@ -115,7 +115,20 @@ internal class WatchLowering(
         val carried = written + open.branch
         val last = shut?.episode ?: episodes.lastKey()
         if (last > open.episode && (open.branch - written).any { open.changes(it) }) refuse(row, "opens")
+        lasting(row, open.branch - written, shut, carried)
         return Window(row, open, shut, carried, shut?.let { after(row, it, carried) })
+    }
+
+    /** A later season sees nothing of this one, so there a border in a branch would count for everybody. */
+    private fun lasting(
+        row: WatchRow,
+        opens: Set<FlagExpr.Term>,
+        shut: Border?,
+        carried: Set<FlagExpr.Term>,
+    ) {
+        if (input.tree.season.id == seasons.last()) return
+        if (row.until?.season != input.tree.season.id && opens.isNotEmpty()) refuse(row, "opens")
+        if ((shut?.branch.orEmpty() - carried).isNotEmpty()) refuse(row, "shuts")
     }
 
     /** What still holds after a window that shut in one branch only. Null when it is shut in every world. */

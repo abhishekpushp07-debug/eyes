@@ -8,9 +8,11 @@ import studio.engine.social.Social
 import studio.media.video.api.ClipRole
 import studio.media.video.api.PlaybackState
 import studio.media.video.fake.FakeVideoEngine
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.story.Comment
+import studio.script.model.story.FilmDef
 import studio.script.model.story.Reel
 import studio.script.model.story.SocialTable
 import kotlin.test.Test
@@ -27,7 +29,9 @@ import kotlin.test.assertTrue
 internal class SocialReelRoadTest {
     private val film = ReelSamples.film()
     private val reel = Reel("visit", lineAt(1), film.id, film.stills.poster, "A man crosses the room")
-    private val pack =
+    private val pack = pack(listOf(film))
+
+    private fun pack(sheets: List<FilmDef>) =
         evening(
             Op.Enter(OpContext.InThread(pond)),
             say(ann, VISIT, 20),
@@ -37,10 +41,12 @@ internal class SocialReelRoadTest {
             Op.Lock("Night", true),
             social = SocialTable(reel = listOf(reel), comment = listOf(Comment(lineAt(2), on = "visit", id = "asks"))),
             films = listOf(film),
+            sheets = sheets,
         )
 
     private fun evening(
         video: FakeVideoEngine? = null,
+        pack: EpisodePack = this.pack,
         check: RunningPhone.() -> Unit,
     ) = played(pack, video = video) {
         turnTo(OpContext.InApp(square))
@@ -79,13 +85,15 @@ internal class SocialReelRoadTest {
         }
 
     @Test
-    fun aLinkLeadsToThePictureHeKeptAndACommentToWhatPeopleWrote() =
+    fun aLinkLeadsToTheLastPictureHeKeptAndACommentToWhatPeopleWrote() =
         evening {
             val row = row(VISIT)
             follow(pond, row)
             assertTrue(sees("0:00.00"), "none is kept yet: ${screen.said()}")
-            repeat(2) { touch(ON) }
-            touch(KEEP)
+            repeat(2) {
+                touch(ON)
+                touch(KEEP)
+            }
             follow(null, null)
             assertTrue(sees("Square"))
             follow(pond, row)
@@ -98,6 +106,15 @@ internal class SocialReelRoadTest {
                     .line.place.seq,
             )
             assertTrue(sees("Comments") && sees(ASKS))
+        }
+
+    /** Nobody could go through it, so it does not pretend: it is its poster, its words and what people wrote. */
+    @Test
+    fun aReelWithoutItsStillsIsAPosterWithWords() =
+        evening(pack = pack(emptyList())) {
+            touch(VISIT)
+            assertTrue(sees(VISIT) && sees("1 comment"), "${screen.said()}")
+            assertFalse(sees(ON) || sees(KEEP))
         }
 
     @Test

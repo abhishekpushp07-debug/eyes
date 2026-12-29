@@ -67,33 +67,31 @@ internal fun waiting(
     top: String?,
 ): Int = entries.indexOfFirst { it.id == top }.coerceAtLeast(NONE)
 
+/** What has no day of its own was written after the line below it, so it has the day of that one. */
+internal fun <T, D : Any> List<T>.days(of: (T) -> D?): List<D?> {
+    var below: D? = null
+    return asReversed().map { line -> (of(line) ?: below).also { below = it } }.asReversed()
+}
+
 /**
- * A day is a heading before the first of its lines. A line without a day stays under the last heading. The heading takes its
- * key from the oldest line of its day, so that it stays the same one when a newer line comes under it.
+ * A day is a heading before the first of its lines. The heading takes its key from the oldest line of its day, so that it
+ * stays the same one when a newer line comes under it.
  */
 internal fun feedRows(
     feed: FeedFace,
     held: Int,
 ): List<FeedRow> {
-    val days = mutableListOf<MutableList<EntryFace>>()
-    for (entry in feed.entries.drop(held)) {
-        val day = entry.stamp.day
-        val same =
-            days.isNotEmpty() && (
-                day.isEmpty() || day ==
-                    days
-                        .last()
-                        .first()
-                        .stamp.day
-            )
-        if (same) days.last() += entry else days += mutableListOf(entry)
-    }
+    val entries = feed.entries.drop(held)
+    val days = entries.days { entry -> entry.stamp.day.ifEmpty { null } }
     return buildList {
         if (feed.stories.isNotEmpty()) add(FeedRow.Stories)
-        for (day in days) {
-            val label = day.first().stamp.day
-            if (label.isNotEmpty()) add(FeedRow.Day(label, day.last().id))
-            day.mapTo(this) { it.row() }
+        entries.forEachIndexed { n, entry ->
+            val day = days[n]
+            if (day != null && day != days.getOrNull(n.dec())) {
+                val same = days.subList(n, days.size).takeWhile { it == day }
+                add(FeedRow.Day(day, entries[n + same.lastIndex].id))
+            }
+            add(entry.row())
         }
         add(FeedRow.End)
     }
