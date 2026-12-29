@@ -117,7 +117,8 @@ Contract: no public name changes.
 
 Done when:
 - [JVM] all tests of :engine: green before and after each commit, the dump of the API unchanged
-- [BUILD] each file stands at least 60 lines under the limit
+- [BUILD] each file stands at least 60 lines under the limit. `Selectors.kt` does not: with 270 lines it stands 30 under it. What is left there is its public
+  face, and moving that would change every caller. So it takes no new body: the selector of a phase is an extension in a file of its own
 
 ## P52.05 [U] :script:model: :engine: The phones of a title and the one in hand
 
