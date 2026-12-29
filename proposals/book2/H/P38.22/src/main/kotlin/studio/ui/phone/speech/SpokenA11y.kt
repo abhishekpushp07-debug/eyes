@@ -163,6 +163,7 @@ internal class SpokenA11yHost(
     private val displays = ArrayDeque<SpokenA11y.Display>()
     private var wanted: SpokenA11y.Playback? = null
     private var playing: Active? = null
+    private var probeRequested: Active? = null
     private var stopping = false
     private var draining = false
     private var settings = Settings(readerOn, soundOn, soundCaptions = true)
@@ -196,7 +197,10 @@ internal class SpokenA11yHost(
         receive(token, if (wanted === token) Signal.FINISHED else Signal.CANCELLED)
 
     // One independent observation after a possible missed callback. Elapsed time cannot prove silence.
-    fun reconcile() = drain(checkStatus = true)
+    fun reconcile() {
+        probeRequested = playing
+        drain()
+    }
 
     private fun receive(token: SpokenA11y.Playback, signal: Signal) {
         if (playing?.token !== token) return
@@ -225,13 +229,18 @@ internal class SpokenA11yHost(
         drain()
     }
 
-    private fun drain(checkStatus: Boolean = false) {
+    private fun drain() {
         if (draining) return
         draining = true
         try {
-            val active = playing
-            if (checkStatus && active != null) active.output.status(active.token)?.let { receive(active.token, it) }
-            while (!stopping) {
+            while (true) {
+                // A start or cut can request recovery inline. Coalesce until its exact request has been checked.
+                val probe = probeRequested
+                if (probe != null && probe === playing) {
+                    probe.output.status(probe.token)?.let { receive(probe.token, it) }
+                }
+                probeRequested = null
+                if (stopping) return
                 val current = playing
                 val next = wanted
                 val pending = policy.pending

@@ -888,6 +888,45 @@ class SpokenVoiceTest {
     private fun surface(show: (Display) -> Unit = {}) = SpokenOutput(show, reader::read, voice::speak)
     private val host = SpokenA11yHost(true, true, surface())
 
+    @Test fun readerRecoveryRequestedDuringPostWaitsForTheRequestBeforeProbing() {
+        val region = PoliteReader(
+            post = { token, receive ->
+                receive(Event.DRAINED)
+                repeat(2) { host.reconcile() }
+                log.add("posted ${token.text}")
+                true
+            },
+            cancel = { error("unexpected cancellation") },
+            probe = {
+                log.add("probe ${it.text}")
+                setOf(Event.FINISHED)
+            },
+        )
+        host.present(line.copy(sounds = listOf("[tone]")), SpokenOutput({}, region::read, voice::speak))
+        assertEquals(listOf("posted [tone]", "probe [tone]", "play 1"), log)
+    }
+
+    @Test fun recoveryRequestedDuringCutWaitsForReturnAndProbesTheFadingVoiceOnce() {
+        val player = SpokenVoice(
+            play = { id, receive ->
+                voices[id] = receive
+                true
+            },
+            cut = { id, fade ->
+                voices.getValue(id)(Event.CANCELLED)
+                repeat(2) { host.reconcile() }
+                log.add("cut $id $fade")
+            },
+            probe = {
+                log.add("probe $it")
+                setOf(Event.DRAINED)
+            },
+        )
+        host.present(line, SpokenOutput({}, reader::read, player::speak))
+        host.output(readerOn = true, soundOn = false)
+        assertEquals(listOf("cut 1 30", "probe 1", "read caption"), log)
+    }
+
     @Test fun zeroVolumeBeforeTheNotificationArrivesReadsTheSoundThenTheMutedCaption() {
         var volume = 1
         val samples = mutableListOf<Int>()

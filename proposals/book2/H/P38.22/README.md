@@ -31,6 +31,8 @@ Bind each accepted start to its own `SpokenOutput.Request`. For a suspending pla
 
 The old output owns cancellation and status until silent, including across surface changes. Stop only that request, with a requested 30 ms voice fade or 0 ms reader cancellation. Acknowledge when no queued speech or fade remains. Call `host.reconcile()` after a missed callback. A nonblocking request status may return an independent signal or `null` when uncertain. A timeout cannot establish silence.
 
+To reproduce a missed callback during a cut, run `SpokenVoiceTest.recoveryRequestedDuringCutWaitsForReturnAndProbesTheFadingVoiceOnce`. Mute a recording and have the cut report `CANCELLED`, then call `reconcile()` twice before returning. Only the probe has `DRAINED`. Previously both calls were lost and the caption never played. The host now probes once after the cut returns and reads the caption once. The same rule applies when a reader calls `reconcile()` before its post returns. A completed request cannot transfer its probe to the next line.
+
 To reproduce, run `SpokenVoiceTest.zeroVolumeBeforeTheNotificationArrivesReadsTheSoundThenTheMutedCaption`. Queue a described call during a recorder fade with captions off, then drop volume to zero before drain without delivering a volume notification. Cached flags started the second recording. The sample now reveals the sound and waits for its reader to finish and drain before reading the caption once.
 
 Only synthetic JVM fixtures ran. Platform completion and drain signals, measured fade, Android integration and wiring to P38.08, P38.13, P27.23 and P28.23 remain open.
