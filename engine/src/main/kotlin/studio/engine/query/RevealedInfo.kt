@@ -24,6 +24,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
+import studio.script.model.ir.parts
 import studio.script.model.ir.reveal
 
 /**
@@ -85,11 +86,10 @@ internal fun World.allowsInfo(
     pack: EpisodePack,
     target: Target,
 ): Boolean =
-    when (target) {
-        is InfoTarget -> infoAt(pack, target.thread, seq)?.target(target.row) == target
-        is Target.Against -> allowsInfo(pack, target.target)
-        is Target.Sequence -> target.items.all { allowsInfo(pack, it) }
-        else -> true
+    if (target is InfoTarget) {
+        infoAt(pack, target.thread, seq)?.target(target.row) == target
+    } else {
+        target.parts().all { allowsInfo(pack, it) }
     }
 
 private class MemberHistory(
