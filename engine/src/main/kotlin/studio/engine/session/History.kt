@@ -6,6 +6,9 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.changesAnother
+import studio.engine.edit.edits
+import studio.engine.edit.worded
 import studio.engine.query.NotebookPage
 import studio.engine.query.signedPage
 import studio.engine.vm.Replayer
@@ -40,6 +43,7 @@ internal class History(
     private val mutex = Mutex()
     private val episodes = mutableListOf<Transcript>()
     private val rows = mutableMapOf<ThreadId, PersistentList<HistoryItem>>()
+    private val reworded = mutableMapOf<HistoryItem, HistoryItem>()
     private var cached = SeasonState()
     private var priorCount = NONE
 
@@ -52,12 +56,22 @@ internal class History(
             val key = view.raw.episode
             if (season !== cached) update(key, season)
             val earlier = rows.getOrPut(id) { previous(id) }
-            if (key.episode <= season.results.size) return@withLock earlier
             val current = view.items(OpContext.InThread(id))
-            if (current.isEmpty()) return@withLock earlier
-            earlier.addingAll(
-                current.map { HistoryItem(priorCount + it.seq, key.episode, it, view.ended, view.pcOf(it.seq)) },
-            )
+            val today = current.map { HistoryItem(priorCount + it.seq, key.episode, it, view.ended, view.pcOf(it.seq)) }
+            val again = key.episode <= season.results.size
+            if (earlier.none { it.item.changesAnother } && current.none { it.changesAnother }) {
+                return@withLock if (again) earlier else earlier.addingAll(today)
+            }
+            // A later episode must not put its words into the one that is played again.
+            val (before, after) = earlier.partition { it.episode < key.episode }
+            val packs = episodes.take(key.episode.dec()).map { it.end?.pack } + view.pack
+            val now =
+                (before + today).worded(
+                    packs.flatMap { it.edits },
+                    title.cast,
+                    key.season,
+                ) { reworded.getOrPut(it) { it } }
+            (if (again) now.filter { it.episode < key.episode } + after else now).toPersistentList()
         }
 
     /** Return only episodes strictly before the active playback. A restart may revisit an older key. */
@@ -103,6 +117,7 @@ internal class History(
         }
         cached = season
         rows.clear()
+        reworded.clear()
     }
 
     private fun previous(id: ThreadId): PersistentList<HistoryItem> {

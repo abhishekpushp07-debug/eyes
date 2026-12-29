@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import studio.engine.edit.changedThreads
 import studio.engine.query.DayBreaks
 import studio.engine.query.InteractionView
 import studio.engine.query.collectIncomingMessages
@@ -30,7 +31,11 @@ public class ItemsPrefix internal constructor(
     private val source: PersistentList<Item>,
     private val revealed: Int,
     private val facts: IntArray = NO_FACTS,
+    private val told: ItemsPrefix? = null,
 ) : AbstractList<Item>() {
+    /** What came line by line. It differs from these rows where a message was changed afterwards. */
+    internal val lines: ItemsPrefix get() = told ?: this
+
     private val played =
         run {
             var low = START
@@ -58,7 +63,11 @@ public class ItemsPrefix internal constructor(
     }
 
     /** Whether playback stayed on this timeline from the given row until now. Silent facts are part of the stay. */
-    public fun unbrokenFrom(index: Int): Boolean = revealed - get(index).seq == played.dec() - position(index)
+    public fun unbrokenFrom(index: Int): Boolean {
+        val seq = get(index).seq
+        if (told != null) return told.unbrokenFrom(told.binarySearchBy(seq) { it.seq })
+        return revealed - seq == played.dec() - position(index)
+    }
 
     private fun position(index: Int): Int {
         var position = index
@@ -145,6 +154,8 @@ public class RevealedWorld internal constructor(
     public val ended: Boolean get() = revealed == raw.seq && raw.status == Status.ENDED
 
     internal val incoming by lazy { collectIncomingMessages() }
+
+    internal val changed by lazy { changedThreads() }
 
     private val time by lazy { clockView() }
 
