@@ -67,7 +67,7 @@ internal class SocialA11yTest(
         video: VideoEngine? = null,
         still: Boolean = false,
         check: RunningPhone.() -> Unit,
-    ) = played(pack, video, still) {
+    ) = played(pack, video = video, still = still) {
         turnTo(OpContext.InApp(square))
         check()
     }

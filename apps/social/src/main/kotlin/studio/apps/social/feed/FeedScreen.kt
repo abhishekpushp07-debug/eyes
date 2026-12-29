@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
@@ -21,19 +20,18 @@ import kotlinx.coroutines.launch
 import studio.apps.social.Heading
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
+import studio.apps.social.TitleBar
 import studio.apps.social.rememberWords
 import studio.apps.social.story.StoryStrip
 import studio.apps.social.story.StripFace
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
-import studio.ui.kit.a11y.heading
 import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
-import studio.ui.phone.shell.reportPhoneHeader
 
 private const val NONE = 0
 private const val SINGLE = 1
@@ -92,15 +90,7 @@ private fun Header(
     onSearch: (() -> Unit)?,
     newer: @Composable () -> Unit,
 ) {
-    val size = Studio.dimens
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .reportPhoneHeader()
-            .padding(start = size.space16, end = size.space4, top = size.space8, bottom = size.space8),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, Modifier.weight(FULL).heading(), Studio.type.title, maxLines = SINGLE)
+    TitleBar(title) {
         newer()
         if (onSearch != null) {
             Pressable(onSearch, description = words[P63Words.SEARCH]) {

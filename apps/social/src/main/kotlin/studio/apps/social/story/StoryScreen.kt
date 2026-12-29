@@ -96,7 +96,7 @@ internal class StoryDeck(
     }
 
     fun look(face: StoryFace) {
-        if (open?.id != face.id || face.said != null) open = face
+        open = face
     }
 
     private fun StoryFace.ended() = copy(said = null, life = life.copy(left = GONE, kept = false))

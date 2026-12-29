@@ -79,7 +79,6 @@ public object P63Words {
     public const val A11Y_STORY_SEEN: String = "social.a11y.story.seen"
     public const val A11Y_STORY_KEPT: String = "social.a11y.story.kept"
     public const val A11Y_STORY_ENDED: String = "social.a11y.story.ended"
-    public const val STREAM_A11Y_MESSAGE: String = "social.stream.a11y.message"
     public const val STREAM_A11Y_REACTION: String = "social.stream.a11y.reaction"
 
     internal val words =
@@ -213,8 +212,6 @@ public object P63Words {
                     "{name} की स्टोरी {time} पर हट गई।",
                     "{name}’s story ended at {time}.",
                 ),
-            STREAM_A11Y_MESSAGE to
-                Line("{name}, {time}. {words}", "{name}, {time}। {words}", "{name}, {time}. {words}"),
             STREAM_A11Y_REACTION to Line("{symbol} {count} baar", "{symbol} {count} बार", "{count} times {symbol}"),
         )
 }
