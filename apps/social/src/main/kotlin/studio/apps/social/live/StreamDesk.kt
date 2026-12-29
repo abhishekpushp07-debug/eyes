@@ -3,11 +3,11 @@ package studio.apps.social.live
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import studio.apps.social.Attending
+import studio.apps.social.Playing
 import studio.apps.social.appName
 import studio.apps.social.feed.Faces
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
-import studio.engine.session.TitleSession
 import studio.engine.social.Social
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -17,8 +17,9 @@ import studio.ui.phone.plugin.SessionPhoneHost
 internal fun StreamDesk(
     route: AppRoute,
     host: SessionPhoneHost<*, *, *>,
-    session: TitleSession,
-) = Attending(route.app, host, session) { frame ->
+    playing: Playing,
+) = Attending(route.app, host, playing) { frame ->
+    val session = playing.session
     val app = route.app
     val name = remember(host, app) { host.appName(app) }
     val room = remember(host, app, frame) { host.faces(frame, name).of(Social.room(frame, app), frame.view.storyClock) }

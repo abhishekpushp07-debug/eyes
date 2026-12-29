@@ -189,7 +189,7 @@ private fun ReelAt(
             keep = { id, frame -> views.find { it.id == id }?.let { desk.keep(it, frame) } },
             leave = leave,
         )
-    ReelScreen(reels, ReelPlace(here.id, here.frame), acts, desk.show.video, desk.show.picture)
+    ReelScreen(reels, ReelPlace(here.id, here.frame), acts, desk.show)
 }
 
 @Composable

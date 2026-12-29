@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.social.ENGLISH
+import studio.apps.social.Show
 import studio.apps.social.SocialHost
 import studio.apps.social.onScreen
 import studio.apps.social.press
@@ -84,6 +85,23 @@ internal class ReelScreenTest {
             assertTrue("The clip does not play. Its words are below." in said())
         }
 
+    /** The number of the picture is all that is kept and all that is handed in later, so either way it is the same answer. */
+    @Test
+    fun oneMomentIsOneAnswerFromTheFilmAndFromTheStills() {
+        watching {
+            now += 1_640
+            advance(64)
+            clip("Hold still")
+            advance(64)
+            press(KEEP)
+        }
+        watching(player = false) {
+            repeat(41) { press("One frame on") }
+            press(KEEP)
+        }
+        assertEquals(List(2) { "one" to 41 }, kept)
+    }
+
     @Test
     fun aKeptPictureOpensAtItsFrameAndStandsStill() {
         for (player in listOf(true, false)) {
@@ -126,12 +144,8 @@ internal class ReelScreenTest {
             spokenIn(ENGLISH) {
                 val reels = persistentListOf(ReelSamples.reel("one"), ReelSamples.reel("two"))
                 val acts = ReelActs({ _, _ -> }, { id, frame -> kept += id to frame }) { left = true }
-                ReelScreen(
-                    reels,
-                    first,
-                    acts,
-                    video.takeIf { player },
-                ) { asset, modifier -> ReelSamples.Painted(asset, modifier) }
+                val show = Show({ asset, modifier -> ReelSamples.Painted(asset, modifier) }, video.takeIf { player })
+                ReelScreen(reels, first, acts, show)
             }
         }
     }) {

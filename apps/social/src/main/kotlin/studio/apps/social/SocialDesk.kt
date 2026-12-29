@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,6 +24,13 @@ import studio.ui.phone.plugin.SessionPhoneHost
 
 private const val FULL = 1f
 
+/** What stays the same object for a whole playback: the run of the story, and the one player of the phone. */
+@Immutable
+internal class Playing(
+    val session: TitleSession,
+    val video: VideoEngine?,
+)
+
 /**
  * One social app in front of the player. The view changes with a line of the story, the frame also with every letter
  * somebody types. Only the first draws anew.
@@ -31,15 +39,15 @@ private const val FULL = 1f
 internal fun SocialDesk(
     route: AppRoute,
     host: SessionPhoneHost<*, *, *>,
-    session: TitleSession,
-    video: VideoEngine?,
-) = Attending(route.app, host, session) { frame ->
+    playing: Playing,
+) = Attending(route.app, host, playing) { frame ->
+    val session = playing.session
     val past by produceState(Social.Past.None, session, frame.playback) { value = Social.past(session) }
     val show =
-        remember(host, past, video) {
+        remember(host, past, playing) {
             Show(
                 photos((host.services as? PhotoServices)?.images) { Social.picture(session.state.value, past, it) },
-                video,
+                playing.video,
             )
         }
     val watched = frame.viewState.player.watched
@@ -58,9 +66,10 @@ internal fun SocialDesk(
 internal fun Attending(
     app: AppId,
     host: SessionPhoneHost<*, *, *>,
-    session: TitleSession,
+    playing: Playing,
     content: @Composable (SessionState) -> Unit,
 ) {
+    val session = playing.session
     val frame by session.state.collectAsState()
     val next = remember(frame, app) { Social.attend(frame, app) }
     LaunchedEffect(next) { next?.let(host::intent) }
