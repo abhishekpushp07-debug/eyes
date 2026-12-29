@@ -27,10 +27,15 @@ internal data class RecordRow(
     val spokenMs: Long = AT_ONCE,
 )
 
+/** [asked] is the number of the line that a paper is put to when he names none: the last thing the other side said. */
 internal data class RecordSheet(
     val title: String,
     val rows: PersistentList<RecordRow>,
-)
+    val asked: Int? = null,
+) {
+    /** The line he answers, whether he took one or not. */
+    fun answered(held: Int?): RecordRow? = (held ?: asked)?.let { rows.getOrNull(it - ONE) }
+}
 
 /** Every letter takes the same time, a comma lets the speaker breathe and the end of a sentence lets him think. */
 internal class TypingPace(
@@ -101,10 +106,10 @@ internal class RecordPen(
     /** A stopped cursor stands still and stays in sight. */
     fun showsCursor(number: Int): Boolean = cursor && number == line && (lit || stopped)
 
-    /** True when line [number] was still being typed. */
+    /** True when line [number] was still being typed. A stopped pen is not hurried either. */
     fun finish(number: Int): Boolean {
         val typing = number == line && elapsed < FINISHED
-        if (typing) elapsed = FINISHED
+        if (typing && !stopped) elapsed = FINISHED
         return typing
     }
 

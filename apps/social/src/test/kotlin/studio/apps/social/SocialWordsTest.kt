@@ -3,6 +3,7 @@ package studio.apps.social
 import studio.apps.social.feed.Change
 import studio.apps.social.feed.NoteFace
 import studio.apps.social.feed.Person
+import studio.apps.social.feed.Picture
 import studio.apps.social.feed.PostFace
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.SmallPrint
@@ -15,6 +16,7 @@ import studio.apps.social.story.StoryCard
 import studio.apps.social.story.StoryLife
 import studio.apps.social.story.spoken
 import studio.apps.social.story.under
+import studio.kernel.AssetId
 import studio.script.model.Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,6 +67,7 @@ internal class SocialWordsTest {
         assertEquals("Clip", words.clip(""))
         assertEquals("2 newer posts", words.newer(2))
         assertEquals("Something newer", words.newer(0))
+        assertEquals("Picture", words.spoken(Picture(AssetId("a"), 1f, "")))
         val note = NoteFace("n", Stamp("", "09:00"), "Ann made her page private.")
         assertEquals("09:00. Ann made her page private.", words.spoken(note))
         assertEquals("Ann made her page private.", words.spoken(note.copy(stamp = Stamp("", ""))))

@@ -20,7 +20,7 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * Searching inside the paper that [reader] draws. It gets the place to stand at, or null while nothing is looked for.
- * [actions] stand beside the result: keep it, or answer with it. "Nowhere" can be kept like any other result.
+ * [actions] stand beside the result: keep it, or hand it in. "Nowhere" can be kept like any other result.
  */
 @Composable
 internal fun findable(

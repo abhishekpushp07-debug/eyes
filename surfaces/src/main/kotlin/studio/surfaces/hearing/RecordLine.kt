@@ -1,6 +1,7 @@
 package studio.surfaces.hearing
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -28,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import studio.kernel.Lexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalTextLayoutAudit
@@ -128,13 +131,19 @@ private fun RowScope.words(
     )
 }
 
-/** A rubber stamp comes after the words, lies a little askew and does not mind the ruled line of the margin. */
+/** A rubber stamp comes down after the words, lies a little askew and does not mind the ruled line of the margin. */
 @Composable
 private fun stamp(
     row: RecordRow,
     hand: RecordHand,
 ) {
     val look = hand.look
+    val fall = remember { Animatable(if (hand.pen.isWritten(row.number)) END else START) }
+    val still = Studio.reduceMotion
+    LaunchedEffect(hand.pen) {
+        snapshotFlow { hand.pen.isWritten(row.number) }.first { it }
+        if (still) fall.snapTo(END) else fall.animateTo(END, MotionTokens.timed(STAMPING_MS, FastOutLinearInEasing))
+    }
     Text(
         text = row.stamp,
         modifier =
@@ -142,7 +151,9 @@ private fun stamp(
                 .padding(top = CLOSE.dp)
                 .wrapContentWidth(Alignment.End, unbounded = true)
                 .graphicsLayer {
-                    alpha = if (hand.pen.isWritten(row.number)) END else START
+                    alpha = if (fall.value > START) END else START
+                    scaleX = END + (END - fall.value) * ABOVE
+                    scaleY = scaleX
                     rotationZ = ASKEW
                     translationX = (GAP + CLOSE).dp.toPx()
                 }.border(EDGE.dp, look.ink.stamp, RoundedCornerShape(CORNER.dp))
@@ -192,6 +203,8 @@ private const val STRUCK = "hearing.record.struck"
 private const val STAMPED_AS = "hearing.record.mark"
 private const val TAKE = "hearing.record.take"
 private const val RELEASE = "hearing.record.release"
+private const val STAMPING_MS = 110
+private const val ABOVE = 0.7f
 private const val RULING_MS = 320
 private const val OPENING = 12
 private const val CLOSE = 4

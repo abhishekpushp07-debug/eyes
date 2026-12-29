@@ -1,0 +1,153 @@
+package studio.engine.social
+
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import studio.engine.CheckedVm
+import studio.engine.director.DirectorState
+import studio.engine.director.RevealedWorld
+import studio.engine.director.SceneStarts
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.StreamState
+import studio.engine.vm.Input
+import studio.engine.vm.StoryRows
+import studio.engine.world.Inventory
+import studio.engine.world.PlayerPin
+import studio.engine.world.World
+import studio.kernel.AppId
+import studio.kernel.ContactId
+import studio.kernel.PlaceId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.StreamDef
+import studio.script.model.StreamTable
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.SeedEntry
+import studio.script.model.ir.SeedHistory
+import studio.script.model.ir.SysEvent
+import studio.script.model.pack.TitlePack
+import studio.script.model.story.Comment
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
+import studio.script.model.story.Post
+import studio.script.model.story.SocialTable
+import studio.script.model.story.Story
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The live room through its public door: who writes, until when, and never a word before its time. */
+@Suppress("MagicNumber")
+internal class SocialRoomTest {
+    private val beats = listOf("Ann holds up a key", "It is wet")
+    private val ops =
+        listOf(
+            Op.Enter(OpContext.InThread(pond)),
+            say("Before", day(1, 21)),
+            Op.Sys(SysEvent("app.notice", mapOf("app" to "Square", "text" to "Ann is live · 61 watching")), day(1, 22)),
+            say("Whose is it?", day(1, 22, 1), bo),
+            Op.Narrate(beats, day(1, 22, 2)),
+            say("Mine", day(1, 22, 3), me.id),
+            Op.Sys(SysEvent("app.notice", mapOf("app" to "Square", "text" to "It has ended")), day(1, 22, 9)),
+            say("After", day(1, 22, 11)),
+            say("Much later", day(1, 22, 40)),
+            Op.Lock("Night", true),
+        )
+    private val stream = StreamTable(listOf(StreamDef(square, pc(2), captions = listOf(pc(4)), end = pc(6))))
+    private val pack =
+        pack(1, ops).let {
+            it.withTables(
+                it.tables,
+                mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(stream)),
+            )
+        }
+    private val opening = CheckedVm.run(pack, World.start(villageTitle, pack))
+
+    /** The third line is the player's own and waits for him. */
+    private val step = assertNotNull(CheckedVm.apply(pack, opening.world, Input.Send).getOrNull())
+    private val rows =
+        StoryRows
+            .Builder()
+            .record(opening)
+            .record(step)
+            .build()
+
+    private fun room(
+        revealed: Int,
+        vararg beat: String,
+    ): Social.RoomView {
+        val scene = SceneStarts(PlaceId("yard"), partialBeats = persistentListOf(*beat)).takeIf { beat.isNotEmpty() }
+        val view = RevealedWorld(step.world, revealed, pack, rows)
+        return Social.room(
+            SessionState(view, DirectorState(revealed = revealed, scene = scene), SessionStatus.PLAYING),
+            square,
+        )
+    }
+
+    private fun Social.RoomView.words() = said.map { (it.body as Body.Text).text }
+
+    @Test
+    fun theRoomHoldsWhatIsWrittenBetweenItsFirstAndItsLastLine() {
+        assertEquals(Social.RoomView(), room(1), "nobody is told before it begins")
+        assertEquals(StreamState.Live(pc(2), square, 61, persistentListOf(), null, null), room(2).state)
+        assertEquals("", room(2).name)
+        val told = room(5)
+        assertEquals(listOf("Whose is it?", "Mine"), told.words())
+        assertEquals(listOf(bo, me.id), told.said.map { it.from })
+        assertEquals("Ann", told.name)
+        assertEquals(beats, assertIs<StreamState.Live>(told.state).caption.toList())
+        assertNull(told.endedAt)
+    }
+
+    @Test
+    fun theEndIsToldWithItsMinuteAndThenTheRoomIsEmpty() {
+        for (revealed in 6..7) {
+            assertEquals(StreamState.Ended(pc(2)), room(revealed).state)
+            assertEquals(day(1, 22, 9), room(revealed).endedAt)
+            assertEquals(
+                listOf("Whose is it?", "Mine"),
+                room(revealed).words(),
+                "what comes after the end is no part of it",
+            )
+        }
+        assertEquals(Social.RoomView(), room(8))
+    }
+
+    @Test
+    fun aLineThatIsOnItsWayShowsItsBeatsAndNoOtherLineIsLookedUp() {
+        fun caption(room: Social.RoomView) = assertIs<StreamState.Live>(room.state).caption.toList()
+        assertEquals(beats.take(1), caption(room(3, beats[0])))
+        assertEquals(emptyList(), caption(room(3, "Something else")))
+        assertEquals(beats, caption(room(4, "Something else")))
+    }
+
+    @Test
+    fun anotherAppAndATitleWithoutABroadcastHaveNone() {
+        val view = RevealedWorld(step.world, 5, pack, rows)
+        val frame = SessionState(view, DirectorState(revealed = 5), SessionStatus.PLAYING)
+        assertEquals(Social.RoomView(), Social.room(frame, chat))
+        val plain = RevealedWorld(step.world, 5, pack(1, ops), rows)
+        assertEquals(
+            Social.RoomView(),
+            Social.room(SessionState(plain, DirectorState(revealed = 5), SessionStatus.PLAYING), square),
+        )
+    }
+}

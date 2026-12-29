@@ -12,6 +12,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.ast.Item
+import studio.script.compiler.check.LedgerSecrets
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TomlSource
 import studio.script.model.pack.PackCodec
@@ -50,6 +51,7 @@ internal object SpoilerScan {
                     collect(episode.ast?.items.orEmpty(), release, branches, prompts, ::remember)
                 }
             }
+            LedgerSecrets.of(seasons).forEach(::remember)
             builderLines(source.titleDir, source.titleDir.resolve("builders"), ::remember)
             val inputs = listOfNotNull(source.titleDir, source.titleDir.resolve("builders"), authorRules)
             inputs.filter { Files.isDirectory(it, NOFOLLOW_LINKS) }.forEach { ruleLines(it, ::remember) }
