@@ -87,10 +87,28 @@ class TipsPage(private val currentBook: (() -> SkillBook?)? = null) {
         return true
     }
 
-    /** Consume the returned command once, on explicit request, under the current motion policy. */
+    data class ReplayPolicy(val book: SkillBook?, val motionAllowed: Boolean)
+
+    /** Read one coherent host snapshot after validating the tap. Never reenter the host after this read. */
+    fun replay(row: Row, policy: () -> ReplayPolicy): Replay? {
+        if (row !in published || row !in rows) return null
+        val active = policy()
+        if (row !in published) return null
+        if (active.book !== source) {
+            retire()
+            return null
+        }
+        return command(row, active.motionAllowed)
+    }
+
+    /** Use fixed flags only when preferences cannot change during the host read. */
     fun replay(row: Row, reduceMotion: Boolean, demosEnabled: Boolean): Replay? {
         if (row !in published || row !in rows) return null
-        if (reduceMotion || !demosEnabled) return Replay.Caption(row.words.description)
+        return command(row, !reduceMotion && demosEnabled)
+    }
+
+    private fun command(row: Row, animate: Boolean): Replay {
+        if (!animate) return Replay.Caption(row.words.description)
         return Replay.Demonstrate(when (row.skill) {
             Skill.Choose -> Sample.TapButton
             Skill.Proof -> Sample.SwipeCard

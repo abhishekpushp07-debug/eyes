@@ -17,6 +17,44 @@ class TipsPageTest {
     private val page = TipsPage()
     private fun book(title: String = "a") = SkillBook(directory.root, title)
 
+    @Test fun restoredTapReadsLiveMotionAndCannotCrossAProfileChange() {
+        val a = book()
+        val b = SkillBook(directory.newFolder(), "a")
+        for (source in listOf(a, b)) source.record(Skill.Search, SkillEvent.DoneAssisted)
+        var active = a
+        var reduce = false
+        var reload = false
+        val original = TipsPage {
+            if (reload) reduce = true
+            active
+        }
+        assertTrue(original.open(a) { Words("A", "G") })
+        val old = original.rows.single()
+        val next = assertNotNull(original.restore())
+        val row = next.rows.single()
+        assertNull(next.replay(old) { error("Retired tap") })
+        var reads = 0
+        reload = true
+        assertEquals(Replay.Caption("G"), next.replay(row) {
+            reads++
+            ReplayPolicy(active, !reduce)
+        })
+        assertEquals(1, reads)
+        assertNull(next.replay(row) {
+            active = b
+            ReplayPolicy(active, true)
+        })
+        assertTrue(next.rows.isEmpty())
+        assertTrue(next.open(b) { Words("B", "G") })
+        val second = next.rows.single()
+        assertNull(next.replay(second) {
+            assertTrue(next.open(b) { Words("New", "G") })
+            ReplayPolicy(active, true)
+        })
+        assertEquals("New", next.rows.single().words.name)
+        assertEquals(Replay.Demonstrate(Sample.TypeInField), next.replay(next.rows.single()) { ReplayPolicy(b, true) })
+    }
+
     @Test fun replayCannotClearANewTitleOrPlayerPublishedDuringTheHostRead() {
         val a = book()
         val other = directory.newFolder()

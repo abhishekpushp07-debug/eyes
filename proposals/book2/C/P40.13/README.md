@@ -47,7 +47,21 @@ on the same handle. A tap from an older opening skips the host and disk.
 For same-owner reconstruction, restore() rechecks the book and hands the
 current words to one replacement with fresh tap identities. Open anew when
 the lexicon changes. Equal skills alone cannot identify a new generation.
-Pass the original row on an explicit tap and consume the result immediately. The
+Pass the original row on an explicit tap and consume the result immediately.
+Use a pure read of the active host state on the serialized owner.
+
+```kotlin
+page.replay(row) {
+    val state = currentState()
+    TipsPage.ReplayPolicy(state.book, !state.reduceMotion && state.demosEnabled)
+}
+```
+
+Read both settings and the selected book together, after row validation
+has refreshed the host. Return a null book while detached. A stale tap
+cannot request settings. Retiring or reopening during that read discards
+the older command. No host lookup follows the snapshot. Keep the fixed
+flag overload for immutable settings only. The
 P22.19 renderer should replay the neutral gesture once without updating its
 first-use marker. Motion off or demonstrations disabled leaves the text.
 No P26.09 answer actions, future skills or hidden counts belong on this page.
