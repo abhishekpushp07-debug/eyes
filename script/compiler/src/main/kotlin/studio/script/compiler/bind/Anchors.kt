@@ -12,6 +12,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.compiler.resolve.withoutClock
 
 public sealed interface AnchorRef {
     public data class Choice(

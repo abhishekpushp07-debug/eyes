@@ -22,7 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 @Serializable
-internal data class Evening(
+internal data class EveningTable(
     val evening: List<EveningRow>,
 )
 
@@ -49,7 +49,7 @@ internal class StoryFormsTest {
         file.appendText(rows.trimIndent())
         val source = assertNotNull(ManifestReader.read(root).getOrNull())
         val season = SeasonAssembler.assemble(source, source.manifest.seasons.single())
-        val table = WriterTable(StoryTable("evening", Evening.serializer()))
+        val table = WriterTable(StoryTable("evening", EveningTable.serializer()))
         val tree = Binder.bind(source, season, StoryTables(listOf(table), emptyList()))
         return Lowering.lower(source, tree, tree.episodes.first()).problemsOrEmpty()
     }
