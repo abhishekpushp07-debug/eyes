@@ -85,7 +85,7 @@ internal class ReelScreenTest {
             assertTrue("The clip does not play. Its words are below." in said())
         }
 
-    /** The number of the picture is all that is kept and all that is handed in later, so either way it is the same answer. */
+    /** The number of the picture is all that is kept and all that is handed in later, so either way he answers with the same one. */
     @Test
     fun oneMomentIsOneAnswerFromTheFilmAndFromTheStills() {
         watching {

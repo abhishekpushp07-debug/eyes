@@ -192,6 +192,8 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
 The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
+Posts, stories and comments are in `docs/bindings/social.md`, a live broadcast in `stream.md`, changed messages in `edits.md`, messages set for
+later in `later.md`, how often a word stands in a long paper in `finds.md`, each with an example to copy.
 
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
 
@@ -300,7 +302,7 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `BIND_SOCIAL_GONE` — let the story stay up longer, let the comment or the question come earlier, or pin the story for the player. As a warning: lead the player to the story.
 - `BIND_STREAM_CUE` — open with a notice of the app, show lines that tell what the picture shows, and stop before a scene in another place.
 - `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
-- `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
+- `BIND_LATER_LINE` — name one message with a clock, of the player or of anybody else, and a time before it goes.
 - `BIND_FIND_COUNT` — name a document of `files.toml` that is longer than what the phone shows, and count no fewer places than the shown pages hold.
 - `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call.
 - `BIND_FIELD_INVALID` — check the places, the orders and the outcomes of the field work.
