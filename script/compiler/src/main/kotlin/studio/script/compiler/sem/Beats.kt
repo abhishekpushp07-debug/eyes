@@ -47,8 +47,7 @@ public class Beats(
             "ride.shared",
             "ride.update",
             "msg.deleted",
-            EventKinds.CALL_ENDED,
-        )
+        ) + calls
 
     public fun split(
         outcome: String,
@@ -64,19 +63,19 @@ public class Beats(
             }
         }
 
-    /** The end of a call holds the separator itself: who, how long and sometimes a note, which is never speech. */
+    /** A line about a call holds the separator itself: who, how long and sometimes a note, which is never speech. */
     private fun beats(parts: List<String>): List<String> =
         buildList {
             var rest = parts
             while (rest.isNotEmpty()) {
-                val size = endOfCall.firstOrNull { rest.size >= it && hangsUp(rest.take(it)) } ?: ONE
+                val size = lengths.firstOrNull { rest.size >= it && isCall(rest.take(it)) } ?: ONE
                 add(rest.take(size).joinToString(" · "))
                 rest = rest.drop(size)
             }
         }
 
-    private fun hangsUp(parts: List<String>): Boolean =
-        '"' !in parts.last() && event(parts.joinToString(" · ")).kind == EventKinds.CALL_ENDED
+    private fun isCall(parts: List<String>): Boolean =
+        '"' !in parts.last() && event(parts.joinToString(" · ")).kind in calls
 
     /** The mark that begins such a line on its own may stand here as well. */
     private fun event(beat: String): EventDef = grammar.classify(beat.removePrefix("* "))
@@ -150,7 +149,15 @@ public class Beats(
 
         const val WITH_NOTE = 4
         const val WITHOUT = 3
-        val endOfCall = listOf(WITH_NOTE, WITHOUT)
+        const val WHO_ONLY = 2
+        val lengths = listOf(WITH_NOTE, WITHOUT, WHO_ONLY)
+        val calls =
+            setOf(
+                EventKinds.CALL_ENDED,
+                EventKinds.CALL_INCOMING,
+                EventKinds.CALL_DIALING,
+                EventKinds.CALL_MISSED,
+            )
     }
 }
 

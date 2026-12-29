@@ -13,6 +13,9 @@ internal object CallProblems {
     const val GONE =
         "This answer hangs up, and below the talk goes on for everybody. End the call in every answer, " +
             "or put what follows under '% IF'."
+    const val RINGS =
+        "An answer can end a call and nothing else about one. Give this answer a flag and put the ring or the missed " +
+            "call below the question, under '% IF'."
     const val OFF_SCREEN = "No call is open here. Was it off the screen?"
 
     /** With two phones and one contact for ME and a [lead], both voices of their call would be the same person. */
