@@ -1,8 +1,9 @@
 # P45.11 · Refunds and revocations
 
-From the L pockets directory, use Bash and JDK 21. Set D to D34 P39.02, J to J43
+From the L pockets directory, use Bash and JDK 21. Set D to D45 P39.02, J to J54
 proposals/book2/J and JARS to the existing Kotlin 2.5.0, coroutines 1.11.0, JUnit
 4.13.2 and Hamcrest jars. Use absolute paths. Services and app compile separately.
+The regression uses P45.12’s session retirement hook in the test harness only.
 
 ```bash
 bash P45.11/check.sh
@@ -24,7 +25,7 @@ extra reason returns null. Reject that query before writing or acknowledging any
 The fixture supplies complete synthetic reasons. Production still needs a source of
 authoritative reasons and a way to reject an invalid plan at the coordinator boundary.
 
-The two standalone suites and sixteen JUnit tests include three partial retries. Two
+The two standalone suites and 24 JUnit methods include three partial retries. Two
 old purchases leave for different reasons and three new ones arrive. When the second
 acknowledgement fails, the disk and finish decision are committed, only the first
 pending flag is cleared and nothing is published. An offline retry preserves the file.
@@ -49,6 +50,18 @@ the new purchase once and leave the committed file byte-identical. Replacing onl
 coordinator lets the same playthrough finish. Ending play during the pause also closes
 the captured policy, both immediately and after retry. Neither case grants a replacement
 playthrough access to the refunded episode.
+
+The account-switch test crosses a delayed acceptance or refusal of the second
+acknowledgement with the first or second purchase missing on retry. Switching from
+A to B retires the live play. The captured permission must stop working immediately.
+B has its own purchase, save and unresolved payment for the same product. Return
+to A with a newer header before releasing the old reply. Neither the incompatible
+read nor the stale reply may commit a policy, clear a marker or publish. Only
+the fixture restores A’s original nonempty bytes. After an offline read, the next
+complete query removes the missing purchase. Only surviving, unacknowledged tokens
+are retried. If the second purchase disappeared, its unresolved marker remains.
+A missing purchase alone cannot identify which pending attempt to clear.
+No format migration or automatic recovery from an abandoned marker is implied.
 
 The policy retains no save, history or evidence. Access reads completed episode keys.
 The test compares a separate synthetic file before and after removal. Actual save bytes
