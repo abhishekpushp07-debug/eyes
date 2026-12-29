@@ -53,7 +53,12 @@ class GraphemesTest {
                 "क्\u200Cष" to 2,
                 "\u200Dक" to 2,
                 "রক্ষা" to 2,
+                "રક્ષા" to 2,
+                "ରକ୍ଷା" to 2,
+                "రక్షా" to 2,
+                "രക്ഷ" to 2,
                 "தமிழ்" to 3,
+                "பக்கம்" to 4,
                 "👩‍👩‍👧 a" to 3,
             )
         for ((text, count) in seen) {
