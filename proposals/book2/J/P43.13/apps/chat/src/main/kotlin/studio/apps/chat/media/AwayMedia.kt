@@ -31,7 +31,11 @@ class AwayMedia private constructor(
 
     /** Search only the visible projection. The caller supplies the ordinary text matcher. */
     fun find(current: () -> AwayMedia?, matches: (String) -> Boolean): List<Row> {
-        fun valid() = !spent && installed() === day && current() === this && installed() === day && !spent
+        fun valid(): Boolean {
+            if (spent) return false
+            if (current() !== this || installed() !== day) spent = true
+            return !spent
+        }
         if (!valid()) return emptyList()
         val hits = rows.filter {
             val text = it.content
@@ -48,8 +52,9 @@ class AwayMedia private constructor(
 
     /** Route an offer only. No download, mobile permission or episode access is granted here. */
     fun press(row: Row, current: () -> AwayMedia?, route: (AwayMedia, PictureOffer) -> Unit): Boolean {
+        if (spent || row.frame == null) return false
         val target = offer ?: return false
-        if (spent || row.frame == null || rows.none { it === row }) return false
+        if (rows.none { it === row }) return false
         spent = true
         if (current() !== this || installed() !== day) return false
         route(this, target)

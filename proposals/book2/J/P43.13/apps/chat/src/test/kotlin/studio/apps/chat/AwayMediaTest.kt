@@ -137,4 +137,22 @@ class AwayMediaTest {
             rebuilt
         }) { _, _ -> fail() })
     }
+
+    @Test fun pendingFindSpendsTheOldViewBeforeInventoryOrLookupEvenIfTheSameDayReturns() {
+        var reads = 0
+        val old = AwayMedia.show(day, true, false, true, items, mapOf("p" to preview), "away", offer) {
+            reads++
+            installed
+        }!!
+        val photo = old.rows[1]
+        reads = 0
+        assertTrue(old.find({ null }) { error("pending lookup") }.isEmpty())
+        assertEquals(0, reads)
+        assertTrue(old.find({ old }) { error("replayed lookup") }.isEmpty())
+        assertFalse(old.press(photo, { old }) { _, _ -> fail() })
+        assertEquals(0, reads)
+        val rebuilt = show()!!
+        assertEquals(1, rebuilt.find({ rebuilt }) { it == "a" }.size)
+        assertTrue(rebuilt.press(rebuilt.rows[1], { rebuilt }) { _, _ -> })
+    }
 }
