@@ -146,7 +146,7 @@ The last Reference frame holds two eight-byte slots. A real JVM worker borrows t
 seven bytes of viewer capacity. Closing twice empties the slots, blocks picks and rejects
 new work. Only the end of the worker block returns those seven bytes.
 
-The isolated K35 replay also charges the platform budget before each open. An upper draw
+The isolated K36 replay also charges the platform budget before each open. An upper draw
 shares the retained slot's reservation. A separate P37.17 session requests a 36-byte upload
 peak and keeps 32 bytes. The draw and the preload own their handles independently of the pair.
 
@@ -166,8 +166,23 @@ seven bytes before the delayed duplicate arrives. Both draws and the new worker 
 The host, upload and counters are synthetic. Draws hold budget handles only, never borrowed
 pixel arrays. This makes no device or SHOT claim.
 
-For the 161-case joint replay, set LIB as above and run in Bash from the H checkout.
-Set K_ROOT to a checkout of book2/work-k at `f993c88a4bd0f4c3cae863611e505f2c6f87f43e`
+Four more cases fail the last release of the replacement draw while the worker refund
+is also pending. The old draw, worker and replacement still hold 8 + 7 + 32 = 47 bytes.
+A fresh session tries a 36-byte upload, once at rest and once behind a wipe in each case.
+
+| Available platform bytes | Fresh session | Peak above baseline |
+| ---: | --- | ---: |
+| 83 | Upload fits exactly. Retention leaves 79 bytes. Retrying the final release returns 32. | 83 |
+| 82 | Stills remain. Retrying the final release leaves 15 bytes. Only a new session uploads. | 51 |
+
+Both paths leave 47 bytes charged. The newest draw keeps its 32 bytes across closure,
+a duplicate callback and critical pressure. Releasing the worker twice, the original draw
+and the newest draw leaves 40, 32 and zero bytes in turn.
+
+For the 169-case joint replay, set LIB as above and run in Bash from the H checkout.
+K35 at `f993c88a4bd0f4c3cae863611e505f2c6f87f43e` runs 165 of these cases.
+K36 adds four tests in ClosingPreloadTest without changing the platform budget source.
+Set K_ROOT to a checkout of book2/work-k at `198305d1d2bda6a031d4c87c31345c767647ee94`
 and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 Both are read-only inputs. Use the same tier fixture as K's visible.sh.
 

@@ -28,7 +28,22 @@ class ReferenceCloseTest {
     @Test fun failedRefundOneByteShortKeepsStillsUntilRetry() =
         closeWithWorker(50, stageFirst = false, failRefund = true)
 
-    private fun closeWithWorker(room: Long, stageFirst: Boolean, failRefund: Boolean = false) {
+    @Test fun finalRefundPendingAllowsExactIdleUpload() = compete(83, Fresh.Idle)
+    @Test fun finalRefundPendingAllowsExactCoveredUpload() = compete(83, Fresh.Covered)
+    @Test fun idleUploadOneByteShortWaitsForFinalRefund() = compete(82, Fresh.Idle)
+    @Test fun coveredUploadOneByteShortWaitsForFinalRefund() = compete(82, Fresh.Covered)
+
+    private enum class Fresh { Idle, Covered }
+
+    private fun compete(room: Long, fresh: Fresh) =
+        closeWithWorker(room, stageFirst = false, failRefund = true, fresh = fresh)
+
+    private fun closeWithWorker(
+        room: Long,
+        stageFirst: Boolean,
+        failRefund: Boolean = false,
+        fresh: Fresh? = null,
+    ) {
         val budget = MemoryBudget(DeviceTier.Reference)
         val baseline = budget.hardBytes - room
         val fault = IllegalStateException("Synthetic meter failure")
@@ -68,7 +83,7 @@ class ReferenceCloseTest {
 
         var hidden: MemoryBudget.Reservation? = null
         var attempts = 0
-        fun preload(): StatePreload<Int> {
+        fun preload(mode: Fresh = Fresh.Idle): StatePreload<Int> {
             val facade = StatePreload.PlannedFacade<Int>(
                 TextureCaps(false, true, 4), true, { hidden?.bytes ?: 0L },
                 { StatePreload.Textures(listOf(TextureSpec(5, 3, 3, alpha = false)), 4) },
@@ -90,7 +105,11 @@ class ReferenceCloseTest {
             )
             return StatePreload(facade, listOf(1)).also {
                 it.firstFrameDrawn()
-                it.frame(true)
+                if (mode == Fresh.Idle) it.frame(true) else {
+                    assertEquals(Route.BEHIND_WIPE, it.request(1))
+                    assertEquals(Route.BEHIND_WIPE, it.wipeFrame(1, false))
+                    it.wipeFrame(1, true)
+                }
             }
         }
 
@@ -122,15 +141,18 @@ class ReferenceCloseTest {
 
         // Scratch has returned. The platform charge awaits its owning callback.
         assertEquals(Usage(shared, 0, 0), slots.measure())
-        if (failRefund) {
+        fun failedRelease(pin: MemoryBudget.Reservation, bytes: Long) {
             readable = false
-            assertSame(fault, assertThrows(IllegalStateException::class.java) { worker.release() })
+            assertSame(fault, assertThrows(IllegalStateException::class.java) { pin.release() })
             readable = true
-            assertEquals(7L, worker.bytes)
-            assertFalse(worker.tryGrow(1))
-            assertFalse(worker.retain(1))
-            assertNull(worker.share())
+            assertEquals(bytes, pin.bytes)
+            assertFalse(pin.tryGrow(1))
+            assertFalse(pin.retain(1))
+            assertNull(pin.share())
             budget.onPressure(PressureLevel.CRITICAL)
+        }
+        if (failRefund) {
+            failedRelease(worker, 7)
             charged(15)
         }
         var session = staged ?: preload()
@@ -149,13 +171,55 @@ class ReferenceCloseTest {
         assertEquals(Route.STAGED, session.request(1))
         assertEquals(32L, hidden?.bytes)
         assertEquals(if (room == 50L) 2 else 1, attempts)
-        assertEquals(baseline + if (room == 50L) 44 else room, budget.peakBytes)
+        val firstPeak = if (stageFirst) 59L else if (room == 50L) 44L else 51L
+        assertEquals(baseline + firstPeak, budget.peakBytes)
         pair.close()
         if (failRefund) {
             val nextDraw = checkNotNull(hidden?.share())
             session.close()
             assertNull(hidden)
-            charged(if (room == 51L) 47 else 40)
+            charged(if (room == 50L) 40 else 47)
+            if (fresh != null) {
+                // The last owner of the replacement draw fails separately from the cancelled worker.
+                failedRelease(nextDraw, 32)
+                charged(47)
+                var latest = preload(fresh)
+                if (room == 82L) {
+                    assertEquals(Route.STILLS, latest.request(1))
+                    assertNull(hidden)
+                    charged(47)
+                    nextDraw.release()
+                    charged(15)
+                    val refused = latest
+                    latest = preload(fresh)
+                    refused.close()
+                    assertEquals(Route.STILLS, refused.request(1))
+                } else {
+                    charged(79)
+                    nextDraw.release()
+                }
+                assertEquals(Route.STAGED, latest.request(1))
+                assertEquals(if (room == 82L) 3 else 2, attempts)
+                assertEquals(baseline + if (room == 82L) 51 else 83, budget.peakBytes)
+                charged(47)
+                val visible = checkNotNull(hidden?.share())
+                latest.close()
+                // Late releases cannot return the new draw's bytes or the old worker's charge.
+                nextDraw.release()
+                session.close()
+                budget.onPressure(PressureLevel.CRITICAL)
+                assertEquals(32L, visible.bytes)
+                assertEquals(7L, worker.bytes)
+                assertEquals(8L, draw.bytes)
+                charged(47)
+                repeat(2) { worker.release() }
+                charged(40)
+                draw.release()
+                charged(32)
+                visible.release()
+                charged(0)
+                return
+            }
             if (room == 51L) worker.release()
             assertEquals(0L, worker.bytes)
             charged(40)
