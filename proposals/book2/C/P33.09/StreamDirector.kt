@@ -18,6 +18,13 @@ internal class StreamDirector(private var run: RealtimeRun) {
     fun sample(host: Host): Checkpoint? =
         if (host === active && run.current(host)) run.checkpoint() else null
 
+    /** Reads also work while paused and after episode end. Equal times can belong to different owners. */
+    fun projectionSample(): Checkpoint? {
+        if (retired) return null
+        active?.let { return sample(it) }
+        return run.checkpoint().takeIf { it === waiting || episodeEnd != null }
+    }
+
     fun current(host: Host, sample: Checkpoint) = host === active && run.current(host, sample)
     fun reveals() = run.journal().filterIsInstance<Reveal>()
 

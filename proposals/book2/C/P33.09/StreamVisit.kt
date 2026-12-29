@@ -41,18 +41,14 @@ internal class StreamVisit(
     }
 
     private fun project(update: StreamReveal<Long>? = null): StreamProjection<Long> {
-        if (director.retired) return StreamProjection.None
+        val sample = director.projectionSample() ?: return StreamProjection.None
         val prefix = latest
-        val journal = director.reveals()
-        val items = journal.map {
+        val items = director.reveals().map {
             if (update != null && it.item == update.item) update
             else shown[it.item] ?: StreamReveal(it.item, if (it.item == notice) 1 else 0, it.activeMs)
         }
-        val end = director.episodeEnd
-        val result = selector.project(StreamPrefix(items, end, awayItem))
-        if (director.retired || end != director.episodeEnd || latest !== prefix || journal != director.reveals()) {
-            return StreamProjection.None
-        }
+        val result = selector.project(StreamPrefix(items, director.episodeEnd, awayItem))
+        if (latest !== prefix || director.projectionSample() !== sample) return StreamProjection.None
         return result
     }
 

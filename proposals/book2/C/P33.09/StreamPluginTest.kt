@@ -26,6 +26,7 @@ import studio.script.model.ir.StreamCue
 import studio.script.model.ir.StreamCueKind.*
 
 fun main() {
+    captionTransfer()
     handoffBoundaries()
     pathBoundaries()
     restoredVisit()
@@ -216,6 +217,57 @@ private fun restoredVisit() {
     check(!terminal.reveal(finalHost, 1, 4) && terminal.reveal(finalHost, 1, 3) && terminal.current() == null)
     check(!terminal.reveal(finalHost, 1, 3))
     println("P33.09 typed stream, 600 s pause, two edits, replacement at 13 sixths, stale host and path rejected")
+}
+
+private fun captionTransfer() {
+    val definition = StreamDef("s", AppId("a"), listOf(StreamCue(0, Open), StreamCue(1, Caption)))
+    var onCaption: (() -> Unit)? = null
+    val selector = StreamSelector(definition) {
+        if (it == 0) StreamSource(listOf("N"), "T", "A") else {
+            onCaption?.invoke()
+            StreamSource(listOf("X", "Y"))
+        }
+    }
+    val slot = object : Handoff {
+        var last: Snapshot? = null
+        private var saved: Snapshot? = null
+        override fun publish(snapshot: Snapshot): Boolean {
+            check(saved == null)
+            saved = snapshot
+            return true
+        }
+        override fun claim() = saved.also {
+            last = it
+            saved = null
+        }
+    }
+    for (paused in listOf(true, false)) for (inverseBefore in listOf(true, false)) {
+        val visit = StreamVisit(selector, RealtimeRun(60_000, StoryInstant(1), listOf(Cue(0, 1), Cue(1, 2))))
+        val old = checkNotNull(visit.attach(0))
+        check(old.tick(2) && visit.reveal(old, 1, 1))
+        val first = checkNotNull(visit.current())
+        val delivered = mutableListOf<OnAir<AppId>>()
+        lateinit var owner: Host
+        onCaption = {
+            onCaption = null
+            check(old.change(2, Rate.DoubleTime))
+            if (inverseBefore) check(old.change(2, Rate.Standard))
+            if (paused) check(visit.pause(old, 2))
+            check(visit.replace(if (paused) null else old, slot))
+            owner = checkNotNull(visit.attach(600_002))
+            if (!inverseBefore) check(owner.change(600_002, Rate.Standard))
+            delivered.add(checkNotNull(visit.current()))
+        }
+        visit.current()?.let { delivered.add(it) }
+        check(delivered == listOf(first)) { "Expected one current caption, got ${delivered.size}" }
+        check(!old.tick(600_003) && !visit.reveal(old, 1, 2) && visit.current() == first)
+        check(visit.reveal(owner, 1, 2) && visit.current() == first.copy(caption = listOf("X", "Y")))
+        check(visit.replace(owner, slot))
+        val state = checkNotNull(slot.last)
+        check(state.activeMs == 2L && state.progressUnits == 12L)
+        check(state.history == listOf(Edit(0, Rate.Standard), Edit(2, Rate.DoubleTime), Edit(2, Rate.Standard)))
+    }
+    println("P33.09 four inverse edit handoffs, one current caption each, unchanged instant and exact history")
 }
 
 private fun handoffBoundaries() {
