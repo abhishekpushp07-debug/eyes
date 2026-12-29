@@ -20,16 +20,16 @@ import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
 /** A robot drives visible actions only. Its independent replay model supplies answer keys to the policy. */
-@Suppress("LongParameterList") // The last two have a usual value.
+@Suppress("LongParameterList") // The last two have a default.
 internal class LiveSession(
     private val session: TitleSession,
     private val title: TitlePack,
     private val pack: EpisodePack,
     private val advance: (Long) -> Unit,
-    before: Carry = Carry(),
+    carry: Carry = Carry(),
     private val observe: (Input) -> Unit = {},
 ) {
-    private var current = Vm.run(pack, World.start(title, pack, before))
+    private var current = Vm.run(pack, World.start(title, pack, carry))
 
     fun run(
         policy: Policy<Input>,

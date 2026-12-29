@@ -24,6 +24,8 @@ public data class ConversationRow(
     val previewReceipt: Receipt?,
     val sender: String?,
     val glyph: String?,
+    /** So many of the unread messages were opened on another device of the player's account. */
+    val opened: Int = 0,
 )
 
 internal fun Flow<SessionState>.conversationRows(): Flow<PersistentList<ConversationRow>> {
@@ -63,11 +65,12 @@ private fun SessionState.conversation(entry: ThreadRowData): ConversationRow {
             entry.at,
             activity.typing,
             // What stood on the phone before the story began was read long ago.
-            sent?.let { if (it.seq < FIRST_REVEAL) Receipt.READ else director.receipts[it.seq] },
+            sent?.let { if (it.seq < FIRST_REVEAL) Receipt.READ else Watch.receipt(this, entry.id, it.seq) },
         )
     val mine = preview?.fromPlayer == true
     val receipt = row.receipt.takeIf { mine }
-    return ConversationRow(row, entry.avatar, activity.time, mine, receipt, preview?.sender, preview?.glyph)
+    val opened = Watch.openedElsewhere(this, entry.id)
+    return ConversationRow(row, entry.avatar, activity.time, mine, receipt, preview?.sender, preview?.glyph, opened)
 }
 
 private const val FIRST_REVEAL = 0

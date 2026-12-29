@@ -16,14 +16,14 @@ import studio.script.model.ir.OpContext
 public data class Meanwhile(
     val rows: Int,
     val conversations: PersistentList<Waiting>,
-)
-
-/** A conversation with messages that nobody has read yet. */
-public data class Waiting(
-    val thread: ThreadId,
-    val unread: Int,
-    val newest: Item,
-)
+) {
+    /** A conversation with messages that nobody has read yet. */
+    public data class Waiting(
+        val thread: ThreadId,
+        val unread: Int,
+        val newest: Item,
+    )
+}
 
 /** The row takes its place and its own minute. The story stays at the minute at which the phone was taken up. */
 internal fun World.appendAway(
@@ -44,7 +44,7 @@ internal fun SessionState.meanwhile(since: Int): Meanwhile {
         view.incomingMessages().mapNotNull { (thread, incoming) ->
             val unread = incoming.filter { it in rows && it > (readThrough[thread] ?: FIRST) }
             val newest = view.items(OpContext.InThread(thread)).lastOrNull { it.seq == unread.lastOrNull() }
-            newest?.let { Waiting(thread, unread.size, it) }
+            newest?.let { Meanwhile.Waiting(thread, unread.size, it) }
         }
     return Meanwhile(
         rows = places.sumOf { place -> view.items(place).count { it.seq in rows } },

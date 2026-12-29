@@ -73,6 +73,10 @@ internal class Room(
             id = "chat"
             kind = "chat"
             label = "Chats"
+            [[apps]]
+            id = "notes"
+            kind = "ledger"
+            label = "Notes"
             """.trimIndent()
         private val CAST =
             """
