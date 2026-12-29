@@ -2,7 +2,22 @@ base dd2b9e61024df2fa411cb0099e82acddfd44835c
 commit 4824744f P64.02: One place decides about the page after a long absence
 commit 29cedd6e P64.11: A ringing choice may be written in Book 2's words too
 commit 5e1a6712 P64.02: What came of a silence is called option, as in save format 3 of S02
+commit 61c20a46 P64.16: The tone at the other end is heard and not felt, and the audit of all cues knows it
 
+diff --git a/app/src/test/kotlin/studio/app/CueRouterTest.kt b/app/src/test/kotlin/studio/app/CueRouterTest.kt
+index 465c18c8..8ff8c0d2 100644
+--- a/app/src/test/kotlin/studio/app/CueRouterTest.kt
++++ b/app/src/test/kotlin/studio/app/CueRouterTest.kt
+@@ -37,7 +37,8 @@ internal class CueRouterTest {
+             for (id in Sounds.all + events) {
+                 val pair = requireNotNull(resolveCue(id, focused))
+                 assertTrue(pair.sound in Sounds.all)
+-                assertEquals(pair.sound == Sounds.receive, pair.haptic == null)
++                // A line in the open chat is read, and what rings at the other end is only heard. Nothing else goes unfelt.
++                assertEquals(pair.sound in listOf(Sounds.receive, Sounds.ringback), pair.haptic == null, id)
+             }
+             assertEquals(CuePair(Sounds.right, "confirm"), resolveCue("proof.confirm", focused))
+             assertEquals(CuePair(Sounds.wrong, "reject"), resolveCue("proof.reject", focused))
 diff --git a/docs/bindings.md b/docs/bindings.md
 index 1428f8c5..03bf3ff3 100644
 --- a/docs/bindings.md
