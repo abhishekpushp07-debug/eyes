@@ -11,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class CallBindingTest {
     @get:Rule val folder = TemporaryFolder()
@@ -77,6 +78,40 @@ internal class CallBindingTest {
         assertEquals(listOf(ProblemCode.BIND_INVALID), refused(silent))
     }
 
+    /** A chat line in between has stopped the ring. The roles would stand on a phone that lies there quietly. */
+    @Test
+    fun aRoleStandsOnlyWhereThePhoneRings() {
+        val roles = choice(ANSWER, DECLINE, MESSAGE, RING_OUT)
+        val ring = "* Incoming voice call · Ravi\n"
+        for (instead in listOf("", "* Calling · Ravi · ringing\n", "${ring}15:10 Ravi: Utha na.\n")) {
+            val quiet = fixture.compile(SCRIPT.replaceFirst(ring, instead), roles, CallFixture.CALLS_APP)
+            assertTrue(ProblemCode.BIND_INVALID in quiet.errors.map { it.code }, instead)
+        }
+        // Two roads may ask in their own words about the same ring.
+        val asked = SCRIPT.substringAfter(ring).substringBefore("% IF UTHAYA")
+        val again = asked.replace("Ravi phone", "Phir Ravi phone")
+        val twice = "% IF PEHLE | he knows\n$asked% END\n% IF BAAD | he does not\n$again% END\n"
+        val roads = SCRIPT.replace(asked, twice).replace("15:10 Ravi: Pahunch gaye?\n", FORK)
+        val bound = fixture.compile(roads, roles + roles.replace("\"Ravi\"", "\"Phir\""), CallFixture.CALLS_APP)
+        assertEquals(emptyList(), bound.errors)
+    }
+
+    @Test
+    fun aRingIsNotAnsweredWithAThing() {
+        val pins = "+ P01 | Chabi | Neeche.\n+ P02 | Chitthi | Upar.\n* Incoming voice call"
+        val asked = SCRIPT.replaceFirst("* Incoming voice call", pins).replace("- [ok] Mat", "- [pin P02 x] Mat")
+        val proof =
+            asked
+                .replace(
+                    "- [ok] Uthao",
+                    "- [pin P01] Uthao",
+                ).lines()
+                .filterNot { "Baad" in it || "Bajne" in it }
+        val roles = choice(ANSWER, DECLINE, rule = "")
+        val bound = fixture.compile(proof.joinToString("\n"), roles, CallFixture.CALLS_APP)
+        assertEquals(listOf(ProblemCode.BIND_INVALID), bound.errors.map { it.code })
+    }
+
     @Test
     fun onlyARingRunsOutAndItIsTheOnlyClock() {
         val all = arrayOf(ANSWER, DECLINE, MESSAGE, RING_OUT)
@@ -107,6 +142,8 @@ internal class CallBindingTest {
         const val MESSAGE = "at = \"Baad\"\nsay = true\ncall = \"message\""
         const val RING_OUT = "at = \"Bajne\"\ncall = \"ringout\""
         const val HAND = "[[stage]]\nat = 'event(\"Calling\")'\nhand = \"call\"\n"
+        const val FORK =
+            "15:10 Ravi: Pahunch gaye?\n? Reply\n- [ok] Haan => Ravi: \"Achha.\" {PEHLE}\n- [ok] Nahi => Ravi: \"Achha.\" {BAAD}\n"
         val roles = listOf("answer", "decline", "message", "ringout")
         val SCRIPT =
             """
