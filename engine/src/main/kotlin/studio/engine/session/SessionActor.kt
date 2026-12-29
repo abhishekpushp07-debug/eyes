@@ -191,8 +191,7 @@ internal class SessionActor(
         outcome: OpContext? = null,
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
-        val refused = refusal(input) ?: (input as? Input.SavePin)?.let { pinRefusal(it) }
-        if (refused != null) return output.reject(refused)
+        refused(input)?.let { return output.reject(it) }
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
@@ -207,7 +206,9 @@ internal class SessionActor(
         publish(accepted = true)
     }
 
-    private suspend fun pinRefusal(input: Input.SavePin): String? {
+    private suspend fun refused(input: Input): String? {
+        refusal(input)?.let { return it }
+        if (input !is Input.SavePin) return null
         val frame = output.current
         val room = frame.hasPinRoom(input.episode ?: frame.episode.episode)
         return when {

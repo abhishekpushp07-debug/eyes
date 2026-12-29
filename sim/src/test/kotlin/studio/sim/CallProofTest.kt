@@ -35,6 +35,7 @@ internal class CallProofTest {
                         state.shownThings().all { it in state.heldThings() },
                         "Only what he has can have been shown",
                     )
+                    if (input is Input.Dismiss) return@runLiveSession assertTrue(asked.dismissible)
                     assertIs<Input.Present>(input)
                     if (WRONG in state.shownThings()) {
                         answered += ((state.callWords().last() as Item.Bubble).body as Body.Text).text

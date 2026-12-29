@@ -20,7 +20,7 @@ internal fun MutableList<Int>.word(text: String) {
 }
 
 /** No list and no word is longer than [limit], the length of the whole record. */
-internal fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in 0..limit) }
+internal fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in NONE..limit) }
 
 internal fun Iterator<Int>.words(limit: Int): List<String> = List(size(limit)) { word(limit) }
 
@@ -32,3 +32,5 @@ internal fun Iterator<Int>.fill(limit: Int): Input.Fill {
     val page = next()
     return Input.Fill(page, List(size(limit)) { next() })
 }
+
+private const val NONE = 0
