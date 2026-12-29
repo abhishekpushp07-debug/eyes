@@ -4,6 +4,7 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.model.ir.Op
+import studio.script.model.story.RoomSpeech
 import studio.script.model.story.RoomSpeeches
 import studio.script.model.story.Sitting
 import studio.script.model.story.place
@@ -20,8 +21,9 @@ internal class RecordGaps(
     private val ops = ground.pack.ops
     private val lines = sitting.from.pc until sitting.until.pc
     private val speeches = RoomSpeeches(ground.cast)
+    private val spoken = lines.flatMap { pc -> stretches(pc).map { pc to hear(it) } }
 
-    fun check(): List<Problem> = beside() + unnamed()
+    fun check(): List<Problem> = beside() + unnamed() + unseated()
 
     /** The first line of every conversation that is left out. One floor there takes all of it in. */
     private fun beside(): List<Problem> {
@@ -40,20 +42,39 @@ internal class RecordGaps(
 
     /** What sounds like speech and is nobody's. The clerk of the engine hears with the same ears. */
     private fun unnamed(): List<Problem> =
-        lines.flatMap { pc -> stretches(pc).flatMap(::lost).map { pc to it } }.map { (pc, words) ->
+        spoken.flatMap { (pc, heard) -> heard.lost.map { pc to it } }.map { (pc, words) ->
             val advice = "If somebody of the cast says it, put Name: right before it, on every new line"
             warning(pc, "$words is not on the record. $advice")
         }
 
+    /** The clerk takes down only who has a seat. The first line of everybody else says so for all of them. */
+    private fun unseated(): List<Problem> {
+        val seated = sitting.seats.map { it.who }
+        val others =
+            spoken
+                .flatMap { (pc, heard) ->
+                    heard.said.map { pc to it }
+                }.filter { (_, it) -> it.who !in seated }
+        return others.distinctBy { (_, speech) -> speech.who }.map { (pc, speech) ->
+            val text = "\"${speech.called}\" speaks here without a seat, so it is not on the record"
+            warning(pc, "$text. Add who = \"${speech.who}\" to seats, or leave it if nobody writes it down")
+        }
+    }
+
     /** Within one answer a speech goes on from line to line. A message ends it. */
-    private fun lost(stretch: List<Op>): List<String> {
-        val words = mutableListOf<String>()
+    private fun hear(stretch: List<Op>): Heard {
+        val heard = Heard()
         speeches.startAnew()
         for (op in stretch) {
             if (op is Op.Say) speeches.startAnew()
-            beats(op).forEach { speeches.hear(it, words::add) }
+            beats(op).flatMapTo(heard.said) { speeches.hear(it, heard.lost::add) }
         }
-        return words
+        return heard
+    }
+
+    private class Heard {
+        val said = mutableListOf<RoomSpeech>()
+        val lost = mutableListOf<String>()
     }
 
     /** The line itself, or what each answer to it brings about. */
