@@ -189,3 +189,23 @@ Thirteenth round, 29 December, 08:52 UTC.
     front of it in the same chat must not make it show another man's sentence: name it the way S02 names a message, or show by a test that such an update begins the episode again.
 70. Accepted for good, so they leave the hand pages: a second "online" faster than 240 ms comes and stays its four seconds (S03); only a right code is free, a wrong one the writer has an answer
     for costs its minutes (S06).
+
+Fourteenth round, 29 December, 09:15 UTC. The whole plan was compared once more with what Book 3 owes; two pages come out of it: `HOLES.md` (small things by crew) and `BOOK2.md` (where Book 2
+and we would not fit).
+
+71. **The story in another language is Book 2's work** (P42.02 to .04, .13: keys, tables in the pack, the change in the middle of a sentence, the choice). No crew of ours builds it, and no proposal
+    for it is on Book 2's branches yet. Our tests that switch the language (P56.18, P60.10, P66.12, P72.24) stay `pending-build` with the note "P42". What we do now, because it is cheap: an answer is
+    option and place, never words; every text the player reads in a table of ours is marked as such, so that no key is forgotten (S01 the mark and the test, each crew its own fields).
+72. **Pack and save numbers.** Pack minor 2 is ours and holds the four reading forms; 3 is reserved for text tables, 4 for the body of a video message. `EpisodeResult` gets one optional field for
+    `SeasonFacts` in the sealed shape of Book 2 before save format 3 is closed (S02, S15 writes the type). Lineage, last writer and rehearsal are not put in on suspicion: the ADR says that they are
+    format 4. Marked words stay compared as they stand (42, 54): against Book 2's folding, on purpose.
+73. **Section 7 of CONTRACT.md is filled now**: each crew sends S11 one line for each type that Book 2 has under the same name: type, pocket, commit, "keep ours" or "replace", why. Start from
+    `BOOK2.md`. S11 puts the lines together with round nine.
+74. **Cheap agreements before anybody writes with them.** S10: the key of the clock choice is `clockTiming` with Book 2's three names; the binding of a call also takes `present`, `from`, `role`.
+    S09: viewers and reactions of a live broadcast are counted by the compiler, never read out of English words while playing. S04: `clip(id)`, `within`, `from`, `to` are second spellings, and a
+    moment on a film without its row is refused. S13: the sizes are Book 2's: 12,000,000 bytes for an episode without films, 8,000,000 on average, 8,000,000 for its small films, 24,000,000 for its
+    large ones. One table, `MediaLimits.kt`; the season's gate reads it and warns at 80 percent.
+75. **The release gate must be able to say no and to say yes.** Today it can do neither: an old report stays valid after the engine has changed, any count above zero passes as "seen", and nobody writes
+    the three reports it waits for. S11: the engine's commit stands in every report and form, and "seen" is compared with the number of files in `index.json`. S04 writes `media.json`, S13
+    `missing.json`, S15 `endings.json`. Beside that three new lines wait for people: three first-time players, a reader for each language, memory and battery over the season.
+76. A live room stands still while the app is in the background, on purpose: whoever is called away loses nothing.
