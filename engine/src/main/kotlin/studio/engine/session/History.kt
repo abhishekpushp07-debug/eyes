@@ -2,10 +2,14 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import studio.engine.director.RevealedWorld
+import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
+import studio.engine.query.calls
+import studio.engine.query.lasting
 import studio.engine.query.signedPage
 import studio.engine.vm.Replayer
 import studio.engine.vm.history
@@ -48,7 +52,7 @@ internal class History(
             if (season !== cached) update(key, season)
             val earlier = rows.getOrPut(id) { previous(id) }
             if (key.episode <= season.results.size) return@withLock earlier
-            val current = view.items(OpContext.InThread(id))
+            val current = view.lasting(id)
             if (current.isEmpty()) return@withLock earlier
             earlier.addingAll(current.map { HistoryItem(priorCount + it.seq, key.episode, it, view.ended) })
         }
@@ -65,6 +69,16 @@ internal class History(
                 if (index.inc() < key.episode) pages.addAll(episodes[index].pages)
             }
             pages.build()
+        }
+
+    /** The calls of the finished episodes, under the same rule as their pages. */
+    suspend fun calls(
+        key: EpisodeKey,
+        season: SeasonState,
+    ): PersistentList<CallLog.Entry> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            episodes.take(key.episode.dec()).flatMap(Transcript::calls).toPersistentList()
         }
 
     private suspend fun update(
@@ -116,7 +130,8 @@ internal class History(
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        return Transcript(world.seq, world.threads.mapValues { it.value.items }, pages)
+        val view = RevealedWorld(world, world.seq, pack)
+        return Transcript(world.seq, world.threads.mapValues { view.lasting(it.key) }, pages, view.calls())
     }
 
     private fun journal(
@@ -134,8 +149,9 @@ internal class History(
 
     private data class Transcript(
         val count: Int,
-        val threads: Map<ThreadId, PersistentList<Item>>,
+        val threads: Map<ThreadId, List<Item>>,
         val pages: List<NotebookPage> = emptyList(),
+        val calls: List<CallLog.Entry> = emptyList(),
     )
 
     private companion object {

@@ -19,6 +19,7 @@ public object EventKinds {
     public const val MSG_MEDIA: String = "msg.media"
     public const val MSG_DELAYED: String = "msg.delayed"
     public const val CALL_MISSED: String = "call.missed"
+    public const val CALL_INCOMING: String = "call.incoming"
     public const val CALL_DIALING: String = "call.dialing"
     public const val CALL_ENDED: String = "call.ended"
     public const val REMINDER: String = "reminder"
@@ -104,6 +105,10 @@ private val messageRules =
             "^(?<n>\\d+) message · typed (?<typed>[\\d.]+) · sent now, (?<why>.+)$",
         ),
         missedCallRule,
+        EventRule(
+            EventKinds.CALL_INCOMING,
+            "^Incoming (?<kind>voice|video) call · (?<who>.+)$",
+        ),
         EventRule(
             EventKinds.CALL_DIALING,
             "^Calling · (?<who>.+) · ringing$",

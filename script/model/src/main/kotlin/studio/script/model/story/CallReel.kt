@@ -18,7 +18,7 @@ public class CallReel(
         call.video
             ?.pieces
             .orEmpty()
-            .filter { it.at in call.from until call.until }
+            .filter { it.at in call.opensAt..call.endsAt }
             .associateBy { it.at }
 
     public fun at(pc: Int): Piece? = pieces[pc]
@@ -58,5 +58,5 @@ public class CallReel(
             is Op.JumpUnless -> listOf(pc.inc(), op.to)
             is Op.Lock -> if (op.endsEpisode) emptyList() else listOf(pc.inc())
             else -> listOf(pc.inc())
-        }.filter { it < call.until }
+        }.filter { it <= call.endsAt }
 }

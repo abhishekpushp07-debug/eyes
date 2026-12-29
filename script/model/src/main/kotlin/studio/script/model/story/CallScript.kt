@@ -23,8 +23,8 @@ import studio.script.model.ir.SysEvent
  */
 public data class CallScript(
     val call: CallDef,
-    val from: Int,
-    val until: Int,
+    val opensAt: Int,
+    val endsAt: Int,
     val kept: Boolean = false,
     val video: VideoCall? = null,
 ) {
@@ -65,10 +65,19 @@ private class CallReader(
             here = (op.context as? OpContext.InThread)?.let { lines[it.id] }
             here?.takeIf { it != open?.value }?.let { open = IndexedValue(pc, it) }
         }
-        val event = (op as? Op.Sys)?.event ?: return
-        if (event.kind in rings) open = here?.let { IndexedValue(pc.inc(), it) }
-        if (event.kind == CallScript.ENDED) end(pc, CallScript.seconds(event))
+        val event = (op as? Op.Sys)?.event ?: hangsUp(op)
+        if (event?.kind in rings) open = here?.let { IndexedValue(pc.inc(), it) }
+        if (event?.kind == CallScript.ENDED) end(pc, CallScript.seconds(event))
     }
+
+    /** One answer may be the one that makes them hang up. */
+    private fun hangsUp(op: Op): SysEvent? =
+        (op as? Op.Ask)
+            ?.let { pack.interactions.getOrNull(it.interaction) }
+            ?.options
+            .orEmpty()
+            .flatMap { it.outcome }
+            .firstNotNullOfOrNull { said -> (said as? Op.Sys)?.event?.takeIf { it.kind == CallScript.ENDED } }
 
     private fun end(
         pc: Int,
@@ -85,7 +94,7 @@ private class CallReader(
     /** Two roads of one call may each have their end. The call reaches to the last of them. */
     private fun otherRoad(pc: Int) {
         val last = calls.lastOrNull()?.takeIf { it.call.thread == here?.id } ?: return
-        calls[calls.lastIndex] = last.copy(until = pc)
+        calls[calls.lastIndex] = last.copy(endsAt = pc)
     }
 
     private companion object {

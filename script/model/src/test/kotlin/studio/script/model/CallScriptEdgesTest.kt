@@ -11,9 +11,13 @@ import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.CallScript
 import kotlin.test.Test
@@ -42,14 +46,14 @@ internal class CallScriptEdgesTest {
         val second = other.lastIndexOf(enter(toMia))
         assertEquals(listOf(CallScript(CallDef(toMia.id, mia, NINE), second, other.lastIndex)), calls(other))
         val again = listOf(enter(toJay), say(jay), sys("call.incoming"), enter(toJay), say(jay), end)
-        assertEquals(listOf(again.lastIndexOf(enter(toJay))), calls(again).map(CallScript::from))
+        assertEquals(listOf(again.lastIndexOf(enter(toJay))), calls(again).map(CallScript::opensAt))
     }
 
     @Test
     fun whoCallsBackAtOnceNeverLeftTheLine() {
         val first = listOf(enter(toJay), say(jay), ended("0 min 9 sec"))
         val second = listOf(sys("call.dialing"), say(jay), ended("2 min 0 sec"))
-        val spans = calls(first + second).map { it.from..it.until }
+        val spans = calls(first + second).map { it.opensAt..it.endsAt }
         assertEquals(listOf(first.indices, first.size.inc()..first.size + second.lastIndex), spans)
     }
 
@@ -58,13 +62,23 @@ internal class CallScriptEdgesTest {
         val ops =
             listOf(enter(toJay), say(jay), ended("0 min 9 sec"), enter(toJay), say(jay), ended("2 min 0 sec"))
         assertEquals(listOf(NINE, TWO_MINUTES), calls(ops).map { it.call.writtenDurationSec })
-        assertEquals(listOf(START, ops.lastIndexOf(enter(toJay))), calls(ops).map(CallScript::from))
+        assertEquals(listOf(START, ops.lastIndexOf(enter(toJay))), calls(ops).map(CallScript::opensAt))
     }
 
     @Test
     fun twoRoadsWithTheirOwnEndsAreOneCall() {
         val ops = listOf(enter(toJay), say(jay), ended("0 min 9 sec"), say(jay), ended("2 min 0 sec"), enter(chat))
         assertEquals(listOf(CallScript(CallDef(toJay.id, jay, NINE), START, ops.lastIndex.dec())), calls(ops))
+    }
+
+    @Test
+    fun oneAnswerMayMakeHerHangUp() {
+        val hangsUp = question(listOf(say(jay), ended("0 min 9 sec")), listOf(say(jay)))
+        val ops = listOf(enter(toJay), Op.Ask(START), say(jay), ended("2 min 0 sec"), enter(chat))
+        assertEquals(listOf(START..ops.lastIndex.dec()), calls(ops, questions = hangsUp).map { it.opensAt..it.endsAt })
+        val short = listOf(enter(toJay), Op.Ask(START), enter(chat), say(mia))
+        val call = CallScript(CallDef(toJay.id, jay, NINE), START, short.indexOf(Op.Ask(START)))
+        assertEquals(listOf(call), calls(short, questions = hangsUp))
     }
 
     @Test
@@ -84,9 +98,10 @@ internal class CallScriptEdgesTest {
     private fun calls(
         ops: List<Op>,
         direction: Map<String, JsonObject> = emptyMap(),
+        questions: List<InteractionDef> = emptyList(),
     ): List<CallScript> {
         val header = PackHeader(TitleId("sample"), SeasonId("s1"), NINE, "One", StoryDate(YEAR, NINE, NINE), "A call")
-        return CallScript.of(cast, EpisodePack(header, ops, direction = direction))
+        return CallScript.of(cast, EpisodePack(header, ops, questions, direction = direction))
     }
 
     private fun thread(
@@ -95,6 +110,11 @@ internal class CallScriptEdgesTest {
     ): ThreadDef {
         val id = ThreadId("$kind-${with.value}".lowercase())
         return ThreadDef(id, id.value, kind, with.value, AppId("calls"), listOf(with))
+    }
+
+    private fun question(vararg answers: List<Op>): List<InteractionDef> {
+        val options = answers.map { OptionDef("Say it", outcome = it) }
+        return listOf(InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "", null, options))
     }
 
     private fun enter(thread: ThreadDef): Op = Op.Enter(OpContext.InThread(thread.id))
