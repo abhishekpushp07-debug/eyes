@@ -3,6 +3,8 @@ package studio.script.model.story
 import kotlinx.serialization.json.Json
 import studio.kernel.ContactId
 import studio.kernel.FactId
+import studio.kernel.FlagExpr
+import studio.kernel.FlagId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.CanonicalJson
@@ -44,6 +46,15 @@ internal class LedgerTest {
     @Test
     fun aThingThatIsStillHeldHasNoGapAfterIt() {
         assertEquals(emptyList(), listOf(held(clerk, 0, null), held(porter, 50, 60)).gaps("key"))
+    }
+
+    @Test
+    fun aHandThatTookItInOneWorldLeavesTheGapInTheOther() {
+        val lent = FlagId("LENT")
+        val given = held(porter, 100, 200).copy(given = FlagExpr(listOf(FlagExpr.Term(lent, negated = false))))
+        val rows = listOf(held(clerk, 0, 100), given, held(clerk, 200, null))
+        assertEquals(emptyList(), rows.gaps("key", setOf(lent)))
+        assertEquals(listOf(gap(100, 200)), rows.gaps("key"))
     }
 
     @Test

@@ -15,6 +15,7 @@ import kotlinx.serialization.UseSerializers
 import studio.kernel.ContactId
 import studio.kernel.FactId
 import studio.kernel.FlagExpr
+import studio.kernel.FlagId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ContactIdSerializer
@@ -86,9 +87,15 @@ public data class Unheld(
     val until: StoryInstant,
 )
 
-/** The time between the first and the last row of [thing] that no row covers, whichever order the rows came in. */
-public fun List<Held>.gaps(thing: String): List<Unheld> {
-    val rows = filter { it.thing == thing }.sortedBy { it.from }
+/**
+ * The time between the first and the last row of [thing] that no row covers, whichever order the rows came in. A row with
+ * a condition counts only in a world whose [flags] meet it.
+ */
+public fun List<Held>.gaps(
+    thing: String,
+    flags: Set<FlagId> = emptySet(),
+): List<Unheld> {
+    val rows = filter { it.thing == thing && it.given?.holds(flags) != false }.sortedBy { it.from }
     var end = rows.firstOrNull()?.from
     return buildList {
         for (row in rows) {
