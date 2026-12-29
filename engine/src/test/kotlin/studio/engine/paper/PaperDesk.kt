@@ -22,6 +22,7 @@ import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.TitleManifest
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
@@ -47,8 +48,9 @@ import kotlin.coroutines.ContinuationInterceptor
 @Suppress("MagicNumber") // One made-up day.
 internal class PaperDesk(
     private val sheets: Map<String, PaperSheet>,
-    private val targets: List<Target> = listOf(Target.Hotspot(AssetId("any"), "place")),
+    private val targets: List<Target> = listOf("lower", "envelope").map { Target.File(AssetId(it)) },
     private val pages: Map<String, List<String>> = emptyMap(),
+    private val wrong: List<Target> = emptyList(),
 ) {
     private val app = AppDef(AppId("archive"), "files", "Records")
     private val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList(), apps = listOf(app))
@@ -84,7 +86,8 @@ internal class PaperDesk(
         question: Map<String, JsonElement>,
         table: JsonObject,
     ): EpisodePack {
-        val options = listOf(OptionDef("A", targets = targets))
+        val options =
+            listOf(OptionDef("A", targets = targets), OptionDef("B", result = ChoiceResult.WRONG, targets = wrong))
         val ask = InteractionDef(Presentation.TOOL, "compare", Resolution.RETRY, "?", null, options)
         val texts = pages.entries.associate { (id, lines) -> "doc.$id" to JsonObject(mapOf("pages" to words(lines))) }
         val direction = texts + ("choice.0" to JsonObject(question))
