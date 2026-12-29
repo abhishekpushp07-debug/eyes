@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.InteractionView
 import studio.engine.query.argumentFiles
 import studio.engine.query.argumentView
+import studio.engine.query.heldPins
+import studio.engine.query.revealedPages
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.script.model.ir.PinDef
@@ -24,21 +26,19 @@ internal class HisPaper(
     fun has(target: Target): Boolean = target == whole || target in lines
 }
 
-/** What he brought: the things he kept, then every document with lines. Null while the engine shows nothing. */
+/** What he brought: the things he kept, then every document with lines. They lie there before anybody asks for one. */
 internal fun TitleSession.hisPapers(
     frame: SessionState,
-    question: InteractionView,
     pins: List<PinDef>,
-): List<HisPaper>? {
-    val view = argumentView(frame, question) ?: return null
+): List<HisPaper> {
     val kept =
-        view.evidence.mapNotNull { (target, title) ->
-            val pin = target as? Target.Pin ?: return@mapNotNull null
-            val words = pins.firstOrNull { it.id == pin.id }?.description.orEmpty()
-            HisPaper(TablePaper(target.toString(), title, words), target)
+        frame.heldPins.map { id ->
+            val pin = pins.firstOrNull { it.id == id }
+            val target = Target.Pin(id)
+            HisPaper(TablePaper(target.toString(), pin?.title ?: id.value, pin?.description.orEmpty()), target)
         }
     val written =
-        argumentFiles(frame).filter { it.passages.isNotEmpty() }.map { page ->
+        revealedPages(frame).filter { it.passages.isNotEmpty() }.map { page ->
             val whole = Target.File(page.file.id)
             val lines = page.passages.map { it.second }.toPersistentList()
             HisPaper(

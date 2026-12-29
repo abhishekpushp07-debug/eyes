@@ -182,7 +182,7 @@ private fun SessionState.allowsDecision(input: Input): Boolean {
         }
 
         is Input.Submit -> {
-            prompt.acceptsTarget(input)
+            question(input.interaction)?.acceptsTarget(input) == true
         }
 
         is Input.Hint -> {

@@ -35,9 +35,8 @@ public fun SittingReader.tender(
 
 /** Whose turn he would break into. When the story stands still and waits for his answer, it is his whatever the table says. */
 private fun SittingReading.interrupted(): ContactId? {
-    val move = view.move
-    val his =
-        move != null && (move.kind == Sitting.MoveKind.OBJECTION || frame.view.raw.pending.interaction == move.ask)
+    val waits = frame.interaction != null && frame.view.raw.pending.interaction != null
+    val his = waits || view.move?.kind == Sitting.MoveKind.OBJECTION
     return view.floor?.takeUnless { his || it == frame.view.raw.player }
 }
 
@@ -59,7 +58,7 @@ private fun SittingReading.answer(
     items: List<Target>,
     line: Int?,
 ): Input.Submit? {
-    val ask = view.move?.ask?.takeIf { frame.interaction?.present == Presentation.TOOL } ?: return null
+    val ask = view.move?.ask?.takeIf { frame.question(it)?.present == Presentation.TOOL } ?: return null
     val against = (line ?: view.asked)?.let(view.record.lines::getOrNull)
     val thing = items.singleOrNull() ?: SetOf(items.toSet())
     val claims = book.pack.claims(ask)

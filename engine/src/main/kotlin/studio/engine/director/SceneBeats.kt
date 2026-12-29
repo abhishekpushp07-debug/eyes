@@ -30,11 +30,14 @@ internal fun Playback.readingAfter(item: Item): Long {
         when (item) {
             is Item.SceneHeader -> title.places[item.place.value]
             is Item.Narration -> item.beats.lastOrNull()
-            is Item.Pill -> WORDS.firstNotNullOfOrNull { item.event.fields[it]?.ifBlank { null } }
+            is Item.Pill -> item.sceneWords()
             else -> null
         }
     return words?.let(pacing::readingFor) ?: ZERO_MS
 }
+
+/** What a scene shows of something that happens in it. */
+internal fun Item.Pill.sceneWords(): String? = WORDS.firstNotNullOfOrNull { event.fields[it]?.ifBlank { null } }
 
 /** Background delivery, history and instant replay always publish the original whole row. */
 internal fun Playback.enqueueThreadBeats(

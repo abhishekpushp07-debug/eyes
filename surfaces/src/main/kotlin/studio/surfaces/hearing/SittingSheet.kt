@@ -18,7 +18,8 @@ internal fun SittingView.sheet(cast: Cast): RecordSheet {
             ->
             line.row(at + ONE, seats.firstOrNull { it.who == line.by }, nameOn(line, cast))
         }
-    return RecordSheet(name, rows.toPersistentList(), asked?.plus(ONE))
+    val notes = asides.map { RecordAside(it.after, it.words) }.toPersistentList()
+    return RecordSheet(name, rows.toPersistentList(), asked?.plus(ONE), asides = notes)
 }
 
 /** Whoever has a seat is called here what stands under it, or nothing: the page names nobody whom the room does not know. */

@@ -1,10 +1,7 @@
 package studio.surfaces.hearing
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import studio.engine.session.SessionState
@@ -15,7 +12,8 @@ import studio.engine.sitting.tender
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
 import studio.script.model.ir.Target
-import studio.ui.phone.plugin.LocalArgumentLinks
+import studio.script.model.story.Sitting
+import studio.ui.phone.plugin.ArgumentOffers
 
 internal class Around(
     val lexicon: Lexicon,
@@ -32,7 +30,6 @@ internal class HearingPlace(
 ) {
     private var brought = emptyList<HisPaper>()
     private var fetched = emptyList<HisPaper>()
-    private var errands by mutableIntStateOf(NONE)
     val papers: List<HisPaper> get() = brought + fetched
 
     /** Which question the places are for, and what the engine knows the things in them by. */
@@ -120,22 +117,13 @@ internal class HearingPlace(
         state.table.has(this.papers.map { it.paper })
     }
 
-    fun fetch() {
-        errands++
-    }
-
-    /** While he looks through the phone, one thing he picks there comes to the table and is pulled up. */
-    @Composable
-    fun fetching(
+    /** While he looks through the phone, one thing he picks there comes to the table and is pulled up. The room may be gone by then. */
+    fun fetch(
+        links: ArgumentOffers,
         frame: SessionState,
         find: (Target) -> HisPaper?,
     ) {
-        val links = LocalArgumentLinks.current
-        if (errands == NONE || links == null) return
-        DisposableEffect(this, links, errands) {
-            val errand = links.find(frame) { target -> bring(target, find) }
-            onDispose { errand?.close() }
-        }
+        links.find(frame) { target -> bring(target, find) }
     }
 
     private fun bring(
@@ -197,6 +185,17 @@ internal fun HearingState.answered(
     table.putBack()
 }
 
+/** Somebody is speaking. The paper goes back with its mark, and the bench says why. */
+internal fun HearingState.tooSoon(
+    lexicon: Lexicon,
+    view: SittingView,
+) {
+    val other = view.seats.firstOrNull { it.who == view.floor && it.side != Sitting.Side.OURS }
+    val name = other?.let { view.called[it.who] }
+    word = if (name == null) lexicon.text(WAIT) else lexicon.text(TURN, "name" to name)
+    table.putBack()
+}
+
 /** The reason by name, as far as he can know it. */
 private fun ChainVerdict.said(
     lexicon: Lexicon,
@@ -212,6 +211,7 @@ private fun ChainVerdict.said(
 }
 
 private const val TURN = "hearing.bench.turn"
+private const val WAIT = "hearing.bench.wait"
 private const val NOT_HIS = "hearing.room.turn.unnamed"
 private const val ALONE = "hearing.bench.alone"
 private const val VOICE = "hearing.bench.voice"

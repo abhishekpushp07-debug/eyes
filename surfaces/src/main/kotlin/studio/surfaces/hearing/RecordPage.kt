@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import studio.ui.kit.Studio
@@ -54,22 +55,31 @@ internal fun recordPage(
     held: Int?,
     take: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    goOn: (() -> Unit)? = null,
 ) {
     val look = recordLook()
     val stable = rememberStableCallback(take)
-    val hand = remember(pen, look) { RecordHand(pen, look, stable) }
+    val next = rememberStableCallback<Unit> { goOn?.invoke() }
+    val hand = remember(pen, look, goOn == null) { RecordHand(pen, look, stable, { next(Unit) }.takeIf { goOn != null }) }
     val rows = sheet.lines
-    val end = rows.size + ONE
+    val end = sheet.page.size + ONE
     val list = rememberLazyListState(end)
     val reading = remember(list) { RecordReading(list) }
-    pageLife(sheet.rows.lastOrNull(), sheet.coming, pen) { still -> reading.follow(end, still) }
+    pageLife(sheet, pen) { still -> reading.follow(end, still) }
     LaunchedEffect(reading) { reading.watch() }
+    LaunchedEffect(reading, end) { reading.stay(end) }
     Box(modifier.background(look.ink.paper).border(HAIR.dp, look.ink.hair).ruled(look)) {
         list.StudioLazyColumn(reverseLayout = false, modifier = Modifier.fillMaxSize()) {
             item(HEAD, HEAD) { recordHead(sheet.title, look) }
-            items(rows.size, { rows[it].number }, { LINE }) { at ->
-                val row = rows[at]
-                recordLine(row, rows.opens(at), row.number == held, hand, sheet.breath.takeIf { row == sheet.coming })
+            items(sheet.page.size, sheet::keyOf, { sheet.page[it]::class }) { place ->
+                val at = sheet.page[place]
+                if (at is RecordAside) {
+                    recordAside(at, hand)
+                } else if (at is Int) {
+                    val row = rows[at]
+                    val breath = sheet.breath.takeIf { row == sheet.coming }
+                    recordLine(row, rows.opens(at), row.number == held, hand, breath)
+                }
             }
             item(FOOT, FOOT) { Spacer(Modifier.height(FOOT_ROOM.dp)) }
         }
@@ -77,14 +87,22 @@ internal fun recordPage(
     }
 }
 
+/** A line keeps its number and a note its place among the notes, so nothing on the page is made again when it grows. */
+private fun RecordSheet.keyOf(place: Int): Any =
+    when (val at = page[place]) {
+        is Int -> lines[at].number
+        else -> "$ASIDE${asides.indexOfFirst { it === at }}"
+    }
+
 /** What happens by itself on a page: the newest line is typed, kept in sight, read aloud, and the cursor waits. */
 @Composable
 private fun pageLife(
-    newest: RecordRow?,
-    coming: RecordRow?,
+    sheet: RecordSheet,
     pen: RecordPen,
     follow: suspend (still: Boolean) -> Unit,
 ) {
+    val newest = sheet.rows.lastOrNull()
+    val coming = sheet.coming
     val still = Studio.reduceMotion
     LaunchedEffect(pen, newest?.number, still) {
         if (newest == null) return@LaunchedEffect
@@ -95,18 +113,22 @@ private fun pageLife(
         pen.awaits(coming != null)
         if (coming != null) follow(still)
     }
+    LaunchedEffect(pen, sheet.asides.size) { if (sheet.asides.isNotEmpty()) follow(still) }
     LaunchedEffect(pen, still) { if (!still) pen.blink() }
     val lexicon = Studio.lexicon
-    if (newest != null) {
-        val spoken = remember(newest, lexicon) { newest.spoken(lexicon) }
-        Spacer(
-            Modifier.size(HAIR.dp).semantics {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = spoken
-            },
-        )
-    }
+    if (newest != null) said(remember(newest, lexicon) { newest.spoken(lexicon) })
+    sheet.asides.lastOrNull()?.let { said(it.words) }
 }
+
+/** Read aloud when it changes, wherever the reader is on the page. */
+@Composable
+private fun said(words: String) =
+    Spacer(
+        Modifier.size(HAIR.dp).semantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = words
+        },
+    )
 
 /** A new speaker begins a new paragraph. So does whoever has no name yet, and the last word of a sitting, which is nobody's: without a label. */
 private fun List<RecordRow>.opens(at: Int): Boolean {
@@ -195,6 +217,12 @@ internal class RecordReading(
         }
     }
 
+    /** A question that rises from below takes room away. The words it is about stay in sight. */
+    suspend fun stay(end: Int) =
+        snapshotFlow { list.layoutInfo.viewportSize.height }
+            .drop(ONE)
+            .collect { if (!away) list.requestScrollToItem(end) }
+
     suspend fun watch() {
         snapshotFlow { if (list.isScrollInProgress && !ours) list.canScrollForward else null }
             .filterNotNull()
@@ -212,7 +240,7 @@ private const val RECORD = "hearing.record"
 private const val LATEST = "hearing.record.latest"
 internal const val HAIR = 1
 private const val HEAD = "head"
-private const val LINE = "line"
+private const val ASIDE = "aside"
 private const val FOOT = "foot"
 private const val HEAD_ROOM = 20
 private const val HEAD_FOOT = 12

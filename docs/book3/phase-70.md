@@ -366,12 +366,26 @@ Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, `script/model/src/ma
 
 Four tool kinds, their words in Hinglish, Hindi and English, icons, one coach gesture for the table (pull a paper up) shown once and never again.
 
+Decided while building (decision 94, second crew):
+- **The room stays from its first word to its last.** It is a `ScenePlugin` (`ui/phone/plugin`), which the phone draws in place of its plain page of narration while
+  `SittingReader` has a view. Before, a paper question of a scene never opened at all: a scene has no question bar, and only a card opens by itself. The page of the hearing
+  was therefore reachable in tests alone.
+- **He may say something or lay a paper down, both at the same moment.** The writer's exhibit is a window (`optional`) and the next question blocks behind it; the engine offered
+  only the blocking one, so no window could be answered in the app. `SessionState.window` is the tool that stays open beside the question. The room draws the question's own card
+  between the record and his table and takes papers for the window.
+- **What nobody says is not lost.** The plain page showed "She almost laughs."; the record leaves it out, for a clerk writes what is said. `SittingView.asides` keeps it, and the page
+  shows it in pencil between the numbered lines, without a number: he saw it, the record did not.
+- **All papers** lets him leave the room for his phone (`PhoneUiState.away`) and come back under its name. While they speak a paper goes back to the table with its mark, and the bench
+  says whose turn it is or "Let that be said first."
+- A tool in any other scene opens by itself as well and cannot be put away there, because no bar would bring it back.
+
 Left open by P70.13 to P70.16:
 - Nothing drives `RoomSound` yet: the knock and the silence of the room need a player behind it.
-- The hearing stands only while a question is open: between two questions its page closes, and the room with it.
 - The hint after a miss lies over the room: it belongs beside the page or on the edge of the table.
 
 Done when:
+- [JVM] P70WiringTest: the practice title is opened in the real app; the room is there from the first word to the last, two questions are answered with papers, one with words, and the
+  journal is the engine's own
 - [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass
 - [JVM] P70WordsTest: every key has its three languages and no word is longer than its button at 360 dp, font 1.5
 

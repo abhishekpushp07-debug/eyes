@@ -11,6 +11,7 @@ import studio.kernel.FlagId
 import studio.script.model.Cast
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.Presentation
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sittings
 import studio.script.model.story.places
@@ -82,7 +83,8 @@ internal class SittingReading(
     private val words = frame.words()
     val names = PaperNames(frame, files, words)
     private val marks = RecordMarks(frame, book.pack, entry, names, words)
-    private val said = recordLines(frame, sitting, proceedings, entry.places)
+    private val taken = takenDown(frame, sitting, proceedings, entry.places)
+    private val said = taken.lines
     private val record = written()
 
     val view: SittingView = read()
@@ -113,6 +115,7 @@ internal class SittingReading(
             outcome = outcome,
             called = frame.seatNames(sitting, said, entry.veiled(frame.view.raw.cast)),
             asked = record.indexOfLast(marks::opposes).takeIf { it in record.indices },
+            asides = taken.asides(record),
         )
     }
 
@@ -136,8 +139,10 @@ internal class SittingReading(
     }
 
     private fun move(): SittingView.Move? {
-        val open = frame.interaction?.index ?: return null
-        return entry.moves.firstOrNull { it.ask == open }?.let { SittingView.Move(it.ask, it.kind, it.voices) }
+        val tool = frame.interaction?.takeIf { it.present == Presentation.TOOL }
+        return listOfNotNull(tool, frame.window, frame.interaction)
+            .firstNotNullOfOrNull { open -> entry.moves.firstOrNull { it.ask == open.index } }
+            ?.let { SittingView.Move(it.ask, it.kind, it.voices) }
     }
 
     private fun outcome(): String? {

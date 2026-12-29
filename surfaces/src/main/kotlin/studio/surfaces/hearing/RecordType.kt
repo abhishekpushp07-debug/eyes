@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import studio.kernel.Graphemes
@@ -28,6 +29,13 @@ internal data class RecordRow(
     val spokenMs: Long = AT_ONCE,
 )
 
+/** What he saw between two lines, [after] so many of them. No clerk wrote it: it has no number and nothing answers it. */
+@Immutable
+internal data class RecordAside(
+    val after: Int,
+    val words: String,
+)
+
 /** [asked] is the number of the line that a paper is put to when he names none: the last thing the other side said. */
 internal data class RecordSheet(
     val title: String,
@@ -35,12 +43,24 @@ internal data class RecordSheet(
     val asked: Int? = null,
     /** Somebody draws breath for the next line. */
     val breath: Breath? = null,
+    val asides: PersistentList<RecordAside> = persistentListOf(),
 ) {
     /** The next line has its number and its place before anybody has said it. */
     val coming: RecordRow? = breath?.let { RecordRow(rows.size + ONE, "", "") }
 
     /** All that stands on the page. */
     val lines: PersistentList<RecordRow> = coming?.let(rows::adding) ?: rows
+
+    /** The page from top to bottom: places in [lines], and in between what stands there in pencil. */
+    val page: List<Any> =
+        buildList {
+            val notes = asides.groupBy { it.after }
+            addAll(notes[NONE].orEmpty())
+            for (at in lines.indices) {
+                add(at)
+                addAll(notes[at + ONE].orEmpty())
+            }
+        }
 
     /** The line he answers, whether he took one or not. */
     fun answered(held: Int?): RecordRow? = (held ?: asked)?.let { rows.getOrNull(it - ONE) }

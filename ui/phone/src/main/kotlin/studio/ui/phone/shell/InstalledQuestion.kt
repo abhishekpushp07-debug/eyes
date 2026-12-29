@@ -43,7 +43,7 @@ internal fun installedQuestion(
     content: @Composable () -> Unit,
 ) {
     val state = surfaces.mount.controller.state
-    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus }
+    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus && !state.away }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)

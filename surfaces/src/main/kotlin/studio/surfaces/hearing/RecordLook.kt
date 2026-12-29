@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -84,6 +85,9 @@ internal class RecordLook(
     val stamp: TextStyle = type.meta.copy(color = ink.stamp, fontWeight = FontWeight.Bold)
     val title: TextStyle = type.narration.copy(color = ink.words)
     val sheet: TextStyle = type.label.copy(color = ink.words)
+
+    /** What he noted himself between the lines. */
+    val pencil: TextStyle = type.bodySmall.copy(color = ink.quiet, fontStyle = FontStyle.Italic)
 
     /** A typed record is monospaced. No phone has such letters for Devanagari: those stand in the reading size instead. */
     fun words(

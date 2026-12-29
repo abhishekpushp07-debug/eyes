@@ -51,6 +51,7 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.Plugins
+import studio.ui.phone.plugin.ScenePlugin
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
@@ -94,13 +95,13 @@ internal object PluginWiring {
         phases: List<PhaseWiring> = phaseWirings,
     ): Plugins {
         val coach = at.title.manifest.phone.gestureCoach
+        val later = phases.flatMap { phase -> phase.tools(at).map { it to phase.gestures[it.kind] } }
         return Plugins(
             applications = apps(at) + phases.flatMap { it.apps(at) },
             tools =
                 tools(at).map { it.coached(at.owner, coach) } +
-                    phases.flatMap { phase ->
-                        phase.tools(at).map { it.coached(at.owner, coach, phase.gestures[it.kind]) }
-                    },
+                    later.map { (tool, gesture) -> tool.coached(at.owner, coach, gesture) },
+            scenes = later.mapNotNull { (tool) -> tool as? ScenePlugin },
         )
     }
 

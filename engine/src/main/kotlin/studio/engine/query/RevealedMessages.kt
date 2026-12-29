@@ -160,7 +160,7 @@ internal fun TitleSession.permitsAnswer(
     input: Input.Submit,
     targets: List<Target>,
 ): Boolean {
-    val prompt = frame.interaction ?: return false
+    val prompt = frame.question(input.interaction) ?: return false
     if (prompt.present == Presentation.TOOL && prompt.handsInPieces) {
         return visibleCrossSubmission(frame, input)
     }

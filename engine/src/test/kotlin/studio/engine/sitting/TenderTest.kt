@@ -3,6 +3,7 @@ package studio.engine.sitting
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.perform
+import studio.engine.query.argumentView
 import studio.engine.session.Intent
 import studio.engine.sessionClock
 import studio.engine.sitting.SittingReader.ChainVerdict
@@ -119,6 +120,37 @@ internal class TenderTest {
                     .text,
             )
             assertEquals(witness, view.exhibits.single().item)
+        }
+    }
+
+    /** He may ask her something, or say nothing and lay a paper down: both lie before him at the same time. */
+    @Test
+    fun aPaperGoesDownWhileAQuestionIsAskedAndTheQuestionStays() {
+        val asked = Round(move(MoveKind.QUESTION), listOf(OptionDef("Who else?"), OptionDef("Nothing")))
+        hearing(exhibit.copy(resolution = Resolution.OPTIONAL), asked, floor = nell).sit {
+            assertEquals(SECOND, session.state.value.interaction?.index)
+            assertEquals(MoveKind.EXHIBIT, assertNotNull(reader.view(session.state.value)?.move).kind)
+            val held = assertNotNull(session.argumentView(session.state.value, assertNotNull(session.state.value.window)))
+            assertTrue(held.evidence.any { it.first == Target.Thread(desk) })
+            assertEquals(Tender.Sent, lay(paper))
+            assertEquals(listOf(FIRST), chosen(FIRST))
+            assertEquals(SECOND, session.state.value.interaction?.index)
+            assertEquals(MoveKind.QUESTION, assertNotNull(reader.view(session.state.value)?.move).kind)
+            assertEquals(null, session.state.value.window)
+            assertEquals(Tender.Unmoved, lay(paper))
+            play(Input.Choose(SECOND, FIRST))
+            assertEquals(listOf(FIRST), chosen(SECOND))
+        }
+    }
+
+    @Test
+    fun theQuestionMayComeFirstAndThePaperAfterIt() {
+        val asked = Round(move(MoveKind.QUESTION), listOf(OptionDef("Who else?")))
+        hearing(exhibit.copy(resolution = Resolution.OPTIONAL), asked, asked).sit {
+            play(Input.Choose(SECOND, FIRST))
+            assertEquals(SECOND.inc(), session.state.value.interaction?.index)
+            assertEquals(Tender.Sent, lay(paper))
+            assertEquals(listOf(FIRST), chosen(FIRST))
         }
     }
 

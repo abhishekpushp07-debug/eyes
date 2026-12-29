@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import studio.kernel.Lexicon
+import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalTextLayoutAudit
 import studio.ui.kit.components.Text
@@ -46,10 +47,13 @@ internal class RecordHand(
     val pen: RecordPen,
     val look: RecordLook,
     private val take: (Int) -> Unit,
+    /** While they speak, a touch lets them go on, as on every page of the story. */
+    val goOn: (() -> Unit)? = null,
 ) {
     /** The first touch on a line that is being typed lets it be finished. */
     fun touch(number: Int) {
-        if (!pen.finish(number)) take(number)
+        if (pen.finish(number)) return
+        if (goOn == null) take(number) else goOn.invoke()
     }
 }
 
@@ -62,9 +66,10 @@ private fun Modifier.taken(
 ): Modifier {
     val lexicon = Studio.lexicon
     val spoken = remember(row, lexicon) { row.spoken(lexicon) }
+    val label = if (hand.goOn != null) LexKeys.SCENE_ADVANCE else if (held) RELEASE else TAKE
     return this
         .heldBy(held, hand.look)
-        .clickable(onClickLabel = lexicon.text(if (held) RELEASE else TAKE)) { hand.touch(row.number) }
+        .clickable(onClickLabel = lexicon.text(label)) { hand.touch(row.number) }
         .semantics {
             contentDescription = spoken
             selected = held
@@ -109,6 +114,30 @@ internal fun recordLine(
             }
         }
     }
+}
+
+/** In pencil beside the numbered lines. It waits until the words before it are written. */
+@Composable
+internal fun recordAside(
+    aside: RecordAside,
+    hand: RecordHand,
+) {
+    val seen = remember { Animatable(if (hand.pen.isWritten(aside.after)) END else START) }
+    val still = Studio.reduceMotion
+    LaunchedEffect(hand.pen) {
+        snapshotFlow { hand.pen.isWritten(aside.after) }.first { it }
+        if (still) seen.snapTo(END) else seen.animateTo(END, MotionTokens.timed(PENCIL_MS))
+    }
+    Text(
+        aside.words,
+        Modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = seen.value }
+            .padding(start = hand.look.margin, top = GAP.dp, bottom = GAP.dp)
+            .besideMargin(),
+        hand.look.pencil,
+        hand.look.ink.quiet,
+    )
 }
 
 @Composable
@@ -233,6 +262,7 @@ private const val RELEASE = "hearing.record.release"
 private const val STAMPING_MS = 110
 private const val ABOVE = 0.7f
 private const val RULING_MS = 320
+private const val PENCIL_MS = 240
 private const val OPENING = 12
 private const val CLOSE = 4
 private const val GAP = 8
