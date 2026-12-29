@@ -283,6 +283,33 @@ object BatchSenderTest {
             if (reply == 400) check(removed.isEmpty()) else check(removed.single() == setOf(id(1)))
             check(!deletion.pending && queue.pending(Usage).isEmpty() && queue.remembered().isEmpty())
         }
-        println("BatchSenderTest PASS 28 trials including withdrawal, deletion and replacement during post")
+        for (forget in listOf(false, true)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            val removed = mutableListOf<Set<BatchId>>()
+            val deletion = ForgetRequest(queue, settings, consent, { true }) { removed.add(it) }
+            duringPost = {
+                if (forget) deletion.request()
+                throw java.net.SocketTimeoutException()
+            }
+            sender.trigger()
+            check(queue.remembered() == listOf(id(1)) && removed.isEmpty())
+            check(deletion.pending == forget && sender.rejected == 0)
+            duringPost = {}
+            deletion.trigger()
+            check(!deletion.pending)
+            triggerAt(601_233)
+            check(bodies == listOf(1))
+            triggerAt(601_234)
+            if (forget) {
+                check(removed.single() == setOf(id(1)) && queue.remembered().isEmpty())
+                check(bodies == listOf(1))
+            } else {
+                check(removed.isEmpty() && queue.remembered() == listOf(id(1)))
+                check(bodies == listOf(1, 1))
+            }
+            check(queue.pending(Usage).isEmpty())
+        }
+        println("BatchSenderTest PASS 30 trials including withdrawal, deletion and replacement during post")
     }
 }

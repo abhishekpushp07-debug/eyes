@@ -24,10 +24,14 @@ One app-scoped sender uses the same writer as consent and the queue. At each ope
 it selects a queue entry and the current grant by reference. ConsentStore must return a stable object per grant
 and replace it on re-grant even when both grants have identical values. Only one immediate callback may
 proceed. Nested triggers, repeated callbacks and callbacks after return or failure cannot send. Final
-admission checks conditions and the same grant before resolving the ID. The 28 trials use synthetic
+admission checks conditions and the same grant before resolving the ID. The 30 trials use synthetic
 bytes and a fake port. Nothing connects or schedules work. Supply monotonic milliseconds and the
 current deletion flag. Five minutes separate
 attempts. Temporary failures double that interval up to an hour, plus zero to thirty seconds of jitter.
+A fake post throwing SocketTimeoutException follows the same retry path as a null reply.
+To reproduce, throw after receiving the first body. Retry at 601234 ms with 1234 ms jitter.
+If deletion was requested inside the post, the next deletion trigger removes the reference
+and there is no retry. Local persistence failures still propagate to the writer.
 Only 400 counts as validation rejection. Backoff and counters are in memory.
 
 J38 P44.21 covers only CloudSave and AchievementUnlock for signed-in profiles. Neither can authorize
