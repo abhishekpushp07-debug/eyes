@@ -26,7 +26,7 @@ internal object StreamCounts : TableMaker {
     private fun StreamDef.found(lines: SeasonLines): List<StreamCount> =
         (listOf(open) + captions)
             .filterNot { line -> counts.any { it.at == line } }
-            .flatMap { line -> lines.op(line).beats().mapNotNull { (beat, text) -> count(line, beat, text) } }
+            .flatMap { line -> lines.op(line).numbered().mapNotNull { (beat, text) -> count(line, beat, text) } }
 
     private fun count(
         line: StoryLine,
@@ -38,7 +38,7 @@ internal object StreamCounts : TableMaker {
 }
 
 /** What stands on the screen at once, by its number. A notice comes as a whole. */
-internal fun Op.beats(): List<Pair<Int, String>> =
+internal fun Op.numbered(): List<Pair<Int, String>> =
     when (this) {
         is Op.Narrate -> beats.mapIndexed { index, text -> index.inc() to text }
         is Op.Sys -> event.fields.values.map { WHOLE to it }

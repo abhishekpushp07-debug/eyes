@@ -84,7 +84,7 @@ private class Broadcast(
         return Fault("counts", "${lines.number(at)} has no part $beat. Between its dots it has ${last(at)}")
     }
 
-    private fun last(line: StoryLine): Int = lines.op(line).beats().maxOfOrNull { (beat) -> beat } ?: FIRST
+    private fun last(line: StoryLine): Int = lines.op(line).numbered().maxOfOrNull { (beat) -> beat } ?: FIRST
 
     /** Whether everybody who gets to [later] has been at [pc]. */
     private fun passes(
