@@ -62,7 +62,7 @@ public object MissingPage {
 
     private fun String.safe() = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
-    private val short =
+    internal val short =
         mapOf(
             Lack.FILE to GONE,
             Lack.STAND_IN to "stand-in",

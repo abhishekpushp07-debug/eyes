@@ -189,6 +189,21 @@ internal class FairAnswerTest {
         assertEquals(emptyList(), wrong)
     }
 
+    /** A strip is cut into equal parts of its film and not into seconds. Every window below holds a whole second. */
+    @Test
+    fun theStillsOfTheStripCountAndNoSeconds() {
+        val film = film(100, 10, emptyList(), stills = 8)
+        assertEquals(listOf(0, 12, 25, 37, 50, 62, 75, 87), (0..7).map { film.stills.strip.frameOf(it, 100) })
+        val fair = FairAnswer(FilmTable(listOf(film)), WallTable())
+        val told =
+            (6..93).associateWith { frame ->
+                fair.of(listOf(OptionDef("a", targets = listOf(Moment(film.id, frame, 5))))).map { it.second }
+            }
+        val unseen = told.filterValues { it.isNotEmpty() }
+        assertEquals(listOf(6, 18, 19, 31, 43, 44, 56, 68, 69, 81, 93), unseen.keys.toList())
+        assertEquals(setOf(listOf(Unfair.BIND_ANSWER_UNSEEN)), unseen.values.toSet())
+    }
+
     @Test
     fun aProofIsAsFairAsAQuestion() {
         val tight = Moment(yard.id, 100, 2)

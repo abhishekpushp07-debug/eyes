@@ -136,6 +136,21 @@ class IntakeTest(unittest.TestCase):
                             ("loud", [*TOLD, "--source", "generated"])):
             self.assertEqual(1, self.take("loud.mov", name, *words).returncode)
 
+    def test_whoever_was_filmed_has_said_yes(self):
+        filmed = ["filmed" if word == "composed" else word for word in TOLD]
+        for name, more, told in (("unsaid", [], "say --person or --no-person"),
+                                 ("asked", ["--person"], "CLIP_CONSENT_MISSING"),
+                                 ("empty", ["--person", "--consent", " "], "plain words")):
+            done = self.take("street.mp4", name, *filmed, *more, folder="people")
+            self.assertEqual(1, done.returncode, name)
+            self.assertIn(told, done.stderr)
+        for name, more, person in (("signed", ["--person", "--consent", "folder 7"], True), ("nobody", ["--no-person"], False)):
+            self.assertEqual("", self.take("street.mp4", name, *filmed, *more, folder="people").stderr)
+            record = tomllib.loads((self.dir / f"people/{CLIP}/{name}.asset.toml").read_text("utf-8"))
+            self.assertEqual((person, "folder 7" if person else None), (record["person"], record.get("consent")))
+        made = self.take("street.mp4", "drawn", *TOLD, "--person", folder="people")
+        self.assertIn("CLIP_CONSENT_MISSING", made.stderr)
+
     def test_a_strip_wastes_no_place_and_stays_small_enough(self):
         for wide, high in ((160, 90), (90, 160), (160, 160)):
             for count in range(1, 121):

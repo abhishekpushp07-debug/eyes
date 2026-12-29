@@ -10,6 +10,7 @@ import studio.script.compiler.bind.CheckedChoice
 import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.TargetBinding
 import studio.script.compiler.bind.invalid
+import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Moment
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.SpanTarget
@@ -19,7 +20,7 @@ import studio.script.model.ir.Target
 internal const val FILM_TOOL = "film"
 
 private const val FILM = "film"
-private const val WALL = "wall"
+internal const val WALL = "wall"
 private const val TAKES = 2
 private const val ONE = 1
 
@@ -28,6 +29,8 @@ internal data class FilmArtifact(
     val kind: String,
     val ids: List<String>,
 ) {
+    val code: ProblemCode get() = if (kind == WALL) ProblemCode.BIND_WALL_INVALID else ProblemCode.BIND_CLIP_INVALID
+
     override fun toString(): String = ids.joinToString(",", "$kind(", ")")
 
     companion object {
@@ -41,6 +44,10 @@ internal data class FilmArtifact(
         }
     }
 }
+
+/** What the question at operation [pc] opens, if it is one about a film or a wall. */
+internal fun LoweredEpisode.opens(pc: Int): FilmArtifact? =
+    FilmArtifact.of((pack.direction["choice.$pc"]?.get("artifact") as? JsonPrimitive)?.content)
 
 /** The questions whose answers lie in a film or on a wall. What an option points at has to be in what the question opens. */
 internal class FilmChoices(
@@ -57,9 +64,17 @@ internal class FilmChoices(
         }
         val parsed = parser.resolve(choice)
         val targets = parsed.getOrNull() ?: return Outcome.Err(parsed.problemsOrEmpty())
-        val strange = targets.values.flatten().firstOrNull { !artifact.shows(it) }
-        if (strange != null) {
-            val message = "An option points outside $artifact"
+        val message =
+            if (targets.values.flatten().all { artifact.shows(it) }) {
+                targets.entries.firstOrNull { artifact.lost(it.value) }?.let { (option, _) ->
+                    val (first, second) = artifact.ids
+                    "\"${choice.item.options[option].label}\" tells a time of $second alone. " +
+                        "He answers in the time of $first, so name it there too"
+                }
+            } else {
+                "An option points outside $artifact"
+            }
+        if (message != null) {
             return Outcome.Err(listOf(invalid(block.ref, message, ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT)))
         }
         val fields = JsonObject(block.data + ("artifact" to JsonPrimitive("$artifact")))
@@ -73,6 +88,12 @@ internal class FilmChoices(
 
     private fun known(artifact: FilmArtifact) =
         artifact.ids.all { id -> file.blocks(artifact.kind).any { it["id"] == id } }
+
+    /** Of two takes the first gives the time. A moment or a stretch of the second alone is in nobody's hand. */
+    private fun FilmArtifact.lost(option: List<Target>): Boolean {
+        val times = option.filter { it is Moment || it is Stretch }
+        return kind == FILM && times.isNotEmpty() && times.none { it.clip() == ids.first() }
+    }
 
     private fun FilmArtifact.shows(target: Target): Boolean =
         when (target) {

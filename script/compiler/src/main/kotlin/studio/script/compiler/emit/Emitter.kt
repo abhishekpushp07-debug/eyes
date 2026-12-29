@@ -39,12 +39,28 @@ internal data class PreparedTitle(
     val needs: List<Need>,
 )
 
+/** What the title shows and plays and what each of it still lacks. */
+public class Look internal constructor(
+    private val source: TitleSource,
+    private val prepared: PreparedTitle,
+) {
+    public val needs: List<Need> get() = prepared.needs
+
+    /** Of every file that `index.json` names when these sources are compiled. */
+    public val digests: Set<String> by lazy {
+        packs(source, prepared).values.mapTo(mutableSetOf(), ::digest) + prepared.assets.files.map { it.sha256 }
+    }
+}
+
 public object Emitter {
-    /** What the title shows and plays and what each of it still lacks, or why nobody can say. */
-    public fun needs(source: TitleSource): Outcome<List<Need>> {
-        val prepared = prepare(source, CompileOptions())
+    /** A look at the title as it would be compiled, or why nobody can take one. */
+    public fun look(
+        source: TitleSource,
+        release: Boolean = false,
+    ): Outcome<Look> {
+        val prepared = prepare(source, CompileOptions(release = release))
         val faults = prepared.compilation.problems.filter { it.severity == Severity.ERROR && it.code !in Missing.told }
-        return if (faults.isEmpty()) Outcome.Ok(prepared.needs) else Outcome.Err(faults)
+        return if (faults.isEmpty()) Outcome.Ok(Look(source, prepared)) else Outcome.Err(faults)
     }
 
     public fun emit(

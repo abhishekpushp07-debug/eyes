@@ -151,8 +151,8 @@ def make(source, folder, name, options):
 def record(source, files, options, numbers):
     """The source record. It stays beside the files and never enters a pack. The pictures are paid for with their film."""
     told = {"source": options.source_kind, "maker": options.by, "licence": options.licence, "date": options.date,
-            "tool": options.tool, "consent": options.consent, **numbers}
-    lines = [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in told.items() if value]
+            "tool": options.tool, "person": options.person, "consent": options.consent, **numbers}
+    lines = [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in told.items() if value is not None]
     names = {"input": source} | {path.name: path for path in files}
     sums = [f'"{name}" = "{hashlib.sha256(path.read_bytes()).hexdigest()}"' for name, path in names.items()]
     return "\n".join([*lines, "", "[sha256]", *sums]) + "\n"
@@ -163,9 +163,13 @@ def intake(options):
     if not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", options.id):
         raise Refused(f"the name {options.id} may have small letters, digits and single dashes")
     if not all(text.strip() and text.isprintable() for text in told):
-        raise Refused("maker, licence, date and tool each need plain words")
+        raise Refused("maker, licence, date, tool and consent each need plain words")
     if options.source_kind == "generated" and not options.tool:
         raise Refused("a generated film needs --tool, the tool and model that made it")
+    if options.source_kind == "filmed" and options.person is None:
+        raise Refused("say --person or --no-person: whether a real person can be seen in it")
+    if options.person and not options.consent:
+        raise Refused("CLIP_CONSENT_MISSING: a real person can be seen in it, so --consent has to say where their yes is kept")
     if options.episode < 1:
         raise Refused("the first episode is 1")
     options.out.mkdir(parents=True, exist_ok=True)
@@ -198,7 +202,8 @@ def main():
     parser.add_argument("--by", required=True, help="who made it")
     parser.add_argument("--licence", required=True)
     parser.add_argument("--tool", help="tool and model, when it is generated or composed by one")
-    parser.add_argument("--consent", help="where the consent of a person in the film is kept")
+    parser.add_argument("--person", action=argparse.BooleanOptionalAction, help="whether a real person can be seen in it")
+    parser.add_argument("--consent", help="where the consent of that person is kept")
     parser.add_argument("--date", default=date.today().isoformat())
     parser.add_argument("--mute", action="store_true", help="leave the sound out")
     options = parser.parse_args()

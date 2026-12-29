@@ -52,20 +52,20 @@ private fun writePacks(
     stage: Path,
     source: TitleSource,
     prepared: PreparedTitle,
-): MutableList<JsonObject> {
-    val files =
-        prepared.files
-            .map { (name, bytes) ->
-                val target = stage.resolve(name)
-                Files.createDirectories(target.parent)
-                Files.write(target, bytes)
-                entry(name, bytes)
-            }.toMutableList()
-    val dates = catalogDays(source, prepared)
-    Files.write(stage.resolve(CATALOG_DAYS), dates)
-    files.add(entry(CATALOG_DAYS, dates))
-    return files
-}
+): MutableList<JsonObject> =
+    packs(source, prepared)
+        .map { (name, bytes) ->
+            val target = stage.resolve(name)
+            Files.createDirectories(target.parent)
+            Files.write(target, bytes)
+            entry(name, bytes)
+        }.toMutableList()
+
+/** Everything the compiler writes itself, by its name in the folder. */
+internal fun packs(
+    source: TitleSource,
+    prepared: PreparedTitle,
+): Map<String, ByteArray> = prepared.files + (CATALOG_DAYS to catalogDays(source, prepared))
 
 /** Match catalog order even when episode numbering restarts in the next season. */
 private fun catalogDays(
