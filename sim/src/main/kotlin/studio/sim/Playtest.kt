@@ -143,6 +143,7 @@ internal class EpisodeMetrics(
     private val lengths = mutableListOf<Int>()
     private val writer = WriterMetrics(episode)
     private val words = RouteWords(episode)
+    private val beliefs = Beliefs(pack)
     private val jumps = pack.ops.indices.filter { pack.ops[it] is Op.JumpUnless }
 
     data class Result(
@@ -151,11 +152,13 @@ internal class EpisodeMetrics(
         val carries: CarrySummary,
         val notes: WriterNotes,
         val endingCounts: List<List<Int>>,
+        val suspects: String? = null,
     )
 
     fun record(trace: RunTrace<World, Input>) {
         coverage.record(trace.ops, trace.picks, trace.world.flags)
         writer.record(trace)
+        beliefs.record(trace.world.result)
         for (pc in jumps) if (trace.ops[pc]) coverage.branch(pc, !trace.ops[pc.inc()])
         for (input in trace.journal) {
             if (input is Input.Present) coverage.shown(input.interaction, input.pin)
@@ -176,6 +179,7 @@ internal class EpisodeMetrics(
             carries,
             writer.notes(seen, checks, season),
             choices.map { it.counts(seen.flags) },
+            beliefs.line(),
         )
     }
 }

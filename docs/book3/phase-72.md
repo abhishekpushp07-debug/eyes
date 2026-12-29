@@ -412,7 +412,8 @@ Files:
 - `sim/src/main/kotlin/studio/sim/Beliefs.kt`
 - `sim/src/test/kotlin/studio/sim/BeliefsTest.kt`
 
-One line an evening for the writer: how many players answered the question of the night, and how many of them named whom. It stands on S05's `GroupCounts`, so
+One line an evening on the writer's page of the title (`build/reports/sim/<title>/index.md`): how many answered the question of the night, and how many of
+them named whom. It stands on S05's `GroupCounts`, so
 there is no number over fewer than five players. There are no parts and no line that says "too few", so nothing can be found by subtraction. It runs today on
 robots. On real players it runs as soon as S05's panel file keeps the number of the option he took that night, only with his yes; until then the question stays
 on his phone.

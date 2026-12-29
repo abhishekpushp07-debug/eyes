@@ -6,7 +6,10 @@ import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.Rng
 import studio.kernel.SeasonId
+import studio.kernel.SourceRef
 import studio.kernel.StoryDate
+import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.OpSourceMap
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -16,52 +19,55 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /** Real evenings end in the question, robots answer it, and the counts are read from what the save would keep. */
 internal class BeliefsTest {
     private val title = LocalSimulation.three.title
     private val packs = listOf(FIRST, FIRST.inc()).map(::evening)
-    private val beliefs = Beliefs(packs)
 
     @Test
     fun fourAnswersShowNothingAndFiveShowOneLine() {
         val five = List(FIVE) { player(TARN) }
-        assertEquals(emptyList(), beliefs.lines(five.drop(FIRST)))
-        assertEquals(listOf("Episode 1: 5 answered. Tarn 5"), beliefs.lines(five))
+        assertEquals(listOf(null, null), lines(five.drop(FIRST)))
+        assertEquals(listOf("5 answered. Tarn 5", null), lines(five))
     }
 
-    /** Nine played on the first evening and four of them on the second. Nothing says that there was a second. */
+    /** Nine played on the first evening and four of them on the second. Nothing says so on the second. */
     @Test
     fun anEveningThatTooFewAnsweredIsNotNamed() {
         val players = List(FOUR) { player(TARN, WICK) } + List(FOUR) { player(WICK) } + player(NOBODY)
-        assertEquals(listOf("Episode 1: 9 answered. Tarn 4, Wick 4, Nobody yet 1"), beliefs.lines(players))
-        val both = players + player(NOBODY, NOBODY)
-        val second = beliefs.lines(both).last()
-        assertEquals("Episode 2: 5 answered. Wick 4, Nobody yet 1", second)
+        assertEquals(listOf("9 answered. Tarn 4, Wick 4, Nobody yet 1", null), lines(players))
+        assertEquals("5 answered. Wick 4, Nobody yet 1", lines(players + player(NOBODY, NOBODY)).last())
     }
 
     /** The question before it is nobody's suspicion, and whoever was never asked is not among those who answered. */
     @Test
     fun onlyTheQuestionOfTheNightCounts() {
-        val counts = beliefs.of(List(FIVE) { player(TARN) } + SeasonState()).getValue(FIRST)
-        assertEquals(FIVE, counts.players)
-        assertEquals(listOf("Tarn"), counts.answers)
-        assertFalse(beliefs.lines(List(FIVE) { player(TARN) }).any { "Yes" in it })
+        assertEquals("5 answered. Tarn 5", lines(List(FIVE) { player(TARN) } + SeasonState()).first())
     }
 
     @Test
-    fun aHundredRobotsGiveOneLineAnEveningAndNoneOfThemIsInIt() {
-        val seasons = List(ROBOTS) { seed -> player(Random(), Random(), seed = seed.toLong()) }
-        val lines = beliefs.lines(seasons)
+    fun aHundredRobotsGiveTheWriterOneLineAnEveningAndNoneOfThemIsInIt() {
+        val episodes = packs.map { LoweredEpisode(it, OpSourceMap(it.ops.map { SourceRef("night.txt", FIRST, FIRST) })) }
+        val page =
+            SimReport.markdown(
+                Playtest(title, episodes, emptyList()).run(ROBOTS, SEED),
+                SimRequest(title.manifest.id.value, ROBOTS, SEED, episode = null),
+                packs.indices.toList(),
+            )
+        val lines = page.lines().filter { "suspect" in it }
         assertEquals(packs.size, lines.size)
-        for ((line, counts) in lines.zip(beliefs.of(seasons).values)) {
-            assertEquals(ROBOTS, counts.answers.sumOf(counts::of), line)
-            assertTrue(Regex("""Episode \d: 100 answered\. (\D+ \d+(, )?)+""").matches(line), line)
+        for (line in lines) {
+            val counts = checkNotNull(LINE.matchEntire(line)) { line }.groupValues[FIRST]
+            assertEquals(ROBOTS, counts.split(", ").sumOf { it.substringAfterLast(' ').toInt() }, line)
         }
     }
+
+    private fun lines(players: List<SeasonState>): List<String?> =
+        packs.mapIndexed { index, pack ->
+            Beliefs(pack).also { evening -> players.forEach { evening.record(it.results.getOrNull(index)) } }.line()
+        }
 
     private fun player(vararg names: Int): SeasonState =
         player(*names.map { name -> Naming(name) }.toTypedArray(), seed = SEED)
@@ -116,5 +122,6 @@ internal class BeliefsTest {
         const val ROBOTS = 100
         const val YEAR = 2030
         const val SEED = 1L
+        val LINE = Regex("""- \*\*Whom they suspect\*\* 100 answered\. ((\D+ \d+(, )?)+)""")
     }
 }
