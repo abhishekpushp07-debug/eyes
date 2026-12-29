@@ -5,13 +5,22 @@ and Hamcrest 1.3 in LIB. PAGE_LAYOUT is the existing
 `apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageLayout.kt` from the reference checkout
 at `5318a2bce38e7d2a08aaed51390d89613e977155`. The runner compiles to JVM 17 with warnings as errors.
 
-Use one LongPage per measured LedgerPage and font configuration. Supply its runs and complete bank,
+Use one LongPage per focused edit visit, measured LedgerPage and font configuration. Supply its runs and complete bank,
 the available width and height below the date, fixed measured row height, dock height and the two
 DayPage text measurements in pixels, including the existing touch minimum. Each height must fit
-in half the viewport. Use FillState::select on the live instance. Route the position returned by
-blankAt(startPx, yPx) and restored selection to focus. Next and previous follow run order and
-stop at the ends. Show remaining(fill.values)
-as a plain number. Apply the existing edit and clear actions separately.
+in half the viewport. Bind current to a cheap UI-thread check of this exact page, live edit grant
+and absence of pending removal. Bind select to FillState::select on the same visit. Keep the
+original LongPage in gesture callbacks. Route the position returned by blankAt(startPx, yPx)
+and restored selection to focus. Next and previous follow run order and stop at the ends.
+Show remaining(fill.values) as a plain number when present. Hide it on null. The host must
+check the same grant for its separate bank edits and clear actions.
+
+Call withdraw and drop references before focus loss, permission changes, removal or replacement,
+even between input events. Cancel ongoing gestures and hide the paper and bank. Withdrawal or
+one failed check permanently retires this view. Its retained callbacks cannot select, place or
+obtain new boxes. Do not cache returned boxes or text. A false navigation result also covers
+withdrawal during selection. Never replay the action. After a new grant rebuild the page and
+require a fresh press. Actual grant wiring remains open.
 
 Call place with a reusable Placer on each frame. Its index addresses boxes, excluding line breaks.
 Keep the full measured size at (start, top) and clip each child and touch target to the supplied

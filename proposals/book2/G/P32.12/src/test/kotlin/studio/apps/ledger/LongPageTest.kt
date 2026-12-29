@@ -30,13 +30,106 @@ internal class LongPageTest {
         scale: Double = 1.0,
         input: List<PageRun> = runs,
         width: Int = 360,
+        current: () -> Boolean = { true },
         select: (Int) -> Unit = {},
     ) = LongPage(
         input, bank, width, 640, 64, 160,
         measureText = { ceil(it.length * 8 * scale).toInt() },
         measureEntry = { ceil(it.length * 10 * scale).toInt() },
+        current = current,
         select = select,
     )
+
+    @Test
+    fun losingPermissionBetweenHitAndReleaseRetiresThatVisit() {
+        val visits = mutableListOf<Int>()
+        var granted = true
+        val old = page(input = List(13) { Blank(it) }, width = 130, current = { granted }) { visits.add(it) }
+        val hit = checkNotNull(old.blankAt(8, 80))
+        granted = false
+        assertFalse(old.focus(hit))
+        granted = true
+        assertFalse(old.focus(hit))
+        assertFalse(old.next())
+        assertFalse(old.previous())
+        assertNull(old.blankAt(8, 80))
+        assertNull(old.remaining(emptyList()))
+        assertTrue(old.boxes.isEmpty())
+        old.place { _, _, _, _, _, _, _ -> error("retired frame") }
+        assertTrue(visits.isEmpty())
+        val fresh = page(current = { granted }) { visits.add(it) }
+        assertTrue(fresh.next())
+        assertEquals(listOf(0), visits)
+    }
+
+    @Test
+    fun everyGestureChecksPermissionBeforeMovingTheViewportOrSelection() {
+        val actions = listOf<(LongPage) -> Unit>(
+            { it.scrollBy(100) }, { it.dragBankBy(-100) }, { it.panBy(10, 25) },
+            { assertNull(it.blankAt(8, 80)) }, { assertFalse(it.next()) }, { assertFalse(it.previous()) },
+            { assertFalse(it.focus(12)) },
+        )
+        for (act in actions) {
+            var granted = true
+            val old = page(input = List(13) { Blank(it) }, width = 130, current = { granted }) { error("selection") }
+            granted = false
+            act(old)
+            granted = true
+            assertEquals(0, old.scrollPx)
+            assertEquals(480, old.bankTopPx)
+            assertNull(old.blankAt(8, 80))
+        }
+    }
+
+    @Test
+    fun selectingOrPaintingCanRevokePermissionBeforeTheNextDelivery() {
+        var granted = true
+        val old = page(current = { granted }) { granted = false }
+        assertFalse(old.next())
+        granted = true
+        assertFalse(old.next())
+        val next = page(current = { granted })
+        var draws = 0
+        next.place { _, _, _, _, _, _, _ ->
+            draws++
+            granted = false
+        }
+        granted = true
+        assertEquals(1, draws)
+        assertTrue(next.boxes.isEmpty())
+    }
+
+    @Test
+    fun explicitWithdrawalBetweenEventsOrInsideThePermissionCheckIsFinal() {
+        var onCheck: (() -> Unit)? = null
+        val old = page(current = {
+            onCheck?.invoke()
+            true
+        }) { error("stale selection") }
+        onCheck = old::withdraw
+        assertFalse(old.next())
+        onCheck = { error("retired view checked permission") }
+        assertNull(old.blankAt(8, 80))
+        val idle = page()
+        idle.withdraw()
+        assertFalse(idle.previous())
+    }
+
+    @Test
+    fun revocationDuringMeasurementStopsForwardingBankAndPaperText() {
+        for (limit in listOf(0, 1, bank.size + 1)) {
+            var calls = 0
+            fun measure(value: String): Int {
+                calls++
+                return value.length * 10
+            }
+            val page = LongPage(runs, bank, 360, 640, 64, 160, ::measure, ::measure, { calls < limit }) {
+                error("stale selection")
+            }
+            assertTrue(page.boxes.isEmpty())
+            assertEquals(limit, calls)
+        }
+    }
 
     @Test
     fun thirteenWholeEqualBlanksAtBothSmallPhoneScales() {
