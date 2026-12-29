@@ -7,6 +7,8 @@ import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.PhoneCast
 import studio.script.compiler.resolve.SeasonEpisode
+import studio.script.compiler.sem.EventGrammar
+import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.noteProblem
 import studio.script.model.ContactKind
@@ -17,15 +19,21 @@ import studio.script.model.ThreadKind
 internal object PhoneCheck : SeasonCheck {
     private val people = setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER, ThreadKind.GROUP)
 
+    /** What only somebody with the phone in the hand can live through. */
+    private val live =
+        setOf(EventKinds.NARRATION, EventKinds.LOCATION, EventKinds.CALL_DIALING, EventKinds.PERM_REQUEST)
+
     override fun check(input: SeasonInput): List<Problem> {
         val phones = input.source.phones ?: return emptyList()
+        val grammar = EventGrammar(input.source.manifest)
         val player =
             input.source.written.contacts
                 .find { it.kind == ContactKind.ME }
                 ?.id
         val alone = phones.cast.threads.filter { it.kind in people && (it.members - setOfNotNull(player)).isEmpty() }
         return input.tree.episodes.flatMap { episode ->
-            strangers(phones, episode) + beginning(phones, episode) + questions(episode) + headings(episode, alone)
+            strangers(phones, episode) + beginning(phones, episode) + absent(grammar, episode) +
+                headings(episode, alone)
         }
     }
 
@@ -53,17 +61,30 @@ internal object PhoneCheck : SeasonCheck {
         return listOf(problem(ProblemCode.STORY_PHONE_UNSURE, message, first.ref))
     }
 
-    private fun questions(episode: SeasonEpisode): List<Problem> {
+    private fun absent(
+        grammar: EventGrammar,
+        episode: SeasonEpisode,
+    ): List<Problem> {
         val blocks = episode.story.notes<StoryNote.Away>().map { it.lines }
-        val asked =
+        val inside =
             episode.ast
                 ?.items
                 .orEmpty()
-                .filter { it is Item.Choice || it is Item.LedgerLine }
-        return asked.filter { item -> blocks.any { item.ref.line in it } }.map {
-            noteProblem("Nobody can answer this while the phone lies away. Move it below '# AWAY END'.", it.ref)
+                .filter { item -> blocks.any { item.ref.line in it } }
+        return inside.filter { needsHim(grammar, it) }.map {
+            noteProblem("Nobody sees or answers this while the phone lies away. Move it below '# AWAY END'.", it.ref)
         }
     }
+
+    private fun needsHim(
+        grammar: EventGrammar,
+        item: Item,
+    ): Boolean =
+        when (item) {
+            is Item.Choice, is Item.LedgerLine, is Item.Notif -> true
+            is Item.Event -> grammar.classify(item.text).kind in live
+            else -> false
+        }
 
     /** A chat on a phone with nobody but its owner in it: the note above is missing, or the name is new. */
     private fun headings(

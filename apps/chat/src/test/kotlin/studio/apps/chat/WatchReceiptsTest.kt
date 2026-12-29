@@ -9,6 +9,7 @@ import studio.engine.director.Receipt.DELIVERED
 import studio.engine.director.Receipt.READ
 import studio.engine.director.Receipt.SENT
 import studio.script.model.Words
+import studio.script.model.words.P53Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -61,11 +62,16 @@ internal class WatchReceiptsTest {
         assertEquals("Contact 1, Hi, 2 new, already opened", spoken(2, 2))
         assertEquals("Contact 1, Hi, 1 new, already opened", spoken(1, 1))
         assertEquals("Contact 1, Hi, 3 new, 2 already opened", spoken(3, 2))
-        assertEquals("Contact 1, Hi, 2 naye, khul chuke hain", spoken(2, 2, "hi-Latn"))
-        assertEquals("Contact 1, Hi, 1 naya, khul chuka hai", spoken(1, 1, "hi-Latn"))
+        assertEquals(hinglish(P53Words.ROW_OPENED, 2), spoken(2, 2, "hi-Latn"))
+        assertEquals(hinglish(P53Words.ROW_OPENED_ONE, 1), spoken(1, 1, "hi-Latn"))
         val ordinary = sampleRow(1).copy(unread = 2)
         val words = ChatStrings(Words.of("en"))
         assertEquals(words.row(ordinary, "Hi"), spoken(2, 0))
         assertEquals(words.row(sampleRow(1), "Hi"), spoken(0, 0))
     }
+
+    private fun hinglish(
+        row: String,
+        count: Int,
+    ) = Words.of("hi-Latn").text(row, "title" to "Contact 1", "preview" to "Hi", "count" to "$count")
 }

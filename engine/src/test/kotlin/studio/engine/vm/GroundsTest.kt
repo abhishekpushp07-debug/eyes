@@ -6,6 +6,7 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Grounds
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.withParts
@@ -92,7 +93,11 @@ internal class GroundsTest {
         assertTrue(single.matches(key))
         assertFalse(single.matches(bill))
         assertFalse(single.matches(single))
-        assertFalse(Grounds(emptyList()).matches(single))
+        val sealed = Grounds(emptyList())
+        for (none in listOf(single, Nothing, Target.Against(ClaimId("he-came"), key), SetOf(setOf(key)))) {
+            assertFalse(sealed.matches(SetOf(setOf(key, none))), "$none lies among the papers")
+            assertEquals(none is SetOf, sealed.matches(none), "$none")
+        }
     }
 
     @Test

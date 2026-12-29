@@ -119,7 +119,7 @@ internal class NightBookTest {
             assertEquals(expected.map { "Between $it" }, spaces().map { it.spoken })
             val heights = spaces().map { it.boundsInRoot.height }
             assertTrue(heights.all { it >= 48f }, "$heights")
-            assertEquals(heights[0], heights[2], "An empty hour is no wider than a full one")
+            assertEquals(heights[0], heights[2], "The writing makes the height, and these are short")
             val space = spaces().single { it.spoken == "Between 23:00 and 00:00" }
             space.click()
             assertTrue(spaces().single { it.config[SemanticsProperties.Selected] }.spoken == space.spoken)
@@ -143,6 +143,21 @@ internal class NightBookTest {
         val asked = heard(LogAnswers(gap = { taken += it }))
         assertEquals(heard(LogAnswers()), asked.filterNot { it.startsWith("Between") }.toSet())
         assertEquals(5, asked.count { it.startsWith("Between") })
+    }
+
+    /** From 01:00 to 03:00 nobody walked. Every entry is short here, so the writing does not explain a difference. */
+    @Test
+    fun theHourNobodyWalkedLooksLikeEveryOther() {
+        val short = listOf("22:00", "23:00", "00:00", "01:00", "03:00", "04:00", "05:00").map { line(it, "Quiet") }
+        show(short, LogAnswers(gap = { taken += it })) {
+            val spaces = spaces()
+            assertEquals("Between 01:00 and 03:00", spaces[3].spoken)
+            assertEquals(6, spaces.size)
+            assertEquals(1, spaces.map { it.boundsInRoot.size }.distinct().size, "${spaces.map { it.boundsInRoot }}")
+            assertEquals(1, spaces.map { node -> node.config.map { it.key.name }.toSet() }.distinct().size)
+            val order = spaces.map { it.config[SemanticsProperties.TraversalIndex] }
+            assertEquals(1, order.zipWithNext { one, two -> two - one }.distinct().size, "$order")
+        }
     }
 
     /** What lies between the last line of a night and the first of the next can be meant too. */

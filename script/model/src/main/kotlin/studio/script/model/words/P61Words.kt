@@ -26,6 +26,9 @@ public object P61Words {
     /** Spoken for a name in a hand that he does not know yet. */
     public const val PAPER_UNREAD: String = "knows.paper.unread"
 
+    /** On the page of his own message, above his other messages about the same thing. */
+    public const val ALSO_TOLD: String = "knows.also"
+
     internal val words =
         PhaseWords(
             "knows.",
@@ -51,5 +54,6 @@ public object P61Words {
                     "एक हस्ताक्षर जो अभी पढ़ा नहीं जाता",
                     "A signature you cannot read yet",
                 ),
+            ALSO_TOLD to Line("Ye inhe bhi likha", "यह इन्हें भी लिखा", "Also written to"),
         )
 }
