@@ -21,7 +21,8 @@ RECORD = ".asset.toml"
 ROW = """[[film]]
 id = "{id}"
 size = {{ frames = {frames}, fps = {fps} }}
-strip = {{ columns = {columns}, rows = {rows}, count = {count} }}"""
+poster = "{id}-poster"
+strip = {{ sheet = "{id}-strip", columns = {columns}, rows = {rows}, count = {count} }}"""
 KINDS = ("filmed", "illustrated", "generated", "stock", "composed")
 
 

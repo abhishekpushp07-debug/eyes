@@ -2,14 +2,19 @@ package studio.surfaces
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.script.model.Words
 import studio.script.model.story.DarkSpan
+import studio.script.model.story.WallClock
 import studio.surfaces.WallSample.MINUTE
 import studio.surfaces.WallSample.SECOND
+import studio.surfaces.film.FilmPictures
+import studio.surfaces.film.LocalFilmPictures
 import studio.surfaces.wall.WallPage
 import studio.surfaces.wall.WallState
 import studio.surfaces.wall.rememberWallLook
@@ -55,18 +60,56 @@ internal class WallShotsTest {
         shot("wall-letters", 4, config = SMALL.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)) { go(404 * SECOND) }
     }
 
+    /** Letters of 2.0 are larger than a shot can ask for, so they are set on the page itself. */
+    @Test
+    fun atTheLargestLettersTheTimesMoveUnderAllNames() {
+        shot("wall-largest", 6, letters = LARGEST) { go(404 * SECOND) }
+        shot("wall-largest-trail", 6, letters = LARGEST) {
+            go(408 * SECOND)
+            walk.leave(front.exits.single())
+            walk.choose(walk.behind.first())
+            pause()
+            walk.arrive()
+        }
+    }
+
+    /** One name too long for its row moves the times of all, so that none stands out. */
+    @Test
+    fun aLongNameMovesEveryTime() {
+        val usual = WallSample.clock(4).wall
+        val feeds = usual.feeds.map { if (it.id == "stairs") it.copy(label = "Back stairs of the old wing") else it }
+        shot("wall-names", 4, letters = 1.5f, clock = WallClock(usual.copy(feeds = feeds), WallSample.films)) {
+            go(404 * SECOND)
+        }
+    }
+
+    @Test
+    fun inHindi() {
+        shot("wall-hi", 4, language = "hi") { go(404 * SECOND) }
+        shot("wall-hi-largest", 4, language = "hi", letters = LARGEST) { go(404 * SECOND) }
+    }
+
+    @Suppress("LongParameterList") // Each one is a way in which two pictures differ.
     private fun shot(
         name: String,
         cameras: Int,
         dark: List<DarkSpan> = emptyList(),
         config: ShotConfig = SMALL,
+        language: String = "en",
+        letters: Float? = null,
+        clock: WallClock = WallSample.clock(cameras, dark),
         prepare: WallState.() -> Unit,
     ) {
         Shot.capture(name, config) {
-            StudioTheme(dark = config.dark, reduceMotion = true) {
-                val state = remember { WallState(WallSample.clock(cameras, dark)).apply(prepare) }
-                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
-                    WallPage("Where did he go after the yard?", state, rememberWallLook(WallSample.stills))
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalStudioLexicon provides Words.of(language),
+                LocalFilmPictures provides FilmPictures(WallSample.stills::get),
+                LocalDensity provides Density(density.density, letters ?: density.fontScale),
+            ) {
+                StudioTheme(dark = config.dark, reduceMotion = true) {
+                    val state = remember { WallState(clock).apply(prepare) }
+                    WallPage(QUESTION.getValue(language), state, rememberWallLook(), give = {})
                 }
             }
         }
@@ -74,5 +117,7 @@ internal class WallShotsTest {
 
     private companion object {
         val SMALL = ShotConfig.PhoneSmall.copy(dark = true)
+        const val LARGEST = 2f
+        val QUESTION = mapOf("en" to WallHands.QUESTION, "hi" to "वह आँगन से कहाँ गया?")
     }
 }

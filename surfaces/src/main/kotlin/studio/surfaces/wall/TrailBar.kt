@@ -17,13 +17,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.toRect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import studio.script.model.ir.Target
 import studio.script.model.story.TrailStep
 import studio.script.model.words.P54Words
+import studio.surfaces.answer.Asked
 import studio.surfaces.answer.HeldAnswer
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.say
@@ -34,12 +34,13 @@ import studio.ui.kit.icons.Icons
 
 /**
  * The way so far, a row of small pictures at the moments in which he was left, and the place kept free for the next
- * one. The last can be taken off. Until there is a way it says what the wall is, and it is as high as with one.
+ * one. An arrow beside it takes the last off: a cross on the picture would read as a verdict. Until there is a way it says what the wall is, and it is as high as with one.
  */
 @Composable
 internal fun TrailBar(
     state: WallState,
     look: WallLook,
+    asked: Asked,
     give: ((Target) -> Unit)?,
 ) {
     val out = state.walk.now is Way.Out
@@ -57,7 +58,11 @@ internal fun TrailBar(
         } else {
             Trail(state, look, Modifier.weight(ALL))
         }
-        if (give != null && answer != null && !out) HeldAnswer(Studio.lexicon.text(P54Words.GIVE)) { give(answer) }
+        if (answer == null || out) return@Row
+        Pressable(state.walk::back, description = Studio.lexicon.text(P54Words.TRAIL_BACK)) {
+            Icon(Icons.Reply, null, tint = Studio.colors.onSurfaceMedium)
+        }
+        if (give != null) HeldAnswer(Studio.lexicon.text(P54Words.GIVE), answer, asked, give = give)
     }
 }
 
@@ -70,7 +75,8 @@ private fun Trail(
     val out = state.walk.now is Way.Out
     val walked = state.walk.trail.steps
     val steps = if (out && walked.lastOrNull()?.feed != state.front) listOf(TrailStep(state.front)) else walked
-    val scroll = rememberScrollState()
+    // Opens at its end. From then on it moves there with every step.
+    val scroll = rememberScrollState(Int.MAX_VALUE)
     LaunchedEffect(scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
     Row(
         modifier.horizontalScroll(scroll).say(Studio.lexicon.text(P54Words.TRAIL)),
@@ -79,7 +85,7 @@ private fun Trail(
     ) {
         steps.forEachIndexed { index, step ->
             if (index > FIRST) Next()
-            TrailPicture(state, look, step, last = index == steps.lastIndex && !out)
+            TrailPicture(state, look, step)
         }
         if (out) {
             Next()
@@ -98,18 +104,14 @@ private fun TrailPicture(
     state: WallState,
     look: WallLook,
     step: TrailStep,
-    last: Boolean,
 ) {
-    val picture =
-        Modifier.size(WIDE.dp, TALL.dp).clip(Round).drawBehind {
-            camera(look, state.clock, step.feed, step.left ?: state.place, size.toRect())
-            if (last) drawCircle(Color.Black, MARK.dp.toPx() * COVER, alpha = SHADE)
-        }
-    if (!last) return Spacer(picture.say(step.feed.label))
-    Pressable(state.walk::back, description = Studio.lexicon.text(P54Words.TRAIL_BACK)) {
-        Spacer(picture)
-        Icon(Icons.Close, null, Modifier.size(MARK.dp), Color.White)
-    }
+    Spacer(
+        Modifier
+            .size(WIDE.dp, TALL.dp)
+            .clip(Round)
+            .drawBehind { camera(look, state.clock, step.feed, step.left ?: state.place, size.toRect()) }
+            .say(step.feed.label),
+    )
 }
 
 @Composable
@@ -131,10 +133,8 @@ private const val FIRST = 0
 private const val ALL = 1f
 private const val HIGH = 48
 private const val GAP = 6
-private const val WIDE = 60
-private const val TALL = 34
+private const val WIDE = 54
+private const val TALL = 30
 private const val MARK = 16
-private const val COVER = 0.75f
-private const val SHADE = 0.6f
 private const val DASH = 3
 private const val LINE = 1

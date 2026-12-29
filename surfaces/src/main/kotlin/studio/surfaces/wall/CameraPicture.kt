@@ -1,6 +1,7 @@
 package studio.surfaces.wall
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -10,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -18,31 +19,41 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import studio.kernel.AssetId
 import studio.script.model.story.FeedPicture
 import studio.script.model.story.FilmDef
 import studio.script.model.story.WallClock
 import studio.script.model.story.WallFeed
+import studio.surfaces.film.FilmPictures
+import studio.surfaces.film.LocalFilmPictures
+import studio.surfaces.film.part
 import studio.ui.kit.Studio
 import kotlin.math.roundToInt
 
 /** What the pictures of a wall are drawn with. A still that is missing leaves its camera black, never a fault. */
+@Immutable
 internal class WallLook(
-    val stills: Map<AssetId, ImageBitmap>,
-    val large: ClockFace,
-    val small: ClockFace,
-)
+    val pictures: FilmPictures,
+    private val text: TextMeasurer,
+    large: TextStyle,
+    private val name: TextStyle,
+) {
+    val large = ClockFace(text, large)
+    val small = ClockFace(text, large.copy(fontSize = name.fontSize, lineHeight = name.lineHeight))
+
+    /** Whether every one of these names stands in one row with a time. One that does not moves the times of all. */
+    fun besideTime(
+        names: List<String>,
+        wide: Float,
+    ): Boolean = names.maxOf { text.measure(it, name).size.width } + small.size.width <= wide
+}
 
 @Composable
-internal fun rememberWallLook(stills: Map<AssetId, ImageBitmap>): WallLook {
+internal fun rememberWallLook(): WallLook {
+    val pictures = LocalFilmPictures.current
     val text = rememberTextMeasurer()
-    val style = Studio.type.mono.copy(color = Color.White)
-    // The picture of a lane has one size, so the time on it does not grow with the letters. In front it does.
-    val small = with(LocalDensity.current) { SMALL.dp.toSp() }
-    return remember(stills, text, style, small) {
-        WallLook(stills, ClockFace(text, style), ClockFace(text, style.copy(fontSize = small, lineHeight = small)))
-    }
+    val large = Studio.type.mono
+    val name = Studio.type.meta
+    return remember(pictures, text, large, name) { WallLook(pictures, text, large, name) }
 }
 
 /** What one camera shows at [place], filling [at]. */
@@ -55,9 +66,18 @@ internal fun DrawScope.camera(
 ) {
     drawRect(Color.Black, at.topLeft, at.size)
     when (val now = clock.picture(feed, place)) {
-        is FeedPicture.Film -> clock.films[now.film]?.let { still(look, it, now.frame, at) }
-        FeedPicture.Quiet -> look.stills[feed.camera.quiet]?.let { fill(it, IntRect(IntOffset.Zero, it.size()), at) }
-        is FeedPicture.Dark, FeedPicture.Outside -> Unit
+        is FeedPicture.Film -> {
+            clock.films[now.film]?.let { still(look, it, now.frame, at) }
+        }
+
+        FeedPicture.Quiet -> {
+            val sheet = look.pictures.of(feed.camera.quiet) ?: return
+            fill(sheet, IntRect(IntOffset.Zero, sheet.size()), at)
+        }
+
+        is FeedPicture.Dark, FeedPicture.Outside -> {
+            return
+        }
     }
 }
 
@@ -68,11 +88,8 @@ private fun DrawScope.still(
     at: Rect,
 ) {
     val strip = film.stills.strip
-    val sheet = look.stills[strip.sheet] ?: return
-    val still = strip.stillAt(frame, film.size.frames)
-    val cell = IntSize(sheet.width / strip.columns, sheet.height / strip.rows)
-    val corner = IntOffset(still % strip.columns * cell.width, still / strip.columns * cell.height)
-    fill(sheet, IntRect(corner, cell), at)
+    val sheet = look.pictures.of(strip.sheet) ?: return
+    fill(sheet, strip.part(strip.stillAt(frame, film.size.frames), sheet), at)
 }
 
 /** Covers [at] without bending the picture. What stands out on two sides is left away. */
@@ -95,7 +112,13 @@ private fun DrawScope.fill(
 
 private fun ImageBitmap.size() = IntSize(width, height)
 
-/** The time a camera prints on its picture. Its digits are measured once, so a running clock measures and composes nothing. */
+/** The second of the day that a camera prints here. */
+internal fun WallClock.secondOfDay(
+    feed: WallFeed,
+    place: Long,
+): Int = (wall.span.starts.epochMinute * MINUTE + printed(feed, place).floorDiv(SECOND)).mod(DAY).toInt()
+
+/** The time a camera prints. Its digits are measured once, so a running clock measures and composes nothing. */
 internal class ClockFace(
     text: TextMeasurer,
     style: TextStyle,
@@ -104,29 +127,38 @@ internal class ClockFace(
     private val colon = text.measure(":", style)
     private val digit = digits.maxOf { it.size.width }.toFloat()
 
-    fun DrawScope.print(
-        clock: WallClock,
-        feed: WallFeed,
-        place: Long,
+    /** As large as the time is, whatever it says. */
+    val size = Size(digit * SIX + colon.size.width * HALF, colon.size.height.toFloat())
+
+    /** On a picture the time has a ground of its own, dark enough for every film. */
+    fun DrawScope.stamp(
+        seconds: Int,
         inset: Float,
-        hurrying: Boolean = false,
+        hurrying: Boolean,
     ) {
-        val day = clock.wall.span.starts.epochMinute * MINUTE + clock.printed(feed, place).floorDiv(SECOND)
-        val seconds = day.mod(DAY).toInt()
         val edge = colon.size.width / HALF.toFloat()
-        val high = colon.size.height.toFloat()
-        val time = digit * SIX + colon.size.width * HALF + edge * HALF
-        val size = Size(if (hurrying) time + high + edge else time, high)
-        drawRoundRect(Color.Black, Offset(inset, inset), size, CornerRadius(edge), alpha = SHADE)
-        var x = inset + edge
+        val high = this@ClockFace.size.height
+        val wide = this@ClockFace.size.width + edge * HALF
+        val ground = Size(if (hurrying) wide + high + edge else wide, high)
+        drawRoundRect(Color.Black, Offset(inset, inset), ground, CornerRadius(edge), alpha = SHADE)
+        translate(inset + edge, inset) { print(seconds, Color.White) }
+        if (hurrying) forward(Offset(inset + wide, inset), high)
+    }
+
+    fun DrawScope.print(
+        seconds: Int,
+        color: Color,
+    ) {
+        var x = EMPTY
         for (part in intArrayOf(seconds / HOUR, seconds / MINUTE % MINUTE, seconds % MINUTE)) {
-            drawText(digits[part / TEN], topLeft = Offset(x, inset))
-            drawText(digits[part % TEN], topLeft = Offset(x + digit, inset))
+            if (x > EMPTY) {
+                drawText(colon, color, Offset(x, EMPTY))
+                x += colon.size.width
+            }
+            drawText(digits[part / TEN], color, Offset(x, EMPTY))
+            drawText(digits[part % TEN], color, Offset(x + digit, EMPTY))
             x += digit * HALF
-            if (x < time) drawText(colon, topLeft = Offset(x, inset))
-            x += colon.size.width
         }
-        if (hurrying) forward(Offset(inset + time, inset), high)
     }
 
     /** Two arrows after the time: the clock runs fast, and it is meant to. */
@@ -146,17 +178,17 @@ internal class ClockFace(
     private companion object {
         const val TEN = 10
         const val SIX = 6
-        const val SECOND = 1_000L
-        const val MINUTE = 60
         const val HOUR = 3_600
-        const val DAY = 86_400L
         const val SHADE = 0.6f
         const val ARROW = 0.4f
         const val TOP = 0.28f
         const val WHOLE = 1f
+        const val EMPTY = 0f
         const val LINE = 0.1f
     }
 }
 
 private const val HALF = 2
-private const val SMALL = 9
+private const val SECOND = 1_000L
+private const val MINUTE = 60
+private const val DAY = 86_400L

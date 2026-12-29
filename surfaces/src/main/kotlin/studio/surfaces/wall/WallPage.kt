@@ -29,6 +29,8 @@ import studio.script.model.ir.Target
 import studio.script.model.story.FeedPicture
 import studio.script.model.story.WallSpec
 import studio.script.model.words.P54Words
+import studio.surfaces.answer.Asked
+import studio.surfaces.answer.forgets
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 
@@ -42,22 +44,29 @@ internal fun WallPage(
     give: ((Target) -> Unit)? = null,
 ) {
     val motion = remember { WayMotion() }
+    val asked = remember { Asked() }
     MoveAlong(state, motion)
     LaunchedEffect(state.playing) {
         if (!state.playing) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (true) {
             withFrameMillis { now ->
-                state.tick((now - last).coerceAtMost(LONGEST_TICK))
+                state.tick(now - last)
                 last = now
             }
         }
     }
-    Box(modifier.fillMaxSize().background(Studio.colors.surface0).onPlaced { motion.page = it }) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Studio.colors.surface0)
+            .onPlaced { motion.page = it }
+            .forgets(asked),
+    ) {
         Column {
             Column(Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4)) {
                 Text(question, style = Studio.type.body)
-                TrailBar(state, look, give)
+                TrailBar(state, look, asked, give)
             }
             FrontCamera(state, look, motion)
             CameraStrip(state, look)
@@ -101,7 +110,7 @@ private fun FrontCamera(
             Modifier.matchParentSize().graphicsLayer().drawBehind {
                 val place = state.place
                 camera(look, state.clock, feed, place, size.toRect())
-                with(look.large) { print(state.clock, feed, place, INSET.dp.toPx(), state.hurrying) }
+                with(look.large) { stamp(state.clock.secondOfDay(feed, place), INSET.dp.toPx(), state.hurrying) }
             },
         )
         Text(
@@ -140,6 +149,5 @@ private const val SHAPE = 16f / 9f
 private const val INSET = 8
 private const val SHADE = 0.6f
 private const val MINUTE_MS = 60_000L
-private const val LONGEST_TICK = 100L
 private const val SINGLE = 1
 private const val WHOLE = 1f
