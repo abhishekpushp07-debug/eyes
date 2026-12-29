@@ -14,6 +14,7 @@ internal class WalkCamera(
     fun take(
         name: String,
         root: View,
+        shown: List<Seen>,
     ) {
         if (!all && name !in ALWAYS) return
         val picture =
@@ -30,6 +31,12 @@ internal class WalkCamera(
         folder.mkdirs()
         File(folder, "$name.png").outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, FULL, it) }
         frame.recycle()
+        // What a finger could have touched there. It stays on this computer, like the picture.
+        File(folder, "$name.txt").writeText(
+            shown.joinToString("\n") {
+                "${it.can} ${it.role} ${it.words} ${it.actions} ${it.bounds}"
+            },
+        )
     }
 
     private companion object {

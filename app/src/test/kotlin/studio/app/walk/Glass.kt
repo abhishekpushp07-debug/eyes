@@ -57,6 +57,9 @@ internal interface Glass {
         to: Seen,
     )
 
+    /** A quick stroke upwards over most of the glass, as one opens a phone. */
+    fun swipeUp()
+
     fun back()
 
     fun pause(ms: Long)

@@ -21,7 +21,7 @@ internal class RobolectricGlass(
     private val frames: ActivityFrames,
     private val player: SlicePlayer,
     private val leap: (Long) -> Unit,
-    private val camera: (String, View) -> Unit = { _, _ -> },
+    private val camera: (String, View, List<Seen>) -> Unit = { _, _, _ -> },
 ) : Glass {
     private var nodes: Map<Int, SemanticsNode> = emptyMap()
 
@@ -54,12 +54,11 @@ internal class RobolectricGlass(
         it: Seen,
         name: String,
     ) {
-        val action =
-            it.node().config.getOrNull(SemanticsActions.CustomActions)?.singleOrNull { action ->
-                action.label ==
-                    name
-            }
-        if (action?.action?.invoke() != true) throw Lost("No action \"$name\"")
+        val config = it.node().config
+        val named = config.getOrNull(SemanticsActions.CustomActions).orEmpty().singleOrNull { one -> one.label == name }
+        val press = config.getOrNull(SemanticsActions.OnClick)?.takeIf { click -> click.label == name }?.action
+        val done = named?.action?.invoke() ?: press?.invoke()
+        if (done != true) throw Lost("No action \"$name\"")
         settle()
     }
 
@@ -100,6 +99,13 @@ internal class RobolectricGlass(
         settle()
     }
 
+    override fun swipeUp() {
+        val size = Offset(player.root.width.toFloat(), player.root.height.toFloat())
+        val from = Offset(size.x * HALF, size.y * LOW)
+        finger(from, SHORT_PRESS, (FIRST..STEPS).map { from - Offset(NONE, size.y * HALF * it / STEPS) })
+        settle()
+    }
+
     override fun back() {
         player.activity.onBackPressedDispatcher.onBackPressed()
         settle()
@@ -117,7 +123,7 @@ internal class RobolectricGlass(
         frames.step()
     }
 
-    override fun picture(name: String) = camera(name, player.root)
+    override fun picture(name: String) = camera(name, player.root, shown)
 
     private fun settle() = repeat(SETTLE) { frames.step() }
 
@@ -160,6 +166,8 @@ internal class RobolectricGlass(
         const val FIRST = 1
         const val STEPS = 8
         const val NONE = 0f
+        const val HALF = 0.5f
+        const val LOW = 0.7f
         const val NO_META = 0
     }
 }
@@ -195,7 +203,9 @@ private fun SemanticsNode.isPartOf(other: SemanticsNode) =
             other.id
     }
 
-private fun SemanticsNode.names() = config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+private fun SemanticsNode.names() =
+    config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label } +
+        listOfNotNull(config.getOrNull(SemanticsActions.OnClick)?.label)
 
 private fun SemanticsNode.words(): List<String> =
     config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +

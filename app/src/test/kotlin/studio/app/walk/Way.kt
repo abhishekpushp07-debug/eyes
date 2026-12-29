@@ -48,7 +48,7 @@ internal class Way(
                 .lastOrNull()
                 ?.context
         when {
-            now.director.locked -> glass.press(glass.await("a way past the lock") { onLock() })
+            now.director.locked -> glass.openLock()
             notice is OpContext.InThread -> byBanner(title.shownName(title.thread(notice.id))) { toThread(notice.id) }
             notice is OpContext.InApp -> byBanner(title.app(notice.id).label) { toApp(notice.id) }
             else -> throw Lost("The story waits in a place that nothing leads to")
@@ -65,9 +65,12 @@ internal class Way(
         if (card != null) glass.press(card) else launcher()
     }
 
-    /** The newest card, or the door itself when nobody has written. */
-    private fun Glass.onLock(): Seen? =
-        shown.lastOrNull { it.isCard } ?: button(word("lock.unlock", "Unlock"))
+    /** The newest card that leads somewhere. Without one he swipes the lock away and looks for himself. */
+    private fun Glass.openLock() {
+        val leads = word("notice.opens", "opens chat")
+        val card = shown.lastOrNull { Can.PRESS in it.can && it.tells(leads) }
+        if (card != null) press(card) else swipeUp()
+    }
 
     /** Through the launcher, which is always there: home, the app, the row of the conversation. */
     fun toThread(id: ThreadId) {
