@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
 
-Forty-seven synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Forty-nine synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -73,6 +73,12 @@ The viewer charges each in-flight open's full peak and worker reservations in `U
 It transfers a successful open to the retained slot atomically. Close rejects new work and leaves
 outstanding workers charged until they finish. A worker still active after an open counts against
 available space without inflating the retained growth for that slot.
+
+After each quote, measure again before releasing a peer or opening its replacement. With 23 bytes
+available before either slot, a worker taking 11 during the quote leaves exactly 8 retained plus 4
+staging bytes after the old slot is released. A 12-byte claim keeps the old slot live on Mid and
+Reference until the worker finishes. If that claim arrives during the Mid quote after release,
+both sides fall back to stills and the worker keeps its reservation until it finishes.
 
 To reproduce, run `ObjectPairTest` below. With 109,999,976 baseline bytes, one 8-byte live slot and
 8 retained plus 4 staging bytes for the other, a concurrent 3-byte request fits. A 4-byte request

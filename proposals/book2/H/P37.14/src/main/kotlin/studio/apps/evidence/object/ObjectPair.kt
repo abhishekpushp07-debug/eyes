@@ -238,17 +238,20 @@ internal class ObjectPair(
                     val side = Side.entries[i]
                     val item = items[i]
                     val estimate = item.liveBytes ?: continue
-                    val capacity = MAX_ADDED - usage.shared - usage.reserved
-                    if (estimate !in 1L..capacity) continue
+                    if (estimate !in 1L..(MAX_ADDED - usage.shared - usage.reserved)) continue
                     var bound = viewer.peakGrowth(side, item.asset) ?: continue
-                    if (!bound.fits(capacity)) continue
+                    // Scratch work may have claimed capacity while the host priced the replacement.
+                    usage = measured() ?: return useStills()
+                    val capacity = MAX_ADDED - usage.shared - usage.reserved
+                    if (estimate > capacity || !bound.fits(capacity)) continue
                     val other = 1 - i
                     if (side == active && live[other] && (tier == Tier.Mid || !bound.fits(usage.free))) {
                         viewer.release(Side.entries[other])
                         live[other] = false
-                        usage = measured() ?: return useStills()
+                        if (measured() == null) return useStills()
                         // Avoid reopening the old slot every frame if the new quote disappeared.
                         bound = viewer.peakGrowth(side, item.asset) ?: return useStills()
+                        usage = measured() ?: return useStills()
                         if (!bound.fits(usage.free)) return useStills()
                     }
                     if (!bound.fits(usage.free)) continue

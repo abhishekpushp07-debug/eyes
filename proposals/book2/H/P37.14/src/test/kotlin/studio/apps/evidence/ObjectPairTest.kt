@@ -599,6 +599,72 @@ internal class ObjectPairTest {
         }
     }
 
+    @Test fun pressureDuringQuoteKeepsTheCurrentSlotUnlessTheReplacementFits() {
+        for (tier in listOf(Tier.Mid, Tier.Reference)) for (bytes in 12L downTo 11L) {
+            val release = CountDownLatch(1)
+            var swapping = false
+            var worker: CompletableFuture<Boolean>? = null
+            lateinit var slots: BufferViewer
+            slots = BufferViewer({ 109_999_976L }, { side, _ ->
+                if (side == Side.Lower && !swapping) null else {
+                    if (side == Side.Lower && worker == null) worker = borrowUntil(slots, bytes, release)
+                    Growth(8, 4)
+                }
+            }) { _, _, _, _ -> true }
+            ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), tier, slots).use { pair ->
+                pair.orbit(Side.Upper, -30f, -10f)
+                assertEquals(listOf(true, false), pair.live())
+                val original = slots.pixels(Side.Upper)
+                swapping = true
+                pair.touch(Side.Lower)
+                try {
+                    val fits = bytes == 11L
+                    assertEquals(listOf(!fits, fits), pair.live())
+                    assertEquals(Usage(109_999_976, if (fits) 0 else 8, if (fits) 8 else 0, bytes), slots.measure())
+                    if (!fits) {
+                        assertSame(original, slots.pixels(Side.Upper))
+                        val answers = mutableListOf<String>()
+                        pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add("$asset/$id") }
+                        assertEquals(listOf("b/b0"), answers)
+                    }
+                } finally {
+                    release.countDown()
+                    assertTrue(checkNotNull(worker).get(5, TimeUnit.SECONDS))
+                }
+                assertEquals(listOf(tier == Tier.Reference, true), pair.live())
+            }
+            assertEquals(Usage(109_999_976, 0, 0), slots.measure())
+        }
+    }
+
+    @Test fun pressureDuringMidRequoteRetiresTheRigWithoutRefundingTheWorker() {
+        val release = CountDownLatch(1)
+        lateinit var worker: CompletableFuture<Boolean>
+        lateinit var slots: BufferViewer
+        var lowerQuotes = 0
+        slots = BufferViewer({ 109_999_976L }, { side, _ ->
+            if (side == Side.Lower && ++lowerQuotes == 2) worker = borrowUntil(slots, 12, release)
+            Growth(8, 4)
+        }) { side, _, _, _ ->
+            assertEquals(Side.Upper, side)
+            true
+        }
+        ObjectPair(upper.copy(liveBytes = 8), lower.copy(liveBytes = 8), Tier.Mid, slots).use { pair ->
+            assertEquals(listOf(true, false), pair.live())
+            pair.touch(Side.Lower)
+            try {
+                assertEquals(listOf("a0", "b1"), pair.frames(400.0).map { it.still })
+                assertEquals(Usage(109_999_976, 0, 0, 12), slots.measure())
+                assertFalse(slots.withSharedBytes(1) { fail() })
+            } finally {
+                release.countDown()
+            }
+            assertTrue(worker.get(5, TimeUnit.SECONDS))
+            assertEquals(listOf(false, false), pair.live())
+            assertEquals(Usage(109_999_976, 0, 0), slots.measure())
+        }
+    }
+
     @Test fun failedOpenRetiresBothSlotsWithoutRefundingAWorkersReservation() {
         val slots = BufferViewer({ 109_999_976L }, { _, _ -> Growth(8, 4) }) { side, _, _, _ ->
             if (side == Side.Lower) throw OutOfMemoryError("lower load")
