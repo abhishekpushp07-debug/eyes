@@ -97,3 +97,12 @@ The page is private text. It belongs under `build/reports/titles`, never beside 
 ## S01 and S06 · the paper of last week is empty (found by P61.18, checked in the code)
 The rows of a register lie only in the pack of its own episode (`direction["log.<id>"]`, `LogTable.of`: "One of an earlier episode has no rows here"). In the next episode the file still stands in his directory, but it opens empty, and the label is gone from the bag although he still has the bag. The player reads that as "they have wiped it".
 Proposal: lowering also copies every register that is visible in a later episode into that episode, under a name that says where it comes from: `log.<season>.<episode>.<id>`. `LogTable.of`, `GapAnswer.kt` and `Ledgers.page` then ask by the file's origin, one line each. Until then ours refuse another episode on purpose, so nothing false is shown.
+
+## S01 · `Emitter.prepare`: a warning that is an error in a release (P53.08)
+`STORY_WATCH_UNFAIR` is a warning while the season is written and an error in a release. `SeasonInput` does not know the mode, so the place is where the emitter collects, before `problems.none { it.severity == ERROR }`:
+
+```kotlin
+if (options.release) problems.replaceAll { if (it.code in shipped) it.copy(severity = Severity.ERROR) else it }
+
+private val shipped = setOf(ProblemCode.STORY_WATCH_UNFAIR)
+```
