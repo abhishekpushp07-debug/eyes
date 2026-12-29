@@ -6,9 +6,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.AssetId
 import studio.kernel.Fold
-import studio.kernel.Problem
-import studio.kernel.ProblemCode
-import studio.kernel.Severity
 import studio.script.model.AssetIdSerializer
 import studio.script.model.FrozenListSerializer
 import studio.script.model.FrozenMapSerializer
@@ -24,44 +21,32 @@ public data class Excerpt(
     @Serializable(with = FrozenMapSerializer::class)
     val counts: Map<String, Int> = emptyMap(),
 ) {
-    public fun count(words: String): Int? = counts[Fold.normalize(words)]
+    init {
+        require(pages >= SHORTEST) { "pages: how long the whole paper is, 1 or more" }
+        require(counts.keys.none { Fold.normalize(it).isEmpty() }) { "counts: a number needs a word" }
+        require(counts.values.all { it >= NOTHING }) { "counts: a word cannot stand there less than 0 times" }
+    }
+
+    private val known by lazy { counts.mapKeys { Fold.normalize(it.key) } }
+
+    /** However the writer and the player spell it: both are read as the search reads a paper. */
+    public fun count(words: String): Int? = known[Fold.normalize(words)]
+
+    public companion object {
+        private const val SHORTEST = 1
+        private const val NOTHING = 0
+    }
 }
 
-/** The table `finds` of a title or an episode. */
+/** The table `finds` of a title, one `[[paper]]` in `book/finds.toml` for each. What is true of a paper is true in every episode. */
 @Serializable
 public data class Excerpts(
     @Serializable(with = FrozenListSerializer::class)
-    val papers: List<Excerpt> = emptyList(),
+    val paper: List<Excerpt> = emptyList(),
 ) {
-    public fun of(file: AssetId): Excerpt? = papers.firstOrNull { it.file == file }
-
-    /** What cannot stand on its own. The compiler also holds every count against the shown pages. */
-    public fun problems(): List<Problem> {
-        val twice = papers.groupBy(Excerpt::file).filterValues { it.size > ONCE }.keys
-        return twice.map { refuse("${it.value} is listed twice") } +
-            papers.filter { it.pages < ONCE }.map { refuse("${it.file.value} needs its number of pages") } +
-            papers
-                .flatMap { paper ->
-                    paper.counts.mapNotNull { (words, count) -> paper.problem(words, count) }
-                }.map(::refuse)
-    }
-
-    private fun Excerpt.problem(
-        words: String,
-        count: Int,
-    ): String? =
-        when {
-            words.isEmpty() -> "${file.value} states a number for no word"
-            words != Fold.normalize(words) -> "\"$words\" in ${file.value} is not written as the phone reads it"
-            count < NONE -> "\"$words\" in ${file.value} cannot stand there $count times"
-            else -> null
-        }
+    public fun of(file: AssetId): Excerpt? = paper.firstOrNull { it.file == file }
 
     public companion object {
         public val TABLE: StoryTable<Excerpts> = StoryTable("finds", serializer())
-        private const val ONCE = 1
-        private const val NONE = 0
-
-        private fun refuse(text: String) = Problem(ProblemCode.BIND_FIND_COUNT, Severity.ERROR, text)
     }
 }

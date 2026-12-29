@@ -27,7 +27,7 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Edit
-import studio.script.model.story.EditTable
+import studio.script.model.story.StoryLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -42,18 +42,20 @@ internal class WordingTest {
         ThreadDef(ThreadId("wall"), "Wall", ThreadKind.APP, "Wall", AppId("wall"), listOf(ann.id, ben.id))
     private val cast = Cast(listOf(ann, ben), listOf(wall))
 
+    private fun at(pc: Int) = StoryLine(SeasonId("s"), 1, pc)
+
     /** Line, minute after 23.40 and what stands there. The operation has the number of the line. */
     private fun said(
         seq: Int,
         text: String,
         from: Contact = ann,
-    ) = Line(seq, Item.Bubble(seq, night + seq.toLong(), from.id, Body.Text(text)))
+    ) = Line(at(seq), Item.Bubble(seq, night + seq.toLong(), from.id, Body.Text(text)))
 
     private fun system(
         seq: Int,
         kind: String,
         vararg fields: Pair<String, String>,
-    ) = Line(seq, Item.Pill(seq, night + seq.toLong(), SysEvent(kind, mapOf(*fields))))
+    ) = Line(at(seq), Item.Pill(seq, night + seq.toLong(), SysEvent(kind, mapOf(*fields))))
 
     private val evening =
         listOf(
@@ -63,7 +65,7 @@ internal class WordingTest {
             system(4, "msg.edited", "text" to "Home all night"),
             system(5, "msg.deleted"),
         )
-    private val rows = listOf(Edit(3, 1), Edit(4, 1), Edit(5, 1))
+    private val rows = listOf(Edit(at(3), at(1)), Edit(at(4), at(1)), Edit(at(5), at(1)))
 
     private fun wordings(
         lines: List<Line>,
@@ -101,7 +103,7 @@ internal class WordingTest {
     @Test
     fun whatWasTakenDownStaysDownAndItsLateWordsAreNotShownAnywhere() {
         val late = evening + system(6, "msg.edited", "text" to "Forget it")
-        val after = wordings(late, rows + Edit(6, 1))
+        val after = wordings(late, rows + Edit(at(6), at(1)))
         assertEquals(wordings(evening, rows).now(1), after.now(1))
         assertTrue(6 in after.spent)
     }
@@ -118,7 +120,7 @@ internal class WordingTest {
                 system(6, "msg.edited", "who" to "ann", "text" to "One and a half"),
                 said(7, "Three"),
             )
-        val after = wordings(lines, listOf(Edit(5, 2)))
+        val after = wordings(lines, listOf(Edit(at(5), at(2))))
         assertEquals(listOf("One and a half", null, "Mine", "Three"), listOf(1, 2, 3, 7).map { after.now(it)?.text })
         assertEquals(setOf(4, 5, 6), after.spent)
     }
@@ -135,7 +137,7 @@ internal class WordingTest {
                 system(6, "msg.deleted", "who" to "Ann"),
                 system(7, "msg.edited", "who" to "Ann", "text" to "From a road he did not take"),
             )
-        val after = wordings(lines, listOf(Edit(7, 40)))
+        val after = wordings(lines, listOf(Edit(at(7), at(40))))
         assertTrue(after.spent.isEmpty())
         assertEquals(Wording("One", null, persistentListOf()), after.now(2))
     }
@@ -150,21 +152,8 @@ internal class WordingTest {
                 system(2, "msg.edited", "text" to "New plan"),
                 system(3, "msg.edited", "who" to "Ben", "text" to "Staying in"),
             )
-        val after = wordings(lines, listOf(Edit(2, -2)))
+        val after = wordings(lines, listOf(Edit(at(2), at(-2))))
         assertEquals(listOf("New plan", "Staying in"), listOf(-2, 1).map { after.now(it)?.text })
-    }
-
-    @Test
-    fun aChangeOfAMessageInAnotherThreadIsRefused() {
-        val ops =
-            listOf(
-                Op.Enter(OpContext.InThread(wall.id)),
-                Op.Say(ann.id, Body.Text("Home by nine")),
-                Op.Enter(OpContext.InThread(ThreadId("yard"))),
-                Op.Sys(SysEvent("msg.edited", mapOf("text" to "Home by ten"))),
-            )
-        val problem = EditTable(listOf(Edit(3, 1))).problems(ops).single()
-        assertEquals("Line 3 changes line 1 of another thread", problem.message)
     }
 
     @Test
@@ -176,15 +165,13 @@ internal class WordingTest {
                 Op.Sys(SysEvent("msg.edited", mapOf("text" to "Home by ten")), night + 12),
                 Op.Lock("Night", true),
             )
-        val table = EditTable(listOf(Edit(2, 1)))
-        assertTrue(table.problems(ops).isEmpty())
         val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())
         val title =
             TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
         val pack = EpisodePack(PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2027, 1, 16), ""), ops)
         val emits = CheckedVm.run(pack, World.start(title, pack)).emits
-        val lines = emits.filterIsInstance<Emit.ItemAdded>().map { Line(it.pc, it.item) }
-        val post = wordings(lines, table.edits).now(lines.first().item.seq)
+        val lines = emits.filterIsInstance<Emit.ItemAdded>().map { Line(it.pc?.let(::at), it.item) }
+        val post = wordings(lines, listOf(Edit(at(2), at(1)))).now(lines.first().item.seq)
         assertEquals(Wording("Home by ten", night + 12, persistentListOf("Home by nine")), post)
     }
 }

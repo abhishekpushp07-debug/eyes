@@ -53,7 +53,6 @@ import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.kernel.Lexicon
 import studio.kernel.PinId
-import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.PinDef
 import studio.ui.kit.LocalStudioLexicon
@@ -175,10 +174,9 @@ private fun HeldPin.detailActions(
         active = active,
         rename = { value -> active() && saved.rename(this, value).also { if (it) changed() } },
         remove = {
-            val thread = source.thread
-            val seq = source.key.toIntOrNull()
-            if (active() && player && thread != null && seq != null) {
-                saved.remove(this) { host.intent(Intent.Play(Input.DropPin(ThreadId(thread), seq))) }
+            val drop = Input.DropPin.of(PinId(key))
+            if (active() && player && drop != null) {
+                saved.remove(this) { host.intent(Intent.Play(drop)) }
                 changed()
                 close()
             }

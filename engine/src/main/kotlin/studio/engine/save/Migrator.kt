@@ -12,6 +12,9 @@ import studio.kernel.SaveFormat
 internal object Migrator {
     private const val FIRST = 0
     private const val UNSCOPED_PINS = 1
+
+    // Format 3 only adds optional fields. Its number makes an older app say too new instead of damaged.
+    private const val ONE_PHONE = 2
     private const val FORMAT = "formatVersion"
 
     fun read(
@@ -39,6 +42,7 @@ internal object Migrator {
                 when (from) {
                     FIRST -> ::renameTitle
                     UNSCOPED_PINS -> ::scopePins
+                    ONE_PHONE -> ::JsonObject
                     else -> error("Missing migration for format $from")
                 }
             current = JsonObject(step(current) + (FORMAT to JsonPrimitive(from.inc())))

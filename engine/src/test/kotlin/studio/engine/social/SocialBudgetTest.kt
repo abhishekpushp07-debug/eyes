@@ -15,9 +15,9 @@ internal class SocialBudgetTest {
     fun twoHundredPostsWithSixHundredCommentsFitIntoAFrame() {
         val lines = List(800) { line(it + 1, day(1 + it / 160, 8, it % 160), "Line $it") }
         val posts =
-            List(200) { Post("post-$it", it * 4, listOf(Tally(day(1, 8), it.toLong()), Tally(day(2, 8), it + 9L))) }
-        val comments = List(600) { Comment("said-$it", it / 3 * 4 + it % 3 + 1, on = "post-${it / 3}") }
-        val table = 1 to SocialTable(posts, comments = comments)
+            List(200) { Post("post-$it", pc(it * 4), listOf(Tally(day(1, 8), it.toLong()), Tally(day(2, 8), it + 9L))) }
+        val comments = List(600) { Comment(pc(it / 3 * 4 + it % 3 + 1), on = "post-${it / 3}") }
+        val table = SocialTable(posts, comment = comments)
         val now = day(9, 8)
         val times =
             List(200) {

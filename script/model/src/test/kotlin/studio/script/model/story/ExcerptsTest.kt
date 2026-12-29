@@ -5,17 +5,18 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 @Suppress("MagicNumber")
 internal class ExcerptsTest {
-    private val book = Excerpt(AssetId("book"), 340, mapOf("north gate" to 214, "insulin" to 0))
+    private val book = Excerpt(AssetId("book"), 340, mapOf("North  Gate" to 214, "insulin" to 0))
 
     @Test
     fun theTableRoundTripsAndADamagedOneReadsAsAbsent() {
         val table = Excerpts(listOf(book))
         assertEquals(table, Excerpts.TABLE.decode(Excerpts.TABLE.encode(table)))
-        assertNull(Excerpts.TABLE.decode(JsonObject(mapOf("papers" to JsonPrimitive("x")))))
+        assertNull(Excerpts.TABLE.decode(JsonObject(mapOf("paper" to JsonPrimitive("x")))))
     }
 
     @Test
@@ -29,17 +30,8 @@ internal class ExcerptsTest {
 
     @Test
     fun whatCannotStandIsRefused() {
-        assertEquals(emptyList(), Excerpts(listOf(book)).problems())
-        val wrong =
-            Excerpts(
-                listOf(
-                    book,
-                    book.copy(pages = 0, counts = emptyMap()),
-                    Excerpt(AssetId("log"), 2, mapOf("" to 1, "North" to 1, "gate" to -1)),
-                ),
-            )
-        val texts = wrong.problems().map { it.message }
-        assertEquals(5, texts.size, texts.toString())
-        assertEquals(5, texts.toSet().size)
+        assertFailsWith<IllegalArgumentException> { book.copy(pages = 0) }
+        assertFailsWith<IllegalArgumentException> { book.copy(counts = mapOf(" " to 1)) }
+        assertFailsWith<IllegalArgumentException> { book.copy(counts = mapOf("gate" to -1)) }
     }
 }

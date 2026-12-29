@@ -11,36 +11,38 @@ import studio.engine.social.Social.Line
 import studio.engine.social.Social.Note
 import studio.engine.social.Social.PostView
 import studio.engine.social.Social.StoryView
+import studio.engine.social.Social.Thing
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.StoryInstant
 import studio.script.model.Cast
 import studio.script.model.ir.Body
 import studio.script.model.story.Comment
-import studio.script.model.story.EditTable
+import studio.script.model.story.Edit
 import studio.script.model.story.Post
 import studio.script.model.story.Reel
 import studio.script.model.story.SocialRow
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
+import studio.script.model.story.StoryLine
 import studio.engine.edit.Line as EditLine
 
 /** One revealed line of a feed and the operation that made it. A line from before the episode has none. */
 internal data class FeedLine(
     val place: PlayerPin,
-    val op: Int?,
+    val op: StoryLine?,
     val item: Item,
     val wordings: Wordings? = null,
 )
 
 /** Puts every change to the message it belongs to. The line that brought it is no entry of its own. */
 internal fun List<FeedLine>.worded(
-    edits: Map<Int, EditTable>,
+    edits: List<Edit>,
     cast: Cast,
 ): List<FeedLine> {
     val threads =
-        groupBy { it.place.episode to it.place.thread }.mapValues { (key, lines) ->
-            Wordings(lines.map { EditLine(it.op, it.item) }, edits[key.first]?.edits.orEmpty(), cast)
+        groupBy { it.place.episode to it.place.thread }.mapValues { (_, lines) ->
+            Wordings(lines.map { EditLine(it.op, it.item) }, edits, cast)
         }
     return mapNotNull { line ->
         val words = threads.getValue(line.place.episode to line.place.thread)
@@ -49,30 +51,18 @@ internal fun List<FeedLine>.worded(
 }
 
 /**
- * All the fold may know. [lines] are revealed lines only, in the order of the season. [tables] are by episode;
- * [BEFORE] holds the title's own, for the lines that stood there before the first episode. [keptAt] is null for what the player
- * does not have, otherwise the last line he had seen when he took it: his words are the words of then.
+ * All the fold may know. [lines] are revealed lines only, in the order of the season, [tables] those of their episodes and
+ * [kept] the player's own pins. A pin on the line that brought new words holds these words, one on the message the first.
  */
 internal class FeedSource(
     val lines: List<FeedLine>,
-    val tables: Map<Int, SocialTable>,
+    val tables: List<SocialTable>,
     val minute: StoryInstant?,
-    val keptAt: (FeedLine) -> Int? = { null },
+    val kept: Set<PlayerPin> = emptySet(),
 ) {
-    private val rows = tables.mapValues { (_, table) -> table.rows.associateBy { it.item } }
+    private val rows = tables.flatMap { it.rows }.associateBy { it.at }
 
-    fun row(line: FeedLine): SocialRow? =
-        if (line.place.seq <
-            BEFORE
-        ) {
-            rows[BEFORE]?.get(line.place.seq)
-        } else {
-            line.op?.let { rows[line.place.episode]?.get(it) }
-        }
-
-    companion object {
-        const val BEFORE = 0
-    }
+    fun row(line: FeedLine): SocialRow? = line.op?.let(rows::get)
 }
 
 /** Nothing outside [FeedSource] can reach the result, so what is not revealed cannot either. */
@@ -80,6 +70,7 @@ internal fun FeedSource.feed(): Social.Feed {
     val hosts = ArrayList<Host>()
     val named = HashMap<String, Host>()
     val notes = ArrayList<Note>()
+    val kept = ArrayList<Thing>()
     for (line in lines) {
         val bubble = line.item as? Item.Bubble
         if (bubble == null) {
@@ -88,18 +79,20 @@ internal fun FeedSource.feed(): Social.Feed {
         }
         val row = row(line)
         val shown = shown(line, bubble)
+        val held = held(line, bubble, shown)
         if (row is Comment) {
-            named[row.on]?.comments?.add(CommentView(row.id, shown))
+            val id = row.id.ifEmpty { shown.name() }
+            named[row.on]?.comments?.add(CommentView(id, shown))
+            held.mapTo(kept) { CommentView(id, it) }
             continue
         }
-        val host = Host(row, shown)
+        val host = Host(row, shown, held)
         hosts.add(host)
         if (row != null) named[row.id] = host
     }
     val stories = hosts.mapNotNull { it.story(minute) }
     val posts = hosts.filter { it.row !is Story }.map { it.post(minute) }
-    // Asked of the hosts and not of what they show: a story that ended shows no comments, but a kept one is still there.
-    val kept = (posts + stories + hosts.flatMap(Host::comments)).filter { it.line.kept }
+    for (host in hosts) host.held.mapTo(kept) { host.story(minute, it) ?: host.post(minute, it) }
     return Social.Feed(
         minute = minute,
         entries = (posts + notes).sortedWith(newest).toPersistentList(),
@@ -112,12 +105,31 @@ private fun FeedSource.shown(
     line: FeedLine,
     bubble: Item.Bubble,
 ): Line {
-    val since = keptAt(line)
     val now = line.wordings?.now(bubble.seq)
-    val said = if (since == null) now else line.wordings?.asOf(bubble.seq, maxOf(since, bubble.seq))
-    val change = now?.takeIf { it.before.isNotEmpty() }?.let { Change(it.changedAt, it.text == null) }
-    return Line(line.place, bubble.from, bubble.at, bubble.body.saying(said), since != null, change)
+    val sources = line.sources()
+    return Line(
+        place = line.place,
+        from = bubble.from,
+        at = bubble.at,
+        body = bubble.body.saying(now),
+        kept = sources.any { it in kept },
+        change = now?.takeIf { it.before.isNotEmpty() }?.let { Change(it.changedAt, it.text == null) },
+        keep = sources.last(),
+    )
 }
+
+/** The same line in every wording the player took. */
+private fun FeedSource.held(
+    line: FeedLine,
+    bubble: Item.Bubble,
+    shown: Line,
+): List<Line> =
+    line.sources().filter { it in kept }.map { pin ->
+        shown.copy(body = bubble.body.saying(line.wordings?.asOf(bubble.seq, pin.seq)), keep = pin)
+    }
+
+private fun FeedLine.sources(): List<PlayerPin> =
+    wordings?.sources(place.seq)?.map { place.copy(seq = it) }?.ifEmpty { null } ?: listOf(place)
 
 private fun Body.saying(words: Wording?): Body? {
     if (words == null || words.before.isEmpty()) return this
@@ -127,17 +139,23 @@ private fun Body.saying(words: Wording?): Body? {
 private class Host(
     val row: SocialRow?,
     val line: Line,
+    val held: List<Line>,
 ) {
     val comments = ArrayList<CommentView>()
 
-    fun post(now: StoryInstant?): PostView {
+    fun post(
+        now: StoryInstant?,
+        line: Line = this.line,
+    ): PostView {
         val likes = (row as? Post)?.likes?.lastOrNull { now != null && it.at <= now }?.count
-        val id = row?.id ?: "line-${line.place.episode}-${line.place.seq}"
-        return PostView(id, line, likes, row as? Reel, comments.toPersistentList())
+        return PostView(row?.id ?: line.name(), line, likes, row as? Reel, comments.toPersistentList())
     }
 
     /** What has ended and was not kept has no words, no watchers and no comments left to show by mistake. */
-    fun story(now: StoryInstant?): StoryView? {
+    fun story(
+        now: StoryInstant?,
+        line: Line = this.line,
+    ): StoryView? {
         val row = row as? Story ?: return null
         val life = StoryLife(line.at, row.minutes)
         val left = life.left(now)
@@ -149,6 +167,9 @@ private class Host(
         return StoryView(row.id, line, life.endsAt, left, row.minutes, seen, comments.toPersistentList())
     }
 }
+
+/** What nobody gave a name is named by its place. */
+private fun Line.name() = "line-${place.episode}-${place.seq}"
 
 private const val GONE = 0
 

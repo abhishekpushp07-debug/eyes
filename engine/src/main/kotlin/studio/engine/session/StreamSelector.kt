@@ -7,10 +7,10 @@ import studio.engine.world.Item
 import studio.engine.world.storyTime
 import studio.kernel.AppId
 import studio.script.model.StreamDef
+import studio.script.model.StreamEffect
 import studio.script.model.StreamWords
 import studio.script.model.ir.OpContext
-import studio.script.model.ir.StreamCueKind
-import studio.script.model.ir.StreamEffect
+import studio.script.model.story.StoryLine
 
 /** What a broadcast shows at this moment. It says only what revealed lines say, so a replay gives the same. */
 public sealed interface StreamState {
@@ -19,7 +19,7 @@ public sealed interface StreamState {
     /** [viewers] is the last number a line stated. [caption] holds the beats on screen, [reactions] belong to it. */
     @Suppress("LongParameterList")
     public data class Live(
-        val id: String,
+        val open: StoryLine,
         val app: AppId,
         val viewers: Long?,
         val caption: ImmutableList<String>,
@@ -29,7 +29,7 @@ public sealed interface StreamState {
 
     /** The player is told that it is over. After a while there is nothing, and it does not come back. */
     public data class Ended(
-        val id: String,
+        val open: StoryLine,
     ) : StreamState
 }
 
@@ -40,19 +40,19 @@ public sealed interface StreamState {
 internal fun SessionState.stream(
     streams: List<StreamDef>,
     words: StreamWords,
-    line: (seq: Int) -> Int?,
+    line: (seq: Int) -> StoryLine?,
 ): StreamState {
     if (streams.isEmpty()) return StreamState.None
     val rows = view.arrivals()
     val lines = rows.mapNotNull { row -> line(row.seq)?.let { it to row } }.toMap()
     val (stream, open) =
         streams
-            .mapNotNull { stream -> lines[stream.opening()]?.let { stream to it } }
+            .mapNotNull { stream -> lines[stream.open]?.let { stream to it } }
             .maxByOrNull { (_, open) -> open.seq } ?: return StreamState.None
     val end = stream.endAfter(open, rows, lines)
     return when {
         end != null && rows.any { it.clears(end) } -> StreamState.None
-        end != null || status == SessionStatus.EPISODE_ENDED -> StreamState.Ended(stream.id)
+        end != null || status == SessionStatus.EPISODE_ENDED -> StreamState.Ended(stream.open)
         else -> stream.live(lines, arriving(line), words)
     }
 }
@@ -63,19 +63,16 @@ private fun RevealedWorld.arrivals(): List<Item> {
     return contexts.flatMap { items(it) }.filter { it.seq >= FIRST_LIVE }
 }
 
-private fun StreamDef.opening(): Int? = cues.find { it.kind == StreamCueKind.Open }?.item
-
 /** Its own last line, or the first scene in another place on a road that does not have that line. */
 private fun StreamDef.endAfter(
     open: Item,
     rows: List<Item>,
-    lines: Map<Int, Item>,
+    lines: Map<StoryLine, Item>,
 ): Item? {
     val scenes = rows.filterIsInstance<Item.SceneHeader>()
     val place = scenes.lastOrNull { it.seq < open.seq }?.place
     val left = scenes.firstOrNull { it.seq > open.seq && it.place != place }
-    val said = cues.filter { it.kind == StreamCueKind.End }.mapNotNull { lines[it.item] }
-    return (said + listOfNotNull(left)).minByOrNull { it.seq }
+    return listOfNotNull(end?.let(lines::get), left).minByOrNull { it.seq }
 }
 
 /** Compared line by line and not with the clock of now: a clock that is set back must not bring the end back. */
@@ -90,7 +87,7 @@ private fun Item.clears(end: Item): Boolean {
  * The line whose beats are being shown, with the beats shown so far. The director keeps them apart until the last
  * one, which reveals the whole line, so they always belong to the sequence after the revealed ones.
  */
-private fun SessionState.arriving(line: (Int) -> Int?): Pair<Int, Item>? {
+private fun SessionState.arriving(line: (Int) -> StoryLine?): Pair<StoryLine, Item>? {
     val beats = director.threadBeats?.released ?: director.scene?.partialBeats
     if (beats.isNullOrEmpty() || director.revealed != view.revealed) return null
     val seq = view.revealed.inc()
@@ -98,22 +95,26 @@ private fun SessionState.arriving(line: (Int) -> Int?): Pair<Int, Item>? {
 }
 
 private fun StreamDef.live(
-    lines: Map<Int, Item>,
-    arriving: Pair<Int, Item>?,
+    lines: Map<StoryLine, Item>,
+    arriving: Pair<StoryLine, Item>?,
     words: StreamWords,
 ): StreamState.Live {
     val spoken = if (arriving == null) lines else lines + arriving
-    val caption = cues.lastOrNull { it.kind == StreamCueKind.Caption && it.item in spoken }?.item
-    val beats = (spoken[caption] as? Item.Narration)?.beats ?: persistentListOf()
-    val counts = cues.filter { it.kind == StreamCueKind.Count }.flatMap { spoken[it.item]?.words().orEmpty() }
-    val reacts = cues.any { it.kind == StreamCueKind.Reaction && it.item == caption }
+    val caption = captions.mapNotNull(spoken::get).maxByOrNull { it.seq }
+    val beats = (caption as? Item.Narration)?.beats ?: persistentListOf()
     return StreamState.Live(
-        id,
+        open,
         app,
-        viewers = counts.mapNotNull(words::countIn).lastOrNull(),
+        viewers =
+            (captions + open)
+                .mapNotNull(spoken::get)
+                .sortedBy { it.seq }
+                .flatMap(Item::words)
+                .mapNotNull(words::countIn)
+                .lastOrNull(),
         caption = beats,
-        reactions = if (reacts) beats.mapNotNull(words::symbolsIn).lastOrNull() else null,
-        effect = cues.lastOrNull { it.effect != null && it.item in lines }?.effect,
+        reactions = beats.mapNotNull(words::symbolsIn).lastOrNull(),
+        effect = effects.filter { it.at in lines }.maxByOrNull { lines.getValue(it.at).seq }?.show,
     )
 }
 

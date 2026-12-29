@@ -7,7 +7,6 @@ import studio.script.model.Cast
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.Comment
 import studio.script.model.story.Edit
-import studio.script.model.story.EditTable
 import studio.script.model.story.Post
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
@@ -23,11 +22,11 @@ internal class SocialEditTest {
     private val rewritten = day(1, 20, 20)
     private val table =
         SocialTable(
-            posts = listOf(Post("gate", 0)),
-            stories = listOf(Story("sleeve", 4, minutes = 60)),
-            comments = listOf(Comment("seen", 1, "gate"), Comment("nice", 5, "sleeve")),
+            post = listOf(Post("gate", pc(0))),
+            story = listOf(Story("sleeve", pc(4), minutes = 60)),
+            comment = listOf(Comment(pc(1), "gate"), Comment(pc(5), "sleeve")),
         )
-    private val edits = EditTable(listOf(Edit(2, 0), Edit(3, 1)))
+    private val edits = listOf(Edit(pc(2), pc(0)), Edit(pc(3), pc(1)))
     private val lines =
         listOf(
             line(1, day(1, 20), "Home by nine"),
@@ -45,13 +44,12 @@ internal class SocialEditTest {
         at: StoryInstant,
         kind: String,
         vararg fields: Pair<String, String>,
-    ) = FeedLine(PlayerPin(pond, seq, 1), seq - 1, Item.Pill(seq, at, SysEvent(kind, mapOf(*fields))))
+    ) = FeedLine(PlayerPin(pond, seq, 1), pc(seq - 1), Item.Pill(seq, at, SysEvent(kind, mapOf(*fields))))
 
     private fun feed(
         minute: StoryInstant = day(1, 20, 40),
-        keptAt: Map<PlayerPin, Int> = emptyMap(),
-    ) = FeedSource(lines.worded(mapOf(1 to edits), Cast(emptyList())), mapOf(1 to table), minute) { keptAt[it.place] }
-        .feed()
+        vararg kept: PlayerPin,
+    ) = FeedSource(lines.worded(edits, Cast(emptyList())), listOf(table), minute, kept.toSet()).feed()
 
     @Test
     fun aPostSaysWhatItSaysNowAndACommentThatCameDownSaysNothing() {
@@ -65,20 +63,46 @@ internal class SocialEditTest {
     }
 
     @Test
-    fun whatWasKeptBeforeSaysTheOldWordsAndWhatWasKeptAfterTheNew() {
-        fun words(at: Int) = feed(keptAt = mapOf(post to at)).kept.single()
-        assertEquals("Home by nine", words(2).words)
-        assertEquals("Home by ten", words(3).words)
-        assertEquals(rewritten, words(2).line.change?.at)
-        val taken = feed(keptAt = mapOf(comment to 2)).kept.single()
-        assertEquals("I saw you leave", taken.words)
-        assertTrue(taken.line.change?.gone == true)
+    fun whatTheFeedSaysNowAndWhatThePlayerTookStandSideBySide() {
+        val before = feed(kept = arrayOf(post))
+        assertEquals("Home by nine", before.kept.single().words)
+        val now = before.entries.single() as Social.PostView
+        assertEquals("Home by ten", now.words)
+        assertTrue(now.line.kept)
+        assertEquals(post.copy(seq = 3), now.line.keep, "to keep it now is to keep the new words")
+        val both = feed(kept = arrayOf(post, now.line.keep))
+        assertEquals(listOf("Home by nine", "Home by ten"), both.kept.map { it.words })
+        assertEquals(
+            rewritten,
+            both.kept
+                .first()
+                .line.change
+                ?.at,
+        )
+    }
+
+    @Test
+    fun aCommentThatCameDownIsStillWithHimWhoKeptIt() {
+        val feed = feed(kept = arrayOf(comment))
+        assertEquals("I saw you leave", feed.kept.single().words)
+        assertTrue(
+            feed.kept
+                .single()
+                .line.change
+                ?.gone == true,
+        )
+        val post = feed.entries.single() as Social.PostView
+        assertNull(
+            post.comments
+                .single()
+                .line.body,
+        )
     }
 
     @Test
     fun aKeptCommentIsStillThereWhenItsStoryEnded() {
-        val nice = mapOf(PlayerPin(pond, 6, 1) to 6)
-        assertEquals(listOf("Nice"), feed(keptAt = nice).kept.map { it.words })
+        val nice = PlayerPin(pond, 6, 1)
+        assertEquals(listOf("Nice"), feed(kept = arrayOf(nice)).kept.map { it.words })
         assertEquals(listOf("Nice"), feed(day(1, 23), nice).kept.map { it.words })
     }
 }
