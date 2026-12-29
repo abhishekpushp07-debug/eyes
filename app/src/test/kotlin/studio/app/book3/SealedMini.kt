@@ -102,7 +102,7 @@ internal class SealedMini(
             }
         val text = index + mapOf("title" to JsonPrimitive(id.value), "files" to JsonArray(rows))
         val list = CanonicalJson.encode(JsonObject.serializer(), JsonObject(text))
-        val statement = SealStatement(id, ONE, Hash.sha256(list).hex, days, LANGUAGE, emptyList()).encode()
+        val statement = SealStatement(id, ONE, Hash.sha256(list).hex, days, LANGUAGE).encode()
         val signature = PackSignature.sign(statement, signer).encode()
         val all = files + mapOf("index.json" to list, "seal.json" to statement, "seal.sig" to signature)
         for ((path, bytes) in all) write(path, bytes, id)
