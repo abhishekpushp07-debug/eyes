@@ -11,8 +11,11 @@ import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.EventGrammar
+import studio.script.compiler.sem.EventKinds
 import studio.script.model.Cast
 import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
+import studio.script.model.ThreadNames
 import studio.script.model.TitleManifest
 import studio.script.model.groupContact
 
@@ -66,7 +69,12 @@ private class ContextCursor(
             .filter { it.kind in setOf("ledger.open", "scene.open") }
             .map { it.kind to Regex(it.pattern) }
 
+    private var call: Context? = null
+    private var beforeCall: Context = Context.InScene
+    private var hungUp = false
+
     fun assign(item: Item): Context {
+        if (hungUp && item !is Item.Note) afterCall(item)
         when (item) {
             is Item.BranchOpen -> inside = true
             is Item.BranchClose -> closeBranch()
@@ -76,6 +84,14 @@ private class ContextCursor(
             is Item.Note, is Item.Notif, is Item.LedgerLine -> Unit
         }
         return current
+    }
+
+    /** The line is dead, so the story goes on where it was before. A message still has to name its chat. */
+    private fun afterCall(item: Item) {
+        hungUp = false
+        if (item is Item.Message || item is Item.ThreadSwitch || item is Item.BranchClose) return
+        if (inside) inferredFrom = current
+        current = beforeCall
     }
 
     private fun closeBranch() {
@@ -88,12 +104,18 @@ private class ContextCursor(
     private fun switch(name: String) {
         inferredFrom = null
         val app = manifest.apps.find { it.label == name }
+        val before = current
         current =
             if (app == null) {
                 Context.InThread(cast.thread(name)?.id ?: ThreadId(Slug.of(name)))
             } else {
                 Context.InApp(app.id)
             }
+        val kind = cast.thread(name)?.kind ?: ThreadNames.classify(name, manifest.vocab).value.kind
+        if (kind == ThreadKind.CALL) {
+            if (before != call) beforeCall = before
+            call = current
+        }
         inherited = inside && current is Context.InThread
     }
 
@@ -136,6 +158,7 @@ private class ContextCursor(
     private fun eventDestination(item: Item.Event): Context {
         val event = grammar.classify(item.text)
         if (event.kind.startsWith("group.")) checkNames(event.fields, item.ref)
+        hungUp = event.kind == EventKinds.CALL_ENDED && current == call
         val name = event.fields["thread"] ?: return current
         val thread = cast.thread(name) ?: cast.threads.singleOrNull { it.title == name }
         return thread?.let { Context.InThread(it.id) } ?: current

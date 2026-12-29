@@ -31,15 +31,17 @@ public data class CallScript(
         private val length = Regex("""(\d{1,4}) min (\d{1,4}) sec""")
         private const val MINUTE_SEC = 60
 
-        /** Every connected call of an episode, in the order it was written. */
+        /** Every connected call of an episode, in the order it was written. Coming back to the line opens no second one. */
         public fun of(
             cast: Cast,
             pack: EpisodePack,
         ): List<CallScript> {
             val lines = cast.threads.filter { it.kind == ThreadKind.CALL }.associateBy { it.id }
+            var free = pack.ops.indices.first
             return pack.ops.mapIndexedNotNull { pc, op ->
                 val context = (op as? Op.Enter)?.context as? OpContext.InThread
-                context?.let { lines[it.id] }?.let { read(it, pack, pc) }
+                val line = context?.let { lines[it.id] }.takeIf { pc >= free }
+                line?.let { read(it, pack, pc) }?.also { free = it.until }
             }
         }
 

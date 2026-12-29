@@ -8,6 +8,7 @@ import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Lowering
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.CheckReport
+import studio.script.compiler.resolve.CallResolver
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.SeasonDef
@@ -46,6 +47,7 @@ internal fun checkBoundSeason(
     authorRules: Path? = null,
 ): CheckedSeason {
     val problems = tree.problems.toMutableList()
+    problems.addAll(CallResolver.check(tree, source.manifest, source.cast))
     val episodes = verifyEpisodes(source, tree, problems, history)
     val report = CheckReport.run(source, tree, authorRules)
     problems.addAll(report.problems)

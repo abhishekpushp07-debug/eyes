@@ -81,6 +81,15 @@ internal class CallScriptTest {
     }
 
     @Test
+    fun aMessageFromSomebodyElseDoesNotCutTheCallInTwo() {
+        val aside = Op.Enter(OpContext.InThread(ThreadId("home")))
+        val (before, after) = pack().ops.withIndex().partition { it.index <= ANCHOR }
+        val ops = before.map { it.value } + aside + Op.Enter(OpContext.InThread(line)) + after.map { it.value }
+        val call = CallScript.of(cast, EpisodePack(pack().header, ops)).single()
+        assertEquals(FIRST_WORD to HANGS_UP + SWITCHES, call.from to call.until)
+    }
+
+    @Test
     fun aLineThatNeverEndsIsNoCall() {
         val open = pack().let { EpisodePack(it.header, it.ops.filterNot { op -> op is Op.Sys }) }
         assertEquals(emptyList(), CallScript.of(cast, open))
@@ -114,6 +123,7 @@ internal class CallScriptTest {
         const val FIRST_WORD = 1
         const val ANCHOR = 2
         const val HANGS_UP = 4
+        const val SWITCHES = 2
         const val SIX_FORTY = 400
         const val QUARTER_PAST_NINE = 1_275
         const val CAP = 120.0
