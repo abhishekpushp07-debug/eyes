@@ -143,6 +143,9 @@ project(":platform") {
     }
 }
 
+// The practice title that the tests play, compiled first.
+project(":panel") { tasks.withType<Test>().configureEach { dependsOn(":script:cli:compileTitles") } }
+
 project(":rules") {
     dependencies.add("compileOnly", "io.gitlab.arturbosch.detekt:detekt-api:1.23.8")
     extensions.configure<KotlinJvmProjectExtension> {

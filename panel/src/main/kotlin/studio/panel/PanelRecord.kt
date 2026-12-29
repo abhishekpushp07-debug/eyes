@@ -93,7 +93,10 @@ public sealed interface PanelRecord {
         val option: Int? = null,
     ) : PanelRecord
 
-    /** [hint] is the number of the last hint that was open before the right answer, and zero when none was needed. */
+    /**
+     * He got past a question. [hint] is the number of the last hint that was open before the right answer, and zero when
+     * none was needed. A question that takes any answer is solved by any.
+     */
     @Serializable
     @SerialName("solved")
     public data class Solved(
