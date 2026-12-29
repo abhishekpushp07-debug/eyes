@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.kernel.ContactId
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
@@ -75,6 +76,19 @@ class MediaTagsTest {
             assertEquals(MediaMessage(wrong, emptyList()), result.value)
             assertEquals(ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN, result.warnings.single().code)
         }
+    }
+
+    /** As long as `tools/video/intake.py` lets a film in. */
+    @Test
+    fun aFilmOverNinetySecondsIsRefused() {
+        assertEquals(emptyList(), read("[video, 1.30]").warnings)
+        val long = read("[video, 1.31] the gate").warnings.single()
+        assertEquals(ProblemCode.BIND_CLIP_INVALID to Severity.ERROR, long.code to long.severity)
+        assertEquals(
+            "[video, 1.31] runs 91 seconds and may run 90. Cut the film, or send it in two messages",
+            long.message,
+        )
+        assertEquals(emptyList(), read("[voice note, 1.31]").warnings)
     }
 
     private fun read(text: String) = MediaTags.extract(message(text))

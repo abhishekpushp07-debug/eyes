@@ -70,7 +70,7 @@ private fun Item.Pill.registeredText(labels: Map<String, String>): String? {
 
 private val builtInEvents = setOf("private", "recorder.on", "recorder.off")
 
-private fun words(labels: Map<String, String>): Lexicon =
+internal fun words(labels: Map<String, String>): Lexicon =
     if (labels.isEmpty()) Lexicons.defaults else Lexicon.layered(Lexicons.defaults, Lexicon(labels))
 
 private fun Item.Pill.delayText(lexicon: Lexicon): String? {
