@@ -157,7 +157,7 @@ internal fun stripMap(
     )
 }
 
-private suspend fun PointerInputScope.slide(
+internal suspend fun PointerInputScope.slide(
     tape: Tape,
     reel: Reel,
     scope: CoroutineScope,
@@ -188,6 +188,8 @@ private suspend fun PointerInputScope.slide(
                 pull(change.positionChange().x)
                 change.consume()
             }
+    // How long it lay still before it was lifted is known only now.
+    currentEvent.changes.firstOrNull { it.id == down.id }?.let(speed::addPointerInputChange)
     if (lifted) reel.letGo(scope, tape.glide(reel.placeMs, speed.calculateVelocity().x)) else reel.rest()
 }
 
@@ -209,7 +211,7 @@ private suspend fun PointerInputScope.point(
 
 /** The reader hears whole seconds while the strip runs or rests, and moves by one second at a time. */
 @Composable
-private fun Modifier.place(
+internal fun Modifier.place(
     reel: Reel,
     lengthMs: Long,
     words: Lexicon,

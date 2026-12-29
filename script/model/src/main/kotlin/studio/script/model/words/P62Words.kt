@@ -26,6 +26,9 @@ public object P62Words {
     public const val HOUR: String = "sound.hour"
     public const val BEGAN: String = "sound.hour.began"
     public const val SPAN: String = "sound.hour.span"
+    public const val OTHER: String = "sound.rooms.pick"
+    public const val IN_TURN: String = "sound.rooms.turn"
+    public const val STOP: String = "sound.rooms.stop"
 
     internal val words =
         PhaseWords(
@@ -62,6 +65,9 @@ public object P62Words {
                     "शुरू हुई {from}, ख़त्म हुई {to}",
                     "Began {from}, ended {to}",
                 ),
+            OTHER to Line("Doosri recording chuno", "दूसरी रिकॉर्डिंग चुनो", "Pick another recording"),
+            IN_TURN to Line("Baari baari suno", "बारी-बारी सुनो", "Hear them in turn"),
+            STOP to Line("Bas", "बस", "Stop"),
         )
 
     public fun of(layer: LayerKind): String =
