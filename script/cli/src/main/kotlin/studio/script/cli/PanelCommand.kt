@@ -119,7 +119,7 @@ private fun trace(
 ) {
     val guest = folder.book().sought(call)
     call.output.appendLine(guest.row())
-    call.output.appendLine("Code ${guest.door.code}. It says whose invitation this is, not whose hand it was in.")
+    call.output.appendLine("Code ${guest.door.code}. $NOT_WHOSE_HAND")
 }
 
 private fun PanelBook.sought(call: PanelCall): PanelGuest =
