@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import studio.app.book3.PanelGate
 
 public class StudioActivity : ComponentActivity() {
     private var wake: ScreenWake? = null
@@ -28,8 +29,10 @@ public class StudioActivity : ComponentActivity() {
         val link = if (savedInstanceState == null) launchLink else null
         traced("content") {
             setContent {
-                RecoveryHost(root, ::finish) {
-                    RootScreen(root, link, ::reportFullyDrawn, ::finish)
+                PanelGate(root) {
+                    RecoveryHost(root, ::finish) {
+                        RootScreen(root, link, ::reportFullyDrawn, ::finish)
+                    }
                 }
             }
         }

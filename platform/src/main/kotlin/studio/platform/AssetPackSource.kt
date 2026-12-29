@@ -105,6 +105,9 @@ public class AssetPackSource(
             true
         }
 
+    /** Whether this app trusts a studio at all. False in every public build. */
+    public val sealed: Boolean get() = seal.stands
+
     /** True when he was in before and this phone can no longer read the key of his door. */
     public fun lost(id: TitleId): Boolean = seal.doors.lost(id)
 
