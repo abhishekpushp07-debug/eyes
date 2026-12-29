@@ -4,7 +4,8 @@ internal const val FIRST = "seasons/s1/e1.bind.toml"
 internal const val THIRD = "seasons/s1/e3.bind.toml"
 internal const val FIRST_STORY = "seasons/s1/e1.story"
 internal const val THIRD_STORY = "seasons/s1/e3.story"
-internal const val QUIET_FOR_EXAMPLE = "For example: e1 line 12 > Say: \"I will tell nobody that you asked.\""
+internal const val QUIET_FOR_EXAMPLE =
+    "For example: e1 line 12 > Say: \"I will tell nobody that you asked.\", then e1 line 26 > Wick, with the second key"
 internal const val SECOND_GROUND = "pin(P02) | pin(P03)"
 
 private val sentences =
