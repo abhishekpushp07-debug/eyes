@@ -14,6 +14,7 @@ import studio.engine.director.banners
 import studio.engine.director.displayedLockIndex
 import studio.engine.director.draft
 import studio.engine.director.notice
+import studio.engine.director.silent
 import studio.engine.files.FileTimeline
 import studio.engine.save.SaveFile
 import studio.engine.vm.Block
@@ -162,10 +163,10 @@ private fun World.noticeEvents(limit: Int): List<Emit.ItemAdded> =
     buildList {
         for ((thread, state) in threads) {
             val ctx = OpContext.InThread(thread)
-            for (item in state.items) if (item.seq <= limit) add(Emit.ItemAdded(ctx, item))
+            for (item in state.items) if (item.seq <= limit && !item.silent) add(Emit.ItemAdded(ctx, item))
         }
         for ((ctx, items) in timelines) {
-            for (item in items) if (item.seq <= limit) add(Emit.ItemAdded(ctx, item))
+            for (item in items) if (item.seq <= limit && !item.silent) add(Emit.ItemAdded(ctx, item))
         }
     }.sortedBy { it.item.seq }
 

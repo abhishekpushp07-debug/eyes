@@ -244,8 +244,9 @@ internal class InstalledSurfaces(
     ) {
         val title = mount.host.title
         val view = session.state.value.view
-        val last = view.items(interaction.context).lastOrNull() as? Item.Pill
-        val permission = last?.takeIf { it.seq == view.revealed && it.event.kind == "perm.request" }?.event
+        val rows = view.items(interaction.context)
+        val last = rows.lastOrNull() as? Item.Pill
+        val permission = last?.takeIf { it.event.kind == "perm.request" && rows.unbrokenFrom(rows.lastIndex) }?.event
         val caller = permission?.fields?.get("app")
         val context = interaction.context as? OpContext.InApp
         val app = title.manifest.apps.firstOrNull { if (caller == null) it.id == context?.id else it.label == caller }
