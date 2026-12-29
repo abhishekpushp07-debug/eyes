@@ -40,8 +40,8 @@ internal class SittingBook(
 /** One sitting at one frame. [answers] are the player's to a question, in order, also those not yet on the screen. */
 @Suppress("LongParameterList")
 internal class SittingReading(
-    private val book: SittingBook,
-    private val frame: SessionState,
+    val book: SittingBook,
+    val frame: SessionState,
     private val id: String,
     val sitting: Sitting,
     private val proceedings: Proceedings,

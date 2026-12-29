@@ -3,12 +3,18 @@ package studio.engine.sitting
 import studio.engine.query.filePage
 import studio.engine.query.sourceLabel
 import studio.engine.query.visibleFragment
+import studio.engine.query.visiblePins
 import studio.engine.session.SessionState
+import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.Lexicon
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Details
+import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Phrase
 import studio.script.model.ir.Target
 
@@ -19,6 +25,32 @@ internal class PaperNames(
     private val words: Lexicon,
 ) {
     private val files = directory?.files.orEmpty().associateBy { it.id }
+
+    /** Whether he has the thing in his hands or has seen it. A chat of the past counts once its file is his. */
+    fun holds(item: Target): Boolean =
+        when (item) {
+            is Target.Message -> item in messages(item.thread)
+            is Target.Thread -> messages(item.id).any()
+            is Target.Pin -> item.id in frame.visiblePins().held
+            is Target.File -> item.id in files
+            else -> passage(item) != null
+        }
+
+    private fun messages(thread: ThreadId): Sequence<Target> {
+        val past =
+            frame.view.raw.cast.threads
+                .any { it.id == thread && it.kind == ThreadKind.ARCHIVE }
+        if (past && files.values.none { (it.source as? FileContent.OldChat)?.id == thread }) return emptySequence()
+        val rows =
+            frame.view
+                .items(OpContext.InThread(thread))
+                .asSequence()
+                .filterIsInstance<Item.Bubble>()
+        return rows.map { Target.Message(thread, it.visibleFragment()) }
+    }
+
+    /** The name on a file he has, by its id. */
+    fun file(id: String): String? = files[AssetId(id)]?.details?.name
 
     private fun heading(item: Target): String =
         when (item) {
