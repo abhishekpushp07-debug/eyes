@@ -75,7 +75,9 @@ public data class Story(
 public data class Reel(
     override val id: String,
     override val at: StoryLine,
+    @Shows("clip")
     val clip: AssetId,
+    @Shows("image")
     val poster: AssetId,
     val words: String,
 ) : SocialRow {
