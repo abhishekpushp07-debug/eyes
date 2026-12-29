@@ -26,6 +26,32 @@ internal fun HintLadder.view(
     send: (HintTaken) -> Boolean = { true },
 ) = sheet(facts, GuidanceTable(3), words, labels, send)
 
+private fun presentationChange() {
+    val prompt = Any()
+    var view: Any? = Any()
+    val events = mutableListOf<HintTaken>()
+    val ladder = HintLadder(1, 7, emptyList(), group, true, ToolFallback.Never, prompt = prompt)
+    fun show(owner: Any = prompt, facts: () -> StuckFacts = { baseFacts.copy(hintSteps = events.size) }) =
+        ladder.sheetFor(owner, { view }, facts, GuidanceTable(3), HintWords(), labels) {
+            view = Any()
+            events.add(it)
+        }
+    check(show(Any()) { error("Foreign facts") } == null)
+    val stale = checkNotNull(show()?.request)
+    view = null
+    stale()
+    check(show() { error("Covered facts") } == null)
+    view = Any()
+    check(show { view = Any(); baseFacts } == null)
+    stale()
+    check(events.isEmpty())
+    val next = checkNotNull(show()?.request)
+    next()
+    next()
+    check(events.single() == HintTaken(1, 7, 0, HintType.Kind))
+    check(show()?.line == HintWords().kind(KindWord.Group, 3))
+}
+
 private fun restoredSteps() {
     val prompt = Any()
     val events = mutableListOf<HintTaken>()
@@ -66,6 +92,7 @@ private fun restoredSteps() {
 }
 
 fun main() {
+    presentationChange()
     restoredSteps()
     val source = mutableListOf("  W0", "W1\n")
     val ladder = HintLadder(9, 12L, source, group, true, ToolFallback.Always)
@@ -141,5 +168,5 @@ fun main() {
     late()
     next()
     check(retry.view() == null)
-    println("P40.10 PASS 5 ordered taps, 6 prefix restores, foreign and stale actions, 3/2/1/0 alternatives, fallback")
+    println("P40.10 PASS 5 ordered taps, 6 prefix restores, 1 receipt across settings, foreign/stale actions, fallback")
 }

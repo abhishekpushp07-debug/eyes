@@ -24,6 +24,13 @@ The P20.18 request gate blocks reentrant dispatch. Each accepted tap consumes on
 zero-based ordinal. A rejection leaves it available for retry. A change of option
 eligibility invalidates old callbacks, including when eligibility later returns.
 
+For the visual controls of a bound prompt use `sheetFor(prompt, { prompt.presentation },
+facts, table, words, ui, send)`. Keep the ladder through settings and rebuild on
+return. The old request is inert even when the same prompt is active again.
+An accepted request that entered settings still advances exactly once. The
+host must retire destination controls with the view and recheck the occurrence
+at the writer. Guidance Off still allows explicit requests under title policy.
+
 For presenter replacement, pass the P40.20 prompt as the opaque prompt
 argument when constructing the original ladder. Call
 `restore(prompt, interaction, occurrence)` on the current ladder. Success

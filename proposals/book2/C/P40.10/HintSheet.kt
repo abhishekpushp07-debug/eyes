@@ -24,6 +24,26 @@ internal data class HintSheet(
     val request: (() -> Unit)?,
 )
 
+/** Bind a visual sheet to one presentation, including when settings returns to the same prompt. */
+internal fun HintLadder.sheetFor(
+    prompt: Any,
+    presentation: () -> Any?,
+    facts: () -> StuckFacts,
+    table: GuidanceTable,
+    words: HintWords,
+    ui: Lexicon,
+    send: (HintTaken) -> Boolean,
+): HintSheet? {
+    if (!acceptsPrompt(prompt)) return null
+    val view = presentation() ?: return null
+    fun current() = presentation() === view && acceptsPrompt(prompt)
+    val state = facts()
+    if (!current()) return null
+    // Check ownership before dispatch. A successful receipt still counts if send opens settings.
+    val shown = sheet(state, table, words, ui) { current() && send(it) }
+    return shown.takeIf { current() }
+}
+
 internal fun HintLadder.sheet(
     facts: StuckFacts,
     table: GuidanceTable,
