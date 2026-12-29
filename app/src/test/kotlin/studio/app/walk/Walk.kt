@@ -71,8 +71,7 @@ internal class Walk(
                 words,
                 way::toThread,
                 way::toAppOf,
-                { session().revealedFiles(state)?.files.orEmpty() },
-                { session().gallery(state, plan.title) },
+                session,
             )
         glass.picture("e${plan.pack.header.episode}-${index.inc()}-${asked.way}")
         hands.of(asked.way).play(glass, asked)

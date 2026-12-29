@@ -10,6 +10,7 @@ import studio.app.walk.hands.ProofHand
 import studio.app.walk.hands.SearchHand
 import studio.app.walk.hands.SendHand
 import studio.app.walk.hands.UnlockHand
+import studio.app.walk.hands.WaitHand
 
 /** Every hand there is, one line for each. A crew that brings a tool brings its hand and adds its line. */
 internal class Hands(
@@ -45,6 +46,7 @@ internal class Hands(
                     SearchHand,
                     UnlockHand,
                     CrossHand,
+                    WaitHand,
                 ),
             )
         private const val ONE = 1

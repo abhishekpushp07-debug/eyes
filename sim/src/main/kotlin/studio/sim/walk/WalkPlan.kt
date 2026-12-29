@@ -1,5 +1,6 @@
 package studio.sim.walk
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.vm.Input
 import studio.engine.vm.Step
@@ -32,6 +33,11 @@ public sealed interface Road {
     /** Answers drawn from [seed]. The same seed is the same road for ever. */
     public data class Seeded(
         val seed: Long,
+    ) : Road
+
+    /** These answers first, in this order, as they stand in a journal. After them every answer is right the first time. */
+    public data class Given(
+        val answers: PersistentList<Input>,
     ) : Road
 
     /** Whatever leads to [goal]. With an even [seed] he answers all else right, with an odd one he draws from it. */
@@ -124,7 +130,15 @@ private fun Road.policy(
         Road.WrongFirst -> WrongFirst()
         is Road.Seeded -> Random()
         is Road.Toward -> steering(title, episode, before)
+        is Road.Given -> given(answers)
     }
+
+private fun given(answers: List<Input>): Policy<Input> {
+    val then = FirstRight<Input>()
+    return Policy { moves, history, rng ->
+        answers.getOrNull(history.size)?.let { Move(it, MoveKind.SEND) } ?: then.choose(moves, history, rng)
+    }
+}
 
 internal fun Road.Toward.steering(
     title: TitlePack,
