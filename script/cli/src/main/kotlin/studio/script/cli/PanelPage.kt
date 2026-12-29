@@ -85,7 +85,10 @@ internal class PanelPage(
 
     private fun roads(): String =
         roads.joinToString("") { road ->
-            val steps = road.steps.joinToString("") { "<li><p class=soft>${it.told}</p>${lines.link(it.at)}</li>" }
+            val steps =
+                road.steps.joinToString(
+                    "",
+                ) { "<li><p class=soft>${it.told.safe()}</p>${lines.link(it.at)}</li>" }
             "<section><h2>The road of ${road.name.safe()}</h2><ol class=road>$steps</ol></section>"
         }
 
