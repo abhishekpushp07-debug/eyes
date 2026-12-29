@@ -1,11 +1,7 @@
-package studio.engine.field
+package studio.script.model.story
 
-import studio.engine.field.FieldRun.Event
-import studio.engine.field.FieldRun.Step
-import studio.script.model.story.Degree
-import studio.script.model.story.FieldBrief
-import studio.script.model.story.FieldTruth
-import studio.script.model.story.Order
+import studio.script.model.story.FieldRun.Event
+import studio.script.model.story.FieldRun.Step
 
 /** All units go out together, so the order of the moves decides nothing. A unit sent to two doors is no order. */
 internal fun FieldBrief.Raid.play(
@@ -15,7 +11,7 @@ internal fun FieldBrief.Raid.play(
     val sent = order.moves.associate { it.what to it.at }
     val known = units.map { it.id }.containsAll(sent.keys) && doors.keys.containsAll(sent.values)
     if (!known || sent.size < order.moves.size) return null
-    val posts = units.mapNotNull { unit -> sent[unit.id]?.let { Post(unit, it, unit.walk[it]) } }
+    val posts = units.mapNotNull { unit -> sent[unit.id]?.let { Guard(unit, it, unit.walk[it]) } }
     val runs = truth.runners.map { it.run(posts) }
     val opened = runs.flatMap { it.steps }.filter { it.event == Event.OPEN }
     val steps = posts.flatMap { it.steps(opened) } + runs.flatMap { it.steps }
@@ -23,7 +19,7 @@ internal fun FieldBrief.Raid.play(
 }
 
 /** [arrives] is null when the door is out of reach. */
-private data class Post(
+private data class Guard(
     val unit: FieldBrief.Unit,
     val door: String,
     val arrives: Int?,
@@ -38,7 +34,7 @@ private data class Post(
 }
 
 /** One door a minute, the first in the minute he leaves. */
-private fun FieldTruth.Runner.run(posts: List<Post>): FieldRun {
+private fun FieldTruth.Runner.run(posts: List<Guard>): FieldRun {
     val steps = mutableListOf<Step>()
     for ((index, door) in doors.withIndex()) {
         val now = minute + index
