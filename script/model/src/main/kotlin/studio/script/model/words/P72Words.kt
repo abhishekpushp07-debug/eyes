@@ -15,6 +15,16 @@ public object P72Words {
     public const val THEN: String = "case.then"
     public const val STRANGE: String = "case.strange"
     public const val MISSING: String = "case.missing"
+    public const val TITLE: String = "case.title"
+    public const val OWED: String = "case.owed"
+    public const val DAY: String = "case.day"
+    public const val FOUND: String = "case.found"
+    public const val PROVED: String = "case.proved"
+    public const val DECIDED: String = "case.decided"
+    public const val SEALED: String = "case.sealed"
+    public const val OPENED: String = "case.opened"
+    public const val WITH: String = "case.with"
+    public const val EVERYONE: String = "case.everyone"
 
     internal val words =
         PhaseWords(
@@ -42,5 +52,15 @@ public object P72Words {
                 ),
             MISSING to Line("Kuch chhoot raha hai.", "कुछ छूट रहा है।", "Something is still missing."),
             TAKE to Line("Hatao: {paper}", "हटाओ: {paper}", "Take away: {paper}"),
+            TITLE to Line("Case file", "केस फ़ाइल", "Case file"),
+            OWED to Line("Abhi baaki hai", "अभी बाक़ी है", "Still open"),
+            DAY to Line("Din {number}", "दिन {number}", "Day {number}"),
+            FOUND to Line("Mila", "मिला", "Found"),
+            PROVED to Line("Saaf hua", "साफ़ हुआ", "Proved"),
+            DECIDED to Line("Tumne kaha", "तुमने कहा", "You said"),
+            SEALED to Line("Lifafe mein band", "लिफ़ाफ़े में बंद", "Sealed"),
+            OPENED to Line("Lifafa khula", "लिफ़ाफ़ा खुला", "Opened"),
+            WITH to Line("Sirf {name} ke din", "सिर्फ़ {name} के दिन", "Only the days with {name}"),
+            EVERYONE to Line("{name}: phir se sab din", "{name}: फिर से सब दिन", "{name}: back to all days"),
         )
 }
