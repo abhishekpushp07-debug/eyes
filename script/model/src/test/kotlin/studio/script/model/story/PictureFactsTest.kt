@@ -17,8 +17,6 @@ class PictureFactsTest {
 
     private fun at(minute: Int) = StoryInstant(day, StoryClock(minute))
 
-    private fun PictureFacts.wait() = checkNotNull(sent) - checkNotNull(made)
-
     @Test
     fun `a sheet survives the wire and leaves out what the file does not say`() {
         val facts = PictureFacts(made = at(600), place = "Gate 2", edited = false)
@@ -46,13 +44,19 @@ class PictureFactsTest {
         assertNull(PictureFacts.Field.of("MADE"))
     }
 
+    private fun old(
+        taken: Int?,
+        sent: Int?,
+        message: Int,
+    ) = PictureFacts.of(PictureDetails(taken?.let(::StoryClock), sent?.let(::StoryClock), "Rear camera"), at(message))
+
     @Test
-    fun `older details take the day of the message and a later clock is the evening before`() {
-        val near = PictureFacts.of(PictureDetails(StoryClock(1_438), StoryClock(1), "Rear camera"), day)
-        assertEquals(at(1), near.sent)
-        assertEquals(3L, near.wait())
-        val same = PictureFacts.of(PictureDetails(StoryClock(600), StoryClock(660)), day)
-        assertEquals(60L, same.wait())
-        assertNull(PictureFacts.of(PictureDetails(device = "Rear camera"), day).made)
+    fun `older details lie before the message, on the evening before if they must`() {
+        assertEquals(PictureFacts(at(600), at(660), "Rear camera"), old(600, 660, 661))
+        assertEquals(PictureFacts(at(600), at(600), "Rear camera"), old(600, 600, 600))
+        assertEquals(PictureFacts(at(1_438) + -1_440, at(1), "Rear camera"), old(1_438, 1, 1))
+        assertEquals(PictureFacts(at(1_438) + -1_440, at(1_439) + -1_440, "Rear camera"), old(1_438, 1_439, 1))
+        assertEquals(at(1_430) + -1_440, old(1_430, null, 5).made)
+        assertNull(old(null, null, 5).made)
     }
 }
