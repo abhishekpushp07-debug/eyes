@@ -20,6 +20,17 @@ public object P58Words {
     public const val CUSTODY: String = "photos.custody"
     public const val CUSTODY_NONE: String = "photos.custody.none"
     public const val CUSTODY_TRY: String = "photos.custody.try"
+    public const val TITLE: String = "photos.title"
+    public const val ALBUMS: String = "photos.albums"
+    public const val EMPTY: String = "photos.empty"
+    public const val NO_DAY: String = "photos.undated"
+    public const val BACK: String = "photos.back"
+    public const val PHOTO: String = "photos.photo"
+    public const val SCREENSHOT: String = "photos.screenshot"
+    public const val CLIP: String = "photos.clip"
+    public const val BURST: String = "photos.burst"
+    public const val COUNT: String = "photos.count"
+    public const val COUNT_ONE: String = "photos.count.one"
     public const val LOCK_CLOSED: String = "photos.lock.closed"
     public const val DETAILS: String = "photos.details"
     public const val MADE: String = "photos.made"
@@ -71,6 +82,17 @@ public object P58Words {
             CUSTODY to Line("Is phone pe kya khola", "इस फ़ोन पर क्या खोला", "Opened on this phone"),
             CUSTODY_NONE to Line("Abhi kuch nahi khola", "अभी कुछ नहीं खोला", "Nothing yet"),
             CUSTODY_TRY to Line("Galat code", "गलत कोड", "Wrong code"),
+            TITLE to Line("Photos", "फ़ोटो", "Photos"),
+            ALBUMS to Line("Albums", "एल्बम", "Albums"),
+            EMPTY to Line("Abhi koi photo nahi", "अभी कोई फ़ोटो नहीं", "No photos yet"),
+            NO_DAY to Line("Date record nahi hai", "तारीख दर्ज नहीं है", "Date not recorded"),
+            BACK to Line("Peeche", "पीछे", "Back"),
+            PHOTO to Line("Photo", "फ़ोटो", "Photo"),
+            SCREENSHOT to Line("Screenshot", "स्क्रीनशॉट", "Screenshot"),
+            CLIP to Line("Clip", "क्लिप", "Clip"),
+            BURST to Line("{count} photos ek saath", "{count} फ़ोटो एक साथ", "{count} photos in one go"),
+            COUNT to Line("{name}, {count} photos", "{name}, {count} फ़ोटो", "{name}, {count} photos"),
+            COUNT_ONE to Line("{name}, 1 photo", "{name}, 1 फ़ोटो", "{name}, 1 photo"),
             LOCK_CLOSED to Line("Naya message", "नया मैसेज", "New message"),
             DETAILS to Line("Details", "जानकारी", "Details"),
             MADE to Line("Kab bani", "कब बनी", "Made"),
