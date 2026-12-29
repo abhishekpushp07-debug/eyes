@@ -54,7 +54,9 @@ internal class PlaceBarTest {
         val (first, second) = place.stands
         val given =
             asked(Ask.STAND) {
-                assertTrue(reads(first.label))
+                assertTrue(waits() && reads("Choose where to stand"))
+                pick("A")
+                assertTrue(reads(first.label) && !waits(), "the stand he is on already costs one touch")
                 pick("B")
                 assertTrue(reads(second.label) && !reads(first.label))
                 pick(confirm)

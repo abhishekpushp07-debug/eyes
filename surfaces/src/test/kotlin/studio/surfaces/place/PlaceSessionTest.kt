@@ -91,7 +91,7 @@ internal class PlaceSessionTest {
     fun whereHeStandsIsHisAnswer() {
         val house = session.open(all)
         val there = house.touch("b", ask = Ask.STAND)
-        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.ROOM, "b", "loft")), there)
+        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.ROOM, "b", "loft"), stood = true), there)
         assertEquals(spot("b"), session.answer(there, Ask.STAND))
         assertEquals(
             "loft",
@@ -142,6 +142,20 @@ internal class PlaceSessionTest {
     }
 
     @Test
+    fun aStandIsAnAnswerOnlyWhenHeHasChosenIt() {
+        for (means in listOf(all, plain)) {
+            val start = session.open(means)
+            assertNull(session.answer(start, Ask.STAND))
+            val chosen = session.go(start, start.at.stand)
+            assertEquals(spot(start.at.stand), session.answer(chosen, Ask.STAND))
+            assertEquals(chosen, session.restore(session.save(chosen), means))
+            assertNull(session.answer(session.again(chosen.at, means), Ask.STAND), "he comes back and chooses again")
+            assertNull(session.answer(session.touch(start, listOf("box"), Ask.STAND) ?: start, Ask.STAND))
+            assertNull(session.answer(session.fall(start, plain), Ask.STAND))
+        }
+    }
+
+    @Test
     fun aDeadProcessComesBackToTheSameStandAndNeverToABetterTier() {
         val left = session.fall(session.open(all).touch("b").touch("box"), all).touch("left", ask = Ask.TAPE)
         assertEquals(left, session.restore(session.save(left), all))
@@ -153,13 +167,13 @@ internal class PlaceSessionTest {
 
     @Test
     fun whatANewVersionOfTheTitleNoLongerHasIsLeftOut() {
-        val old = listOf("ROUND", "ROOM", "cellar", "cellar", "ghost", "true", "ghost", "left", "right")
+        val old = listOf("ROUND", "ROOM", "cellar", "cellar", "ghost", "true", "true", "ghost", "left", "right")
         val state = session.restore(old, all)
         assertEquals(
             PlaceState(PlaceTier.ROUND, Whereabouts(Showing.ROOM, "a", "ground"), null, listOf("left", "right")),
             state,
         )
-        val moved = listOf("STILL", "ROOM", "b", "ground", "", "false")
+        val moved = listOf("STILL", "ROOM", "b", "ground", "", "false", "false")
         assertEquals(Whereabouts(Showing.ROOM, "b", "loft"), session.restore(moved, all).at, "the stand has moved up")
         for (torn in listOf(emptyList(), listOf("FULL"), listOf("BEST") + old.drop(1))) {
             assertEquals(session.open(all), session.restore(torn, all))
