@@ -1,4 +1,4 @@
-base 2fc6eb25d485db7d2288735ba80faeed8143543a
+base 9668a4bbf8fc43ef6ea5a40e407cb15f83c39c20
 diff --git a/app/src/main/kotlin/studio/app/ViewerMedia.kt b/app/src/main/kotlin/studio/app/ViewerMedia.kt
 index bf60ab704..d56ccf0a7 100644
 --- a/app/src/main/kotlin/studio/app/ViewerMedia.kt

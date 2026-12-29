@@ -1,8 +1,24 @@
 base 88148ddb5a4b8c9639d96c8fa6e41b83e7806e4c
+record again: surfaces/src/test/snapshots/place-page-plan-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-plan-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-plan-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-page-round-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-round-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-round-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-page-still-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-still-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-still-w360dp-h640dp-notnight-1.5.png
+record again: surfaces/src/test/snapshots/place-page-waiting-w360dp-h640dp-night-1.0.png
+record again: surfaces/src/test/snapshots/place-page-waiting-w360dp-h640dp-notnight-1.0.png
+record again: surfaces/src/test/snapshots/place-page-waiting-w360dp-h640dp-notnight-1.5.png
 record again: surfaces/src/test/snapshots/place-round-tape-w360dp-h640dp-night-1.0.png
 record again: surfaces/src/test/snapshots/place-round-tape-w360dp-h640dp-notnight-1.0.png
 record again: surfaces/src/test/snapshots/place-still-tape-w360dp-h640dp-night-1.0.png
 record again: surfaces/src/test/snapshots/place-still-tape-w360dp-h640dp-notnight-1.0.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w360dp-h640dp-night-1.5.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w360dp-h640dp-notnight-1.5.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w412dp-h915dp-night-1.5.png
+record again: ui/phone/src/test/snapshots/PlanDrawing-w412dp-h915dp-notnight-1.5.png
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
 index d37aaa410..c57f48dfb 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
@@ -106,7 +122,7 @@ index ef97f044d..8a4571c2a 100644
      }
  }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt
-index fbb648be5..8375c2263 100644
+index fbb648be5..0a1e1a0b1 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceWays.kt
 @@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Column
@@ -133,7 +149,7 @@ index fbb648be5..8375c2263 100644
 -internal fun PlaceWays(page: PlacePage) {
 +internal fun PlaceWays(
 +    page: PlacePage,
-+    seen: Showing,
++    seen: Showing = page.hand.state.at.showing,
 +) {
      val state = page.hand.state
      val at = state.at
@@ -201,26 +217,89 @@ index 3fa4b5854..ffc356260 100644
      private fun point(id: String) =
          (place.things.spots.associate { it.id to it.at } + place.things.tape.associate { it.id to it.at })
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
-index 4bbc5d259..41d255250 100644
+index 4bbc5d259..a0d3a70d5 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt
-@@ -50,7 +50,7 @@ internal fun InWords(page: @Composable () -> Unit) {
+@@ -2,11 +2,13 @@ package studio.surfaces.place
+ 
+ import android.graphics.Bitmap
+ import android.graphics.Canvas
++import android.os.Looper
+ import android.os.SystemClock
+ import android.view.MotionEvent
+ import android.view.View.MeasureSpec
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+@@ -18,10 +20,12 @@ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.drawscope.DrawScope
+ import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.LocalView
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
++import org.robolectric.Shadows.shadowOf
+ import studio.engine.place.Places.Ask
+ import studio.render.scene3d.api.PlaceSight
+ import studio.render.scene3d.fake.FakePlace
+@@ -36,6 +40,7 @@ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.plan.PlanLayout
+ import studio.ui.testkit.ViewFrames
++import java.time.Duration
+ 
+ private const val WIDTH = 360
+ private const val HEIGHT = 640
+@@ -50,7 +55,15 @@ internal fun InWords(page: @Composable () -> Unit) {
      CompositionLocalProvider(LocalStudioLexicon provides remember { Words.of("en") }, content = page)
  }
  
 -/** The plainest hand: it lets the session judge, and remembers with which eyes the page has drawn. */
++/** A picture is read when its page is there already, and a shot looks only once. So the page has its next frames first. */
++@Composable
++internal fun Settled(page: @Composable () -> Unit) {
++    val view = LocalView.current
++    page()
++    LaunchedEffect(view) { view.post { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS)) } }
++}
++
 +/** The plainest hand: it leaves every answer to the session, and remembers with which eyes the page has drawn. */
  internal class TestHand(
      private val place: PlaceRef,
      state: PlaceState,
+@@ -61,6 +74,10 @@ internal class TestHand(
+     var misses = FIRST
+         private set
+ 
++    /** Whether a picture of the room has been drawn. */
++    var looked = false
++        private set
++
+     /** Where each name was drawn last in the picture and on the plan, from the middle of it. */
+     var picture: (String) -> Offset? = { null }
+         private set
+@@ -78,6 +95,7 @@ internal class TestHand(
+ 
+     override fun DrawScope.over(sight: PlaceSight) {
+         val size = size
++        looked = true
+         picture = { name ->
+             val at =
+                 StoreRoomPlace.scene.holds
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt
 new file mode 100644
-index 000000000..faaf63b74
+index 000000000..ada4489f1
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceScreenShotsTest.kt
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,59 @@
 +package studio.surfaces.place
 +
++import org.junit.Assert.assertEquals
 +import org.junit.Test
 +import org.junit.runner.RunWith
 +import org.robolectric.RobolectricTestRunner
@@ -249,10 +328,11 @@ index 000000000..faaf63b74
 +            Shot.capture(name, screen) {
 +                InWords {
 +                    StudioTheme(dark = screen.dark, reduceMotion = true) {
-+                        PlaceScreen(StoreRoomPlace.named, media, hand) {}
++                        Settled { PlaceScreen(StoreRoomPlace.named, media, hand) {} }
 +                    }
 +                }
 +            }
++            assertEquals("$name shows its picture", at.showing == Showing.ROOM, hand.looked)
 +        }
 +    }
 +
