@@ -10,12 +10,17 @@ folder and checks the selected snapshot. P49.08 receives the immutable result. T
 changes with the same world hash, insertion stays hidden after the current row, and an altered
 result stops replay before input two. The history callback is a fixed row probe only.
 
-Two untimed JVM tests exercise withdrawal. The serialized owner installs a complete P49.07
+Four untimed JVM tests exercise withdrawal. The serialized owner installs a complete P49.07
 snapshot before folder reads and checks the exact P49.03 prepare through the P49.08 redraw.
 Voiding that prepare and preparing the same bytes again during load must discard the redraw.
 A late install for the old prepare cannot replace the new one. Evict on every folder withdrawal.
 Reinstalling identical bytes during observation permits a fresh attempt at an unannounced
 marker. Reinstalling during reload invalidates the redraw and leaves the announced marker spent.
+
+A save during the final marker read or the history callback evicts the installation before
+debounce. A failed compile keeps the last good packs and the exact pending prepare. It cannot
+authorize a read or redraw. The fake authority must void that undispatched attempt before a
+fresh save and installation can deliver the next generation.
 
 The output loop.csv measures monotonic nanoseconds from file close through watch, compile,
 fake push, observer and redraw assignment. No pixel, cable, actual mini, engine, history visibility,

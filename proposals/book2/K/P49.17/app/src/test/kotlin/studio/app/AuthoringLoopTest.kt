@@ -6,6 +6,7 @@ import java.nio.file.StandardWatchEventKinds.ENTRY_MODIFY
 import java.util.concurrent.TimeUnit.MILLISECONDS
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -52,6 +53,19 @@ class AuthoringLoopTest {
         enrolled = null
     }
 
+    private fun watchSaves(
+        await: (Long?) -> Event,
+        compile: () -> WatchDraft.Result,
+        printLine: (String) -> Unit = {},
+        nanoTime: () -> Long = { 0L },
+    ) {
+        watch.run({ delay ->
+            val event = await(delay)
+            if (event == Event.SAVE) evict()
+            event
+        }, compile, printLine, nanoTime)
+    }
+
     private fun install(attempt: Prepare): Snapshot? {
         if (!watch.isCurrent(attempt)) return null
         val good = assertNotNull(watch.lastGood)
@@ -67,8 +81,29 @@ class AuthoringLoopTest {
 
     private fun prepareCopy(): Prepare {
         val events = ArrayDeque(listOf(Event.SAVE, Event.QUIET, Event.CLOSED))
-        watch.run({ events.removeFirst() }, { built(mapOf(episode to original.encodeToByteArray())) }, {}, { 0L })
+        watchSaves({ events.removeFirst() }, { built(mapOf(episode to original.encodeToByteArray())) })
         return assertNotNull(watch.prepare())
+    }
+
+    private fun failedSave(attempt: Prepare) {
+        val previous = assertNotNull(watch.lastGood)
+        val issue = WatchDraft.Diagnostic("demo.ops", 1, 1, "?", "Unknown opcode", "Remove the symbol.")
+        val events = ArrayDeque(listOf(Event.SAVE, Event.QUIET, Event.CLOSED))
+        val output = mutableListOf<String>()
+        watchSaves({ delay ->
+            // No polling current() here. The save itself must retire the installation.
+            if (delay != null) assertNull(installation.current)
+            events.removeFirst()
+        }, { WatchDraft.Failed(listOf(issue)) }, {
+            assertNull(enrolled)
+            output += it
+        })
+        assertEquals(listOf(issue.render()), output)
+        assertSame(previous, watch.lastGood)
+        assertSame(attempt, watch.pending)
+        assertFalse(watch.isCurrent(attempt))
+        assertNull(install(attempt))
+        assertNull(watch.prepare())
     }
 
     // Synthetic opcodes only. A question consumes one input and a row has no world effect.
@@ -81,6 +116,48 @@ class AuthoringLoopTest {
         return Pack(edition, { frame(0) }, { n, input ->
             if (n >= 2 || input != n + 1) null else Accepted(rows[n].anchor, rows[n].words, frame(input))
         }, { rows[2].words })
+    }
+
+    @Test fun failedSaveOnFinalMarkerReadWithdrawsBeforeDebounceAndAllowsOnlyAFreshGeneration() {
+        val attempt = prepareCopy()
+        var pin = assertNotNull(install(attempt))
+        var markers = 0
+        val observer = DevPacks(::current, { name ->
+            if (name == "generation") {
+                if (++markers == 2) failedSave(attempt)
+                pin.generation.toString().encodeToByteArray()
+            } else pin.file(name)
+        }, { _, _ -> true }, { _, _ -> error("Unexpected rejection") })
+        assertNull(observer.changed("generation"))
+        assertNull(observer.changed("generation"))
+        assertEquals(2, markers)
+        grant = WatchDraft.Grant(2, attempt)
+        assertTrue(watch.voidUndispatched(grant))
+        pin = assertNotNull(install(prepareCopy()))
+        assertEquals(2L, pin.generation)
+        assertSame(pin, observer.changed("generation"))
+        assertNull(observer.changed("generation"))
+        assertEquals(4, markers)
+    }
+
+    @Test fun failedSaveDuringHistoryDiscardsTheRedrawAndBlocksAnotherLoad() {
+        val attempt = prepareCopy()
+        val pin = assertNotNull(install(attempt))
+        val observer = DevPacks(::current, { name ->
+            if (name == "generation") "1".encodeToByteArray() else pin.file(name)
+        }, { _, _ -> true }, { _, _ -> error("Unexpected rejection") })
+        val accepted = assertNotNull(observer.changed("generation"))
+        val pack = decode(accepted.file(episode))
+        val old = Active(pack.edition, journal, assertNotNull(pack.advance(1, 2)).frame)
+        assertNull(HotReload.changed(accepted, ::current, old) {
+            Pack(pack.edition, pack.start, pack.advance) {
+                failedSave(attempt)
+                pack.history()
+            }
+        })
+        assertNull(installation.current)
+        assertNull(HotReload.changed<Snapshot, Int, Int, String>(accepted, ::current, old) { error("Stale load") })
+        assertNull(observer.changed("generation"))
     }
 
     @Test fun aLaterPrepareCannotReviveThePreviousInstallationDuringLoad() {
@@ -168,7 +245,7 @@ class AuthoringLoopTest {
                 val saved = System.nanoTime()
                 var compiling = 0L
                 var compiledOnce = false
-                watch.run({ delay ->
+                watchSaves({ delay ->
                     if (compiledOnce) Event.CLOSED else {
                         val key = events.poll(delay ?: 5000L, MILLISECONDS)
                         if (key == null) {
