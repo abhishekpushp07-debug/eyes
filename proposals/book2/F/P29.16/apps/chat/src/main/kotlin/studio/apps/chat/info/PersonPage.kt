@@ -24,7 +24,9 @@ internal class PersonPage private constructor(val contact: ContactId, val headin
         if (row in rows) navigate(row.route)
     }
 
-    data class Person(val identity: Identity, val kind: SenderKind, val revealedName: String? = null)
+    data class Person(val identity: Identity, val kind: SenderKind)
+    /** Only stamps with an explicit name reveal belong here. Keep the original mask for the host join. */
+    data class Named(val identity: Identity, val revealedName: String)
     data class Thread(
         val app: AppId,
         val label: String,
@@ -48,14 +50,26 @@ internal class PersonPage private constructor(val contact: ContactId, val headin
         private val callsApp: AppId? = null,
         calls: List<Call> = emptyList(),
         media: List<Media> = emptyList(),
+        named: Map<ContactId, Named> = emptyMap(),
     ) {
         // Hosts may reuse their collections for the next reveal, including group membership sets.
         private val people = people.toMap()
+        private val names = named.filter { (id, stamp) ->
+            val original = this.people[id]?.identity
+            original?.number != null && stamp.identity.number == original.number &&
+                stamp.identity.kind == original.kind && stamp.revealedName.isNotBlank() &&
+                stamp.revealedName == stamp.identity.displayName
+        }
         private val threads = threads.mapValues { (_, thread) ->
             if (thread.peer == null) thread.copy(members = thread.members.toSet()) else thread
         }
-        private val calls = calls.toList()
-        private val media = media.toList()
+        // Resolve collisions across all visible contacts before filtering by the requested peer.
+        private val calls = calls.groupBy { it.id }.values.mapNotNull { it.singleOrNull() }
+        private val media = media.filter { item ->
+            val source = this.threads[item.thread]
+            item.opened && source != null &&
+                (source.peer == item.sender || (source.peer == null && item.sender in source.members))
+        }.groupBy { Triple(it.thread, it.episode, it.seq) }.values.mapNotNull { it.singleOrNull() }
         private val ownerId = this.people.entries.singleOrNull { it.value.identity.kind == ContactKind.ME }?.key
 
         fun owner(format: (NumberId) -> String): PersonPage? = ownerId?.let { page(it, format) }
@@ -63,7 +77,7 @@ internal class PersonPage private constructor(val contact: ContactId, val headin
         fun page(id: ContactId, format: (NumberId) -> String): PersonPage? {
             val person = people[id] ?: return null
             if (person.kind == SenderKind.SERVICE || person.identity.kind == ContactKind.SYSTEM) return null
-            val name = person.revealedName ?: person.identity.label(false, "", format)
+            val name = names[id]?.revealedName ?: person.identity.label(false, "", format)
             if (name.isNullOrBlank()) return null
             val owner = ownerId ?: return null
             val shared = threads.filterValues { it.peer == null && id in it.members && owner in it.members }
@@ -77,7 +91,7 @@ internal class PersonPage private constructor(val contact: ContactId, val headin
                     }
                 }
                 for (item in media) {
-                    if (item.sender != id || !item.opened) continue
+                    if (item.sender != id) continue
                     val chat = direct[item.thread] ?: shared[item.thread] ?: continue
                     add(Row(item.label, Route.Media(chat.app, item.thread, item.episode, item.seq)))
                 }

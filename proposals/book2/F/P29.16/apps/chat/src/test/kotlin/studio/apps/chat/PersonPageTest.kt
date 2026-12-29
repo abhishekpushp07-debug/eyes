@@ -108,4 +108,15 @@ class PersonPageTest {
         assertNull(Visible(people - me).owner { it.masked })
         assertNull(Visible(people + (other to self)).owner { it.masked })
     }
+
+    @Test fun ambiguousKeysCannotOpenTheWrongCallOrMedia() {
+        val duplicated = log + Call(other, "one", "collision")
+        val item = Media(peer, first, 1, 0, "M", opened = true)
+        val items = listOf(item, item.copy(label = "collision"), item.copy(episode = 2), item.copy(thread = second))
+        val page = assertNotNull(Visible(people, direct, calls, duplicated, items).page(peer) { it.masked })
+        assertEquals(listOf<Route>(
+            Route.Conversation(chat, first), Route.Conversation(messages, second),
+            Route.LogRow(calls, "two"), Route.Media(chat, first, 2, 0), Route.Media(messages, second, 1, 0),
+        ), page.rows.map { it.route })
+    }
 }
