@@ -74,6 +74,12 @@ internal class Reel(
         placeMs = ms
     }
 
+    /** A key has chosen a place: whatever still moved the strip is over. */
+    fun jump(ms: Long) {
+        run?.cancel()
+        placeMs = ms
+    }
+
     fun rest() = off()
 
     fun letGo(
@@ -100,6 +106,7 @@ internal fun strip(
     reel: Reel,
     hands: () -> Hands,
     modifier: Modifier = Modifier,
+    mark: () -> Mark = { NoMark },
 ) {
     val density = LocalDensity.current.density
     val tape = remember(density, scene) { Tape.strip(density, scene.lengthMs) }
@@ -117,7 +124,9 @@ internal fun strip(
                     val place = reel.placeMs
                     val middle = size.width / HALF
                     with(brush) {
-                        tape(middle - tape.px(place), hands())
+                        val shift = middle - tape.px(place)
+                        tape(shift, hands())
+                        pin(shift, mark(), line)
                         line(middle, line)
                     }
                     with(figures) { write(place, middle) }
@@ -133,6 +142,7 @@ internal fun stripMap(
     reel: Reel,
     hands: () -> Hands,
     modifier: Modifier = Modifier,
+    mark: () -> Mark = { NoMark },
 ) {
     val density = LocalDensity.current.density
     val line = Studio.colors.accent
@@ -150,6 +160,7 @@ internal fun stripMap(
                     val x = map.px(reel.placeMs)
                     with(brush) {
                         tape(ORIGIN, hands())
+                        pin(ORIGIN, mark(), line)
                         sight(x, sight, line)
                     }
                 }
@@ -157,7 +168,7 @@ internal fun stripMap(
     )
 }
 
-private suspend fun PointerInputScope.slide(
+internal suspend fun PointerInputScope.slide(
     tape: Tape,
     reel: Reel,
     scope: CoroutineScope,
@@ -188,6 +199,8 @@ private suspend fun PointerInputScope.slide(
                 pull(change.positionChange().x)
                 change.consume()
             }
+    // How long it lay still before it was lifted is known only now.
+    currentEvent.changes.firstOrNull { it.id == down.id }?.let(speed::addPointerInputChange)
     if (lifted) reel.letGo(scope, tape.glide(reel.placeMs, speed.calculateVelocity().x)) else reel.rest()
 }
 
@@ -209,7 +222,7 @@ private suspend fun PointerInputScope.point(
 
 /** The reader hears whole seconds while the strip runs or rests, and moves by one second at a time. */
 @Composable
-private fun Modifier.place(
+internal fun Modifier.place(
     reel: Reel,
     lengthMs: Long,
     words: Lexicon,
@@ -235,5 +248,6 @@ private fun Modifier.place(
     }
 }
 
+private val NoMark = Mark()
 private const val MAP_MARGIN = 0.25f
 private const val NANOS_PER_MS = 1_000_000f

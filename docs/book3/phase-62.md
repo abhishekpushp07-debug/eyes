@@ -92,10 +92,10 @@ Files:
 - `engine/src/main/kotlin/studio/engine/bench/Hearing.kt`
 - `engine/src/test/kotlin/studio/engine/bench/HearingTest.kt`
 
-A pure rule for the written road, tuned to what the sound itself does. A `Mix` holds a level from 0 to 100 for each layer and the turn of the
-head from -100 (left) to 100 (right). For a mark and a mix the rule says `CLEAR`, `SMUDGE` or `SILENT`. Its own layer below 20 is silent. A mark
-in ROOM or BEHIND is a smudge while a mark of a louder layer with level above 35 sounds over it, and clear when nothing covers it. With the head
-turned past 50 the voice of the other side is a smudge, past 85 silent. A mark for the whole recording is always clear. In a pause of the voice
+A pure rule for the written road, tuned to what the sound itself does (gain is the cube of a level, so half a level is 18 dB). A `Mix` holds a level
+from 0 to 100 for each layer and the turn of the head from -100 (left) to 100 (right). For a mark and a mix the rule says `CLEAR`, `SMUDGE` or
+`SILENT`. Its own layer below 20 is silent. Only the voice hides, and only while it is more than half as high as the sound behind it: then a mark in
+ROOM or BEHIND is a smudge, otherwise clear. With the head turned past 50 the voice of the other side is a smudge, past 80 silent. A mark for the whole recording is always clear. In a pause of the voice
 the sound behind is clear without any fader: an attentive player may notice it alone, and both roads get that gift.
 
 Contract:
@@ -209,7 +209,7 @@ Files:
 
 The four answers as existing targets: a moment of this note (`Moment`), a side (`Hotspot(note, "left" | "right")`), a clock time (`Time`), another recording
 (`File(note)`). An answer about something that has not been shown is refused before it is counted as a miss. The list of options opens after three misses and
-each of its rows submits the target its option declares.
+each of its rows submits the target its option declares; for that the bench has its row in `VisibleToolOptions.visibleInput`.
 
 Done when:
 - [JVM] BenchAnswerTest: a mark 500 ms off is right, 520 ms off is a miss; a note not yet shown cannot be named; the list submits its declared answer in every form
@@ -304,10 +304,11 @@ Files:
 
 What sounds under the line, in words, on the height of its layer and on its side. A smudge is drawn as a soft bar with the one sentence "something behind the voice",
 the same for every sound. When the rule says clear, the words stand up in place in 180 ms; with reduced motion at once. On when the sound is off, the media volume is
-zero, a screen reader is on, or by "Aa"; the choice is remembered while the title is open.
+zero, a screen reader is on, or by "Aa". The words are also on from the first second when the phone's own captions are on or the player has read a voice note
+instead of playing it; "Aa" stands beside the strip in full size from the first bench, and its choice is kept for every later day and every title (PLAYER.md 7).
 
 Done when:
-- [JVM] WrittenSoundTest: the four reasons to show words; a smudge gives neither its words nor their length away, not to the eye and not to the screen reader
+- [JVM] WrittenSoundTest: the six reasons to show words; a smudge gives neither its words nor their length away, not to the eye and not to the screen reader
 - [SHOT] smudge, clear, two sides, font 1.5
 
 ## P62.17 [U] :surfaces: Finding the cut

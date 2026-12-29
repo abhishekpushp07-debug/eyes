@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.bench.BENCH
+import studio.engine.bench.visibleSound
 import studio.engine.phone.UNLOCK
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -148,6 +150,7 @@ private fun TitleSession.visibleInput(
         prompt.tool == "film" -> visibleFilmTarget(frame, input.target)
         prompt.tool == "leak" -> frame.leak()?.holds(input.target) == true
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
+        prompt.tool == BENCH -> visibleSound(frame, input.target)
         prompt.tool == UNLOCK -> frame.acceptsCode(input.target)
         else -> false
     }

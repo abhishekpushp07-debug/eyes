@@ -4,6 +4,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.bind.SoundMaker
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.story.PhotoCheck
@@ -118,6 +119,7 @@ internal class SeasonRules(
                 // 61
                 LedgerBooks,
                 // 62
+                SoundRules,
                 // 63
                 // 64
                 // 65
@@ -148,6 +150,7 @@ internal class SeasonRules(
                 // 61
                 LedgerBooks,
                 // 62
+                SoundMaker,
                 // 63
                 // 64
                 // 65

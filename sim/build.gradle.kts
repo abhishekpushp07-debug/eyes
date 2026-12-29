@@ -35,6 +35,7 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/three/seasons/s*/e*",
                     "_fixtures/*/book/endings.json",
                 )
+                include("_fixtures/p62/**")
                 exclude("**/builders/**")
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)

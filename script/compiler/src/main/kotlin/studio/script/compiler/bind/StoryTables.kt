@@ -9,6 +9,7 @@ import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.PackHeader
+import studio.script.model.story.BenchRows
 import studio.script.model.story.LedgerBook
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.SealBook
@@ -82,6 +83,7 @@ internal class StoryTables(
                 // 59
                 // 61
                 // 62
+                WriterTable(BenchRows.TABLE, packed = false),
                 // 63
                 // 64
                 // 65

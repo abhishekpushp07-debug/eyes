@@ -49,6 +49,9 @@ internal object TargetHeads {
             TargetHead("thing(clip, door, 310, 420)", TimeHeads::thing),
             TargetHead("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)""", TimeHeads::span),
             TargetHead("order(gate: one, yard: two)", FieldTargets::order),
+            TargetHead("heard(attic, 8.2, 0.5)", SoundTargets::heard),
+            TargetHead("side(attic, left)", SoundTargets::side),
+            TargetHead("recording(stair)", SoundTargets::recording),
         ).associateBy { it.example.substringBefore('(') }
 }
 

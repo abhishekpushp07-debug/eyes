@@ -36,11 +36,11 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `draft` | string | absent | `Follow-up draft` |
 | `choice` | `compare` | asset ID pair | absent | `[stage-before, stage-after]` |
 | `choice` | `artifact` | clock artifact reference | absent | `doc(receipt)` or `pins(P01,P02)` |
-| `choice` | `form` | comparison form | option list | `overlay` or `pick` |
+| `choice` | `form` | comparison or bench form | option list | `overlay`, `pick`, `moment`, `side`, `clock` or `rooms` |
 | `choice` | `earlier` | first image ID | required for overlay | `stage-before` |
 | `choice` | `later` | second image ID | required for overlay | `stage-after` |
 | `choice` | `tapOn` | image with selectable regions | required for overlay | `stage-after` |
-| `choice` | `reference` | item to pair | required for pick | `file(receipt)` |
+| `choice` | `reference` | item to pair, or the note on the bench | required for pick and bench | `file(receipt)` |
 | `choice` | `kinds` | allowed item kinds | required for pick | `["document", "pin"]` |
 | `choice` | `claim` | table array | empty | `[[choice.claim]]` |
 | `choice.claim` | `id` | local claim ID | required | `arrival` |
@@ -189,6 +189,8 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | File | `file(receipt)` |
 | Document line | `line(receipt, 2)` |
 | Text | `text("early")` |
+| Side of a recording | `side(attic, left)` |
+| Another recording | `recording(stair)` |
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
 The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
@@ -199,6 +201,9 @@ In a case, commas part the grounds and `|` parts the papers that can hold one of
 asks for two of the three. `lacks(2)` is the right option of the same question while its second ground is empty. When he
 chooses a sentence first, write `against(<claim>, grounds(...))` on every option. No case names more than eight papers, and
 each ground can be held on every road that leads to the question.
+
+A `tool = "bench"` asks about a recording. `reference` names the voice note and `form` is `moment`, `side`, `clock` or `rooms`.
+Its answers `side(attic, left)` and `recording(stair)` need a `[[bench]]` for that note: see `bindings/bench.md`.
 
 ## File directory
 

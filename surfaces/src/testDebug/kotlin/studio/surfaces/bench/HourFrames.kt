@@ -59,7 +59,8 @@ private fun hoursFrame(
             laidHour(clock, reel, scene.lengthMs, Modifier.fillMaxSize())
         }
         stripMap(scene, reel, { hands })
-        hourRail(knownHours, clock, scene.lengthMs, { clock = clock.pressed(it, reel.placeMs) })
+        hourAxis(clock, scene.lengthMs)
+        hourRail(knownHours, clock, { clock = clock.pressed(it, reel.placeMs) }, Modifier.padding(top = 8.dp))
         faders(LayerKind.entries.toPersistentList(), { hands }, {}, Modifier.padding(Studio.dimens.space16, 8.dp))
     }
 }
