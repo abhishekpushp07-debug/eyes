@@ -32,9 +32,9 @@ private fun EpisodePack.namedForSilence(index: Int): Int? =
 internal fun Execution.timeout(input: Input.Timeout): String? {
     val index = input.interaction
     val def = open(index) ?: return "Interaction is not open"
-    val named = if (input.came == null) pack.namedForSilence(index) ?: pack.fieldSilence(index) else null
+    val named = if (input.option == null) pack.namedForSilence(index) ?: pack.fieldSilence(index) else null
     if (named != null && named !in def.options.indices) return "Timeout option is out of range"
-    val option = named ?: input.came?.takeIf { it in def.options.indices }
+    val option = named ?: input.option?.takeIf { it in def.options.indices }
     if (option == null) {
         val blocking = world.pending.interaction == index
         close(index, CloseReason.TIMED_OUT)
