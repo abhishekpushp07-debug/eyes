@@ -5,6 +5,7 @@ import studio.engine.paper.WrittenPaper
 import studio.engine.sitting.SittingView
 import studio.kernel.ContactId
 import studio.script.model.Cast
+import studio.script.model.ContactKind
 import studio.script.model.story.Sitting
 import studio.surfaces.clockLabel
 
@@ -12,12 +13,17 @@ import studio.surfaces.clockLabel
 internal fun SittingView.sheet(cast: Cast): RecordSheet {
     val ours = seats.filter { it.side == Sitting.Side.OURS }.map { it.who }
     val rows = record.lines.mapIndexed { at, line -> line.row(at + ONE, cast, line.by in ours) }
-    return RecordSheet(name, rows.toPersistentList(), asked())
+    return RecordSheet(name, rows.toPersistentList(), asked(cast))
 }
 
-private fun SittingView.asked(): Int? {
+/** Somebody whose name is still a secret has none on the line. Then it is the other side's if a number has a seat there. */
+private fun SittingView.asked(cast: Cast): Int? {
     val against = seats.filter { it.side == Sitting.Side.THEIRS || it.side == Sitting.Side.WITNESS }.map { it.who }
-    val at = record.lines.indexOfLast { it.mark == null && it.by in against }
+    val hidden = cast.contacts.any { it.kind == ContactKind.UNKNOWN_NUMBER && it.id in against }
+    val at =
+        record.lines.indexOfLast { line ->
+            line.mark == null && (line.by in against || (hidden && line.by == null && line.called != null))
+        }
     return if (at < NONE) null else at + ONE
 }
 

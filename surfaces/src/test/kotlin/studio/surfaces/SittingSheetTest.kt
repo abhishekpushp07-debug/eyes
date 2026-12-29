@@ -4,6 +4,7 @@ import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.surfaces.hearing.plan
 import studio.surfaces.hearing.sheet
+import studio.ui.phone.plugin.maskedNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -55,6 +56,17 @@ internal class SittingSheetTest {
             assertEquals(AT_HOME, sheet.answered(held = null)?.words)
         }
     }
+
+    /** The story does not say yet whose voice it is. The page and the room do not say it either, and his paper still finds the line. */
+    @Test
+    fun aHiddenWitnessLightsNobodyAndIsStillTheOneHeAnswers() =
+        HearingSession(talk.dropLast(1)).use { hearing ->
+            val sheet = hearing.view.sheet(hearing.cast)
+            assertEquals("Voice", sheet.answered(held = null)?.who)
+            val seats = hearing.view.plan(hearing.cast).seats
+            assertEquals(emptyList(), seats.filter { it.speaks })
+            assertTrue(seats.any { it.name == maskedNumber("+44 001") })
+        }
 
     @Test
     fun theRoomKnowsWhoSpeaksAndWhoseTurnItIs() {
