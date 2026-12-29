@@ -22,7 +22,7 @@ public fun FilmDef.spoken(): List<SpokenLine> {
     val seen =
         words.seen.map { mark ->
             val line = SpokenLine(mark.from..mark.to, mark.text)
-            line.copy(things = things.filter { it.at(line.middle) != null })
+            line.copy(things = things.filter { thing -> line.frames.any { thing.at(it) != null } })
         }
     val heard = words.heard.map { SpokenLine(it.from..it.to, it.text, heard = true, who = it.who) }
     return (seen + heard).sortedBy { it.frames.first }
@@ -60,16 +60,20 @@ public fun WallClock.spoken(feed: WallFeed): List<SpokenPart> =
         addAll(quiet(feed, place, places.last.inc()))
     }
 
+/** A line that began before the lane's edge is still to be seen there, so it stands at the edge. */
 private fun told(
     part: LanePart,
     film: FilmDef,
 ): SpokenPart {
-    val clock = film.size.clock
+    val clock = film.size.clock ?: return SpokenPart.Film(part.from, part.until, emptyList())
+    val opens = part.from - part.cut
+    val first = clock.frameAt(part.cut)
     val lines =
-        film.spoken().mapNotNull { line ->
-            clock?.let { part.from - part.cut + it.millisAt(line.frames.first) to line }
-        }
-    return SpokenPart.Film(part.from, part.until, lines.filter { (at) -> at >= part.from && at < part.until })
+        film
+            .spoken()
+            .filter { it.frames.last >= first }
+            .map { maxOf(part.from, opens + clock.millisAt(it.frames.first)) to it }
+    return SpokenPart.Film(part.from, part.until, lines.filter { (at) -> at < part.until })
 }
 
 /** Nothing moves, or the record has not begun or is over. Never both in one stretch. */
