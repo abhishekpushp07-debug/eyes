@@ -1,13 +1,22 @@
 package studio.media.audio
 
+import kotlin.math.nextDown
+
 /** Sample at first display or dispatch. Pass captionVolume to the sound caption policy. */
 public class SilentPlay(mediaVolume: Int, soundEnabled: Boolean) {
     public val captionVolume: Int = if (soundEnabled && mediaVolume > 0) mediaVolume else 0
     public val audible: Boolean = captionVolume > 0
 
     public class Profile internal constructor(public val durationMs: Int) {
-        public fun fraction(elapsedMs: Long): Float =
-            elapsedMs.coerceIn(0L, durationMs.toLong()).toFloat() / durationMs
+        /** Line-relative caption position from the pause-aware player clock. */
+        public fun positionMs(elapsedMs: Long): Int = elapsedMs.coerceIn(0L, durationMs.toLong()).toInt()
+
+        public fun fraction(elapsedMs: Long): Float {
+            val position = positionMs(elapsedMs)
+            if (position == durationMs) return 1f
+            // Float rounding must not signal completion before the last millisecond.
+            return (position.toDouble() / durationMs).toFloat().coerceAtMost(1f.nextDown())
+        }
     }
 
     /** Null means an accepted voice request owns timing. A refused or absent voice uses profile time. */

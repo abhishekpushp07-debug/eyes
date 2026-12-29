@@ -9,8 +9,12 @@ writer's published sound description.
 On first display of a line, supply its resolved speech-profile duration in
 milliseconds. The callback requests playback once and reports whether the voice
 path accepted it. For unvoiced lines return false. A returned profile gives
-the duration and reveal fraction using elapsed player time. Nonpositive
-durations use a one-millisecond minimum. Null means follow the accepted voice
+the duration and reveal fraction using elapsed player time. Sample the
+pause-aware line clock once per frame. Use `positionMs(elapsedMs)` for exact
+caption timing and `fraction(elapsedMs)` for display. The fraction reaches
+one only at completion, even for an Int.MAX_VALUE duration. Position is
+relative to this line. It cannot establish a day tick or audible output.
+Nonpositive durations use a one-millisecond minimum. Null means follow the accepted voice
 player's timing. For P38.22 use one owner for dispatch, pass `audible` as its
 sound setting and cut existing output through that owner on mute. Never start
 a second voice or repeat dispatch on redraw.

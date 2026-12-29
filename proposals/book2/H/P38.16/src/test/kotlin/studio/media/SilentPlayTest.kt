@@ -28,6 +28,16 @@ class SilentPlayTest {
         check(requests == 0)
     }
 
+    @Test fun profileKeepsTheLastMillisecondDistinctFromCompletion() {
+        val profile = checkNotNull(off.line(Int.MAX_VALUE) { error("silent") })
+        val end = profile.durationMs.toLong()
+        check(profile.fraction(end - 1) < 1f)
+        check(profile.fraction(end) == 1f)
+        check(profile.positionMs(Long.MIN_VALUE) == 0)
+        check(profile.positionMs(end - 1) == Int.MAX_VALUE - 1)
+        check(profile.positionMs(Long.MAX_VALUE) == Int.MAX_VALUE)
+    }
+
     @Test fun audibleLineDefersOnlyToAcceptedPlayback() {
         var requests = 0
         check(on.captionVolume == 7 && on.audible)
