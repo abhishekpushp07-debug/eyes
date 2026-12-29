@@ -130,6 +130,7 @@ public data class LedgerTable private constructor(
 
     public companion object {
         public const val NAME: String = "ledger"
+        public val TABLE: StoryTable<LedgerTable> = StoryTable(NAME, serializer())
 
         /** A line of the script by which somebody learns a fact without a message: fields `fact`, `who`, `wording`. */
         public const val FACT_LEARNED: String = "fact.learned"

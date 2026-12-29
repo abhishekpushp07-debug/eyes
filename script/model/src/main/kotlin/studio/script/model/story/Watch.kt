@@ -91,5 +91,6 @@ public data class WatchTable private constructor(
 
     public companion object {
         public const val NAME: String = "watch"
+        public val TABLE: StoryTable<WatchTable> = StoryTable(NAME, serializer())
     }
 }
