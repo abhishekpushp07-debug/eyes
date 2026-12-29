@@ -8,14 +8,21 @@ import studio.engine.sessionClock
 import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.PinId
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SayMeta
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
 import studio.script.model.story.Sitting.MoveKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,13 +77,15 @@ internal class TenderTest {
                 .toList()
     }
 
-    private fun Room.sit(act: Bench.() -> Unit) =
-        (title to pack).sessionClock().use { time ->
-            time.perform(Intent.Unlock())
-            time.perform(Intent.SetPace(Pace.INSTANT))
-            time.perform(Intent.Focus(OpContext.InThread(desk)))
-            Bench(time).act()
-        }
+    private fun Room.sit(
+        title: TitlePack = this.title,
+        act: Bench.() -> Unit,
+    ) = (title to pack).sessionClock().use { time ->
+        time.perform(Intent.Unlock())
+        time.perform(Intent.SetPace(Pace.INSTANT))
+        for (chat in listOf(desk, second, desk)) time.perform(Intent.Focus(OpContext.InThread(chat)))
+        Bench(time).act()
+    }
 
     @Test
     fun theSamePaperBeforeAndAfterASentenceIsTwoAnswers() {
@@ -207,6 +216,40 @@ internal class TenderTest {
                 assertEquals(Tender.Late, reader.tender(old, items) { sent.add(it) })
                 assertTrue(sent.isEmpty())
             }
+        }
+    }
+
+    /** The room shows a woman in grey. That her words are Nell's is not for a refusal to say. */
+    @Test
+    fun aRefusalNamesNobodyWhoseSeatSaysSomethingElse() {
+        val other = Target.Message(desk, "Nobody came.")
+        val veiled = Op.Narrate(listOf("$ALIAS: \"You do not know me.\""))
+        for ((before, name) in listOf(emptyList<Op>() to "Nell", listOf(veiled) to null)) {
+            hearing(chain, before = before).sit {
+                assertEquals(Tender.Refused(ChainVerdict.SameVoice(FIRST, SECOND, name)), lay(witness, other))
+            }
+        }
+    }
+
+    /** The first writer stands in a chat of the past. Nobody knows her before he has the file. */
+    @Test
+    fun aRefusalKnowsTheFirstWriterOnceTheOldChatIsHis() {
+        val key = "The key was in my bag."
+        val copy = says(chair, key).copy(meta = SayMeta(forwarded = true))
+        val room = hearing(chain, before = listOf(enter(second), says(nell, key), enter(desk), copy))
+        val (olds, others) =
+            room.title.cast.threads
+                .partition { it.id == second }
+        val threads =
+            others + olds.map { ThreadDef(it.id, it.written, ThreadKind.ARCHIVE, it.title, it.host, it.members) }
+        val without = room.title.copy(cast = Cast(room.title.cast.contacts, threads))
+        val papers = assertNotNull(room.title.files)
+        val chat = papers.files.first().copy(id = AssetId("chat"), source = FileContent.OldChat(second))
+        val with = without.copy(files = FileDirectory(papers.folders, papers.files + chat))
+        room.sit(without) { assertEquals(Tender.Unmoved, lay(witness, Target.Message(desk, key))) }
+        room.sit(with) {
+            val same = ChainVerdict.SameVoice(FIRST, SECOND, "Nell")
+            assertEquals(Tender.Refused(same), lay(witness, Target.Message(desk, key)))
         }
     }
 

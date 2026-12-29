@@ -164,7 +164,7 @@ Done when:
 
 ## P70.08 [U] :script:model :script:compiler: Binding a sitting
 
-Depends on: P70.01, S01's registry of tables (P51.02)
+Depends on: P70.01, P51.01, S01's registry of tables (P51.02)
 
 Files: `script/model/src/main/kotlin/studio/script/model/story/Sittings.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SittingBindingTest.kt`, `docs/bindings/sittings.md`
 
@@ -185,7 +185,7 @@ Done when:
 
 Depends on: P70.08, S02 `SetOf`, S15's way for `case` in `TargetBinding` (joined)
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainBindingTest.kt`
 
 `chain(claim, 2, pin(P01), line(register, 4), message(nell, "I closed"))` says: any two of these with different voices carry the claim. It becomes
 one `against(claim, set(..))` for every allowed pair (or triple), in a stable order, at most 60; a pair of one voice is left out. Two options whose
@@ -350,9 +350,12 @@ Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/WallClock.kt`, `surface
 
 A plain clock on the wall of the room, with the story's time and a pencil mark at the hour he must go. The hands step when the story's clock does.
 Tapping it says it in words.
+This pocket also hangs it: `room` has had an empty place for it since P70.14 (`wall`), and `hearing` hands the clock in whenever the sitting has a
+`custody`. So the room of P70.14, one table with two chairs and the wall clock, is complete only here.
 
 Done when:
-- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader
+- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader; a sitting with a custody has the
+  clock in its room, one without has none
 - [SHOT] three hours left, eleven minutes left, over
 
 ## P70.21 [S] :app :surfaces: Wired, worded, coached
@@ -362,6 +365,11 @@ Depends on: P70.15 to P70.20, S11 wiring and lexicon files
 Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, `script/model/src/main/kotlin/studio/script/model/words/P70Words.kt`, `script/model/src/test/kotlin/studio/script/model/words/P70WordsTest.kt`
 
 Four tool kinds, their words in Hinglish, Hindi and English, icons, one coach gesture for the table (pull a paper up) shown once and never again.
+
+Left open by P70.13 to P70.16:
+- Nothing drives `RoomSound` yet: the knock and the silence of the room need a player behind it.
+- The hearing stands only while a question is open: between two questions its page closes, and the room with it.
+- The hint after a miss lies over the room: it belongs beside the page or on the edge of the table.
 
 Done when:
 - [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass

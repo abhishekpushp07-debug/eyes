@@ -44,15 +44,17 @@ edits and deletions, and a live room. Anything on it can be kept as a pin, found
 
 Builder L. Files:
 - `script/model/src/main/kotlin/studio/script/model/story/Social.kt`
-- `script/model/src/main/kotlin/studio/script/model/StreamDef.kt`, `ir/StreamCue.kt`
+- `script/model/src/main/kotlin/studio/script/model/StreamDef.kt`
 - `script/model/src/test/kotlin/studio/script/model/story/SocialTableTest.kt`, `StreamsModelTest.kt`
 
-The table `social` with posts, stories, reels, comments and accounts; the table `stream` as P33.06. A row holds the line it stands on and no words.
-`item` is an operation of the episode; a negative number is the seed row with that number, a line from before the episode.
+Since S01's story tables a type is what the writer types, so the table `social` has the blocks `[[post]]`, `[[story]]`, `[[reel]]`, `[[comment]]` and
+`[[account]]`, and the table `stream` has `[[stream]]`. A row holds the line it stands on as a `StoryLine` and no words. How many watch and what the
+chat throws in is read from the lines themselves, by one rule (`StreamWords`), and is not stored a second time.
+A line from before the first episode cannot be named by a row; it is a plain post.
 
 Done when:
-- [JVM] SocialTableTest: the four kinds round-trip; a damaged table is a problem; each of seven rows that cannot stand is refused by its own message
-- [JVM] StreamsModelTest: six cues round-trip; a cue outside the episode is refused
+- [JVM] SocialTableTest: every kind round-trips; a damaged table is absent and no crash; each row that cannot stand alone is refused with a reason
+- [JVM] StreamsModelTest: a broadcast round-trips and its effects have the names a writer types
 
 ## P63.02 [U] :engine: The feed, from what is revealed
 

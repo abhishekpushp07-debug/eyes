@@ -12,6 +12,7 @@ import androidx.compose.runtime.withFrameMillis
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import studio.kernel.Graphemes
 
 /** One line of the record. [spokenMs] is how long the words took; without it the line is simply there. */
 @Immutable
@@ -37,19 +38,31 @@ internal data class RecordSheet(
     fun answered(held: Int?): RecordRow? = (held ?: asked)?.let { rows.getOrNull(it - ONE) }
 }
 
-/** Every letter takes the same time, a comma lets the speaker breathe and the end of a sentence lets him think. */
+/** Where each written letter of [words] ends. A vowel sign stands on its letter and comes with it. */
+internal fun letterEnds(words: String): IntArray {
+    val ends = IntArray(Graphemes.count(words))
+    var end = NONE
+    for (letter in ends.indices) {
+        end += Graphemes.take(words.substring(end), ONE).length
+        ends[letter] = end
+    }
+    return ends
+}
+
+/** Every written letter takes the same time, a comma lets the speaker breathe and the end of a sentence lets him think. */
 internal class TypingPace(
     words: String,
     val durationMs: Long,
+    ends: IntArray = letterEnds(words),
 ) {
-    private val due = LongArray(words.length)
+    private val due = LongArray(ends.size)
 
     init {
         var spent = AT_ONCE
-        for (i in words.indices) {
+        for (i in ends.indices) {
             spent += LETTER
             due[i] = spent
-            spent += rest(words[i])
+            spent += rest(words[ends[i] - ONE])
         }
         if (due.isNotEmpty()) {
             val whole = due.last()

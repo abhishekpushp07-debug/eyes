@@ -28,6 +28,7 @@ import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
+import studio.script.model.story.RoomSpeeches
 import studio.script.model.story.Sitting
 
 /**
@@ -37,16 +38,18 @@ import studio.script.model.story.Sitting
 internal class Voices(
     private val frame: SessionState,
     private val declared: Map<String, String>,
-    /** Whoever sits in the room has a card with a name on the table. */
-    private val seated: List<ContactId> = emptyList(),
+    /** Chats of the past whose file he has. */
+    opened: Set<ThreadId> = emptySet(),
 ) {
     private val cast = frame.view.raw.cast
     private val held by lazy { frame.visiblePins().held }
+    private val speeches by lazy { RoomSpeeches(cast) }
+    private val forwards = Forwards(frame, opened)
 
     fun of(item: Target): String =
         when (item) {
             is Target.Message -> {
-                frame.shownMessage(item)?.let { speaker(OpContext.InThread(item.thread), it.from) }
+                frame.shownMessage(item)?.let { written(OpContext.InThread(item.thread), it) }
                     ?: item.toString()
             }
 
@@ -75,14 +78,36 @@ internal class Voices(
         return contact.name.takeIf { !contact.isNumber() && hasMet(contact.id) }
     }
 
-    /** His name has stood in the room, over a message or at the head of a chat. */
-    private fun hasMet(id: ContactId): Boolean =
-        id in seated ||
+    /** His name has stood over a message, at the head of a chat or before words he spoke. A seat alone names nobody. */
+    fun hasMet(id: ContactId): Boolean =
+        frame.view.items(OpContext.InScene).any { it.names(id) } ||
             cast.threads.any { thread ->
                 val rows = if (thread.kind in NAMELESS) emptyList() else frame.view.items(OpContext.InThread(thread.id))
                 val head = thread.kind != ThreadKind.GROUP && id in thread.members
-                rows.any { head || (it as? Item.Bubble)?.from == id }
+                rows.any { head || it.names(id) }
             }
+
+    private fun Item.names(id: ContactId): Boolean =
+        when (this) {
+            is Item.Bubble -> {
+                from == id
+            }
+
+            is Item.Narration -> {
+                val name = name(id)
+                name != null &&
+                    beats.any { beat ->
+                        name in beat && speeches.hear(beat).any { it.who == id && it.called == name }
+                    }
+            }
+
+            else -> {
+                false
+            }
+        }
+
+    /** The name in the cast, which he may not know yet. */
+    fun name(id: ContactId): String? = contact(id.value)?.name
 
     /** The paper that speaks for itself, for it has nobody's voice. */
     fun file(voice: String): AssetId? = voice.takeIf { it.startsWith(PAPER) }?.let { AssetId(it.removePrefix(PAPER)) }
@@ -109,6 +134,16 @@ internal class Voices(
         return if (nameless) numbered((place as OpContext.InThread).id.value) else person(from.value)
     }
 
+    /** Whoever passes a sentence on adds no voice to it. While he has not seen the first writer, all copies are one unknown. */
+    private fun written(
+        place: OpContext.InThread,
+        message: Item.Bubble,
+    ): String {
+        if (!message.isPassedOn()) return speaker(place, message.from)
+        val first = forwards.first(message) ?: return WORDS + message.thing()
+        return speaker(first.place, first.bubble.from)
+    }
+
     private fun visiblePinTitle(id: String): String? =
         frame.view.pack
             ?.pins
@@ -117,15 +152,16 @@ internal class Voices(
 
     private fun pin(id: PinId): String {
         val sender = frame.pinOrigin(id)?.let(::sender) ?: carried(id)
-        // The writer's word for a pin must not name the number it was cut from.
-        return sender?.takeIf { it.startsWith(NUMBER) } ?: declared(id.value) ?: sender ?: id.value
+        // The writer's word for a pin must not name the number it was cut from, or the unknown who said it first.
+        return sender?.takeIf { it.startsWith(NUMBER) || it.startsWith(WORDS) } ?: declared(id.value) ?: sender
+            ?: id.value
     }
 
     private fun sender(source: Selectors.PinOrigin): String? {
         val place = OpContext.InThread(source.thread)
         val rows = frame.view.items(place)
         val row = rows.getOrNull(rows.binarySearchBy(source.seq) { it.seq }) as? Item.Bubble
-        return row?.let { speaker(place, it.from) }
+        return row?.let { written(place, it) }
     }
 
     /** The message lies in an earlier episode. The chat it was cut from still tells who wrote it, unless several did. */
@@ -184,13 +220,17 @@ internal class Voices(
         const val NUMBER = "number:"
         const val PAPER = "paper:"
         const val CHAT = "chat:"
+        const val WORDS = "words:"
 
         /** No name of anybody who writes here has been on his screen. A chat of the past waits for its file. */
         val NAMELESS = setOf(ThreadKind.UNKNOWN_NUMBER, ThreadKind.ARCHIVE)
     }
 }
 
-internal fun SessionState.voices(sitting: Sitting): Voices = Voices(this, sitting.voices, sitting.seats.map { it.who })
+internal fun SessionState.voices(
+    sitting: Sitting,
+    opened: Set<ThreadId> = emptySet(),
+): Voices = Voices(this, sitting.voices, opened)
 
 /** The file or clip an item lies in. Two lines of one register are one paper. */
 internal fun Target.paperId(): AssetId? =

@@ -1,0 +1,214 @@
+package studio.surfaces.hearing
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import studio.engine.session.SessionState
+import studio.engine.sitting.ChainVerdict
+import studio.engine.sitting.SittingView
+import studio.engine.sitting.Tender
+import studio.engine.sitting.tender
+import studio.kernel.ContactId
+import studio.kernel.Lexicon
+import studio.script.model.ir.Target
+import studio.ui.phone.plugin.LocalArgumentLinks
+
+internal class Around(
+    val lexicon: Lexicon,
+    val missed: (SessionState) -> Unit,
+    val senses: HushSenses,
+    val still: Boolean,
+)
+
+/** One sitting on this phone, as long as it lasts. */
+@Stable
+internal class HearingPlace(
+    val key: Any,
+    val state: HearingState,
+) {
+    private var brought = emptyList<HisPaper>()
+    private var fetched = emptyList<HisPaper>()
+    private var errands by mutableIntStateOf(NONE)
+    val papers: List<HisPaper> get() = brought + fetched
+
+    /** Which question the places are for, and what the engine knows the things in them by. */
+    private var asked: Pair<Int, Int>? = null
+    private var proofs = arrayOfNulls<Target>(NONE)
+
+    /** What stood on the page when he laid his paper down. */
+    var before: SittingView? by mutableStateOf(null)
+        private set
+
+    /** A claim that takes several voices gets a place for each of them. In the quiet the row stays as it is, like the page. */
+    fun asks(move: SittingView.Move?) {
+        val question = move?.let { it.ask to it.voices }
+        if (before != null || question == asked) return
+        asked = question
+        val voices = move?.voices ?: NONE
+        proofs = arrayOfNulls(voices)
+        state.chain = if (voices > ONE) Chain(voices) else null
+    }
+
+    /** What goes before the bench: this paper, or with the last empty place the whole chain. Null when there is nothing to weigh yet. */
+    fun gather(
+        paper: HisPaper,
+        mark: Int?,
+        around: Around,
+    ): List<Target>? {
+        val chain = state.chain ?: return listOf(paper.tendered(mark))
+        val empty = chain.links.count { it == null }
+        if (empty == ONE) return proofs.map { it ?: paper.tendered(mark) }
+        state.word = if (empty == NONE) around.lexicon.text(FULL) else null
+        if (empty > ONE) {
+            put(paper, mark)
+            around.senses.land()
+        }
+        state.table.putBack()
+        return null
+    }
+
+    /** What the bench has weighed and not taken stays in the row, so that he sees what it speaks of. */
+    fun weighed(
+        paper: HisPaper,
+        mark: Int?,
+        tender: Tender,
+    ) {
+        if (tender is Tender.Refused || tender == Tender.Unmoved) put(paper, mark)
+        if (tender != Tender.Sent) return
+        proofs.fill(null)
+        state.chain?.clear()
+    }
+
+    fun takeOut(place: Int) {
+        if (state.hush.paper != null) return
+        proofs[place] = null
+        state.chain?.takeOut(place)
+        state.word = null
+    }
+
+    private fun put(
+        paper: HisPaper,
+        mark: Int?,
+    ) {
+        val chain = state.chain ?: return
+        proofs[chain.next] = paper.tendered(mark)
+        chain.lay(ChainLink(paper.paper.title, mark?.let(paper.paper.lines::getOrNull) ?: paper.paper.words))
+    }
+
+    suspend fun quiet(
+        view: SittingView,
+        around: Around,
+    ) {
+        val paper = state.table.reading ?: return
+        before = view
+        state.table.give()
+        try {
+            state.hush.fall(paper, around.still, around.senses)
+        } finally {
+            before = null
+            state.table.putBack()
+        }
+    }
+
+    fun has(papers: List<HisPaper>) {
+        brought = papers
+        state.table.has(this.papers.map { it.paper })
+    }
+
+    fun fetch() {
+        errands++
+    }
+
+    /** While he looks through the phone, one thing he picks there comes to the table and is pulled up. */
+    @Composable
+    fun fetching(
+        frame: SessionState,
+        find: (Target) -> HisPaper?,
+    ) {
+        val links = LocalArgumentLinks.current
+        if (errands == NONE || links == null) return
+        DisposableEffect(this, links, errands) {
+            val errand = links.find(frame) { target -> bring(target, find) }
+            onDispose { errand?.close() }
+        }
+    }
+
+    private fun bring(
+        target: Target,
+        find: (Target) -> HisPaper?,
+    ): Boolean {
+        val known = papers.firstOrNull { it.has(target) }
+        val paper = known ?: find(target) ?: return false
+        if (known == null) fetched += paper
+        state.table.has(papers.map { it.paper })
+        state.table.pull(paper.paper.id)
+        val line = paper.line(target)
+        if (line >= NONE && state.table.markOn(paper.paper.id) != line) state.table.mark(line)
+        return true
+    }
+}
+
+/**
+ * The paper goes back among the others, with its mark. Only one that came too late stays in his hand. [called] is who is known in the
+ * room, and [person] tells the name of somebody from the heading of a paper.
+ */
+internal fun HearingState.answered(
+    tender: Tender,
+    lexicon: Lexicon,
+    called: Map<ContactId, String>,
+    person: (String) -> Boolean = { true },
+) {
+    if (tender == Tender.Late) return
+    word =
+        when (tender) {
+            is Tender.OutOfTurn -> {
+                called[tender.floor].let {
+                    if (it ==
+                        null
+                    ) {
+                        lexicon.text(NOT_HIS)
+                    } else {
+                        lexicon.text(TURN, "name" to it)
+                    }
+                }
+            }
+
+            is Tender.Refused -> {
+                tender.verdict.said(lexicon, person)
+            }
+
+            else -> {
+                null
+            }
+        }
+    val twice = (tender as? Tender.Refused)?.verdict as? ChainVerdict.SameVoice
+    if (twice != null) chain?.part(twice.first, twice.second)
+    if (tender == Tender.Sent) release()
+    table.putBack()
+}
+
+/** The reason by name, as far as he can know it. */
+private fun ChainVerdict.said(
+    lexicon: Lexicon,
+    person: (String) -> Boolean,
+): String {
+    val name = (this as? ChainVerdict.SameVoice)?.voice
+    return when {
+        this !is ChainVerdict.SameVoice -> lexicon.text(ALONE)
+        name == null -> lexicon.text(HAND)
+        person(name) -> lexicon.text(VOICE, "name" to name)
+        else -> lexicon.text(PAPER, "name" to name)
+    }
+}
+
+private const val TURN = "hearing.bench.turn"
+private const val NOT_HIS = "hearing.room.turn.unnamed"
+private const val ALONE = "hearing.bench.alone"
+private const val VOICE = "hearing.bench.voice"
+private const val PAPER = "hearing.bench.paper"
+private const val HAND = "hearing.bench.hand"
+private const val FULL = "hearing.bench.full"

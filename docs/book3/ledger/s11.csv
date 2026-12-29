@@ -1,12 +1,18 @@
 id,status,commit,date,checks,notes
 P65.01,built,719263385,2026-12-29,"[BUILD] checkModuleGraph, checkPurity, checkGenericity, mountCheck exit 0 in the join at 02c7ddba1; [JVM] StudioModulesTest green in build-logic (94 tests, 0 failed)","a second agent read it and its faults are repaired; the panel got its serialization plugin afterwards, so it is read once more"
-P65.02,built,57add2d16+94de38b37,2026-12-29,"[JVM] PluginWiringTest 7, TitleLexiconTest 2, GestureCoachTest 4, SettingsRowTest 1 (Robolectric), 0 failed, on the Android build","the frame, the door and the one player (94de38b37) are not checked by a second agent yet"
-P65.03,built,e5433b912+a194075ae,2026-12-29,[JVM] WordsTest green in the module run of the join (1320 tests),not checked by a second agent yet; decision 11 changes where Hinglish may stand
+P65.02,built,57add2d16+94de38b37+81c342588,2026-12-29,"[JVM] on the Android build, Robolectric: PluginWiringTest 9, TitleLexiconTest 3, GestureCoachTest 4, SettingsRowTest 2, 0 failed; PhaseOrderTest is new and has not run","a second agent: sound, 3 breaks, 3 new tests. The order of the phases had no test; written now"
+P65.03,built,e5433b912+a194075ae+b90fa3f53,2026-12-29,"[JVM] WordsTest green in the module run of the join (1744 tests, 0 failed)","a second agent: sound, 1 new test; decision 11 changes where Hinglish may stand and is being built"
 P65.04,built,fe471019c+41663e9c9,2026-12-29,"[JVM] LedgerCheckTaskTest green in build-logic; [BUILD] waiting: ledgerCheck reads every row of Books 1 and 3, then asks for the results of Book 1's Android tests, which have not all run on this computer","a second agent found four faults (A to D), being repaired"
 P65.05,built,49c042542+4414d5a1c,2026-12-29,"[JVM] CheckReleaseContentsTaskTest green in build-logic (28 tests with StudioLintTaskTest, 0 failed); [BUILD] waiting: no release APK with a film and a recording was built yet",a second agent found the first half sound; the rule for uncompressed assets (decision 31) is new and not read yet
 P65.06,built,cdea23664,2026-12-29,"[JVM] GateScopeTest green in build-logic (94 tests, 0 failed)","a second agent found one fault (E), being repaired"
-P65.07,built,87c2015f6,2026-12-29,"[BUILD] the pure modules compile and test without the Android SDK: 1320 tests at 02c7ddba1, one of them (LoaderTest) green only when measured alone",not checked by a second agent yet
-P65.08,built,cc9e079fd,2026-12-29,[JVM] FieldTest green in the module run of the join (1320 tests),not checked by a second agent yet
-P65.09,built,a5c3fa0cf,2026-12-29,"[JVM] RaidRunTest green in the module run of the join (1610 tests, 0 failed)",a second agent is at it
-P65.10,built,0b798d27f,2026-12-29,"[JVM] FollowRunTest green in the module run of the join (1610 tests, 0 failed)",a second agent is at it
-P65.11,built,808ecef95,2026-12-29,"[JVM] WatchRunTest green in the module run of the join (1610 tests, 0 failed)",a second agent is at it
+P65.07,built,87c2015f6,2026-12-29,"[BUILD] the pure modules compile and test without the Android SDK: 1744 tests, 0 failed, in the join at 9cc4732f8",a second agent: sound by reading; an empty Gradle cache is not proven; decision 10 is being built
+P65.08,built,cc9e079fd+08f971673,2026-12-29,"[JVM] FieldTest green alone and in the module run of the join (1744 tests, 0 failed)","a second agent: sound, 3 new tests"
+P65.09,built,a5c3fa0cf+d49972f72,2026-12-29,"[JVM] RaidRunTest green alone and in the module run of the join (1744 tests, 0 failed)","a second agent: sound, 3 new tests; the sign of a radio call must name the right unit, decided for P65.12 to .14"
+P65.10,built,0b798d27f+97284917d,2026-12-29,"[JVM] FollowRunTest green alone and in the module run of the join (1744 tests, 0 failed)","a second agent: sound, 1 new test; patience and sight below 1 are refused in P65.14"
+P65.11,built,808ecef95+9093b7c32,2026-12-29,"[JVM] WatchRunTest green alone and in the module run of the join (1744 tests, 0 failed)","a second agent: sound, 2 new tests"
+P75.02,built,920696462,2026-12-29,"[TOOL] test_season_reports.py 5 tests, 0 failed","no owner writes its report yet, so all three are waiting; not checked by a second agent yet"
+P75.04,built,c3f1323c2,2026-12-29,"[TOOL] test_season_debt.py 5 tests, 0 failed",not checked by a second agent yet
+P75.05,built,201a6b2e1,2026-12-29,"[TOOL] test_screens.py 5 tests, 0 failed; [DOC] every line has its reason",the numbers are estimates until a phone has measured them; not checked by a second agent yet
+P75.07,built,70715fd78,2026-12-29,"[TOOL] test_season_limits.py 7 tests, 0 failed; [DOC] each number of our own has its reason",S13 writes no weights yet; not checked by a second agent yet
+P75.08,pending-device,2e45539ed,2026-12-29,"[TOOL] test_screen_health.py 7 tests, 0 failed, on samples written by hand; [DEV] not run","The order asks for recorded reports of three Android versions. There is no phone here, so none is recorded: the first phone brings them"
+P75.20,built,fd5442810,2026-12-29,"[TOOL] test_handoff.py 5 tests, 0 failed; [DOC] the page comes from the tool alone",not checked by a second agent yet

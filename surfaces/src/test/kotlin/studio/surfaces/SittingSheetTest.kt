@@ -4,6 +4,7 @@ import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.surfaces.hearing.plan
 import studio.surfaces.hearing.sheet
+import studio.ui.phone.plugin.maskedNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -43,6 +44,18 @@ internal class SittingSheetTest {
         }
 
     @Test
+    fun aHindiWordTakesAsLongAsItHasWrittenLetters() =
+        HearingSession(listOf(spoken("Nell: \"पिता\"", "10:03"))).use { hearing ->
+            val father =
+                hearing.view
+                    .sheet(hearing.cast)
+                    .rows
+                    .single()
+            assertEquals("पिता", father.words)
+            assertEquals(45L * 2, father.spokenMs)
+        }
+
+    @Test
     fun aPaperHeLaidDownIsStampedAndNobodySpeaksItsLine() {
         val talk = listOf(spoken("Nell: \"$AT_HOME\"", "10:03"))
         HearingSession(talk, listOf(paperQuestion(vanLine), paperQuestion(vanLine))).use { hearing ->
@@ -56,16 +69,49 @@ internal class SittingSheetTest {
         }
     }
 
+    /** The story does not say yet whose voice it is. The page and the room do not say it either, and his paper still finds the line. */
+    @Test
+    fun aHiddenWitnessLightsNobodyAndIsStillTheOneHeAnswers() =
+        HearingSession(talk.dropLast(1)).use { hearing ->
+            val sheet = hearing.view.sheet(hearing.cast)
+            assertEquals("Voice", sheet.answered(held = null)?.who)
+            val seats = hearing.view.plan().seats
+            assertEquals(emptyList(), seats.filter { it.speaks })
+            assertEquals(listOf("Kit", "Theo", null, "Voice", "Ada"), seats.map { it.name })
+        }
+
+    /** Only the chair has said a word. Everybody else is a figure, on the seat, in the record and in what the bench says. */
+    @Test
+    fun nobodyIsNamedBeforeHeKnowsTheName() {
+        val laid = Sitting.Answer("$atHome", theo, Target.File(ticket))
+        val floor = listOf(Sitting.Floor(from = hearingLine(0), who = theo))
+        val quiet = { sitting: Sitting ->
+            sitting.copy(moves = sitting.moves.map { it.copy(answers = listOf(laid)) }, floors = floor)
+        }
+        val talk = listOf(spoken("Kit: \"We are sitting.\"", "10:02"))
+        HearingSession(talk, listOf(paperQuestion(vanLine), paperQuestion(vanLine)), sitting = quiet).use { hearing ->
+            val seats = hearing.view.plan().seats
+            assertEquals(listOf("Kit", null, null, maskedNumber("+44 001"), "Ada"), seats.map { it.name })
+            hearing.play(Target.Against(atHome, vanLine))
+            val paper =
+                hearing.view
+                    .sheet(hearing.cast)
+                    .rows
+                    .single { it.stamp == "T-1" }
+            assertEquals("", paper.who)
+        }
+    }
+
     @Test
     fun theRoomKnowsWhoSpeaksAndWhoseTurnItIs() {
         val floor = listOf(Sitting.Floor(from = hearingLine(3), who = theo))
         HearingSession(talk, sitting = { it.copy(floors = floor) }).use { hearing ->
-            val seats = hearing.view.plan(hearing.cast).seats
+            val seats = hearing.view.plan().seats
             assertEquals(listOf("Theo"), seats.filter { it.floor }.map { it.name })
             assertEquals(listOf("Ada"), seats.filter { it.speaks }.map { it.name })
         }
         HearingSession(talk, sitting = { it.copy(kind = Sitting.Kind.INTERROGATION) }).use { hearing ->
-            assertTrue(hearing.view.plan(hearing.cast).across)
+            assertTrue(hearing.view.plan().across)
         }
     }
 }

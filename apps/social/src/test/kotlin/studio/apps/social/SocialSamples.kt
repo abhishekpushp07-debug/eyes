@@ -12,6 +12,7 @@ import kotlinx.collections.immutable.persistentListOf
 import studio.apps.social.story.StoryCard
 import studio.apps.social.story.StoryLife
 import studio.kernel.AssetId
+import studio.script.model.Words
 import studio.ui.kit.LocalStudioLexicon
 
 /** Invented stories of people with dull names. Numeric literals are scenario inputs. */
@@ -19,24 +20,24 @@ import studio.ui.kit.LocalStudioLexicon
 internal object SocialSamples {
     const val DAY = 1_440
     private val night = AssetId("img/night")
-    private val fresh = StoryCard("full", "Ann", StoryLife(DAY, DAY, "23.47"), AssetId("img/table"))
+    private val fresh = StoryCard("full", "Ann", StoryLife(DAY, DAY, "23:47"), AssetId("img/table"))
     val lasting =
         persistentListOf(
             fresh,
-            fresh.copy(id = "half", name = "Ben", life = StoryLife(DAY / 2, DAY, "11.58"), picture = night),
+            fresh.copy(id = "half", name = "Ben", life = StoryLife(DAY / 2, DAY, "11:58"), picture = night),
             fresh.copy(id = "words", name = "Kabir", picture = null, words = "Never sleeping again."),
         )
     val ending =
         persistentListOf(
-            fresh.copy(id = "last", name = "Ann", life = StoryLife(40, DAY, "00.38")),
-            StoryCard("ended", "Mira", StoryLife(0, DAY, "08.10")),
-            fresh.copy(id = "last seen", name = "Ben", life = StoryLife(9, DAY, "00.07", seen = true)),
+            fresh.copy(id = "last", name = "Ann", life = StoryLife(40, DAY, "00:38")),
+            StoryCard("ended", "Mira", StoryLife(0, DAY, "08:10")),
+            fresh.copy(id = "last seen", name = "Ben", life = StoryLife(9, DAY, "00:07", seen = true)),
         )
     val held =
         persistentListOf(
-            fresh.copy(id = "seen", name = "Ben", life = StoryLife(900, DAY, "15.00", seen = true)),
-            fresh.copy(id = "kept", name = "Kabir", life = StoryLife(300, DAY, "05.00", kept = true)),
-            fresh.copy(id = "kept, ended", name = "Mira", life = StoryLife(0, DAY, "08.10", kept = true)),
+            fresh.copy(id = "seen", name = "Ben", life = StoryLife(900, DAY, "15:00", seen = true)),
+            fresh.copy(id = "kept", name = "Kabir", life = StoryLife(300, DAY, "05:00", kept = true)),
+            fresh.copy(id = "kept, ended", name = "Mira", life = StoryLife(0, DAY, "08:10", kept = true)),
         )
 
     /** A painted stand-in, so that a picture in a shot is not a grey box. */
@@ -82,10 +83,13 @@ internal object SocialSamples {
     ) = drawRect(Color(color), at(x, y), Size(size.width * part.width, size.height * part.height))
 }
 
+internal const val ENGLISH = "en"
+internal const val HINDI = "hi"
+
 @Composable
 internal fun spokenIn(
-    words: Map<String, String>,
+    language: String,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalStudioLexicon provides SampleWords.lexicon(words), content = content)
+    CompositionLocalProvider(LocalStudioLexicon provides Words.of(language), content = content)
 }

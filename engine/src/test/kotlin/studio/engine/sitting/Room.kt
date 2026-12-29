@@ -166,12 +166,10 @@ internal class Room(
             ops,
             questions,
             pins = pins.keys.map { PinDef(PinId(it), "Pin $it", "") },
-            direction = notes + sources(ops, pins) + listOf(register, slip).associate { "doc.${it.value}" to PAGES },
-            tables =
-                mapOf(
-                    Sittings.TABLE.name to Sittings.TABLE.encode(sittings),
-                    Clauses.TABLE.name to Clauses.TABLE.encode(statements),
-                ),
+            direction =
+                notes + sources(ops, pins) + listOf(register, slip).associate { "doc.${it.value}" to PAGES } +
+                    (Sittings.TABLE.name to Sittings.TABLE.encode(sittings)) +
+                    (Clauses.TABLE.name to Clauses.TABLE.encode(statements)),
         )
     private val start = World.start(title, pack, carry)
     private var journal = Journal()

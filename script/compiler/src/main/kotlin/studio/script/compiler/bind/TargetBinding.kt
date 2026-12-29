@@ -32,6 +32,7 @@ public class TargetBinding(
         choice: InteractionBinding,
         tool: String?,
     ): Outcome<Map<Int, List<Target>>> {
+        if (tool == "chain") return ChainBinding(choice, scope).resolve()
         val block = choice.block
         val assigned = mutableMapOf<Target, Int>()
         val results = mutableMapOf<Int, List<Target>>()
@@ -45,7 +46,7 @@ public class TargetBinding(
                     }
                     val target =
                         scope.target(raw.trim(), block.ref)
-                            ?: return Outcome.Err(listOf(invalid(block.ref, "Unknown or malformed target $raw")))
+                            ?: return Outcome.Err(listOf(invalid(block.ref, scope.advice(raw))))
                     val prior = assigned.put(target, index)
                     if (prior != null && prior != index) {
                         val problem =

@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,6 +34,17 @@ import kotlin.test.assertEquals
 internal class RoomShotsTest {
     @Test
     fun aHearingWithFourSeats() = shoot("room-hearing") { above(hearingRoom) }
+
+    @Test
+    fun theBenchSpeaksAndItIsHisTurn() =
+        shoot("room-bench") {
+            val five = hearingRoom.seats + RoomSeat("caller", "+44 001", Side.WITNESS)
+            val seats = five.map { it.copy(speaks = it.side == Side.BENCH, floor = it.side == Side.OURS) }
+            above(RoomPlan(seats.toPersistentList()))
+        }
+
+    @Test
+    fun aSeatWithoutAName() = shoot("room-unnamed") { above(nobodyKnown) }
 
     @Test
     fun aHearingBeforeAPicture() = shoot("room-hearing-still") { above(hearingRoom) { still() } }
@@ -67,6 +79,20 @@ internal class RoomShotsTest {
         assertEquals("", RoomPlan(persistentListOf()).spoken(english))
     }
 
+    @Test
+    fun whoeverHasNoNameIsHeardWithoutOne() {
+        val heard = HearingWords.entries.map { nobodyKnown.spoken(it.lexicon) }
+        val expected =
+            listOf(
+                "Peeth par Kit. Abhi Theo ki baat. Kisi aur ki baari hai.",
+                "पीठ पर Kit। अभी Theo की बात। किसी और की बारी है।",
+                "Kit presides. Theo speaks. It is somebody else's turn.",
+            )
+        assertEquals(expected, heard)
+        val bench = RoomPlan(persistentListOf(RoomSeat("kit", null, Side.BENCH, speaks = true)))
+        assertEquals("Somebody speaks.", bench.spoken(HearingWords.ENGLISH.lexicon))
+    }
+
     private fun shoot(
         name: String,
         content: @Composable () -> Unit,
@@ -90,7 +116,8 @@ private fun above(
         val sheet = remember { RecordSheet(TITLE, persistentListOf(lines.first())) }
         recordPage(
             sheet,
-            remember { RecordPen(lines.first().number) },
+            // A blinking cursor would be there in one picture and gone in the next.
+            remember { RecordPen(lines.first().number).apply { stopped = true } },
             null,
             {},
             Modifier.fillMaxSize().padding(start = EDGE.dp, end = EDGE.dp),
@@ -111,6 +138,18 @@ internal val hearingRoom =
             RoomSeat("nell", "Nell", Side.WITNESS, speaks = true),
             RoomSeat("ada", "Ada", Side.OURS),
         ),
+    )
+
+/** The witness stands up to answer, and he does not know yet who that is. */
+private val nobodyKnown =
+    RoomPlan(
+        hearingRoom.seats
+            .map {
+                when (it.side) {
+                    Side.WITNESS -> it.copy(name = null, floor = true, speaks = false)
+                    else -> it.copy(floor = false, speaks = it.side == Side.THEIRS)
+                }
+            }.toPersistentList(),
     )
 
 private val interrogation =
