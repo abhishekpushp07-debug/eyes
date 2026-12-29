@@ -5,6 +5,7 @@ import kotlinx.serialization.json.put
 import studio.kernel.EndingId
 import studio.script.model.seal.BuildMark
 import java.io.File
+import java.text.Normalizer
 
 /**
  * What the panel wrote about the endings: the words for the owner, in a folder of his own, and counts for the gate.
@@ -43,7 +44,7 @@ public class SaidOfEnding private constructor(
             .forEach(File::delete)
         val cut = book.cut()
         for ((ending, players) in said) {
-            val rows = players.flatten().map { it.day.toString() to it.text.replace(cut, GAP) }
+            val rows = players.flatten().map { it.day.toString() to it.text.oneForm().replace(cut, GAP) }
             val sorted = rows.sortedWith(compareBy({ it.first }, { it.second }))
             home.resolve("$ending.$ROWS").writeText(sorted.joinToString("") { (day, text) -> row(day, text) })
         }
@@ -57,15 +58,22 @@ public class SaidOfEnding private constructor(
         put("text", text)
     }.toString() + "\n"
 
-    /** Whole names, and each part of one that is long enough to be a name and not an "of". The longest goes first. */
+    /**
+     * Whole names, and each part of one that is long enough to be a name and not an "of". The longest goes first.
+     * A mark or a code is found with O for 0, too, as the door reads it.
+     */
     private fun PanelBook.cut(): Regex {
-        val parts = guests.flatMap { it.name.split(Regex("\\s+")) }.filter { it.length >= NAME }
+        val parts = guests.flatMap { guest -> Regex("$LETTER{$NAME,}").findAll(guest.name).map { it.value } }
         val whole = guests.flatMap { listOf(it.name, it.phone) }
         val known = (parts + whole).map(String::trim).filter(String::isNotEmpty).sortedByDescending(String::length)
-        val signs = guests.flatMap { listOf(it.door.code, it.door.mark) }.map { it.replace("-", "[- ]?") }
-        val all = known.map(Regex::escape) + signs + TIME
-        return Regex(all.joinToString("|", "(?<!$LETTER)(?:", ")(?!$LETTER)"), RegexOption.IGNORE_CASE)
+        val signs = guests.flatMap { listOf(it.door.code, it.door.mark) }
+        val kind = signs.map { it.replace("0", "[0O]").replace("1", "[1IL]").replace("-", BETWEEN) }
+        val all = (known.map { Regex.escape(it.oneForm()) } + kind).joinToString("|", "(?<!$LETTER)(?:", ")(?!$LETTER)")
+        return Regex("$all|$NUMBER|$TIME", RegexOption.IGNORE_CASE)
     }
+
+    /** A nukta or an accent is one sign on one keyboard and two on another. */
+    private fun String.oneForm() = Normalizer.normalize(this, Normalizer.Form.NFC)
 
     public companion object {
         private const val HOME = "said-of-endings"
@@ -73,7 +81,14 @@ public class SaidOfEnding private constructor(
         private const val GAP = "[…]"
         private const val NAME = 3
         private const val LETTER = "[\\p{L}\\p{M}\\p{N}]"
-        private const val TIME = "\\p{Nd}{1,2}(?:(?:[:.]\\p{Nd}{2})+|\\s?[ap]\\.?m)"
+        private const val BETWEEN = "[ \\u00a0\\u2010-\\u2015-]{0,3}"
+
+        /** Seven digits and more, as somebody writes a telephone number. */
+        private const val NUMBER = "\\p{Nd}(?:[ -]?\\p{Nd}){6,}"
+
+        /** `23:40:12`, `9 PM`, `11.30pm`, and the word for the hour in both scripts. Also behind a letter: `at9:30`. */
+        private const val HOUR = "\\s?(?:[ap]\\.?m|o.clock|baje|बजे)(?!$LETTER)"
+        private const val TIME = "(?<!\\p{Nd})\\p{Nd}{1,2}(?:(?:[:.]\\p{Nd}{2})*$HOUR|(?:[:.]\\p{Nd}{2})+)"
 
         /**
          * [files] in the order in which they arrived: of several with one mark the last one holds, so words that he
