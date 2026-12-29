@@ -3,7 +3,7 @@
 From this directory with Kotlin/JVM 2.x and a JDK
 
 ```sh
-kotlinc ../P33.04/RealtimeRun.kt *.kt -include-runtime -d /tmp/paper-answer.jar
+kotlinc ../P33.04/RealtimeRun.kt PaperAnswer.kt PaperAnswerTest.kt -include-runtime -d /tmp/paper-answer.jar
 java -cp /tmp/paper-answer.jar studio.surfaces.PaperAnswerTestKt
 ```
 
@@ -40,7 +40,25 @@ replace and bind. Submit Nothing as its bound option index. A null option
 means timeout. The synthetic probe uses the P33.04 director with a rate edit
 and checks six receipt paths across immediate and paused replacements.
 
-The test uses synthetic targets and drives confirmation at 400 ms.
-It does not exercise the real mini title, P26.05 targets, P31.07 scan adapter,
-tool policy, lexicon, or P32.11 gesture, retry and accessibility controls.
-Those integrations and Android lifecycle wiring remain open.
+The standalone test uses synthetic targets and drives confirmation at 400 ms.
+For the linked JVM test point G at the verified G proposal tree at dea74ad
+and CORE at the existing kotlinx serialization core jar. Compile the sources
+together so the test can see the internal scanner and answer control.
+
+```sh
+kotlinc -classpath "$CORE" ../P33.04/RealtimeRun.kt PaperAnswer.kt PaperScanTest.kt \
+  "$G"/P31.02/src/main/kotlin/studio/script/model/ir/Document.kt \
+  "$G"/P31.05/src/main/kotlin/studio/apps/files/doc/DocTemplates.kt \
+  "$G"/P31.07/src/main/kotlin/studio/apps/files/scan/*.kt \
+  "$G"/P32.11/src/main/kotlin/studio/surfaces/answer/FinalAnswer.kt \
+  -include-runtime -d /tmp/paper-scan.jar
+java -cp "/tmp/paper-scan.jar:$CORE" studio.surfaces.PaperScanTestKt
+```
+
+The linked test taps a miss and row three on page two through ScanPage.
+It replaces the controller with a row or a close prompt pending, both
+immediately and after a pause. Each path exercises FinalAnswer with a
+399/400 ms hold and with the two-press screen-reader mode. It checks the
+old actions cannot submit and the selected host consumes exactly one receipt.
+The close option is a neutral sentinel. The mini title, P26.05 targets,
+tool policy, lexicon, module integration and Android lifecycle remain open.

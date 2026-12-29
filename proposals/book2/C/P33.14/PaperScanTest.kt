@@ -1,0 +1,85 @@
+package studio.surfaces
+
+import studio.apps.files.scan.*
+import studio.engine.director.RealtimeRun
+import studio.engine.director.RealtimeRun.Decision
+import studio.engine.director.RealtimeRun.Rate
+import studio.engine.director.StoryInstant
+import studio.script.model.ir.DocMeta
+import studio.script.model.ir.Document
+import studio.script.model.ir.Page
+import studio.script.model.ir.Row
+import studio.surfaces.answer.FinalAnswer
+import studio.surfaces.answer.PaperAnswer
+
+private fun scan(actions: PaperAnswer<LineTarget>.Page): ScanPage {
+    val first = Page(listOf(Row(listOf("A"))))
+    val next = Page(listOf(Row(listOf("B")), Row(listOf("C"))))
+    val doc = Document("d", "register", listOf(first, next), DocMeta())
+    val regions = listOf(Region(0.0, 0.0, 1.0, 0.5), Region(0.0, 0.5, 1.0, 1.0))
+    return ScanPage(ScanLines(doc, 2, regions), "image", false, object : LineActions {
+        override fun available(target: LineTarget) = setOf(LineAction.ANSWER)
+        override fun dispatch(target: LineTarget, action: LineAction) =
+            action == LineAction.ANSWER && actions.tap(target)
+    })
+}
+
+fun main() {
+    val row = LineTarget("d", 3)
+    val none = LineTarget("empty", 0) // Neutral sentinel until P26.05 is linked.
+    val options = listOf(row, none)
+    var cases = 0
+    for (close in listOf(false, true)) for (pause in listOf(false, true)) for (reader in listOf(false, true)) {
+        val run = RealtimeRun(60_000, StoryInstant(1), emptyList())
+        val first = checkNotNull(run.restore(run.checkpoint(), 0))
+        check(first.open(0, 7, 2000, options.size) && first.change(100, Rate.Extended))
+        val misses = mutableListOf<LineTarget>()
+        val paper = checkNotNull(PaperAnswer.open(options, none, "DONE", { it.file },
+            misses::add, { error("old submit") }))
+        val page = checkNotNull(paper.bind())
+        val viewer = scan(page)
+        check(viewer.tap(0.5, 0.25) && page.bar == null && misses == listOf(LineTarget("d", 2)))
+        check(viewer.tap(0.5, 0.5) && page.bar?.target == row)
+        if (close) check(page.requestClose() && page.requestClose())
+        val pending = checkNotNull(page.bar)
+        val old = FinalAnswer(true, "WARN", screenReader = reader) { page.bar }
+        val hold = if (reader) {
+            check(old.press(pending, pending.onConfirmed) && old.armed)
+            null
+        } else checkNotNull(old.down(pending, 0, { error("old tick") }, pending.onConfirmed)).also {
+            check(!old.advance(it, 399))
+        }
+        check(first.tick(399))
+        val saved = if (pause) {
+            page.pause()
+            checkNotNull(first.pause(399))
+        } else run.checkpoint()
+        val now = if (pause) 900_399L else 399L
+        val host = checkNotNull(run.restore(saved, now))
+        val fresh = checkNotNull(paper.replace(misses::add) { target ->
+            host.choose(now + 400, 7, options.indexOf(target))
+        })
+        val back = checkNotNull(fresh.bind())
+        val answer = checkNotNull(back.bar)
+        check(answer !== pending && answer.target == pending.target && (answer.prompt != null) == close)
+        check(!viewer.perform(LineAction.ANSWER) && misses.size == 1)
+        if (hold == null) check(!old.press(pending, pending.onConfirmed)) else check(!old.advance(hold, 400))
+        old.depart()
+        check(back.bar === answer && run.journal().isEmpty() && run.checkpoint().activeMs == 399L)
+        val bar = FinalAnswer(true, "WARN", screenReader = reader) { back.bar }
+        if (reader) {
+            check(bar.press(answer, answer.onConfirmed) && run.journal().isEmpty())
+            check(bar.press(answer, answer.onConfirmed) && !bar.press(answer, answer.onConfirmed))
+        } else {
+            var ticks = 0
+            val current = checkNotNull(bar.down(answer, now, { ticks++ }, answer.onConfirmed))
+            check(!bar.advance(current, now + 399) && ticks == 0 && run.journal().isEmpty())
+            check(bar.advance(current, now + 400) && ticks == 1 && !bar.advance(current, now + 401))
+        }
+        val receipt = run.journal().single() as Decision
+        check(receipt == Decision(7, 799, if (close) 1 else 0))
+        check(host.consume(receipt) && !host.consume(receipt) && !fresh.open)
+        cases++
+    }
+    println("P33.14 linked ScanPage + FinalAnswer, $cases row/close transfers, hold and two-press, one receipt each")
+}
