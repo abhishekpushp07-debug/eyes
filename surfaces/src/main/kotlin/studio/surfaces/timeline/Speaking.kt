@@ -20,12 +20,9 @@ internal fun Strands.speaking(
     }
     val stay =
         strand.captions.filter { old ->
-            val room = words.caption + if (old.tall) words.line else NONE
-            front.all { abs(it.y - old.y) >= room }
+            front.all { abs(it.y - old.y) >= words.caption }
         }
     return stay + front
 }
 
 private fun Caption.names(asked: Thing): Boolean = thing === asked || other === asked
-
-private const val NONE = 0.0

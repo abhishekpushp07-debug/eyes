@@ -94,6 +94,26 @@ class SilenceMarkTest {
     }
 
     @Test
+    fun aFingerThatScrolledTapsNothingAndOneBesideTheThreadsDrawsNothing() {
+        val scrolled = strands(NEAR).finger().press(ON_STAY)
+        scrolled.move(Spot(START, ON_STAY + SLOP + A_LITTLE, SOON))
+        assertEquals(Does.SCROLLS to Touched.Empty, scrolled.does to scrolled.up())
+
+        val beside = strands(NEAR).finger().apply { down(Spot(FAR_AWAY, IN_IT, START)) }
+        beside.move(Spot(START, IN_IT, LATER))
+        assertEquals(Does.SCROLLS to null, beside.does to beside.mark)
+    }
+
+    @Test
+    fun anotherSilenceOfTheSameLengthIsAnother() {
+        val strands = Strands(NightPlan(night("a 21:00", "b 21:19", "c 21:38")), NEAR, WordRoom(WORDS, WORDS))
+        val (first, second) = strands.lanes.single().bares
+        val finger = strands.finger().press(first.from + ON_STAY)
+        finger.move(Spot(START, second.from + ON_STAY, LATER))
+        assertEquals(second.gap, finger.mark?.gap)
+    }
+
+    @Test
     fun theNearEndIsBittenFirstAndTheNumberComesLast() {
         val strands = strands(NEAR)
         val mark = assertNotNull(strands.finger().press(strands.height(at("21:25"))).mark)
