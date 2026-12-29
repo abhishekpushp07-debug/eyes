@@ -29,6 +29,9 @@ public interface BenchAudio : AutoCloseable {
 
     public fun pause()
 
+    /** Runs from [atMs] on and is not heard, until [play] lets it be heard where it then is. */
+    public fun shadow(atMs: Long)
+
     public fun seek(toMs: Long)
 
     /** Goes round and round in [span], or on when it is null. */

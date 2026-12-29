@@ -1,6 +1,7 @@
 package studio.app.book3
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -12,27 +13,58 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
 import studio.app.LocalTitleFeedback
 import studio.app.StudioApp
+import studio.apps.chat.media.LocalVoiceFrame
 import studio.apps.chat.media.LocalVoiceMuted
+import studio.apps.chat.media.VoiceFrame
 import studio.engine.bench.Bench
 import studio.engine.session.TitleSession
 import studio.media.bench.benchPair
 import studio.media.bench.benchPlayer
+import studio.script.model.story.SoundTable
+import studio.surfaces.bench.BenchDoor
+import studio.surfaces.bench.BenchMemory
 import studio.surfaces.bench.BenchPhone
 import studio.surfaces.bench.BenchPlugin
 import studio.surfaces.bench.BenchSounds
 import studio.surfaces.bench.BenchWords
+import studio.surfaces.bench.PullCoach
 import studio.surfaces.bench.RoomSounds
 import studio.ui.phone.plugin.SurfacePlugin
+import java.util.WeakHashMap
 
 /** Phase 62: the sound bench. Where the files of the title cannot be read it goes on without sound, in words. */
 internal object P62Wiring : PhaseWiring {
-    override fun tools(at: PlayingTitle): List<SurfacePlugin> {
+    /** The settings take the phone away and bring back a new one. The faders and the places stay with the playback. */
+    private val benches = WeakHashMap<TitleSession, Pair<Long, BenchMemory>>()
+
+    override fun tools(at: PlayingTitle): List<SurfacePlugin> =
+        listOf(BenchPlugin(at.owner, at.pack, phone(at), at.card, memory(at.owner)))
+
+    /** The handle on every voice note that has a bench, and the page it opens. */
+    @Composable
+    override fun Around(
+        at: PlayingTitle,
+        content: @Composable () -> Unit,
+    ) {
+        if (SoundTable.of(at.pack).benches.isEmpty()) return content()
+        val coached = at.title.manifest.phone.gestureCoach
+        val door = remember(at) { BenchDoor(at.owner, at.pack, phone(at), memory(at.owner)) { rememberPull(coached) } }
+        val frame: VoiceFrame = remember(door) { { target, audio, wave -> door.Handle(target, audio, wave) } }
+        CompositionLocalProvider(LocalVoiceFrame provides frame) { door.Around(content) }
+    }
+
+    private fun phone(at: PlayingTitle): BenchPhone {
         val files = BenchFiles(at.title, at.tools.media?.packs, at.tools.background)
-        val phone =
-            BenchPhone({ rememberVoice(files) }, { rememberRooms(files) }, files, { LocalVoiceMuted.current }) {
-                rememberWords(at.owner)
-            }
-        return listOf(BenchPlugin(at.owner, at.pack, phone, at.card) { Bench.revealed(at.owner, it) })
+        return BenchPhone({ rememberVoice(files) }, { rememberRooms(files) }, files, { LocalVoiceMuted.current }) {
+            rememberWords(at.owner)
+        }
+    }
+
+    private fun memory(owner: TitleSession): BenchMemory {
+        val playback = owner.state.value.playback
+        val known = benches[owner]?.takeIf { it.first == playback } ?: (playback to BenchMemory())
+        benches[owner] = known
+        return known.second
     }
 }
 
@@ -87,10 +119,29 @@ private fun WhileSeen(
     }
 }
 
+@Composable
+private fun playerSettings() = (LocalContext.current.applicationContext as? StudioApp)?.graph?.settings
+
+/** Whoever knows the pull knows it in every title. */
+@Composable
+private fun rememberPull(coached: Boolean): PullCoach {
+    val settings = playerSettings()
+    val scope = rememberCoroutineScope()
+    val knows =
+        settings
+            ?.state
+            ?.collectAsState()
+            ?.value
+            ?.knowsPull ?: true
+    return remember(settings, coached, knows) {
+        PullCoach(coached && !knows) { scope.launch { settings?.update { it.copy(knowsPull = true) } } }
+    }
+}
+
 /** "Aa" is a wish for good: it lies in the settings of the player, not in the save of a title. */
 @Composable
 private fun rememberWords(owner: TitleSession): BenchWords {
-    val settings = (LocalContext.current.applicationContext as? StudioApp)?.graph?.settings
+    val settings = playerSettings()
     val asked =
         settings
             ?.state
