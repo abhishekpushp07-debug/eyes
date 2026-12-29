@@ -117,6 +117,10 @@ internal class CasePluginTest {
             val before = phone.state.committedInputs
             repeat(TAPS) { button.activate() }
             pass(FRAME)
+            felt.clear()
+            pass(STILL_THINKS)
+            assertEquals(before, phone.state.committedInputs)
+            assertTrue(felt.isEmpty(), "nothing closes while he thinks: $felt")
             pass(THINKS + THINKS)
             assertEquals(before.inc(), phone.state.committedInputs)
         }
@@ -262,6 +266,7 @@ internal class CasePluginTest {
         const val TAPS = 2
         const val FRAME = 16L
         const val THINKS = 700L
+        const val STILL_THINKS = 540L
         const val FRAMES = 12
     }
 }
