@@ -21,19 +21,26 @@ decode or rejected dispatch leaves the placeholder until the next bind.
 
 ## Budget and checks
 
-One owner admits reservations against both tier and aggregate limits. Call `tryOtherBytes` with the
-total for all other pools before growing them and after shrinking them. Exclude images from that total.
+One owner admits reservations against both tier and aggregate limits. For a single non-image writer,
+call `tryOtherBytes` with its total. For independent writers, create one long-lived `OtherPool` per
+writer and call `tryBytes` with that writer's total. Exclude images and independently charged pools
+from the combined total. A writer updates its own charge before growth and after shrinkage, including
+returning to zero after final release. A refusal preserves the previous charge.
 Reserve every extra chunk before allocation and release partial work on failure. Supply a reader for
 the backing allocation and discard rejected results. A late overrun can be refused for retention, but
 its transient peak has already occurred.
 
-Twenty tests use synthetic 2048-pixel sources, JVM array lengths and controlled queues. They include
+Twenty-two tests use synthetic 2048-pixel sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 They also share a tile while a second visible image stays pinned, reject a pan at capacity, then resume
 after the last old tile release. A rejected host delivery frees its pin for other pools.
-Android bitmap allocationByteCount, hardware residency, real view scheduling and integration with the
-other pools remain unverified.
+One headless JVM test generates a PNG in memory and uses separate host and worker threads. It samples
+a 128 × 128 bubble during typing, reuses that read for display and reads only a 64 × 64 corner at 3×.
+It checks pixel positions and charges the actual 65,536 and 16,384 byte integer array backings.
+Only the decoded pixel buffers count here. The fixture, compressed source and codec scratch space are
+outside this measurement. The JDK reader is test-only. Android bitmap allocationByteCount, hardware
+residency, device scheduling and production pool integration remain unverified.
 
 ## Reproduce the isolated JVM check
 

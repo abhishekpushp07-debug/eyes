@@ -93,12 +93,23 @@ internal class SizedDecode<I : Any>(
         }
     }
 
-    /** Submit the entire non-image charge before changing other pools on the same owner. */
-    fun tryOtherBytes(total: Long): Boolean = synchronized(lock) {
-        if (total !in 0..aggregateLimit || !reserve(0, total)) return@synchronized false
-        otherBytes = total
-        true
+    /** One handle per independent pool writer. Charge before growing, refund only after releasing. */
+    inner class OtherPool {
+        private var charge = 0L
+
+        fun tryBytes(total: Long): Boolean = synchronized(lock) {
+            val peers = otherBytes - charge
+            if (total !in 0..(aggregateLimit - peers) || !reserve(0, peers + total)) return@synchronized false
+            otherBytes = peers + total
+            charge = total
+            true
+        }
     }
+
+    private val defaultPool = OtherPool()
+
+    /** For a host supplying one combined total. Exclude any pools charged through separate handles. */
+    fun tryOtherBytes(total: Long): Boolean = defaultPool.tryBytes(total)
 
     /** One reusable view. Call bind and clear on the serial host. Show must release the old image synchronously. */
     inner class Binding(

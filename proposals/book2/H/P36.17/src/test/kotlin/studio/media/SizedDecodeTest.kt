@@ -13,12 +13,19 @@ import studio.media.image.SizedDecode.Picture
 import studio.media.image.SizedDecode.Request
 import studio.media.image.SizedDecode.Size
 import studio.media.image.SizedDecode.Tile
+import java.awt.Rectangle
+import java.awt.image.BufferedImage
+import java.awt.image.DataBufferInt
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
+import javax.imageio.ImageIO
+import javax.imageio.stream.MemoryCacheImageInputStream
 import kotlin.math.abs
 
 internal class SizedDecodeTest {
@@ -41,6 +48,108 @@ internal class SizedDecodeTest {
     private class Backing(size: Int) {
         val pixels = ByteArray(size)
         val allocationByteCount get() = pixels.size
+    }
+
+    @Test
+    fun independentPoolsCannotSpendOrRefundEachOthersBytes() {
+        val cache = SizedDecode<Request>(256, false, ::requestBytes, 512) { request, _ -> request }
+        val sound = cache.OtherPool()
+        val layers = cache.OtherPool()
+        cache.viewport(mapOf(photo.id to 0))
+        val pinned = checkNotNull(cache.visibleSlot(photo, Size(8, 8)))
+        assertTrue(cache.tryOtherBytes(64))
+        assertTrue(sound.tryBytes(128))
+        assertTrue(layers.tryBytes(64))
+        assertFalse(sound.tryBytes(129))
+        assertFalse(layers.tryBytes(Long.MAX_VALUE))
+        assertFalse(cache.tryOtherBytes(65))
+        assertEquals(512L, cache.aggregateBytes)
+        assertTrue(sound.tryBytes(0))
+        assertTrue(sound.tryBytes(0))
+        assertEquals(384L, cache.aggregateBytes)
+        assertFalse(layers.tryBytes(193))
+        assertTrue(layers.tryBytes(192))
+        assertSame(pinned, cache.visibleSlot(photo, Size(8, 8)))
+        cache.viewport(emptyMap())
+        assertTrue(sound.tryBytes(256))
+        assertEquals(0L, cache.accountedBytes)
+        assertEquals(512L, cache.aggregateBytes)
+    }
+
+    @Test
+    fun realPngPrefetchAndRegionReadShareTheBudgetAcrossWorkerAndHost() {
+        val marker = 0xff335577.toInt()
+        val png = ByteArrayOutputStream().use { out ->
+            val raster = BufferedImage(2048, 2048, BufferedImage.TYPE_INT_ARGB)
+            raster.setRGB(16, 32, marker)
+            raster.setRGB(2047, 2047, marker)
+            check(ImageIO.write(raster, "png", out))
+            out.toByteArray()
+        }
+        val worker = Executors.newSingleThreadExecutor()
+        val host = Executors.newSingleThreadExecutor()
+        val requests = mutableListOf<Request>()
+        val cache = SizedDecode<BufferedImage>(65_536, false, {
+            (it.raster.dataBuffer as DataBufferInt).data.size * 4L
+        }, aggregateLimit = 65_600) { request, _ ->
+            requests.add(request)
+            MemoryCacheImageInputStream(ByteArrayInputStream(png)).use { input ->
+                val reader = ImageIO.getImageReaders(input).next()
+                try {
+                    reader.input = input
+                    val params = reader.defaultReadParam
+                    params.destinationType = reader.getImageTypes(0).asSequence().first {
+                        it.bufferedImageType == BufferedImage.TYPE_INT_ARGB
+                    }
+                    val tile = request.tile
+                    if (tile == null) {
+                        val step = reader.getWidth(0) / request.output.width
+                        params.setSourceSubsampling(step, step, 0, 0)
+                    } else {
+                        params.sourceRegion = Rectangle(tile.left, tile.top, tile.size.width, tile.size.height)
+                    }
+                    reader.read(0, params)
+                } finally {
+                    reader.dispose()
+                }
+            }
+        }
+        val audio = cache.OtherPool()
+        var displayed: BufferedImage? = null
+        val view = cache.Binding(worker, host) { displayed = it }
+        val tile = Tile(1984, 1984, Size(64, 64))
+        try {
+            assertTrue(audio.tryBytes(64))
+            worker.submit { cache.duringTyping(photo, bubble) }.get(15, TimeUnit.SECONDS)
+            assertEquals(65_600L, cache.aggregateBytes)
+            host.submit {
+                cache.viewport(mapOf(photo.id to 0))
+                view.bind(photo, bubble)
+            }.get(15, TimeUnit.SECONDS)
+            worker.submit {}.get(15, TimeUnit.SECONDS)
+            host.submit {
+                val image = checkNotNull(displayed)
+                assertEquals(Size(128, 128), Size(image.width, image.height))
+                assertEquals(marker, image.getRGB(1, 2))
+                assertFalse(audio.tryBytes(65))
+                view.bindViewer(photo, bubble, 3.0, tile)
+            }.get(15, TimeUnit.SECONDS)
+            worker.submit {}.get(15, TimeUnit.SECONDS)
+            host.submit {
+                val image = checkNotNull(displayed)
+                assertEquals(tile.size, Size(image.width, image.height))
+                assertEquals(marker, image.getRGB(63, 63))
+                assertEquals(16_384L, cache.accountedBytes)
+                view.clear()
+            }.get(15, TimeUnit.SECONDS)
+            assertEquals(listOf(null, tile), requests.map { it.tile })
+            assertEquals(65_536L, cache.peakBytes)
+            assertTrue(audio.tryBytes(65_600))
+            assertEquals(0L, cache.accountedBytes)
+        } finally {
+            worker.shutdownNow()
+            host.shutdownNow()
+        }
     }
 
     @Test
