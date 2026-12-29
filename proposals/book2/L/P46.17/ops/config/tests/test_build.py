@@ -62,6 +62,12 @@ class Configuration(unittest.TestCase):
         for rate in (b"0", b"1", b"1.0"):
             self.assertEqual(json.loads(payload(BytesIO(VALID.replace(b"0.25", rate))))["sampling"], float(rate))
 
+    def test_only_the_version_floor_changes(self):
+        original = json.loads(payload(BytesIO(VALID)))
+        for version in (1, 3, 2147483647):
+            source = VALID.replace(b"minVersion = 2", f"minVersion = {version}".encode())
+            self.assertEqual(json.loads(payload(BytesIO(source))), dict(original, minVersion=version))
+
     @patch.dict(os.environ, L3_TEST_RSA_PEM="unused")
     @patch("build.subprocess.run")
     def test_reject_before_signing(self, signer):
