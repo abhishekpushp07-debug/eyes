@@ -43,7 +43,7 @@ public data class LampSpot(
 
     public companion object {
         private const val MIDDLE = 0.0
-        private const val LOW = 0.7
+        private const val LOW = 0.6
         private const val RIM = 1.0
         public val OVERHEAD: LampSpot = LampSpot(MIDDLE, MIDDLE)
 

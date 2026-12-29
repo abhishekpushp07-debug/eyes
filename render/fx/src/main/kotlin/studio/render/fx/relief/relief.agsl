@@ -27,7 +27,7 @@ half4 main(float2 p) {
     float2 toLamp = lamp * (2.0 - low) * (float2(1.0, size.y / size.x) + 0.9) - at; // beside the sheet long before it lies flat
     float away = length(toLamp);
     float2 way = toLamp / max(away, 0.001);
-    float flatness = 1.5 * smoothstep(0.45, 0.80, low) * away; // how much a slope counts
+    float flatness = 1.5 * smoothstep(0.35, 0.70, low) * away; // how much a slope counts
 
     // The side the lamp stands on, as PaperLight decides it, with a narrow seam.
     float top = smoothstep(-0.05, 0.05, -lamp.y - abs(lamp.x));
