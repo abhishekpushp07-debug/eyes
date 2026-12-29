@@ -27,6 +27,10 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "strip-last-instant" to { stripFrame(BenchFixture.bench.lengthMs, Hands()) },
         "faders-voice-up" to { fadersFrame(Hands()) },
         "faders-voice-down" to { fadersFrame(Hands(voice = 0f, room = 60f)) },
+        "words-smudge" to { fadersFrame(Hands(), words = true) },
+        "words-clear" to { fadersFrame(Hands(voice = 0f), words = true) },
+        "words-pause" to { fadersFrame(Hands(), words = true, placeMs = 21_000L) },
+        "words-two-sides" to { twoSidesFrame() },
     )
 
 @Composable
@@ -44,13 +48,29 @@ private fun stripFrame(
 }
 
 @Composable
-private fun fadersFrame(set: Hands) {
+@Suppress("MagicNumber")
+private fun fadersFrame(
+    set: Hands,
+    words: Boolean = false,
+    placeMs: Long = BenchFixture.TONE,
+) {
     val scene = benchScene()
-    val reel = remember { Reel(BenchFixture.TONE) }
+    val reel = remember { Reel(placeMs) }
     var hands by remember { mutableStateOf(set) }
     Column(Modifier.fillMaxSize()) {
         strip(scene, reel, { hands }, Modifier.fillMaxWidth().weight(1f))
+        if (words) {
+            val page = BenchFixture.bench.page(reel.placeMs, false, BenchFixture.ear(hands))
+            writtenSound(BenchFixture.bench, page, true, Modifier.padding(horizontal = Studio.dimens.space16))
+        }
         stripMap(scene, reel, { hands })
         faders(LayerKind.entries.toPersistentList(), { hands }, { hands = it }, Modifier.padding(Studio.dimens.space16))
     }
+}
+
+@Composable
+private fun twoSidesFrame() {
+    val bench = BenchFixture.bench
+    val (one, two) = bench.marks
+    writtenSound(bench, Page(listOf(one, two), something = true), true, Modifier.padding(Studio.dimens.space16))
 }

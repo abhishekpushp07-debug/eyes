@@ -66,6 +66,18 @@ internal object BenchFixture {
         )
     }
 
+    /** Near enough to the rule of the engine for a picture: a voice over half its height hides what is behind it. */
+    fun ear(hands: Hands): Ear =
+        { mark, atMs ->
+            val kind = bench.layer(mark)?.kind
+            val spoken = hands.voice > 50f && bench.stretches().any { atMs in it.fromMs until it.toMs }
+            when {
+                kind != null && hands.level(kind) < 20f -> Caught.SILENT
+                kind != LayerKind.VOICE && spoken -> Caught.SMUDGE
+                else -> Caught.CLEAR
+            }
+        }
+
     private fun Column.voice(at: Float) {
         val loud = abs(sin(at * 9)) * (0.55f + 0.4f * sin(at * 2.3f)) + 0.08f
         wave(loud)
