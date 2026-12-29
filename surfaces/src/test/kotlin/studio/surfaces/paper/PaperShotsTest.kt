@@ -65,6 +65,15 @@ internal class PaperShotsTest {
     }
 
     @Test
+    fun foldedBothWays() {
+        val desk = PaperSample.desk(PaperSample.crossed)
+        val folds = checkNotNull(PaperSample.crossed.held.folds)
+        val creases = FoldedSheet(PaperSample.crossed.held.size, folds).creases
+        shot("paper-fold-crossed") { desk.foldSurface(folds, FoldOpening(pose = FoldPose(setOf(creases.first())))) }
+        shot("paper-fold-crossed-packet") { desk.foldSurface(folds, FoldOpening("small", FoldPose(creases.toSet()))) }
+    }
+
+    @Test
     fun theCoveredWord() {
         val desk = PaperSample.desk(PaperSample.covered)
         shots("paper-bar") { desk.barSurface(BarChoice(bar = "bar-1")) }

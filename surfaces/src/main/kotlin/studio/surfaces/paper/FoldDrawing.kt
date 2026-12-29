@@ -43,12 +43,14 @@ private class FoldPainter(
 
     fun DrawScope.paint() {
         for (step in NEXT..SHADOW) shadow(step * density)
-        nest(down, false) { turned ->
-            nest(across, turned) { back ->
+        nest(down, false) { turned, upright ->
+            nest(across, turned) { back, level ->
                 drawLayer(page)
                 // The writing of the other side shows through a little.
                 if (back) drawRect(paper, alpha = COVER)
                 drawRect(ink, style = Stroke(density), alpha = LINE)
+                level()
+                upright()
             }
         }
     }
@@ -71,13 +73,16 @@ private class FoldPainter(
         )
     }
 
-    /** Seen from its back a packet shows the middle panel last, because the others lie behind it. */
+    /**
+     * Seen from its back a packet shows the middle panel last, because the others lie behind it. Shade and creases of a panel
+     * go to [paint] and not on top of it: what is folded the other way takes them along.
+     */
     private fun DrawScope.nest(
         axis: FoldAxis,
         turned: Boolean,
-        paint: DrawScope.(Boolean) -> Unit,
+        paint: DrawScope.(Boolean, creased: DrawScope.() -> Unit) -> Unit,
     ) {
-        val middle = { panel(axis, axis.base) { paint(turned) } }
+        val middle = { panel(axis, axis.base) { paint(turned) { } } }
         if (!turned) middle()
         for (step in listOf(-NEXT, NEXT)) flap(axis, axis.base, step, turned, paint)
         if (turned) middle()
@@ -89,7 +94,7 @@ private class FoldPainter(
         from: Int,
         step: Int,
         turned: Boolean,
-        paint: DrawScope.(Boolean) -> Unit,
+        paint: DrawScope.(Boolean, creased: DrawScope.() -> Unit) -> Unit,
     ) {
         val next = from + step
         val crease = axis.crease(from, next) ?: return
@@ -99,9 +104,10 @@ private class FoldPainter(
         withTransform({ transform(turned(axis.across, axis.edge(maxOf(from, next)), step, angle, size)) }) {
             if (back) flap(axis, next, step, back, paint)
             panel(axis, next) {
-                paint(back)
-                drawRect(ink, alpha = sin(angle) * SHADE)
-                edges(axis, next)
+                paint(back) {
+                    drawRect(ink, alpha = sin(angle) * SHADE)
+                    edges(axis, next)
+                }
             }
             if (!back) flap(axis, next, step, back, paint)
         }
