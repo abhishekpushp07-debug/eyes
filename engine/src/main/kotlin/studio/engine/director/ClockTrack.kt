@@ -3,7 +3,6 @@ package studio.engine.director
 import studio.engine.vm.Block
 import studio.engine.vm.Step
 import studio.engine.vm.closesAt
-import studio.engine.vm.deadlineSeconds
 import studio.kernel.StoryInstant
 
 private const val SECOND_MS = 1_000L
@@ -143,7 +142,7 @@ private fun Countdown.within(limit: Countdown?): Countdown =
 
 /** Registered when the last row before it has been shown. */
 internal fun Playback.enqueueDeadline(interaction: Int) {
-    val seconds = pack.deadlineSeconds(interaction) ?: return
+    val seconds = secondsFor(interaction) ?: return
     queue.add { clocks.ask(interaction, seconds * SECOND_MS, pack.closesAt(interaction)) }
 }
 

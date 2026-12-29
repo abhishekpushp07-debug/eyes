@@ -2,7 +2,6 @@ package studio.engine.director
 
 import kotlinx.serialization.Serializable
 import studio.engine.vm.closesAt
-import studio.engine.vm.deadlineSeconds
 import studio.kernel.StoryInstant
 
 /**
@@ -45,7 +44,7 @@ internal fun ClockTrack.snapshot(ms: Long): ClockSnapshot? {
 /** Runs once, when the rows he has read are back. A question that an update took the time from waits like any other. */
 internal fun Playback.restoreClocks(saved: ClockSnapshot) {
     clocks.span = saved.run()
-    saved.question?.takeIf { pack.deadlineSeconds(it) != null }?.let {
+    saved.question?.takeIf { secondsFor(it) != null }?.let {
         clocks.resume(it, savedCountdown(saved.questionTotalMs, saved.questionMs), pack.closesAt(it))
     }
     // At rest until the queue does: a recap may lie over it.
