@@ -22,6 +22,10 @@ public object P62Words {
     public const val NOTHING: String = "sound.written.nothing"
     public const val SAID: String = "sound.written.said"
     public const val SAID_FROM: String = "sound.written.said.from"
+    public const val HOURS: String = "sound.hour.lay"
+    public const val HOUR: String = "sound.hour"
+    public const val BEGAN: String = "sound.hour.began"
+    public const val ENDED: String = "sound.hour.ended"
 
     internal val words =
         PhaseWords(
@@ -48,6 +52,10 @@ public object P62Words {
             NOTHING to Line("Yahan kuch sunai nahi deta", "यहाँ कुछ सुनाई नहीं देता", "Nothing to hear here"),
             SAID to Line("{layer}: {text}", "{layer}: {text}", "{layer}: {text}"),
             SAID_FROM to Line("{layer}, {side}: {text}", "{layer}, {side}: {text}", "{layer}, {side}: {text}"),
+            HOURS to Line("Jahan yeh sunai de, wahan rakho", "जहाँ यह सुनाई दे, वहाँ रखो", "Lay it where you hear it"),
+            HOUR to Line("{text}, {time}", "{text}, {time}", "{text}, {time}"),
+            BEGAN to Line("Shuru hui {time}", "शुरू हुई {time}", "Began {time}"),
+            ENDED to Line("Khatam hui {time}", "ख़त्म हुई {time}", "Ended {time}"),
         )
 
     public fun of(layer: LayerKind): String =

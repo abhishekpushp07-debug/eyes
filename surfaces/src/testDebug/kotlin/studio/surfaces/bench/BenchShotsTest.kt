@@ -16,9 +16,11 @@ import kotlin.test.Test
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class BenchShotsTest {
+    private val frames = benchFrames + hourFrames
+
     @Test
     fun smallAndTallDarkAndLight() {
-        for (name in benchFrames.keys) {
+        for (name in frames.keys) {
             for (dark in listOf(true, false)) {
                 capture(name, ShotConfig.PhoneSmall.copy(dark = dark))
                 capture(name, ShotConfig.PhoneTall.copy(dark = dark))
@@ -33,7 +35,7 @@ internal class BenchShotsTest {
     ) = Shot.capture("bench-$name", config) {
         benchWords {
             StudioTheme(dark = config.dark) {
-                Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { benchFrames.getValue(name)() }
+                Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { frames.getValue(name)() }
             }
         }
     }
