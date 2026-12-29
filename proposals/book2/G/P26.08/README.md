@@ -13,7 +13,8 @@ host's message, pin, row and file targets. The host maps the two answer variants
 - Construct ReadingA11y on attachment. The newest instance on this board immediately retires the old
   one. A late dispose only releases its own attachment. Each gather replaces its previous reading.
   Supply localized labels and counts. Wire Find, Remove and Send to the returned callbacks.
-- A fresh Find opens one roaming request if there is space. A remount alone leaves that request open.
+- A fresh Find opens one roaming request if there is space. A second Find leaves the open request
+  intact and skips the provider. A remount alone leaves that request open.
   Offer a new Use action on the new attachment. Use checks ownership, the request and the unique
   visible key again at press time. Provider replacement outside an edit expires the request.
 - Cancel with the exact request, even during a provider lookup. The interrupted lookup cannot
@@ -27,7 +28,9 @@ host's message, pin, row and file targets. The host maps the two answer variants
   when space is available. No blocked action is queued.
 - For an asynchronous picker, supply the same Writer to both surfaces for the entire attempt. Call
   ReadingA11y.beginUse only on a confirmed press. The picker must call the eligibility check inline
-  and reserve its fresh child only when that check succeeds. Dispatch only the returned child.
+  and reserve its fresh child only when that check succeeds. The board checks the reader and request
+  before and after lookup so a retired client cannot read the replacement provider. Dispatch only
+  the returned child.
   Use receive(child, committed) for its exact terminal receipt. A parent acknowledgement cannot
   provide this result. The board records the receipt, applies the chip change, retires old actions
   and then acknowledges the writer. An unknown result stays pending through replacement of the reader

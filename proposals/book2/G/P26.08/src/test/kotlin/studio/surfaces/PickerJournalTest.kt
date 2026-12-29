@@ -337,6 +337,65 @@ internal class PickerJournalTest {
         }
     }
 
+    @Test fun retiredClientsCannotReadAnEqualReplacementDuringCancellation() = open().use { journal ->
+        val board = journal.board
+        val source = {
+            reads++
+            listOf("a", "b")
+        }
+        assertTrue(board.install(board.prepare()!!, source))
+        val first = ReadingA11y(board)
+        val request = first.read()!!.find!!()!!
+        lateinit var current: ReadingA11y<String>
+        reads = 0
+        assertNull(first.beginUse<Any>(request, "a") { firstCheck ->
+            val second = ReadingA11y(board)
+            assertFalse(firstCheck())
+            assertNull(second.beginUse<Any>(request, "b") { secondCheck ->
+                board.cancel(request)
+                assertTrue(board.install(board.prepare()!!, source))
+                assertFalse(secondCheck())
+                current = ReadingA11y(board)
+                null
+            })
+            second.dispose()
+            null
+        })
+        first.dispose()
+        assertNull(board.pending)
+        assertNull(journal.outstanding)
+        assertNull(board.find())
+        assertEquals(0, reads)
+
+        val child = current.attach("b")
+        assertEquals(3, reads)
+        reads = 0
+        board.cancel(request)
+        assertFalse(board.receive(request, true))
+        assertTrue(board.install(board.prepare()!!, source))
+        assertNull(current.read())
+        assertNull(board.find())
+        assertTrue(journal.receipt(child, true))
+        assertTrue(board.install(board.prepare()!!, source))
+        assertNull(current.read())
+        assertNull(board.find())
+        assertTrue(board.reconcile(child))
+        assertEquals(listOf("b"), board.chips)
+        assertNull(board.find())
+        assertEquals(0, reads)
+        val staleFind = current.read()!!.find!!
+        assertEquals(1, reads)
+        assertTrue(board.install(board.prepare()!!, source))
+        assertNull(staleFind())
+        assertNull(board.find())
+        assertEquals(1, reads)
+        val reading = current.read()!!
+        assertEquals(2, reads)
+        assertNull(board.pending)
+        assertNotSame(request, reading.find!!()!!)
+        assertEquals(3, reads)
+    }
+
     @Test fun delayedActivationCannotReplaceAReaderProviderOrNestedChild() {
         open().use { journal ->
             val board = journal.board

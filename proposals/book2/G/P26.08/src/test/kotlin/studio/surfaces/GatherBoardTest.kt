@@ -387,6 +387,17 @@ internal class GatherBoardTest {
         assertEquals(rows, board.chips)
     }
 
+    @Test fun aSecondFindCannotReadTheProviderOrDisplaceAnOpenRequest() {
+        install()
+        val request = board.find()!!
+        val before = reads
+        assertNull(board.find())
+        assertEquals(before, reads)
+        assertSame(request, board.pending)
+        assertTrue(board.attach(request, a))
+        assertEquals(listOf(a), board.chips)
+    }
+
     @Test fun settledReplacementInvalidatesOldRequestAndLateInstall() {
         install()
         val old = requireNotNull(board.find())

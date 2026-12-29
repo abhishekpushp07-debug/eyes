@@ -123,7 +123,7 @@ internal class GatherBoard<T : Any>(
         val owner = reader
         // The journal becoming idle does not publish a reading or replay a Find press.
         fun published() = writer !is StoredJournal || (reader === owner && owner?.published == before)
-        if (!published() || selected.size >= capacity || evidence() == null) return null
+        if (pending != null || !published() || selected.size >= capacity || evidence() == null) return null
         if (!mounted() || !published() || before != revision || !editable) return null
         changed()
         return Request().also { pending = it }
@@ -170,14 +170,16 @@ internal class GatherBoard<T : Any>(
         claim: (eligible: () -> Boolean) -> C?,
     ): C? {
         if (writer == null || !editable || pending !== request) return null
+        fun current() = mounted() && pending === request
         var key: T? = null
         val child = claim {
-            key = available(item)
-            key != null && mounted() && pending === request
+            // The picker can be dismissed during its own check or inside the provider.
+            key = if (current()) available(item) else null
+            key != null && current()
         } ?: return null
         // A stored reservation starts here. The picker may have changed the visit during its check.
         if (writer is StoredJournal) {
-            if (child is Request || child is Removal || !mounted() || pending !== request || !editable) return null
+            if (child is Request || child is Removal || !current() || !editable) return null
         }
         return activate(child, key ?: return null)
     }
