@@ -594,3 +594,63 @@ Both development and release builds reject `BIND_MODEL_NO_STILLS`,
 `ASSET_MODEL_INVALID`. Reduce oversized assets for `ASSET_MODEL_BUDGET`. For
 `ASSET_MODEL_EXTENSION`, export with only EXT_meshopt_compression,
 KHR_mesh_quantization and KHR_texture_basisu required.
+
+## The timeline
+
+`book/timeline.toml` beside `title.toml` says what the things of the story prove about a time. A title without this
+file has no timeline tool. Every mistake is named at its line, with what to write instead.
+
+```toml
+shortest = 5                    # optional: a shorter silence is only people being quiet
+
+[[lane]]                        # what is not a person of the cast
+id = "red-phone"
+name = "The red phone"
+
+[[clock]]                       # a clock that is wrong, and where the player reads of it
+id = "gate"
+name = "Gate register"
+fast = 7                        # or slow = 7, in minutes
+log = "register"                # or doc = "...": it printed every time of that file
+learned = 'message(contact, 21:20, "The gate clock")'
+
+[[road]]                        # the same both ways; 0 joins two names of one spot
+from = "West Library"
+to = "Yard"
+minutes = 12                    # two days at most: 2880
+
+[[fact]]
+source = "row(register, 2)"     # or message(...), pin(P01), line(note, 3)
+who = "contact"                 # a cast ID or a lane; a message speaks for its sender by itself
+place = "Yard"                  # a place of a scene or of a road
+until = "21:30"                 # or lasts = 25; without either it holds for that minute
+
+[[fact]]
+source = "pin(P01)"
+who = "contact"
+at = "28 Feb 2028 · 21:07"      # only for a clue or a line, whose words you read yourself
+clock = "gate"
+
+[[calls]]                       # an operator's list; show it with log = "red-calls" in files.toml
+id = "red-calls"
+of = "red-phone"
+places = { "Tower 3" = "Yard" }
+rows = [
+  { time = "21:05", way = "out", number = "+44 001", length = "4:32", tower = "Tower 3" },
+  { time = "21:40", way = "missed", number = "+44 001" },
+  { time = "9:15", way = "in", number = "+44 002", length = "0:41", next_day = true },
+]
+saved = { "+44 001" = "contact" }   # optional: numbers this phone has under a name, each printed by a row
+```
+
+A row and a message carry their own time, so writing it again is an error. A record speaks for a phone and never for
+the person who may have held it, and it vouches for whole minutes only.
+
+A row more than ten hours earlier than the one above it is of the next day. `next_day = true` says so where that guess
+fails, and a record may pass midnight once.
+
+A fact joins the first episode in which the player can hold its source and the phone can read it. That is the episode
+that binds the paper, or, for a clue, the episode that gives it. Only a clue is told again in later episodes. A paper
+that opens in a later episode than the one that binds it has no line anybody could keep, so its fact is refused. A fact
+may tell of a night long ago when another paper, clue or message stands within two days of it. Alone in another year, or later than the
+episode in which the player finds it, it is refused as a slip. One source says one thing of one lane at one minute.

@@ -132,7 +132,9 @@ private fun TitleSession.visibleMessage(
 /** What lies in the chats comes before the pages of an old one. */
 private fun TitleSession.messageSources(frame: SessionState): Sequence<Target> =
     sequence {
-        val board = frame.interaction?.let { argumentView(frame, it) } ?: return@sequence
+        val prompt = frame.interaction ?: return@sequence
+        if (prompt.tool == TIMELINE) return@sequence yieldAll(lineMessages(frame))
+        val board = argumentView(frame, prompt) ?: return@sequence
         yieldAll(board.evidence.map { it.first })
         for (page in argumentFiles(frame)) yieldAll(page.passages.map { it.first })
     }
@@ -150,6 +152,7 @@ private fun TitleSession.visibleInput(
         prompt.tool == "compare" && visiblePaperTarget(frame, prompt, input.target) -> true
         prompt.tool == "film" -> visibleFilmTarget(frame, input.target)
         prompt.tool == "leak" -> frame.leak()?.holds(input.target) == true
+        prompt.tool == TIMELINE -> standsOnLine(frame, input.target, listed = true)
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
         prompt.tool == BENCH -> visibleSound(frame, input.target)
         prompt.tool == UNLOCK -> frame.acceptsCode(input.target)
