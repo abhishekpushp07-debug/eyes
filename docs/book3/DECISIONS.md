@@ -184,3 +184,8 @@ Thirteenth round, 29 December, 08:52 UTC.
     Read by the CTO: only `FilmQuery` reads them, for the screen and to refuse a live touch on something that was not shown; the right answer stands in the options, and those count in
     the hash. So a better film leaves an evening running, and a film whose frame is the answer begins it again, both as it should be. Three tests: log before and film after; an answer
     given before the film was changed stays as recorded (decision 52); a changed right frame still changes the hash.
+69. **A finished case keeps the papers he laid, behind the option** (S15's question on 52). The option alone decides; the papers are only shown, in the case file, in the opened envelope and in
+    the recap, and are never judged again. One that is gone is left out. The row stays as in 65984c3c2, with one point open: a message is kept as chat and `seq`, and a `seq` counts. A line put in
+    front of it in the same chat must not make it show another man's sentence: name it the way S02 names a message, or show by a test that such an update begins the episode again.
+70. Accepted for good, so they leave the hand pages: a second "online" faster than 240 ms comes and stays its four seconds (S03); only a right code is free, a wrong one the writer has an answer
+    for costs its minutes (S06).
