@@ -32,7 +32,7 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-Eighteen tests use synthetic data, isolated fake accounts and five injected stops. An already
+Nineteen tests use synthetic data, isolated fake accounts and five injected stops. An already
 cancelled caller cannot add or clear pending state or start a store query. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
 The late-reply test suspends ownership and acknowledgement, then cancels the caller
@@ -40,6 +40,14 @@ or replaces the session before delivering success, unavailability or an I/O exce
 In all 12 cases the original pending marker survives and no late response publishes.
 Cancellation propagates and retired sessions return Rejected even for failed replies.
 Two refreshes on a fresh host recover the original account with one acknowledgement.
+
+The unsupported-account test settles the exact pending payment, then gives the host
+an empty account with a newer format header. Both the purchase callback and a reopened
+host verify the receipt and reject settlement. The file and waiting marker survive
+unchanged. No acknowledgement or publication occurs. The fixture then supplies the
+same empty account in a compatible format. The next two refreshes produce one durable
+grant and one acknowledgement, then clear the marker. This exercises the P45.03 guard.
+The coordinator does not convert or replace an unsupported file. Migration remains open.
 
 The two-row settlement test retires the session during the first or last receipt check,
 planning, commit, the first acknowledgement lookup, the first marker clear or publication.

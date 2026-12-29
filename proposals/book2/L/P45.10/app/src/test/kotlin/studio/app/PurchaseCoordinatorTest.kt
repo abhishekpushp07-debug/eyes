@@ -39,6 +39,7 @@ class PurchaseCoordinatorTest {
         var active = true
         var calls = 0
         var queries = 0
+        var verified = 0
         var beforeMarker = {}
         var afterMarker = {}
         var published: Entitlements? = null
@@ -71,7 +72,12 @@ class PurchaseCoordinatorTest {
 
         fun host(source: Store = observed, current: () -> Boolean = { active }) = PurchaseCoordinator(
             source, disk(),
-            verify = { (it == paid).also { after(Point.Verify) } },
+            verify = { row ->
+                val valid = row == paid
+                if (valid) verified++
+                after(Point.Verify)
+                valid
+            },
             acknowledged = {
                 after(Point.Record)
                 it.token in store.acknowledgements
@@ -139,6 +145,39 @@ class PurchaseCoordinatorTest {
             store.settle(paid)
             check(host().refresh() is Value && !Files.exists(waiting))
             check(published?.covers(title, 2) == true && calls == 1)
+        }
+    }
+
+    @Test fun unsupportedAccountDefersVerifiedSettlementUntilCompatibleRetry() = runBlocking {
+        with(Fixture()) {
+            val original = host()
+            val press = checkNotNull(original.begin(id))
+            buy(BuyState.Pending)
+            val payment = checkNotNull(store.pendingAttempt(id))
+            check(original.update(press, BuyState.Pending) is Value)
+            check(store.settle(payment, paid))
+            published = null
+            val compatible = byteArrayOf(0, 0, 0, 1, 0, 0, 0, 0)
+            val newer = compatible.clone().apply { this[3] = 2 }
+            Files.write(held, newer)
+            val rejected = Failure(StoreFailure.Rejected)
+            check(original.update(press, paid) == rejected) { "Unsupported file allowed $calls acknowledgements" }
+            check(Files.readAllBytes(held).contentEquals(newer) && Files.readString(waiting) == id.value)
+            active = false
+            stop = Point.Record
+            check(host(current = { true }).refresh() == rejected)
+            check(queries == 3 && verified == 2 && calls == 0 && store.acknowledgements.isEmpty())
+            check(Files.readAllBytes(held).contentEquals(newer) && Files.readString(waiting) == id.value)
+            check(published == null && disk().read().covers(title, 1) && !disk().read().covers(title, 2))
+
+            // The fixture supplies a compatible empty account. The coordinator never migrates it.
+            Files.write(held, compatible)
+            stop = null
+            val retry = host(current = { true })
+            repeat(2) { check(retry.refresh() is Value) }
+            check(verified == 4 && calls == 1 && store.acknowledgements == setOf(paid.token))
+            check(disk().read().purchased() == setOf(id) && published?.purchased() == setOf(id))
+            check(!Files.exists(waiting))
         }
     }
 
