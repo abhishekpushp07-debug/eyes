@@ -3,7 +3,8 @@ import unittest
 
 import screen_health as health
 
-LINE = {"memory_mb": 220, "decoders": 1, "frame_ms": 16.6, "battery": 2.5}
+LINE = {"memory_mb": 220, "decoders": 1, "frame_ms": 16.6, "battery": 2.5, "heat": 2}
+COOL = "IsStatusOverride: false\nThermalEventListeners:\n\tcallbacks: 3\nThermal Status: 0\nCached temperatures:\n"
 OLD = " App Summary\n     TOTAL:   204800       TOTAL SWAP PSS:     1200\n Objects\n"
 NEW = "** MEMINFO in pid 481 [x] **\n        TOTAL   204800   1 2 3\n     TOTAL PSS:   204800            TOTAL RSS:   301556       TOTAL SWAP PSS:      1200\n"
 DRAWN = "Stats since: 1ns\nTotal frames rendered: 1200\nJanky frames: 12 (1.00%)\n90th percentile: 9ms\n95th percentile: 14ms\n99th percentile: 30ms\n"
@@ -20,8 +21,8 @@ def power(counter, level=80, usb="false"):
     return f"Current Battery Service state:\n  AC powered: false\n  USB powered: {usb}\n  Wireless powered: false\n  Charge counter: {counter}\n  level: {level}\n  scale: 100\n"
 
 
-def look(memory=NEW, decoders=codecs((481, "non-secure-codec/video-codec:[1]")), battery=power(4_000_000)):
-    return {"memory": memory, "decoders": decoders, "battery": battery}
+def look(memory=NEW, decoders=codecs((481, "non-secure-codec/video-codec:[1]")), battery=power(4_000_000), heat=COOL):
+    return {"memory": memory, "decoders": decoders, "battery": battery, "heat": heat}
 
 
 class ScreenHealthTest(unittest.TestCase):
@@ -56,6 +57,28 @@ class ScreenHealthTest(unittest.TestCase):
         self.assertEqual({"passed"}, set(words([look(), look(battery=power(3_875_000))]).values()))
         self.assertEqual("failed", words([look(), look(memory=heavy), look()])["memory_mb"])
         self.assertEqual("failed", words([look(), look(battery=power(3_874_000))])["battery"])
+
+    def test_a_phone_that_grew_hot_in_between_is_named(self):
+        hot = COOL.replace("Status: 0", "Status: 3")
+        self.assertEqual((0, 3), (health.heat(COOL), health.heat(hot)))
+        for text in ("", "Can't find service: thermalservice", COOL.replace("Override: false", "Override: true"), COOL + COOL):
+            self.assertIsNone(health.heat(text))
+        words = lambda middle: {name: word for name, _, _, word in health.judge(LINE, health.numbers([look(), look(heat=middle), look()], DRAWN, 481))}
+        self.assertEqual(["failed", "passed", "not measured"], [words(text)["heat"] for text in (hot, COOL.replace("Status: 0", "Status: 2"), "")])
+
+    def test_a_room_is_turned_to_and_fro_until_the_next_look(self):
+        now, said = [0.0], []
+
+        def adb(*args):
+            said.append(args[1:])
+            now[0] += health.SWIPE_MS / 1000 if args[1] == "input" else 0
+            return "Physical size: 1440x3200\nOverride size: 1080x2400"
+
+        health.turning(adb, lambda: now[0])(4)
+        there, back = ("input", "swipe", "270", "800", "810", "800", "1500"), ("input", "swipe", "810", "800", "270", "800", "1500")
+        self.assertEqual([("wm", "size"), there, back, there], said)
+        with self.assertRaisesRegex(RuntimeError, "how large"):
+            health.turning(lambda *args: "")
 
     def test_ten_minutes_are_watched_and_a_new_start_of_the_app_voids_them(self):
         now, pids = [0], ["481"]
