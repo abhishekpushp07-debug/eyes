@@ -126,17 +126,32 @@ fun main() {
                 check(restored.changes.value == 0L && picker.preview() === mark)
             }
             check(sent.isEmpty() && writer.outstanding == null && picker.preview() === mark)
+            if (version == 0) {
+                val narrow = comfort.present(checkNotNull(previous).entry, type, 16, sample)
+                var calls = 0
+                words.forEachHighlight(narrow, mark) { _, _ ->
+                    calls++
+                    picker.state.tap(0)
+                }
+                check(calls == 1 && picker.preview() !== mark)
+            }
             previousMark = mark
             stale = {
                 check(!node.pick() && !picker.confirm(mark) && !picker.save(mark))
                 host.close()
             }
             if (version == versions.lastIndex) {
-                check(picker.confirm(mark) && !picker.confirm(mark))
+                host.close()
+                check(!node.pick())
+                for (end in listOf(mark.words.indexOf('\u0301'), mark.words.lastIndex)) {
+                    val cut = mark.offsets.first until mark.offsets.first + end
+                    check(!words.reopen(mark.copy(offsets = cut, words = mark.words.take(end))))
+                    check(picker.preview() === mark)
+                }
+                liveReflow(path, words, labels, mark)
                 check(sent == listOf(Phrase(item, "echo\n\ne\u0301\t😀")))
                 val child = checkNotNull(writer.outstanding)
                 check(writer.terminal(child, true) && writer.acknowledge(child, true))
-                host.close()
             }
         }
         check(saved.changes.value == 0L)

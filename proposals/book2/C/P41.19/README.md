@@ -67,7 +67,7 @@ each tab between cells or field parts when computing the UTF-16 sourceStart.
 Repeated text remains at its own position. forEachLine reports offsets in
 the whole source and -1 for a timestamp. Other surfaces still start at zero.
 
-The host/reader test runs against the unmodified G47 reader and scan page.
+The host/reader test runs against the unmodified G reader and scan page.
 Compile it in a joint JVM test module with the host check above, adding
 the following sources and the G47 serialization core jar to the classpath.
 Keep internal reader types out of hub production.
@@ -82,22 +82,27 @@ two-page document. Android layout and live selector wiring remain open.
 
 ## Reflow with a live word selection
 
-In the joint host, retain the same DocWords picker while remeasuring a
-page. Call words.forEachHighlight(plan, mark) with the exact picker preview
-and each run's new plan from forEachReadingRun. Draw the returned inclusive
-UTF-16 range within that wrapped line. An empty line advances the source
-offset without drawing a highlight. The picker keeps the original line
-breaks and tabs when the player confirms the phrase. Keep drawing
-passive on the UI thread. Keep the structured P31.23 row as the single spoken
-node. On republication replace the WordConfirmation.Source even for equal
-text and retire old controls. Only the current picker may confirm a mark.
+Retain the same DocWords picker during display-only reflow. For each
+forEachReadingRun plan call `words.forEachHighlight(plan, mark, mounted)`
+with the exact preview. Supply a side-effect-free predicate checking both
+the display job and the current layout identity. The default assumes a
+synchronous draw with a fixed display. Each inclusive UTF-16 range belongs
+to one wrapped line. Blank lines advance the offset without drawing ink.
+The original phrase keeps every tab and line break.
 
-For the reader check above, add host/reader/selection/*.kt, all main
-sources from G P31.05, P31.09, P31.15, P31.23 and P31.23/host, and the
-technical, P26.05 and P26.07 inputs listed in G P31.15/check.sh. Run
-studio.apps.files.doc.ReaderSelectionTestKt. The register fixture uses
-whitespace-delimited tokens checked by the real writer. It reopens saved
-2× settings during wide, narrow and wide-again layout, retaining one
-selection across a blank line, a combining mark and the next cell.
-Android rendering,
-the live word measurer and app wiring remain open.
+Cancel the old observer and close its PaperReadingHost before attaching a
+replacement. Reopen settings and remeasure with the new phone sample.
+Use the P31.23 row as the spoken node. Selection alone cannot establish
+accessibility focus. With unknown focus across roots, stop the old input
+and require fresh traversal. A new source publication, even with identical
+text, requires a new WordConfirmation.Source and fresh controls.
+
+For the check above add host/reader/selection/*.kt, G P31.05, P31.09,
+P31.15, P31.23 and P31.23/host main sources, plus the technical, P26.05
+and P26.07 inputs in G P31.15/check.sh. Add P41.16 ScreenReaderRobot.kt
+to the joint test only. Run studio.apps.files.doc.ReaderSelectionTestKt.
+At G 78728a3, the synthetic register keeps its selection through bold,
+1.5× to 2× scale, a new display and a return to 1.5×. It rejects a
+split combining sequence and a split surrogate. Token spans come from
+whitespace runs validated by the writer. Live measurement, screen-reader
+focus, Android rendering and app wiring remain open.
