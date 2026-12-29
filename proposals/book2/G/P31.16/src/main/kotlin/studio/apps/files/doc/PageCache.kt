@@ -3,6 +3,10 @@ package studio.apps.files.doc
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 import kotlin.math.ceil
+import kotlin.math.floor
+import studio.apps.files.scan.Region
+import studio.apps.files.scan.ScanPage
+import studio.script.model.ir.Document
 
 /** One document and theme. Only recording a detail runs off the viewer thread. */
 internal class PageCache(
@@ -15,13 +19,74 @@ internal class PageCache(
 
     data class Key(val page: Int, val width: Int, val scaleBucket: Float)
     data class Scan(val width: Int, val height: Int)
-    data class Layout(val sheet: Sheet, val bytes: Long, val scan: Scan? = null)
+    data class Layout(
+        val sheet: Sheet, val bytes: Long, val scan: Scan? = null,
+        val image: String? = null, val measured: PageLayout? = null,
+    )
     data class Clip(val left: Int, val top: Int, val right: Int, val bottom: Int)
-    data class Request(val area: Clip, val zoom: Float, val decode: Scan?)
+    data class Request(val area: Clip, val zoom: Float, val decode: Scan?) {
+        @Volatile internal var undelivered = false
+    }
 
     interface Backend {
-        fun measure(key: Key): Layout?
+        fun measure(key: Key, sibling: Layout?): Layout?
         fun record(key: Key, layout: Layout, request: Request): Picture?
+    }
+
+    /** Snapshot only image identities. Selection and the live dispatcher stay on the viewer thread. */
+    class DocumentPages(
+        val document: Document,
+        private val templates: TemplateLayout,
+        scans: List<ScanPage>,
+        private val dimensions: (String) -> Scan?,
+        private val retainedBytes: (PageLayout) -> Long,
+        private val recordSheet: (Key, Sheet, Request) -> Picture?,
+        private val recordScan: (String, Clip, Request) -> Picture?,
+    ) : Backend {
+        private val images = scans.associate {
+            require(it.transcript.fallback === document)
+            it.transcript.page to it.image
+        }.also { require(it.size == scans.size) }
+
+        override fun measure(key: Key, sibling: Layout?): Layout? {
+            if (key.page > document.pages.size) return null
+            val image = images[key.page]
+            if (image != null) {
+                val size = dimensions(image) ?: return null
+                if (size.width <= 0 || size.height <= 0 || (size.width == 1 && size.height == 1)) return null
+                val height = (size.height.toLong() * key.width + size.width - 1) / size.width
+                if (height > Int.MAX_VALUE) return null
+                val sheet = Sheet(null, height.toInt(), emptyList())
+                return Layout(sheet, retainedBytes(PageLayout(key.width, listOf(sheet))), size, image)
+            }
+            val measured = sibling?.measured ?: templates.measure(document, key.width, key.scaleBucket)
+            if (measured.width != key.width || measured.sheets.size != document.pages.size) return null
+            val bytes = sibling?.bytes ?: retainedBytes(measured)
+            return Layout(measured.sheets[key.page - 1], bytes, measured = measured)
+        }
+
+        override fun record(key: Key, layout: Layout, request: Request): Picture? {
+            val area = request.area
+            val size = layout.scan
+            if (size == null) {
+                val sheet = layout.sheet
+                val visible = if (request.zoom == 1f) sheet else sheet.copy(lines = sheet.lines.filter {
+                    it.top < area.bottom && it.top.toLong() + it.height > area.top
+                })
+                return recordSheet(key, visible, request)
+            }
+            // Round source edges outwards. A small crop never needs a whole-image decode.
+            fun edge(x: Int, span: Int, source: Int, up: Boolean = false): Int =
+                ((x.toLong() * source + if (up) span - 1 else 0) / span).toInt()
+            val height = layout.sheet.height
+            val crop = Clip(
+                edge(area.left, key.width, size.width), edge(area.top, height, size.height),
+                edge(area.right, key.width, size.width, true), edge(area.bottom, height, size.height, true),
+            )
+            val target = request.decode ?: return null
+            val decode = Scan(minOf(target.width, crop.right - crop.left), minOf(target.height, crop.bottom - crop.top))
+            return recordScan(layout.image ?: return null, crop, request.copy(decode = decode))
+        }
     }
 
     interface Picture {
@@ -31,7 +96,9 @@ internal class PageCache(
         fun release()
     }
 
-    private class Entry(val key: Key, val layout: Layout, val base: Picture) {
+    private class Charge { var users = 0 }
+
+    private class Entry(val key: Key, val layout: Layout, val base: Picture, val charge: Charge) {
         @Volatile var requested: Request? = null
         var detail: Picture? = null
     }
@@ -55,7 +122,8 @@ internal class PageCache(
         val old = iterator.next()
         iterator.remove()
         discardDetail(old)
-        bytes -= old.layout.bytes + old.base.bytes
+        bytes -= old.base.bytes
+        if (--old.charge.users == 0) bytes -= old.layout.bytes
         old.base.release()
     }
 
@@ -75,18 +143,23 @@ internal class PageCache(
         if (closed || page < 1 || width < 1 || !scaleBucket.isFinite() || scaleBucket <= 0f) return null
         val key = Key(page, width, scaleBucket)
         pages[key]?.let { return it.key }
-        val layout = backend.measure(key) ?: return null
+        val sibling = pages.values.firstOrNull {
+            it.layout.measured != null && it.key.width == width && it.key.scaleBucket == scaleBucket
+        }
+        val layout = backend.measure(key, sibling?.layout) ?: return null
         if (layout.bytes !in 0 until budget || layout.sheet.height <= 0) return null
         if (layout.scan != null && (layout.scan.width < 1 || layout.scan.height < 1)) return null
         val area = Clip(0, 0, width, layout.sheet.height)
         val base = backend.record(key, layout, request(layout, area, 1f)) ?: return null
-        if (base.bytes !in 1..(budget - layout.bytes)) {
+        if (closed || base.bytes !in 1..(budget - layout.bytes)) {
             base.release()
             return null
         }
-        val cost = base.bytes + layout.bytes
+        // Pin the shared layout before evicting. Its previous last user may be the LRU page.
+        val charge = if (sibling != null && layout.measured === sibling.layout.measured) sibling.charge else Charge()
+        val cost = base.bytes + if (charge.users++ == 0) layout.bytes else 0L
         while (bytes > budget - cost) evictOldest()
-        pages[key] = Entry(key, layout, base)
+        pages[key] = Entry(key, layout, base, charge)
         bytes += cost
         return key
     }
@@ -103,7 +176,8 @@ internal class PageCache(
             return
         }
         val job = request(entry.layout, visible, zoom)
-        if (entry.requested == job) return
+        val pending = entry.requested
+        if (pending == job && !pending.undelivered) return
         discardDetail(entry)
         entry.requested = job
         try {
@@ -117,12 +191,38 @@ internal class PageCache(
                 try {
                     viewer.execute { install(entry, job, picture) }
                 } catch (_: RejectedExecutionException) {
+                    job.undelivered = true
                     picture?.release()
                 }
             }
         } catch (_: RejectedExecutionException) {
             entry.requested = null
         }
+    }
+
+    /** Compute overlay geometry on selection change. Draw it after replay under the same transform. */
+    fun outline(key: Key, page: ScanPage, words: Region? = null): Clip? {
+        val document = (backend as? DocumentPages)?.document ?: return null
+        if (page.transcript.fallback !== document || page.transcript.page != key.page) return null
+        val entry = pages[key] ?: return null
+        if (entry.key !== key || entry.layout.image != page.image) return null
+        val sheet = entry.layout.sheet
+        if (page.image == null) {
+            if (words != null) return null
+            val source = page.selected?.line ?: return null
+            val box = sheet.lines.firstOrNull { it.source == source } ?: return null
+            val left = box.slots.minOf { it.left }
+            val right = box.slots.maxOf { it.left + it.width }
+            return Clip(floor(left).toInt(), box.top, ceil(right).toInt().coerceAtMost(key.width), box.top + box.height)
+        }
+        val line = page.outline ?: return null
+        val box = words ?: line
+        if (words != null && (page.selected == null || !box.valid() || box.left < line.left || box.right > line.right ||
+                box.top < line.top || box.bottom > line.bottom)) return null
+        return Clip(
+            floor(box.left * key.width).toInt(), floor(box.top * sheet.height).toInt(),
+            ceil(box.right * key.width).toInt(), ceil(box.bottom * sheet.height).toInt(),
+        )
     }
 
     private fun install(entry: Entry, job: Request, picture: Picture?) {

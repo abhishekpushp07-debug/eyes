@@ -1,21 +1,31 @@
 # P31.16 · Page recording cache
 
-Keep P31.02, P31.05 and P31.07 beside this directory. Run `bash check.sh LIB CORE` with HotSpot JDK 21,
-Kotlin 2.5.0 compiler and runtime jars, JUnit 4.13.2 and Hamcrest 1.3 in LIB and the
-kotlinx-serialization-core-jvm 1.10.0 jar as CORE. The allocation test needs ThreadMXBean allocation support.
+Keep P31.02, P31.05 and P31.07 beside this folder. Run `bash check.sh LIB CORE` under HotSpot JDK 21.
+LIB contains Kotlin 2.5.0 compiler and runtime jars, JUnit 4.13.2 and Hamcrest 1.3. CORE points to
+kotlinx-serialization-core-jvm 1.10.0. The replay allocation test needs ThreadMXBean allocation support.
+The script compiles the model and files separately with strict explicit API and checks the source hashes.
 
-Use one cache per viewer, document and theme. Supply the tier budget in bytes. Keep the key returned
-by prepare for each resident page and replace it after eviction. Width and font scale bucket affect
-layout. Pinch zoom is a transform. Before draw, pass viewport changes as a clipped page-space rectangle
-and zoom. A detail replaces the base only for that viewport. Close the cache on viewer exit.
+Use one PageCache per bound document, theme and set of available image keys. Pass the tier limit in
+bytes. DocumentPages accepts the same document instance as each ScanPage, with its immutable template
+table and current scan bindings. Missing and unmapped images use the measured transcript. Rebuild on
+image availability changes. The viewer owns the development tag, live line actions and word writer.
 
-The backend supplies an immutable measured Sheet, exact retained byte costs, optional scan dimensions,
-a sized region decoder and recordings that replay without allocation. Return null on a failed recording.
-The worker executor runs detail capture off the viewer thread. Route swaps through a serial viewer
-executor and drain completions on shutdown. Keep backend release safe on rejected delivery.
+- Keep the key returned by prepare and replace it after eviction. Each width and scale bucket shares
+  one whole-document measurement across resident typed pages. Charge retainedBytes for that whole table
+  once, or for a scan's single geometry sheet. Each picture declares its separate retained cost.
+- Record typed slots at their original positions and clip to the requested page-space rectangle.
+  Scans receive an outward-rounded source crop in pixels and a target decode size capped by that crop.
+  Use the image pipeline's sized region decoder. Return null on failure. Replay must compensate for
+  the crop and recording scale without allocating.
+- Pass each viewport change before drawing. Record detail on the worker and deliver it to the serial
+  viewer executor. Close on exit and drain queued completions. Rejected delivery releases on the worker.
+- Compute outline on selection changes outside draw. Draw that overlay after replay under the same
+  transform. For a word selection pass the current picker's normalized region. Clear it with the picker.
+  A typed fallback uses its whole selected line box.
 
-Synthetic JVM draft. The counter covers warmed replay with a test picture. Cache accounting covers
-resident measurements and recordings, excluding queued work and decoder scratch memory. Android
-recording, real sized decodes, tier enforcement across transient memory and device timing remain open.
-Keep P31.05, P31.07, P17.05, P19.21 and original JVM checks. P25.25, owner GO and approved P26.01
-book2-start remain prerequisites for integration.
+Synthetic JVM draft. TemplateEngine and ScanPage are real proposal sources. Metrics, image dimensions,
+recording, playback and byte costs are synthetic. The allocation counter covers warmed cache replay.
+The budget covers resident layouts and pictures. Queued work, transient decoder memory, tier integration,
+Android recording and clipping, sized image pipeline calls, gesture timing and device evidence remain open.
+Keep P31.05, P31.07, P17.05, P19.21 and original JVM checks. P25.25, owner GO and approved immutable
+P26.01 book2-start remain prerequisites for integration.

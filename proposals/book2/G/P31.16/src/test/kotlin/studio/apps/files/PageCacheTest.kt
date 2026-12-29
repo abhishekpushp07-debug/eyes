@@ -3,13 +3,15 @@ package studio.apps.files
 import com.sun.management.ThreadMXBean
 import java.lang.management.ManagementFactory
 import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 import org.junit.Assert.*
 import org.junit.Test
-import studio.apps.files.doc.PageCache
 import studio.apps.files.doc.PageCache.*
-import studio.apps.files.doc.Sheet
+import studio.apps.files.doc.*
+import studio.apps.files.scan.*
+import studio.script.model.ir.*
 
-class PageCacheTest {
+internal class PageCacheTest {
     private val worker = ArrayDeque<Runnable>()
     private val ui = ArrayDeque<Runnable>()
     private val measures = mutableListOf<Key>()
@@ -34,7 +36,7 @@ class PageCacheTest {
     }
 
     private val backend = object : Backend {
-        override fun measure(key: Key): Layout {
+        override fun measure(key: Key, sibling: Layout?): Layout {
             measures.add(key)
             return Layout(Sheet(null, 200, emptyList()), 64, scan)
         }
@@ -152,5 +154,188 @@ class PageCacheTest {
         assertTrue(cache.draw(key, 1f, 0f, 0f))
         assertFalse(cache.draw(key, Float.NaN, 0f, 0f))
         assertEquals(2L * 1024 * 1024, cache.bytes)
+    }
+
+    private val document = Document(
+        "sample", "plain", listOf(
+            Page(listOf(Para(listOf("alpha", "beta"), "auto"))),
+            Page(listOf(Field("label", "value"))),
+            Page(listOf(Para(listOf("gamma"), "auto"))),
+        ), DocMeta(), stubPages = 5,
+    )
+    private val region = Region(.125, .25, .875, .75)
+    private val noActions = object : LineActions {
+        override fun available(target: LineTarget) = emptySet<LineAction>()
+        override fun dispatch(target: LineTarget, action: LineAction): Boolean = error("Drawing cannot write")
+    }
+
+    private fun page(image: String?, source: Document = document) =
+        ScanPage(ScanLines(source, 2, listOf(region)), image, true, noActions)
+
+    private val buckets = mutableListOf<Pair<Int, Float>>()
+    private val sheets = mutableListOf<Sheet>()
+    private val crops = mutableListOf<Clip>()
+    private val engine = TemplateEngine(
+        mapOf("plain" to TemplateParams(
+            "form", Margins(2, 3, 4, 5), FontRole.SERIF, Numbering.ROMAN, header = "header",
+        )),
+        TextHeight { _, _ -> 10 },
+    )
+
+    private fun documentCache(page: ScanPage, budget: Long = 1024): PageCache {
+        val templates = object : TemplateLayout {
+            override fun measure(doc: Document, width: Int, scale: Float): PageLayout {
+                buckets.add(width to scale)
+                return engine.measure(doc, width, scale)
+            }
+        }
+        val pages = DocumentPages(
+            document, templates, listOf(page), { scan }, { 20L },
+            { _, sheet, request ->
+                sheets.add(sheet)
+                Frame(request, 40L).also(recordings::add)
+            },
+            { image, crop, request ->
+                assertEquals("image", image)
+                crops.add(crop)
+                Frame(request, 40L).also(recordings::add)
+            },
+        )
+        return PageCache(pages, Executor { worker.addLast(it) }, Executor { ui.addLast(it) }, budget)
+    }
+
+    @Test fun oneRealMeasurementPerBucketPreservesGlobalNumberingAndSkipsStubs() {
+        val pages = documentCache(page(null))
+        repeat(20) { i ->
+            val scale = if (i < 10) 1f else 1.3f
+            val key = requireNotNull(pages.prepare(i % 3 + 1, 100, scale))
+            val zoom = 1f + i / 10f
+            pages.viewport(key, zoom, Clip(0, 0, 50, 20))
+            assertTrue(pages.draw(key, zoom, 0f, 0f))
+        }
+        assertEquals(listOf(100 to 1f, 100 to 1.3f), buckets)
+        assertEquals(6, sheets.size)
+        assertEquals(280L, pages.bytes)
+        assertEquals(listOf(1, 2, 3, 4), sheets.take(3).flatMap { it.lines.mapNotNull(LineBox::source) })
+        assertEquals("II", sheets[2].lines.last().slots.first().text)
+        assertNull(pages.prepare(4, 100, 1f))
+        assertNotNull(pages.prepare(1, 101, 1f))
+        assertEquals(3, buckets.size)
+        pages.close()
+        while (worker.isNotEmpty()) worker.removeFirst().run()
+        assertTrue(ui.isEmpty())
+        assertEquals(7, sheets.size)
+        assertTrue(recordings.all { it.released })
+        assertEquals(0L, pages.bytes)
+    }
+
+    @Test fun evictingLastSiblingTransfersTheSharedChargeAndInvalidatesItsKey() {
+        val pages = documentCache(page(null), 60)
+        val old = requireNotNull(pages.prepare(1, 100, 1f))
+        for (number in listOf(2, 3, 1)) {
+            assertNotNull(pages.prepare(number, 100, 1f))
+            assertEquals(60L, pages.bytes)
+        }
+        assertEquals(1, buckets.size)
+        assertFalse(pages.draw(old, 1f, 0f, 0f))
+        assertEquals(3, recordings.count { it.released })
+        assertNotNull(pages.prepare(1, 100, 1.3f))
+        assertEquals(2, buckets.size)
+        pages.close()
+        assertEquals(0L, pages.bytes)
+    }
+
+    @Test fun fallbackSelectionAndClippedDetailKeepTheOriginalLineBox() {
+        val page = page(null)
+        val pages = documentCache(page)
+        val key = requireNotNull(pages.prepare(2, 100, 1f))
+        assertTrue(page.showPictureOwed)
+        assertTrue(page.select(LineTarget(document.id, 3)))
+        assertEquals(Clip(2, 13, 96, 23), pages.outline(key, page))
+        pages.viewport(key, 3f, Clip(20, 13, 60, 20))
+        worker.removeFirst().run()
+        ui.removeFirst().run()
+        assertEquals(sheets.first().lines.last(), sheets.last().lines.single())
+        assertEquals(listOf(Part.LABEL, Part.VALUE), sheets.last().lines.single().slots.map(Slot::part))
+        assertEquals(Clip(2, 13, 96, 23), pages.outline(key, page))
+        page.clear()
+        assertNull(pages.outline(key, page))
+        assertTrue(crops.isEmpty())
+        assertEquals(1, buckets.size)
+        pages.close()
+    }
+
+    @Test fun mappedScanUsesOutwardSourceCropSizedDecodeAndLiveSelectionWithoutRerecording() {
+        scan = Scan(301, 502)
+        val page = page("image")
+        val pages = documentCache(page)
+        val key = requireNotNull(pages.prepare(2, 100, 1f))
+        assertTrue(buckets.isEmpty())
+        assertEquals(Clip(0, 0, 301, 502), crops.single())
+        assertEquals(Scan(100, 167), recordings.single().request.decode)
+        assertTrue(page.openSearchHit(LineTarget(document.id, 3)))
+        assertEquals(Clip(12, 41, 88, 126), pages.outline(key, page))
+        val words = Region(.25, .25, .5, .75)
+        assertNull(pages.outline(key, page, words))
+        assertTrue(page.longPress(.5, .5))
+        assertEquals(Clip(25, 41, 50, 126), pages.outline(key, page, words))
+        assertNull(pages.outline(key, page, words.copy(left = 0.0)))
+        assertEquals(1, recordings.size)
+        pages.viewport(key, 10f, clip)
+        worker.removeFirst().run()
+        ui.removeFirst().run()
+        assertEquals(Clip(60, 90, 241, 271), crops.last())
+        assertEquals(Request(clip, 10f, Scan(181, 181)), recordings.last().request)
+        assertTrue(pages.draw(key, 10f, 5f, 9f))
+        assertEquals(1, recordings.last().count)
+        assertEquals(Clip(25, 41, 50, 126), pages.outline(key, page, words))
+        page.clear()
+        assertNull(pages.outline(key, page, words))
+        pages.close()
+    }
+
+    @Test fun wrongDocumentOrImageNeverSuppliesOverlayAndInvalidDimensionsKeepOldPage() {
+        val scanPage = page("image")
+        val pages = documentCache(scanPage)
+        val old = requireNotNull(pages.prepare(1, 100, 1f))
+        for (invalid in listOf(null, Scan(0, 1), Scan(1, 1), Scan(1, Int.MAX_VALUE))) {
+            scan = invalid
+            assertNull(pages.prepare(2, 100, 1f))
+        }
+        assertTrue(pages.draw(old, 1f, 0f, 0f))
+        scan = Scan(301, 502)
+        val key = requireNotNull(pages.prepare(2, 100, 1f))
+        for (other in listOf(page("other"), page(null), page("image", document.copy()))) {
+            assertTrue(other.select(LineTarget(document.id, 3)))
+            assertNull(pages.outline(key, other))
+        }
+        pages.close()
+        assertNull(pages.outline(key, scanPage))
+    }
+
+    @Test fun identicalViewportCanRetryAfterWorkerAndViewerRejection() {
+        var rejectWorker = true
+        var rejectViewer = true
+        val pages = PageCache(backend, Executor {
+            if (rejectWorker) throw RejectedExecutionException()
+            worker.addLast(it)
+        }, Executor {
+            if (rejectViewer) throw RejectedExecutionException()
+            ui.addLast(it)
+        })
+        val key = requireNotNull(pages.prepare(1, 100, 1f))
+        pages.viewport(key, 3f, clip)
+        rejectWorker = false
+        pages.viewport(key, 3f, clip)
+        worker.removeFirst().run()
+        assertTrue(recordings.last().released)
+        rejectViewer = false
+        pages.viewport(key, 3f, clip)
+        worker.removeFirst().run()
+        ui.removeFirst().run()
+        assertTrue(pages.draw(key, 3f, 0f, 0f))
+        assertEquals(1, recordings.last().count)
+        pages.close()
+        assertTrue(recordings.all { it.released })
     }
 }
