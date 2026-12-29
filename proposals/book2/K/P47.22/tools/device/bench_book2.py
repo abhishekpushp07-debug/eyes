@@ -201,7 +201,7 @@ def numbers(phones, readings):
             raise ValueError('Wrong or missing object route')
         if not value and key in ('coldMs', 'lockMs', 'scrollP95Ms', 'touchFrames', 'chatPssMb', 'viewerPssMb',
                                   'decodeMs', 'loadMs', 'pairMb', 'objectSwitchMs',
-                                  'firstFrameMs', 'seekMs', 'stepBackMs'):
+                                  'stressChatP95Ms', 'firstFrameMs', 'seekMs', 'stepBackMs'):
             raise ValueError('Missing positive timing, memory or count')
         if key == 'wrongSeeksOf50':
             if type(sample.attempts) is not int or sample.attempts != 50 or value > 50:

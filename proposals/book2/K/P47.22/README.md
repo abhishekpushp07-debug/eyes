@@ -29,6 +29,7 @@ Treat limits as inclusive maxima except explicit strict bounds. Retain the stric
 under 40 ms, P47.09 under 3 MB and P49.24 timings pending reconciliation with the addendum.
 Keep P47.20 at 15 MB pending ADR-0019. Do not infer Lite or Mid limits from another tier.
 Only the Lite stress scroll inherits Floor by explicit P47.16 instruction.
+Require a positive stressChatP95Ms from P47.16. Keep Mid unscored.
 
 The in-memory `numbers` function takes named phone contexts and readings. Use non-identifying
 aliases, one build, one date and one physical phone per section. Use exact decimal strings.

@@ -62,6 +62,19 @@ class BenchPlanTest(unittest.TestCase):
         self.assertNotIn('R02', budget + ordinary + other)
         self.assertEqual(len(BUDGETS), ordinary.count('not yet measured'))
         self.assertEqual(len(OTHER), other.count('not yet measured'))
+        for tier in TIERS:
+            phone = replace(FLOOR, tier=tier)
+            for value in ('0', '-0', '0.000000'):
+                with self.assertRaises(ValueError):
+                    numbers([phone], [replace(readings[1], phone=phone, value=value)])
+            if tier == 'Mid':
+                with self.assertRaises(ValueError):
+                    numbers([phone], [replace(readings[1], phone=phone, value='1')])
+                continue
+            edge = '8.300000' if tier == 'Reference' else '16.600000'
+            for value, status in ((edge, 'pass'), (edge[:-1] + '1', 'fail')):
+                row = replace(readings[1], phone=phone, value=value)
+                self.assertIn(f'| {value} | R02 | {status} |', numbers([phone], [row]))
 
     def test_strict_limit_and_signed_startup_delta(self):
         for value, expected in (('40', 'fail'), ('39.999', 'pass'), ('-1', 'pass')):
