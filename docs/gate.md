@@ -23,6 +23,13 @@ A failure makes the gate exit with an error. The summary gives the task path and
 | `ledgerCheck` | Each completed pocket has its required passing test results and prerequisites. |
 | `simTitles` | The simulation task accepts every selected title. |
 
+`ledgerCheck` reads `docs/ledger.csv` and one ledger for each crew of Book 3, `docs/book3/ledger/sNN.csv`, against every
+`docs/book*/pockets.json`. A crew's ledger holds only the phases of that crew. An open mark needs an open check: `pending-device`
+a `DEV`, `pending-live` a `LIVE`, `pending-story` a `STORY`. A `done` pocket may stand on these and on `pending-build`,
+never on one that is blocked, waiting or missing. Book 1 keeps its four marks.
+The keeper of the join writes Book 3's index with `python3 tools/book3/pockets.py`. Everybody may read what is wrong with a
+work order with `--check`; until a phase has 25 pockets most rules only warn.
+
 The plan labels stages without registered tasks as skipped. Use `./gradlew koverHtmlReport` for the
 merged JVM and Android report in `build/reports/kover/html/index.html`.
 
@@ -34,3 +41,20 @@ It limits lint, unit tests, screenshots and coverage to these modules. Shared bu
 unavailable comparison ref trigger the full gate. Global guards and the included build’s tests still run.
 The ledger needs actual test results, so modules missing their JUnit XML also run.
 Use the full gate for release evidence.
+
+## Without Google's repository
+
+`STUDIO_PURE=1 ./gradlew ...` builds `:kernel`, `:script:*`, `:engine`, `:sim`, `:testkit` and `build-logic` alone, with the real build
+files, checks and tests. The Android plugins stay out; `build-logic/pure` holds the few names of the Android plugin that the other checks
+mention, as empty interfaces. `tools/book3/g.sh` chooses this road by itself while the computer has no Android SDK. A green pure run says
+nothing about Android modules: their pockets stay `pending-build`.
+
+## After a merge
+
+`./gradlew gateFast -Pstudio.gate.base=<commit before the merge>` checks what the merge brought and nothing else: all source
+guards, the rows of the ledgers, `mountCheck`, and API, tests and screenshots of the changed modules and of those that depend
+on them. A change of a title adds `compileTitles`, `simTitles` and the modules that read titles, a change of `build-logic`
+its own tests. New lines in `settings.gradle.kts`, `config/`, `docs/`, `tools/` and `build-logic/` do not start the whole tree.
+Everything else outside a module does, for instance `gradle/libs.versions.toml`, and the gate names the file.
+An unknown commit fails at once. Left to the whole gate: `composeReportCheck`, `clockTest`, `koverVerify` and the test
+reports behind each done row.

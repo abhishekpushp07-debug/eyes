@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
-# One Gradle build at a time for the whole crew; the log goes to a file, only the first failure is printed.
+# One Gradle build at a time for the whole crew; the log goes to a file, only the first failure and the test count are printed.
 #   tools/book3/g.sh :engine:test --tests 'studio.engine.HandOverTest'
 root=$(git rev-parse --show-toplevel) && cd "$root" || exit 1
+SDK=${STUDIO_SDK:-/opt/android-sdk}
+# Until this computer has the Android SDK only :kernel :script:* :engine :sim :testkit and build-logic are built (settings.gradle.kts).
+if ! grep -qs "^sdk.dir=" local.properties; then
+  if [ -d "$SDK/platforms" ]; then echo "sdk.dir=$SDK" >> local.properties; else export STUDIO_PURE=1; fi
+fi
 mkdir -p build/book3-logs; log=build/book3-logs/$(date +%H%M%S)-$$.log
-exec 9>/tmp/book3-gradle.lock; flock 9
+exec 9>"${BOOK3_LOCK:-/tmp/book3-gradle.lock}"; flock 9
+: > "$log.start"
 ./gradlew --console=plain --max-workers=3 "$@" >"$log" 2>&1 9>&-; code=$?
 [ $code = 0 ] || grep -nE -A25 -m1 '^e: |FAILED$|^\* What went wrong' "$log" | cut -c1-260 | head -40
-echo "exit $code · $(grep -cE ' PASSED$' "$log") passed lines · log $log"; exit $code
+# Only results written by this run. Nothing written means every test task was up to date: say so instead of claiming a number.
+ran=$(find . -path '*/build/test-results/*' -name 'TEST-*.xml' -newer "$log.start" -exec grep -h -m1 '<testsuite ' {} + |
+  awk 'function n(k,  m){m=k"=\"[0-9]+";if(match($0,m)){return substr($0,RSTART+length(k)+2,RLENGTH-length(k)-2)}return 0}
+       {t+=n("tests");f+=n("failures")+n("errors");s+=n("skipped")}END{if(NR)printf "%d tests, %d failed, %d skipped",t,f,s;else printf "no test ran"}')
+rm -f "$log.start"
+echo "exit $code · $ran${STUDIO_PURE:+ · pure modules only} · log $log"; exit $code

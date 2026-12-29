@@ -21,19 +21,19 @@ import studio.engine.vm.Journal
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
 import studio.engine.world.World
-import studio.kernel.Outcome
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.coroutineContext
 
 /** One reader serializes all VM changes, including automatic sends from the director. */
 @Suppress("LongParameterList")
 internal class SessionActor(
     scope: CoroutineScope,
-    private val title: TitlePack,
+    val title: TitlePack,
     pack: EpisodePack,
     private val clock: WallClock,
     sleeper: Sleeper,
@@ -42,8 +42,8 @@ internal class SessionActor(
     dispatcher: CoroutineDispatcher?,
     autoSend: Boolean,
     gate: Gate?,
-    private val episodes: (Int) -> EpisodePack?,
-    private val storage: SessionStorage?,
+    val episodes: (Int) -> EpisodePack?,
+    val storage: SessionStorage?,
 ) {
     @get:JvmSynthetic
     internal var world: World = World.start(title, pack, carry, seed)
@@ -54,18 +54,24 @@ internal class SessionActor(
         private set
 
     val presenter = SessionDirector(title, clock, sleeper, autoSend)
-    private var seed = seed
+    var seed = seed
+        private set
     private var opening = world
-    private var openingCarry = carry
-    private var run = INITIAL
+    var openingCarry = carry
+        private set
+    var run = INITIAL
+        private set
     var saving: SessionSave? = null
         private set
-    private var closing = false
+    var closing = false
     val reader: Job
     var episode = pack
         private set
-    val mediaOrigins = SessionMediaIndex()
-    val files = SessionFileIndex(title)
+
+    // The next derived index is one more line of this kind.
+    private val indexes = mutableListOf<SessionIndex>()
+    val mediaOrigins = SessionMediaIndex().also(indexes::add)
+    val files = SessionFileIndex(title).also(indexes::add)
     val mailbox = sessionMailbox()
     val output =
         SessionPublication(
@@ -92,8 +98,7 @@ internal class SessionActor(
                     }
                 } finally {
                     mailbox.cancel()
-                    mediaOrigins.clear()
-                    files.clear()
+                    indexes.forEach(SessionIndex::clear)
                     active?.close()
                     saving?.close()
                 }
@@ -145,8 +150,7 @@ internal class SessionActor(
         run++
         opening = world
         val step = boot?.step ?: Vm.run(episode, world)
-        mediaOrigins.begin(output.current.playback.inc(), step, boot?.media)
-        files.begin(output.current.playback.inc(), step, boot?.files)
+        for (index in indexes) index.begin(output.current.playback.inc(), step, boot)
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
         loop.beginStep(step, recap != null, boot?.attendedDraft(title))
@@ -155,94 +159,26 @@ internal class SessionActor(
         storage?.boot = null
     }
 
-    private suspend fun handle(intent: Intent) {
-        when (intent) {
-            is Intent.Play -> play(intent.input)
-            is Intent.StartEpisode -> restart(intent.n)
-            is Intent.Slot -> slot(intent)
-            Intent.Close -> closeSession()
-            else -> updateOrNavigate(intent)
-        }
-    }
-
-    private suspend fun closeSession() {
-        saveAndFlush()
-        closing = true
-    }
-
-    private suspend fun updateOrNavigate(intent: Intent) {
-        val next = output.current.viewAfter(intent, loop.state.value, title.manifest)
-        if (next == null) handleDirectorOrRecovery(intent) else update(next)
-    }
-
-    fun update(view: ViewState) {
-        if (view == output.current.viewState) return
-        output.offer(output.current.copy(viewState = view, readThrough = view.readThrough))
-        save()
-    }
-
-    private suspend fun saveAndFlush(): Boolean {
-        val writer = saving ?: return true
-        save()
-        val ok = writer.flush()
-        // Close may finish the actor before the worker's queued acknowledgement is read.
-        val health = writer.health
-        if (ok || health is SaveHealth.FAILING) output.acknowledge(output.current, journal.inputs.size, health)
-        return ok
-    }
-
-    private suspend fun slot(intent: Intent.Slot) {
-        if (intent == Intent.RestartEpisode) {
-            if (!output.current.permitsRestart()) return output.reject("Open the title page first")
-            return restart(episode.header.episode, true)
-        }
-        save()
-        val action = if (storage != null && saving?.flush() == true) storage.perform(intent, title, seed) else denied()
-        when (action) {
-            is Outcome.Err -> {
-                if (intent is Intent.ExportSave) intent.reply.complete(action)
-                output.offer(output.current.copy(lastRejection = action.problems.first()))
-            }
-
-            is Outcome.Ok -> {
-                if (intent is Intent.ResetTitle) closing = true
-                action.value?.let { imported(it) }
-            }
-        }
-    }
-
-    private suspend fun imported(boot: Restored) {
-        val scope = CoroutineScope(kotlin.coroutines.coroutineContext)
+    suspend fun imported(boot: Restored) {
         val slot = checkNotNull(storage)
         active?.close()
         saving?.close()
         slot.boot = boot
-        saving = SessionSave(scope, slot, title, clock, ::committed)
-        episode = boot.pack
-        openingCarry = boot.carry
+        saving = SessionSave(CoroutineScope(coroutineContext), slot, title, clock, ::committed)
         seed = boot.seed
-        world = World.start(title, episode, openingCarry, seed)
-        begin(scope, null)
+        enter(boot.pack, boot.carry, null)
     }
 
-    private suspend fun restart(
-        n: Int,
-        requested: Boolean = false,
+    /** The caller has closed the episode before this one. Without a new carry the last opening still counts. */
+    suspend fun enter(
+        pack: EpisodePack,
+        carry: Carry?,
+        gate: Gate?,
     ) {
-        if (!requested && storage != null && !output.current.canAdvance(n)) return output.reject("Cannot rewind")
-        val pack = episodes(n) ?: storage?.source?.episode(world.episode.copy(episode = n))?.getOrNull()
-        if (pack == null || pack.header.episode != n || pack.header.title != title.manifest.id) {
-            output.reject("Episode is unavailable")
-            return
-        }
-        val gate = loop.state.value.gate
-        val nextCarry = if (n == episode.header.episode.inc()) world.result?.carry else null
-        saving?.flush()
-        active?.close()
         episode = pack
-        openingCarry = nextCarry ?: openingCarry
+        openingCarry = carry ?: openingCarry
         world = World.start(title, pack, openingCarry, seed)
-        begin(CoroutineScope(kotlin.coroutines.coroutineContext), gate)
+        begin(CoroutineScope(coroutineContext), gate)
     }
 
     suspend fun apply(
@@ -253,8 +189,7 @@ internal class SessionActor(
         if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
-        mediaOrigins.append(step)
-        files.append(step)
+        for (index in indexes) index.append(step)
         journal = journal.append(input, before, step)
         world = step.world
         if (world !== before && before.result == null) {
@@ -280,14 +215,5 @@ internal class SessionActor(
         output.offer(next, journal.inputs.size)
         save(replacement || storage?.boot?.notice == SessionNotice.RESTORED_FROM_BACKUP)
         if (replacement || next.justEnded(previous)) saving?.flush()
-    }
-
-    private fun save(replacement: Boolean = false) {
-        val writer = saving ?: return
-        val point =
-            loop.checkpoint { screen, paused, dismissed ->
-                Checkpoint(episode, world, journal, screen, openingCarry, seed, paused, dismissed)
-            }
-        writer.capture(point, output.current, run, replacement)
     }
 }
