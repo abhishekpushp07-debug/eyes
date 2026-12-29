@@ -45,15 +45,18 @@ internal class StillsPlayback(
         val decoder = decoders.current
         return report@{ reason ->
             if (!active || state.value is PlaybackState.Failed) return@report
-            // Switching to stills does not keep a lost drawing surface alive.
-            if (reason == ClipFault.SURFACE_LOST) {
-                if (source == null || source !== attachment || !clock.attached) return@report
-                detach()
-            }
-            if (size == ClipSize.STILLS) return@report
+            if (size == ClipSize.STILLS && reason != ClipFault.SURFACE_LOST) return@report
             when (reason) {
-                ClipFault.SURFACE_LOST -> if (!lost) {
+                ClipFault.SURFACE_LOST -> {
+                    if (source == null || source !== attachment || !clock.attached) return@report
+                    // A lost surface stays lost even when accounting delays the decoder refund.
+                    val fallback = lost && size != ClipSize.STILLS
                     lost = true
+                    try {
+                        detach()
+                    } finally {
+                        if (fallback) useStills(reason)
+                    }
                     return@report
                 }
                 ClipFault.DECODER_ERROR, ClipFault.NO_DECODER -> {
@@ -89,10 +92,10 @@ internal class StillsPlayback(
     }
 
     override fun detach() {
-        if (!active || attachment == null) return
+        if (!active) return
         attachment = null
-        lease.pressure()
         player.detach()
+        lease.pressure()
     }
 
     override fun play() {
@@ -117,7 +120,7 @@ internal class StillsPlayback(
             lease.host.keepScreenOn(false)
             if (size != ClipSize.STILLS) lease.host.dropVoice()
         }
-        if (state.value == PlaybackState.Ended) lease.release()
+        if (state.value == PlaybackState.Ended || attachment == null || size == ClipSize.STILLS) lease.release()
     }
 
     override fun frame(): Int = player.frame().also { sync() }

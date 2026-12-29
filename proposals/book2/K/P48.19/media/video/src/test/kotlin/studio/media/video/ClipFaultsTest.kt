@@ -3,6 +3,7 @@ package studio.media.video
 import android.view.Surface
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import studio.apps.evidence.clip.ClipForm
@@ -12,6 +13,8 @@ import studio.media.video.api.PlaybackState
 import studio.media.video.host.ClipFault
 import studio.media.video.host.ClipPicture
 import studio.media.video.host.ClipSize
+import studio.platform.memory.Pool
+import studio.platform.memory.PoolKind
 import studio.script.compiler.bind.TimeBinding
 import studio.script.compiler.bind.TimeForm
 import studio.script.compiler.bind.TimeOption
@@ -19,6 +22,13 @@ import studio.script.compiler.bind.bindStripTimes
 
 class ClipFaultsTest {
     private data class World(val open: Boolean = true, val score: Int = 0)
+
+    private class Pictures : Pool {
+        override val name = PoolKind.DECODED_PICTURES.id
+        var resident = 0L
+        override fun bytes() = resident
+        override fun trim(toBytes: Long) = Unit
+    }
 
     private fun run(fault: ClipFault?, small: Boolean = false): World {
         val f = ClipFixture()
@@ -110,6 +120,105 @@ class ClipFaultsTest {
             p.captureFaults()(fault)
             assertEquals(ClipSize.STILLS, p.size)
             assertEquals(listOf(fault), f.diagnostics)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
+    @Test fun failedEndRefundRetiresTheFaultBeforeFreshAdmission() {
+        for (callbackFirst in listOf(false, true)) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val p = f.open()
+            p.attach(Surface())
+            p.play()
+            val completed = p.captureFaults()
+            f.now = 5000
+            images.resident = -1
+            assertFailsWith<IllegalArgumentException> {
+                if (callbackFirst) completed(ClipFault.DECODER_ERROR) else p.picture()
+            }
+            assertEquals(PlaybackState.Ended, p.state.value)
+            assertTrue(!f.voice && !f.screen && f.diagnostics.isEmpty())
+            assertEquals(-1, f.releasedAt)
+            images.resident = 0
+            assertEquals(4608L, f.lease.bytes())
+            if (!callbackFirst) completed(ClipFault.NO_DECODER)
+            f.free = callbackFirst
+            p.play()
+            completed(ClipFault.NO_DECODER)
+            completed(ClipFault.DECODER_ERROR)
+            assertEquals(119, f.releasedAt)
+            assertEquals(2, f.attempts.size)
+            assertEquals(0, p.frame())
+            assertEquals(f.free, f.voice)
+            assertTrue(f.screen)
+            assertEquals(if (f.free) ClipSize.LARGE else ClipSize.STILLS, p.size)
+            assertEquals(if (f.free) emptyList() else listOf(ClipFault.NO_DECODER), f.diagnostics)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
+    @Test fun identicalReopenWaitsForRetirementAndIgnoresEveryOldSource() {
+        val images = Pictures()
+        val f = ClipFixture(images)
+        val surface = Surface()
+        val old = f.open()
+        old.attach(surface)
+        old.play()
+        val late = old.captureFaults()
+        f.now = 5000
+        images.resident = -1
+        assertFailsWith<IllegalArgumentException> { f.open() }
+        assertEquals(PlaybackState.Ended, old.state.value)
+        assertTrue(!f.voice && !f.screen)
+        images.resident = 0
+        val fresh = f.open()
+        assertEquals(119, f.releasedAt)
+        fresh.attach(surface)
+        fresh.play()
+        f.now += 1300
+        old.frame()
+        for (fault in ClipFault.entries) late(fault)
+        assertEquals(ClipPicture(31, 31, "key.31"), fresh.picture())
+        assertEquals(2, f.attempts.size)
+        assertTrue(f.voice && f.screen && f.diagnostics.isEmpty())
+        fresh.captureFaults()(ClipFault.DECODER_ERROR)
+        assertEquals(ClipPicture(31, 24, "key.31"), fresh.picture())
+        assertEquals(listOf(ClipFault.DECODER_ERROR), f.diagnostics)
+        fresh.close()
+        assertEquals(0L, f.lease.bytes())
+    }
+
+    @Test fun endRefundFailureCannotEraseEitherSurfaceLoss() {
+        for (failedLoss in 1..2) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val p = f.open()
+            val surface = Surface()
+            for (loss in 1..2) {
+                p.attach(surface)
+                p.play()
+                val report = p.captureFaults()
+                f.now += 5000
+                if (loss == failedLoss) {
+                    images.resident = -1
+                    assertFailsWith<IllegalArgumentException> { report(ClipFault.SURFACE_LOST) }
+                    images.resident = 0
+                }
+                report(ClipFault.SURFACE_LOST)
+                assertEquals(119, p.frame())
+                p.play()
+                assertEquals(PlaybackState.Ended, p.state.value)
+                assertEquals(512L, f.lease.bytes())
+                assertTrue(!f.screen && !f.voice)
+            }
+            assertEquals(listOf(ClipFault.SURFACE_LOST), f.diagnostics)
+            p.attachStrip()
+            p.play()
+            assertEquals(ClipPicture(0, 0, "key.0"), p.picture())
+            assertTrue(f.screen && !f.voice)
             p.close()
             assertEquals(0L, f.lease.bytes())
         }

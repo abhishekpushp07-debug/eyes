@@ -14,8 +14,9 @@ import studio.media.video.host.ClipSize
 import studio.media.video.host.DecoderSessions
 import studio.platform.device.DeviceTier
 import studio.platform.memory.MemoryBudget
+import studio.platform.memory.Pool
 
-internal class ClipFixture : ClipHost {
+internal class ClipFixture(images: Pool? = null) : ClipHost {
     val clip = ClipRef(AssetId("sample"), true, true, 120, 24)
     var now = 0L
     var tickPerRead = 0L
@@ -27,7 +28,7 @@ internal class ClipFixture : ClipHost {
     var releasedAt = -1
     val attempts = mutableListOf<ClipRef>()
     val diagnostics = mutableListOf<ClipFault>()
-    private val decoders = DecoderSessions(this, MemoryBudget(DeviceTier.Lite), 4096, 512)
+    private val decoders = DecoderSessions(this, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
     val lease = decoders.lease
     private val clock = FakeVideoEngine { now.also { now += tickPerRead } }
     override fun acquire(clip: ClipRef, frame: Int) = free.also {

@@ -43,6 +43,11 @@ area is visible and ready. It can play without a third Surface. Detach it on dis
 If a decoder error arrives before surface loss, the loss still detaches that surface.
 Wait for a drawable attachment, preserve the first diagnostic and ignore delayed
 loss reports from the old surface once the strip takes over.
+If the owner cannot sample a refund, the host keeps the decoder charged and silent.
+Correct the pool before retrying. A poll, move or replay at completion retires the
+old decoder before admitting another, even when reopening the identical clip.
+Surface loss retires the drawing area before the refund. A second distinct loss
+selects the strip once even if cleanup must wait. Reattach only after recovery.
 For decoder error, damage or model disable, pause at the current frame, release the
 decoder and stay in 2D through replay. Poll picture on the viewer thread.
 Draw the nearest one-second picture
