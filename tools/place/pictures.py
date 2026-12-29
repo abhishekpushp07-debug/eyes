@@ -43,6 +43,19 @@ def ways(kind, facing):
                                           (house.HORIZON - y) * ROUND_HIGH))).normalized()
 
 
+def place_of(kind, facing, way):
+    """The other way round: where in the picture this direction lies, or None when it is not in it."""
+    side, ahead, up = Matrix.Rotation(math.radians(facing), 3, "Z") @ way
+    if kind == "round":
+        x, y = math.atan2(side, ahead) / math.tau + 0.5, house.HORIZON - up / math.hypot(side, ahead) / ROUND_HIGH
+    elif ahead <= 0:
+        return None
+    else:
+        high = 2 * math.tan(math.radians(STILL_HIGH / 2))
+        x, y = 0.5 + side / ahead / high * STILL[1] / STILL[0], house.HORIZON - up / ahead / high
+    return (x, y) if 0 <= x < 1 and 0 <= y < 1 else None
+
+
 def visible(look, eye, way, size):
     """Which pixels show which name."""
     found = {}
@@ -72,11 +85,23 @@ def region(at, size, finger):
     return [box[0][0], box[1][0], box[0][1], box[1][1]]
 
 
-def regions(names, size, shown):
+def points(look, eye, kind, facing, spots):
+    """The pixel of each spot's own point, if it is in the picture and nothing of another name stands before it."""
+    found = {}
+    for id, spot in spots.items():
+        at = place_of(kind, facing, spot - eye)
+        part, met = look(eye, (spot - eye).normalized())
+        if at and (part in (f"thing.{id}", f"spot.{id}") or (met - eye).length > (spot - eye).length):
+            size = STILL if kind == "still" else ROUND
+            found[id] = [[int(a * n) for a, n in zip(at, size)]]
+    return found
+
+
+def regions(names, size, shown, points):
     """What can be touched in one picture, the smallest first, so that a small thing before a large one is met.
 
     A spot is seen where its marker is, and is touched there and on the thing of its name. A thing that would cover
-    another spot, such as a ladder right before the eye, is touched on its marker alone.
+    another spot, such as a ladder right before the eye, is touched from its marker to its own point.
     """
     least, boxes, plates = SEEN * (shown / STILL[0]) ** 2, {}, {}
     for name, at in names.items():
@@ -85,7 +110,7 @@ def regions(names, size, shown):
         if kind in rules.ANSWERS and len(whole) * STEP ** 2 >= least:
             boxes[id] = region(whole, size, shown * FINGER)
             if kind == "spot":
-                plates[id] = region(at, size, shown * FINGER)
+                plates[id] = region(np.concatenate([at, points[id]]) if id in points else at, size, shown * FINGER)
     room = lambda id: (boxes[id][2] * boxes[id][3], id)
     for a, b in combinations(sorted(plates), 2):
         if shared(boxes[a], boxes[b]) > SHARED:
@@ -153,12 +178,14 @@ def main(room, folder, target):
     place = json.loads(target.read_text())
     bases = {floor["id"]: floor["frame"]["base"] for floor in place["floors"]}
     bpy.ops.wm.open_mainfile(filepath=str(room))
-    look, seen = sight(), {}
+    look, seen, marks = sight(), {}, {}
+    spots = {rules.id_of(spot): spot.matrix_world.translation.copy() for spot in rules.parts("spot")}
     for stand in place["stands"]:
         at = stand["eye"]["at"]
         eye = Vector((at["x"], at["y"], bases[stand["eye"]["floor"]] + stand["eye"]["up"])) / 100
         seen[stand["id"]] = eye, {kind: visible(look, eye, ways(kind, stand["facing"]), size)
                                   for kind, size in (("still", STILL), ("round", ROUND))}
+        marks[stand["id"]] = {kind: points(look, eye, kind, stand["facing"], spots) for kind in SHOWN}
     scene = stage(folder)
     for stand in place["stands"]:
         eye, names = seen[stand["id"]]
@@ -166,7 +193,8 @@ def main(room, folder, target):
         for kind, size in (("still", STILL), ("round", ROUND)):
             asset = f"{place['id']}-{stand['id']}" + ("-round" if kind == "round" else "")
             save(shoot(scene, kind, eye, stand["facing"]), folder / f"{asset}.webp", LIMITS[kind])
-            stand["pictures"][kind] = dict(asset=asset, regions=regions(names[kind], size, SHOWN[kind]))
+            found = regions(names[kind], size, SHOWN[kind], marks[stand["id"]][kind])
+            stand["pictures"][kind] = dict(asset=asset, regions=found)
     target.write_text(json.dumps(place, indent=1) + "\n")
 
 

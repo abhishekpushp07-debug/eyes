@@ -1136,17 +1136,6 @@
        "altLabel": null
       },
       {
-       "id": "ladder",
-       "shape": "rect",
-       "coords": [
-        0.1977,
-        0.9025,
-        0.0271,
-        0.0975
-       ],
-       "altLabel": null
-      },
-      {
        "id": "square-a",
        "shape": "rect",
        "coords": [
@@ -1242,6 +1231,17 @@
         0.59,
         0.0521,
         0.1462
+       ],
+       "altLabel": null
+      },
+      {
+       "id": "ladder",
+       "shape": "rect",
+       "coords": [
+        0.1663,
+        0.775,
+        0.0497,
+        0.225
        ],
        "altLabel": null
       },
