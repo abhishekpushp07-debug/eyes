@@ -60,7 +60,6 @@ class PrivacySection(
     }
 
     fun deleteReports() {
-        consent.invalidatePendingWork()
         forget.request()
     }
 }

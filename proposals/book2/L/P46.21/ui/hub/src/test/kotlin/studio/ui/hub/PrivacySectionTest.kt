@@ -25,7 +25,7 @@ class PrivacySectionTest {
     private val consent = AppConsentStore(ConsentSettings(), { if (it == Usage) words else 1 }, { 7 }, queue::clear)
     private var online = false
     private val deleted = mutableListOf<BatchId>()
-    private val forget = ForgetRequest(queue, settings, { online }) { deleted.addAll(it) }
+    private val forget = ForgetRequest(queue, settings, consent, { online }) { deleted.addAll(it) }
     private var answer = AgeAnswer.Adult
     private val id = BatchId(-1, 1)
     private var last: BatchId? = id

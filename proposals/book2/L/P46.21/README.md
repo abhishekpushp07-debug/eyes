@@ -23,4 +23,4 @@ Both switches retain their values, but the old objects must fail identity checks
 that instant completion. With a sent ID and no connection, the same retirement must already
 hold while the deletion is pending. The tests exercise both paths. Producers must check
 the exact captured grant before admission and stay paused while deletion is pending.
-Other deletion entry points still need the same P46.02 hook before calling ForgetRequest.
+Bind ForgetRequest to the same app consent store. It now retires held work for every caller.
