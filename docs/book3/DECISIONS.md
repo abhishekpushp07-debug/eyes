@@ -323,3 +323,6 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
 113. **No new digest of a season before its cause is known** (`CrossJvmTest`, seen by S01: 400 seasons of title one end with 193c960e instead of e66fd8a0). S11 runs `:sim:test --tests '*CrossJvmTest'` alone on `book3/joined` first thing on
     30 December. Red there: the crew whose commit changes it says why, and S11 finds it by halving the join. Green there: it is S01's own merge.
 114. A crew whose phase is mounted sets its rows in `abilities.tsv` to `ready` in the same commit. Until then the answer list of its tool opens at once, and the player loses the game in it (S01).
+115. **How the sixty agents run from 30 December, 00:45 UTC** (owner): every lead and every worker at the highest model of the order and at `xhigh`, no smaller one for any step, and in ultracode mode: `Workflow` for every piece of work of substance, with
+    somebody else trying to break what was made. Sixty stays sixty: a lead has at most three workers at one time, whether it starts them with `Agent` or in a `Workflow`; when a workflow runs, its agents take the workers' places. One Android build at
+    a time on each computer, as before. Everybody pushes after each green step, because the five-hour limit can be used up within an hour, and stops at 95 percent.

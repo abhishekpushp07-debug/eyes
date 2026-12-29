@@ -1,6 +1,6 @@
 # Start again: Book 3 with fresh crews
 
-Second pause, 29 December 2026, 21:12 UTC: by the owner's order everybody stops at 95 percent of the five-hour limit and starts again at **01:05 UTC (6:35 IST) on 30 December**; the CTO wakes each crew with a message. The crews are
+Second pause, 29 December 2026, 21:12 UTC: by the owner's order everybody stops at 95 percent of the five-hour limit and starts again at **00:45 UTC (6:15 IST) on 30 December** (some resume pages still say 01:05; the CTO's message counts); the CTO wakes each crew with a message. The crews are
 the same as before the pause and keep their sessions. Everything they knew stands in this repository in case a computer is gone. Read this page first, then `README.md` (the rule book, still in force), then your own page `resume/sNN.md`.
 Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, `README.md`.
 
@@ -41,7 +41,7 @@ on `book2/work-*` by another team: read them, never touch them. Our Phase 75 is 
 **1. Green first.** The first join of this team is on `book3/joined`: 3f0d0f235 (code d02b222aa, rounds ten and eleven). Ran on it: every Android module with `:app` whole, 3,291 tests, 15 red, of which 11 are mended and green again; pure modules,
 compiler, robot and the mended classes 3,353 tests, 0 failed; guards, seams, titles and 28 tool tests green; the APK builds, and the debug build opens in Robolectric (`QuietStartTest`). Red by name: `A11yAuditTest` 3 (S03, decisions 105 and 111)
 and `BenchShotsTest` 1 (S08's pictures, not in the join). **Not run:** ktlint and detekt, the second system, `fresh.sh`, the time limits alone, an emulator, a phone.
-Now round twelve: the newest hash of every crew. Each crew first takes this `joined` in, once, mends its own red, runs its Android modules whole and `:app` once, and writes `JOIN <hash>` on its hand page. S11 begins to merge at about 02:05 UTC.
+Now round twelve: the newest hash of every crew. Each crew first takes this `joined` in, once, mends its own red, runs its Android modules whole and `:app` once, and writes `JOIN <hash>` on its hand page. S11 begins to merge at about 01:45 UTC.
 No crew begins a new pocket before round twelve is joined. Each crew mends what its own work broke before anything else.
 
 **2. Check what is built.** Each crew breaks its built pockets on purpose, a second agent and never the builder, and moves them to done or mends them. A crew with more than six unchecked pockets builds nothing new
@@ -92,7 +92,7 @@ its 25 rows say done or a true `pending-…`.
 - One session that writes no app code: it reads all fifteen hand pages every 15 minutes with `python3 tools/book3/board.py --ask`, answers, decides, writes decisions into `DECISIONS.md` on `book3/joined`, reads the real
   diff and test of one or two pockets, and sees that nobody stands still. It writes only in `docs/book3/` on `book3/joined`.
 - A crew that has not pushed for 25 minutes gets a look; a session that waits for a permission is told to the owner in the first line of the next report, with its name.
-- The next free decision is **115**; read 93 to 114 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
+- The next free decision is **116**; read 93 to 115 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
 - Independent check rounds (six readers and one sceptic, the crews with the most unchecked pockets) after each second round of the join.
 - The owner is no engineer, works from a phone, and gets short reports in Hindi or Hinglish with Indian time: what changed, what is wrong, what only he can do. No jargon and no invented success.
 - The owner speaks of 175 phases in seven books. The plan in this repository (branch `orders`, folder `plan/`, 26 December) has 150 in six; the longer one is on the branch `roadmap/eyes-175-v2` since
