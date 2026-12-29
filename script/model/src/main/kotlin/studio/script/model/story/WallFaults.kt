@@ -1,5 +1,9 @@
 package studio.script.model.story
 
+import studio.kernel.AssetId
+import studio.kernel.Outcome
+import kotlin.math.abs
+
 private const val FEWEST_FEEDS = 2
 private const val MOST_FEEDS = 6
 private const val SHORTEST_MS = 1L
@@ -12,12 +16,26 @@ internal class WallFaults(
 ) {
     fun all(): List<String> =
         buildList {
+            if (AssetId.of(wall.id) is Outcome.Err) add("its id has to be a short name in small letters")
             if (wall.feeds.size !in FEWEST_FEEDS..MOST_FEEDS) add("a wall has two to six cameras")
             if (wall.span.lengthMs !in SHORTEST_MS..LONGEST_MS) add("a wall shows at most one hour")
             wall.feeds.repeated { it.id }.forEach { add("two cameras are called '$it'") }
             wall.feeds.repeated { it.label }.forEach { add("two cameras carry the name '$it'") }
-            for (feed in wall.feeds) (record(feed) + exits(feed)).forEach { add("camera '${feed.id}': $it") }
+            for (feed in wall.feeds) {
+                (
+                    camera(
+                        feed,
+                    ) + record(feed) + exits(feed)
+                ).forEach { add("camera '${feed.id}': $it") }
+            }
         }
+
+    /** An error as long as the wall slides the whole record off the line, and nobody could ever find it. */
+    private fun camera(feed: WallFeed): List<String> =
+        listOfNotNull(
+            "it has no name".takeIf { feed.id.isBlank() || feed.label.isBlank() },
+            "its clock is further off than the wall is long".takeIf { abs(feed.camera.fastMs) >= wall.span.lengthMs },
+        )
 
     private fun record(feed: WallFeed): List<String> {
         val (record, all) = feed.record to wall.recorded(feed)
@@ -37,9 +55,14 @@ internal class WallFaults(
 
     private fun exits(feed: WallFeed): List<String> =
         feed.exits.repeated { it.id }.map { "two ways out are called '$it'" } +
-            feed.exits.filterNot { it.leadsOn(feed) }.map { "the way out '${it.id}' leads to no other camera" } +
+            feed.exits
+                .filterNot {
+                    it.leadsOn(
+                        feed,
+                    )
+                }.map { "the way out '${it.id}' does not lead to two other cameras" } +
             feed.exits.filterNot { it.region.valid() }.map { "the way out '${it.id}' lies outside the picture" }
 
     private fun FeedExit.leadsOn(from: WallFeed): Boolean =
-        to.isNotEmpty() && to.all { it != from.id && wall[it] != null }
+        to.toSet().size >= FEWEST_FEEDS && to.all { it != from.id && wall[it] != null }
 }

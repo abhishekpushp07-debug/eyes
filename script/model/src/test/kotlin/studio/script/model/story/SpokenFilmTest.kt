@@ -5,6 +5,7 @@ import studio.kernel.StoryInstant
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 @Suppress("MagicNumber") // Frames and seconds of an invented film.
 internal class SpokenFilmTest {
@@ -47,6 +48,8 @@ internal class SpokenFilmTest {
         )
         assertEquals(listOf(listOf("cart"), emptyList(), emptyList()), lines.map { line -> line.things.map { it.id } })
         assertEquals(listOf(65, 65, 150), lines.map { it.middle })
+        val brief = film.copy(words = FilmWords(listOf(MomentMark(85, 200, "Something leaves."))))
+        assertEquals(listOf(cart), brief.spoken().single().things)
         assertEquals(listOf(null, "The porter", null), lines.map { it.who })
     }
 
@@ -66,7 +69,18 @@ internal class SpokenFilmTest {
         assertEquals(listOf(17_000L, 17_400L, 19_000L), (film[1] as SpokenPart.Film).lines.map { it.first })
         val slid = clock.shifted(feed, 17_200).spoken(feed)
         val left = (slid.first() as SpokenPart.Film).lines.map { (at, line) -> at to line.text }
-        assertEquals(listOf(200L to "Leave it there.", 1_800L to "The yard is empty."), left)
+        val cart = 0L to "A cart rolls past the door."
+        assertEquals(listOf(cart, 200L to "Leave it there.", 1_800L to "The yard is empty."), left)
+        for ((ms, first) in listOf(18_239L to "A cart rolls past the door.", 18_240L to "The yard is empty.")) {
+            val told = clock.shifted(feed, ms).spoken(feed).first()
+            assertEquals(
+                first,
+                assertIs<SpokenPart.Film>(told)
+                    .lines
+                    .first()
+                    .second.text,
+            )
+        }
         assertEquals(SpokenPart.Still(42_800, 60_000, FeedPicture.Outside), slid.last())
     }
 
