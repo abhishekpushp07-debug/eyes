@@ -1,17 +1,9 @@
 package studio.engine
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import studio.engine.save.CurrentEpisode
-import studio.engine.save.SavedJournal
-import studio.engine.session.ReplayCodes
 import studio.engine.vm.Input
-import studio.engine.vm.Journal
-import studio.engine.vm.ReplayResult
-import studio.engine.vm.Replayer
 import studio.engine.vm.Vm
-import studio.engine.vm.history
 import studio.engine.vm.words
 import studio.engine.world.PlayerPin
 import studio.engine.world.World
@@ -19,8 +11,6 @@ import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
-import studio.script.model.CanonicalJson
-import studio.script.model.ir.Body
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ClauseTerms
@@ -30,7 +20,6 @@ import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PageDef
 import studio.script.model.ir.PagePart
@@ -41,88 +30,18 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-/**
- * What was accepted once is never judged again. Each case answers on one script and is read back on an update of it, as a
- * running evening out of its save file and as a finished one out of its codes.
- */
+/** What was accepted once is never judged again. */
 @Suppress("MagicNumber")
-internal class AcceptedOnceTest {
-    private val fixture = sample()
-    private val title = fixture.first
-    private val thread = title.cast.threads.first()
-    private val alpha = said("alpha")
-    private val beta = said("beta")
+internal class AcceptedOnceTest : UpdateRig() {
     private val paper = Target.File(AssetId("paper"))
-
-    private fun said(words: String) = Target.Message(thread.id, words)
 
     private fun range(
         from: Int,
         to: Int,
     ) = Target.Time(StoryClock(from), StoryClock(to))
-
-    private fun first(
-        interaction: InteractionDef,
-        vararg lines: String = arrayOf("alpha one", "beta two"),
-    ) = pack(lines.toList(), listOf(Op.Ask(0)), listOf(interaction))
-
-    private fun pack(
-        lines: List<String>,
-        ops: List<Op>,
-        questions: List<InteractionDef> = emptyList(),
-        pages: List<PageDef> = emptyList(),
-        pins: List<PinDef> = emptyList(),
-    ): EpisodePack {
-        val said = lines.map { Op.Say(thread.members.last(), Body.Text(it)) }
-        val all = listOf(Op.Enter(OpContext.InThread(thread.id))) + said + ops + Op.Lock("End", true)
-        return EpisodePack(fixture.second.header, all, questions, pages, pins).withHashes()
-    }
-
-    private fun ask(
-        tool: String,
-        vararg options: List<Target>,
-    ): InteractionDef {
-        val answers = options.mapIndexed { number, targets -> OptionDef("Option $number", targets = targets) }
-        return InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Which?", null, answers)
-    }
-
-    /** Both ways back give the same evening. The caller says what must be true of it. */
-    private fun readBack(
-        before: EpisodePack,
-        after: EpisodePack,
-        vararg inputs: Input,
-        holds: (World, String) -> Unit,
-    ) {
-        assertEquals(before.header.structureHash, after.header.structureHash)
-        var world = Vm.run(before, World.start(title, before)).world
-        var journal = Journal()
-        for (input in inputs) {
-            val step = assertNotNull(Vm.apply(before, world, input).getOrNull(), "$input")
-            journal = journal.append(input, world, step)
-            world = step.world
-        }
-        holds(world, "before")
-        val saved = CanonicalJson.encode(SavedJournal, journal).decodeToString()
-        val running = Replayer.replay(after, World.start(title, after), Json.decodeFromString(SavedJournal, saved))
-        holds(assertIs<ReplayResult.Finished>(running, "$running").step.world, "running")
-        val result = assertNotNull(world.result)
-        val codes = ReplayCodes(title, before, result).record(CurrentEpisode(world.episode, "", "", journal = journal))
-        val read = assertNotNull(ReplayCodes(title, after, result.copy(replay = codes)).journalOrNull())
-        holds(assertNotNull(Replayer.history(after, World.start(title, after), read)), "finished")
-    }
-
-    private fun assertOption(
-        expected: Int,
-        given: Target,
-        before: EpisodePack,
-        after: EpisodePack,
-    ) = readBack(before, after, Input.Submit(0, given)) { world, name ->
-        assertEquals(expected, world.pending.attempt(0).settled, "$name $given")
-    }
 
     @Test
     fun aThingWithoutWordsKeepsItsOptionWhereverItWent() {

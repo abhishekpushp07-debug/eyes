@@ -117,9 +117,18 @@ internal class FairLeak(
     private fun OptionDef.names(copy: Speech): Boolean =
         targets.any { target ->
             when (target) {
-                is ContactTarget -> target.id in readers(copy)
-                is Target.Message -> target.thread == copy.thread && target.fragment == copy.text.asItStands()
-                else -> false
+                is ContactTarget -> {
+                    target.id in readers(copy)
+                }
+
+                is Target.Message -> {
+                    target.thread == copy.thread &&
+                        target.fragment.asItStands() == copy.text.asItStands()
+                }
+
+                else -> {
+                    false
+                }
             }
         }
 

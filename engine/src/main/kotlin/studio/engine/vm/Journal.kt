@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.Serializable
 import studio.engine.save.SavedList
 import studio.engine.world.Answered
+import studio.engine.world.AttemptState
 import studio.engine.world.World
 import studio.script.model.ir.Phrase
 import studio.script.model.ir.Target
@@ -37,6 +38,7 @@ private fun Input.asHistory(
     when (this) {
         is Input.Submit -> after.answerSince(before) ?: refused(before)
         is Input.Act -> after.answerSince(before) ?: this
+        is Input.Present, is Input.Choose -> after.shownSince(before) ?: this
         is Input.Timeout -> copy(option = after.answered(before, interaction).option())
         is Input.Fill -> signed(after)
         else -> this
@@ -47,6 +49,16 @@ private fun Input.Submit.refused(world: World): Input = copy(target = world.refu
 /** A page that the script could not take has no result. */
 private fun Input.Fill.signed(world: World): Input =
     world.pages[page]?.let { Input.Fill.signed(page, it.signed) } ?: this
+
+/** A proof that was taken from the list is a proof as well. */
+private fun World.shownSince(before: World): Input? {
+    val (interaction, attempt) =
+        pending.attempts.entries.firstOrNull { (index, now) -> now.pins != before.pending.attempt(index).pins }
+            ?: return null
+    val left = attempt.anchor?.let { patience[it.contact] }
+    val cost = attempt.fell != null || attempt.state == AttemptState.EXHAUSTED || patience != before.patience
+    return Input.Present(interaction, attempt.pins.last(), attempt.fell ?: Input.UNANSWERED, left.takeIf { cost })
+}
 
 private fun Answered?.option(): Int = this?.option ?: Input.UNANSWERED
 
@@ -77,6 +89,5 @@ internal fun Target.hasText(): Boolean =
         is Target.Text -> true
         is Target.Message -> fragment.isNotEmpty()
         is Phrase -> true
-        is Target.Against -> false
         else -> parts().any { it.hasText() }
     }

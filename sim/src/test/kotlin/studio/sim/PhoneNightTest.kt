@@ -1,10 +1,14 @@
 package studio.sim
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.engine.director.Pace
 import studio.engine.phone.Phones
+import studio.engine.query.Selectors
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.compiler.emit.Emitter
@@ -53,18 +57,52 @@ internal class PhoneNightTest {
         assertEquals(listOf("1 Jan 2030"), frames.last().days("kit-ash"))
     }
 
+    /**
+     * What a lock may show on a phone that is taken up before the first minute of the episode, and the hours in its list.
+     * The minute of the lock is the clock of the story, never the later of it and the opening minute.
+     */
+    @Test
+    fun aPhoneTakenUpBeforeTheOpeningMinuteHasItsOwnHour() {
+        val frames = play(early = true)
+        val his = frames.filter { Phones.inHand(it)?.phone?.value == "kit" }
+        assertTrue(his.any { it.director.locked }, "The player takes his phone up from its lock")
+        for (frame in his) {
+            val clock = assertNotNull(frame.storyClock)
+            assertTrue(clock < assertNotNull(frame.view.openingMinute), "$clock")
+            assertEquals("1 Jan 2030", clock.date.toString())
+        }
+        assertEquals(
+            "23:40",
+            his
+                .first()
+                .storyClock
+                ?.clock
+                .toString(),
+        )
+        assertEquals("23:41", his.last().stamp("kit-ash"))
+        val hers = frames.filter { Phones.inHand(it)?.phone?.value == "ash" }
+        assertEquals(listOf(null, "23:51", "00:20", "00:30", "00:31"), hers.map { it.stamp("ash-kit") }.distinct())
+    }
+
+    /** What stands at the right of a chat in the list: the hour of a message of the same day, else its date. */
+    private fun SessionState.stamp(chat: String): String? =
+        runBlocking { Selectors(MutableStateFlow(this@stamp)).conversationRows.first() }
+            .find { it.row.id.value == chat }
+            ?.time
+
     /** The day lines of a chat. */
     private fun SessionState.days(chat: String): List<String> {
         val items = view.items(OpContext.InThread(ThreadId(chat)))
         return items.indices.mapNotNull { items.dayBreak(it)?.toString() }
     }
 
-    private fun play(): List<SessionState> {
+    private fun play(early: Boolean = false): List<SessionState> {
         val title = folder.newFolder("title").toPath()
         for ((name, text) in FILES) {
             val file = title.resolve(name)
             Files.createDirectories(file.parent)
-            Files.writeString(file, text.trimIndent() + "\n")
+            val script = if (early) text.replace("23:55", "23:40").replace("23:56", "23:41") else text
+            Files.writeString(file, script.trimIndent() + "\n")
         }
         val source = assertNotNull(ManifestReader.read(title).getOrNull())
         val out = assertNotNull(Emitter.emit(source, folder.newFolder("out").toPath()).getOrNull())

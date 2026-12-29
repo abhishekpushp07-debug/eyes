@@ -10,7 +10,6 @@ import studio.engine.query.submitAnswer
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
-import studio.engine.vm.code
 import studio.engine.world.Carry
 import studio.engine.world.Item
 import studio.kernel.PinId
@@ -108,8 +107,10 @@ internal class ArgumentViewTest {
             assertTrue(submit(answer))
             advanceUntilIdle()
             val option = question.options.indexOfFirst { answer in it.targets }
-            val kept = Input.Submit(prompt.index, Target.Pick(answer.code, option), option = option)
-            assertEquals(before.append(kept), director.journal, "which thing it was, and never its words")
+            val kept = assertIs<Input.Submit>(director.journal.inputs.last())
+            assertEquals(before.append(kept), director.journal)
+            assertEquals(option, assertIs<Target.Pick>(kept.target, "which thing it was, and never its words").option)
+            assertEquals(option, kept.option)
             assertNull(director.argumentView(frame, prompt))
             assertFalse(submit(answer))
         }

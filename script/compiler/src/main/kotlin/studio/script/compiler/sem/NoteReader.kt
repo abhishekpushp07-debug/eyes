@@ -140,12 +140,10 @@ private fun readPhone(
     val hour = said.firstOrNull().orEmpty()
     val from = clock(hour.removePrefix("from "))
     // An hour in the wrong place, or a date without one, would leave the clock where it is without a word.
-    val astray = said.any { dayWord(it) != null || clock(it.removePrefix("from ")) != null }
+    val astray = said.any { DayPhrase.read(it) != null || clock(it.removePrefix("from ")) != null }
     if (clauses.first().isEmpty() || (from == null && (astray || hour.startsWith("from ")))) return null
-    return StoryNote.Phone(clauses.first(), from, ref, said.getOrNull(ONE_CLAUSE)?.let(::dayWord))
+    return StoryNote.Phone(clauses.first(), from, ref, said.getOrNull(ONE_CLAUSE)?.let(DayPhrase::read))
 }
-
-private fun dayWord(clause: String): DayWord? = DayWord.entries.find { it.words.matches(clause) }
 
 private fun clocks(words: String): Pair<StoryClock, StoryClock>? {
     val (from, to) = span.matchEntire(words)?.destructured ?: return null

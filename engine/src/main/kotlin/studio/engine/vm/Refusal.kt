@@ -8,6 +8,18 @@ import studio.script.model.ir.Target
  * or a limit runs. Playing a journal back never asks, because an update may have changed all of it since.
  */
 internal fun Execution.refusal(input: Input): String? =
+    if (input.saysItsResult()) "Only a journal says what came of it" else untimely(input)
+
+private fun Input.saysItsResult(): Boolean =
+    when (this) {
+        is Input.Submit -> option != null
+        is Input.Present -> option != null || left != null
+        is Input.Timeout -> option != null
+        is Input.Fill -> signed != null
+        else -> false
+    }
+
+private fun Execution.untimely(input: Input): String? =
     when (input) {
         is Input.SavePin -> "The part is not in the item".takeIf { world.lacks(input) }
         is Input.PinIt -> "The pin offer is gone".takeIf { !offers(input) }

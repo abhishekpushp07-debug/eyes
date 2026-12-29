@@ -45,4 +45,3 @@ internal fun Execution.proofReply(
     bubble(Op.Say(anchor.contact, Body.Text(line)))
     if (destination != context) world = world.copy(context = context)
 }
-

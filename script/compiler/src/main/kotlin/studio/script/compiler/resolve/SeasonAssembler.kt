@@ -10,16 +10,13 @@ import studio.kernel.SourceRef
 import studio.script.compiler.Compiler
 import studio.script.compiler.ast.AstBuilder
 import studio.script.compiler.ast.EpisodeAst
-import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Overrides
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.parse.SourceIndex
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.readLines
-import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
-import studio.script.compiler.sem.noteProblem
 import studio.script.model.EpisodeRef
 import studio.script.model.PacingProfile
 import studio.script.model.SeasonDef
@@ -89,7 +86,7 @@ public object SeasonAssembler {
                 }.sortedBy { it.number }
         val resolved = resolve(source, season, files, strict)
         // A loose draft has its own codes for the writer's notes, so only a title reports them here.
-        val notes = resolved.episodes.flatMap { it.story.problems } + unlikeCopies(resolved.episodes)
+        val notes = resolved.episodes.flatMap { it.story.problems }
         val tree = resolved.copy(problems = resolved.problems + notes)
         if (render != null && scripts != null) render(SourceIndex(scripts).render(tree.problems))
         return tree
@@ -170,25 +167,6 @@ public object SeasonAssembler {
                 .map { it.id }
                 .toSet(),
         )
-    }
-
-    /** SAME promises one message on two phones: its time and words are the same wherever its id stands. */
-    private fun unlikeCopies(episodes: List<SeasonEpisode>): List<Problem> {
-        val first = mutableMapOf<String, Pair<String, String>>()
-        return episodes.flatMap { episode ->
-            val messages =
-                episode.ast
-                    ?.items
-                    .orEmpty()
-                    .filterIsInstance<Item.Message>()
-                    .associateBy { it.ref }
-            episode.story.notes<StoryNote.Same>().mapNotNull { same ->
-                val copy = messages[same.item] ?: return@mapNotNull null
-                val said = copy.time to copy.text
-                if (first.getOrPut(same.note.id) { said } == said) return@mapNotNull null
-                noteProblem("This message differs from the other one marked '# SAME: ${same.note.id}'.", copy.ref)
-            }
-        }
     }
 
     private fun numbering(

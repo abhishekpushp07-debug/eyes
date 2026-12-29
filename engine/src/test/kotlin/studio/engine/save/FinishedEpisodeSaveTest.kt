@@ -6,7 +6,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import studio.engine.miniSave
 import studio.engine.world.Carry
 import studio.engine.world.EpisodeResult
-import studio.engine.world.EpisodeResult.SeasonFacts
+import studio.engine.world.SeasonFacts
 import studio.engine.world.SeasonState
 import studio.engine.world.Stats
 import studio.kernel.ContactId

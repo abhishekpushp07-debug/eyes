@@ -12,7 +12,7 @@ public sealed interface StoryNote {
         val who: String,
         val from: StoryClock?,
         override val ref: SourceRef,
-        val day: DayWord? = null,
+        val day: DayPhrase? = null,
     ) : StoryNote
 
     /** What came between two times while this phone lay away. */
@@ -120,10 +120,27 @@ public sealed interface Way {
 }
 
 /** The date a PHONE note means, by the words right after its hour. Any other words there are for people. */
-public enum class DayWord(
-    internal val words: Regex,
+public data class DayPhrase(
+    val kind: DayWord,
+    val word: String,
 ) {
-    AGAIN(Regex("""the same \p{L}+ again""")),
-    NEXT(Regex("""the next \p{L}+""")),
-    LATER(Regex("""later the same \p{L}+""")),
+    override fun toString(): String = kind.form.replace("%s", word)
+
+    internal companion object {
+        fun read(clause: String): DayPhrase? =
+            DayWord.entries.firstNotNullOfOrNull { kind ->
+                kind.words.matchEntire(clause)?.let { DayPhrase(kind, it.groupValues.last()) }
+            }
+    }
+}
+
+public enum class DayWord(
+    internal val form: String,
+) {
+    AGAIN("the same %s again"),
+    NEXT("the next %s"),
+    LATER("later the same %s"),
+    ;
+
+    internal val words: Regex = Regex(form.replace("%s", """(\p{L}+)"""))
 }

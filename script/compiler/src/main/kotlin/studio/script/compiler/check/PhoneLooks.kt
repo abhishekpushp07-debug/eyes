@@ -6,7 +6,7 @@ import studio.script.model.PhoneProfile
 import studio.script.model.phoneColorRoles
 import studio.script.model.story.PhonesTable
 
-/** Every phone is read as closely as the look in title.toml, whose own faults are told there. */
+/** Whether every phone can be read, as closely as title.toml, whose own faults are told there. [PhoneFile] has the rest. */
 internal object PhoneLooks {
     fun check(
         input: SeasonInput,
@@ -15,7 +15,8 @@ internal object PhoneLooks {
         val file = input.books.of(PhonesTable.TABLE) ?: return emptyList()
         val manifest = input.source.manifest
 
-        fun faults(look: PhoneProfile) = look.validate(manifest.apps, phoneColorRoles).problemsOrEmpty()
+        fun faults(look: PhoneProfile) =
+            look.validate(manifest.apps, phoneColorRoles).problemsOrEmpty().filter(PhoneFile::isContrast)
         val told = faults(manifest.phone).map { it.message }
         return phones.table(file.value).devices.flatMapIndexed { index, device ->
             val look = device.profile?.takeIf { phones.looksItsOwn(device.id) } ?: return@flatMapIndexed emptyList()

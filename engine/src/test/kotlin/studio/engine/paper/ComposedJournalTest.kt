@@ -7,6 +7,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.paper.Desk.kept
 import studio.engine.paper.Desk.page
 import studio.engine.paper.Desk.play
+import studio.engine.paper.Desk.replay
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
@@ -110,7 +111,7 @@ internal class ComposedJournalTest {
                     Desk.form.copy(clauses = Desk.form.clauses.filter { it.id != "knew" }),
                     listOf(anything),
                 )
-            val world = later.play(*journal.inputs.toTypedArray()).first
+            val world = later.replay(journal)
             val paper = RevealedWorld(world, world.seq, later.second).words().single()
             assertEquals(listOf(expected to false), paper.first)
         }
@@ -144,7 +145,7 @@ internal class ComposedJournalTest {
                 "another option takes it now" to listOf(option("monday", terms = day), option("opened")),
             )) {
                 val later = Desk.episode(options = options)
-                val world = later.play(*journal.inputs.toTypedArray()).first
+                val world = later.replay(journal)
                 assertEquals(taken, RevealedWorld(world, world.seq, later.second).words(), "running, $name")
                 assertEquals(
                     NONE,

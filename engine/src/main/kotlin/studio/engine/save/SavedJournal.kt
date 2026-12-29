@@ -11,6 +11,7 @@ import studio.engine.vm.UNMATCHED
 import studio.engine.vm.hasText
 import studio.engine.vm.table
 import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.Target
 
 /** What nobody took is kept as a miss and no more. Only a table and a composed paper come back to him as he left them. */
 internal object SavedJournal : KSerializer<Journal> {
@@ -21,7 +22,7 @@ internal object SavedJournal : KSerializer<Journal> {
         encoder: Encoder,
         value: Journal,
     ) {
-        if (value.inputs.any { it is Input.Act && it.target.hasText() }) {
+        if (value.inputs.any { it is Input.Act && it.target !is Target.Against && it.target.hasText() }) {
             throw SerializationException("Unresolved action in journal")
         }
         val inputs = value.inputs.map { if (it is Input.Submit && it.isForgotten()) it.missed() else it }
@@ -30,8 +31,11 @@ internal object SavedJournal : KSerializer<Journal> {
 
     override fun deserialize(decoder: Decoder): Journal = codec.deserialize(decoder)
 
-    private fun Input.Submit.isForgotten(): Boolean =
-        target.hasText() || (option == Input.UNANSWERED && target.table() == null && target !is ClauseTarget)
+    /** The first two formats kept an argument as it was made, words and all, to judge it again. */
+    private fun Input.Submit.isForgotten(): Boolean {
+        val words = target.hasText() && (option != null || target !is Target.Against)
+        return words || (option == Input.UNANSWERED && target.table() == null && target !is ClauseTarget)
+    }
 
     private fun Input.Submit.missed(): Input = Input.Submit(interaction, UNMATCHED, option = Input.UNANSWERED)
 }

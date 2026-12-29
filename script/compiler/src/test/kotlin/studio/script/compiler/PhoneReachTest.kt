@@ -26,7 +26,7 @@ internal class PhoneReachTest {
             "set(message(kit-ash, 09:06, \"Coming\"), message(ash-kit, 09:01, \"Where\"))",
         )) {
             val faults = asked(away)
-            assertEquals(listOf(ProblemCode.STORY_PHONE_NOT_HELD to 19), faults, away)
+            assertEquals(listOf(ProblemCode.STORY_PHONE_NOT_HELD to 17), faults, away)
         }
     }
 

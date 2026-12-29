@@ -8,6 +8,7 @@ import studio.engine.world.grant
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
@@ -21,7 +22,7 @@ internal fun Execution.grantPin(
     if (pin in world.inventory || pin in world.pending.offers) return
     if (pack.pins.none { it.id == pin }) return fault(ProblemCode.ENGINE_OP_INVALID, "Unknown grant pin")
     val fields = pack.direction["pin.$pc"]
-    val source = (fields?.get("source") as? JsonPrimitive)?.content
+    val source = pack.pinSource(pc)
     if (op.mode == GrantMode.AUTO) return receive(pin, source, op.mode)
     val action = precedingAction(pc)
     if (action != null && !won(action)) return
@@ -51,8 +52,7 @@ internal fun Execution.offerActionPin(index: Int) {
 
 internal fun Execution.acceptPin(pin: PinId): String? {
     val pending = world.pending
-    // An update may hand him by itself what he had to take before.
-    val offer = pending.offers[pin] ?: return "No open offer for pin $pin".takeIf { pin !in world.inventory }
+    val offer = pending.offers[pin] ?: return acceptAgain(pin)
     val waiting = world.context
     val remaining = pending.copy(offers = pending.offers.removing(pin))
     world = world.copy(context = offer.context, pending = remaining)
@@ -60,6 +60,20 @@ internal fun Execution.acceptPin(pin: PinId): String? {
     if (world.context != waiting) world = world.copy(context = waiting)
     return null
 }
+
+/**
+ * Only a journal comes here, since a hand is asked for the offer before. He took the pin in time. An update may have closed
+ * the offer earlier since, or it may hand him by itself what he had to take before.
+ */
+private fun Execution.acceptAgain(pin: PinId): String? {
+    if (pin in world.inventory) return null
+    val pc = pack.ops.indexOfFirst { it is Op.Grant && it.pin == pin }
+    if (pc !in pack.ops.indices) return "No open offer for pin $pin"
+    receive(pin, pack.pinSource(pc), GrantMode.MANUAL)
+    return null
+}
+
+private fun EpisodePack.pinSource(pc: Int): String? = (direction["pin.$pc"]?.get("source") as? JsonPrimitive)?.content
 
 private fun Execution.receive(
     pin: PinId,
