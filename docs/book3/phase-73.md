@@ -51,14 +51,16 @@ really forks. Room for a band of a meter is left (a field that is absent today),
 
 Contract:
 ```kotlin
+data class EndingTable(val after: Int, val endings: List<Ending>, val epilogue: Boolean = false, val turns: List<Turn> = emptyList())
+data class Ending(val id: String, val name: String, val whenAny: List<Row>)
 data class Row(val flags: FlagExpr? = null, val chose: List<Settled> = emptyList())
 data class Settled(val episode: Int, val interaction: Int, val option: Int)
 data class Turn(val episode: Int, val interaction: Int, val roads: Int)
-fun EndingTable.of(flags: Set<FlagId>, settled: Set<Settled>): Ending?
+fun of(flags: Set<FlagId>, settled: Set<Settled>): Ending?
 ```
 
 Done when:
-- [JVM] EndingTableTest: flags alone, a choice alone, both; two that hold give none; the old form without choices reads the same; absent fields take no room
+- [JVM] EndingTableTest: flags alone, a choice alone, both; two that hold give none; an empty row is the only ending; absent fields take no room
 
 ## P73.02 [U] :script:compiler: The table a writer can read
 

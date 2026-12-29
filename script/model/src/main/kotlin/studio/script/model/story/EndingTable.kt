@@ -1,6 +1,9 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package studio.script.model.story
 
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.EncodeDefault.Mode.NEVER
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import studio.kernel.FlagExpr
@@ -9,52 +12,97 @@ import studio.script.model.FrozenListSerializer
 import studio.script.model.frozenList
 import studio.script.model.ir.FlagExprSerializer
 
-/** Which facts lead to which ending. Read when the last episode closes, against the flags of the carry. */
+/**
+ * Which facts lead to which ending. Read when the episode [after] closes, against the flags he carries and the questions
+ * he settled. A meter is not read: nobody could prove such a table. With an [epilogue] one more episode follows.
+ */
 @Serializable
 @ConsistentCopyVisibility
 public data class EndingTable private constructor(
-    /** The last episode of the season itself. An epilogue may follow it. */
+    /** The last episode of the season itself. */
     val after: Int,
     @Serializable(with = FrozenListSerializer::class)
     val endings: List<Ending>,
+    @EncodeDefault(NEVER)
+    val epilogue: Boolean = false,
+    @EncodeDefault(NEVER)
+    @Serializable(with = FrozenListSerializer::class)
+    val turns: List<Turn> = emptyList(),
 ) {
-    public constructor(after: Int, endings: Collection<Ending>) : this(after, endings.frozenList())
+    public constructor(
+        after: Int,
+        endings: Collection<Ending>,
+        epilogue: Boolean = false,
+        turns: Collection<Turn> = emptyList(),
+    ) : this(after, endings.frozenList(), epilogue, turns.frozenList())
 
-    /** An ending holds when any row of [whenAny] holds. [epilogue] is the episode that is played after it. */
-    @OptIn(ExperimentalSerializationApi::class)
+    /** An ending holds when any row of [whenAny] holds. */
     @Serializable
     @ConsistentCopyVisibility
     public data class Ending private constructor(
         val id: String,
         val name: String,
-        @Serializable(with = Rows::class)
-        val whenAny: List<FlagExpr>,
-        @EncodeDefault(EncodeDefault.Mode.NEVER)
-        val epilogue: Int? = null,
+        @Serializable(with = FrozenListSerializer::class)
+        val whenAny: List<Row>,
     ) {
-        public constructor(
-            id: String,
-            name: String,
-            whenAny: Collection<FlagExpr>,
-            epilogue: Int? = null,
-        ) : this(id, name, whenAny.frozenList(), epilogue)
-
-        public fun holds(flags: Set<FlagId>): Boolean = whenAny.any { it.holds(flags) }
+        public constructor(id: String, name: String, whenAny: Collection<Row>) : this(id, name, whenAny.frozenList())
     }
 
-    /** Every flag that any row reads. The proof needs no other. */
-    public val flags: Set<FlagId> get() = endings.flatMapTo(mutableSetOf()) { row -> row.whenAny.flatMap { it.flags } }
+    /** Holds when [flags] hold and every choice of [chose] was made. An empty row always holds. */
+    @Serializable
+    @ConsistentCopyVisibility
+    public data class Row private constructor(
+        @EncodeDefault(NEVER)
+        @Serializable(with = FlagExprSerializer::class)
+        val flags: FlagExpr? = null,
+        @EncodeDefault(NEVER)
+        @Serializable(with = FrozenListSerializer::class)
+        val chose: List<Settled> = emptyList(),
+    ) {
+        public constructor(flags: FlagExpr? = null, chose: Collection<Settled> = emptyList()) :
+            this(flags, chose.frozenList())
+
+        public fun holds(
+            flags: Set<FlagId>,
+            settled: Set<Settled>,
+        ): Boolean = this.flags?.holds(flags) != false && settled.containsAll(chose)
+    }
+
+    /** The option by which the player settled a question. */
+    @Serializable
+    public data class Settled(
+        val episode: Int,
+        val interaction: Int,
+        val option: Int,
+    )
+
+    /** A question after which the season goes on differently, and in how many ways. */
+    @Serializable
+    public data class Turn(
+        val episode: Int,
+        val interaction: Int,
+        val roads: Int,
+    )
+
+    /** Everything any row reads. The proof has to watch nothing else. */
+    public val flags: Set<FlagId> get() = rows.flatMapTo(mutableSetOf()) { it.flags?.flags.orEmpty() }
+    public val chose: Set<Settled> get() = rows.flatMapTo(mutableSetOf(), Row::chose)
+    private val rows get() = endings.flatMap(Ending::whenAny)
 
     /** The endings that hold. A sound table gives exactly one for every road; the compiler proves it. */
-    public fun matching(flags: Set<FlagId>): List<Ending> = endings.filter { it.holds(flags) }
+    public fun matching(
+        flags: Set<FlagId>,
+        settled: Set<Settled>,
+    ): List<Ending> = endings.filter { ending -> ending.whenAny.any { it.holds(flags, settled) } }
 
     /** The one ending of this road, or null when the table is unsound. The player never sees a wrong ending. */
-    public fun of(flags: Set<FlagId>): Ending? = matching(flags).singleOrNull()
+    public fun of(
+        flags: Set<FlagId>,
+        settled: Set<Settled>,
+    ): Ending? = matching(flags, settled).singleOrNull()
 
     public companion object {
         /** The name of this table in a title pack. */
         public const val TABLE: String = "endings"
     }
 }
-
-private object Rows : kotlinx.serialization.KSerializer<List<FlagExpr>> by FrozenListSerializer(FlagExprSerializer)
