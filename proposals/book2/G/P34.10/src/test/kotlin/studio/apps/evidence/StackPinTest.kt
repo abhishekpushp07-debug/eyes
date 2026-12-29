@@ -31,9 +31,107 @@ internal class StackPinTest {
         val sent = mutableListOf<Choice>()
         assertTrue(picker.choose(picker.whole!!, sent::add))
         assertTrue(picker.files.isEmpty())
-        picker.expanded = true
-        assertTrue(picker.choose(picker.files.last(), sent::add))
+        assertFalse(picker.choose(picker.whole, sent::add))
+        val next = stack.Picker(true, true)
+        next.expanded = true
+        assertTrue(next.choose(next.files.last(), sent::add))
         assertEquals(listOf(Whole("a"), File("a")), sent)
+    }
+
+    @Test fun onlyTheExactChildReceiptAndLaterAcknowledgementRetireTheWrite() {
+        for (committed in listOf(true, false)) {
+            val writer = Writer()
+            val panel = Panel(writer)
+            val first = StackPin(board, "a", "X", panel).Picker(true, true)
+            first.expanded = true
+            val shown = first.files.last()
+            val child = first.begin(shown)!!
+            assertSame(shown, child.choice)
+            assertFalse(writer.acknowledge(child))
+            first.dismiss()
+            panel.clear()
+            val restored = StackPin(board, "a", "X", Panel(writer))
+            val blocked = restored.Picker(true, true) { error("lookup while writing") }
+            blocked.expanded = true
+            assertNull(blocked.whole)
+            assertTrue(blocked.files.isEmpty())
+            assertNull(blocked.begin(shown))
+            assertFalse(writer.record(Writer.Attachment(shown), true))
+            assertSame(child, writer.pendingAttachment)
+            assertTrue(writer.record(child, committed))
+            assertFalse(writer.acknowledge(Any()))
+            assertNull(writer.revision)
+            assertTrue(writer.acknowledge(child))
+            assertFalse(writer.acknowledge(child))
+            assertNull(writer.pendingAttachment)
+            assertNull(blocked.begin(shown))
+            val next = restored.Picker(true, true)
+            next.expanded = true
+            assertNull(next.begin(shown))
+            val fresh = next.begin(next.files.last())!!
+            assertFalse(writer.record(child, committed))
+            assertSame(fresh, writer.pendingAttachment)
+        }
+    }
+
+    @Test fun pendingBoardRemovalRejectsBeforeLookupAndRequiresAFreshPressAfterEitherOutcome() {
+        for (removed in listOf(true, false)) {
+            val panel = Panel()
+            val host = StackPin(board, "a", "X", panel)
+            var reads = 0
+            fun picker() = host.Picker(true, true) { reads++; true }
+            val before = picker()
+            before.expanded = true
+            val shown = before.files.first()
+            val removal = Any()
+            val writer = panel.writer
+            assertTrue(writer.reserve(removal))
+            assertFalse(writer.reserve(Any()))
+            assertFalse(writer.acknowledge(removal))
+            assertNull(before.begin(before.whole!!))
+            assertNull(before.begin(shown))
+            assertTrue(writer.record(removal, removed))
+            assertNull(before.begin(shown))
+            assertTrue(writer.acknowledge(removal))
+            assertNull(before.begin(shown))
+            assertEquals(0, reads)
+            val fresh = picker()
+            fresh.expanded = true
+            assertTrue(fresh.choose(fresh.files.first()) { it == File("c") })
+            assertEquals(1, reads)
+        }
+    }
+
+    @Test fun siblingCannotReenterAndEvenACompletedRemovalDuringLookupRetiresTheChoice() {
+        val writer = Writer()
+        val sibling = StackPin(board, "a", "X", Panel(writer)).Picker(true, true) { error("nested lookup") }
+        val host = StackPin(board, "a", "X", Panel(writer))
+        val picker = host.Picker(true, true) {
+            assertNull(sibling.begin(sibling.whole!!))
+            val ticket = Any()
+            assertTrue(writer.reserve(ticket))
+            assertTrue(writer.record(ticket, false))
+            assertTrue(writer.acknowledge(ticket))
+            true
+        }
+        assertFalse(picker.choose(picker.whole!!) { error("stale write") })
+        assertNull(sibling.begin(sibling.whole!!))
+    }
+
+    @Test fun uncertainSynchronousDispatchHoldsUntilReconciliationAndRefusalDoesNotReplay() {
+        val panel = Panel()
+        val host = StackPin(board, "a", "X", panel)
+        val first = host.Picker(true, true)
+        assertThrows(IllegalStateException::class.java) {
+            first.choose(first.whole!!) { error("uncertain") }
+        }
+        val child = panel.writer.pendingAttachment!!
+        assertNull(host.Picker(true, true).whole)
+        assertTrue(panel.writer.record(child, false))
+        assertTrue(panel.writer.acknowledge(child))
+        val fresh = host.Picker(true, true)
+        assertFalse(fresh.choose(fresh.whole!!) { false })
+        assertFalse(fresh.choose(fresh.whole) { error("replayed refusal") })
     }
 
     @Test fun collapsedForeignAndIneligibleChoicesDoNotAttach() {

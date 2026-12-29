@@ -14,7 +14,7 @@ internal class StackPin<I : Any>(
     private val panel: Panel = Panel(),
 ) {
     /** Keep one per displayed stack slot, even across equal restorations of the same board. */
-    class Panel {
+    class Panel(val writer: Writer = Writer()) {
         var occurrence: Any? = null
             private set
 
@@ -29,6 +29,53 @@ internal class StackPin<I : Any>(
     sealed interface Choice
     data class Whole(val pin: String) : Choice
     data class File(val file: String) : Choice
+
+    /** One UI-thread guard shared by every stack of the board, independent of the view lifetime. */
+    class Writer {
+        class Attachment internal constructor(val choice: Choice)
+
+        private var checking = false
+        private var ticket: Any? = null
+        private var applied: Boolean? = null
+        var revision: Any? = Any()
+            private set
+
+        val pendingAttachment get() = if (revision == null) ticket as? Attachment else null
+
+        /** Reserve with the board's fresh removal ticket or a new attachment before dispatch. */
+        fun reserve(child: Any): Boolean {
+            if (revision == null || child === ticket) return false
+            ticket = child
+            applied = null
+            revision = null
+            return true
+        }
+
+        internal fun begin(expected: Any, shown: Choice, valid: () -> Boolean): Attachment? {
+            if (checking || revision !== expected) return null
+            checking = true
+            return try {
+                if (!valid() || revision !== expected) return null
+                Attachment(shown).takeIf(::reserve)
+            } finally {
+                checking = false
+            }
+        }
+
+        /** Only the child reports a terminal outcome. An unknown write stays locked. */
+        fun record(child: Any, committed: Boolean): Boolean {
+            if (ticket !== child || applied != null) return false
+            applied = committed
+            return true
+        }
+
+        /** The board has applied the receipt. Never remember a premature acknowledgement. */
+        fun acknowledge(child: Any): Boolean {
+            if (ticket !== child || applied == null || revision != null) return false
+            revision = Any()
+            return true
+        }
+    }
 
     // An event can arrive on the old receiver with its own valid-looking handles.
     private val occurrence = panel.enter()
@@ -71,9 +118,10 @@ internal class StackPin<I : Any>(
             picker = this
         }
 
-        private val active get() = current && picker === this
-        private var choosing = false
-        val whole = if (acceptsPins) Whole(id) else null
+        private val writer = panel.writer
+        private val revision = writer.revision
+        private val active get() = current && picker === this && revision != null && writer.revision === revision
+        val whole = if (active && acceptsPins) Whole(id) else null
         var files: List<File> = emptyList()
             private set
         var expanded: Boolean
@@ -89,14 +137,17 @@ internal class StackPin<I : Any>(
 
         private fun offered(shown: Choice) = active && (shown === whole || files.any { it === shown })
 
+        /** Reserve before dispatch. A later receipt belongs to the writer, even after dismissal. */
+        fun begin(shown: Choice): Writer.Attachment? {
+            if (!offered(shown)) return null
+            return writer.begin(revision ?: return null, shown) { eligible(shown) && offered(shown) }
+        }
+
+        /** For synchronous writers only. False must mean a definite refusal. */
         fun choose(shown: Choice, attach: (Choice) -> Boolean): Boolean {
-            if (choosing || !offered(shown)) return false
-            choosing = true
-            return try {
-                eligible(shown) && offered(shown) && attach(shown)
-            } finally {
-                choosing = false
-            }
+            val child = begin(shown) ?: return false
+            val committed = attach(child.choice)
+            return writer.record(child, committed) && writer.acknowledge(child) && committed
         }
     }
 }
