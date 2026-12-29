@@ -1,5 +1,6 @@
 package studio.script.cli
 
+import studio.kernel.ProblemCode
 import studio.script.cli.story.Questions
 import java.io.PrintStream
 import java.nio.file.Files
@@ -99,6 +100,15 @@ internal fun knownCode(code: String): String = code.takeIf { it in guidance } ?:
 
 internal fun adviceOn(code: String): String = guidance.getValue(knownCode(code))
 
+/** What a code without a sentence of its own means to a writer. */
+private fun family(code: String): String =
+    when (code.substringBefore('_')) {
+        "BIND" -> "Something that is bound to the chapters, in a bind.toml or in the folder book, does not fit."
+        "ASSET" -> "A picture, a sound or a film is missing, too large or there twice."
+        "STORY" -> "A rule of the story is not kept here."
+        else -> "The studio stumbled here, not the story. Tell the people who build it."
+    }
+
 private const val CHAPTER_DIGITS = 2
 private const val UNKNOWN = "CHECK_UNKNOWN"
 
@@ -110,20 +120,22 @@ private val guidance by lazy {
         resource.bufferedReader().useLines { lines ->
             lines.mapNotNull { row.matchEntire(it)?.destructured?.let { (code, text) -> code to text } }.toMap()
         }
-    mapOf(
-        "ID_INVALID" to "Use a valid identifier.",
-        "BIND_DUPLICATE_KEY" to "Give each entry a unique key.",
-        "STORY_RULE_FAILED" to "Give the proof question at least two answers.",
-        "LOOSE_AWAY_UNCLOSED" to "Close this interval with # AWAY END.",
-        "LOOSE_AWAY_UNEXPECTED" to "Open an interval before closing it.",
-        "LOOSE_SAME_MISMATCH" to "Use the same time and words for both copies of the message.",
-        "LOOSE_SAME_MISSING" to "Give the marker an ID and place it immediately before a message.",
-        "LOOSE_THREAD_NEEDED" to "Add an @ heading before sending a message when returning to the phone.",
-        "LOOSE_SPEAKER_MISSING" to "Name the speaker before the opening quote in this reply.",
-        "LOOSE_FUSE_UNPAIRED" to "Add # IF NO ANSWER before the timed question.",
-        "LOOSE_NOTE_BETWEEN" to "Move this note before the question or after its last reply.",
-        NOTE_UNREAD to
-            "Compare this note with the table of notes in docs/dsl.md. It cannot be read, or stands in the wrong place.",
-        UNKNOWN to "Review the indicated line.",
-    ) + Questions.rows.mapValues { it.value.words } + fixed
+    val own =
+        mapOf(
+            "ID_INVALID" to "Use a valid identifier.",
+            "BIND_DUPLICATE_KEY" to "Give each entry a unique key.",
+            "STORY_RULE_FAILED" to "Give the proof question at least two answers.",
+            "LOOSE_AWAY_UNCLOSED" to "Close this interval with # AWAY END.",
+            "LOOSE_AWAY_UNEXPECTED" to "Open an interval before closing it.",
+            "LOOSE_SAME_MISMATCH" to "Use the same time and words for both copies of the message.",
+            "LOOSE_SAME_MISSING" to "Give the marker an ID and place it immediately before a message.",
+            "LOOSE_THREAD_NEEDED" to "Add an @ heading before sending a message when returning to the phone.",
+            "LOOSE_SPEAKER_MISSING" to "Name the speaker before the opening quote in this reply.",
+            "LOOSE_FUSE_UNPAIRED" to "Add # IF NO ANSWER before the timed question.",
+            "LOOSE_NOTE_BETWEEN" to "Move this note before the question or after its last reply.",
+            NOTE_UNREAD to
+                "Compare this note with the table of notes in docs/dsl.md. It cannot be read, or stands in the wrong place.",
+            UNKNOWN to "Review the indicated line.",
+        ) + Questions.rows.mapValues { it.value.words } + fixed
+    ProblemCode.entries.associate { it.name to family(it.name) } + own
 }

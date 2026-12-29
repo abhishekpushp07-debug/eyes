@@ -85,7 +85,9 @@ internal object ChapterFiles {
         known: Set<Int>,
     ): List<Problem> {
         val there = known + chapters.flatMap { listOfNotNull(it.said, it.called) }
-        return ((ONE..(there.maxOrNull() ?: ONE)) - there).map {
+        // A file with two numbers has its own question. The higher one may be the slip, and then nothing is missing below it.
+        val last = (known + chapters.mapNotNull { it.number }).maxOrNull() ?: ONE
+        return ((ONE..last) - there).map {
             question(ProblemCode.STORY_CHAPTER_GAP, "the folder", "Chapter $it is not there. Is it still to come?")
         }
     }

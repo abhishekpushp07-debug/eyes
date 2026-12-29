@@ -33,3 +33,13 @@ A question that stops the evening is on top of the page. Until it is settled the
 
 A line with a fault in it, such as a clock that runs backwards, is no question. It has its advice in docs/dsl-diagnostics.md, and the chapter moves in
 when the line is mended.
+| `STORY_PHONE_UNSURE` | Whose phone does the player hold at this line, and who else is in the conversation? | I write `# PHONE: name, from 09:00` above it / I name the people of this conversation in cast.toml | No chapter moves in. | yes |
+| `STORY_PHONE_CLOCK` | The time in this note about a phone does not fit the lines around it. When does the phone change hands? | I mend the time / it is a new day, I end the note with `the next day` or `the same day again` | No chapter moves in. | yes |
+| `STORY_PHONE_NOT_HELD` | Somebody writes here on a phone that is in other hands by now. How can that be? | I mend the line / it is meant, I write `# MEANT: why` above it | It plays as it stands. | no |
+| `STORY_SAME_MESSAGE_DIFFERS` | This message stands on two phones, and the two are not alike. Which one is right? | I make them alike / they are two messages, I take the mark out | No chapter moves in. | yes |
+| `STORY_DATE_CLASH` | A day or a time in this line does not agree with what another line says. Which one is right? | I mend the wrong one / it is meant, I write `# MEANT: why` above it | It plays as it stands. | no |
+| `STORY_NAME_CLASH` | A word in this line is one letter away from a name. Is it a slip? | I mend it / it is meant, I write `# MEANT: why` above it | It plays as it stands. | no |
+| `STORY_ANSWER_ABSENT` | The player can come to this question before he has seen what it asks for. Where does he find it? | I show it to him earlier / it is meant, he may find out later | He can only guess. | no |
+| `STORY_PROOF_SAME_SOURCE` | Two proofs count as two voices here, and both come from the same person. Is that the secret? | yes, it stays / no, I take another proof | It plays as it stands. | no |
+| `SEMANTIC_CLOCK_BACK` | The clock goes back at this line, on the same day. Which time is right? | I mend the time / I move the line up to where it belongs | No chapter moves in. | yes |
+| `STORY_ROAD_CLOCK` | This line has no minute of its own. Who comes through the branch above it sees the clock run back here. When does it happen? | I write the minute in front of it / it is right, the story looks back | The clock at the top of the phone jumps back there. | no |

@@ -200,7 +200,15 @@ internal fun instant(
     val day = StoryDate.parse(text.substringBefore(',').trim())
     val time = StoryClock.parse(text.substringAfter(',', "").trim())
     val read = day.zip(time, ::StoryInstant)
-    return if (read is Outcome.Ok) read else Outcome.Err(listOf(invalid(ref, StoryForms.MOMENT)))
+    return if (read is Outcome.Ok) {
+        read
+    } else {
+        Outcome.Err(
+            read.problemsOrEmpty().map {
+                it.copy(message = StoryForms.MOMENT, ref = ref)
+            },
+        )
+    }
 }
 
 private fun SerialDescriptor.writerOnly(index: Int): Boolean = getElementAnnotations(index).any { it is WriterOnly }

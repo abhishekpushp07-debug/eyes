@@ -12,14 +12,15 @@ import studio.kernel.Rng
 import studio.kernel.SourceRef
 import studio.script.model.ir.Op
 import studio.testkit.Fixtures
+import java.lang.management.ManagementFactory
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 internal class DeskRunTest {
     private val studio = SimStudio(Fixtures.repoRoot())
@@ -181,11 +182,14 @@ internal class DeskRunTest {
             assertEquals(DeskRoad.THERE, desk.to(line), "Line ${line.line}")
         }
         assertTrue(desk.refused.isEmpty(), "${desk.refused}")
-        // Other builds share the computer, so the best of a few runs counts.
+        // Other builds share the computer, so its own thread's time counts (decision 45), and the best of a few runs.
+        val clock = ManagementFactory.getThreadMXBean()
         val time =
             List(TRIES) {
                 desk.reset()
-                measureTime { assertEquals(DeskRoad.THERE, desk.to(lines.last())) }
+                val before = clock.currentThreadCpuTime
+                assertEquals(DeskRoad.THERE, desk.to(lines.last()))
+                (clock.currentThreadCpuTime - before).nanoseconds
             }.min()
         System.out.appendLine("Desk: the last of ${lines.size} lines in $time, ${desk.frame.journal.size} moves")
         assertTrue(time < LIMIT_SECONDS.seconds)
