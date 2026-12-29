@@ -49,9 +49,15 @@ internal object TargetHeads {
             TargetHead("stretch(clip, 310, 420, 4)", TimeHeads::stretch),
             TargetHead("thing(clip, door, 310, 420)", TimeHeads::thing),
             TargetHead("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)""", TimeHeads::span),
+            TargetHead("order(gate: one, yard: two)", FieldTargets::order),
+            TargetHead("heard(attic, 8.2, 0.5)", SoundTargets::heard),
+            TargetHead("side(attic, left)", SoundTargets::side),
+            TargetHead("recording(stair)", SoundTargets::recording),
             TargetHead("same(note, letter, 3)", PaperHeads::same),
             TargetHead("apart(note, letter, 3)", PaperHeads::apart),
             TargetHead("paper(pad, number)", PaperHeads::paper),
+            TargetHead("spot(storeroom, crate)", PlaceHeads::spot),
+            TargetHead("length(storeroom, hatch-a, hatch-b)", PlaceHeads::length),
         ).associateBy { it.example.substringBefore('(') }
 }
 

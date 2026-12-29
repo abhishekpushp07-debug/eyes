@@ -7,7 +7,7 @@ public data class FieldRun(
 ) {
     /**
      * [who] did it or was seen at [at]: a door of the plan, a corner of the walk, the clip of a watch.
-     * Null where the title gives no name.
+     * Null where the title gives no name. [unit] is the one that does it or that stands in his way.
      * In a walk [minute] is the number of the corner, the first is 0. In a watch it is the frame.
      */
     public data class Step(
@@ -15,6 +15,7 @@ public data class FieldRun(
         val event: Event,
         val who: String?,
         val at: String,
+        val unit: String? = null,
     ) {
         /** A call waits for this name: `left.one`, `reached.gate`. */
         public val name: String get() = "${event.name.lowercase()}.${who?.takeIf { event.ofWho } ?: at}"
@@ -64,3 +65,17 @@ public fun FieldScene.play(order: Order): FieldRun? =
         is FieldTruth.Follow -> (brief as? FieldBrief.Follow)?.play(truth, order)
         is FieldTruth.Watch -> (brief as? FieldBrief.Watch)?.play(truth, order)
     }
+
+/**
+ * The calls that each of [steps] sets off, in their order. A call is said once, however often its step happens. Where a
+ * unit does it or stands there, this unit says it, so the sign of the call counts only for the other steps.
+ */
+public fun FieldScene.calls(steps: List<FieldRun.Step>): List<List<RadioCall>> {
+    val open = calls.toMutableList()
+    val signs = (brief as? FieldBrief.Raid)?.units.orEmpty().associate { it.id to it.sign }
+    return steps.map { step ->
+        val now = open.filter { it.on == step.name }
+        open -= now.toSet()
+        now.map { it.copy(sign = signs[step.unit] ?: it.sign) }
+    }
+}

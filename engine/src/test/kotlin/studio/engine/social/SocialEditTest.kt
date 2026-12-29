@@ -2,8 +2,10 @@ package studio.engine.social
 
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
+import studio.kernel.AssetId
 import studio.kernel.StoryInstant
 import studio.script.model.Cast
+import studio.script.model.ir.Moment
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.Comment
 import studio.script.model.story.Edit
@@ -104,5 +106,39 @@ internal class SocialEditTest {
         val nice = PlayerPin(pond, 6, 1)
         assertEquals(listOf("Nice"), feed(kept = arrayOf(nice)).kept.map { it.words })
         assertEquals(listOf("Nice"), feed(day(1, 23), nice).kept.map { it.words })
+    }
+
+    @Test
+    fun aLinkToAnyLineOfAPostLeadsToThePost() {
+        val feed = feed()
+        val home: Social.Thing = feed.entries.single() as Social.PostView
+        for (line in listOf(post, post.copy(seq = 3), comment)) assertEquals(home, feed.at(line))
+        assertNull(feed.at(post.copy(seq = 99)))
+        assertNull(feed.at(post.copy(episode = 2)), "the same number in another episode is another line")
+    }
+
+    /** Three wordings of one post. Each line that gave it words, and one picture of it, is a way to it. */
+    @Test
+    fun everyWordingLeadsToThePostAndHoldsWhatHeTook() {
+        val twice =
+            listOf(
+                line(1, day(1, 20), "Home by nine"),
+                change(2, rewritten, Edit.EDITED, Edit.WORDS to "Home by ten"),
+                change(3, day(1, 20, 25), Edit.EDITED, Edit.WORDS to "Home by eleven"),
+            ).worded(listOf(Edit(pc(1), pc(0)), Edit(pc(2), pc(0))), Cast(emptyList()))
+        val ten = post.copy(seq = 2)
+        val feed = FeedSource(twice, listOf(table), day(1, 20, 40), setOf(ten)).feed()
+        val home = feed.entries.single() as Social.PostView
+        assertTrue(home.line.kept, "he has it, in the words between")
+        assertEquals(
+            ten,
+            feed.kept
+                .single()
+                .line.keep,
+            "to give it back is to give back these words",
+        )
+        assertEquals("Home by ten", feed.kept.single().words)
+        val picture = post.copy(part = Moment(AssetId("clip"), 7))
+        for (pin in listOf(post, ten, post.copy(seq = 3), picture)) assertEquals(home, feed.at(pin), "$pin")
     }
 }

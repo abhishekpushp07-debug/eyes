@@ -59,7 +59,10 @@ internal class PracticeFolder(
 
     val wrongKey: ByteArray get() = doorKey.reversedArray()
 
-    fun plain(version: Int): Map<String, ByteArray> {
+    fun plain(
+        version: Int,
+        more: Map<String, ByteArray> = emptyMap(),
+    ): Map<String, ByteArray> {
         val picture = "assets/${Hash.sha256(PICTURE).hex}"
         val days = listOf("s1/e01.pack", "s1/e02.pack", "catalog.days").associateWith { bundled(it) }
         val pack = assertNotNull(PackReader.readTitle(bundled("title.pack"), ID, release = false).getOrNull())
@@ -68,11 +71,12 @@ internal class PracticeFolder(
         val film = "assets/${Hash.sha256(FILM).hex}"
         val assets = mapOf(CLIP.value to picture.substringAfter('/'), FILM_ID.value to film.substringAfter('/'))
         val title = pack.copy(manifest = manifest, catalog = CatalogEntry.from(manifest), assets = assets)
-        val files = days + mapOf("title.pack" to title.encode(), picture to PICTURE, film to FILM, NOTE to PICTURE)
+        val files =
+            days + mapOf("title.pack" to title.encode(), picture to PICTURE, film to FILM, NOTE to PICTURE) + more
         return files + ("index.json" to index(files, version, manifest.engineApi))
     }
 
-    private fun bundled(path: String) = app.assets.open("titles/mini/$path").use { it.readBytes() }
+    fun bundled(path: String) = app.assets.open("titles/mini/$path").use { it.readBytes() }
 
     fun signed(files: Map<String, ByteArray>) = files + statement(files, null)
 

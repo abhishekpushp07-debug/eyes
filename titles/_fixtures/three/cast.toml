@@ -1,0 +1,24 @@
+[[contacts]]
+id = "me"
+name = "ME"
+kind = "ME"
+[[contacts]]
+id = "ash"
+name = "Ash"
+[[contacts]]
+id = "kit"
+name = "Kit"
+[[contacts]]
+id = "nell"
+name = "Nell"
+[[contacts]]
+id = "joe"
+name = "Joe"
+
+[[threads]]
+id = "yard"
+written = "GROUP · Yard"
+title = "Yard"
+kind = "GROUP"
+host = "chat"
+members = ["ash", "kit", "nell", "joe"]

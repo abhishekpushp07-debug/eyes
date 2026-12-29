@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import studio.engine.paper.Papers
 import studio.surfaces.compare.CompareKit
 import studio.surfaces.compare.CompareScene
+import studio.ui.phone.shell.LocalAnswerMiss
 
 /** The way from an open question to its paper. The engine gives no question whose papers lack what their form shows. */
 @Composable
@@ -15,15 +16,16 @@ internal fun CompareKit.paperForm(scene: CompareScene) {
         fallback.Surface(scene.request, scene.host)
         return
     }
+    val miss = LocalAnswerMiss.current
     val desk =
-        remember(question, scene, this) {
+        remember(question, scene, this, miss) {
             PaperDesk(
                 scene.request.interaction.prompt,
                 scene.key,
                 question,
                 image,
                 { sheet, words -> papers?.invoke(sheet.source, words) },
-            ) { scene.submit(this, it) }
+            ) { scene.answer(this, it, miss) }
         }
     desk.paperTool()
 }

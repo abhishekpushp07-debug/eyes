@@ -69,9 +69,11 @@ internal class BarSurfaceTest {
 
     @Test
     fun whatInkCoversIsNowhereToBeRead() =
-        PaperPlay.of(PaperSample.sealed) {
-            val spoken = spoken()
-            assertTrue(spoken.any { "Covered, letters: 6" in it })
-            assertTrue("$spoken", spoken.none { "Norton" in it || '█' in it || '\u00a0' in it })
+        PaperPlay.of(PaperSample.copies) {
+            // The older copy still has the word that the later one covers.
+            val (before, after) = listOf("Copy of March", "Copy of May").map { copy -> spoken().filter { copy in it } }
+            assertTrue("$before", before.any { "Norton" in it })
+            assertTrue("$after", after.any { "Covered, letters: 6" in it })
+            assertTrue("$after", after.none { "Norton" in it || '█' in it || '\u00a0' in it })
         }
 }

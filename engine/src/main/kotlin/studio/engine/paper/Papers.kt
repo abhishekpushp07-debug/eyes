@@ -1,5 +1,7 @@
 package studio.engine.paper
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,7 +41,7 @@ public object Papers {
         public val id: String,
         public val name: String,
         public val look: String,
-        public val places: List<PaperBox>,
+        public val places: PersistentList<PaperBox>,
     )
 
     /** [machine] is what the page is drawn from, and so it is no more than what can be seen on it. */
@@ -48,15 +50,18 @@ public object Papers {
         public val file: AssetId,
         public val source: ArgumentFile,
         public val size: PaperSize,
-        public val traits: List<Trait> = emptyList(),
+        traits: List<Trait> = emptyList(),
         public val machine: TypeHabits? = null,
         public val relief: PaperRelief? = null,
         public val layers: PaperLayers? = null,
         public val torn: TornEdge? = null,
         public val folds: PaperFolds? = null,
         public val envelope: Boolean = false,
-        public val bars: List<PaperBar> = emptyList(),
-    )
+        bars: List<PaperBar> = emptyList(),
+    ) {
+        public val traits: PersistentList<Trait> = traits.toPersistentList()
+        public val bars: PersistentList<PaperBar> = bars.toPersistentList()
+    }
 
     /**
      * [form] is the word of the binding: hand, machine, light, layers, fit or bars. [held] is the paper it calls the earlier
@@ -66,12 +71,21 @@ public object Papers {
     public class Question(
         public val form: String,
         public val held: Sheet,
-        public val others: List<Sheet> = emptyList(),
-        public val words: List<Pair<ClaimId, String>> = emptyList(),
-        private val owed: Int = ONE_PLACE,
+        others: List<Sheet> = emptyList(),
+        words: List<Pair<ClaimId, String>> = emptyList(),
+        private val owed: Map<ClaimId, Int> = emptyMap(),
     ) {
-        /** Fewer places than any answer holds are not an answer yet, and so they are no miss either. */
-        public fun enough(count: Int): Boolean = count >= owed
+        public val others: PersistentList<Sheet> = others.toPersistentList()
+        public val words: PersistentList<Pair<ClaimId, String>> = words.toPersistentList()
+
+        /**
+         * Fewer places than an answer holds are not an answer yet, and so they are no miss either. Each verdict owes its own number:
+         * to say one hand can take more than to say two. A verdict that nobody wrote owes the least of all.
+         */
+        public fun enough(
+            count: Int,
+            said: ClaimId?,
+        ): Boolean = count >= (owed[said] ?: owed.values.minOrNull() ?: ONE_PLACE)
     }
 
     /**
@@ -139,7 +153,7 @@ private class RevealedPapers(
             file.id,
             source,
             record.size,
-            record.features.map { Papers.Trait(it.id, it.name, it.look, it.places) },
+            record.features.map { Papers.Trait(it.id, it.name, it.look, it.places.toPersistentList()) },
             record.machine,
             record.relief,
             record.layers,
@@ -178,12 +192,14 @@ private fun EpisodePack.right(question: Int): List<Target> =
         .flatMap { it.targets }
         .map { (it as? Target.Against)?.target ?: it }
 
-private fun EpisodePack.owed(question: Int): Int =
+private fun EpisodePack.owed(question: Int): Map<ClaimId, Int> =
     interactions[question]
         .options
         .flatMap { it.targets }
-        .mapNotNull { ((it as? Target.Against)?.target ?: it) as? SetOf }
-        .minOfOrNull(SetOf::enough) ?: ONE_PLACE
+        .filterIsInstance<Target.Against>()
+        .mapNotNull { against -> (against.target as? SetOf)?.let { against.claim to it.enough } }
+        .groupingBy { it.first }
+        .fold(Int.MAX_VALUE) { least, (_, enough) -> minOf(least, enough) }
 
 private fun JsonObject.word(key: String): String? = (get(key) as? JsonPrimitive)?.content?.takeIf(String::isNotBlank)
 

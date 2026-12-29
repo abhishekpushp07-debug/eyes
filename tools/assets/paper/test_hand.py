@@ -16,6 +16,7 @@ import hand
 
 RECIPE = tomllib.loads((Path(__file__).parent / "p59.toml").read_text("utf-8"))
 HANDS = hand.hands(RECIPE)
+FIXTURE = Path(__file__).parents[3] / "titles/_fixtures/p59"
 
 
 def measured_slant(picture: np.ndarray, record: dict, size: float) -> float:
@@ -40,7 +41,7 @@ class HandTest(unittest.TestCase):
     def pages(self):
         for record, picture, words in self.notes:
             grey = np.asarray(Image.open(io.BytesIO(picture)).convert("L"), float)
-            yield record, picture, grey, tomllib.loads(words)["paper"][0]["feature"]
+            yield record, picture, grey, tomllib.loads(words)["papers"][Path(record["file"]).stem]["features"]
 
     def test_the_picture_leans_as_the_numbers_say(self):
         for record, _, grey, _ in self.pages():
@@ -54,12 +55,17 @@ class HandTest(unittest.TestCase):
             for feature in features:
                 self.assertGreaterEqual(len(feature["places"]), 3)
                 for place in feature["places"]:
-                    left, top, wide, high = place
+                    left, top, wide, high = place.values()
                     x, y = left * grey.shape[1], top * grey.shape[0]
                     cut = grey[int(y) : int(y + high * grey.shape[0]), int(x) : int(x + wide * grey.shape[1])]
                     with self.subTest(record["file"], trait=feature["id"], place=place):
                         self.assertLessEqual(max(left + wide, top + high), 1)
                         self.assertGreater((cut < 150).mean(), 0.02)
+
+    def test_the_compiler_reads_these_very_words(self):
+        for record, _, words in self.notes:
+            for file in (Path("assets", record["file"]).with_suffix(".paper.toml"), "seasons/s1/e1.bind.toml"):
+                self.assertTrue(words in (FIXTURE / file).read_text("utf-8"), f"{record['file']}: {file}")
 
     def test_two_runs_are_equal_and_small(self):
         for record, picture, words in self.notes:

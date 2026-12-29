@@ -18,7 +18,6 @@ import kotlin.math.hypot
 private const val SETTLE = 24.0
 private const val SCENE_ENTITIES = 3
 private const val GROUND_MATERIAL = 1
-private const val MODEL_COUNT = 1
 private const val POSITION_X = 12
 private const val POSITION_Y = 13
 private const val POSITION_Z = 14
@@ -30,25 +29,14 @@ internal class NativeModel(
     private val model: ModelRef,
     private val renderer: NativeRenderer,
     private val native: NativeEngine,
-    private val handles: NativeHandles,
-) : ModelDriver<AssetId, FilamentAsset> {
-    private val engine = native.engine
+    handles: NativeHandles,
+) : NativeFile(native.engine, handles) {
     private val preflight = ModelPreflight(native.caps, owner.reference)
     private val rig = owner.rigs.resolve(model.rig)
-    private val provider =
-        handles.keep(UbershaderProvider(engine), Resource.ASSETS) {
-            it.destroyMaterials()
-            it.destroy()
-        }
-    private val loader =
-        handles.keep(AssetLoader(engine, provider, engine.entityManager), Resource.ASSETS) { it.destroy() }
-    private val resources = handles.keep(ResourceLoader(engine), Resource.ASSETS) { it.destroy() }
     private var files: LightFiles? = null
     private var textures: TexturePlan? = null
-    private var accounted: Accounting.Viewer? = null
-    private var started = false
 
-    override val failure: SceneFault get() = if (started) SceneFault.RESOURCE else preflight.failure
+    override val refusal: SceneFault get() = preflight.failure
     var camera: OrbitCamera? = null
         private set
     var parts = emptyList<Hotspot<RegionId>>()
@@ -63,39 +51,13 @@ internal class NativeModel(
         return bytes
     }
 
-    override fun create(bytes: ByteArray): FilamentAsset = checkNotNull(loader.createAsset(bytes.direct()))
-
     override fun startResources(asset: FilamentAsset) {
         check(asset.resourceUris.isEmpty())
         val light = checkNotNull(files)
         val pixels = checkNotNull(textures)
         val shadowSize = Quality(owner.reference, QualityCut.NONE, true).shadowSize
         renderer.illuminate(rig, owner.background(rig.backgroundToken), shadowSize, light)
-        account(asset, pixels)
-        started = true
-        check(resources.asyncBeginLoad(asset))
-    }
-
-    private fun account(
-        asset: FilamentAsset,
-        pixels: TexturePlan,
-    ) {
-        val accounting = ProcessEngine.accounting
-        val id = rig.environment.id
-        val live =
-            Resources(
-                MODEL_COUNT,
-                pixels.formats.size,
-                asset.instance.materialInstances.size + GROUND_MATERIAL,
-                asset.entities.size + SCENE_ENTITIES,
-                pixels.bytes,
-            )
-        accounted = accounting.track(id, live) { loader.destroyAsset(asset) }
-    }
-
-    override fun updateResources(asset: FilamentAsset): Float {
-        resources.asyncUpdateLoad()
-        return resources.asyncGetLoadProgress()
+        begin(asset, pixels, Resources(materials = GROUND_MATERIAL, entities = SCENE_ENTITIES), rig.environment.id)
     }
 
     override fun publishAndFrame(asset: FilamentAsset) {
@@ -141,18 +103,7 @@ internal class NativeModel(
     }
 
     override fun destroy(asset: FilamentAsset) {
-        try {
-            if (started) resources.asyncCancelLoad()
-        } finally {
-            val live = accounted
-            if (live == null) {
-                loader.destroyAsset(asset)
-            } else {
-                live.close()
-                ProcessEngine.accounting.trimLow()
-            }
-            resources.evictResourceData()
-            files = null
-        }
+        files = null
+        super.destroy(asset)
     }
 }

@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.worded
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.World
@@ -50,17 +51,18 @@ internal fun MediaProjection.revealedItem(
     details: (MediaItemKey) -> MediaDetails = { MediaDetails() },
 ): MediaPreview? {
     if (key.episode != view.raw.episode || key.seq > view.revealed) return null
-    return previewIn(view.items(OpContext.InThread(key.thread)), key, details)
+    val context = OpContext.InThread(key.thread)
+    return previewIn(view.items(context), key, details, view.worded(context))
 }
 
 private fun MediaProjection.previewIn(
     items: List<Item>,
     key: MediaItemKey,
     details: (MediaItemKey) -> MediaDetails,
+    worded: List<Item> = items,
 ): MediaPreview? {
-    val index = items.binarySearchBy(key.seq) { it.seq }
-    val row = items.getOrNull(index) ?: return null
-    if (!key.matches(row)) return null
+    val row = worded.row(key.seq) ?: return null
+    if (!key.matches(row) && items.row(key.seq)?.let(key::matches) != true) return null
     return when (row) {
         is Item.Bubble -> {
             revealed(true, { details(key) }) {
@@ -77,3 +79,5 @@ private fun MediaProjection.previewIn(
         }
     }
 }
+
+private fun List<Item>.row(seq: Int): Item? = getOrNull(binarySearchBy(seq) { it.seq })

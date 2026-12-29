@@ -69,6 +69,8 @@ internal class HeaderWords(
     val seen: (String) -> String,
     val members: (List<String>) -> String,
     val heading: (String, String) -> String,
+    /** Two of [online], for the ear. */
+    val again: String = online,
 )
 
 internal class HeaderActions(
@@ -114,7 +116,7 @@ internal fun HeaderActions.threadHeader(
 ) {
     val data = selector.value
     val skin = LocalChatSkin.current
-    val subtitle = data.subtitle(skin, words, style.typing)
+    val under = data.under(data.subtitle(skin, words, style.typing), skin, words)
     val keepsPresenceLine = skin.online && data.label.kind == ThreadKind.CHAT
     Row(Modifier.fillMaxWidth().reportPhoneHeader(), verticalAlignment = Alignment.CenterVertically) {
         control(Icons.Back, backLabel, style, this@threadHeader.back)
@@ -122,19 +124,19 @@ internal fun HeaderActions.threadHeader(
             Modifier
                 .weight(WEIGHT)
                 .defaultMinSize(minHeight = TARGET.dp)
-                .headerControl(words.heading(data.label.title, subtitle), info, title = true)
+                .headerControl(words.heading(data.label.title, under.spoken), info, title = true)
         Row(area, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(HEADER_AVATAR_DP.dp).clip(style.shape)) { style.avatar(data.label) }
             Column(Modifier.weight(WEIGHT, fill = false).padding(horizontal = GAP.dp)) {
                 excerpt(data.label.title, style.palette.title)
-                if (keepsPresenceLine || subtitle.isNotEmpty()) {
-                    excerpt(subtitle, style.palette.detail)
+                if (keepsPresenceLine || under.shown.isNotEmpty()) {
+                    presenceText(under, style.palette.detail, rim = pips == null)
                 }
             }
             PatienceIndicator(pips)
         }
         callControls(style)
-        options()
+        signSpoken(data.aloud(words), options)
     }
 }
 

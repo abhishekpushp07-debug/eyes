@@ -104,8 +104,13 @@ internal class CachedPacks(
     private val opening = Mutex()
     private var unindexed: Pair<EpisodeKey, EpisodePack>? = null
 
+    /** While this session lasts, everybody who asks for this episode gets the edition in which it is being played. */
+    @Volatile var begun: EpisodePack? = null
+
+    private fun begun(key: EpisodeKey) = begun?.takeIf { it.isEpisode(key) }?.let { Outcome.Ok(it) }
+
     override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
-        val pack = digests[key]?.let { cache.open(it) } ?: direct(key)
+        val pack = begun(key) ?: digests[key]?.let { cache.open(it) } ?: direct(key)
         if (pack is Outcome.Ok) selected(key)
         return pack
     }
@@ -124,7 +129,7 @@ internal class CachedPacks(
     }
 
     suspend fun history(key: EpisodeKey): Outcome<EpisodePack> =
-        digests[key]?.let { cache.history(it) } ?: source.episode(key)
+        begun(key) ?: digests[key]?.let { cache.history(it) } ?: source.episode(key)
 
     fun progress(
         key: EpisodeKey,

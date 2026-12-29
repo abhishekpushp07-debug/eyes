@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import android.view.View.MeasureSpec
+import android.view.ViewGroup.LayoutParams
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
@@ -15,6 +16,7 @@ import androidx.compose.ui.unit.IntSize
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import studio.ui.kit.StudioTheme
+import java.time.Duration
 
 /** The pixels of [content] after it has come to rest, and after [play] on its view. */
 internal fun pixels(
@@ -24,11 +26,12 @@ internal fun pixels(
 ): Bitmap =
     Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
         val view = ComposeView(owner.get())
-        owner.get().setContentView(view)
+        // The window would measure at its own size in between.
+        owner.get().setContentView(view, LayoutParams(size.width, size.height))
         view.setContent { StudioTheme(dark = false, reduceMotion = true, content = content) }
-        // The second round draws what the first one measured.
+        // The second round draws what the first one measured. It is a new frame, and a frame comes only when time goes by.
         repeat(2) {
-            shadowOf(Looper.getMainLooper()).idle()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME))
             view.measure(
                 MeasureSpec.makeMeasureSpec(size.width, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(size.height, MeasureSpec.EXACTLY),
@@ -46,3 +49,5 @@ internal fun Bitmap.changes(other: Bitmap): List<Offset> =
     }
 
 internal fun List<Offset>.tall(): Float = last().y - first().y
+
+private const val FRAME = 32L

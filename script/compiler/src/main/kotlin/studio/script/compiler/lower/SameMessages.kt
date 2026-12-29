@@ -45,15 +45,15 @@ internal class SameMessages(
         return if (rows == none) listOf(target) else rows.mapNotNull(target::holding)
     }
 
+    /** A target carries every word of its message. One that merely contains them is another message. */
     private fun others(target: Target.Message): List<ThreadId> {
         val words = Fold.normalize(target.fragment)
         val here =
             copies
                 .filter {
-                    it.thread == target.thread && words in
-                        Fold.normalize(
-                            it.message.text,
-                        )
+                    it.thread == target.thread && Fold.normalize(
+                        it.message.text,
+                    ) == words
                 }.map { it.id }
         return copies.filter { it.id in here && it.thread != target.thread }.map { it.thread }.distinct()
     }

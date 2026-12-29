@@ -35,8 +35,8 @@ internal class SittingReaderTest {
             Op.Ask(EXHIBIT),
             says(chair, "Enough.", "10:05"),
             says(chair, "This is my order.", "10:06"),
-            Op.Ask(LATER),
             Op.Sys(SysEvent(StoryEvents.FACT_LEARNED, mapOf("id" to "a")), at("10:07")),
+            Op.Ask(LATER),
             says(nell, "On the steps.", "10:20"),
             Op.Sys(SysEvent("event", mapOf("text" to "Rise again")), at("11:00")),
             says(chair, "Next.", "11:00"),
@@ -65,7 +65,10 @@ internal class SittingReaderTest {
     private fun Room.answer(option: Int) = play(Input.Choose(assertNotNull(world.pending.interaction), option))
 
     /** How far the reveal has come when the row with these [words] is the last one on the screen. */
-    private fun row(words: String): Int =
+    private fun row(
+        words: String,
+        room: Room = this.room,
+    ): Int =
         room.world.threads
             .getValue(desk)
             .items
@@ -111,7 +114,7 @@ internal class SittingReaderTest {
         for ((option, words) in listOf(RIGHT to "The paper is struck.", WRONG to "The paper stands.")) {
             val other = room()
             other.answer(option)
-            val before = assertNotNull(other.view(other.world.seq.dec()))
+            val before = assertNotNull(other.view(row("This is", other).dec()))
             assertNull(before.outcome)
             assertEquals(
                 "Enough.",
@@ -137,8 +140,10 @@ internal class SittingReaderTest {
     fun betweenTwoSittingsThereIsNone() {
         room.answer(RIGHT)
         room.answer(RIGHT)
-        // A silent fact comes first. Nobody sees it, so the outcome still stands there.
-        assertEquals("The paper is struck.", room.view(row("On the steps").dec())?.outcome)
+        // A silent fact comes first. Nobody sees it, so the outcome still stands there. His own next deed ends it.
+        val silent = row("This is").inc()
+        assertEquals("The paper is struck.", room.view(silent)?.outcome)
+        assertNull(room.view(silent.inc()))
         assertNull(room.view(row("On the steps")))
         assertEquals("second", room.view(row("Rise again"))?.id)
         val lines = assertNotNull(room.view()).record.lines
