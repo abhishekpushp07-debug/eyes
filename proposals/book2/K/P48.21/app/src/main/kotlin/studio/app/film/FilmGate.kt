@@ -43,6 +43,39 @@ internal class FilmGate private constructor(
         interruptions: Set<FilmInterruption> = emptySet(),
     ) : this(visit.view, durationMs, visit.replay, interruptions, visit.delivered)
 
+    /** One UI-thread owner per title. Only the current gate and its latest snapshot can transfer control. */
+    class Host(private val initial: FilmView) {
+        private var current: FilmGate? = null
+
+        fun begin(
+            durationMs: Long?,
+            replayRequested: Boolean = false,
+            interruptions: Set<FilmInterruption> = emptySet(),
+        ): FilmGate? {
+            val old = current
+            if (old != null && !old.delivered) return null
+            return install(FilmGate(old?.view ?: initial, durationMs, replayRequested, interruptions))
+        }
+
+        fun restore(
+            saved: FilmVisit,
+            durationMs: Long?,
+            interruptions: Set<FilmInterruption>? = null,
+        ): FilmGate? {
+            val old = current ?: return null
+            if (saved !== old.latest || saved.view != old.view || saved.delivered != old.delivered) return null
+            return install(FilmGate(saved, durationMs, interruptions ?: old.blockers))
+        }
+
+        private fun install(next: FilmGate): FilmGate {
+            current?.retired = true
+            current = next
+            return next
+        }
+    }
+
+    private var retired = false
+    private var latest: FilmVisit? = null
     private val lastMs = (durationMs?.takeIf { it in 1L..120_000L } ?: 0L) - 1L
     private val blockers = interruptions.toMutableSet()
     private var playing = saved !is FilmView.InProgress && blockers.isEmpty()
@@ -54,30 +87,34 @@ internal class FilmGate private constructor(
     }
         private set
 
-    fun checkpoint() = FilmVisit(view, replay, delivered)
+    fun checkpoint() = FilmVisit(view, replay, delivered).also { latest = it }
 
     val phase: FilmPhase
         get() = when {
-            view == FilmView.Closed -> FilmPhase.CLOSED
+            retired || view == FilmView.Closed -> FilmPhase.CLOSED
             blockers.isNotEmpty() -> FilmPhase.INTERRUPTED
             playing -> FilmPhase.PLAYING
             else -> FilmPhase.OFFER
         }
 
     val canSkip get() = phase == FilmPhase.PLAYING || phase == FilmPhase.OFFER
-    val wordsOn get() = view is FilmView.InProgress
+    val wordsOn get() = !retired && view is FilmView.InProgress
 
     fun interrupt(reason: FilmInterruption, active: Boolean) {
+        if (retired) return
         if (active) {
-            blockers.add(reason)
+            if (blockers.add(reason)) latest = null
             playing = false
-        } else {
-            blockers.remove(reason)
+        } else if (blockers.remove(reason)) {
+            latest = null
         }
     }
 
     fun resume() {
-        if (phase == FilmPhase.OFFER) playing = true
+        if (phase == FilmPhase.OFFER) {
+            playing = true
+            latest = null
+        }
     }
 
     fun position(ms: Long) {
@@ -98,11 +135,11 @@ internal class FilmGate private constructor(
     }
 
     fun fileMissing() {
-        view = FilmView.Closed
+        if (!retired) view = FilmView.Closed
     }
 
     fun takeExit(): FilmExit? {
-        if (view != FilmView.Closed || blockers.isNotEmpty() || delivered) return null
+        if (retired || view != FilmView.Closed || blockers.isNotEmpty() || delivered) return null
         delivered = true
         return if (replay) FilmExit.RETURN_TO_TITLE else FilmExit.BEGIN_EPISODE
     }
