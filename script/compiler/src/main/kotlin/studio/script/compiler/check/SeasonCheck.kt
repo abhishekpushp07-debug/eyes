@@ -1,6 +1,5 @@
 package studio.script.compiler.check
 
-import java.io.IOException
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -13,6 +12,7 @@ import studio.script.compiler.lower.StoryData
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.story.StoryTable
+import java.io.IOException
 
 /**
  * A season with everything the studio knows about it: what was written ([tree]), what each episode plays ([episodes], with

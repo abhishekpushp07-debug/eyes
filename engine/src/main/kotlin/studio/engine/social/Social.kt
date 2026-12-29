@@ -98,7 +98,10 @@ public object Social {
         frame: SessionState,
         past: Past,
         reel: Reel,
-    ): FilmDef? = (listOf(frame.view) + past.episodes).firstNotNullOfOrNull { it.pack?.let(FilmTable.TABLE::of)?.get(reel.clip) }
+    ): FilmDef? =
+        (listOf(frame.view) + past.episodes).firstNotNullOfOrNull {
+            it.pack?.let(FilmTable.TABLE::of)?.get(reel.clip)
+        }
 
     /** The broadcast that runs on [app], or has just ended. */
     public fun room(
