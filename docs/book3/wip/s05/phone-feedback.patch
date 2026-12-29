@@ -1,0 +1,18 @@
+base 504448693 (book3/s05). The cause of E1SliceTest: PhoneFeedback asked for the cache folder on the first thread. NOT PROVED yet. git apply after deleting this line.
+diff --git a/app/src/main/kotlin/studio/app/PhoneFeedback.kt b/app/src/main/kotlin/studio/app/PhoneFeedback.kt
+index 27aa0f464..d9914c542 100644
+--- a/app/src/main/kotlin/studio/app/PhoneFeedback.kt
++++ b/app/src/main/kotlin/studio/app/PhoneFeedback.kt
+@@ -89,8 +89,10 @@ private fun rememberFeedback(
+             val result =
+                 key(session) {
+                     produceState<TitleCues?>(null) {
+-                        val evening = SoundFolder(activity.applicationContext.cacheDir)
+-                        evening.during(host.graph.dispatchers.io) { value = loadTitleCues(host, session, evening) }
++                        val io = host.graph.dispatchers.io
++                        // Android makes the cache folder as soon as somebody asks for its name.
++                        val evening = withContext(io) { SoundFolder(activity.applicationContext.cacheDir) }
++                        evening.during(io) { value = loadTitleCues(host, session, evening) }
+                     }
+                 }
+             result.value ?: return null
