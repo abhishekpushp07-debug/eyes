@@ -18,6 +18,20 @@ fun main() {
     check(stream.revealedCues(setOf(1, 2, 3)).isEmpty())
     check(stream.revealedCues(setOf(0, 1)) == cues.take(4))
     check(stream.revealedCues(setOf(3, 1, 2, 0)) == cues)
+    val branch = model(cues + StreamCue(4, Caption))
+    check(branch.verify(5) == null)
+    check(branch.revealedCues(setOf(0, 1, 2, 3, 4)) == cues)
+    check(branch.revealedCues(setOf(0, 4)) == cues.take(2) + StreamCue(4, Caption))
+    check(StreamDef("  ", AppId("a"), cues).verify(4) == "VERIFY_STREAM_ID")
+    for (invalid in listOf("", "A", "a--b", "a".repeat(49))) {
+        check(StreamDef("s", AppId(invalid), cues).verify(4) == "VERIFY_STREAM_APP")
+    }
+    val kernelId: studio.kernel.AppId = stream.app
+    check(kernelId == studio.kernel.AppId.of("a").getOrNull())
+    check(model(cues.take(2) + cues[1]).verify(4) == "VERIFY_STREAM_DUPLICATE")
+    check(model(cues + StreamCue(4, End)).verify(5) == "VERIFY_STREAM_END")
+    check(model(cues + StreamCue(3, Caption)).verify(4) == "VERIFY_STREAM_ORDER")
+    check(model(cues + StreamCue(1, Caption)).verify(4) == "VERIFY_STREAM_ORDER")
     check(model(cues.dropLast(1)).verify(4) == null)
     check(model(cues.drop(1)).verify(4) == "VERIFY_STREAM_OPEN")
     check(model(cues + cues.first()).verify(4) == "VERIFY_STREAM_OPEN")
@@ -33,5 +47,5 @@ fun main() {
             check(model(bad).verify(4) == "VERIFY_STREAM_ITEM")
         }
     }
-    println("P33.06 six cue kinds, 24 invalid references, 3 effects, opening visibility and same-item order")
+    println("P33.06 kernel AppId, 4 invalid apps, 6 cue kinds, 24 invalid references, 3 effects, 2 end paths")
 }
