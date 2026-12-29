@@ -5,7 +5,9 @@ import studio.panel.PanelDay
 import studio.panel.PanelFile
 import studio.panel.PanelGuest
 import studio.panel.PanelLanguage
+import studio.script.cli.round.tag
 import studio.script.model.seal.Invitation
+import studio.script.model.words.P60LetterWords
 import java.security.SecureRandom
 import java.time.LocalDate
 
@@ -62,7 +64,7 @@ private fun invite(
             ?: refuse(book.whyNot(name))
     folder.save(new)
     val guest = new.guests.last()
-    call.output.appendLine(invitationText(language, guest.door.code))
+    call.output.appendLine(P60LetterWords.INVITATION.text(language.tag).replace("{code}", guest.door.code))
     call.output.appendLine(
         "\n---\nDoor ${guest.door.number}, mark ${guest.door.mark}. ${new.guests.size} of ${new.cap} are in.",
     )
