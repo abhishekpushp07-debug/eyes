@@ -20,6 +20,22 @@ public object P53Words {
     /** Spoken at the end of a row that somebody else never had before his eyes. */
     public const val NOT_READ: String = "watch.not.read"
 
+    /** What the three dots over the list of chats say, and what is behind them. */
+    public const val LIST_OPTIONS: String = "watch.list.options"
+
+    /** The page of devices: its name, its rows and what one can do with a row. */
+    public const val DEVICES: String = "watch.devices"
+    public const val THIS_PHONE: String = "watch.device.here"
+    public const val ACTIVE_NOW: String = "watch.device.now"
+    public const val LAST_ACTIVE: String = "watch.device.last"
+    public const val LOG_OUT: String = "watch.device.shut"
+    public const val LOGGED_OUT: String = "watch.device.gone"
+    public const val TAKE_BACK: String = "watch.app.shut"
+    public const val NOT_ALLOWED: String = "watch.app.gone"
+
+    /** The second tap that makes sure of the first. */
+    public const val TAP_AGAIN: String = "watch.device.sure"
+
     internal val words =
         PhaseWords(
             "watch.",
@@ -52,5 +68,16 @@ public object P53Words {
                 ),
             IN_PERSON to Line("Aamne-saamne", "आमने-सामने", "In person"),
             NOT_READ to Line("nahin padha", "नहीं पढ़ा", "not read"),
+            LIST_OPTIONS to Line("Aur vikalp", "और विकल्प", "More options"),
+            DEVICES to
+                Line("Aapka account kahan khula hai", "आपका अकाउंट कहाँ खुला है", "Where your account is open"),
+            THIS_PHONE to Line("Yeh phone", "यह फ़ोन", "This phone"),
+            ACTIVE_NOW to Line("abhi active", "अभी सक्रिय", "active now"),
+            LAST_ACTIVE to Line("aakhri baar active {time}", "आख़िरी बार सक्रिय {time}", "last active {time}"),
+            LOG_OUT to Line("Log out karein", "लॉग आउट करें", "Log out"),
+            LOGGED_OUT to Line("log out ho chuka hai", "लॉग आउट हो चुका है", "logged out"),
+            TAKE_BACK to Line("Wapas lein", "वापस लें", "Take back"),
+            NOT_ALLOWED to Line("ab ijazat nahin", "अब इजाज़त नहीं", "no longer allowed"),
+            TAP_AGAIN to Line("Phir se dabayein", "फिर से दबाएँ", "Tap again"),
         )
 }
