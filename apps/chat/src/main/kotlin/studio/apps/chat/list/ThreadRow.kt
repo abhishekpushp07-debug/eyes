@@ -1,7 +1,6 @@
 package studio.apps.chat.list
 
 import android.icu.text.BreakIterator
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,12 +86,15 @@ internal data class ThreadLabel(
 }
 
 @Immutable
+@Suppress("LongParameterList")
 internal data class ThreadRowData(
     val label: ThreadLabel,
     val preview: String,
     val stamp: String,
     val unread: Int,
     val receipt: Receipt? = null,
+    /** So many of the unread ones were opened on another device. */
+    val opened: Int = 0,
 )
 
 @Immutable
@@ -226,7 +228,7 @@ private fun stamp(
             val badge =
                 effect
                     .defaultMinSize(BADGE.dp, BADGE.dp)
-                    .background(palette.accent, CircleShape)
+                    .unreadBadge(data.opened > ZERO, palette)
                     .padding(horizontal = BADGE_PAD.dp)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(DETAIL_GAP.dp),
@@ -234,7 +236,7 @@ private fun stamp(
             ) {
                 if (data.label.mention != null) singleLine("@", palette.meta.copy(color = palette.accent))
                 Box(badge, contentAlignment = Alignment.Center) {
-                    singleLine(data.unread.toString(), palette.meta.copy(color = palette.onAccent))
+                    singleLine(data.unread.toString(), palette.badgeText(data.opened > ZERO))
                 }
             }
         }
