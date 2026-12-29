@@ -56,7 +56,7 @@ internal class KeptThings(
             is Target.Message -> messages.firstOrNull { source.matches(it.source) }
             is Target.Pin -> clue(source)
             is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins }
-            is LogRowTarget -> passage(source.file, source).takeIf { all || source in frame.keptRows }
+            is LogRowTarget -> row(source).takeIf { all || source in frame.viewState.player.rowPins }
             is Target.File -> page(source.id)?.file?.details?.let { Kept(source, it.name, it.name) }
             else -> null
         }
@@ -120,6 +120,10 @@ internal class KeptThings(
         return Kept(source, text, page.file.details.name)
     }
 
+    /** The time of a row stands on the line already, so its words begin behind it. */
+    private fun row(source: LogRowTarget): Kept? =
+        passage(source.file, source)?.let { Kept(source, it.text.substringAfter(BEHIND_TIME), it.from) }
+
     private fun bubbles(thread: ThreadId) =
         frame.view
             .items(OpContext.InThread(thread))
@@ -133,5 +137,4 @@ private fun Item.Bubble.words(): String {
     return searchableText().removeSuffix(transcript).trim()
 }
 
-/** Kept rows of a register join the save with the third save format. Until then nobody can keep one. */
-internal val SessionState.keptRows: List<LogRowTarget> get() = emptyList()
+private const val BEHIND_TIME = " · "

@@ -2,9 +2,11 @@ package studio.engine.night
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.putJsonArray
 import studio.engine.director.Pace
 import studio.engine.query.TIMELINE
@@ -43,6 +45,7 @@ import studio.script.model.ir.FileFolder
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
@@ -127,9 +130,13 @@ internal class Night(
         play(Input.SavePin(NEIGHBOUR, rows.last { (it as? Item.Bubble)?.body is Body.Media }.seq))
     }
 
-    fun keepLine() {
+    fun keepLine() = inFiles { session.setLinePin(frame, GATE, true) }
+
+    fun keepRow(saved: Boolean = true) = inFiles { session.setRowPin(frame, RING, saved) }
+
+    private fun inFiles(act: suspend () -> Boolean) {
         focus(OpContext.InApp(FILES.id))
-        val job = run.scope.launch { assertTrue(session.setLinePin(session.state.value, GATE, true)) }
+        val job = run.scope.launch { assertTrue(act()) }
         run.advanceUntilIdle()
         assertTrue(job.isCompleted && !job.isCancelled)
     }
@@ -159,7 +166,11 @@ internal val NEIGHBOUR = ThreadId("neighbour")
 internal val HIDDEN = ThreadId("hidden")
 internal val CLUE = PinId("P1")
 private val PAPER = AssetId("book")
+private val CALLS = AssetId("calls")
 internal val GATE = Target.Line(PAPER, ONE)
+
+/** The second row of what the operator wrote down. */
+internal val RING = LogRowTarget(CALLS, ONE.inc())
 private val FILES = AppDef(AppId("files"), "files", "Files")
 private val CHAT = AppId("chat")
 private val SEASON = SeasonId("s")
@@ -168,10 +179,11 @@ private val guard = Contact(ContactId("guard"), "Guard")
 private val me = Contact(ContactId("self"), "Me", kind = ContactKind.ME)
 private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList(), apps = listOf(FILES))
 private val gate = TimelineTable.Lane(LaneId("guard"), contact = guard.id)
+private val desk = TimelineTable.Lane(LaneId("desk"), name = "Desk phone")
 
 internal val nightTable =
     TimelineTable(
-        lanes = listOf(gate),
+        lanes = listOf(gate, desk),
         facts =
             listOf(
                 TimelineTable.Fact(GATE, gate.id, at("21:29"), place = PlaceId("gate"), clock = BOOK),
@@ -182,6 +194,7 @@ internal val nightTable =
                     at("21:10"),
                     place = PlaceId("yard"),
                 ),
+                TimelineTable.Fact(RING, desk.id, at("21:15")),
             ),
         clocks = listOf(TimelineTable.Clock(BOOK, "Guard's book", -FAST, Target.Message(NEIGHBOUR, "runs fast"))),
         ways = listOf(Way(PlaceId("yard"), PlaceId("gate"), ROAD)),
@@ -204,6 +217,7 @@ private val whenWasHeAway =
     )
 
 private val pages = FileContent.Document("book", FileOrigin(SEASON, ONE), ONE)
+private val calls = FileContent.Log("calls", FileOrigin(SEASON, ONE))
 private val title =
     TitlePack(
         manifest,
@@ -224,12 +238,14 @@ private val title =
                 listOf(FileFolder("box", "Box")),
                 listOf(
                     FileDef(PAPER, FileDetails("box", "Guard's book", DATE), pages, FileVisibility.Always),
+                    FileDef(CALLS, FileDetails("box", "Desk phone", DATE), calls, FileVisibility.Always),
                 ),
             ),
     )
 
 internal fun nightPack(table: TimelineTable? = nightTable): EpisodePack {
     val page: JsonObject = buildJsonObject { putJsonArray("pages") { add(JsonPrimitive("Out by the gate")) } }
+    val rows = listOf("20:40" to "Out", "21:15" to "In").map { "{\"time\":\"${it.first}\",\"text\":\"${it.second}\"}" }
     val question = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "?", null, listOf(OptionDef("Go on")))
     return EpisodePack(
         PackHeader(manifest.id, SEASON, ONE, "", DATE, ""),
@@ -248,7 +264,7 @@ internal fun nightPack(table: TimelineTable? = nightTable): EpisodePack {
         ),
         listOf(question, whenWasHeAway),
         pins = listOf(PinDef(CLUE, "Ticket", "A torn ticket")),
-        direction = mapOf("doc.book" to page),
+        direction = mapOf("doc.book" to page, "log.calls" to Json.parseToJsonElement("{\"rows\":$rows}").jsonObject),
     ).withTables(listOfNotNull(table).associate { TimelineTable.TABLE.name to TimelineTable.TABLE.encode(it) })
 }
 

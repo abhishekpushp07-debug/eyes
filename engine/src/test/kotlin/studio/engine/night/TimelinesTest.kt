@@ -75,6 +75,17 @@ internal class TimelinesTest {
         }
 
     @Test
+    fun aKeptRowOfARegisterStandsOnTheLineAndADroppedOneDoesNot() =
+        evening { night ->
+            night.keepRow()
+            assertEquals("desk 21:15 In", night.lines())
+            val (entry) = night.board().entries
+            assertEquals("Desk phone" to RING, entry.from to entry.source)
+            night.keepRow(saved = false)
+            assertEquals("", night.lines())
+        }
+
+    @Test
     fun aClueStandsWhereTheWriterPutsItAndCarriesItsWords() =
         evening { night ->
             night.goOn()
@@ -112,7 +123,9 @@ internal class TimelinesTest {
         val words = listOf("home", "I saw him", "runs fast")
         val (first, last) = listOf(words, words.reversed()).map(::keptInOrder)
         assertEquals(first, last)
-        assertEquals(words.size.inc(), first.size)
+        // What the writer states in the order of his table, then the messages that speak for themselves.
+        val stated = listOf("A torn ticket", "I saw him at ten past nine")
+        assertEquals(stated + listOf("home", "That clock runs fast, seven minutes"), first)
     }
 
     /** The contact behind a number is known to the pack and not to the player. */
