@@ -26,9 +26,9 @@ A failure makes the gate exit with an error. The summary gives the task path and
 `ledgerCheck` reads `docs/ledger.csv` and one ledger for each crew of Book 3, `docs/book3/ledger/sNN.csv`, against every
 `docs/book*/pockets.json`. A crew's ledger holds only the phases of that crew. An open mark needs an open check: `pending-device`
 a `DEV`, `pending-live` a `LIVE`, `pending-story` a `STORY`. `built` means its checks ran green and no second agent has confirmed it:
-it is open, never finished, and a crew with more than five is warned. A `done` pocket may stand on all of these and on
-`pending-build`, never on one that is blocked, waiting or missing. Book 1 keeps its four marks. From Book 2 on a `done` row with a
-`JVM` check needs a test named in its order. The result counts in every module that the head of the pocket or its `Files` name.
+it is open, never finished, and a crew with more than five is warned. A `done` pocket may stand on `done`, on the three open marks and
+on `pending-build`, never on one that is built, blocked, waiting or missing. Book 1 keeps its four marks. From Book 2 on a `done` row
+with a `JVM` or `SIM` check needs a test named in its order. The result counts in every module that the head of the pocket or its `Files` name.
 In Book 3's work orders each `JVM` and `SIM` check needs the whole path of a `...Test.kt`, under `Files` or in the check itself.
 The keeper of the join writes Book 3's index with `python3 tools/book3/pockets.py`. A phase with an error in its orders is left
 out and named, the others are written. Everybody may read what is wrong with a work order with `--check`; until a phase has 25

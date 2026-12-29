@@ -103,6 +103,8 @@ class GateScopeTest {
                 "titles/_fixtures/golden/a/a.tsv" to title + golden,
                 "docs/book1/pacing-tune.md" to setOf(":engine"),
                 "docs/chat-motion.md" to setOf(":apps:chat"),
+                "docs/bindings.md" to setOf(":script:compiler"),
+                "docs/bindings/field.md" to setOf(":script:compiler"),
             )
         for ((file, readers) in expected) {
             assertEquals(file, readers, gateScope(listOf(file), all, join = true).modules)
@@ -118,14 +120,39 @@ class GateScopeTest {
         assertTrue("simTitles" in gateScope(listOf("media/A.kt"), modules, join = true).leftToTheWholeGate())
     }
 
+    /** A red PluginWiringTest once slipped through a join: `:app` reads every compiled title. */
     @Test
-    fun aNewTitleIsReadByTheCompilerAndPlayedByTheRobotOnly() {
-        val file = listOf("titles/_fixtures/p52/title.toml")
-        val scope = gateScope(file, modules, join = true)
-        assertTrue(scope.titles)
-        assertEquals(setOf(":script:compiler", ":script:cli", ":sim"), scope.modules)
-        assertEquals(emptySet<String>(), gateScope(file, modules, join = false).modules)
+    fun aNewTitleRunsEveryTestThatReadsCompiledTitles() {
+        val products = mapOf(":app" to setOf(":script:compiler"), ":media" to setOf(":script:cli"))
+        val own = setOf(":script:compiler", ":script:cli", ":sim")
+        for (title in listOf("titles/_fixtures/p52/title.toml", "titles/mini/seasons/s1/e1.story")) {
+            val scope = gateScope(listOf(title), modules, join = true, products)
+            assertTrue(scope.titles)
+            assertEquals(own + ":app", scope.modules)
+            assertEquals(emptySet<String>(), gateScope(listOf(title), modules, join = false, products).modules)
+        }
+        val video = mapOf(":media:video" to setOf(":script:compiler"))
+        for (loose in listOf("titles/_fixtures/exprs.txt", "titles/_fixtures/golden/a/a.tsv")) {
+            assertFalse(loose, ":media:video" in gateScope(listOf(loose), modules, join = true, video).modules)
+        }
         assertFalse(gateScope(listOf("docs/gate.md"), modules, join = true).titles)
+    }
+
+    /** What a join may leave out, to the letter: one name too many here turns its gate off without a word. */
+    @Test
+    fun aJoinLeavesOutOnlyWhatIsWrittenHere() {
+        val always = setOf("composeReportCheck", "clockTest", "koverVerify")
+        val robot = setOf("compileTitles", "simTitles")
+        val left =
+            mapOf(
+                "media/A.kt" to always + robot + "checkBuildLogic",
+                "sim/A.kt" to always + "checkBuildLogic",
+                "titles/mini/title.toml" to always + "checkBuildLogic",
+                "build-logic/convention/src/main/kotlin/A.kt" to always + robot,
+            )
+        for ((file, names) in left) {
+            assertEquals(file, names, gateScope(listOf(file), modules, join = true).leftToTheWholeGate())
+        }
     }
 
     @Test

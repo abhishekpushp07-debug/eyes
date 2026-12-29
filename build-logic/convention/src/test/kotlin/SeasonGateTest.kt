@@ -15,9 +15,10 @@ class SeasonGateTest {
     val temp = TemporaryFolder()
 
     /** The root of the studio with its other gates, and one task that writes a report. */
-    private fun studio(vararg asked: String): Project {
+    private fun studio(vararg asked: String, title: String? = null): Project {
         val root = ProjectBuilder.builder().withProjectDir(temp.root).build()
         root.gradle.startParameter.setTaskNames(asked.toList())
+        title?.let { root.gradle.startParameter.projectProperties = mapOf("studio.title" to it) }
         root.tasks.register("compileTitles")
         root.installSeasonGate("campaign")
         root.tasks.register("campaign") { writesSeasonReport() }
@@ -59,7 +60,14 @@ class SeasonGateTest {
         val page = studio("seasonGate").tasks.getByName("seasonPage") as SeasonPage
         val tool = temp.newFolder("tools", "book3").resolve("season_report.py")
         val asked = temp.root.resolve("asked")
-        val words = mapOf(0 to "", 1 to "The season is not finished", 2 to "The season waits", 7 to "The season is not finished")
+        val words =
+            mapOf(
+                0 to "",
+                1 to "The season is not finished",
+                2 to "The season waits",
+                7 to "The season is not finished",
+                64 to "There is no compiled title p75",
+            )
         for ((code, said) in words) {
             tool.writeText("import sys\nopen('asked', 'w').write(' '.join(sys.argv[1:]))\nsys.exit($code)\n")
             val error = runCatching { page.print() }.exceptionOrNull()
@@ -69,6 +77,11 @@ class SeasonGateTest {
         val debts = temp.newFolder("build", "reports", "season").resolve("debt.json").apply { writeText("{}") }
         runCatching { page.print() }
         assertEquals("build/titles/p75 ${debts.path}", asked.readText())
+    }
+
+    @Test
+    fun theTitleFromTheCommandLineIsTheOneThePageIsAbout() {
+        assertEquals("mini", (studio(title = "mini").tasks.getByName("seasonPage") as SeasonPage).title.get())
     }
 
     @Test

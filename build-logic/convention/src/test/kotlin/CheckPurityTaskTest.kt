@@ -42,6 +42,38 @@ class CheckPurityTaskTest {
         )
     }
 
+    /** The contract is for every pure module, and a full name needs no import. */
+    @Test
+    fun aClockOrChanceByItsFullNameIsFoundInAllThatShips() {
+        val lines =
+            listOf(
+                "val a = java.time.Instant.now()",
+                "val b = kotlin.random.Random.nextInt()",
+                "val c = System.currentTimeMillis()",
+                "val d = LocalDate.now(zone)",
+                "val e = Clock.systemUTC()",
+                "val f = kotlin.time.TimeSource.Monotonic.markNow()",
+            )
+        val named =
+            "Instant.now kotlin.random System.currentTimeMillis LocalDate.now Clock.systemUTC TimeSource.Monotonic"
+                .split(' ').withIndex().map { (index, name) -> "${index + 1}: $name" }
+        fun names(path: String) =
+            purityViolations(path, lines.joinToString("\n")).map {
+                it.removePrefix("$path:").replace(" forbidden in deterministic engine:", "")
+            }
+        for (module in listOf("kernel", "engine", "script/model", "script/compiler", "desk", "panel")) {
+            assertEquals(module, named, names("$module/src/main/kotlin/A.kt"))
+        }
+        for (own in listOf("script/cli/src/main", "sim/src/main", "testkit/src/main", "panel/src/test")) {
+            assertEquals(own, emptyList<String>(), names("$own/kotlin/A.kt"))
+        }
+        assertEquals(listOf("3: System.currentTimeMillis"), names("engine/src/test/kotlin/A.kt"))
+        val story = "val now = sessionClock.now()\nval at = StoryClock.now\nval random = Rng(1)"
+        assertEquals(emptyList<String>(), purityViolations("engine/src/main/kotlin/A.kt", story))
+        val import = "import kotlin.random.Random"
+        assertEquals(1, purityViolations("panel/src/main/kotlin/A.kt", import).size)
+    }
+
     @Test
     fun respectsRawAndMultiDollarTemplates() {
         val quotes = "\"\"\""

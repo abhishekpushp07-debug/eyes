@@ -156,12 +156,13 @@ internal class PluginWiringTest {
 
     @Test
     fun theCoachStandsInAToolWhoseMovementThePhaseNames() {
-        val phases = listOf(SamplePhase("one", mapOf("one" to PULL)), SamplePhase("two"))
+        val phases = listOf(SamplePhase("one", mapOf("one" to PULL), listOf("other")), SamplePhase("two"))
         playing(folder(MINI_ID)) { at ->
             val installed = PluginWiring.install(at, phases)
             assertEquals("one", installed.surface("one").kind)
             assertTrue(installed.surface("one") !is SampleTool)
             assertTrue(installed.surface("two") is SampleTool)
+            assertTrue(installed.surface("other") is SampleTool, "the movement belongs to another tool of the phase")
         }
     }
 
@@ -233,10 +234,11 @@ internal class PluginWiringTest {
     private class SamplePhase(
         private val kind: String,
         override val gestures: Map<String, Gesture> = emptyMap(),
+        private val more: List<String> = emptyList(),
     ) : PhaseWiring {
         override fun apps(at: PlayingTitle): List<AppPlugin> = catalog(at.title)
 
-        override fun tools(at: PlayingTitle): List<SurfacePlugin> = listOf(SampleTool(kind))
+        override fun tools(at: PlayingTitle): List<SurfacePlugin> = (listOf(kind) + more).map(::SampleTool)
 
         override fun catalog(title: TitlePack?): List<AppPlugin> = listOf(PlaceholderApp(kind, "Sample") { Icons.File })
     }
