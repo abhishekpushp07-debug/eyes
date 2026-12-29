@@ -1,0 +1,128 @@
+package studio.surfaces
+
+import studio.surfaces.ForensicsA11y.Group
+import studio.surfaces.ForensicsA11y.Radio
+import studio.surfaces.ForensicsA11y.Statement
+import studio.surfaces.ForensicsA11y.Timeline
+import studio.surfaces.ReadingSemantics.Action
+import studio.surfaces.clock.ClockLanes
+import studio.surfaces.clock.LaneAnswer
+import studio.surfaces.compare.HeardAgainstRead
+import studio.surfaces.compare.HeardAgainstRead.Panel
+import studio.surfaces.cross.CaseBoard
+import studio.surfaces.cross.GatherBoard.Removal
+
+/** Bind the same question and answer controls used by the visible instrument. */
+internal class CaseA11y(private val reader: ForensicsA11y) {
+    inner class Lanes<T : Any>(
+        private val question: LaneAnswer<T>,
+        private val send: (ClockLanes.Answer<T>) -> Boolean,
+    ) {
+        private val order = timeOrder(question.model)
+
+        fun read(): Timeline {
+            val shown = question.answer
+            val page = reader.Page(shown ?: question) { question.answer === shown }
+            val rows = order.map { hit ->
+                val lane = question.model.lanes[hit.lane]
+                val mark = lane.statements[hit.index]
+                val choose = if (!question.canPick(hit)) null else {
+                    page.action(reader.words.selectRow) { question.pickRow(hit) }
+                }
+                Statement(
+                    lane.label, reader.words.time(mark.minutes), mark.words,
+                    question.first == hit, listOfNotNull(choose),
+                )
+            }
+            val answer = if (shown is ClockLanes.Row && question.first?.let(question::canPick) == true) {
+                page.answer { question.submit(shown, send) }
+            } else null
+            return Timeline(rows, answer)
+        }
+    }
+
+    class Note(val heading: String, val control: Action?, val sentences: List<String>)
+    class Hearing(val document: Group?, val note: Note, val switch: Action?, val answer: Action?)
+
+    fun <T : Any> hearing(
+        question: HeardAgainstRead<T>,
+        documentTitle: String,
+        noteTitle: String,
+        play: String,
+        pause: String,
+        request: (Boolean) -> Boolean,
+        send: (T) -> Boolean,
+    ): Hearing {
+        val document = question.showDocument
+        val transcript = question.showTranscript
+        val shown = question.answer
+        val playing = question.playing
+        val page = reader.Page(if (document) shown ?: question else question) {
+            question.answer === shown && question.showDocument == document && question.showTranscript == transcript
+        }
+        val lines = if (!document) null else Group(documentTitle, question.lines.mapIndexed { index, line ->
+            val choose = if (!question.canChoose) null else page.action(reader.words.selectRow) {
+                question.choose(index)
+            }
+            Radio(line.words, line == shown, choose)
+        })
+        val control = if (!question.playVisible) null else page.action(if (playing) pause else play) {
+            question.playing == playing && question.playPause(request)
+        }
+        val note = Note(noteTitle, control, if (transcript) question.sentences else emptyList())
+        val switch = when {
+            !document -> page.action(documentTitle) { question.tab(Panel.DOCUMENT) }
+            !transcript -> page.action(noteTitle) { question.tab(Panel.TRANSCRIPT) }
+            else -> null
+        }
+        val answer = if (shown != null && question.canChoose) page.answer { question.submit(shown, send) } else null
+        return Hearing(lines, note, switch, answer)
+    }
+
+    class Exhibit(val name: String, val slot: Int?, val actions: List<Action>)
+    class Board(val asker: String, val demand: String, val exhibits: List<Exhibit>, val commit: Action?)
+    class BoardWords(
+        val open: String,
+        val place: String,
+        val earlier: String,
+        val later: String,
+        val back: String,
+        val order: (String, List<String>) -> String,
+    )
+
+    fun <T : Any> board(
+        question: CaseBoard<T>,
+        words: BoardWords,
+        name: (T) -> String,
+        open: (T) -> Unit,
+        requestReturn: (T, Removal) -> Unit,
+        send: (CaseBoard.Closed<T>) -> Boolean,
+    ): Board {
+        val revision = question.revision
+        val page = reader.Page(revision) { question.revision === revision && question.editable }
+        val slots = question.slots
+        val shown = question.answer
+        val entries = (slots + question.tray).mapIndexed { index, item ->
+            val placed = index in slots.indices
+            val actions = buildList {
+                if (!placed) {
+                    add(page.action(words.open) { question.open(item, open) })
+                    add(page.action(words.place) { question.place(item) })
+                } else {
+                    if (index > 0) add(page.action(words.earlier) { question.move(index, index - 1) })
+                    if (index < slots.lastIndex) add(page.action(words.later) { question.move(index, index + 1) })
+                    add(page.action(words.back) {
+                        val ticket = question.beginReturn(item) ?: return@action false
+                        requestReturn(item, ticket)
+                        true
+                    })
+                }
+            }
+            Exhibit(name(item), if (placed) index + 1 else null, actions)
+        }
+        val commit = shown?.let { page.answer { question.submit(it, send) } }?.let {
+            Action(words.order(it.label, entries.take(slots.size).map(Exhibit::name)), it.perform)
+        }
+        return Board(question.asker, question.demand, entries, commit)
+    }
+}

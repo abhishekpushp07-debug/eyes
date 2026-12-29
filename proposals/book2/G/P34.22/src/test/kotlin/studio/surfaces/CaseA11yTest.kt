@@ -1,0 +1,227 @@
+package studio.surfaces
+
+import org.junit.Assert.*
+import org.junit.Test
+import studio.surfaces.clock.ClockLanes
+import studio.surfaces.clock.ClockLanes.Hit
+import studio.surfaces.clock.ClockModel
+import studio.surfaces.clock.ClockModel.Lane
+import studio.surfaces.clock.ClockModel.Mark
+import studio.surfaces.clock.LaneAnswer
+import studio.surfaces.compare.HeardAgainstRead
+import studio.surfaces.compare.HeardAgainstRead.Line
+import studio.surfaces.cross.CaseBoard
+import studio.surfaces.cross.ExhibitTray
+import studio.surfaces.cross.GatherBoard.Removal
+import studio.surfaces.tool.PictureRows.Span
+
+class CaseA11yTest {
+    private val speech = mutableListOf<String>()
+    private val words = ForensicsA11y.Lexicon(
+        "From", "To", "Select", "Tie", "Untie", "Send", "Confirm", "Final",
+        time = { if (it.from == it.to) "${it.from}" else "${it.from}–${it.to}" },
+        summary = { _, _ -> error("unexpected tie") },
+    )
+    private val model = ClockModel(listOf(
+        Lane("A", listOf(Mark("Same", Span(30), "a3"), Mark("Span", Span(10, 30), "a1"))),
+        Lane("B", listOf(Mark("Same", Span(10), "b2"), Mark("Same", Span(5), "b1"))),
+        Lane("C", listOf(Mark<String>("Same", Span(15)))),
+    ))
+    private val sent = mutableListOf<ClockLanes.Answer<String>>()
+    private fun case(commit: Boolean) = CaseA11y(ForensicsA11y(words, commit, speech::add))
+    private val lines = listOf(Line("Same", 1), Line("Other", 2), Line("Same", 3))
+    private val notes = listOf("One", "Two")
+    private val chosen = mutableListOf<Int>()
+
+    private fun CaseA11y.read(question: HeardAgainstRead<Int>) = hearing(
+        question, "Document", "Note", "Play", "Pause", { question.playback(it, 0) }, chosen::add,
+    )
+
+    @Test fun playAndDocumentAreIndependentRegionsAndOnlyTheLineIsSubmitted() {
+        val host = case(true)
+        val question = HeardAgainstRead(lines, notes)
+        fun read() = host.read(question)
+        val first = read()
+        assertNull(first.switch)
+        assertEquals("Document", first.document?.heading)
+        assertEquals("Note", first.note.heading)
+        assertEquals(notes, first.note.sentences)
+        assertEquals("Play", first.note.control?.label)
+        assertTrue(requireNotNull(first.note.control).perform())
+        val page = read()
+        assertEquals("Pause", page.note.control?.label)
+        assertNull(page.answer)
+        val rows = requireNotNull(page.document).radios
+        assertEquals(lines.map { it.words }, rows.map { it.text })
+        assertTrue(requireNotNull(rows.last().choose).perform())
+        assertEquals(listOf(false, false, true), requireNotNull(read().document).radios.map { it.selected })
+        assertTrue(requireNotNull(read().answer).perform())
+        assertTrue(chosen.isEmpty())
+        assertTrue(requireNotNull(read().answer).perform())
+        assertEquals(listOf(3), chosen)
+        assertEquals(listOf("Final"), speech)
+    }
+
+    @Test fun switchingToTheNoteRetiresTheAnswerAndLeavesPlaybackAvailable() {
+        val host = case(true)
+        val question = HeardAgainstRead(lines, notes, narrow = true)
+        fun read() = host.read(question)
+        assertTrue(requireNotNull(read().note.control).perform())
+        assertTrue(requireNotNull(read().document?.radios?.first()?.choose).perform())
+        assertTrue(requireNotNull(read().answer).perform())
+        val armed = read()
+        assertTrue(armed.note.sentences.isEmpty())
+        assertEquals("Note", armed.switch?.label)
+        assertTrue(requireNotNull(armed.switch).perform())
+        assertFalse(requireNotNull(armed.answer).perform())
+        val note = read()
+        assertNull(note.document)
+        assertNull(note.answer)
+        assertEquals(notes, note.note.sentences)
+        assertEquals("Pause", note.note.control?.label)
+        assertTrue(requireNotNull(note.note.control).perform())
+        assertTrue(requireNotNull(read().switch).perform())
+        assertEquals("Send", read().answer?.label)
+        assertTrue(requireNotNull(read().answer).perform())
+        assertTrue(chosen.isEmpty())
+        assertTrue(requireNotNull(read().answer).perform())
+        assertEquals(listOf(1), chosen)
+    }
+
+    @Test fun silentTranscriptStaysReadableAndStalePlaybackCannotToggleAudio() {
+        val host = case(false)
+        val silent = host.read(HeardAgainstRead(lines, notes, audio = false))
+        assertNull(silent.note.control)
+        assertEquals(notes, silent.note.sentences)
+        val question = HeardAgainstRead(lines, notes)
+        val old = requireNotNull(host.read(question).note.control)
+        assertTrue(question.playback(true, 7))
+        assertFalse(old.perform())
+        assertEquals("Pause", host.read(question).note.control?.label)
+    }
+
+    @Test fun mergedListKeepsSourceNamesAndOnlyTheAnswerLaneHasControls() {
+        val lanes = case(true).Lanes(LaneAnswer(model, answerOn = 0), sent::add)
+        val page = lanes.read()
+        assertEquals(listOf("B", "A", "B", "C", "A"), page.statements.map { it.source })
+        assertEquals(listOf("5", "10–30", "10", "15", "30"), page.statements.map { it.time })
+        assertEquals(listOf(0, 1, 0, 0, 1), page.statements.map { it.actions.size })
+        assertNull(page.answer)
+        val row = page.statements.single { it.text == "Span" }
+        assertEquals("Select", row.actions.single().label)
+        assertTrue(row.actions.single().perform())
+        assertFalse(page.statements.last().actions.single().perform())
+        assertEquals("Span", lanes.read().statements.single { it.selected }.text)
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        assertTrue(sent.isEmpty())
+        val confirm = requireNotNull(lanes.read().answer)
+        assertEquals("Confirm", confirm.label)
+        assertTrue(confirm.perform())
+        assertFalse(confirm.perform())
+        assertNull(lanes.read().answer)
+        assertEquals(listOf(ClockLanes.Row("a1")), sent)
+        assertEquals(listOf("Final"), speech)
+    }
+
+    @Test fun duplicateSpeechRetainsTheExactSourceAndTargetOnRetry() {
+        val lanes = case(false).Lanes(LaneAnswer(model), sent::add)
+        val page = lanes.read()
+        assertEquals(listOf(1, 1, 1, 0, 1), page.statements.map { it.actions.size })
+        assertTrue(page.statements[2].actions.single().perform())
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        assertEquals(listOf(ClockLanes.Row("b2")), sent)
+        assertTrue(speech.isEmpty())
+    }
+
+    @Test fun axisEditAndReturnToTheSameRowCannotInheritSpokenConfirmation() {
+        val question = LaneAnswer(model, answerOn = 1)
+        val lanes = case(true).Lanes(question, sent::add)
+        assertTrue(lanes.read().statements.first().actions.single().perform())
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        val old = requireNotNull(lanes.read().answer)
+        assertTrue(question.pickRow(Hit(1, 0)))
+        assertTrue(question.pickRow(Hit(1, 1)))
+        assertFalse(old.perform())
+        assertEquals("Send", lanes.read().answer?.label)
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        assertTrue(sent.isEmpty())
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        assertEquals(listOf(ClockLanes.Row("b1")), sent)
+        assertEquals(listOf("Final"), speech)
+    }
+
+    private val cards = ExhibitTray(listOf("A", "B", "C"))
+    private val question = CaseBoard("Asker", "Demand", cards)
+    private val host by lazy { case(true) }
+    private val boardWords = CaseA11y.BoardWords("Open", "Place next", "Move earlier", "Move later", "Return") {
+        action, order -> action + " " + order.joinToString(", ")
+    }
+    private val opened = mutableListOf<String>()
+    private val submitted = mutableListOf<List<String>>()
+    private var pending: Removal? = null
+
+    private fun board() = host.board(
+        question, boardWords, { it }, opened::add, { _, ticket -> pending = ticket }, { submitted.add(it.items) },
+    )
+
+    private fun exhibit(name: String, action: String) {
+        val row = board().exhibits.single { it.name == name }
+        assertTrue(row.actions.single { it.label == action }.perform())
+    }
+
+    @Test fun placeReadReorderAndCommitTheSpokenSequenceThroughActionsOnly() {
+        assertEquals("Asker", board().asker)
+        assertEquals("Demand", board().demand)
+        assertNull(board().commit)
+        exhibit("B", "Open")
+        assertEquals(listOf("B"), opened)
+        assertNull(board().commit)
+        exhibit("B", "Place next")
+        assertEquals("Send B", board().commit?.label)
+        exhibit("C", "Place next")
+        exhibit("A", "Place next")
+        exhibit("A", "Move earlier")
+        exhibit("B", "Move later")
+        assertEquals(listOf(1, 2, 3), board().exhibits.map { it.slot })
+        assertEquals("Send A, B, C", board().commit?.label)
+        assertTrue(requireNotNull(board().commit).perform())
+        assertTrue(submitted.isEmpty())
+        val confirm = requireNotNull(board().commit)
+        assertEquals("Confirm A, B, C", confirm.label)
+        assertTrue(confirm.perform())
+        assertFalse(confirm.perform())
+        assertEquals(listOf(listOf("A", "B", "C")), submitted)
+        assertEquals(listOf("Final"), speech)
+    }
+
+    @Test fun returningAnExhibitWaitsForTheOriginalWriterAndRetiresTheOldConfirmation() {
+        for (item in listOf("C", "B", "A")) exhibit(item, "Place next")
+        assertTrue(requireNotNull(board().commit).perform())
+        val stale = requireNotNull(board().commit)
+        exhibit("B", "Return")
+        assertFalse(stale.perform())
+        assertNull(board().commit)
+        assertFalse(question.settle(Removal(), true))
+        assertNull(board().commit)
+        assertTrue(question.settle(requireNotNull(pending), true))
+        assertEquals(listOf(1, 2, null), board().exhibits.map { it.slot })
+        assertEquals("Send C, A", board().commit?.label)
+        assertTrue(requireNotNull(board().commit).perform())
+        assertTrue(submitted.isEmpty())
+        assertTrue(requireNotNull(board().commit).perform())
+        assertEquals(listOf(listOf("C", "A")), submitted)
+    }
+
+    @Test fun equalBoardReplacementRequiresFreshConfirmation() {
+        exhibit("A", "Place next")
+        assertTrue(requireNotNull(board().commit).perform())
+        val stale = requireNotNull(board().commit)
+        assertTrue(question.replace(cards))
+        assertFalse(stale.perform())
+        assertEquals("Send A", board().commit?.label)
+        assertTrue(requireNotNull(board().commit).perform())
+        assertTrue(submitted.isEmpty())
+        assertTrue(requireNotNull(board().commit).perform())
+        assertEquals(listOf(listOf("A")), submitted)
+    }
+}
