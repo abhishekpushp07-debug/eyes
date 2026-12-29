@@ -65,3 +65,17 @@ Only one gains. Reopen and confirm at 8,999 ms to submit option 2 once. A separa
 death case confirms at 9,000 ms and sends Timeout. All journals, receipts, selection changes
 and audio requests here are synthetic. The typed sheet still needs Android and accessibility
 wiring. No device run or durable recovery claim.
+
+## Covered reply at the deadline
+
+Keep the focus clock running while the reply covers the controls, including when its direct
+mapping disappears. A missing label makes confirmation inert. The next tick or focus loss
+uses at most the unspent ring budget, even if the callback arrives late. After silence and
+the terminal write, dispatch only if the selector still rings for that opening. A replacement
+from the same caller cannot receive the previous input.
+
+Run `bash verify.sh` with the pinned jars. In BoundRecoveryTest, restore 3,500 active ms of a
+nine-second choice and open the sheet at 8,999 ms using P28.23. Remove the binding. Sample
+at the deadline or lose focus 137 ms late. Both paths must stop the P28.12 fake tone and
+vibration and send one Timeout at 9,000 active ms. The maximum clock sample must do the same.
+Device timing, real audio and vibration remain unverified.

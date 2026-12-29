@@ -245,7 +245,9 @@ internal class RealInterruptions(
         val grant = current ?: return@IncomingCall
         val finalFrame = save ?: return@IncomingCall
         withdraw(grant) // Clears save and requests silence before committing the terminal sample.
-        if (!uncertain && recovery?.spend(finalFrame, input) != false) submit(id, input)
+        if (uncertain || recovery?.spend(finalFrame, input) == false) return@IncomingCall
+        // Silence and the terminal write may outlast the selected opening, even for the same caller.
+        if (selected.ringingId == id) submit(id, input)
     }
     var save: Save? = null
         private set
@@ -340,12 +342,14 @@ internal class RealInterruptions(
             val frame = save ?: return null
             val state = frame.state
             val previous = if (state is Connected) state.elapsedMs else frame.activeMs
-            if (ms > Long.MAX_VALUE - previous) {
+            // Match CallTiming's finite budget before adding a delayed callback to a restored prefix.
+            val elapsed = grant.ring?.let { minOf(ms, it.offer.durationMs - frame.activeMs) } ?: ms
+            if (elapsed > Long.MAX_VALUE - previous) {
                 loss()
                 return null
             }
-            if (state is Connected) selected.accept(Position(frame.open.id, previous + ms, state.speaking))
-            val now = frame.activeMs + ms
+            if (state is Connected) selected.accept(Position(frame.open.id, previous + elapsed, state.speaking))
+            val now = frame.activeMs + elapsed
             save = frame.copy(state = selected.call, activeMs = now)
             return now
         }

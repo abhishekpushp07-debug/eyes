@@ -138,17 +138,18 @@ internal class BoundRecoveryTest {
         }
     }
 
-    private fun fresh() = RealInterruptions(CallSelector().apply { accept(open.copy()) }, {
-        if (it == null) {
-            onStop()
-            audio.pause(call)
-        } else audio.resumeRing(call)
-    }) { id, input ->
-        assertEquals(open.id, id)
-        assertEquals(Status.Spent, journal.value.status)
-        assertEquals(CallMix(), mixes.last())
-        inputs.add(input)
-    }
+    private fun fresh(selector: CallSelector = CallSelector().apply { accept(open.copy()) }) =
+        RealInterruptions(selector, {
+            if (it == null) {
+                onStop()
+                audio.pause(call)
+            } else audio.resumeRing(call)
+        }) { id, input ->
+            assertEquals(open.id, id)
+            assertEquals(Status.Spent, journal.value.status)
+            assertEquals(CallMix(), mixes.last())
+            inputs.add(input)
+        }
 
     private fun resumed(source: Journal = journal) =
         assertNotNull(fresh().recover(key, journal.value.frame.copy(), source) { now }).apply { assertTrue(gain()) }
@@ -165,6 +166,70 @@ internal class BoundRecoveryTest {
         assertEquals(start.copy(activeMs = 3500), journal.value.frame)
         now += 90000
         return sheet
+    }
+
+    private fun coveredDeadline(lastTick: Long, loss: Boolean) {
+        val stale = interrupted()
+        val saved = journal.value.frame
+        val selector = CallSelector().apply { accept(open.copy()) }
+        val host = fresh(selector)
+        val heard = mutableListOf<CallsA11y.Announcement>()
+        val reader = CallsA11y(host, EndControl(selector) { _, _ -> fail() }, heard::add)
+        var reads = 0
+        now = 0 // The fresh clock has a new origin. Only the committed 3,500 ms prefix carries over.
+        val visit = assertNotNull(reader.recoverReply(key, saved, journal, { now.also { reads++ } }))
+        assertTrue(visit.gain())
+        val node = assertNotNull(reader.recovered(open.contact, key, visit) { true })
+        assertEquals(CallsA11y.Incoming(open.contact, listOf(Control.Decline, Control.Message)), heard.single())
+        now = 5499
+        val sheet = assertNotNull(node.perform(Control.Message))
+        assertEquals(words, sheet.text)
+        assertEquals(8999L, journal.value.frame.activeMs)
+        assertEquals(1, node.ringsLeft())
+        assertEquals(CallMix(cueLoop = "tone", ringHaptic = true), mixes.last())
+        now = lastTick
+        journal.current = null
+        assertTrue(node.actions.isEmpty())
+        assertNull(sheet.text)
+        sheet.choose()
+        assertEquals(2, reads)
+        if (loss) visit.loss() else assertNull(node.sample())
+        stale.choose()
+        sheet.cancel()
+        visit.loss()
+        assertNull(node.sample())
+        assertEquals(3, reads)
+        assertEquals(start.copy(activeMs = 9000), journal.value.frame)
+        assertEquals(Status.Spent, journal.value.status)
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+        assertEquals(listOf(true, false, true, false), mixes.map { it.ringHaptic })
+        assertEquals(CallMix(), mixes.last())
+        for (copy in listOf(saved, start)) assertNull(fresh().recover(key, copy, journal) { now })
+    }
+
+    @Test fun coveredTickAtDeadlineStopsBothCuesWithoutTheLostBinding() = coveredDeadline(5500, false)
+
+    @Test fun lateFocusLossSpendsOnlyTheRemainingRingBudget() = coveredDeadline(5637, true)
+
+    @Test fun maximumClockSampleCannotOverflowTheRestoredRing() = coveredDeadline(Long.MAX_VALUE, false)
+
+    @Test fun sameCallerReplacementDuringStopCannotReceiveTheOldTimeout() {
+        val selector = CallSelector().apply { accept(open) }
+        val visit = assertNotNull(fresh(selector).recover(key, start, journal) { now })
+        assertTrue(visit.gain())
+        val sheet = assertNotNull(visit.openReply())
+        onStop = {
+            selector.accept(Resolve(open.id, Kind.Missed))
+            selector.accept(open.copy(id = "next"))
+        }
+        now += 9000
+        visit.loss()
+        sheet.choose()
+        assertEquals("next", selector.ringingId)
+        assertEquals(Status.Spent, journal.value.status)
+        assertEquals(CallMix(), mixes.last())
+        assertTrue(inputs.isEmpty())
+        assertNull(fresh().recover(key, start, journal) { now })
     }
 
     @Test fun coldReplyRequiresAnotherGestureAndUsesTheOriginalIndexOnlyOnce() {
