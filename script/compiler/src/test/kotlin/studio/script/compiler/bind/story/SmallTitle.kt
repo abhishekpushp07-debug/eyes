@@ -47,15 +47,14 @@ internal fun smallTitle(
             index,
             text,
             ->
-            folder.file("seasons/s1/e${index + 1}.story", text.trimIndent() + "\n")
+            folder.file("seasons/s1/e${index + 1}.story", text.told("book/phones.toml" in files) + "\n")
         }
         files.forEach { (path, text) -> folder.file(path, text.trimIndent() + "\n") }
         val read = ManifestReader.read(folder)
         val source = assertNotNull(read.getOrNull(), read.problemsOrEmpty().toString())
         val tree = bindSeason(source, source.manifest.seasons.single(), false)
         val bound = checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)))
-        val played = bound.copy(episodes = bound.episodes.map { it.withHands() })
-        return finishSeasons(source, listOf(played), listOf(WriterTable(PhonesTable.TABLE))).single()
+        return finishSeasons(source, listOf(bound)).single()
     } finally {
         @OptIn(ExperimentalPathApi::class)
         folder.deleteRecursively()
@@ -64,40 +63,31 @@ internal fun smallTitle(
 
 internal val CheckedSeason.errors: List<Problem> get() = problems.filter { it.severity == Severity.ERROR }
 
-/**
- * Until the compiler knows how a writer hands a phone over: the line `* PHONE found kit` does it here, and each episode
- * begins with Ash's own phone.
- */
-private fun LoweredEpisode.withHands(): LoweredEpisode {
-    val ops =
-        pack.ops.map { op ->
-            val words = hand.matchEntire((op as? Op.Narrate)?.beats?.first().orEmpty())?.destructured ?: return@map op
-            val (phone, holder) = words
-            Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to phone, "holder" to holder)))
-        }
-    return copy(
-        pack = pack.run { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) },
-        tables = tables.with(PhoneTurns.TABLE, PhoneTurns(PhoneId("mine"), ContactId("ash"))),
-    )
+/** With `book/phones.toml` an episode begins with Ash's own phone, said in the line below its title, unless that line names another one. Without the file nobody hands one over. */
+internal fun String.told(phones: Boolean): String {
+    val text = trimIndent()
+    val title = text.substringBefore("\n")
+    return when {
+        !phones -> text.replace(Regex("# PHONE: .+\n"), "")
+        text.startsWith("$title\n# PHONE:") -> text
+        else -> text.replaceFirst(title, "$title\n# PHONE: Ash")
+    }
 }
-
-private val hand = Regex("PHONE (.+) (.+)")
 
 private fun Path.file(
     name: String,
     text: String,
 ) = resolve(name).createParentDirectories().writeText(text)
 
-/** `book/phones.toml` of the invented title. */
+/** `book/phones.toml` of the invented title. Ash has a phone, so at the desk it is the desk that holds the other one. */
 internal const val PHONES = """
-[[devices]]
+[[phone]]
 id = "mine"
 owner = "ash"
-threads = ["nell"]
-[[devices]]
+[[phone]]
 id = "found"
 owner = "kit"
-threads = ["kit-nell"]
+guests = ["desk"]
 """
 
 private const val TITLE = """
@@ -139,22 +129,25 @@ name = "Nell"
 [[contacts]]
 id = "kit"
 name = "Kit"
+[[contacts]]
+id = "desk"
+name = "Desk"
 [[threads]]
-id = "nell"
+id = "mine-nell"
 written = "Nell"
 title = "Nell"
 kind = "CHAT"
 host = "chat"
 members = ["ash", "nell"]
 [[threads]]
-id = "kit-nell"
+id = "found-nell"
 written = "Kit and Nell"
 title = "Nell"
 kind = "GROUP"
 host = "chat"
 members = ["ash", "kit", "nell"]
 [[threads]]
-id = "old"
+id = "mine-old"
 written = "ARCHIVE · Old"
 title = "Old"
 kind = "ARCHIVE"

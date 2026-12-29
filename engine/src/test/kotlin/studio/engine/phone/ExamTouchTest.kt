@@ -27,6 +27,7 @@ class ExamTouchTest {
     private val touching =
         listOf(
             Intent.Read(chat, 1, 1),
+            Intent.Watch(1, "story"),
             Intent.DismissNotice(1, 1),
             Intent.Play(Input.Send),
             Intent.Play(Input.Act(Target.Pick(1))),

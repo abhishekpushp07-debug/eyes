@@ -56,53 +56,56 @@ internal object PhotoCheck : SeasonCheck {
     }
 
     /**
-     * A row without a line was in the gallery before the episode began. A picture that somebody sends to this phone was
-     * not, and there the player would meet it before its message. What the owner himself sends he had already.
+     * A picture that somebody sends to this phone was not in its gallery before. The row must not show it earlier, neither
+     * from the beginning nor from a line above the message. What the owner himself sends he had already.
      */
     private fun SeasonInput.spoiler(
         episode: LoweredEpisode,
         photo: Photo,
         messages: List<Sent>,
     ): String? {
-        if (photo.at != null) return null
         val number = episode.pack.header.episode
         val device = phones?.device(photo.phone)
         val first = messages.firstOrNull { it.brings(photo.asset) && (device == null || it.thread in device.threads) }
-        if (first == null || first.episode < number || first.from == (device?.owner ?: source.player)) return null
+        if (first == null || first.episode < number || first.from == source.player) return null
+        if (first.episode == number && (photo.after ?: BEFORE) >= first.row) return null
         val place = if (first.episode == number) "at" else "the row into episode ${first.episode} with at"
         return "${photo.asset} would lie there before ${first.line} brings it, write $place = that message"
     }
 
-    /** In the order of the story. */
+    /** In the order of the story. Some have no minute, and they bring their pictures all the same. */
     private fun SeasonInput.messages(): List<Sent> =
         tree.episodes.flatMap { episode ->
             val lowered = episodes.firstOrNull { it.pack.header.episode == episode.number }
-            val said =
-                lowered
-                    ?.sources
-                    ?.refs
-                    .orEmpty()
-                    .zip(
-                        lowered?.pack?.ops.orEmpty(),
-                    ).filter { it.second is Op.Say }
-                    .toMap()
-            episode.bindings.overrides.art.values.sortedBy { it.item.ref.line }.mapNotNull { art ->
+            val ops = lowered?.pack?.ops.orEmpty()
+            val refs = lowered?.sources?.refs.orEmpty()
+            val sent =
+                episode.bindings.overrides.art.values
+                    .filter { it.item !is Item.Pin }
+            sent.sortedBy { it.item.ref.line }.map { art ->
                 val ref = art.item.ref
-                val at = tree.resolved.times[ref].takeIf { art.item !is Item.Pin }
+                val row = ops.indices.firstOrNull { refs[it] == ref && ops[it] !is Op.Enter } ?: BEFORE
                 val thread = (tree.resolved.contexts[ref] as? Context.InThread)?.id
-                at?.let { Sent(art, it, episode.number, thread, (said[ref] as? Op.Say)?.from) }
+                Sent(art, tree.resolved.times[ref], episode.number, row, thread, (ops.getOrNull(row) as? Op.Say)?.from)
             }
         }
 
     @Suppress("LongParameterList")
     private class Sent(
         val art: ArtBinding,
-        val at: StoryInstant,
+        val at: StoryInstant?,
         val episode: Int,
+        val row: Int,
         val thread: ThreadId?,
         val from: ContactId?,
     ) {
         fun brings(asset: AssetId) = asset.value in art.assets
+
+        fun late(shutter: StoryInstant?): String? {
+            if (shutter == null || at == null || shutter <= at) return null
+            return "made is ${shutter.clock} on ${shutter.date}, later than the message that sends it, " +
+                "$line at ${at.clock} on ${at.date}"
+        }
 
         val line: String get() = "${art.item.ref.file.substringAfterLast('/')} line ${art.item.ref.line}"
     }
@@ -113,12 +116,7 @@ internal object PhotoCheck : SeasonCheck {
             val taken = sent.art.taken
             val by = sent.art.device
             val shutter = made
-            when {
-                shutter != null && shutter > sent.at -> {
-                    "made is ${shutter.clock} on ${shutter.date}, later than the message that sends it, " +
-                        "${sent.line} at ${sent.at.clock} on ${sent.at.date}"
-                }
-
+            sent.late(shutter) ?: when {
                 shutter != null && taken != null && taken != shutter.clock.format() -> {
                     "made says ${shutter.clock}, but [[art]] for ${sent.line} says taken = $taken, say it once"
                 }
@@ -134,6 +132,7 @@ internal object PhotoCheck : SeasonCheck {
         }
 }
 
+private const val BEFORE = -1
 private const val ALBUM = "album"
 private const val PHOTO = "photo"
 

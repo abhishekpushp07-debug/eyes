@@ -27,7 +27,9 @@ internal fun Written<*>.problem(
     code: ProblemCode,
 ): Problem = if (row < FIRST) invalid(at(table), text, code) else invalid(at("$table[$row]"), "[[$table]] $text", code)
 
-internal val SeasonInput.phones: PhonesTable? get() = books.of(PhonesTable.TABLE)?.value
+/** As the title gets it: with the conversations of each phone, and plain phones where only the script names them. */
+internal val SeasonInput.phones: PhonesTable?
+    get() = source.phones?.table(books.of(PhonesTable.TABLE)?.value)
 
 /** A title without a table of phones is one phone, and its rows need not name it. */
 internal fun PhonesTable?.fault(phone: PhoneId): String? {

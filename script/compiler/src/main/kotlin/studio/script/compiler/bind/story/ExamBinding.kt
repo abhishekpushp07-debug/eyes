@@ -4,6 +4,7 @@ import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.resolve.Turn
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -14,7 +15,6 @@ import studio.script.model.story.Exam
 import studio.script.model.story.ExamTable
 import studio.script.model.story.LockDef
 import studio.script.model.story.LockTable
-import studio.script.model.story.PhoneTurns
 import studio.script.model.story.StoryEvents
 import studio.script.model.story.StoryTable
 import studio.script.model.story.thing
@@ -23,9 +23,13 @@ import studio.script.model.story.thing
 internal val examRows: StoryTable<ExamTable> = StoryTable(ExamTable.TABLE.name, ExamTable.serializer())
 internal val lockRows: StoryTable<LockTable> = StoryTable(LockTable.TABLE.name, LockTable.serializer())
 
-/** One episode as the rules of an examination read it: its questions, and whose phone the player holds at each line. */
+/**
+ * One episode as the rules of an examination read it: its questions, and whose phone the player holds at each line. It
+ * begins with [turn].
+ */
 internal class PhoneStory(
     val episode: LoweredEpisode,
+    private val turn: Turn?,
 ) {
     val ops: List<Op> = episode.pack.ops
     val exams: List<Exam> =
@@ -97,11 +101,7 @@ internal class PhoneStory(
                 op is Op.JumpUnless && from in pc.inc() until op.to && to !in pc.inc() until op.to
             }
 
-    private fun first(): Hand? =
-        episode.tables
-            .of(PhoneTurns.TABLE)
-            ?.value
-            ?.let { Hand(it.phone, it.holder, BEFORE) }
+    private fun first(): Hand? = turn?.let { Hand(it.device.id, it.holder, BEFORE) }
 
     private fun SysEvent.hand(pc: Int): Hand? {
         if (kind != StoryEvents.HANDOVER) return null
