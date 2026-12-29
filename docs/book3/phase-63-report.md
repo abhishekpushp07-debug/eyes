@@ -16,7 +16,7 @@ A line is closed only with its number and the test that gave it. Everything else
 | Exit gate, `phase-63-forms.md` | State | Number, and where it comes from |
 |---|---|---|
 | A message set for later goes without a tap; the sheet says when it was set | closed | engine: `engine/src/test/kotlin/studio/engine/SetForLaterTest.kt`; from the binding to the pack: `script/compiler/src/test/kotlin/studio/script/compiler/LaterBindingTest.kt`; the sheet: `apps/chat/src/test/kotlin/studio/apps/chat/SetForLaterUiTest.kt` |
-| A changed message changes where it stands; what was kept keeps the old words | closed | `engine/src/test/kotlin/studio/engine/social/WordingTest.kt`, 209 tests of `:apps:chat`, `:surfaces` and `:apps:evidence` |
+| A changed message changes where it stands; what was kept keeps the old words | closed | `engine/src/test/kotlin/studio/engine/edit/WordingTest.kt`, 209 tests of `:apps:chat`, `:surfaces` and `:apps:evidence` |
 | A word in a paper of 2,000 lines under 4 ms | closed | median 1.2 ms of 200 runs: `engine/src/test/kotlin/studio/engine/find/PaperFindTest.kt` |
 | Nothing found can be kept and shown as a proof; a stated number contradicts nothing | open | numbers: `script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt`; the proof is in work with A |
 | Without the four forms the same bytes as before | closed | the same two comparisons, 0 files differ |
