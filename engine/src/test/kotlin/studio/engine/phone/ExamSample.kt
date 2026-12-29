@@ -120,6 +120,7 @@ internal object ExamSample {
         art: List<AssetRef> = listOf(AssetRef(picture.id.value, "image", placeholder = true, op = 5)),
         again: Boolean = false,
         number: Int = 1,
+        front: Int = 0,
     ): EpisodePack {
         val copy =
             if (again) {
@@ -134,11 +135,13 @@ internal object ExamSample {
             listOf(
                 Op.Enter(OpContext.InThread(foreign.id)),
                 Op.Say(kit, Body.Text("Yours for an hour"), at(530)),
-                Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "spare", "holder" to "ash")), at(540)),
-                Op.Enter(OpContext.InThread(chat.id)),
-                Op.Say(nell, Body.Text("The shelf is empty"), at(541)),
-                Op.Say(nell, Body.Media("photo"), at(542)),
-            ) + copy +
+            ) + List(front) { Op.Say(kit, Body.Text("And one thing more"), at(531)) } +
+                listOf(
+                    Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "spare", "holder" to "ash")), at(540)),
+                    Op.Enter(OpContext.InThread(chat.id)),
+                    Op.Say(nell, Body.Text("The shelf is empty"), at(541)),
+                    Op.Say(nell, Body.Media("photo"), at(542)),
+                ) + copy +
                 listOf(
                     Op.Ask(0),
                     Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600)),
@@ -147,16 +150,16 @@ internal object ExamSample {
                     Op.Ask(1),
                     Op.Lock("End", true),
                 )
-        val tables =
+        val tables = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)))
+        val shown =
             mapOf(
-                PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)),
                 ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(exam))),
                 LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOfNotNull(lock))),
             ) + listOfNotNull(photos).associate { PhotoTable.TABLE.name to PhotoTable.TABLE.encode(it) }
         val header =
             base.second.header.copy(assetRefs = art, episode = number)
-        val direction = mapOf("choice.$ASK" to JsonObject(fields.mapValues { JsonPrimitive(it.value) }))
-        return EpisodePack(header, ops, questions(), direction = direction).withTables(tables)
+        val direction = mapOf("choice.${ASK + front}" to JsonObject(fields.mapValues { JsonPrimitive(it.value) }))
+        return EpisodePack(header, ops, questions(), direction = direction).withTables(tables, shown)
     }
 
     private fun questions(): List<InteractionDef> {
@@ -191,7 +194,10 @@ internal object ExamSample {
             StoryLine(SeasonId("s1"), 1, ASK),
         )
 
-    fun open(episode: EpisodePack): SessionClock =
+    fun open(
+        episode: EpisodePack,
+        title: TitlePack = this.title,
+    ): SessionClock =
         (title to episode).sessionClock().also {
             it.perform(Intent.SetPace(Pace.INSTANT))
             it.perform(Intent.Unlock())
@@ -210,7 +216,7 @@ internal object ExamSample {
     ): Look {
         val hand = checkNotNull(Phones.inHand(frame))
         val key = frame.episode
-        return Look(key.season.value, key.episode, hand.phone, target, hand.since)
+        return Look(key.season.value, key.episode, hand.phone, target, Phones.visit(frame.view, hand))
     }
 
     const val ASK = 6

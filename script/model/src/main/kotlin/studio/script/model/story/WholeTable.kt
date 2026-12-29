@@ -16,13 +16,17 @@ public data class RowFault(
 
 /**
  * A table is taken whole or not at all. One bad row would otherwise go missing in silence, and the player would
- * search for a thing that is not there.
+ * search for a thing that is not there. For [picture] see [StoryTable].
  */
 internal fun <T : Any> wholeTable(
     name: String,
     rows: KSerializer<T>,
     faults: (T) -> List<RowFault>,
-): StoryTable<T> = StoryTable(name, SnapshotSerializer(rows) { table -> table.also { require(faults(it).isEmpty()) } })
+    picture: Boolean = false,
+): StoryTable<T> {
+    val whole = SnapshotSerializer(rows) { table -> table.also { require(faults(it).isEmpty()) } }
+    return StoryTable(name, whole, picture)
+}
 
 internal fun <T> List<T>.faults(
     table: String,

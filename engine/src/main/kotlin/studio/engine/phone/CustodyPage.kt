@@ -16,7 +16,6 @@ import studio.script.model.ir.FileContent
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.ExamTable
-import studio.script.model.story.PhoneTurns
 
 /** What was opened on somebody else's phone, in words that a paper can quote. What was left shut has no line. */
 @Suppress("LongParameterList") // One flat line, so that a screen and a paper need nothing else.
@@ -58,7 +57,15 @@ internal class CustodyPages(
 ) {
     /** Every examination that is over. The phone in the player's hand is not, while its episode runs. */
     fun finished(episodes: List<RevealedWorld>): PersistentList<CustodyLine> =
-        episodes.flatMap { of(it, if (it.ended) it.hands() else it.hands().dropLast(ONE)) }.toPersistentList()
+        episodes
+            .flatMap {
+                of(
+                    it,
+                    Phones.hands(it).let { all ->
+                        if (it.ended) all else all.dropLast(ONE)
+                    },
+                )
+            }.toPersistentList()
 
     fun of(
         episode: RevealedWorld,
@@ -69,7 +76,7 @@ internal class CustodyPages(
         val names = CustodyNames(title, episode)
         return hands.flatMap { hand ->
             val exam = exams.of(hand.phone) ?: return@flatMap emptyList()
-            val seen = log.during(episode.raw.episode, hand)
+            val seen = log.during(episode, hand)
             looks(hand.phone, episode.start(hand), seen, LookMinutes(title, pack, exam.cost)).map(names::line)
         }
     }
@@ -117,11 +124,3 @@ private class CustodyNames(
         return facts.made ?: facts.sent
     }
 }
-
-/** Every phone the player held in this episode, one after another. */
-private fun RevealedWorld.hands(): List<Phones.Hand> {
-    val first = pack?.let(PhoneTurns.TABLE::of) ?: return emptyList()
-    return listOf(Phones.Hand(first.phone, first.holder, NO_ROW, null)) + raw.hands.filter { it.since <= revealed }
-}
-
-private const val NO_ROW = 0

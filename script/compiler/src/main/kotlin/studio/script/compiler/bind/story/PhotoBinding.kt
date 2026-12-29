@@ -20,7 +20,7 @@ import studio.script.model.story.RowFault
 import studio.script.model.story.StoryTable
 
 /** `[[photo]]` and `[[album]]`, as the writer types them. */
-internal val photoRows: StoryTable<PhotoTable> = StoryTable(PhotoTable.TABLE.name, PhotoTable.serializer())
+internal val photoRows: StoryTable<PhotoTable> = PhotoTable.TABLE.rows(PhotoTable.serializer())
 
 /** What a gallery cannot know alone: which phones there are, and when a message sent the same file. */
 internal object PhotoCheck : SeasonCheck {

@@ -84,14 +84,14 @@ internal fun SessionState.examination(
     val exam = ExamTable.TABLE.of(pack)?.of(hand.phone) ?: return null
     val since = view.start(hand)
     val minutes = LookMinutes(title, pack, exam.cost)
-    val seen = looks(hand.phone, since, looks.during(episode, hand), minutes)
+    val seen = looks(hand.phone, since, looks.during(view, hand), minutes)
     return Examination(
         exam = exam,
         since = since,
         given = exam.minutes,
         spent = seen.sumOf { minutes.of(it.target) },
         looks = seen,
-        locked = locksOf(pack).any { it.before == LockDef.Door.Phone(hand.phone) && !opened(it) },
+        locked = LockDef.Door.Phone(hand.phone) in shutDoors(),
     )
 }
 
@@ -104,6 +104,14 @@ internal fun locksOf(pack: EpisodePack): List<LockDef> =
         .of(pack)
         ?.locks
         .orEmpty()
+
+/** Every door of the episode that is still shut, also one whose question comes later. */
+internal fun SessionState.shutDoors(): List<LockDef.Door> =
+    view.pack
+        ?.let(::locksOf)
+        .orEmpty()
+        .filterNot(::opened)
+        .map { it.before }
 
 /** Only a right answer opens a door. A question that ran out leaves it shut. */
 internal fun SessionState.opened(lock: LockDef): Boolean {
