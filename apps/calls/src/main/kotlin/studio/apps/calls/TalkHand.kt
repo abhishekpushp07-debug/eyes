@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import studio.kernel.PinId
 
 /** What stands under every call. Only the last one can ever do something, and only when the story lets him hang up. */
 internal enum class CallKey { Mute, Keypad, Speaker, End }
@@ -17,6 +18,11 @@ internal sealed interface TalkAct {
     data class Choose(
         val question: Int,
         val option: Int,
+    ) : TalkAct
+
+    data class Show(
+        val question: Int,
+        val pin: PinId,
     ) : TalkAct
 }
 
@@ -41,11 +47,13 @@ internal class TalkHand(
     private val shown = MutableStateFlow(Face())
     private var awake = false
     val face: StateFlow<Face> = shown.asStateFlow()
+    val things = ThingHand(cue, ::show)
 
     /** A tap that was meant for her last line must not take the first of his answers: a new turn is deaf at first. */
     fun turn(next: Turn?) {
         if (next == shown.value.turn) return
         awake = false
+        things.drop()
         shown.update { it.copy(turn = next, given = false) }
     }
 
@@ -64,6 +72,11 @@ internal class TalkHand(
     fun choose(option: Int) {
         val asked = shown.value.turn as? Turn.Choose ?: return
         if (asked.options.any { it.index == option }) give(TalkAct.Choose(asked.question, option))
+    }
+
+    private fun show(pin: PinId) {
+        val asked = shown.value.turn as? Turn.Show ?: return
+        if (asked.things.any { it.pin == pin && !it.shown }) give(TalkAct.Show(asked.question, pin))
     }
 
     fun press(key: CallKey) {

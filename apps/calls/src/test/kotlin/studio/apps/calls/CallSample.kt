@@ -13,6 +13,7 @@ import studio.apps.calls.sound.Loudness
 import studio.apps.calls.sound.play
 import studio.engine.query.OptionView
 import studio.kernel.ContactId
+import studio.kernel.PinId
 import studio.script.model.CallRole
 import studio.script.model.Contact
 import studio.script.model.ContactKind
@@ -69,6 +70,9 @@ internal object CallSample {
             time = TalkTime(TO_MS),
             fuse = RingFuse(HALF, null),
         )
+    val key = Thing(PinId("key"), "Spare key")
+    val note = Thing(PinId("note"), "Note from Wim", shown = true)
+    val wants = speaks.copy(turn = Turn.Show(QUESTION, listOf(key, note)), time = TalkTime(TO_MS))
     val lapses = Talk(ravi, Talk.Phase.Open, time = TalkTime(START_MS, LONG_MS, OVER_MS, lapse = true))
     val ended = Talk(ravi, Talk.Phase.Closed, lines, time = TalkTime(LONG_MS), note = "a clock strikes one")
 

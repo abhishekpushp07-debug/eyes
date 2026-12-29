@@ -1,6 +1,8 @@
 package studio.apps.calls
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +78,35 @@ internal class OpenCallTest {
             val asked = CallSample.asks.turn as Turn.Choose
             assertEquals(listOf<TalkAct>(TalkAct.Choose(asked.question, asked.options.last().index)), sent)
         }
+
+    /** Whoever calls without a camera still wants to know what he has. */
+    @Test
+    fun aThingIsShownOnceAndNeverTheOneThatSheHasSeen() =
+        open {
+            talk = CallSample.wants
+            advance(AWAKE_MS)
+            push(CallSample.note.name)
+            push(CallSample.key.name)
+            repeat(TIMES) { push("Describe it") }
+            val asked = CallSample.wants.turn as Turn.Show
+            assertEquals(listOf<TalkAct>(TalkAct.Show(asked.question, CallSample.key.pin)), sent)
+        }
+
+    /** Her picture is where he holds it up. On a film she is everywhere. */
+    @Test
+    fun oneDragShowsItWithAndWithoutAFilm() {
+        for (film in listOf<CallFilmSlot?>(null, { Box(Modifier.fillMaxSize()) })) {
+            sent.clear()
+            val fresh = TalkHand({}) { act, _ -> sent += act }
+            onPhone({ sampleTalk(CallSample.wants.copy(video = true), fresh, time, film = film) }) {
+                advance(AWAKE_MS)
+                val card = nodes().single { it.words == CallSample.key.name }.boundsInRoot.center
+                slide(card.y, PICTURE_Y, card.x)
+                val asked = CallSample.wants.turn as Turn.Show
+                assertEquals(listOf<TalkAct>(TalkAct.Show(asked.question, CallSample.key.pin)), sent)
+            }
+        }
+    }
 
     @Test
     fun aRunningClockComposesNothingAndNeverSpeaks() {

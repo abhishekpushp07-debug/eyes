@@ -112,6 +112,7 @@ public class CallsPlugin(
                 TalkAct.GoOn -> return host.intent(Intent.Hurry)
                 TalkAct.Say -> Input.Send
                 is TalkAct.Choose -> Input.Choose(question, option)
+                is TalkAct.Show -> Input.Present(question, pin)
             }
         owner.playFrom(owner.state.value, input) { accepted, _ -> done(accepted) }
     }

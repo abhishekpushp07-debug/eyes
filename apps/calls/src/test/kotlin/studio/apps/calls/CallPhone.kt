@@ -98,8 +98,8 @@ internal class CallPhone(
     fun slide(
         fromY: Float,
         toY: Float,
+        x: Float = screen.width / HALF,
     ) {
-        val x = screen.width / HALF
         touch(MotionEvent.ACTION_DOWN, x, fromY)
         for (step in FIRST..STEPS) touch(MotionEvent.ACTION_MOVE, x, fromY + (toY - fromY) * step / STEPS)
         repeat(STEPS) { touch(MotionEvent.ACTION_MOVE, x, toY) }

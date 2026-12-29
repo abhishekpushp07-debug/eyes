@@ -30,6 +30,18 @@ internal class OpenCallShotsTest {
     fun aChoiceOverTheCall() = shot("call-open-choice", CallSample.asks)
 
     @Test
+    fun aThingToShow() = shot("call-open-show", CallSample.wants.copy(fuse = CallSample.asks.fuse))
+
+    @Test
+    fun aThingInHisHand() {
+        val seen = CallSample.wants.copy(video = true)
+        shot("call-open-show-held", seen, play = {
+            turn(seen.turn)
+            things.pick(CallSample.key)
+        })
+    }
+
+    @Test
     fun ended() = shot("call-open-ended", CallSample.ended)
 
     @Test
