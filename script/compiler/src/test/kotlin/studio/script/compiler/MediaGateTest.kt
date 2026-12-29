@@ -33,11 +33,11 @@ internal class MediaGateTest {
             faults(mapOf("place/room.glb" to 2_621)).single(),
         )
         assertContains(faults(mapOf("model/box.glb" to 701)).single(), "model box weighs 701 KB of 700 KB")
-        val small = faults(mapOf("film/call-360.mp4" to 7_301)).single()
+        val small = faults(mapOf("clip/e3/call.mp4" to 7_301)).single()
         assertContains(small, "its films in the small size weighs 8,001 KB of 8,000 KB")
         assertContains(small, "Heaviest: call 7,301 KB, cart 700 KB.")
         assertContains(
-            faults(mapOf("film/cart-540.mp4" to 21_501)).last(),
+            faults(mapOf("clip/e3/cart.large.mp4" to 21_501)).last(),
             "large size weighs 24,001 KB of 24,000 KB",
         )
         assertContains(faults(mapOf("img/e3/photo.webp" to 9_500)).single(), "everything but films weighs 12,")
@@ -56,9 +56,15 @@ internal class MediaGateTest {
     @Test
     fun aMissingFileIsNamedWhateverItsNeighboursAreCalled() {
         val sample =
-            listOf("place/room.glb", "place/room-round.webp", "model/box.glb", "film/call-360.mp4", "film/cart-540.mp4")
+            listOf(
+                "place/room.glb",
+                "place/room-round.webp",
+                "model/box.glb",
+                "clip/e3/call.mp4",
+                "clip/e3/cart.large.mp4",
+            )
         for (path in sample) {
-            val name = path.substringAfter('/').removeSuffix(".webp")
+            val name = path.substringAfterLast('/').removeSuffix(".webp")
             assertContains(faults(mapOf(path to -1)).single(), " needs $name, and the folder has none. Make it again.")
         }
         val drawing = mapOf("place/room-door.webp" to -1, "place/room-door.json" to 4)
@@ -67,7 +73,7 @@ internal class MediaGateTest {
 
     @Test
     fun oneFilmHasALimitOfItsOwn() {
-        val long = faults(mapOf("film/cart-540.mp4" to 13_000)).single()
+        val long = faults(mapOf("clip/e3/cart.large.mp4" to 13_000)).single()
         assertEquals("s1.e3: film cart weighs 13,000 KB of 12,000 KB. Shorten it.", long)
     }
 
