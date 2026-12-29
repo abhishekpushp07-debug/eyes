@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -20,11 +21,12 @@ import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 
-/** The words he answers, torn from the record: two sentences are compared when both can be seen. */
+/** The words he answers, torn from the record: two sentences are compared when both can be seen. Off his paper it needs a [ground]. */
 @Composable
 internal fun tornStrip(
     row: RecordRow,
     look: RecordLook,
+    ground: Color = Color.Transparent,
 ) {
     val said = Studio.lexicon.text(AGAINST, "number" to row.number.toString(), "words" to row.words)
     val lines = if (LocalDensity.current.fontScale < LARGE) ONE else TWO
@@ -36,6 +38,7 @@ internal fun tornStrip(
                 val x = look.margin.toPx()
                 val edge = Stroke(HAIR.dp.toPx())
                 onDrawBehind {
+                    drawPath(torn, ground)
                     drawPath(torn, look.ink.held)
                     drawPath(torn, look.ink.hair, style = edge)
                     drawLine(look.ink.hair, Offset(x, START), Offset(x, size.height - TOOTH.dp.toPx()), edge.width)

@@ -17,7 +17,7 @@ internal fun SessionState.papers(
     book: SittingBook,
     files: FileDirectory?,
 ): PersistentList<WrittenPaper> =
-    (book.records(this, files) + view.signatures())
+    (book.records(this, files) + view.signatures() + speeches())
         .sortedByDescending { (row) -> row }
         .map { (_, paper) -> paper }
         .toPersistentList()

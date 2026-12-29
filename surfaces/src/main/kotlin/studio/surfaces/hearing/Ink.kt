@@ -15,28 +15,27 @@ internal class WrittenText {
     var layout: TextLayoutResult? = null
 }
 
-/** Where the letters stand, read once from the layout: drawing must not allocate. A line typed long ago needs only its end. */
+/**
+ * Where the written letters stand, read once from the layout: drawing must not allocate. [until] is where each of them ends.
+ * A row is cut [hang] below its own foot: signs under its letters are still above that, the marks over the next row are below.
+ */
 private class LetterPlaces(
     layout: TextLayoutResult,
-    letters: Int,
-    from: Int,
+    until: IntArray,
+    hang: Float,
 ) {
-    val lines = IntArray(letters + ONE)
-    val ends = FloatArray(letters + ONE)
-    val tops = FloatArray(layout.lineCount + ONE)
-    val bases = FloatArray(layout.lineCount)
+    val lines = IntArray(until.size + ONE)
+    val ends = FloatArray(until.size + ONE)
+    val bases = FloatArray(layout.lineCount) { layout.getLineBaseline(it) }
+    val cuts = FloatArray(layout.lineCount + ONE) { if (it == NONE) -hang else bases[it - ONE] + hang }
 
     init {
-        for (line in bases.indices) {
-            tops[line] = layout.getLineTop(line)
-            bases[line] = layout.getLineBaseline(line)
-        }
-        tops[bases.size] = layout.getLineBottom(bases.lastIndex)
-        for (letter in from.coerceAtLeast(ONE)..letters) {
-            lines[letter] = layout.getLineForOffset(letter - ONE)
-            val wraps = letter == layout.getLineEnd(lines[letter])
-            val line = lines[letter]
-            ends[letter] = if (wraps) layout.getLineRight(line) else layout.getHorizontalPosition(letter, true)
+        for (letter in until.indices) {
+            val end = until[letter]
+            val line = layout.getLineForOffset(end - ONE)
+            lines[letter + ONE] = line
+            val wraps = end == layout.getLineEnd(line)
+            ends[letter + ONE] = if (wraps) layout.getLineRight(line) else layout.getHorizontalPosition(end, true)
         }
     }
 }
@@ -51,7 +50,7 @@ internal class StrikePlaces(
     val at = FloatArray(layout.lineCount) { layout.getLineBaseline(it) - lift }
 }
 
-/** Letters as far as they are typed, the cursor behind the last one, and the stroke through what was struck. */
+/** Written letters as far as they are typed, the cursor behind the last one, and the stroke through what was struck. */
 internal fun Modifier.inkedBy(
     row: RecordRow,
     pen: RecordPen,
@@ -61,18 +60,20 @@ internal fun Modifier.inkedBy(
 ): Modifier =
     drawWithCache {
         val layout = written.layout ?: return@drawWithCache onDrawWithContent { drawContent() }
-        val pace = TypingPace(row.words, row.spokenMs)
-        val count = layout.layoutInput.text.length
+        val words = layout.layoutInput.text.text
         val past = Snapshot.withoutReadObservation { pen.isWritten(row.number) }
-        val letters = LetterPlaces(layout, count, from = if (past) count else ONE)
+        // A line typed long ago is one piece: only its end is still needed.
+        val until = if (past && words.isNotEmpty()) intArrayOf(words.length) else letterEnds(words)
+        val pace = TypingPace(words, row.spokenMs, until)
         val letterHeight =
             layout.layoutInput.style.fontSize
                 .toPx()
+        val letters = LetterPlaces(layout, until, letterHeight * HANG)
         val strike = if (row.struck) StrikePlaces(layout, letterHeight * WAIST) else null
         val stroke = STROKE.dp.toPx()
         onDrawWithContent {
-            val shown = pen.letters(row.number, pace).coerceAtMost(count)
-            if (shown == count) drawContent() else drawLetters(letters, shown)
+            val shown = pen.letters(row.number, pace).coerceAtMost(until.size)
+            if (shown == until.size) drawContent() else drawLetters(letters, shown)
             if (pen.showsCursor(row.number)) drawCursor(letters, shown, letterHeight, ink)
             if (strike != null) drawStrike(strike, ruled(), stroke, ink)
         }
@@ -83,9 +84,9 @@ private fun ContentDrawScope.drawLetters(
     shown: Int,
 ) {
     val line = places.lines[shown]
-    val top = places.tops[line]
-    if (top > START) clipRect(bottom = top) { this@drawLetters.drawContent() }
-    clipRect(top = top, right = places.ends[shown], bottom = places.tops[line + ONE]) { this@drawLetters.drawContent() }
+    val top = places.cuts[line]
+    if (line > NONE) clipRect(top = places.cuts[NONE], bottom = top) { this@drawLetters.drawContent() }
+    clipRect(top = top, right = places.ends[shown], bottom = places.cuts[line + ONE]) { this@drawLetters.drawContent() }
 }
 
 private fun ContentDrawScope.drawCursor(
@@ -116,6 +117,7 @@ private fun ContentDrawScope.drawStrike(
 internal const val START = 0f
 internal const val END = 1f
 internal const val WAIST = 0.32f
+private const val HANG = 0.42f
 private const val STROKE = 1.5f
 private const val CURSOR = 2
 private const val CURSOR_GAP = 2

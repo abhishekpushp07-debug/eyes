@@ -92,9 +92,14 @@ internal class Coming(
 internal fun SessionState.proceedings(
     sitting: Sitting,
     asks: Map<Int, Int> = view.pack?.asks().orEmpty(),
+): Proceedings? = proceedings(sitting.from.pc until sitting.until.pc, asks)
+
+/** The same for any stretch of the script. */
+internal fun SessionState.proceedings(
+    stretch: IntRange,
+    asks: Map<Int, Int>,
 ): Proceedings? {
     val world = view.raw
-    val stretch = sitting.from.pc until sitting.until.pc
     val (seen, ahead) = rows(asks).partition { it.item.seq <= view.revealed }
     val coming = Coming(view.pack ?: return null, ahead.map { it.item })
     val rows =
@@ -103,8 +108,8 @@ internal fun SessionState.proceedings(
                 it.pc !in stretch
         }
     if (rows.isEmpty()) return null
-    val inside = rows.takeWhile { it.pc == null || it.pc < sitting.until.pc }
-    val passed = world.cursor.pc >= sitting.until.pc || world.status == Status.ENDED
+    val inside = rows.takeWhile { it.pc == null || it.pc <= stretch.last }
+    val passed = world.cursor.pc > stretch.last || world.status == Status.ENDED
     return Proceedings(inside, coming, passed && !coming.within(stretch), inside.size < rows.size)
 }
 

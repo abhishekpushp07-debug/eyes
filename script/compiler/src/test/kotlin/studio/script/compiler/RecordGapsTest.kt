@@ -30,6 +30,12 @@ internal class RecordGapsTest {
         assertEquals(emptyList(), room(sitting = SITTING.replace("floors = []", floor)).problems)
         val ours = SITTING.replace("side = \"theirs\"", "side = \"ours\"")
         assertEquals(emptyList(), room(sitting = ours).problems, "his own side")
+        val longer = room(STORY.replace("closed at noon.", "closed at noon.\n10:03 Nell: I went home."))
+        assertEquals(
+            told.ref,
+            longer.problems.single().ref,
+            "one floor takes all of it in, so only the first line is named",
+        )
     }
 
     @Test
@@ -44,6 +50,8 @@ internal class RecordGapsTest {
         for (lost in listOf("A stranger: \"Begin.\"", "Nell turns to Kit: \"Begin.\"", "\"Begin.\"")) {
             assertEquals(listOf("\"Begin.\""), told(RISE, "$RISE\n* Kit: \"Hush.\"\n* $lost"), lost)
         }
+        val moved = "$RISE\n* 10:01 · You are at Room One · A stranger: \"Begin.\""
+        assertEquals(listOf("\"Begin.\""), told(RISE, moved), "said while they come in")
         assertEquals(emptyList(), told(RISE, "* The sign reads: \"shut\".\n$RISE"), "before it begins")
     }
 
@@ -55,6 +63,7 @@ internal class RecordGapsTest {
             "Kit: \"One.\" · Nell: \"Stop.\" · Kit nods. \"Two.\"" to listOf("\"Two.\""),
         )) {
             assertEquals(lost, told("Kit writes.", answer), answer)
+            assertEquals(lost, told("Nell waits.", answer), "$answer, to the second answer")
         }
     }
 

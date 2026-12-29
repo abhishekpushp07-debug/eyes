@@ -1,32 +1,25 @@
 package studio.surfaces
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.session.SessionState
 import studio.engine.sitting.Tender
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
 import studio.surfaces.hearing.HearingActs
-import studio.surfaces.hearing.HearingPlugin
 import studio.surfaces.hearing.HearingState
 import studio.surfaces.hearing.answered
 import studio.surfaces.hearing.hearing
 import studio.surfaces.hearing.plan
 import studio.surfaces.hearing.sheet
-import studio.ui.phone.plugin.ArgumentOffers
-import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
-import studio.ui.phone.shell.LocalAnswerMiss
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -106,16 +99,18 @@ internal class TableTest {
 
     @Test
     fun theBenchSaysWhoseTurnItIsAndHeKeepsHisPaper() =
-        HearingSession(talk).use { hearing ->
-            val state = HearingState(talk.size).apply { table.has(papers) }
-            val (sheet, plan) = hearing.view.run { sheet(hearing.cast) to plan(hearing.cast) }
+        HearingSession(testimony).use { hearing ->
+            val state = HearingState(testimony.size).apply { table.has(papers) }
+            val (sheet, plan) = hearing.view.run { sheet(hearing.cast) to plan() }
             spokenScreen({ hearingDesk { hearing(sheet, plan, state, HearingActs({ _, _, _ -> }, {})) } }) {
                 state.table.pull(papers.first().id)
-                state.answered(Tender.Late, HearingWords.ENGLISH.lexicon, hearing.cast)
+                state.answered(Tender.Late, HearingWords.ENGLISH.lexicon, hearing.view.called)
                 assertEquals(papers.first(), state.table.reading)
-                state.answered(Tender.OutOfTurn(theo), HearingWords.ENGLISH.lexicon, hearing.cast)
+                state.answered(Tender.OutOfTurn(theo), HearingWords.ENGLISH.lexicon, hearing.view.called)
                 assertNull(state.table.reading)
                 assertNotNull(nodes().firstOrNull { it.label == "It is Theo's turn." })
+                state.answered(Tender.OutOfTurn(theo), HearingWords.ENGLISH.lexicon, emptyMap())
+                assertNotNull(nodes().firstOrNull { it.label == "It is somebody else's turn." })
             }
         }
 
@@ -136,9 +131,9 @@ internal class TableTest {
         val views =
             listOf(open, HearingQuestion(open.def, move = null, open.note)).map { question ->
                 HearingSession(
-                    talk,
+                    testimony,
                     listOf(question),
-                ).use { Triple(it.view.move, it.view.sheet(it.cast), it.view.plan(it.cast)) }
+                ).use { Triple(it.view.move, it.view.sheet(it.cast), it.view.plan()) }
             }
         val (window, none) = views
         assertNotNull(window.first)
@@ -153,96 +148,11 @@ internal class TableTest {
         }
     }
 
-    private class Desk(
-        private val hearing: HearingSession,
-    ) {
-        lateinit var screen: SpokenScreen
-        val laid = mutableListOf<Target>()
-        val misses = mutableListOf<SessionState>()
-        var attach: ((Target) -> Boolean)? = null
-
-        fun nodes() = screen.nodes()
-
-        fun pick(label: String) = screen.pick(label)
-
-        /** Lays the paper down and waits until the room answers. */
-        fun lay() {
-            pick(LAY)
-            screen.advance(QUIET)
-        }
-
-        fun pull(paper: String) = checkNotNull(nodes().find(paper)) { "No '$paper' on the table" }.activate()
-
-        fun List<SemanticsNode>.find(label: String): SemanticsNode? = firstOrNull { it.clickable && it.label == label }
-
-        val host =
-            object : SurfaceHost<Target> {
-                override fun submit(target: Target) {
-                    laid.add(target)
-                    hearing.play(target)
-                }
-
-                override fun choose(optionIndex: Int) = error("No list was open")
-
-                override fun dismiss() = error("Nobody left")
-            }
-        val links =
-            object : ArgumentOffers {
-                override fun offer(target: Target) = null
-
-                override fun find(
-                    frame: SessionState,
-                    attach: (Target) -> Boolean,
-                ): AutoCloseable {
-                    this@Desk.attach = attach
-                    return AutoCloseable { this@Desk.attach = null }
-                }
-            }
-    }
-
-    private fun sit(
-        vararg questions: HearingQuestion,
-        play: Desk.() -> Unit,
-    ) = HearingSession(talk, questions.toList()).use { hearing ->
-        val desk = Desk(hearing)
-        val plugin = HearingPlugin(hearing.session, hearing.cast, emptyList(), NoSitting)
-        val request = SurfaceRequest(plugin.kind, checkNotNull(hearing.state.interaction))
-        spokenScreen({ shown(plugin, request, desk) }) {
-            desk.screen = this
-            desk.play()
-        }
-    }
-
-    @Composable
-    private fun shown(
-        plugin: HearingPlugin,
-        request: SurfaceRequest,
-        desk: Desk,
-    ) = hearingDesk {
-        CompositionLocalProvider(
-            LocalArgumentLinks provides desk.links,
-            LocalAnswerMiss provides { desk.misses.add(it) },
-        ) {
-            plugin.Surface(request, desk.host)
-        }
-    }
-
     private companion object {
-        val talk =
-            listOf(
-                spoken("Theo: \"$ASKED\"", "10:02"),
-                spoken("Nell: \"$AT_HOME\"", "10:03"),
-                spoken("Kit: \"Thank you.\"", "10:04"),
-            )
-        const val ASKED = "Where were you that evening?"
-        const val QUIET = 700L
         const val WITNESS = 2
         const val CHAIR = 3
         const val ONCE = 1
         const val VAN = "21:12, in, one van"
-        val LAY = words("hearing.paper.lay")
-
-        fun words(key: String): String = HearingWords.ENGLISH.lexicon.text(key)
     }
 }
 

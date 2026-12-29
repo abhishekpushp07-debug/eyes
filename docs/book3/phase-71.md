@@ -135,11 +135,14 @@ Done when:
 
 Depends on: P70.03, S10 deadline
 
-Files: `engine/src/main/kotlin/studio/engine/paper/SpeechReader.kt`, `engine/src/main/kotlin/studio/engine/paper/SpeechView.kt`, `engine/src/test/kotlin/studio/engine/paper/SpeechReaderTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/paper/SpeechReader.kt`, `engine/src/main/kotlin/studio/engine/paper/SpeechView.kt`, `script/model/src/main/kotlin/studio/script/model/story/Speeches.kt`, `engine/src/test/kotlin/studio/engine/paper/SpeechReaderTest.kt`
 
 A speech is a run of ordinary questions, one for each breath. The options with the same label are the same point. The view gives his card: the points still
 unsaid, those said in order, the silences, and whether the floor is his now or the room is answering. A point said once is not offered again. When it is
-over the speech is a paper too, if the writer gave it a title.
+over the speech is a paper too, if the writer gave it a title: his own words as the room heard them, else the point, and an empty line for a silence.
+
+Decided while building: his answer is his at once, the next breath only when the room has finished; the card shows no point before a question has offered it;
+if the story takes the floor from him early, the card goes with the first line after the speech and not a moment sooner, for that would tell him.
 
 Done when:
 - [JVM] SpeechReaderTest: said points leave the card and keep their order; between two questions the floor is the room's; a silence stands in the order
@@ -149,7 +152,7 @@ Done when:
 
 Depends on: P71.04
 
-Files: `engine/src/main/kotlin/studio/engine/paper/Quotes.kt`, `engine/src/test/kotlin/studio/engine/paper/QuotesTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/paper/Quotes.kt`, `script/model/src/main/kotlin/studio/script/model/story/QuoteTable.kt`, `engine/src/test/kotlin/studio/engine/paper/QuotesTest.kt`
 
 A revealed line of the story can carry a quotation: a paper of his and a tag. The reader finds the first unstruck line of that paper with the tag, else the
 struck one marked as struck, else nothing at all; the story's own line stands either way. Papers of finished episodes are loaded once at the start of
@@ -157,8 +160,10 @@ the session, never while a row is drawn.
 
 Contract:
 ```kotlin
-public class Quotes(papers: WrittenPapers) { suspend fun prepare(frame: SessionState); fun at(frame: SessionState, seq: Int): Quoted? }  // title, day, words, struck
+public class Quotes(papers: WrittenPapers) { suspend fun prepare(frame: SessionState); fun at(frame: SessionState, seq: Int): Quoted? }  // paper, line, words, struck
 ```
+
+A paper signed tonight is quoted from the row after its signature on: what he signs later never appears under a line he has already heard.
 
 Done when:
 - [JVM] QuotesTest: the sentence written in episode 1 stands in episode 3 letter by letter, for every one of the fixture's compositions; a road on which
@@ -220,9 +225,9 @@ Done when:
 
 Depends on: P71.08
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/SpeechBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt`, `script/model/src/main/kotlin/studio/script/model/story/Speeches.kt`, `docs/book3/bind/speech.md`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/SpeechBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt`, `docs/bindings/speeches.md`
 
-`[[speech]] id, name, at = ["Begin.", "And then?", "And last?"], paper?`: consecutive questions, the same labels in each, every one with a deadline and an
+`[speeches.closing] name, breaths = ["Begin.", "And then?", "And last?"], paper?`: consecutive questions, the same labels in each, every one with a deadline and an
 option for the silence. Refused: a gap with another question in it, a point that stands only once in the middle, no silence.
 
 Done when:
@@ -232,13 +237,14 @@ Done when:
 
 Depends on: P71.08
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/QuoteBinding.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt`, `script/model/src/main/kotlin/studio/script/model/story/QuoteTable.kt`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/QuoteBinding.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt`
 
-`[[quote]] at = 'message(kit, "Page one.")' paper = "e1/first" says = "knew"`. The season is checked as a whole: the paper is of an earlier point of the season,
+`[quotes.page-one] at = 'message(kit, "Page one.")' paper = "form" says = "knew"`, the paper by the id its form has, one in a season. The season is checked as a whole: the paper is of an earlier point of the season,
 the tag exists. If the line can be reached on a road without that sentence, the writer gets a warning with the road: his line will stand alone there.
 
 Done when:
 - [JVM] QuoteBindingTest: a paper of a later episode is refused; the warning names the branch; a line behind the right condition gives none
+- [JVM] QuoteBindingTest: whoever quotes the paper and could not have seen it on some road (the season's ledger, S03) gives a warning with the road (HOLES G58, G59)
 
 ## P71.13 [U] titles: The key, the two words, the reading
 
@@ -346,6 +352,7 @@ open it. Under the line that quotes him stands his sentence, set as a quotation 
 Done when:
 - [SHOT] QuotedPaperTest: a quotation of one line and of three, struck and not; the paper in the file list and open
 - [JVM] a tap on the quotation opens that line
+- [JVM] two episodes later and after an update that rewords the form, the pin opens the version he signed (HOLES G56)
 
 ## P71.21 [S] :engine: His own line as a proof
 

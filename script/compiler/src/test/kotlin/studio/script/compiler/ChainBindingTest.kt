@@ -44,12 +44,27 @@ internal class ChainBindingTest {
         assertEquals(listOf("pin(P03)"), room().ways(SECOND))
     }
 
+    /** The first line behind the sitting is outside, also when it is the question itself. */
+    @Test
+    fun aQuestionThatEndsTheSittingIsNoLongerInIt() {
+        val ways = room("until = 'event(\"The bench rises\")'" to "until = 'What carries it?'").ways(FIRST)
+        assertEquals("pin(P01) and message(nell, \"i closed at noon\")", ways.first())
+    }
+
+    @Test
+    fun theSameProofsTwiceInOneOptionAreOneWay() {
+        val twice = "'chain(shut, 2, pin(P01), pin(P02))', 'against(shut, set(pin(P02), pin(P01)))'"
+        val proofs = "'chain(shut, 2, pin(P01), message(nell, \"I closed\"), pin(P02))'"
+        assertEquals(listOf("pin(P01) and pin(P02)"), room(proofs to twice).ways(FIRST))
+    }
+
     @Test
     fun aMistakeInAChainQuestionIsToldWithTheWayOut() {
         for ((right, mistake, words) in listOf(
             Triple("against(shut, pin(P03))", "pin(P77)", "Such an answer looks like pin(P01)"),
             Triple("against(shut, pin(P03))", "chain(shut, 1, pin(P03))", "One paper alone is against(shut, ..)"),
             Triple("text(\"I closed", "text(\"I never closed", "has to quote the script"),
+            Triple("against(shut, pin(P03))", "against(open, pin(P03))", "no [[choice.claim]] of this question gives"),
             Triple("against(shut, pin(P03))", "chain(shut, 2, pin(P02), pin(P01))", "Two options take the same proofs"),
         )) {
             val told = room(right to mistake).problems.first()

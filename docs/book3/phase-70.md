@@ -164,7 +164,7 @@ Done when:
 
 ## P70.08 [U] :script:model :script:compiler: Binding a sitting
 
-Depends on: P70.01, S01's registry of tables (P51.02)
+Depends on: P70.01, P51.01, S01's registry of tables (P51.02)
 
 Files: `script/model/src/main/kotlin/studio/script/model/story/Sittings.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SittingBindingTest.kt`, `docs/bindings/sittings.md`
 
@@ -185,7 +185,7 @@ Done when:
 
 Depends on: P70.08, S02 `SetOf`, S15's way for `case` in `TargetBinding` (joined)
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainBindingTest.kt`
 
 `chain(claim, 2, pin(P01), line(register, 4), message(nell, "I closed"))` says: any two of these with different voices carry the claim. It becomes
 one `against(claim, set(..))` for every allowed pair (or triple), in a stable order, at most 60; a pair of one voice is left out. Two options whose
@@ -350,9 +350,12 @@ Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/WallClock.kt`, `surface
 
 A plain clock on the wall of the room, with the story's time and a pencil mark at the hour he must go. The hands step when the story's clock does.
 Tapping it says it in words.
+This pocket also hangs it: `room` has had an empty place for it since P70.14 (`wall`), and `hearing` hands the clock in whenever the sitting has a
+`custody`. So the room of P70.14, one table with two chairs and the wall clock, is complete only here.
 
 Done when:
-- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader
+- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader; a sitting with a custody has the
+  clock in its room, one without has none
 - [SHOT] three hours left, eleven minutes left, over
 
 ## P70.21 [S] :app :surfaces: Wired, worded, coached
@@ -363,6 +366,11 @@ Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, `script/model/src/ma
 
 Four tool kinds, their words in Hinglish, Hindi and English, icons, one coach gesture for the table (pull a paper up) shown once and never again.
 
+Left open by P70.13 to P70.16:
+- Nothing drives `RoomSound` yet: the knock and the silence of the room need a player behind it.
+- The hearing stands only while a question is open: between two questions its page closes, and the room with it.
+- The hint after a miss lies over the room: it belongs beside the page or on the edge of the table.
+
 Done when:
 - [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass
 - [JVM] P70WordsTest: every key has its three languages and no word is longer than its button at 360 dp, font 1.5
@@ -371,10 +379,14 @@ Done when:
 
 Depends on: P70.05, S06, S02 `History.papers`
 
-Files: `engine/src/main/kotlin/studio/engine/paper/SessionPapers.kt`, `engine/src/test/kotlin/studio/engine/paper/SessionPapersTest.kt`, the patch for the directory
+Files: `engine/src/main/kotlin/studio/engine/paper/SessionPapers.kt`, `engine/src/test/kotlin/studio/engine/paper/SessionPapersTest.kt`, S02's two doors (`docs/book3/hand/s14-papers.patch`)
 
 `WrittenPapers` for a session: this episode's papers at this frame, and those of finished episodes rebuilt by replay. The record can be opened from the
 files at any time, also while the sitting runs, and its lines can be answers later.
+
+Decided while building: a written paper is no `FileContent`. The directory is data of the title, and a paper out of play has no folder, no date and no gate there. The
+files app (S06) lists `SessionPapers.now` and `earlier` beside its folders and opens the record page. The key is the episode and the id together, for every evening can
+have a `record.first`.
 
 Done when:
 - [JVM] SessionPapersTest: the record two episodes later is equal line by line to the one he saw; an episode replayed from an old save without the new

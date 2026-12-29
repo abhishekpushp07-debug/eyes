@@ -1,10 +1,7 @@
 package studio.engine.sitting
 
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 import studio.engine.paper.WrittenPaper
 import studio.engine.session.SessionState
-import studio.engine.vm.choiceDirection
 import studio.engine.vm.declared
 import studio.engine.world.Answered
 import studio.engine.world.AttemptState
@@ -139,10 +136,7 @@ internal class RecordMarks(
         }
 
     /** The breath ended, or he let it pass himself: both are the same silence. */
-    private fun Act.letPass(): Boolean {
-        val pass = (pack.choiceDirection(move.ask)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
-        return option == null || answer.option == pass
-    }
+    private fun Act.letPass(): Boolean = option == null || answer.option == pack.silence(move.ask)
 
     private fun theirs(reply: PlayedMove.Reply): WrittenPaper.Line {
         val number = voices.number(OpContext.InScene, reply.by)

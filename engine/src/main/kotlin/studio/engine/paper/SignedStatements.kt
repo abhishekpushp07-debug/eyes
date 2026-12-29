@@ -58,4 +58,4 @@ private fun EpisodePack.signed(
     )
 }
 
-private fun List<String>.printed(): List<WrittenPaper.Line> = map { WrittenPaper.Line(it) }
+internal fun List<String>.printed(): List<WrittenPaper.Line> = map { WrittenPaper.Line(it) }
