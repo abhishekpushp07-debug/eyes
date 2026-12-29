@@ -291,7 +291,7 @@ Twenty-third round, 30 December, 01:50 IST (29 December, 20:20 UTC). New CTO ses
 99. **A road on which a question cannot be answered is an error in a release** and stays a warning in a draft, unless the writer marks the line as meant (R P51.21, .22). More flags than the check can follow is said as
     "not checked", never passed over in silence (R P74.23). S01.
 
-Twenty-fourth round, 30 December, 02:25 IST (29 December, 20:55 UTC). First round of the new crews; all fifteen are at work.
+Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First round of the new crews; all fifteen are at work.
 
 100. **What he held last evening is still in his hands today** (S03, measured on p61; S02 agrees). A file that opened at a line or with a pin stays in the directory in every later episode, worked out from the finished evenings
     (`archive.episodes`), nothing new in the save, and only where a gate names an earlier episode. S03 builds it in S02's `SessionFileIndex.kt` and `RevealedFiles.start`, S02 reads it.
@@ -301,3 +301,21 @@ Twenty-fourth round, 30 December, 02:25 IST (29 December, 20:55 UTC). First roun
     these through). `EpisodeWalk.answers` in 57b42f3fc knows only the deadline, and the first line of its test holds the wrong side. S15: `late` is the named option whenever it is named; red first, with an examined phone.
 103. **An `action` whose options name nothing that can be touched** is refused in a release and warned of in a draft (S06 found four in the fixture `big`; same rule as 99). S01.
 104. `season_reports.py --engine` is the one place for the engine's digest (S15's question). S15 writes one helper in `Commands.kt` after the green join, S04 and S13 call it.
+105. **The touch audit measures a row that a list's edge cuts by its full size** (S03; `A11yAuditTest` was never green, 9 of its 48 findings are such rows). Only if the edge of the scrolling container itself cuts it, the container can
+    still scroll far enough to show it whole, and the whole is 48 dp or more on both sides. Covered by a bar, cut at the end of the list, or really too small: red as before. The report counts these rows. 48 dp stays.
+106. **Roadmap V2 is the authority for the design** (owner, 30 December; branch `roadmap/eyes-175-v2`, `docs/roadmap-175`, read at 49f8be6d8). Our 625 rows in its `03-consequences.csv` are the same file that `ROADMAP-175.md` was compared
+    with, so `roadmap/map.csv` stays the map: by outcome, interface and test, never by number. Nothing that works is thrown away or rebuilt because the order changed. Our stricter checks stay beside it.
+107. **Order in which phases are helped, joined and closed:** 51, 52, 54, 53, 58, 59, 61, 62, 63, 64, 65, 67, 68, 55, 56, 57, 60, 66, 69, 70, 71, 72, 73, 74, 75 (`ORDER.csv`, R073 to R100). Fifteen crews still work side by side; where two
+    need the same help or the same file, the earlier phase goes first. Green join first, then what is built and unchecked: the roadmap says the same (`BOOK-2-3.md`, "Work moved forward", 5).
+108. **The cinema rows are not ours.** C23 to C25 are 75 rows of an independent pilot in the same file. No crew marks them, and they are not counted in the 625. Three of our phases wait for the pilot before they can be closed: 55 for C10, 56 for
+    C20 to C22, 60 for C25. Their machinery is built now; the gate pocket stays `pending-story` and names the C row it waits for. No approval of the pilot is ever written by us.
+109. **Interaction with the picture from the beginning: one shared scene.** After the green join S04 owns one invented exercise, played in the normal phone: a mark moves once, two pulses are seen. Four ways: send the frame, ask for a second angle,
+    leave without an answer, pick the mark beside it. Numbered drawings and the clock of events first, a clip later through the same interface. S02 proves who knows what and the save at every step, S03 who saw the message and what they say later,
+    S11 that it is played in the mounted app. No new engine and no second player: what is missing in the engine is a gap of phase 54 or 56. Done when a second agent plays all four ways by touch, by screen reader, without sound, and after the app was
+    killed just before and just after the answer, and each time finds the same facts and one receipt.
+110. **The contract of a moment in a picture is settled once**, before that scene is built: event, revision of the medium, viewpoint, unit and origin of time, whether the ends of an interval belong to it, space of the picture, turn, allowed action,
+    when it is shown, caption, what replaces it, saved decision, receipt. S04 writes it as a section of `CONTRACT.md` from what the code does today, reads Book 2's side (P36, P38, P48) without touching it, and puts each difference into `BOOK2.md`.
+111. Kept for S03: does the audit count a control that Compose reports with an empty rectangle? Decided only when the small test has shown whether TalkBack finds such a row (39 of the 48 findings of `A11yAuditTest`). S03 took back its own
+    sentence that all 39 are real faults, and did not land the mend; that was right. The test stays a named red one until then.
+112. **The next join may carry two named red tests**: `A11yAuditTest` (3, never green, also not in Book 1) and `BenchShotsTest` (1, its pictures come with S08's next hash). Everything else must be green, guards too. Reason: `book3/joined` as it
+    lies dies when it is opened, and fourteen crews wait on it. They are not hidden and not switched off; with both green the join counts as green.
