@@ -93,8 +93,9 @@ internal fun Replayer.history(
     pack: EpisodePack,
     start: World,
     journal: Journal,
+    story: StoryRows.Builder? = null,
 ): World? {
-    val run = Execution(pack, start, Execution.Mode.HISTORY)
+    val run = Execution(pack, start, Execution.Mode.HISTORY, story)
     return try {
         run.drive()
         for (input in journal.inputs) {

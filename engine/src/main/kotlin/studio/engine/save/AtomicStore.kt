@@ -27,6 +27,9 @@ public class AtomicFile(
     }
 }
 
+/** The playthrough that a session owns. Each slot has a private folder, so a replay cannot reach the first save. */
+public enum class SaveSlot { Main, Replay }
+
 /** One automatic slot. A temp file alone never counts as a committed save. */
 public class AtomicStore(
     public val files: FileSpace,
