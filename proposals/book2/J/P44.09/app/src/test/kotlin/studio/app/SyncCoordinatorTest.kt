@@ -1251,16 +1251,24 @@ class SyncCoordinatorTest {
 
     private var writer: WriterHead? = null
     private var settings: WriterSettings? = null
+    private fun installed(visit: Selection, aliases: SaveScope = scope, commit: Commit? = null): WriterSettings {
+        val proof = visit.local?.let {
+            ActiveSlot(visit.client, it, commit ?: Commit(aliases, checkNotNull(it.revision)))
+        } ?: EmptySlot(visit)
+        return WriterSettings(visit, aliases, proof)
+    }
+
     private fun head(
         through: Long,
         binding: SaveScope = scope,
         client: CloudOffers = observed,
         owner: PlayerRef = player,
         game: TitleId = title,
-        authority: WriterSettings? = WriterSettings(active, scope, active.local?.revision),
+        authority: WriterSettings? = installed(active),
     ): WriterHead {
         settings = authority
-        return WriterHead(active, game, owner, client, Commit(binding, through), { settings }) { writer }
+        return WriterHead(active, game, owner, client, Commit(binding, through),
+            { window.owner }, { settings }) { writer }
             .also { writer = it }
     }
 
@@ -1413,10 +1421,10 @@ class SyncCoordinatorTest {
         val host = writerHost()
         val before = file.readBytes()
         for (invalid in listOf(
-            null, WriterSettings(active, scope.copy(profile = UUID.randomUUID()), 1),
-            WriterSettings(active, scope.copy(client = UUID.randomUUID()), 1),
-            WriterSettings(select(active.local), scope, 1), WriterSettings(active, scope, null),
-            WriterSettings(active, scope, 7),
+            null, installed(active, scope.copy(profile = UUID.randomUUID())),
+            installed(active, scope.copy(client = UUID.randomUUID())),
+            installed(select(active.local)), WriterSettings(active, scope, EmptySlot(active)),
+            WriterSettings(active, scope, ActiveSlot(observed, active.local!!, Commit(scope, 7))),
         )) {
             val candidate = head(7, authority = invalid)
             assertNull(candidate.reserve(active, window, now) { _, _ -> error("settings mismatch") })
@@ -1439,7 +1447,7 @@ class SyncCoordinatorTest {
             durable = proposed.through.revision
             writer = proposed
             assertNull(proposed.publication(active))
-            settings = WriterSettings(active, scope, 1)
+            settings = installed(active)
             true
         })
         assertNull(checkNotNull(writer).publication(active))
@@ -1457,7 +1465,7 @@ class SyncCoordinatorTest {
         val previous = head(1)
         val prior = settings
         cloud.enqueue { null }
-        cloud.enqueue { settings = WriterSettings(active, scope, 1); null }
+        cloud.enqueue { settings = installed(active); null }
         host.on(Moment.Background)
         assertEquals(0, outbound.count(CloudSave))
         settings = prior
@@ -1488,5 +1496,239 @@ class SyncCoordinatorTest {
         assertTrue(checkNotNull(host.deletion())())
         assertNull((peer.peek(title) as Success).value)
         assertEquals(false, cloud.consent(title))
+    }
+
+    @Test fun replacingTheHostDuringAllocationNeedsFreshAuthority() {
+        assertTrue(journal().initialize())
+        writerHost()
+        var durable = 1L
+        val stale = head(durable)
+        val result = stale.reserve(active, window, now) { expected, successor ->
+            assertSame(expected, writer)
+            durable = successor.through.revision
+            writer = successor
+            coordinator(phone, cloud)
+            true
+        }
+        assertNull(result)
+        assertNull(checkNotNull(writer).publication(active))
+        assertNull(stale.publication(active))
+        val recovered = head(durable)
+        assertEquals(1L, (recovered.publication(active) as ActiveSlot).commit.revision)
+        assertEquals(3L, recovered.reserve(active, window, now) { _, next ->
+            writer = next
+            true
+        }?.revision)
+        assertEquals(0, reads)
+    }
+
+    @Test fun matchingNumbersCannotStandInForTheCommittedSaveOrProofOfVacancy() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = writerHost()
+        val committed = checkNotNull(active.local)
+        val copy = local(1)
+        val current = Commit(scope, 1)
+        val before = file.readBytes()
+        for (proof in listOf(
+            ActiveSlot(observed, copy, current), ActiveSlot(cloud, committed, current),
+            ActiveSlot(observed, committed, Commit(scope.copy(client = UUID.randomUUID()), 1)),
+            ActiveSlot(observed, committed, current, current),
+        )) {
+            head(2, authority = WriterSettings(active, scope, proof))
+            host.on(Moment.Background)
+            assertNull(host.deletion())
+        }
+        val old = active
+        active = Selection(player, observed, outbound, title, "1", null, store, scope)
+        for (proof in listOf(EmptySlot(old), EmptySlot(active, current), ActiveSlot(observed, committed, current))) {
+            head(2, authority = WriterSettings(active, scope, proof))
+            host.on(Moment.Start)
+            assertNull(host.deletion())
+        }
+        head(2, authority = null)
+        host.on(Moment.Start)
+        assertEquals(0, reads)
+        assertArrayEquals(before, file.readBytes())
+        head(2, authority = WriterSettings(active, scope, EmptySlot(active)))
+        host.on(Moment.Start)
+        assertEquals(1, reads)
+    }
+
+    private fun allocate(head: WriterHead): Commit = checkNotNull(head.reserve(active, window, now) { old, next ->
+        assertSame(writer, old)
+        writer = next
+        true
+    })
+
+    @Test fun onlyTheExactReservationAndVerifiedSlotCanPromote() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = writerHost()
+        val original = active
+        val allocation = allocate(head(1))
+        val reserved = checkNotNull(writer)
+        val prior = reserved.publication(original) as ActiveSlot
+        assertEquals(1L, prior.commit.revision)
+        assertEquals(2L, prior.through?.revision)
+        val next = select(local(2))
+        val verified = installed(next, commit = allocation)
+        assertNull(reserved.promote(original, window, now, Commit(scope, 2), verified) { _, _ -> error("copy") })
+        val otherClient = Selection(player, cloud, outbound, title, "1", next.local, store)
+        val otherGate = Selection(player, observed, gate(phone, cloud), title, "1", next.local, store)
+        for (bad in listOf(
+            installed(next), installed(select(local(3)), commit = allocation),
+            installed(select(local(2, edition = "2")), commit = allocation),
+            installed(next, scope.copy(profile = UUID.randomUUID()), allocation),
+            installed(otherClient, commit = allocation), installed(otherGate, commit = allocation),
+            WriterSettings(next, scope, ActiveSlot(observed, local(2), allocation)),
+        )) assertNull(reserved.promote(original, window, now, allocation, bad) { _, _ -> error("wrong slot") })
+        assertSame(prior, reserved.publication(original))
+        val result = reserved.promote(original, window, now, allocation, verified) { old, successor ->
+            assertSame(reserved, old)
+            assertNull(old.publication(original))
+            active = next
+            writer = successor
+            settings = verified
+            assertNull(successor.publication(next))
+            true
+        }
+        assertSame(checkNotNull(result), checkNotNull(writer).publication(next))
+        assertSame(next.local, result.local)
+        assertNull(reserved.publication(original))
+        assertNull(reserved.promote(original, window, now, allocation, verified) { _, _ -> error("duplicate") })
+        assertEquals(0, reads)
+        host.on(Moment.Background)
+        assertArrayEquals(local(2).bytes(), (cloud.download(title) as Success).value)
+        assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun interruptedPublicationUsesTheReopenedSlotAndSkipsConsumedNumbers() = runBlocking {
+        assertTrue(journal().initialize())
+        writerHost()
+        val first = allocate(head(4))
+        val old = checkNotNull(writer)
+        val staged = select(local(5))
+        val proof = installed(staged, commit = first)
+        assertNull(old.promote(active, window, now, first, proof) { _, proposed ->
+            writer = proposed
+            false
+        })
+        assertNull(old.publication(active))
+        assertNull(checkNotNull(writer).publication(staged))
+        active = select(local(1))
+        writerHost()
+        val reopened = head(5)
+        assertEquals(1L, (reopened.publication(active) as ActiveSlot).commit.revision)
+        assertNull(reopened.promote(active, window, now, reopened.through,
+            installed(staged, commit = reopened.through)) { _, _ -> error("lost token") })
+        val second = allocate(reopened)
+        assertEquals(6L, second.revision)
+        val verified = installed(select(local(6)), commit = second)
+        assertNull(checkNotNull(writer).promote(active, window, now, second, verified) { _, proposed ->
+            active = verified.selection
+            settings = verified
+            writer = proposed
+            false
+        })
+        assertNull(checkNotNull(writer).publication(active))
+        assertEquals(0, reads)
+        active = select(local(6))
+        val host = writerHost()
+        host.on(Moment.Background)
+        assertEquals(0, reads)
+        head(6)
+        host.on(Moment.Background)
+        assertArrayEquals(local(6).bytes(), (cloud.download(title) as Success).value)
+        assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun replacementOrWithdrawalWhilePromotingRequiresANewWriter() = runBlocking {
+        assertTrue(journal().initialize())
+        val host = writerHost()
+        for (n in 2..5) {
+            val allocation = allocate(head(n - 1L))
+            val old = checkNotNull(writer)
+            val next = select(local(n))
+            val proof = installed(next, commit = allocation)
+            var offered: WriterHead? = null
+            assertNull(old.promote(active, window, now, allocation, proof) { _, proposed ->
+                active = next
+                offered = proposed
+                writer = proposed
+                settings = proof
+                when (n) {
+                    2 -> settings = installed(next, commit = allocation)
+                    3 -> settings = null
+                    4 -> head(4, authority = proof)
+                    5 -> {
+                        assertTrue(cloud.editConsent(title)!!(false))
+                        coordinator(phone, cloud)
+                    }
+                }
+                true
+            })
+            writer = offered
+            settings = proof
+            assertNull(checkNotNull(writer).publication(next))
+            host.on(Moment.Background)
+            assertEquals(0, reads)
+        }
+        val recovered = writerHost()
+        active = select(local(5))
+        head(5)
+        recovered.on(Moment.Background)
+        assertEquals(0, reads)
+        assertTrue(cloud.editConsent(title)!!(true))
+        active = select(active.local)
+        head(5)
+        recovered.on(Moment.Background)
+        assertEquals(1, outbound.count(CloudSave))
+    }
+
+    @Test fun originalOwnerCannotAllocateOrPromoteAfterHostReplacement() {
+        assertTrue(journal().initialize())
+        writerHost()
+        val stale = head(1)
+        coordinator(phone, cloud)
+        assertNull(stale.reserve(active, window, now) { _, _ -> error("stale") })
+        assertNull(stale.publication(active))
+        val allocation = allocate(head(1))
+        val allocated = checkNotNull(writer)
+        val proof = installed(select(local(2)), commit = allocation)
+        coordinator(phone, cloud)
+        assertNull(allocated.promote(active, window, now, allocation, proof) { _, _ -> error("stale") })
+        assertNull(allocated.publication(active))
+        assertEquals(0, reads)
+    }
+
+    @Test fun deletionBetweenAllocationAndPromotionProtectsEvenAFirstCommit() = runBlocking {
+        assertTrue(journal().initialize())
+        val peer = remote(4)
+        active = Selection(player, observed, outbound, title, "1", null, store, scope)
+        val host = writerHost()
+        val allocation = allocate(head(0, authority = WriterSettings(active, scope, EmptySlot(active))))
+        val reserved = checkNotNull(writer)
+        assertTrue(reserved.publication(active) is EmptySlot)
+        assertTrue(checkNotNull(host.deletion())())
+        val next = installed(select(local(1)), commit = allocation)
+        checkNotNull(reserved.promote(active, window, now, allocation, next) { _, proposed ->
+            settings = next
+            active = next.selection
+            writer = proposed
+            true
+        })
+        host.on(Moment.Background)
+        assertNull((peer.peek(title) as Success).value)
+        assertEquals(0, outbound.count(CloudSave))
+        val second = allocate(checkNotNull(writer))
+        val newer = installed(select(local(2)), commit = second)
+        checkNotNull(checkNotNull(writer).promote(active, window, now, second, newer) { _, proposed ->
+            settings = newer
+            active = newer.selection
+            writer = proposed
+            true
+        })
+        host.on(Moment.EpisodeEnd)
+        assertArrayEquals(local(2).bytes(), (peer.download(title) as Success).value)
+        assertEquals(1, outbound.count(CloudSave))
     }
 }

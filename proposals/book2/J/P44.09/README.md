@@ -207,13 +207,21 @@ when the evidence is missing. A backed-up save, a reset, a receipt or a
 newly generated alias cannot establish first use. Only separately attested
 first use may supply zero.
 
-Give WriterHead a separate reader of the exact installed WriterSettings.
-The settings authority must independently verify both stable private aliases
-for the current selection against trusted records. The slot writer must
-attest the committed active revision, or explicitly establish vacancy before
-supplying a null committed revision. Never copy this proof from a request.
-Unknown state returns no settings. This snapshot supplies no consent.
-Replace its identity even for an edit that restores identical values.
+After constructing the coordinator, give WriterHead live readers of
+Window.owner, the exact installed WriterSettings and the current head.
+Read the current Window even after a host change. Retire the old Window
+and host token permanently on replacement. Never restore an earlier object.
+A call with an unrelated Window cannot establish a change of authority.
+The settings authority must independently verify both private aliases
+against trusted records.
+Read the verified active save from the slot writer and use that same Local,
+client and committed revision in its ActiveSlot evidence. A second Local
+with identical revision and bytes cannot substitute for that object.
+For an independently established vacancy supply EmptySlot for the exact
+selection. Supply neither proof with an allocation history. The head adds
+that separately. Unknown state returns no settings. Never derive the proof
+from a request or infer vacancy from a missing file. This snapshot grants
+no consent. Replace its identity even for an edit that restores identical values.
 Use synchronous, side-effect-free readers on one serialized writer. Retire
 all old objects before replacing settings. A change which starts and
 finishes between observations cannot be detected by identity checks alone.
@@ -234,14 +242,41 @@ Serialize the operation with settings and slot changes. Neither head may
 publish during replacement. Only a confirmed successor can publish the
 previously committed save. An interrupted write, even a rejected comparison,
 requires a fresh authenticated head. Recover the highest allocated number
-from the store and leave any consumed number unused. Never promote a
-reservation to an active commit. An observed loss of the settings or writer
+from the store and leave any consumed number unused. Allocation alone
+never establishes a commit. Observed loss of host, settings or writer
 identity permanently retires that head, even if its objects later return. A failed
 comparison, lost acknowledgement, unrelated replacement, changed journal,
 stale head or exhausted counter yields no allocation. Reservation neither
 contacts the provider nor grants consent. A fresh eligible selection and
 live permission remain mandatory for a send. Local play must continue
 when sync metadata cannot be established.
+
+## Publishing a verified local write
+
+For an uninterrupted write, stage and verify the new save outside sync.
+Call promote on the exact successor from reserve with the original selection,
+the returned Commit and new WriterSettings. Use a fresh selection for the
+verified Local. Its ActiveSlot proof must reference that exact Commit.
+Keep the same edition, title, host, player, provider client, logical client,
+private aliases and outbound gate. Promotion cannot run during cloud work.
+It makes no service call.
+
+The replacement callback owns the durable transaction. Compare the expected
+writer, install the verified save and matching settings, switch to their
+selection and publish the specified successor as one serialized operation.
+Acknowledge only that exact installation. Neither head publishes while the
+callback runs. Recheck the owner, head, settings, receipts and publication
+before accepting the result. Host replacement or a lost acknowledgement
+requires fresh recovery. The old writer cannot promote twice.
+
+After interruption reopen the actual active slot independently. If the
+write never committed, keep the previous verified revision or established
+vacancy. If it committed before the reply was lost, authenticate that
+revision from storage. In either case recover the highest durable allocation
+separately. A cold head cannot resume a live reservation. Issue a fresh
+number for the next change. Any deletion observed after allocation protects
+that number even if its save is published later. Consent, session, policy,
+cadence and outbound checks still apply at the next natural upload moment.
 
 The tests model authenticated records and atomic replacement in memory.
 They exercise real receipt files on the JVM. They establish no credential,

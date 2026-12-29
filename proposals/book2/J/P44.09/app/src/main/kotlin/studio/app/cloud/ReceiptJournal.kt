@@ -214,8 +214,8 @@ internal class ReceiptJournal(
     }
 }
 
-/** Exact installed settings, with independent alias continuity and the verified active revision or attested vacancy. */
-internal class WriterSettings(val selection: Selection, val scope: SaveScope, val committed: Long?)
+/** Independent alias and active-slot evidence. Unknown state supplies no settings. */
+internal class WriterSettings(val selection: Selection, val scope: SaveScope, val slot: Publication)
 
 /** An authenticated slot writer snapshot. Retire it on any change, even if the aliases later match again. */
 internal class WriterHead(
@@ -224,56 +224,106 @@ internal class WriterHead(
     private val player: studio.services.core.identity.PlayerRef,
     private val client: CloudOffers,
     val through: Commit,
+    private val currentOwner: () -> Any,
     private val settings: () -> WriterSettings?,
+    private val binding: WriterSettings? = settings(),
     private val current: () -> WriterHead?,
 ) {
-    private val binding = settings()
+    private val owner = currentOwner()
     private var retired = false
-    private val slot: Publication? = when (val local = selection.local) {
-        null -> EmptySlot(selection, through)
-        else -> local.revision?.takeIf { it in 1..through.revision }?.let {
-            ActiveSlot(selection.client, local, Commit(through.scope, it), through)
+    private var reserved = false
+    private val slot: Publication? = binding?.let { installed ->
+        if (installed.selection !== selection || installed.scope != through.scope) return@let null
+        if (selection.title != title || selection.player !== player || selection.client !== client) return@let null
+        if (selection.scope != through.scope || through.revision < 0 || selection.edition.isBlank()) return@let null
+        when (val proof = installed.slot) {
+            is EmptySlot -> {
+                if (proof.selection !== selection || selection.local != null || proof.through != null) return@let null
+                EmptySlot(selection, through)
+            }
+            is ActiveSlot -> {
+                val local = proof.local
+                if (proof.client !== client || proof.through != null || local !== selection.local) return@let null
+                if (!local.valid || local.player !== player || local.title != title) return@let null
+                if (local.edition != selection.edition || local.scope != through.scope) return@let null
+                if (proof.commit.scope != through.scope || proof.commit.revision != local.revision) return@let null
+                if (proof.commit.revision !in 1..through.revision) return@let null
+                ActiveSlot(client, local, proof.commit, through)
+            }
         }
     }
 
     fun publication(selected: Selection): Publication? {
         if (retired || binding == null) return null
-        if (current() !== this || settings() !== binding) {
+        if (currentOwner() !== owner || current() !== this || settings() !== binding) {
             retired = true
             return null
         }
-        if (selected !== selection || selected !== binding.selection || through.scope != selected.scope) return null
-        if (binding.scope != through.scope || binding.committed != selected.local?.revision) return null
-        if (selected.title != title || selected.player !== player || selected.client !== client) return null
-        if (through.revision < 0 || selected.edition.isBlank()) return null
-        selected.local?.let {
-            if (!it.valid || it.player !== player || it.title != title || it.edition != selected.edition) return null
-            if (it.scope != through.scope) return null
-        }
-        return slot
+        return slot.takeIf { selected === selection }
     }
 
-    /** Atomically replace this exact authenticated head before returning a number to the slot writer. */
+    /** Persist the new high water separately. Keep publishing exactly the previous slot. */
     fun reserve(
         selected: Selection,
         window: SyncCoordinator.Window,
         now: Long,
         replace: (WriterHead, WriterHead) -> Boolean,
     ): Commit? {
+        if (through.revision == Long.MAX_VALUE || binding == null) return null
+        val next = Commit(through.scope, through.revision + 1)
+        val replacement = swap(selected, window, now, next, binding, replace) ?: return null
+        replacement.reserved = true
+        return next
+    }
+
+    /** Publish one verified local write against this exact live reservation. Recovery never resumes it. */
+    fun promote(
+        selected: Selection,
+        window: SyncCoordinator.Window,
+        now: Long,
+        allocation: Commit,
+        installed: WriterSettings,
+        replace: (WriterHead, WriterHead) -> Boolean,
+    ): ActiveSlot? {
+        if (allocation !== through || !reserved) return null
+        if ((installed.slot as? ActiveSlot)?.commit !== allocation) return null
+        val next = installed.selection
+        if (next === selection || next.edition != selection.edition) return null
+        if (next.local?.revision != through.revision) return null
+        if (next.clientKey !== selection.clientKey || next.outbound !== selection.outbound) return null
+        return swap(selected, window, now, through, installed, replace)?.slot as? ActiveSlot
+    }
+
+    private fun swap(
+        selected: Selection,
+        window: SyncCoordinator.Window,
+        now: Long,
+        next: Commit,
+        installed: WriterSettings,
+        replace: (WriterHead, WriterHead) -> Boolean,
+    ): WriterHead? {
         val journal = window.journal ?: return null
+        if (window.owner !== owner) return null
         if (window.title != selected.title || window.busy || publication(selected) == null) return null
         if (!journal.restore(window, now) || !journal.coversReceipts(through)) return null
-        if (through.revision == Long.MAX_VALUE || journal.slot(selected) !== slot) return null
-        val next = Commit(through.scope, through.revision + 1)
-        // Neither side can publish during a settings or allocation swap. Uncertainty needs a fresh head.
+        if (journal.slot(selected) !== slot) return null
+        val candidate = WriterHead(installed.selection, title, player, client, next,
+            currentOwner, settings, installed, current)
+        if (candidate.slot == null) return null
+        // Never publish either side of an unacknowledged transition.
         retired = true
-        val replacement = WriterHead(selection, title, player, client, next, settings, current)
-        replacement.retired = true
-        if (replacement.binding !== binding || !replace(this, replacement)) return null
-        if (current() !== replacement || settings() !== binding || !journal.intact()) return null
-        replacement.retired = false
-        if (journal.slot(selected) === replacement.slot) return next
-        replacement.retired = true
-        return null
+        candidate.retired = true
+        if (currentOwner() !== owner || current() !== this || settings() !== binding || !journal.intact()) return null
+        if (!replace(this, candidate)) return null
+        if (window.owner !== owner || currentOwner() !== owner || window.busy || current() !== candidate) return null
+        if (settings() !== installed || !journal.intact()) return null
+        candidate.retired = false
+        var confirmed = false
+        try {
+            confirmed = journal.slot(installed.selection) === candidate.slot
+            return candidate.takeIf { confirmed }
+        } finally {
+            if (!confirmed) candidate.retired = true
+        }
     }
 }
