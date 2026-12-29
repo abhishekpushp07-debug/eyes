@@ -37,7 +37,7 @@ internal fun Project.studioModules(): List<Project> = subprojects.filter { it.bu
 /** The deepest module wins: media/video/src belongs to :media:video, not to :media. */
 internal fun owningModule(
     file: String,
-    modules: List<String>,
+    modules: Collection<String>,
 ): String? = modules.filter { file.startsWith(it.drop(1).replace(':', '/') + "/") }.maxByOrNull { it.length }
 
 class StudioModuleGraphPlugin : Plugin<Project> {
