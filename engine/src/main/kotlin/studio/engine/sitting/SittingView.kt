@@ -16,7 +16,7 @@ public class SittingView internal constructor(
     public val seats: PersistentList<Sitting.Seat>,
     /** Who may ask and show now. */
     public val floor: ContactId?,
-    /** Who spoke last. */
+    /** Who spoke last. Null too when it was a number and he cannot know whose. */
     public val speaker: ContactId?,
     public val record: WrittenPaper,
     public val exhibits: PersistentList<Exhibit>,

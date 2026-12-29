@@ -4,6 +4,7 @@ import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
 import studio.engine.director.Pace
+import studio.engine.paper.StatementReader.Writing
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
