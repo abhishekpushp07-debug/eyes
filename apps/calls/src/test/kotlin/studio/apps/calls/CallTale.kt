@@ -95,13 +95,14 @@ internal class CallTale {
     fun ringing(
         asks: Boolean,
         seconds: Int? = null,
+        words: Boolean = true,
         play: Scene.(TitleSession) -> Unit,
     ) {
         val story =
             VirtualDirector(
                 { scope, clock ->
                     val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                    TitleSession(scope, title, episode(asks, seconds), clock, dispatcher = dispatcher)
+                    TitleSession(scope, title, episode(asks, seconds, words), clock, dispatcher = dispatcher)
                 },
                 { it.state },
             )
@@ -126,25 +127,24 @@ internal class CallTale {
         }
     }
 
-    /** [seconds]: how long it rings before nobody has answered. */
+    /** [seconds]: how long it rings before nobody has answered. Without [words] only the length of the call is told. */
     private fun episode(
         asks: Boolean,
         seconds: Int?,
+        words: Boolean,
     ): EpisodePack {
         val ring = SysEvent("call.incoming", mapOf("kind" to "voice", "who" to ravi.name))
         val end = SysEvent("call.ended", mapOf("who" to ravi.name, "dur" to "0 min 20 sec"))
+        val spoken =
+            listOf(Op.Enter(OpContext.InThread(line.id))) + HERS.map { Op.Say(ravi.id, Body.Text(it)) } +
+                Op.Say(me.id, Body.Text(MINE)) + Op.Say(ravi.id, Body.Text(BYE))
         val ops =
             listOfNotNull(
                 Op.Enter(OpContext.InThread(chat.id)),
                 Op.Say(ravi.id, Body.Text("Pick up")),
                 Op.Sys(ring),
                 Op.Ask(QUESTION).takeIf { asks },
-                Op.Enter(OpContext.InThread(line.id)),
-                Op.Say(ravi.id, Body.Text(HERS.first())),
-                Op.Say(ravi.id, Body.Text(HERS[SECOND])),
-                Op.Say(ravi.id, Body.Text(HERS.last())),
-                Op.Say(me.id, Body.Text(MINE)),
-                Op.Say(ravi.id, Body.Text(BYE)),
+                *spoken.takeIf { words }.orEmpty().toTypedArray(),
                 Op.Sys(end),
                 Op.Enter(OpContext.InThread(chat.id)),
                 Op.Say(ravi.id, Body.Text(LATER)),

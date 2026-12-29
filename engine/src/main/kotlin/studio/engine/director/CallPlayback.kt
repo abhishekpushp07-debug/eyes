@@ -147,13 +147,14 @@ internal fun Playback.decide(step: Step) {
     calls.role = role
     if (role != CallRole.Answer) {
         calls.refuse()
-    } else if (calls.pickUp(current.focus)) {
+    } else if (calls.pickUp()) {
         openLine()
     }
     showCall()
 }
 
 private fun Playback.openLine() {
+    calls.comes(current.focus, calls.line)
     current = current.copy(focus = calls.line)
 }
 
@@ -170,7 +171,8 @@ internal fun Playback.answer(
     before: Ctx?,
     ctx: Ctx?,
 ) {
-    val taken = ctx != null && ctx == calls.line && current.mode != DirectorMode.IDLE && calls.pickUp(before)
+    calls.comes(before, ctx)
+    val taken = ctx != null && ctx == calls.line && current.mode != DirectorMode.IDLE && calls.pickUp()
     if (!taken) return
     if (fixed) endFixed(paidMs = ZERO_MS)
     waitMs = calls.speech.pause(watching?.pc, rhythm)
@@ -226,7 +228,7 @@ private fun Playback.reach(
     item: Item,
 ) {
     val rings = calls.state is CallState.Ringing
-    if (current.focus == line) return answer(before = null, line)
+    if (current.focus == line) return answer(before = line, line)
     if (rings || !comesAnyway(item)) requireFocus(line, title.inputNotice(line))
 }
 

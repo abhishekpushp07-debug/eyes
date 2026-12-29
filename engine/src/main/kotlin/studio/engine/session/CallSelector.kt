@@ -17,9 +17,11 @@ public sealed interface CallState {
         val video: Boolean = false,
     ) : CallState
 
+    /** [answers]: he can take it. False for a ring that only stops, so that no hand waits for a voice that never comes. */
     public data class Ringing(
         val from: ContactId,
         val video: Boolean = false,
+        val answers: Boolean = true,
     ) : CallState
 
     /**

@@ -47,7 +47,7 @@ internal class RingTest {
                 // To open the line of somebody who has no words does not take the call.
                 v.answer()
                 v.pass(TWO_RINGS - CallLoop.TICK)
-                assertEquals(ringing to RING, v.call to v.screen.revealed)
+                assertEquals(ringing.copy(answers = false) to RING, v.call to v.screen.revealed)
                 v.now { focus(CallLoop.home) }
                 v.until { mode == DirectorMode.ENDED }
                 assertEquals(CallState.Idle, v.call)

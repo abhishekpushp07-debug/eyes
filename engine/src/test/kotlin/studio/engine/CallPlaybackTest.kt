@@ -68,6 +68,28 @@ internal class CallPlaybackTest {
         }
     }
 
+    /** Nobody but the page under the call knows where he is, and that page has not moved. So he is there again. */
+    @Test
+    fun afterEveryCallHeIsWhereHeWas() {
+        val words = listOf(onTheLine, ravi.says("Yes?"))
+        for (call in listOf(
+            listOf(event("dialing")) + words,
+            listOf(event("incoming")) + words,
+            listOf(event("incoming")),
+        )) {
+            CallLoop(CallStory(listOf(inChat) + call + after)).use { v ->
+                // The number stands in his chat with Ravi: whoever calls from there is there.
+                val place = if (event("dialing") in call) inChat.context else CallLoop.home
+                v.now { focus(place) }
+                v.until { this.call != CallState.Idle }
+                v.answer()
+                v.until { this.call is CallState.Ended }
+                v.until { this.call == CallState.Idle }
+                assertEquals<Any?>(place, v.screen.focus, "$call")
+            }
+        }
+    }
+
     @Test
     fun aTapEndsTheWaitAndNeverTwoLines() {
         val words = listOf(ravi.says(THIRTY_WORDS), maaOnTheLine(), ravi.says(THIRTY_WORDS), ravi.says(THIRTY_WORDS))
