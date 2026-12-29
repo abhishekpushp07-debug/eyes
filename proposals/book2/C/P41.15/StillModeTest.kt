@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import studio.platform.a11y.*
 import studio.platform.settings.*
 import studio.render.fx.safety.FlashPolicy
+import studio.render.fx.safety.FlashStage
 import studio.render.fx.stream.StreamEffects
 import studio.render.fx.stream.StreamEffects.Cue
 import studio.ui.phone.motion.StillMode
@@ -27,7 +28,7 @@ private fun replacement() {
         for (value in Follow.entries) for (system in listOf(null, false, true)) {
             input.value = ComfortSnapshot(animationsOff = system)
             val stream = StillMode.Stream()
-            val playback = StreamEffects.Playback()
+            lateinit var stage: FlashStage
             var saved = SettingsV2(path)
             saved.set(ReduceMotion, Follow.Off)
             fun attach(store: SettingsStore) = stream.replace {
@@ -35,10 +36,11 @@ private fun replacement() {
             }
             fun frame(host: StillMode.Stream.Host, ms: Long): StreamEffects.Frame? {
                 val motion = host.reduced() ?: return null
-                return FlashPolicy(motion, false).stage(playback, 0, Cue.WhiteOut, 200, 200 + ms)
+                return stage.sample(FlashPolicy(motion, false), 0, Cue.WhiteOut, 200, 200 + ms)
             }
 
             val first = attach(saved)
+            stage = FlashStage(FlashPolicy(checkNotNull(first.reduced())))
             val active = Token.entries.associateWith { checkNotNull(first.start(it, 350)) }
             check(active.all { (token, request) -> first.sample(request) == Original(token, 350) })
             check(frame(first, 99)?.freezeField == false)
@@ -49,6 +51,13 @@ private fun replacement() {
             first.detach()
             check(first.start(Token.Tilt, null) == null && frame(first, 9000) == null)
             val reduced = value == Follow.On || (value == Follow.System && system == true)
+            val restored = FlashStage(FlashPolicy(checkNotNull(next.reduced()), false))
+            val before = restored.shown
+            val start = checkNotNull(restored.sample(FlashPolicy(reduced, false), 0, Cue.WhiteOut, 99, 99))
+            check(start.freezeField == reduced)
+            if (reduced) for (source in listOf(0.0, 0.45, 1.0)) {
+                check(start.channel(source) == before.channel(source))
+            }
             val atSwitch = checkNotNull(frame(next, 100))
             check(atSwitch.freezeField == reduced)
             check(atSwitch.channel(1.0) == if (reduced) 0.5 else 0.8)

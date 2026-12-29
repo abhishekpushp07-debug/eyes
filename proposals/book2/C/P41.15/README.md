@@ -9,11 +9,11 @@ kotlinc *.kt ../P41.02/Settings{V2,Migration}.kt ../P41.03/SystemComfort.kt \
 java -cp "/tmp/still.jar:$COROUTINES" studio.ui.kit.motion.StillModeTestKt
 ```
 
-Keep one StillMode.Stream and one P33.11 Playback per opening. On the serial
+Keep one StillMode.Stream and one P41.14 FlashStage per opening. On the serial
 owner replace the host with a reader of the current P41.03 effective value and
 committed P41.02 ReduceMotion preference. Call reduced on every settings or
 phone change, including while paused. Use the result for the stage policy.
-Sample that policy at the current active time on changes. Ignore nulls from
+Draw the opening frame, then sample the stage at the current active time on changes. Ignore nulls from
 retired hosts. Carry animation handles and elapsed times through replacements.
 Read sample at dispatch and each frame. A cut cancels queued or active motion,
 including tilt sampling. Never restart a fade on rebind. A later relaxation
@@ -25,5 +25,6 @@ only, including on banners. Use the lexicon for the typing word.
 
 The synthetic JVM test joins the settings and stream drafts without adding
 production dependencies. Run alongside phone sources to avoid a reverse kit
-dependency. The P41.14 entry clamp can still step down abruptly. Android
+dependency. A restored restricted opening enters white-out continuously. Enabling
+a restriction above the cap can still step down abruptly. Android
 cancellation, sensors, start-site coverage, frame recording and mini remain open.
