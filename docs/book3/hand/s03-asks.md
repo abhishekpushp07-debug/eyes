@@ -103,3 +103,20 @@ private fun ledger(source: TitleSource): List<Problem> {
 }
 ```
 The page is private text. It belongs under `build/reports/titles`, never beside a pack, and `PrivateLines` should know the name `ledger-*.md`.
+
+## S02 · `ui/phone/.../shell/SurfaceDrawing.kt`: one statement (P53.20)
+In `InstalledSurfaces.dialog`, before the last two lines. A request with the words of the app is drawn by `AskedPermission.kt` (ours);
+every other dialog stays as it is. Nothing else in your file was touched. If you move `dialog`, take the statement with you:
+
+    interaction.permission(permission, name)?.let { asked ->
+        return askedPermission(asked, choose) { installedAppIcon(mount.host, app?.icon, fallback, Studio.colors.accent) }
+    }
+
+## S02 · `apps/chat/.../MessengerScreen.kt`: two frames and one move (P53.19, P53.21)
+No owner in section 5, but P52.19 works there. `watcherPages(host) { ... }` stands around the conversation, `devicesEntry(host) { ... }`
+around the list. With them the file had 301 lines, so `messengerListHeader` stands in `list/ListHeader.kt` now, word for word, plus `listMenu()`.
+
+## S02 · `ui/phone/.../shell/InstalledQuestion.kt`: three lines (P53.15, P53.16)
+No owner in section 5, but it stands beside your files. A question with `tool = "channel"` that was asked in a conversation lies in its composer, so there
+the phone shows neither the bar nor the introduction. Elsewhere the bar stays. Outside a conversation the sheet comes by itself. The rules are in
+`ChannelQuestion.kt` (ours): `inComposer`, `toIntroduce`, `channelName`. Every other tool behaves as before.
