@@ -2727,7 +2727,7 @@ public final class studio/engine/social/Social {
 	public final fun feed-l7ss0ws (Lstudio/engine/session/SessionState;Ljava/lang/String;Lstudio/engine/social/Social$Past;)Lstudio/engine/social/Social$Feed;
 	public static synthetic fun feed-l7ss0ws$default (Lstudio/engine/social/Social;Lstudio/engine/session/SessionState;Ljava/lang/String;Lstudio/engine/social/Social$Past;ILjava/lang/Object;)Lstudio/engine/social/Social$Feed;
 	public final fun keep (Lstudio/engine/session/SessionState;Lstudio/engine/social/Social$Line;)Lstudio/engine/vm/Input;
-	public final fun pages-1I8r74A (Lstudio/script/model/Cast;Ljava/lang/String;)Ljava/util/List;
+	public final fun pages-1I8r74A (Lstudio/script/model/Cast;Ljava/lang/String;)Lkotlinx/collections/immutable/PersistentList;
 	public final fun past (Lstudio/engine/session/TitleSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun picture-L7RPE7I (Lstudio/engine/session/SessionState;Lstudio/engine/social/Social$Past;Ljava/lang/String;)Lstudio/script/model/ir/AssetRef;
 	public final fun unread-1I8r74A (Lstudio/engine/session/SessionState;Ljava/lang/String;)I
