@@ -5,7 +5,8 @@ P46.02 with JARS pointing at the existing Kotlin 2.5.0 compiler and companion ja
 
 ```sh
 mkdir -p build/l2
-java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib \
+java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -cp "$JARS/*" \
+  org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-reflect -no-stdlib \
   -cp "$JARS/kotlin-stdlib-2.5.0.jar" P46.02/services/core/src -d build/l2/consent.jar &&
 java -cp "build/l2/consent.jar:$JARS/kotlin-stdlib-2.5.0.jar" studio.services.core.ConsentTest
 ```
@@ -16,6 +17,16 @@ or throws. Keep it outside saves. An empty constructor is for in-memory tests. A
 becomes visible only after a successful write. Usage requires an adult statement. An
 explicit under-18 answer calls answerMinor() and records both declines and the permanent
 lock together. Bump the words version on any widening. The next read invalidates the grant.
+
+For one fresh, validated two-switch answer call recordChoices(usage, diagnostics, adult)
+once. Send explicit under-18 answers to answerMinor instead. Both switches off writes
+both restrictions together before either purge. A mixed answer withdraws and purges
+the disabled purpose before committing any new grant. Two enabled purposes use one
+settings replacement. Existing valid grants keep their identity. Missing adult
+confirmation for requested usage suppresses all new grants from that answer.
+On failure recover withdrawals only. Never replay the answer or infer a grant from
+the journal. A new grant requires fresh input. Tests interrupt both mixed orders at
+marker creation, withdrawal, purge, settings update, marker retirement and grant.
 
 A withdrawal immediately blocks admission in memory. The writer marks the affected queue
 for clearing, attempts a synchronous idempotent purge even on a failed write, then retires

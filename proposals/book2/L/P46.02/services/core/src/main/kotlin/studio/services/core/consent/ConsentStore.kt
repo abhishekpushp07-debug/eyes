@@ -118,19 +118,44 @@ class AppConsentStore(
 
     override fun grant(purpose: Purpose, adult: Boolean) {
         if (minor || (purpose == Usage && !adult)) return
-        if (state(purpose) is Granted) return
-        purge(purpose)
-        val grant = ConsentDecision(Granted(wordsVersion(purpose), day()))
-        settings.commit(settings.snapshot.withDecision(purpose, grant))
+        grantSelected(purpose == Usage, purpose == Diagnostics)
     }
 
     override fun decline(purpose: Purpose) = revoke(purpose, Declined)
 
+    // One fresh two-switch answer. Only withdrawals are ever replayed by recovery.
+    fun recordChoices(usage: Boolean, diagnostics: Boolean, adult: Boolean) {
+        if (minor) return recover()
+        when {
+            !usage && !diagnostics -> return declineBoth(minor = false)
+            !usage -> decline(Usage)
+            !diagnostics -> decline(Diagnostics)
+        }
+        if (usage && !adult) return
+        grantSelected(usage, diagnostics)
+    }
+
+    private fun grantSelected(usage: Boolean, diagnostics: Boolean) {
+        val addUsage = usage && state(Usage) !is Granted
+        val addDiagnostics = diagnostics && state(Diagnostics) !is Granted
+        if (!addUsage && !addDiagnostics) return
+        recover()
+        val today = day()
+        fun decision(purpose: Purpose) = ConsentDecision(Granted(wordsVersion(purpose), today))
+        val saved = settings.snapshot
+        settings.commit(saved.copy(
+            usage = if (addUsage) decision(Usage) else saved.usage,
+            diagnostics = if (addDiagnostics) decision(Diagnostics) else saved.diagnostics
+        ))
+    }
+
     // A missing adult statement is not an explicit under-eighteen answer.
-    fun answerMinor() {
+    fun answerMinor() = declineBoth(minor = true)
+
+    private fun declineBoth(minor: Boolean) {
         val blocked = ConsentDecision(Declined, pendingClear = true)
         try {
-            settings.revoke(ConsentSnapshot(blocked, blocked, minor = true))
+            settings.revoke(ConsentSnapshot(blocked, blocked, minor))
         } finally {
             recover()
         }

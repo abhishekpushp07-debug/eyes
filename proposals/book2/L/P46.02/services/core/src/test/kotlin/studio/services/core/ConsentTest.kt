@@ -13,6 +13,55 @@ import studio.services.core.consent.Purpose.Diagnostics
 import studio.services.core.consent.Purpose.Usage
 
 object ConsentTest {
+    private fun mixed(on: Purpose, stop: String?) {
+        val off = if (on == Usage) Diagnostics else Usage
+        val old = ConsentDecision(Granted(1, 8))
+        var disk = ConsentSnapshot().withDecision(off, old)
+        var queued = true
+        var interrupt = stop
+        fun checkpoint(step: String) {
+            if (interrupt == step) error(step)
+        }
+        val journal = object : ConsentSettings.Journal {
+            var mark: Withdrawal? = null
+            override fun read() = mark
+            override fun replace(withdrawal: Withdrawal?) {
+                checkpoint(if (withdrawal == null) "retire" else "mark")
+                mark = withdrawal
+            }
+        }
+        fun restart(): AppConsentStore {
+            val authority = ConsentSettings(disk, journal) { next ->
+                check(next[off].state == Declined)
+                when {
+                    next[on].state is Granted -> {
+                        check(!queued && journal.mark == null && disk[off] == ConsentDecision(Declined))
+                        checkpoint("grant")
+                    }
+                    next[off].pendingClear -> checkpoint("withdraw")
+                    else -> checkpoint("save")
+                }
+                disk = next
+            }
+            return AppConsentStore(authority, { 1 }, { 9 }) {
+                check(it == off)
+                checkpoint("purge")
+                queued = false
+            }
+        }
+        val store = restart()
+        val result = runCatching { store.recordChoices(on == Usage, on == Diagnostics, adult = on == Usage) }
+        if (stop == null) result.getOrThrow() else check(result.exceptionOrNull()?.message == stop)
+        check(store.state(off) == Declined)
+        interrupt = null
+        val expected = if (stop == null) Granted(1, 9) else Unknown
+        repeat(2) {
+            val recovered = restart()
+            check(!queued && journal.mark == null && recovered.state(off) == Declined)
+            check(recovered.state(on) == expected)
+        }
+    }
+
     @JvmStatic fun main(args: Array<String>) {
         var cases = 0
         fun case(body: () -> Unit) {
@@ -247,6 +296,46 @@ object ConsentTest {
             check(disk.diagnostics == if (minor) ConsentDecision(Declined) else grant)
             recovered.grant(Usage, true)
             check(restart().state(Usage) == if (minor) Declined else grant.state)
+        }
+        for (on in Purpose.entries) {
+            for (stop in listOf("mark", "withdraw", "purge", "save", "retire", "grant", null)) {
+                case { mixed(on, stop) }
+            }
+        }
+        case {
+            var saved = ConsentSnapshot()
+            var block = true
+            val authority = ConsentSettings(saved) {
+                if (block) error("interrupted")
+                saved = it
+            }
+            val grouped = AppConsentStore(authority, { 1 }, { 9 }) {}
+            grouped.recordChoices(true, true, adult = false)
+            check(Purpose.entries.all { grouped.state(it) == Unknown })
+            check(runCatching { grouped.recordChoices(true, true, adult = true) }.isFailure)
+            check(Purpose.entries.all { grouped.state(it) == Unknown })
+            block = false
+            grouped.recordChoices(true, true, adult = true)
+            val prior = saved
+            grouped.recordChoices(true, true, adult = true)
+            check(saved === prior && Purpose.entries.all { grouped.state(it) == Granted(1, 9) })
+            grouped.answerMinor()
+            grouped.recordChoices(true, true, adult = true)
+            check(saved.minor && Purpose.entries.all { grouped.state(it) == Declined })
+        }
+        case {
+            val old = ConsentDecision(Granted(1, 8))
+            var saved = ConsentSnapshot(old, old)
+            val waiting = Purpose.entries.toMutableSet()
+            val first = AppConsentStore(ConsentSettings(saved) { saved = it }, { 1 }, { 9 }) {
+                check(Purpose.entries.all { p -> saved[p].state == Declined })
+                if (it == Usage) error("busy")
+                waiting.remove(it)
+            }
+            check(runCatching { first.recordChoices(false, false, adult = false) }.isFailure)
+            check(waiting == setOf(Usage) && !saved.minor)
+            val next = AppConsentStore(ConsentSettings(saved) { saved = it }, { 1 }, { 9 }) { waiting.remove(it) }
+            check(waiting.isEmpty() && Purpose.entries.all { next.state(it) == Declined })
         }
         println("ConsentTest passed $cases cases")
     }
