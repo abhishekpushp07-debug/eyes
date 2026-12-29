@@ -42,6 +42,15 @@ public object Social {
         past: Past = Past.None,
     ): Feed = frame.feedSource(app, past).feed()
 
+    /** What the page of [who] says beside the posts. Null for somebody who has not said a word here yet, and without a row of the writer. */
+    @Suppress("LongParameterList")
+    public fun account(
+        frame: SessionState,
+        app: AppId,
+        past: Past,
+        who: ContactId,
+    ): AccountView? = frame.feedSource(app, past).account(who)
+
     /** What the feed of [app] has to tell the session while it stands open: turn to a page, or this page is read. Null when all is well. */
     public fun attend(
         frame: SessionState,
@@ -154,6 +163,13 @@ public object Social {
         public val up: Boolean get() = left > GONE
     }
 
+    /** [followers] at the minute of the feed. Null when the writer counts none. */
+    public data class AccountView(
+        val about: String,
+        val picture: AssetId?,
+        val followers: Long?,
+    )
+
     public data class Note(
         override val place: PlayerPin,
         val item: Item,
@@ -170,7 +186,15 @@ public object Social {
         val entries: PersistentList<Entry>,
         val stories: PersistentList<StoryView>,
         val kept: PersistentList<Thing>,
-    )
+    ) {
+        /** Where a link to one line leads: the thing itself, the one it is a comment on, or the one whose words it changed. */
+        public fun at(place: PlayerPin): Thing? =
+            (entries.filterIsInstance<PostView>() + stories).find { thing ->
+                thing.line.holds(place) || thing.comments.any { it.line.holds(place) }
+            }
+
+        private fun Line.holds(pin: PlayerPin) = pin == place || pin == keep
+    }
 
     private const val GONE = 0
 }
