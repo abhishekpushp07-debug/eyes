@@ -297,3 +297,14 @@ the same hour. Only the independent matching record resumes cleanup.
 Verify one withdrawal, cancellation, dismissal and explicit release
 despite a lost reply. A later authorized wait at that hour keeps its
 own grant and gate until its own edit and explicit play.
+
+## A lost removal reply after rearming
+
+Run the same check-hour.sh suite. OpeningRecoveryTest loses the first
+withdrawal or cancellation reply after the third early wake. Restoring
+either copy and replaying old dispatcher records must leave the command
+pending. A newly selected occurrence can proceed only when all four
+retained slots identify its own registration. An absent slot with a
+matching registration is evidence of absence. A missing reading is not.
+The tests use an independent in-memory owner and a synthetic clock.
+Process recovery and actual platform delivery remain unverified.

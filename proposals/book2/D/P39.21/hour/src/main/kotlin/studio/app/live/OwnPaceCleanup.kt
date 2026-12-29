@@ -116,12 +116,14 @@ internal class OwnPaceCleanup(
         }
 
         fun applyIfCurrent(expected: Reading, effect: () -> Boolean): Boolean = claim { actual ->
-            val key = expected.authorized ?: return@claim false
-            if (actual != expected) return@claim false
+            // Selection can advance before the title-indexed slots switch to the new occurrence.
+            val target = actual.budget?.registration ?: return@claim false
+            if (actual != expected || actual.authorized != target.key || actual.platform?.registration != target ||
+                actual.installed?.registration != target || actual.posted?.registration != target) return@claim false
             val current = rearmed?.registration
-            if (current?.key == key && actual.budget?.registration != current) return@claim false
+            if (current?.key == target.key && current != target) return@claim false
             val prior = pending
-            if (prior != null && prior.target.key == key && !prior.confirmedBy(expected)) return@claim false
+            if (prior != null && prior.target.key == target.key && !prior.confirmedBy(actual)) return@claim false
             effect()
         }
 
@@ -159,9 +161,8 @@ internal class OwnPaceCleanup(
         /** Reserve before dispatch. A throw can leave every retained slot looking unchanged. */
         @Synchronized
         fun remove(target: Registration, expected: Reading, effect: (Removal) -> Dispatch): Boolean {
-            if (target.key != expected.authorized || expected.budget?.registration != target ||
-                expected.platform?.registration != target || expected.installed != expected.platform ||
-                expected.posted?.registration != target || !applyIfCurrent(expected) { true }) return false
+            if (expected.budget?.registration != target || expected.installed != expected.platform ||
+                !applyIfCurrent(expected) { true }) return false
             return Command(target, expected).dispatch(effect)
         }
     }
