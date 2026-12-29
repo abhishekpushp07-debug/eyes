@@ -235,6 +235,57 @@ class PrivacySectionTest {
         assertNull(section.view(true).preview)
     }
 
+    @Test fun diagnosticsOffDuringPreviewSurvivesAnUnconfirmedTwoPurposeDeletion() {
+        var saved = ConsentSnapshot()
+        var pending = false
+        val crash = BatchId(1, 1)
+        val attempts = mutableListOf<Set<BatchId>>()
+        fun open(confirm: Boolean): Pair<PrivacySection, ForgetRequest> {
+            val flags = JournaledForgetSettings({ pending }, { pending = it })
+            val batches = flags.queue(disk) { 7 }
+            val choices = ConsentSettings(saved) { saved = it }
+            val store = AppConsentStore(choices, { 1 }, { 7 }, batches::clear)
+            val deletion = ForgetRequest(batches, flags, store, { online }) {
+                attempts.add(it)
+                confirm
+            }
+            val controls = PrivacySection(store, batches, deletion, { answer }, { id }) {}
+            val reader = PrivacySection(store, batches, deletion, { answer }, {
+                controls.setSharing(Diagnostics, false)
+                controls.deleteReports()
+                id
+            }) {}
+            if (!pending) {
+                controls.setSharing(Usage, true)
+                controls.setSharing(Diagnostics, true)
+                assertTrue(batches.append(Usage, id, wire.encodeToByteArray()))
+                assertTrue(batches.append(Diagnostics, crash, byteArrayOf(1)))
+                assertNotNull(batches.reserveUsage(id))
+                assertNotNull(batches.reserveCrash(batches.selectCrashes().single()))
+            }
+            return reader to deletion
+        }
+        val (before, retry) = open(false)
+        val view = before.view(true)
+        assertTrue(view.deletionPending)
+        assertNull(view.preview)
+        assertTrue(attempts.isEmpty())
+        online = true
+        retry.trigger()
+        assertTrue(pending)
+        assertEquals(listOf(setOf(id, crash)), attempts)
+
+        val (after, resumed) = open(true)
+        val restored = after.view(true)
+        assertNull(restored.preview)
+        assertTrue(restored.deletionPending)
+        assertEquals(mapOf(Usage to true, Diagnostics to false), restored.switches.associate { it.purpose to it.enabled })
+        resumed.trigger()
+        assertEquals(listOf(setOf(id, crash), setOf(id, crash)), attempts)
+        assertFalse(after.view().deletionPending)
+        assertTrue(disk.data.isEmpty())
+    }
+
     @Test fun lookupCannotSubstituteAnotherGrantEvenForTheSameId() {
         prepare()
         val reader = PrivacySection(consent, queue, forget, { answer }, {

@@ -40,3 +40,9 @@ not a device restart. Keep the host paused on exceptions and retain the journal.
 
 If the age reader records a minor answer while returning a stale adult value, the
 stored restriction wins immediately. Neither switch nor the example may appear.
+
+Reserve one usage and one diagnostic report. During the example lookup turn
+diagnostics off and request deletion offline. Lose the first confirmation.
+Reopen using only the saved choices, pending flag and queue bytes. Usage stays
+enabled, diagnostics stays disabled and the example stays hidden. The second
+attempt must contain exactly the same two IDs and clear the pending flag on success.
