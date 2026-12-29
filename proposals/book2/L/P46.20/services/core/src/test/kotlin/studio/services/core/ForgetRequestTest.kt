@@ -10,10 +10,15 @@ import studio.services.core.telemetry.BatchQueue
 import studio.services.core.telemetry.ForgetRequest
 import studio.services.core.telemetry.ForgetSettings
 import studio.services.core.telemetry.QueueFile
+import studio.services.core.telemetry.encodeDeletion
 
 object ForgetRequestTest {
     @JvmStatic
     fun main(args: Array<String>) {
+        val signed = linkedSetOf(BatchId(Long.MIN_VALUE, -1), BatchId(1, 0))
+        val expected = """{"ids":["8000000000000000ffffffffffffffff","00000000000000010000000000000000"]}"""
+        check(encodeDeletion(signed).decodeToString() == expected)
+        check(runCatching { encodeDeletion(emptySet()) }.exceptionOrNull() is IllegalArgumentException)
         var day = 1
         var online = false
         var ack = true
@@ -101,6 +106,8 @@ object ForgetRequestTest {
         }
         open().request()
         check(open().pending && calls.map { it.size } == listOf(935, 1))
+        check(calls.map { encodeDeletion(it).size } == listOf(32_734, 44))
+        check(runCatching { encodeDeletion(many.toSet()) }.exceptionOrNull() is IllegalArgumentException)
         check(calls.flatten() == many && queue.remembered() == many.takeLast(1))
         // The remote accepted the final chunk but the local retirement failed.
         duringReply = { file.fail = true }

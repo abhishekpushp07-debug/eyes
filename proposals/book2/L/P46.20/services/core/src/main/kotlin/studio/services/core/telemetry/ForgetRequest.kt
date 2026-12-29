@@ -9,6 +9,15 @@ abstract class ForgetSettings {
 // Compact {"ids":[...]} takes 9 bytes plus 35 per quoted 128-bit hex id including separators.
 private const val MAX_IDS = (32_768 - 9) / 35
 
+/** Encode one confirmed selection for the collector's deletion endpoint. */
+fun encodeDeletion(ids: Set<BatchId>): ByteArray {
+    require(ids.size in 1..MAX_IDS)
+    fun hex(value: Long) = value.toULong().toString(16).padStart(16, '0')
+    return ids.joinToString(",", "{\"ids\":[", "]}") {
+        "\"${hex(it.high)}${hex(it.low)}\""
+    }.encodeToByteArray()
+}
+
 // On the queue writer, the explicit deletion request survives withdrawal of either purpose.
 class ForgetRequest(
     private val queue: BatchQueue,

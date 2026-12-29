@@ -28,3 +28,7 @@ digits per ID, high half first, both halves zero-padded. Up to 935 IDs fit in 32
 Each confirmed chunk retires its references before the next send. A failed local replacement
 after remote success leaves the chunk pending for idempotent replay. Expiry is checked between
 chunks. Stop producers during deletion and retry after storage errors before allowing new sends.
+
+Use encodeDeletion(ids) in the delete callback to generate compact UTF-8 for the collector.
+The encoder accepts one nonempty chunk at a time, including IDs with either sign bit set.
+Only return true after the collector confirms removal. Encoding alone never retires an ID.
