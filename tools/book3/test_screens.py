@@ -23,7 +23,8 @@ class ScreensTest(unittest.TestCase):
     def test_a_tool_or_an_app_without_a_line_is_named_with_its_crew(self):
         self.assertEqual([], self.one(lambda data: None))
         rest = "has no line and is not in 'plain'"
-        self.assertEqual([f"leak: {rest}. S06 says what it may take", f"social: {rest}. S09 says what it may take"], self.one(lambda data: data["plain"].clear()))
+        named = [f"leak: {rest}. S06 says what it may take", f"social: {rest}. S09 says what it may take"]
+        self.assertEqual(named, self.one(lambda data: data["plain"].clear()))
         self.assertEqual([f"film: {rest}. Its crew says what it may take"], self.one(lambda data: data["screen"].clear()))
 
     def test_a_table_of_tools_that_cannot_be_read_is_no_empty_one(self):

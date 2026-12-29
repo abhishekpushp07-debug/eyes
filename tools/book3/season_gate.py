@@ -25,7 +25,7 @@ PHONES = {
     "phone-middle": "a whole season on a phone in between",
     "phone-reference": "a whole season on a strong phone",
 }
-NAMES = ("missing", "media", "endings", "campaign", *PHONES, "phone-plain", "strangers", "panel")
+NAMES = ("missing", "media", "endings", "campaign", *PHONES, "phone-plain", "readers", "strangers", "panel")
 
 
 class Result(NamedTuple):
@@ -97,21 +97,24 @@ def reached(claim, found):
     return Claim(WAITING if hope >= wanted else FAILED, (text,), claim.report)
 
 
-def results(files, sheet, title, build, episodes, found):
+def results(files, sheet, build, found):
     """Every claim of the gate. [files] is what the reports hold, by name, and None where there is none."""
-    read = {name: reports.judge(name, files.get(name), title, build) for name in NAMES}
+    read = {name: reports.judge(name, files.get(name), *build[:3]) for name in NAMES}
     known = endings.ids(read["campaign"].report) if read["campaign"].report else []
     limits, hand = {key: found[limit] for key, limit in PHONE.items()}, "a person with a phone"
-    season = {name: whole(read[name], name, episodes, "episodes") for name in (*PHONES, "phone-plain")}
+    season = {name: whole(read[name], name, build.episodes, "episodes") for name in (*PHONES, "phone-plain")}
+    missing, media = (whole(read[name], name, build.files, "files") for name in ("missing", "media"))
+    readers = whole(read["readers"], "readers", found["languages"], "languages")
     strangers = whole(read["strangers"], "strangers", found["strangers"], "people")
     return [
-        Result("missing", "nothing stands for something that is still to come", "S04, and whoever makes the pictures", read["missing"]),
-        Result("media", "light enough, and a plain form for everything", "S13", season_limits.weigh(read["media"], found, episodes)),
+        Result("missing", "nothing stands for something that is still to come", "S04, and whoever makes the pictures", missing),
+        Result("media", "light enough, and a plain form for everything", "S13", season_limits.weigh(media, found, build.episodes)),
         Result("endings", "every ending has a road", "S15", whole(read["endings"], "endings", len(known), "endings")),
         Result("campaign", "robots walk every road and are never stuck", "this computer: :sim:seasonCampaign", walked(read["campaign"], found)),
-        Result("by-hand", "a person has reached every ending", f"{hand}, see docs/book3/endings.md", endings.judge(sheet, known, title, build)),
+        Result("by-hand", "a person has reached every ending", f"{hand}, see docs/book3/endings.md", endings.judge(sheet, known, *build[:3])),
         *(Result(name, text, hand, hold(season[name], name, limits, TAKEN)) for name, text in PHONES.items()),
         Result("phone-plain", "a whole season without 3D and video", hand, season["phone-plain"]),
+        Result("readers", "somebody has read all of it in each language", "a reader for each language", readers),
         Result("strangers", "strangers play it to the end, each on another phone", "the owner", strangers),
         Result("panel", "twenty of thirty strangers reach an ending", "the panel", reached(read["panel"], found)),
     ]
@@ -123,7 +126,7 @@ def load(compiled):
     if faults:
         return [], faults
     files = {name: reports.text_of(name) for name in NAMES}
-    return results(files, endings.sheet_text(), *reports.build_of(compiled), reports.episodes_of(compiled), found), []
+    return results(files, endings.sheet_text(), reports.build_of(compiled), found), []
 
 
 def code(found):

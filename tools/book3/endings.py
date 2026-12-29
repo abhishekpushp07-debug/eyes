@@ -14,8 +14,10 @@ from pathlib import Path
 import season_reports as reports
 
 SHEET = Path(__file__).resolve().parents[2] / "docs/book3/endings.csv"
-HEAD = ["title", "ending", "build", "day", "phone", "note"]
+HEAD = ["title", "ending", "build", "engine", "day", "phone", "note"]
 RUNS = "ending:"
+SIGNS = 12  # so many of a build and of an engine stand in the sheet
+SHORT = re.compile(f"[0-9a-f]{{{SIGNS}}}").fullmatch
 PHONES = ("floor", "middle", "reference")
 
 
@@ -32,7 +34,8 @@ def is_day(text):
 FORMS = {
     "title": reports.NAME.fullmatch,
     "ending": reports.NAME.fullmatch,
-    "build": re.compile("[0-9a-f]{12}").fullmatch,
+    "build": SHORT,
+    "engine": SHORT,
     "day": is_day,
     "phone": PHONES.__contains__,
     "note": re.compile("[0-9]{1,4}").fullmatch,
@@ -49,7 +52,7 @@ def sheet_text():
     return SHEET.read_text(encoding="utf-8", errors="replace") if SHEET.is_file() else ""
 
 
-def judge(sheet, known, title, build):
+def judge(sheet, known, title, build, engine):
     """The claim that somebody has reached each of the [known] endings. [sheet] is the text of endings.csv."""
     lines = list(csv.reader(sheet.splitlines()))
     if lines[:1] != [HEAD]:
@@ -63,7 +66,7 @@ def judge(sheet, known, title, build):
             wrong.append(f"endings.csv, line {number}: {', '.join(bad) or 'too many fields'}")
         elif known and row["title"] == title and row["ending"] not in known:
             wrong.append(f"endings.csv, line {number}: {title} has no ending {row['ending']}")
-        elif (row["title"], row["build"]) == (title, build[:12]):
+        elif (row["title"], row["build"], row["engine"]) == (title, build[:SIGNS], engine[:SIGNS]):
             reached.add(row["ending"])
     if wrong:
         return reports.Claim(reports.FAILED, tuple(wrong))
@@ -77,15 +80,15 @@ def main(argv):
     if len(argv) != 1:
         print(__doc__, file=sys.stderr)
         return 2
-    title, build = reports.build_of(argv[0])
-    campaign = reports.judge("campaign", reports.text_of("campaign"), title, build)
+    title, build, engine, *_ = reports.build_of(argv[0])
+    campaign = reports.judge("campaign", reports.text_of("campaign"), title, build, engine)
     known = ids(campaign.report) if campaign.report else []
-    claim = judge(sheet_text(), known, title, build)
+    claim = judge(sheet_text(), known, title, build, engine)
     print("\n  ".join((claim.word, *claim.reasons)))
     today = datetime.date.today().isoformat()
     if claim.word == reports.WAITING and known:
         print("\nTo copy into docs/book3/endings.csv, one line for each ending you have reached:")
-        print("\n".join(f"{title},{ending},{build[:12]},{today},floor,0" for ending in known))
+        print("\n".join(f"{title},{ending},{build[:SIGNS]},{engine[:SIGNS]},{today},floor,0" for ending in known))
     return {reports.PASSED: 0, reports.FAILED: 1}.get(claim.word, 2)
 
 

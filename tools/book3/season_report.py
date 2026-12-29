@@ -12,6 +12,7 @@ from pathlib import Path
 
 import endings
 import season_gate as gate
+from endings import SIGNS
 from season_debt import OWED
 from season_limits import EPISODE
 from season_reports import FAILED, PASSED, WAITING, build_of, judge
@@ -48,10 +49,11 @@ def owed(debts):
     return [f"- owed: {kinds or 'nothing'}", f"- paid so far: {numbers.get('paid', 0):g}"]
 
 
-def page(found, debts, title, build, day):
+def page(found, debts, build, day):
     by_word = {word: [result for result in found if result.claim.word == word] for word in (WAITING, FAILED, PASSED)}
     counts = ", ".join(f"{len(by_word[word])} {word}" for word in (PASSED, FAILED, WAITING))
-    text = [f"# {title}, build {build[:12]}, {day}", "", f"{gate.worst(*(result.claim.word for result in found)).upper()}: {counts}.", ""]
+    head = f"# {build.title}, build {build.hash[:SIGNS]}, engine {build.engine[:SIGNS]}, {day}"
+    text = [head, "", f"{gate.worst(*(result.claim.word for result in found)).upper()}: {counts}.", ""]
     if by_word[WAITING]:
         text += ["## Waits, and for whom", ""]
         for who in dict.fromkeys(result.who for result in by_word[WAITING]):
@@ -76,8 +78,8 @@ def main(argv):
         print("\n".join(faults))
         return 1
     build = build_of(argv[0])
-    debts = judge("debt", Path(argv[1]).read_bytes(), *build) if len(argv) == 2 else None
-    print(page(found, debts, *build, datetime.date.today().isoformat()), end="")
+    debts = judge("debt", Path(argv[1]).read_bytes(), *build[:3]) if len(argv) == 2 else None
+    print(page(found, debts, build, datetime.date.today().isoformat()), end="")
     return gate.code(found)
 
 

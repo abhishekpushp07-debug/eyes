@@ -60,7 +60,7 @@ def write(out, rows, report):
         table.writeheader()
         table.writerows(rows)
     fresh.replace(out / "debt.csv")
-    counted = {"title": report["title"], "hash": report["hash"], "seen": report["seen"], "faults": [], "numbers": counts(rows)}
+    counted = {**report, "faults": [], "numbers": counts(rows)}
     (out / "debt.json").write_text(json.dumps(counted, indent=2) + "\n")
 
 
@@ -78,7 +78,7 @@ def main(argv):
     if len(argv) != 3 or argv[1] != "--out":
         print(__doc__, file=sys.stderr)
         return 2
-    claim = reports.claims(*reports.build_of(argv[0]))["missing"]
+    claim = reports.claims(reports.build_of(argv[0]))["missing"]
     print(run(claim, Path(argv[2]), datetime.date.today().isoformat()))
     return 0 if claim.report else 2
 

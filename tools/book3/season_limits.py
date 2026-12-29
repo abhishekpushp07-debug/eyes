@@ -81,7 +81,8 @@ def main(argv):
     print("\n".join(faults or (f"{name}: {number:g}" for name, number in found.items())))
     if faults or not argv:
         return 1 if faults else 0
-    claim = weigh(reports.claims(*reports.build_of(argv[0]))["media"], found, reports.episodes_of(argv[0]))
+    build = reports.build_of(argv[0])
+    claim = weigh(reports.claims(build)["media"], found, build.episodes)
     print("\n  ".join((claim.word, *claim.reasons)))
     return {reports.PASSED: 0, reports.FAILED: 1}.get(claim.word, 2)
 

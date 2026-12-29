@@ -15,7 +15,7 @@ ROOM = {"kind": "place", "id": "shed", "episode": 1, "what": "stand_in"}
 
 
 def claim(*faults, title="p75"):
-    return Claim(FAILED if faults else PASSED, (), {"title": title, "hash": "abc", "seen": 9, "faults": list(faults), "numbers": {}})
+    return Claim(FAILED if faults else PASSED, (), {"title": title, "hash": "abc", "engine": "e1", "seen": 9, "faults": list(faults), "numbers": {}})
 
 
 class SeasonDebtTest(unittest.TestCase):
@@ -44,7 +44,7 @@ class SeasonDebtTest(unittest.TestCase):
         self.days(("d1", [CART, {**CART, "id": "gate"}, ROOM]), ("d2", [CART, ROOM]))
         text = (self.out / "debt.json").read_text()
         self.assertEqual({"owed:clip": 1, "owed:place": 1, "paid": 1}, json.loads(text)["numbers"])
-        self.assertEqual((PASSED, WAITING), (judge("debt", text, "p75", "abc").word, judge("debt", text, "p75", "abd").word))
+        self.assertEqual([PASSED, WAITING, WAITING], [judge("debt", text, "p75", *build).word for build in (("abc", "e1"), ("abd", "e1"), ("abc", "e2"))])
         for name in ("cart", "gate", "shed"):
             self.assertNotIn(name, text)
 
@@ -66,7 +66,7 @@ class SeasonDebtTest(unittest.TestCase):
 
     def test_the_command_says_what_it_has_written_and_waits_without_a_report(self):
         call = ["build/titles/p75", "--out", str(self.out)]
-        with patch.object(debt.reports, "build_of", return_value=("p75", "abc")), redirect_stdout(io.StringIO()) as said:
+        with patch.object(debt.reports, "build_of"), redirect_stdout(io.StringIO()) as said:
             for found, code in ((claim(CART, ROOM), 0), (claim(ROOM), 0), (Claim(WAITING, ("missing: not written yet",)), 2)):
                 with patch.object(debt.reports, "claims", return_value={"missing": found}):
                     self.assertEqual(code, debt.main(call))

@@ -72,7 +72,7 @@ class SeasonLimitsTest(unittest.TestCase):
         self.assertEqual("media: of 3 episodes these have a weight: 1, 2", weigh(media(5, 5), 3).reasons[0])
 
     def test_the_command_ends_with_the_word_of_the_weights(self):
-        with patch.multiple(limits.reports, build_of=lambda _: ("p75", "abc"), episodes_of=lambda _: 2), redirect_stdout(io.StringIO()):
+        with patch.object(limits.reports, "build_of", return_value=limits.reports.Build("p75", "abc", "e1", 2, 3)), redirect_stdout(io.StringIO()):
             self.assertEqual(0, limits.main([]))
             for claim, code in ((media(5, 5), 0), (media(5, 99_000_000), 1), (media(5), 2)):
                 with patch.object(limits.reports, "claims", return_value={"media": claim}):

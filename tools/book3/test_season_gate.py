@@ -1,5 +1,4 @@
 import contextlib
-import hashlib
 import io
 import json
 import tempfile
@@ -11,25 +10,24 @@ import endings
 import season_gate as gate
 from season_reports import FAILED, PASSED, WAITING
 
-BUILD = "3f9a01c2d4e5" + "0" * 52
-EPISODES = 2
+BUILD = gate.reports.Build("p75", "3f9a01c2d4e5" + "0" * 52, "5b470c502aaa" + "0" * 28, 2, 4)
 FOUND = {
     "seasons": 10000, "stuck": 0, "episode_bytes": 24e6, "episode_mean_bytes": 8e6, "season_bytes": 100e6,
-    "cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "strangers": 3, "panel_people": 30, "panel_ended": 20,
+    "cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "languages": 3, "strangers": 3, "panel_people": 30, "panel_ended": 20,
 }
 PHONE = {"cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "memory_mb": 200, "battery": 0}
 NUMBERS = {
-    "missing": {}, "endings": {}, "phone-plain": {}, "strangers": {},
+    "missing": {}, "endings": {}, "phone-plain": {}, "readers": {}, "strangers": {},
     "media": {"episode_bytes_1": 8e6, "episode_bytes_2": 8e6},
     "campaign": {"seasons": 10000, "stuck": 0, "ending:home": 6000, "ending:away": 3999, "ending:late": 1},
     "phone-floor": PHONE, "phone-middle": PHONE, "phone-reference": PHONE,
     "panel": {"players": 30, "ended": 20, "playing": 0},
 }
-SHEET = "\n".join([",".join(endings.HEAD), *(f"p75,{name},{BUILD[:12]},2026-12-28,floor,0" for name in ("home", "away", "late"))])
+SHEET = "\n".join([",".join(endings.HEAD), *(f"p75,{name},{BUILD.hash[:12]},{BUILD.engine[:12]},2026-12-28,floor,0" for name in ("home", "away", "late"))])
 
 
-def report(numbers, faults=(), build=BUILD, seen=9):
-    return json.dumps({"title": "p75", "hash": build, "seen": seen, "faults": list(faults), "numbers": numbers})
+def report(numbers, faults=(), build=BUILD.hash, engine=BUILD.engine, seen=9):
+    return json.dumps({"title": "p75", "hash": build, "engine": engine, "seen": seen, "faults": list(faults), "numbers": numbers})
 
 
 def fault(kind, what):
@@ -43,7 +41,7 @@ def files(**changed):
 
 class SeasonGateTest(unittest.TestCase):
     def run_gate(self, sheet=SHEET, **changed):
-        return gate.results(files(**changed), sheet, "p75", BUILD, EPISODES, FOUND)
+        return gate.results(files(**changed), sheet, BUILD, FOUND)
 
     def only(self, name, word, reason, code, **changed):
         """Just this claim falls, with this reason, and the gate says so."""
@@ -66,18 +64,20 @@ class SeasonGateTest(unittest.TestCase):
 
     def test_deleting_any_single_report_never_passes(self):
         for name in gate.NAMES:
-            found = gate.results({key: text for key, text in files().items() if key != name}, SHEET, "p75", BUILD, EPISODES, FOUND)
+            found = gate.results({key: text for key, text in files().items() if key != name}, SHEET, BUILD, FOUND)
             self.assertEqual(2, gate.code(found), name)
         self.assertEqual(2, gate.code(self.run_gate(sheet=",".join(endings.HEAD))))
 
     def test_a_report_of_another_build_or_one_that_saw_nothing_waits(self):
         for name in gate.NAMES:
-            for stale in (report(NUMBERS[name], build="0" * 64), report(NUMBERS[name], seen=0)):
-                self.assertEqual(2, gate.code(gate.results({**files(), name: stale}, SHEET, "p75", BUILD, EPISODES, FOUND)), name)
+            for stale in (report(NUMBERS[name], build="0" * 64), report(NUMBERS[name], engine="0" * 40), report(NUMBERS[name], seen=0)):
+                self.assertEqual(2, gate.code(gate.results({**files(), name: stale}, SHEET, BUILD, FOUND)), name)
 
     def test_a_report_that_has_seen_only_a_part_waits(self):
-        for name, seen in {"phone-floor": 1, "phone-middle": 1, "phone-reference": 1, "phone-plain": 1, "strangers": 2, "endings": 2}.items():
-            wanted = {"strangers": "of 3 people", "endings": "of 3 endings"}.get(name, "of 2 episodes")
+        phones = dict.fromkeys((*gate.PHONES, "phone-plain"), (1, "of 2 episodes"))
+        others = {"strangers": (2, "of 3 people"), "readers": (2, "of 3 languages"), "endings": (2, "of 3 endings")}
+        files_of = dict.fromkeys(("missing", "media"), (3, "of 4 files"))
+        for name, (seen, wanted) in {**phones, **others, **files_of}.items():
             key = name.replace("-", "_")
             self.only(name, WAITING, f"{name}: has seen {seen} {wanted}", 2, **{key: report(NUMBERS[name], seen=seen)})
             self.assertEqual(0, gate.code(self.run_gate(**{key: report(NUMBERS[name], seen=seen + 1)})))
@@ -134,12 +134,12 @@ class TheCommandTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.place, self.sheet = Path(folder.name), Path(folder.name) / "endings.csv"
-        index = json.dumps({"title": "p75", "files": [{"path": f"s1/e0{number}.pack"} for number in range(1, EPISODES + 1)]})
-        (self.place / "index.json").write_text(index)
-        self.build = hashlib.sha256(index.encode()).hexdigest()
-        self.sheet.write_text(SHEET.replace(BUILD[:12], self.build[:12]))
-        for name, text in files().items():
-            (self.place / f"{name}.json").write_text(text.replace(BUILD, self.build))
+        (self.place / "index.json").write_text(json.dumps({"title": "p75", "files": [{"path": "s1/e01.pack"}, {"path": "s1/e02.pack"}]}))
+        self.build = gate.reports.build_of(self.place)
+        for file, text in {self.sheet: SHEET, **{self.place / f"{name}.json": text for name, text in files().items()}}.items():
+            for old, new in zip(BUILD[1:3], self.build[1:3]):
+                text = text.replace(old, new).replace(old[:12], new[:12])
+            file.write_text(text)
         for one in (patch.object(gate.reports, "FOLDER", self.place), patch.object(endings, "SHEET", self.sheet)):
             one.start()
             self.addCleanup(one.stop)
