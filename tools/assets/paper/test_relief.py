@@ -80,6 +80,12 @@ class ReliefTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dent 'time', left"):
             relief.pressed(faint, HANDS)
 
+    def test_a_dent_for_one_side_shows_from_that_side_alone(self):
+        single = copy.deepcopy(PAD)
+        single["dent"][0]["sides"] = ["left"]
+        # The tool refuses a side that is named and hides, or shows and is not named.
+        self.assertEqual(self.files.keys(), relief.pressed(single, HANDS).keys())
+
     def test_what_stands_around_a_faint_dent_does_not_count_for_it(self):
         for name, left, top in (("a strong dent", 230, 650), ("the written line", 190, 250)):
             faint = copy.deepcopy(PAD)
