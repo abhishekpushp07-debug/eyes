@@ -155,6 +155,14 @@ internal val FIELD_BINDING =
     line = "The gate stands open."
     """.trimIndent()
 
+/** One mistake: what the writer changed, the text on the line to blame, and what he has to read there. */
+internal class Mistake(
+    val old: String,
+    val new: String,
+    val line: String,
+    vararg val says: String,
+)
+
 /** The binding of the first evening of `p72`. */
 internal const val FIELD_FILE = "seasons/s1/e1.bind.toml"
 

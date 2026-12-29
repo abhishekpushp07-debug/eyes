@@ -315,7 +315,8 @@ Files:
 a corner stand in one row, so a truth with another number of corners than the brief cannot be written. A `TableMaker` parts them into `FieldTable`.
 The compiler plays the scene with the rule of P65.09 to P65.11 and refuses: two options with the same degree, a degree that some order reaches and no
 option takes, an option whose order is broken, a corner whose cue is empty, a door nobody can reach, a call that belongs to no step, a roll of zero,
-a `sight` or `patience` below 1, a right way that the corner does not offer, and a walk with a deadline and without a declared silence: it has no
+a `sight` or `patience` below 1, two sights on one frame, two doors or two ways that read the same, a runner without a door,
+a right way that the corner does not offer, and a walk with a deadline and without a declared silence: it has no
 empty order. (A question without a deadline never runs out, so it needs none.)
 It also refuses a watch window that stands open for less than four seconds of its clip, and a sign that is only a sound, a colour or a movement and
 is not in the line for the form in words: each window needs a sight whose frame ends as the window says, no line is empty, and no call is only a voice.
@@ -384,6 +385,7 @@ A click and a short vibration in the same frame as the touch. Nothing blinks, no
 it says so, refuses another picture, and laying the camera down becomes the one marked step; so it does when nothing new comes any more. He
 lays it down, says yes, and the pictures are his answer. Without a clip the stills stand on one line of time, each of them for four seconds or
 longer, and the clip's own number of frames makes a second. A look into a chat or the settings costs no picture and gives none back.
+After a new start the watch goes on where the last kept picture was taken: nobody sees again, with places on the roll, what he has seen.
 
 Done when:
 - [JVM] WatchSceneTest: a touch keeps the frame on the screen and not the next one; a full roll refuses with a word and waits for his yes;
@@ -442,6 +444,7 @@ Files:
 The markers move as decided, minute by minute. The player can only watch, or go on faster. A door that opens where nobody stands is seen before it is
 said. The order is given before the first marker moves and is kept as given: whoever closes the app comes back to the same order, never to a new
 plan. The answer reaches the story when the last step is shown. With reduced motion the markers stand and change place once a minute.
+Whoever goes through two doors is told as one man and not as two, and a wound is told with its reason: too few stood there.
 
 Done when:
 - [JVM] RunStageTest: closing after minute two and coming back ends in the same world and shows the run again from the order; faster changes no step;

@@ -13,6 +13,7 @@ import studio.engine.save.SaveFile
 import studio.engine.session.Intent
 import studio.engine.session.ReplayCodes
 import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
 import studio.engine.vm.Input
@@ -133,6 +134,18 @@ class KeptOrderTest {
                     val codes = ReplayCodes(fixture.first, fixture.second, past)
                     assertEquals(listOf<Input>(order.submitted()), codes.journalOrNull()?.inputs?.toList())
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `nobody gives an order on a phone that does not play`() {
+        raid.rig().use { rig ->
+            val frame = rig.playing(raid).frame
+            val order = FieldSamples.raidOrders.last()
+            for (status in SessionStatus.entries) {
+                val kept = frame.copy(status = status).giving(order).keptOrder()
+                assertEquals(order.takeIf { status == SessionStatus.PLAYING }, kept, "$status")
             }
         }
     }

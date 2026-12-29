@@ -21,14 +21,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class FieldBindingTest {
-    /** One mistake: what the writer changed, the text on the line to blame, and what he has to read there. */
-    private class Mistake(
-        val old: String,
-        val new: String,
-        val line: String,
-        vararg val says: String,
-    )
-
     private fun String.swap(
         old: String,
         new: String,
@@ -272,6 +264,16 @@ internal class FieldBindingTest {
                     "[[choice]] # watch",
                     LISTED,
                 ),
+                Mistake("frame = 30", "frame = 250 # again", "frame = 250 # again", "frame 250", "frame of its own"),
+                Mistake("yard = \"Yard door\"", "yard = \"gate \"", "yard = \"gate \"", "reads the same"),
+                Mistake(
+                    "lamp.\"\nways = { left = \"To the left\"",
+                    "lamp.\"\nways = { left = \"to the right\"",
+                    "left = \"to the right\"",
+                    "reads the same",
+                ),
+                Mistake("sign = \"Unit 2\"", "sign = \"unit 1 \"", "sign = \"unit 1 \"", "its own sign"),
+                Mistake("doors = [\"gate\"]", "doors = []", "doors = []", "He tries no door"),
                 Mistake("degree = \"clean\"", "degree = \"clean\"\n$DARK", "[[field.watch.window]] # dark", "in words"),
                 Mistake("field\" # walk", "field\"\noptionDelayMs = 900", "[[choice]] # walk", LISTED),
             )
