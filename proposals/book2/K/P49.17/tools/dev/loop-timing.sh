@@ -17,6 +17,7 @@ jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2
     "$base/P49.03/script/cli/src/main/kotlin/studio/script/cli/Watch.kt" \
     "$base/P49.07/platform/src/debug/kotlin/studio/platform/dev/DevPacks.kt" \
     "$base/P49.08/app/src/debug/kotlin/studio/app/dev/HotReload.kt" \
+    "$base/P49.17/app/src/debug/kotlin/studio/app/dev/ReloadOwner.kt" \
     "$base/P49.17/app/src/test/kotlin/studio/app/AuthoringLoopTest.kt"
 "${jvm[@]}" -Dstudio.fakePush="$base/P49.07/tools/dev/push.sh" -cp "$out/classes:${jars%:}" \
     org.junit.runner.JUnitCore studio.app.AuthoringLoopTest

@@ -1,0 +1,69 @@
+package studio.app.dev
+
+import studio.app.dev.HotReload.Active
+import studio.app.dev.HotReload.Pack
+import studio.app.dev.HotReload.Redraw
+
+/** One serialized debug session. Keep the active journal frozen while a replacement waits for silence. */
+internal class ReloadOwner<P : Any, W, I, H : Any>(
+    private val initial: Active<W, I>,
+    private val observe: (String) -> P?,
+    private val selected: () -> P?,
+    private val load: (P) -> Pack<W, I, H>?,
+) {
+    enum class Signal { TERMINAL, DRAINED }
+
+    var redraw: Redraw<W, I, H>? = null
+        private set
+    private var pending: Pair<P, Redraw<W, I, H>>? = null
+    private var output: Any? = null
+    private var stop: (() -> Unit)? = null
+    private var changing = false
+
+    /** Bind once per outgoing request. Keep this exact listener alive through cancellation and the final fade. */
+    fun bindOutput(cut: () -> Unit): (Signal) -> Unit {
+        check(output == null && !changing)
+        val request = Any()
+        output = request
+        var terminal = false
+        var drained = false
+        fun report(signal: Signal) {
+            if (output !== request) return
+            when (signal) {
+                Signal.TERMINAL -> terminal = true
+                Signal.DRAINED -> drained = true
+            }
+            if (terminal && drained) {
+                output = null
+                stop = null
+                applyIfSilent()
+            }
+        }
+        stop = cut
+        return ::report
+    }
+
+    fun changed(name: String) {
+        check(!changing)
+        changing = true
+        try {
+            val pin = observe(name) ?: return
+            pending = null
+            val next = HotReload.changed(pin, selected, redraw?.active ?: initial, load) ?: return
+            pending = pin to next
+            val cut = stop
+            stop = null
+            cut?.invoke()
+        } finally {
+            changing = false
+            applyIfSilent()
+        }
+    }
+
+    private fun applyIfSilent() {
+        if (changing || output != null) return
+        val (pin, next) = pending ?: return
+        pending = null
+        if (selected() === pin) redraw = next
+    }
+}

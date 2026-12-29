@@ -10,7 +10,25 @@ folder and checks the selected snapshot. P49.08 receives the immutable result. T
 changes with the same world hash, insertion stays hidden after the current row, and an altered
 result stops replay before input two. The history callback is a fixed row probe only.
 
-Six untimed JVM tests exercise withdrawal. The serialized owner installs a complete P49.07
+The timed edits run through app/src/debug ReloadOwner with no outstanding audio. Supply one
+serialized debug owner with the observer's changed callback, the same live selection callback
+and a loader for the accepted immutable snapshot. Selection must be synchronous and must never
+reenter the owner. Freeze the playback journal during a handoff.
+The owner commits the active session, history and notice together. These trials have no
+intervening player input. Use a new owner at a fresh session boundary after draining the old one.
+
+For an outgoing recording or reader request, call bindOutput once and retain that request's
+listener through cancellation. Report TERMINAL for its actual outcome and DRAINED only after
+the sink closes and all accepted buffers including the fade retire. They can arrive in either
+order. Returning from cut, a timeout or a temporarily empty queue supplies neither. Keep cut
+nonthrowing. Preserve the original listener for late signals. Missing evidence holds the redraw.
+
+Four untimed tests cover those handoffs. A late callback cannot complete a newer request.
+An identical reinstall during drain discards a staged redraw without reviving its marker.
+A newer checked edit can replace the waiting redraw with one cut for the old output.
+When the cut reports both signals synchronously then loses the grant, nothing is applied.
+
+Six further untimed JVM tests exercise withdrawal. The serialized owner installs a complete P49.07
 snapshot before folder reads and checks the exact P49.03 prepare through the P49.08 redraw.
 Voiding that prepare and preparing the same bytes again during load must discard the redraw.
 A late install for the old prepare cannot replace the new one. Evict on every folder withdrawal.
@@ -35,7 +53,8 @@ release exclusion, Android or device evidence. DEV remains pending-device. A fut
 phone run needs isolated edits, the phone recording and a common timestamp reference for save
 and first changed pixel. Record all three latencies and check the two second wording target.
 
-Test-only module compilation uses fake independent epochs and explicitly voids each undispatched
+The joint JVM compilation uses fake independent epochs and explicitly voids each undispatched
 attempt. Keep real F0 enrollment before reads and H3 independent authority and receiver recovery.
+Actual host, sink, transport and Gradle module adapters remain open.
 Preserve P49.03/.07/.08, P25.25, Book 1 GO, approved immutable P26.01, P42.25 GO, CAST-01,
 2D and level 0. No formal acceptance.

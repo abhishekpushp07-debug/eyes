@@ -22,6 +22,9 @@ import studio.app.dev.HotReload.Entry
 import studio.app.dev.HotReload.Frame
 import studio.app.dev.HotReload.Pack
 import studio.app.dev.HotReload.Row
+import studio.app.dev.ReloadOwner
+import studio.app.dev.ReloadOwner.Signal.DRAINED
+import studio.app.dev.ReloadOwner.Signal.TERMINAL
 import studio.platform.dev.DevPacks
 import studio.platform.dev.DevPacks.Snapshot
 import studio.script.cli.WatchDraft
@@ -309,6 +312,102 @@ class AuthoringLoopTest {
         assertSame(attempt, watch.pending)
     }
 
+    private fun debugOwner(): ReloadOwner<Snapshot, Int, Int, String> {
+        val first = decode(original.encodeToByteArray())
+        val initial = Active(first.edition, journal, assertNotNull(first.advance(1, 2)).frame)
+        val observer = DevPacks(::current, { name ->
+            val pin = assertNotNull(current())
+            if (name == "generation") pin.generation.toString().encodeToByteArray() else pin.file(name)
+        }, { _, _ -> true }, { _, _ -> error("Unexpected rejection") })
+        return ReloadOwner(initial, observer::changed, ::current) { decode(it.file(episode)) }
+    }
+
+    @Test fun onlyTheCurrentOutputCanReleaseTheWaitingRowAndHistoryInEitherSignalOrder() {
+        val owner = debugOwner()
+        var cuts = 0
+        val old = owner.bindOutput { cuts++ }
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        owner.changed("generation")
+        old(TERMINAL)
+        old(TERMINAL)
+        assertNull(owner.redraw)
+        assertEquals(1, cuts)
+        old(DRAINED)
+        val shown = assertNotNull(owner.redraw)
+        assertEquals("two", shown.history)
+
+        resolve(first)
+        val next = owner.bindOutput { cuts++ }
+        val second = prepareCopy(original.replace("one", "three"))
+        assertNotNull(install(second))
+        owner.changed("generation")
+        next(DRAINED)
+        old(TERMINAL)
+        old(DRAINED)
+        assertSame(shown, owner.redraw)
+        owner.changed("generation")
+        assertEquals(2, cuts)
+        next(TERMINAL)
+        val replacement = assertNotNull(owner.redraw)
+        assertEquals("three", replacement.history)
+        assertEquals("three", replacement.active.frame.rows.last().words)
+        assertEquals(shown.active.frame.hash, replacement.active.frame.hash)
+    }
+
+    @Test fun identicalReinstallDuringDrainDiscardsTheRedrawAndKeepsItsMarkerSpent() {
+        val owner = debugOwner()
+        val output = owner.bindOutput {}
+        val first = prepareCopy()
+        val pin = assertNotNull(install(first))
+        owner.changed("generation")
+        output(TERMINAL)
+        evict()
+        assertNotSame(pin, assertNotNull(install(first)))
+        output(DRAINED)
+        owner.changed("generation")
+        assertNull(owner.redraw)
+        assertSame(first, watch.pending)
+        resolve(first)
+        assertNotNull(install(prepareCopy()))
+        owner.changed("generation")
+        assertEquals("one", assertNotNull(owner.redraw).history)
+    }
+
+    @Test fun aNewerCheckedEditDuringTheFadeReplacesTheWaitingRedrawWithoutAnotherCut() {
+        val owner = debugOwner()
+        var cuts = 0
+        val output = owner.bindOutput { cuts++ }
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        owner.changed("generation")
+        output(DRAINED)
+        resolve(first)
+        assertNotNull(install(prepareCopy(original.replace("one", "three"))))
+        owner.changed("generation")
+        assertNull(owner.redraw)
+        assertEquals(1, cuts)
+        output(TERMINAL)
+        assertEquals("three", assertNotNull(owner.redraw).history)
+    }
+
+    @Test fun synchronousCutCannotPublishBeforeTheOwnerSeesWithdrawalOnReturn() {
+        val owner = debugOwner()
+        val first = prepareCopy()
+        assertNotNull(install(first))
+        lateinit var report: (ReloadOwner.Signal) -> Unit
+        report = owner.bindOutput {
+            report(DRAINED)
+            report(TERMINAL)
+            assertNull(owner.redraw)
+            changeGrant(null)
+        }
+        owner.changed("generation")
+        assertNull(owner.redraw)
+        assertNull(installation.current)
+        assertSame(first, watch.pending)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }
@@ -330,6 +429,13 @@ class AuthoringLoopTest {
 
         val first = decode(script.readBytes())
         var active = Active(first.edition, journal, assertNotNull(first.advance(1, 2)).frame)
+        var observed = 0L
+        val owner = ReloadOwner(active, { name ->
+            val accepted = assertNotNull(observer.changed(name))
+            assertSame(current(), accepted)
+            observed = System.nanoTime()
+            accepted
+        }, ::current) { decode(it.file(episode)) }
         val report = File(System.getProperty("java.io.tmpdir"), "loop.csv")
         report.writeText("edit,watch_ns,compile_ns,push_ns,observe_ns,reload_ns,total_ns\n")
         FileSystems.getDefault().newWatchService().use { events ->
@@ -373,11 +479,11 @@ class AuthoringLoopTest {
                 val log = push.inputStream.bufferedReader().use { it.readText() }
                 assertEquals(0, push.waitFor(), log)
                 val pushed = System.nanoTime()
-                val accepted = assertNotNull(observer.changed("generation"))
-                assertSame(snapshot, accepted)
-                val observed = System.nanoTime()
-                val redraw = assertNotNull(HotReload.changed(accepted, ::current, active) { decode(it.file(episode)) })
-                assertSame(accepted, current())
+                val previous = owner.redraw
+                owner.changed("generation")
+                val redraw = assertNotNull(owner.redraw)
+                assertNotSame(previous, redraw)
+                assertSame(snapshot, current())
                 active = redraw.active
                 val shown = System.nanoTime()
                 val stages = listOf(saved, compiling, compiled, pushed, observed, shown).zipWithNext { a, b -> b - a }
