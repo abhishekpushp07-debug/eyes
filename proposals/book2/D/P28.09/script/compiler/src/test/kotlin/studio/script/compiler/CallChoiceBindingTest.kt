@@ -1,9 +1,11 @@
 package studio.script.compiler
 
 import studio.script.compiler.bind.CallChoiceBinding.Invalid
-import studio.script.compiler.bind.CallChoiceBinding.Next
+import studio.script.compiler.bind.CallChoiceBinding.Node
 import studio.script.compiler.bind.CallChoiceBinding.Option
-import studio.script.compiler.bind.CallChoiceBinding.Path
+import studio.script.compiler.resolve.CallResolver.Context
+import studio.script.compiler.resolve.CallResolver.End
+import studio.script.compiler.resolve.CallResolver.Scene
 import studio.script.compiler.bind.CallChoiceBinding.Ring
 import studio.script.compiler.bind.CallChoiceBinding.Unbound
 import studio.script.compiler.bind.CallChoiceBinding.bind
@@ -68,14 +70,39 @@ internal class CallChoiceBindingTest {
 
     @Test
     fun answerNeedsMatchingContinuationOnEveryPath() {
-        val context = Path(Next.CallContext, "c1")
-        val end = Path(Next.CallEnded, "c1")
-        fun withPaths(vararg paths: Path) =
-            bind("call", "c1", options + decline + answer.copy(paths = paths.toList()), 18)
+        val context = Node(Context("c1", true))
+        val end = Node(End("c1", 3))
+        fun withPaths(vararg paths: Node): Any {
+            val branch = Node(null, paths.indices.map { it + 1 })
+            return bind("call", "c1", options + decline + answer.copy(target = 0), 18, listOf(branch) + paths)
+        }
         val expected = Invalid("BIND_CALL_ROLE_ANSWER", 3)
         assertEquals(expected, withPaths())
-        assertEquals(expected, withPaths(context, Path(Next.Other, null)))
-        assertEquals(expected, withPaths(end.copy(contact = "c2")))
+        assertEquals(expected, withPaths(context, Node(Scene)))
+        assertEquals(expected, withPaths(Node(End("c2", 3))))
+        assertEquals(expected, withPaths(context, Node(Context("c1", false))))
         assertEquals(Ring("c1", 18, 3, 2, 0, 1), withPaths(context, end))
+    }
+
+    @Test
+    fun rejectsCyclesAndBrokenEdgesButAcceptsSharedSuffixes() {
+        fun checkGraph(vararg nodes: Node) =
+            bind("call", "c1", listOf(answer.copy(target = 0)), graph = nodes.toList())
+        val invalid = Invalid("BIND_CALL_ROLE_ANSWER", 0)
+        val branch = Node(null, listOf(1, 2))
+        val end = Node(End("c1", 2))
+        assertEquals(invalid, checkGraph(branch, end))
+        assertEquals(invalid, checkGraph(branch, end, Node(null, listOf(0))))
+        assertEquals(invalid, checkGraph(branch, end, Node(null, listOf(-1))))
+        assertEquals(invalid, checkGraph(branch, end, Node(null)))
+        assertEquals(invalid, bind("call", "c1", listOf(answer)))
+        val jump = Node(null, listOf(3))
+        assertEquals(Ring("c1", null, 0, null, null, null), checkGraph(branch, jump, jump, end, Node(Scene)))
+    }
+
+    @Test
+    fun deepDiamondDoesNotEnumeratePathsOrUseTheCallStack() {
+        val graph = List(10000) { Node(null, listOf(it + 1, it + 1)) } + Node(Context("c1", true))
+        assertIs<Ring>(bind("call", "c1", listOf(answer.copy(target = 0)), graph = graph))
     }
 }

@@ -14,3 +14,5 @@ Each option takes one unique `role`.
 | `answer` | Each reachable continuation leads to a call context or call-ended event for this caller. | Choose the option and continue the written call. |
 
 Stage `call.incoming` for presentation only. The choice retains its own effects. The ring itself writes nothing to a thread. The session writer resolves the staged row once from the committed choice or timeout.
+
+The answer must work on every branch. Only invisible control flow may intervene before the matching one-to-one call context or call-ended event. A branch that can stop or loop before reaching either fails with `BIND_CALL_ROLE_ANSWER`.
