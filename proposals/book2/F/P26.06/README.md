@@ -50,13 +50,15 @@ the same ownership check as explicit pins. No option can overwrite a duplicate
 source reference. These rules apply to the reading path only. Existing clock and
 comparison handling remains separate.
 
-For a resolved inventory, call readChoice with the zero-based physical table index,
-the compiler anchors, the prompt-to-tool lookup and a callback to clocks.resolve(choice, parser).
-Use the returned choice and source map together. InteractionBinding validates every row before
-dispatch. Ordinary choices retain clock processing and the legacy nonempty filter. A reading
-form switches the whole choice to sparse reading overrides. A comparison, artifact or claim
-mixed into that choice is unsupported and fails closed.
+Call ReadingBinding.readChoices with a validated BindingFile, compiler Anchors, resolved
+documents and a function that supplies a complete reading inventory for each question.
+Consume the returned list in physical order. Index choices by item.ref and copy every
+targets entry, including empty lists. An invalid table or duplicate choice prevents
+publication of the entire list. Ordinary choices use ClockBinding and TargetBinding,
+including comparison and cross validation. Reading overrides may not be combined with
+a comparison, clock artifact or claim.
 
-The dispatch tests compile InteractionBinding and the CheckedChoice declaration. They use a
-single-choice anchor fixture, a mode enum and a synthetic legacy callback. They do not run
-the full clock resolver, season compiler or an episode.
+The isolated check compiles the pinned InteractionBinding, ClockBinding, TargetBinding,
+CrossBinding and CompareBinding. It supplies a synthetic question, pin, vocabulary and
+empty directory with test-only document and info types. File and info clocks, production
+anchors, serialization and season compilation remain outside this check.

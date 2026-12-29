@@ -37,6 +37,52 @@ internal class ReadingBinding(
     companion object {
         private val readingForms = setOf("phrase", "set", "nothing", "details", "event")
 
+        /** Keep physical indices through validation. Build timeline facts only for reading choices. */
+        fun readChoices(
+            file: BindingFile,
+            anchors: Anchors,
+            documents: List<DocBinding>,
+            inventory: (Choice) -> ReadingBinding,
+        ): Outcome<List<Bound>> {
+            val parser = TargetBinding(anchors, file)
+            val clocks = ClockBinding(anchors, documents)
+            val results = mutableListOf<Bound>()
+            val errors = mutableListOf<Problem>()
+            val warnings = mutableListOf<Problem>()
+            val seen = mutableSetOf<SourceRef>()
+            file.blocks("choice").forEachIndexed { index, block ->
+                val result = InteractionBinding.read(anchors, block).flatMap { choice ->
+                    if (!seen.add(choice.item.ref)) {
+                        val issue = invalid(block.ref, "Duplicate choice binding", ProblemCode.BIND_DUPLICATE_KEY)
+                        return@flatMap Outcome.Err(listOf(issue))
+                    }
+                    val reading = choice.options.values.any { option ->
+                        option.targets.any { it.substringBefore('(').trim() in readingForms }
+                    }
+                    if (!reading) {
+                        return@flatMap clocks.resolve(choice, parser).map { checked ->
+                            val targets = checked.targets.filterValues { it.isNotEmpty() }
+                            Bound(checked.choice, targets.mapKeys { choice.item.options[it.key].ref })
+                        }
+                    }
+                    val tool = block["tool"] ?: anchors.tree.vocab.toolFor(choice.item.prompt)
+                    if (tool == "compare" || block["artifact"] != null || block.children("claim").isNotEmpty()) {
+                        return@flatMap Outcome.Err(listOf(invalid(block.ref, "Incompatible reading and tool bindings")))
+                    }
+                    val rows = decode(block, index, file.lines)
+                    inventory(choice.item).bySource(choice.item, rows, tool, null).map { Bound(choice, it) }
+                }
+                when (result) {
+                    is Outcome.Err -> errors.addAll(result.problems)
+                    is Outcome.Ok -> {
+                        results.add(result.value)
+                        warnings.addAll(result.warnings)
+                    }
+                }
+            }
+            return if (errors.isEmpty()) Outcome.Ok(results, warnings) else Outcome.Err(errors)
+        }
+
         /** Keep every table, including choices without overrides, in physical binding order. */
         fun decode(file: BindingFile): List<List<Override>> =
             file.blocks("choice").mapIndexed { index, block -> decode(block, index, file.lines) }
@@ -228,35 +274,6 @@ internal class ReadingBinding(
     }
 
     data class Bound(val choice: InteractionBinding, val targets: Map<SourceRef, List<Target>>)
-
-    /** Resolve one physical table. The legacy callback is clocks.resolve(choice, parser). */
-    fun readChoice(
-        file: BindingFile,
-        index: Int,
-        anchors: Anchors,
-        inferredTool: (String) -> String?,
-        legacy: (InteractionBinding) -> Outcome<CheckedChoice>,
-    ): Outcome<Bound> {
-        val block = file.blocks("choice").getOrNull(index)
-            ?: return Outcome.Err(listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, "Missing choice table", null)))
-        return InteractionBinding.read(anchors, block).flatMap { choice ->
-            val reading = choice.options.values.any { option ->
-                option.targets.any { it.substringBefore('(').trim() in readingForms }
-            }
-            if (!reading) {
-                return@flatMap legacy(choice).map { checked ->
-                    val targets = checked.targets.filterValues { it.isNotEmpty() }
-                    Bound(checked.choice, targets.mapKeys { checked.choice.item.options[it.key].ref })
-                }
-            }
-            val tool = block["tool"] ?: inferredTool(choice.item.prompt)
-            if (tool == "compare" || block["artifact"] != null || block.children("claim").isNotEmpty()) {
-                return@flatMap Outcome.Err(listOf(invalid(block.ref, "Incompatible reading and tool bindings")))
-            }
-            val rows = decode(block, index, file.lines)
-            bySource(choice.item, rows, tool, null).map { Bound(choice, it) }
-        }
-    }
 
     /** Keep empty overrides and omit inherited answers when constructing Overrides.targets. */
     fun bySource(
