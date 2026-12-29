@@ -4,8 +4,8 @@ Isolated Kotlin/JVM draft for `:platform`. The 37 memory tests cover pressure, a
 reservations and strip refunds. The strip harness adds three JVM tests and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for these commands.
 
-For eight additional Mid swap checks, point `h` at the H proposals from
-`7fa796127fd907b6b2c20179513bba2461300b77` and run
+For ten additional Mid swap checks, point `h` at the H proposals from
+`4b07c471c399365892e3a164186a8f34259f152c` and run
 `bash K/P47.05/strips.sh lib build-pair "$h/P37.13" K "$h/P37.14"`.
 H P37.14 supplies the allocation callback directly. The harness uses unmodified H sources.
 The test records the requested size and the bytes charged to each ceiling.
@@ -22,6 +22,14 @@ Once reporting recovers, a fresh 41-byte reservation fits and 42 fails. The pair
 stays on matching stills. If the meter fails after admission, the callback can
 veto either array. The loader never runs and all 41 bytes stay charged until
 the platform refund succeeds, just as for a partial load.
+
+Two tests apply critical pressure just before the 9-byte staging allocation.
+One engine byte has become evictable. Trimming it leaves the full 41-byte
+slot and 3-byte worker pinned. Returning staging then leaves 10 bytes free.
+If the meter fails during pressure, staging is vetoed and both refunds fail.
+After repair, refund the worker first. A moderate signal must finish the
+interrupted critical trim. Exactly 4 bytes now fit. Refunding the slot lets
+that replacement grow by 41 bytes. Duplicate refunds free nothing.
 
 | Tier | Soft MiB | Hard MiB |
 | --- | ---: | ---: |

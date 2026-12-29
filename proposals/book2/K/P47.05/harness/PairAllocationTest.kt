@@ -18,16 +18,20 @@ class PairAllocationTest {
     @Test fun failedVerificationLeavesOnlyTheWorkerCharged() = swap(3, 44, 44, Loss.VERIFY)
     @Test fun lostMeterVetoesRetainedArray() = swap(3, 44, 44, Loss.RETAINED)
     @Test fun lostMeterVetoesStagingArray() = swap(3, 44, 44, Loss.STAGING)
+    @Test fun criticalTrimBeforeStagingKeepsBothPins() = swap(3, 44, 44, pressure = true)
+    @Test fun interruptedTrimBeforeStagingSurvivesWorkerRefund() = swap(3, 44, 44, Loss.STAGING, pressure = true)
 
     private enum class Loss { PREFLIGHT, VERIFY, RETAINED, STAGING, LOADER }
 
-    private fun swap(worker: Long, pairFree: Long, globalFree: Long, loss: Loss? = null) {
+    private fun swap(worker: Long, pairFree: Long, globalFree: Long, loss: Loss? = null, pressure: Boolean = false) {
         val budget = MemoryBudget(DeviceTier.Mid)
         val baseline = budget.hardBytes - globalFree
         val shared = 109_999_999L - pairFree
         val outage = IllegalStateException("Engine meter offline")
         var readsLeft = -1
         var failedReads = 0
+        var resident = baseline
+        var cold = false
         val engine = object : Pool {
             override val name = "engine-resources"
             override fun bytes(): Long {
@@ -36,15 +40,21 @@ class PairAllocationTest {
                     throw outage
                 }
                 if (readsLeft > 0) readsLeft--
-                return baseline
+                return resident
             }
-            override fun trim(toBytes: Long) = Unit // Visible baseline includes shared bytes once.
+            override fun trim(toBytes: Long) {
+                if (cold && toBytes == 0L) {
+                    resident--
+                    cold = false
+                }
+            }
         }
         budget.register(engine)
         val requests = mutableListOf<Triple<Long, Long, Long>>()
         val loads = mutableListOf<Side>()
         val attempts = mutableListOf<Side>()
         var slot: MemoryBudget.Reservation? = null
+        lateinit var scratch: MemoryBudget.Reservation
         lateinit var viewer: ObjectPair.BufferViewer
         viewer = ObjectPair.BufferViewer({ shared }, { side, _ ->
             val replaced = side == Side.Lower && viewer.pixels(Side.Upper) == null
@@ -52,10 +62,25 @@ class PairAllocationTest {
         }, { bytes, reserved ->
             for (side in Side.entries) assertNull(viewer.pixels(side))
             val veto = reserved == 44L && (loss == Loss.RETAINED && bytes == 32L || loss == Loss.STAGING && bytes == 9L)
-            if (veto) {
-                readsLeft = 0
+            if (veto) readsLeft = 0
+            if (pressure && bytes == 9L) {
+                // One engine byte becomes evictable after the retained array but before staging.
+                cold = true
+                if (veto) {
+                    assertSame(outage, assertThrows(IllegalStateException::class.java) {
+                        budget.onPressure(PressureLevel.CRITICAL)
+                    })
+                } else {
+                    budget.onPressure(PressureLevel.CRITICAL)
+                }
+                assertEquals(if (veto) baseline else baseline - 1, resident)
+                assertEquals(44L, reserved)
+                assertEquals(41L, slot?.bytes)
+                assertEquals(worker, scratch.bytes)
+            } else if (veto) {
                 assertSame(outage, assertThrows(IllegalStateException::class.java) { budget.check() })
-            } else {
+            }
+            if (!veto) {
                 requests += Triple(bytes, reserved, budget.check().remainingBytes - baseline)
             }
             !veto
@@ -89,7 +114,7 @@ class PairAllocationTest {
         fun item(id: String) = ObjectPair.Item(id, 1.0, pose, listOf(ObjectPair.Still(id, pose)), 32L)
         val pair = ObjectPair(item("a"), item("b"), ObjectPair.Tier.Mid, host)
         assertTrue(pair.frames(1.0).first().live)
-        val scratch = requireNotNull(budget.tryReserve(engine, worker))
+        scratch = requireNotNull(budget.tryReserve(engine, worker))
         val interrupted = loss == Loss.PREFLIGHT || loss == Loss.VERIFY
         val admitted = minOf(pairFree, globalFree) >= worker + 41 && !interrupted
         val loaded = admitted && loss != Loss.RETAINED && loss != Loss.STAGING
@@ -100,7 +125,7 @@ class PairAllocationTest {
             val frames = pair.frames(1.0)
             val expected = mutableListOf(Triple(32L, 40L, 40L), Triple(8L, 40L, 40L))
             if (admitted && loss != Loss.RETAINED) expected += Triple(32L, 44L, 44L)
-            if (loaded) expected += Triple(9L, 44L, 44L)
+            if (loaded) expected += Triple(9L, 44L, if (pressure) 43L else 44L)
             assertEquals(expected, requests)
             assertEquals(if (pairFree >= worker + 41) Side.entries else listOf(Side.Upper), attempts)
             assertEquals(if (loaded) Side.entries else listOf(Side.Upper), loads)
@@ -108,6 +133,11 @@ class PairAllocationTest {
             assertEquals(listOf("a", if (live) null else "b"), frames.map { it.still })
             assertEquals(listOf(pose, pose), frames.map { it.pose })
             assertEquals(ObjectPair.Usage(shared, 0, if (live) 32 else 0, worker), viewer.measure())
+            if (pressure && live) {
+                assertEquals(32L, slot?.bytes)
+                assertEquals(budget.hardBytes - 10, budget.check().remainingBytes)
+                assertNull(budget.tryReserve(engine, 11))
+            }
             if (interrupted) {
                 assertEquals(1, failedReads)
                 assertNull(slot)
@@ -127,7 +157,7 @@ class PairAllocationTest {
             if (failedRefund) {
                 assertEquals(41L, slot?.bytes)
                 assertFalse(requireNotNull(slot).retain(32L))
-                assertSame(outage, assertThrows(IllegalStateException::class.java) {
+                if (!pressure) assertSame(outage, assertThrows(IllegalStateException::class.java) {
                     budget.onPressure(PressureLevel.CRITICAL)
                 })
             }
@@ -135,21 +165,33 @@ class PairAllocationTest {
         assertEquals(ObjectPair.Usage(shared, 0, 0), viewer.measure())
         if (failedRefund) {
             assertSame(outage, assertThrows(IllegalStateException::class.java) { scratch.release() })
+            assertEquals(worker, scratch.bytes)
             readsLeft = -1
-            assertEquals(budget.hardBytes, budget.check().remainingBytes)
+            if (!pressure) assertEquals(budget.hardBytes, budget.check().remainingBytes)
         }
-        slot?.release()
-        val available = globalFree - worker
+        val workerFirst = pressure && failedRefund
+        if (workerFirst) {
+            scratch.release()
+            assertEquals(41L, slot?.bytes)
+            assertEquals(baseline, resident)
+            budget.onPressure(PressureLevel.MODERATE)
+            assertEquals(baseline - 1, resident)
+            assertEquals(budget.hardBytes - 4, budget.check().remainingBytes)
+        } else {
+            slot?.release()
+        }
+        val lastBytes = if (workerFirst) 41L else worker
+        val available = globalFree - lastBytes + if (pressure) 1 else 0
         assertNull(budget.tryReserve(engine, available + 1))
         val next = requireNotNull(budget.tryReserve(engine, available))
-        scratch.release()
-        assertTrue(next.tryGrow(worker))
+        if (workerFirst) requireNotNull(slot).release() else scratch.release()
+        assertTrue(next.tryGrow(lastBytes))
         slot?.release()
         scratch.release()
         assertNull(budget.tryReserve(engine, 1))
         next.release()
         val action = budget.check()
-        assertEquals(baseline, action.remainingBytes)
+        assertEquals(if (pressure) baseline - 1 else baseline, action.remainingBytes)
         assertFalse(action.requestStills || action.dropBackdrops)
         assertEquals(budget.hardBytes, budget.peakBytes)
     }
