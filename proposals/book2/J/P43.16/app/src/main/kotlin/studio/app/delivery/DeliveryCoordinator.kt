@@ -62,8 +62,9 @@ internal class InstallationReceipts<D : Any> {
     }
 
     val discards get() = pending.values.mapNotNull { it.discard }
-    fun generation(id: UnitId, current: Long?): Long? =
-        current?.takeIf { it > 0 && (pending[id]?.generation ?: it) == it }
+    /** Only an independent, trusted inventory can identify a base or already settled generation. */
+    fun generation(id: UnitId, current: Long?, uncharged: Long?): Long? =
+        current?.takeIf { it > 0 && (pending[id]?.generation ?: uncharged) == it }
 
     fun discard(event: Discard, current: Long?, now: Long, confirm: (D) -> Boolean): Boolean {
         val id = event.attempt.id
@@ -80,10 +81,10 @@ internal class InstallationReceipts<D : Any> {
         return true
     }
 
-    fun verify(id: UnitId, generation: Long, current: Long?, confirm: (D) -> Boolean): Boolean {
-        if (generation <= 0 || generation != current) return false
-        val prior = pending[id] ?: return true // Uncharged base or previously verified installation.
-        if (prior.discard != null || generation != prior.generation || !confirm(prior.dispatch)) return false
+    fun verify(id: UnitId, expected: Long, current: Long?, uncharged: Long?, confirm: (D) -> Boolean): Boolean {
+        if (expected != generation(id, current, uncharged)) return false
+        val prior = pending[id] ?: return true
+        if (prior.discard != null || !confirm(prior.dispatch)) return false
         pending.remove(id)
         return true
     }
@@ -141,7 +142,8 @@ internal interface DeliveryWriter : PackDelivery {
     val active: Attempt?
     val reserved: Attempt?
     val stopping: Boolean
-    fun requestStop(attempt: Attempt): Boolean
+    /** Check the calling shell and enqueue cancellation of the original dispatch in one writer turn. */
+    fun requestStop(caller: Any, attempt: Attempt): Boolean
     val receipts: DispatchReceipts
     /** A stale binding cannot authorize work, even when no file was verified on this pass. */
     val installationsCurrent: Boolean
@@ -171,8 +173,7 @@ internal class DeliveryCoordinator(
     fun stop(attempt: Attempt): Boolean {
         if (client !== port.client || port.active !== attempt) return false
         if (port.reserved !== attempt) return false
-        if (port.requestStop(attempt)) port.cancel(attempt.id)
-        return true
+        return port.stopping || port.requestStop(client, attempt)
     }
 
     private fun checked(r: Request, writer: Any, file: File): Long? {
