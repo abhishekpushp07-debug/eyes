@@ -17,8 +17,6 @@ import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.Way
 import studio.script.model.Vocab
 
-private val film = Regex("""\[video, [0-9]+\.[0-5][0-9]]""")
-
 internal class LooseDraft(
     val number: Int,
     private val marks: MutableMap<String, Pair<String, String>>,
@@ -127,8 +125,7 @@ internal class LooseDraft(
         } else {
             if (needsThread) issue("LOOSE_THREAD_NEEDED", line.line)
             countMessage(message)
-            // Only the agreed film tag is new. Other tags on this line still go to the compiler.
-            pieces.last().add(RawLine.Candidate(line.line, line.text.replace(film, "")))
+            pieces.last().add(line)
         }
     }
 
@@ -167,12 +164,12 @@ internal class LooseDraft(
     private fun countMessage(message: RawMessage) {
         messages++
         history.getOrPut(phone) { mutableListOf() }.add(Fold.normalize(message.text))
-        films += film.findAll(message.text).count()
         val ref = SourceRef("chapter.txt", message.line)
         val item = Item.Message(message.time, message.who, message.text, message.me, ref)
         for (media in MediaTags.extract(item).value.media) {
             when (media) {
                 is Media.Voice -> voices++
+                is Media.Video -> films++
                 is Media.Photo -> pictures += media.count
                 is Media.Screenshot -> pictures += media.count
                 is Media.Scan -> pictures += media.count
