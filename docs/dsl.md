@@ -29,7 +29,8 @@ Tested in this order on each trimmed, non-empty line.
 Every item happens in a thread, in an app, or in a scene (off the phone). `@` sets a thread, or an app when the name is one of the title's app labels. The ledger-open event sets the ledger app until the next `@`. Items before the first `@` are in a scene. Context is assigned by position in the file, as the reference parser does.
 
 `@ CALL · <who>` opens the line to one contact and needs no declaration. `Incoming voice call` or `Calling` before it makes the phone ring; `call ended` closes the line, and what follows
-goes on where the story was before the call, except a message, which names its chat again. The compiler refuses a call that never ends on one of its roads, a second call while one is open, an
+goes on where the story was before the call, except a message, which names its chat again. An answer may hang up: `- [ok] Bye. => * Voice call ended · Ravi · 0 min 05 sec {BYE}`. The call is over when every
+answer ends it or the story below does; what is said only to those who stayed stands under `% IF -BYE`. The compiler refuses a call that never ends on one of its roads, a second call while one is open, an
 end that names somebody else, and a caller who is not in the cast.
 
 ## 7.4 Time
@@ -82,7 +83,7 @@ An outcome is split on ` · ` outside double quotes into beats. Each beat is cla
 | 2 | `"text"` then optional tail | another message from the previous speaker of this outcome |
 | 3 | unquoted lead ending a sentence, then `ALIAS: "text"` | narration, then a message |
 | 4 | lead containing the word `later`, then `: "text"` | a delayed message from the previous speaker |
-| 5 | a typing, presence or ride line | that system event |
+| 5 | a typing, presence or ride line, or the end of a call as it stands on a line of its own, `* ` included or not | that system event |
 | 6 | anything else | narration; quotes stay inside |
 
 If the alias in form 1 or 3 cannot speak in the current context (it is a one-to-one chat with someone else, an app or a scene), the whole beat stays narration and is listed for review.

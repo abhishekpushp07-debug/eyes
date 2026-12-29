@@ -58,8 +58,18 @@ internal object CallResolver {
             }
         val grammar = EventGrammar(manifest)
         return nobody +
-            tree.episodes.mapNotNull { it.ast }.flatMap { episode ->
-                CallWalk(tree.resolved, cast, grammar).also { episode.items.forEach(it::read) }.finish()
+            tree.episodes.flatMap { episode ->
+                val answers =
+                    CallAnswers(manifest, cast) {
+                        episode.bindings.overrides.choices[it]
+                            ?.effectMode
+                    }
+                val road = CallWalk(tree.resolved, cast, grammar, answers)
+                episode.ast
+                    ?.items
+                    .orEmpty()
+                    .forEach(road::read)
+                road.finish()
             }
     }
 
@@ -77,6 +87,7 @@ private class CallWalk(
     private val resolved: ResolvedEpisodes,
     private val cast: Cast,
     private val grammar: EventGrammar,
+    private val answers: CallAnswers,
 ) {
     private class Open(
         val line: ThreadDef,
@@ -90,27 +101,43 @@ private class CallWalk(
     private var open: Open? = null
     private var beforeBranch: Open? = null
 
-    /** Ended in one alternative only. The other road still has to end it. */
+    /** Ended in one alternative or in one answer only. The other road still has to end it. */
     private var half: Open? = null
+
+    /** The answer that hung up while another road stayed on the line. */
+    private var gone: SourceRef? = null
 
     /** The phone rings with this person, or dials them. */
     private var ringing: ContactId? = null
 
     fun read(item: Item) {
         when (item) {
-            is Item.BranchOpen -> branch(true)
+            is Item.BranchOpen -> {
+                branch(true)
+            }
 
-            is Item.BranchClose -> branch(false)
+            is Item.BranchClose -> {
+                branch(false)
+            }
 
             // What happened in an old chat is over.
-            is Item.Event -> if (thread(item.ref)?.kind == ThreadKind.ARCHIVE) spoken(item.ref) else event(item)
+            is Item.Event -> {
+                if (thread(item.ref)?.kind == ThreadKind.ARCHIVE) spoken(item.ref) else event(item)
+            }
 
             // A question on a ringing phone neither answers it nor hangs up.
-            is Item.Choice -> if (ringing == null) spoken(item.ref)
+            is Item.Choice -> {
+                if (ringing == null) spoken(item.ref)
+                resolved.contexts[item.ref]?.let { ask(item, it) }
+            }
 
-            is Item.Message, is Item.Pin -> spoken(item.ref)
+            is Item.Message, is Item.Pin -> {
+                spoken(item.ref)
+            }
 
-            else -> Unit
+            else -> {
+                return
+            }
         }
     }
 
@@ -121,6 +148,25 @@ private class CallWalk(
         } else if (open == null && beforeBranch != null) {
             half = beforeBranch
         }
+    }
+
+    /** Each answer is a road. The call is over when all of them have hung up. */
+    private fun ask(
+        item: Item.Choice,
+        context: Context,
+    ) {
+        val ends = answers.hangUps(item, context)
+        if (ends.isEmpty()) return
+        val call = open ?: half
+        for (end in ends) {
+            if (call != null && !end.last) refuse(end.ref, "This answer hangs up, and the talk goes on after it.")
+            close(call, cast.caller(end.who), end.ref)
+        }
+        val over = answers.allHangUp(item, context)
+        if (over) ringing = null
+        open = null
+        half = call.takeUnless { over }
+        gone = ends.first().ref.takeIf { half != null }
     }
 
     private fun event(item: Item.Event) {
@@ -151,16 +197,18 @@ private class CallWalk(
 
     /** The story goes on, and on one road nobody has hung up. */
     private fun forgetHalf() {
-        half?.let(::neverEnds)
+        neverEnds(half ?: return)
         half = null
+        gone = null
     }
 
     /** Any item of the story: on the line it opens the call, on the main road elsewhere it needs the line closed. */
     private fun spoken(ref: SourceRef) {
         ringing = null
         val line = thread(ref)?.takeIf { it.kind == ThreadKind.CALL }
+        if (line != null && line == half?.line) stayOn()
         val before = open?.line
-        if (line != null && line == half?.line) half = null
+        if (!inside && line != null && line == before) goesOnWithout()
         if (!inside) forgetHalf()
         if (line == null || line == before) return
         if (before != null) refuse(ref, BUSY)
@@ -168,19 +216,39 @@ private class CallWalk(
         writtenHere = true
     }
 
+    /** Whoever did not hang up is still on the line. */
+    private fun stayOn() {
+        open = half
+        half = null
+    }
+
+    /** The roads have met again, and one of them has no line any more. */
+    private fun goesOnWithout() {
+        gone?.let { refuse(it, GONE) }
+        gone = null
+    }
+
     private fun end(
         who: ContactId?,
         ref: SourceRef,
     ) {
-        val call = open ?: half
+        close(open ?: half, who, ref)
+        if (open == null) half = null
+        open = null
+        ringing = null
+        gone = null
+    }
+
+    private fun close(
+        call: Open?,
+        who: ContactId?,
+        ref: SourceRef,
+    ) {
         if (call == null) {
             if (ringing == null || ringing != who) strayEnds.add(ref)
         } else if (call.line.members.singleOrNull() != who) {
             refuse(ref, "Somebody else is on the line.")
         }
-        if (open == null) half = null
-        open = null
-        ringing = null
     }
 
     fun finish(): List<Problem> {
@@ -202,6 +270,9 @@ private class CallWalk(
     private companion object {
         const val BUSY = "One call at a time. End the first call before the next one."
         const val NEVER_ENDS = "This call never ends. Close it with '* Voice call ended · …' on every road."
+        const val GONE =
+            "This answer hangs up, and below the talk goes on for everybody. End the call in every answer, " +
+                "or put what follows under '% IF'."
         const val OFF_SCREEN = "No call is open here. Was it off the screen?"
     }
 }
