@@ -64,7 +64,7 @@ private class Signs(
                     lines.associateWith { line ->
                         devices(rule).filter { shows(it, line) }.map { it.id }.toSet()
                     }
-                val reach = Worlds(talk, lines, rule.reader, at, Watched(rule.id, signs)).verdict().reach
+                val reach = Worlds(talk, lines, rule.reader, Judged(at), Watched(rule.id, signs)).verdict().reach
                 val world = (reach as? Reach.Unless)?.flags?.let { " in the world $it" }.orEmpty()
                 if (reach == Reach.Yes) null else rule.id to problem(question, message, rule, world)
             }

@@ -2,6 +2,7 @@ package studio.script.compiler.check
 
 import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.FlagId
+import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
@@ -40,14 +41,28 @@ internal class CustodyCheck(
     private fun twice(): List<Problem> =
         rows.hands.filter { it.thing }.groupBy { it.held.thing }.flatMap { (thing, hands) ->
             val sorted = hands.sortedBy { it.held.from }
-            worlds
-                .of(sorted.map { it.held }.flags())
-                .flatMap { world ->
-                    val here = sorted.filter { it.held.given?.holds(world) != false }
-                    here.filterIndexed { index, two -> here.take(index).any { it.held.meets(two.held) } }
-                }.distinct()
-                .map { invalid(it.ref, "Two people hold '$thing' at one time", ProblemCode.STORY_HELD_TWICE) }
+            sorted.mapIndexedNotNull { index, two ->
+                val fault =
+                    sorted.take(index).firstNotNullOfOrNull { twice(thing, it.held, two.held) }
+                fault?.let { invalid(two.ref, it, ProblemCode.STORY_HELD_TWICE) }
+            }
         }
+
+    private fun twice(
+        thing: String,
+        one: Held,
+        two: Held,
+    ): String? {
+        if (!one.meets(two)) return null
+        val ways = worlds.of(listOf(one, two).flags())
+        return when (ways.getOrNull()?.any { world -> one.isIn(world) && two.isIn(world) }) {
+            true -> "Two people hold '$thing' at one time"
+            false -> null
+            null -> ways.problemsOrEmpty().first().message
+        }
+    }
+
+    private fun Held.isIn(world: Set<FlagId>): Boolean = given?.holds(world) != false
 
     private fun Held.meets(later: Held): Boolean {
         val end = until
@@ -66,9 +81,11 @@ internal class CustodyCheck(
             val ref = episode.sources.refs[pc]
             papers.groupBy { it.paper.subject }.flatMap { (_, same) ->
                 val flags = rows.held.filter { it.thing == same.first().paper.subject }.flags() + same.flags()
-                val cases = worlds.of(flags, place).flatMap { world -> same.cases(question, world) }
+                val ways = worlds.of(flags, place)
+                val unproven = (ways as? Outcome.Err)?.problems.orEmpty().map { invalid(ref, it.message, it.code) }
+                val cases = ways.getOrNull().orEmpty().flatMap { world -> same.cases(question, world) }
                 val liars = cases.map { it.paper }.distinct().mapNotNull { liar(it, talk.moment(ref)) }
-                faults(cases, flags).map { invalid(ref, it, ProblemCode.BIND_FACT_INVALID) } + liars
+                faults(cases, flags).map { invalid(ref, it, ProblemCode.BIND_FACT_INVALID) } + liars + unproven
             }
         }
 

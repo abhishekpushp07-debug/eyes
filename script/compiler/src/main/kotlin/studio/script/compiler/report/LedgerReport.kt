@@ -165,7 +165,12 @@ private class LedgerPage(
         at: Passed? = null,
         say: (Set<FlagId>) -> List<String>,
     ): List<Pair<String?, List<String>>> {
-        val said = worlds.of(flags, at).groupBy(say)
+        val said =
+            worlds
+                .of(flags, at)
+                .getOrNull()
+                .orEmpty()
+                .groupBy(say)
         if (said.isEmpty()) return listOf(null to listOf("is in too many worlds to tell"))
         return said.map { (words, where) ->
             val others = said.filterKeys { it != words }.values.flatten()
@@ -183,8 +188,8 @@ private class LedgerPage(
 
     /** Two answers can exclude each other without a word about it in the script. */
     private fun FlagExpr?.canBe(): Boolean {
-        val ways = worlds.of(this?.flags ?: return true)
-        return ways.isEmpty() || ways.any(::holds)
+        val ways = worlds.of(this?.flags ?: return true).getOrNull()
+        return ways == null || ways.any(::holds)
     }
 
     private fun line(
