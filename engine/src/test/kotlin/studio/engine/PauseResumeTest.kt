@@ -4,6 +4,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.director.Recap
 import studio.engine.director.RevealLoop
 import studio.engine.world.World
 import studio.script.model.ContactKind
@@ -68,12 +69,15 @@ internal class PauseResumeTest {
     @Test
     fun onlyAnAbsenceLongerThanTheCeilingShowsTheRecap() {
         timingDirector(profile).use { time ->
-            for (duration in listOf(TICK, profile.ceilMs, profile.ceilMs.inc())) {
+            val hours = Recap.RETURN_AFTER_MS
+            for (duration in listOf(TICK, profile.ceilMs, profile.ceilMs.inc(), hours, hours.inc())) {
                 time.director.pause()
                 time.advance(duration)
                 time.director.resume()
                 time.advance(NONE.toLong())
-                assertEquals(duration > profile.ceilMs, time.director.state.value.recap != null)
+                val recap = time.director.state.value.recap
+                assertEquals(duration > profile.ceilMs, recap != null)
+                assertEquals(duration > hours, recap?.page == true)
             }
         }
     }

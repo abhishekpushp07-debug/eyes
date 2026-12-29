@@ -9,6 +9,7 @@ import studio.script.model.ir.Op
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** He was away for hours, and a question with eight seconds still stands there. */
 internal class RecapClockTest {
@@ -28,6 +29,23 @@ internal class RecapClockTest {
             v.advance(LEFT - TICK)
             assertEquals(emptyList(), v.inputs)
             v.advance(TICK)
+            assertEquals(expired, v.inputs)
+        }
+    }
+
+    /** A real call for a minute, while the page is open. It is still there, and so is his time. */
+    @Test
+    fun aMinuteAwayDoesNotTurnThePage() {
+        away().use { v ->
+            v.now(Intent.Resume, Intent.Pause)
+            v.advance(A_MINUTE.toLong())
+            v.now(Intent.Resume)
+            v.advance(WHILE_HE_READS)
+            assertEquals(true, v.screen.recap?.page)
+            assertEquals(emptyList(), v.inputs)
+            v.now(Intent.DismissRecap(v.director.state.value.playback))
+            assertNull(v.screen.recap)
+            v.advance(LEFT)
             assertEquals(expired, v.inputs)
         }
     }

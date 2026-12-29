@@ -70,7 +70,7 @@ public class RevealLoop(
     /** Whoever goes on playing has left the recap, also where no page of it was shown. A line that sends itself plays nothing. */
     override fun onStep(step: Step) {
         mailbox.trySend {
-            if (!composer.alone) clocks.covered = false
+            if (!composer.alone) leaveRecap()
             composer.alone = false
             enqueue(step)
         }
@@ -91,7 +91,7 @@ public class RevealLoop(
     internal fun dismissRecap() {
         mailbox.trySend {
             waitingForRecap = false
-            clocks.covered = false
+            leaveRecap()
         }
     }
 
@@ -176,7 +176,7 @@ public class RevealLoop(
 
     override fun hurry() {
         mailbox.trySend {
-            clocks.covered = false
+            leaveRecap()
             skipOne()
         }
     }

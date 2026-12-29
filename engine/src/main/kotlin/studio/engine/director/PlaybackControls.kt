@@ -37,8 +37,9 @@ internal fun Playback.thaw() {
         progress.hold = ZERO_MS
     }
     val away = clock.monotonicMs() - pause.at
-    val recap = if (away > profile.ceilMs) Recap(current.notices) else null
-    clocks.covered = away > Recap.RETURN_AFTER_MS
+    // A page that he has not left stays, however short he was away this time.
+    clocks.covered = clocks.covered || away > Recap.RETURN_AFTER_MS
+    val recap = if (clocks.covered || away > profile.ceilMs) Recap(current.notices, clocks.covered) else null
     current =
         current.copy(
             mode = pause.mode,
@@ -48,6 +49,12 @@ internal fun Playback.thaw() {
         )
     if (pause.focus != current.focus) changeFocus(pause.focus)
     comeAnyway()
+}
+
+/** The page and the clocks behind it go together. */
+internal fun Playback.leaveRecap() {
+    clocks.covered = false
+    current = current.copy(recap = null)
 }
 
 internal fun Playback.changePace(pace: Pace) {

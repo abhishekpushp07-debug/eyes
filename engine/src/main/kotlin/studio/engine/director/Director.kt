@@ -54,8 +54,10 @@ public data class Gate(
     val reason: String,
 )
 
+/** [page]: he was away so long that a page tells him what has happened. The clocks stand behind it until he leaves it. */
 public data class Recap(
     val lastNotices: PersistentList<Notice>,
+    val page: Boolean = false,
 ) {
     public companion object {
         public const val RETURN_AFTER_MS: Long = 21_600_000L
