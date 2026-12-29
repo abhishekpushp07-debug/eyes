@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.ToolKinds
 import studio.engine.vm.actTargets
 import studio.engine.vm.dismissible
 import studio.engine.vm.matchingOption
@@ -54,6 +55,9 @@ public data class InteractionView(
     val actTargets: PersistentSet<Target>,
     val context: Ctx = OpContext.InScene,
 ) {
+    /** The tool stays open while the player fetches things from other apps. */
+    public val roams: Boolean get() = tool in ToolKinds.roaming
+
     /** Clock controls reveal the accepted shapes, never the expected row or endpoints. */
     public class ClockInputs internal constructor(
         public val rows: Boolean,

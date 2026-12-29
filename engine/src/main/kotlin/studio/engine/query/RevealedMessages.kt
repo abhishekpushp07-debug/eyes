@@ -149,14 +149,14 @@ public fun TitleSession.confirmSearchOption(
     completed: (Boolean) -> Unit,
 ): Boolean = submitSearchOption(frame, option, misses, elapsedMs, completed)
 
-/** A cross can select any visible source, even if no option names its kind. Other tools offer only live kinds. */
+/** An argument can select any visible source, even if no option names its kind. Other tools offer only live kinds. */
 internal fun TitleSession.permitsAnswer(
     frame: SessionState,
     input: Input.Submit,
     targets: List<Target>,
 ): Boolean {
     val prompt = frame.interaction ?: return false
-    if (prompt.present == Presentation.TOOL && prompt.tool == "cross") {
+    if (prompt.present == Presentation.TOOL && prompt.handsInPieces) {
         return visibleCrossSubmission(frame, input)
     }
     return targets.any { it::class == input.target::class } && validMessage(frame, input)

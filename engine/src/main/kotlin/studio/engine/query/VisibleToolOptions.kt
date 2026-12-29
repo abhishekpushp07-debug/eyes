@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.ToolKinds
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.matches
 import studio.engine.vm.matchingOption
@@ -49,7 +50,7 @@ private fun SessionState.candidates(
     elapsedMs: Long,
 ): PersistentList<OptionView> {
     if (toolOptionDelayMs != null) return delayedOptions(elapsedMs)
-    if (prompt.present != Presentation.TOOL || prompt.tool !in COUNTED) return persistentListOf()
+    if (prompt.present != Presentation.TOOL || prompt.tool !in ToolKinds.counted) return persistentListOf()
     val pack = view.pack ?: return persistentListOf()
     val tried =
         view.raw.pending
@@ -132,10 +133,10 @@ private fun TitleSession.visibleInput(
     prompt: InteractionView,
     input: Input.Submit,
 ): Boolean =
-    when (prompt.tool) {
-        "cross" -> visibleCrossSubmission(frame, input)
-        "clock" -> visibleClockTarget(frame, input)
-        "compare" -> frame.pickerRow(this, input.target)
+    when {
+        prompt.handsInPieces -> visibleCrossSubmission(frame, input)
+        prompt.tool == "clock" -> visibleClockTarget(frame, input)
+        prompt.tool == "compare" -> frame.pickerRow(this, input.target)
         else -> false
     }
 
@@ -149,5 +150,4 @@ private fun SessionState.pickerRow(
         else -> false
     }
 
-private val COUNTED = setOf("clock", "cross")
 private const val NONE = 0
