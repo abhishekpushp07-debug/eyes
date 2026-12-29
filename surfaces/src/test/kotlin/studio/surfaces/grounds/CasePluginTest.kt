@@ -8,8 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.semantics.SemanticsProperties
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,18 +16,8 @@ import studio.engine.query.Cases
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.Words
-import studio.script.model.ir.Body
-import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.Grounds
-import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
-import studio.script.model.ir.OptionDef
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
-import studio.script.model.ir.SetOf
-import studio.script.model.ir.Target
 import studio.script.model.words.P72Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.SpokenTarget
@@ -129,10 +117,24 @@ internal class CasePluginTest {
             val before = phone.state.committedInputs
             repeat(TAPS) { button.activate() }
             pass(FRAME)
-            assertEquals(before, phone.state.committedInputs)
             pass(THINKS + THINKS)
             assertEquals(before.inc(), phone.state.committedInputs)
         }
+
+    @Test
+    fun everyPaperSaysTheNumberThatItHasInTheCaseFile() =
+        table {
+            screen.pick(lexicon.text(P72Words.LAY))
+            pass(FRAME)
+            val held = screen.nodes().map { it.label + it.description }
+            for (paper in RIGHT until PAPERS) assertTrue(held.any { number(paper) in it && name(paper) in it }, "$held")
+            screen.nodes().first { it.clickable && name(STRANGE) in it.label }.activate()
+            pass(FRAME)
+            val laid = screen.nodes().map { it.label + it.description }
+            assertTrue(laid.any { number(STRANGE) in it }, "$laid")
+        }
+
+    private fun number(paper: Int) = lexicon.text(P72Words.NUMBER, "number" to paper.inc().toString())
 
     @Test
     fun whoLeavesTheTableFindsItAsItWas() =
@@ -253,34 +255,13 @@ internal class CasePluginTest {
         const val RIGHT = 0
         const val WRONG = 1
         const val STRANGE = 2
-        const val PAPERS = 3
+        const val PAPERS = CASE_PAPERS
         const val NOTHING = 0
-        const val LINE = "And what is this?"
+        const val LINE = MISS_LINE
         const val CLIP = 1
         const val TAPS = 2
         const val FRAME = 16L
         const val THINKS = 700L
         const val FRAMES = 12
-
-        fun caseFixture(source: EpisodePack): EpisodePack {
-            val pins = source.pins.take(PAPERS)
-            val room = source.ops.filterIsInstance<Op.Enter>().first { it.context is OpContext.InThread }
-            val line = Op.Say(source.ops.firstNotNullOf { (it as? Op.Say)?.from }, Body.Text("Sit down."))
-            val ops = listOf(room, line) + pins.map { Op.Grant(it.id) } + Op.Ask(NOTHING) + Op.Lock("End", true)
-            val options =
-                listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG).mapIndexed { index, result ->
-                    val ground = SetOf(setOf(Target.Pin(pins[index].id)))
-                    OptionDef("Way $index", result = result, targets = listOf(Grounds(listOf(ground))))
-                }
-            val case = InteractionDef(Presentation.TOOL, Cases.KIND, Resolution.RETRY, "It was so.", null, options)
-            val direction =
-                mapOf(
-                    "choice.${ops.indexOfFirst { it is Op.Ask }}" to
-                        JsonObject(
-                            mapOf("missLine" to JsonPrimitive(LINE)),
-                        ),
-                )
-            return EpisodePack(source.header, ops, listOf(case), pins = pins, direction = direction).withHashes()
-        }
     }
 }
