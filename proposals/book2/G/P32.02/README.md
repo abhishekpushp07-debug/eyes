@@ -56,15 +56,20 @@ revealed occurrence, or null if stale. A later selection supersedes the previous
 owns writer validation and submission. Keep whole-panel actions separate. Neither route should
 disclose an offer's expected field.
 
-When the same opening accepts both picture and time picks, use that panel for both. Pass the
-normalized image coordinates from the P32.01 tap or lift callback to selectRing(x, y), or use
-prepareRing(x, y, attempt) for delayed confirmation. Both routes preserve the exact occurrence.
-The caller selects a ring without answering. Keep hit testing and submission in their existing
-hosts. A time pick retires a pending ring and vice versa, including equal repeat picks. Invalid
-points and informational lines leave the existing selection alone. Cancel the gesture detector
-on transform changes, and dismiss the panel on replacement so old lifts cannot reach a new page.
-Do not require Info or capture data for ordinary image gestures. The session writer outlives the
-viewer and owns the accepted grant or share through completion.
+When a question accepts both picture and time picks, mount one PhotoDisplay on its own resolved
+panel. Pass the same DetailsAnswer.Attempt as for the whole panel. Give active a side-effect-free
+lookup of that exact displayed occurrence's live attempt, or null while unavailable. Route both
+normalized P32.01 tap and lift coordinates to display.ring(x, y). Mount display.info(lexicon,
+visible) for each opening of Info and dismiss that footer on close. A closed or replaced footer
+retires its own time action. The image still accepts rings with Info hidden or no capture data.
+
+Use show to preview the selection and bind the supplied callback to a separate confirmation
+control. Discard a null result. Only the latest selection can confirm, including equal repeat
+picks. Invalid points and informational lines leave the existing selection alone. A whole-panel
+dispatch retires the display even after a known refusal. Dismiss the display on departure,
+question replacement or retry and remount on a fresh panel. Cancel gestures on transform changes.
+Keep ordinary image gestures independent of question availability. Hit testing and submission
+remain with the host. Viewer acknowledgement never releases a writer with a grant or share in flight.
 
 JVM evidence covers synthetic host doubles, grants and two panel content fixtures. The clock test
 checks all 1,440 minutes and both adjacent invalid values. To reproduce the earlier failure, restore
@@ -76,7 +81,9 @@ restore before and after sharing. They use an in-memory save callback. P30.15 at
 instant. A covered grant can skip that feedback. Actual writer delivery, save codec and atomic
 storage remain open.
 The pinned Compose footer still needs to bind these rows in place of its single info string.
-The ring tests use synthetic normalized coordinates. Mounted gesture routing remains open.
+PhotoDisplay tests use synthetic normalized coordinates and localized Info callbacks. They cover
+replacement during page lookup, stale footer actions, refused dispatch and dismissal during a share.
+Mounted gesture routing remains open.
 Keep real host compilation, shutter check, P32.01, P26.10, P19.05,
 binding and lexicon delivery, viewer wiring, submission and Android SHOT open. Preserve the Book 1
 GO, P25.25, owner GO and approved immutable P26.01 holds.

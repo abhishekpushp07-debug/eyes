@@ -131,6 +131,16 @@ internal class PhotoTimes<M : Any> private constructor(
             selected = null
             return null
         }
+        return confirmation(choice, attempt)
+    }
+
+    /** Bind an immediate viewer pick to the same selection slot as prepare and prepareRing. */
+    fun <T : Selection<M>> confirmation(
+        choice: T,
+        attempt: DetailsAnswer.Attempt,
+    ): ((DetailsAnswer.Attempt?) -> T?)? {
+        if (selected !== choice || !attempt.available) return null
+        val issued = attempt.dispatches
         var used = false
         return confirm@{ current ->
             if (used || selected !== choice) return@confirm null

@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import studio.apps.chat.answer.DetailsAnswer
 import studio.apps.chat.live.messageTime
 import studio.engine.query.mediaOrigin
 import studio.engine.session.SessionState
@@ -154,7 +155,15 @@ internal class PhotoFooter(
     words: Lexicon,
     private val visible: () -> Boolean,
     private val pick: (PhotoTimes.Choice<PhotoOccurrence>) -> Unit,
+    private val close: () -> Unit,
 ) {
+    constructor(
+        panel: PhotoTimes<PhotoOccurrence>,
+        words: Lexicon,
+        visible: () -> Boolean,
+        pick: (PhotoTimes.Choice<PhotoOccurrence>) -> Unit,
+    ) : this(panel, words, visible, pick, panel::dismiss)
+
     class Line(val text: String, val action: (() -> Unit)?)
 
     val lines = panel.rows.map { row ->
@@ -178,5 +187,58 @@ internal class PhotoFooter(
         }
     }
 
-    fun dismiss() = panel.dismiss()
+    fun dismiss() = close()
+}
+
+/** One resolved page and one question attempt. A pick only arms a separate confirmation control. */
+internal class PhotoDisplay(
+    private val panel: PhotoTimes<PhotoOccurrence>,
+    private val attempt: DetailsAnswer.Attempt,
+    private val active: () -> DetailsAnswer.Attempt?,
+    private val show: (PhotoTimes.Selection<PhotoOccurrence>, () -> PhotoTimes.Selection<PhotoOccurrence>?) -> Unit,
+) {
+    private val issued = attempt.dispatches
+    private var open = true
+    private var footer: PhotoFooter? = null
+
+    fun dismiss() {
+        open = false
+        footer?.dismiss()
+        panel.dismiss()
+    }
+
+    private fun live(): Boolean {
+        if (open && (active() !== attempt || !attempt.available || attempt.dispatches != issued)) dismiss()
+        return open
+    }
+
+    /** Use the normalized point from either a direct tap or a loupe lift, even with Info hidden. */
+    fun ring(x: Float, y: Float) {
+        if (!live()) return
+        val choice = panel.selectRing(x, y) ?: return
+        stage(choice, ::live)
+    }
+
+    fun info(words: Lexicon, visible: () -> Boolean): PhotoFooter {
+        footer?.dismiss()
+        lateinit var mounted: PhotoFooter
+        fun attached(): Boolean {
+            if (footer !== mounted || !live()) return false
+            if (!visible()) mounted.dismiss()
+            return footer === mounted
+        }
+        mounted = PhotoFooter(panel, words, ::attached, { stage(it, ::attached) }, {
+            if (footer === mounted) footer = null
+        })
+        footer = mounted
+        return mounted
+    }
+
+    private fun stage(choice: PhotoTimes.Selection<PhotoOccurrence>, current: () -> Boolean) {
+        if (!current()) return
+        val confirm = panel.confirmation(choice, attempt) ?: return
+        show(choice) {
+            if (current()) confirm(attempt)?.takeIf { current() } else null
+        }
+    }
 }

@@ -328,6 +328,139 @@ internal class ShutterTimesTest {
         "chat.info.device" to "D {device}",
     ))
 
+    private val attempt = DetailsAnswer.Attempt()
+    private var active: DetailsAnswer.Attempt? = attempt
+    private val previews = mutableListOf<PhotoTimes.Selection<PhotoOccurrence>>()
+    private val confirms = mutableListOf<() -> PhotoTimes.Selection<PhotoOccurrence>?>()
+
+    private fun display(source: PhotoSource = shutter, current: () -> PhotoPage? = { page }): PhotoDisplay {
+        val panel = requireNotNull(session.photoTimes(photos, page, source, words, current))
+        return PhotoDisplay(panel, attempt, { active }) { pick, confirm ->
+            previews.add(pick)
+            confirms.add(confirm)
+        }
+    }
+
+    @Test fun displayedRingAndInfoShareOneAttemptAndOnlyTheLatestPickCanConfirm() {
+        val view = display()
+        view.ring(0.25f, 1f)
+        val footer = view.info(lexicon) { true }
+        requireNotNull(footer.lines[0].action)()
+        view.ring(0.25f, 1f)
+        requireNotNull(footer.lines[1].action)()
+        view.ring(Float.NaN, 0f)
+        assertNull(footer.lines[2].action)
+        val ring = PhotoTimes.Ring(photo, 0.25f, 1f)
+        val taken = PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN)
+        val sent = PhotoTimes.Choice(photo, PhotoTimes.Field.SENT)
+        assertEquals(listOf(ring, taken, ring, sent), previews)
+        assertEquals(listOf(null, null, null, sent), confirms.map { it() })
+        assertNull(confirms.last()())
+        assertEquals(0L, attempt.dispatches)
+    }
+
+    @Test fun replacingAndHidingInfoRetiresOnlyItsOwnControls() {
+        page = PhotoPage(thread, item, 0)
+        val view = display(PhotoSource.BoundArt)
+        val first = view.info(lexicon) { true }
+        assertNull(first.lines[0].action)
+        val oldTap = requireNotNull(first.lines[1].action)
+        oldTap()
+        var visible = true
+        val next = view.info(lexicon) { visible }
+        first.dismiss()
+        assertNull(confirms.single()())
+        val tap = requireNotNull(next.lines[1].action)
+        tap()
+        visible = false
+        assertNull(confirms.last()())
+        visible = true
+        view.ring(0f, 1f)
+        oldTap()
+        tap()
+        next.dismiss()
+        assertEquals(3, confirms.size)
+        assertEquals(PhotoTimes.Ring(photo.copy(page = 0), 0f, 1f), confirms.last()())
+    }
+
+    @Test fun replacementAttemptCannotInheritActionsEvenIfTheOldAttemptReturns() {
+        val view = display()
+        val tap = requireNotNull(view.info(lexicon) { true }.lines[0].action)
+        val lift = view::ring
+        lift(1f, 0f)
+        active = DetailsAnswer.Attempt()
+        assertNull(confirms.single()())
+        active = attempt
+        tap()
+        lift(1f, 0f)
+        assertEquals(1, previews.size)
+        val fresh = display()
+        requireNotNull(fresh.info(lexicon) { true }.lines[0].action)()
+        assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), confirms.last()())
+    }
+
+    @Test fun attemptLossDuringPageLookupRejectsPicksAndConfirmationsForBothRoutes() {
+        for (ring in listOf(true, false)) for (duringPick in listOf(true, false)) {
+            active = attempt
+            previews.clear()
+            confirms.clear()
+            var replace = false
+            val view = display {
+                if (replace) active = null
+                page
+            }
+            val tap = requireNotNull(view.info(lexicon) { true }.lines[0].action)
+            replace = duringPick
+            if (ring) view.ring(0f, 0f) else tap()
+            replace = true
+            if (!duringPick) assertNull(confirms.single()())
+            active = attempt
+            replace = false
+            tap()
+            view.ring(0f, 0f)
+            assertEquals(if (duringPick) 0 else 1, previews.size)
+        }
+    }
+
+    @Test fun aRefusedWholePanelDispatchRequiresFreshDisplayActions() {
+        val view = display()
+        val tap = requireNotNull(view.info(lexicon) { true }.lines[1].action)
+        tap()
+        val target = DetailsAnswer.Details(DetailsAnswer.Panel.Photo("p"))
+        assertFalse(attempt.dispatch(target) { _, _ -> false })
+        view.ring(1f, 1f)
+        tap()
+        assertNull(confirms.single()())
+        display().ring(1f, 1f)
+        assertEquals(PhotoTimes.Ring(photo, 1f, 1f), confirms.last()())
+        assertEquals(1L, attempt.dispatches)
+    }
+
+    @Test fun earlyViewerAcknowledgementCannotReleaseTheWriterDuringAShare() {
+        val view = display(PhotoSource.BoundArt)
+        val oldTap = requireNotNull(view.info(lexicon) { true }.lines[0].action)
+        view.ring(0f, 0f)
+        var saved = ShutterGrants.Saved(listOf(capture))
+        lateinit var writer: ShutterGrants
+        writer = ShutterGrants(session, 1, saved) { next ->
+            view.dismiss()
+            active = null
+            oldTap()
+            view.ring(1f, 1f)
+            assertNull(confirms.single()())
+            assertFalse(writer.share(pin, row.seq, page))
+            saved = next
+            true
+        }
+        assertTrue(writer.share(pin, row.seq, page, "A"))
+        assertEquals(listOf(link), saved.links)
+        assertFalse(writer.share(pin, row.seq, page))
+        active = attempt
+        val restored = display(writer.source(pin))
+        requireNotNull(restored.info(lexicon) { true }.lines[0].action)()
+        assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), confirms.last()())
+    }
+
     @Test fun viewerFooterUsesLocalizedRowsAndKeepsBothMessageAndCaptureDates() {
         val panel = requireNotNull(session.photoTimes(photos, page, shutter, words, { page }))
         val choices = mutableListOf<PhotoTimes.Choice<PhotoOccurrence>>()
