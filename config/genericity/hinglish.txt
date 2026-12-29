@@ -1,0 +1,52 @@
+# Hinglish grammar. A title lists these as the commonest words of its dialogue (vocab.saidWords), and the
+# interface speaks Hinglish too (ADR-3065B).
+# The rule: checkGenericity lets exactly these words through, and only in the word files,
+# script/model/src/main/kotlin/studio/script/model/words/P*Words.kt. Everywhere else they are refused like any title word.
+# Even in a word file a word is refused when it is a name, a tool, a label or other vocabulary of a title.
+# Never move a word from here to allow.txt.
+hai # Hinglish: is
+hain # Hinglish: are
+ka # Hinglish: of
+ki # Hinglish: of
+ke # Hinglish: of
+ko # Hinglish: to
+se # Hinglish: from
+mein # Hinglish: in
+nahi # Hinglish: not
+kya # Hinglish: what
+aur # Hinglish: and
+tum # Hinglish: you
+aap # Hinglish: you
+yeh # Hinglish: this
+woh # Hinglish: that
+mat # Hinglish: do not
+hoon # Hinglish: am
+tha # Hinglish: was
+thi # Hinglish: was
+karo # Hinglish: do
+bhi # Hinglish: also
+par # Hinglish: on
+ek # Hinglish: one
+kuch # Hinglish: some
+ho # Hinglish: be
+na # Hinglish: no
+kal # Hinglish: yesterday or tomorrow
+aaj # Hinglish: today
+abhi # Hinglish: now
+mujhe # Hinglish: to me
+maine # Hinglish: I did
+tumhe # Hinglish: to you
+usne # Hinglish: he or she did
+apna # Hinglish: own
+meri # Hinglish: my
+mera # Hinglish: my
+kaun # Hinglish: who
+kahan # Hinglish: where
+kab # Hinglish: when
+kyun # Hinglish: why
+bas # Hinglish: enough
+wahi # Hinglish: the same
+wahin # Hinglish: right there
+theek # Hinglish: fine
+haan # Hinglish: yes
+ji # Hinglish: polite address
