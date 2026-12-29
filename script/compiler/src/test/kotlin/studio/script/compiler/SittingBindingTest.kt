@@ -6,6 +6,7 @@ import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FlagExpr
 import studio.kernel.SeasonId
+import studio.kernel.Severity
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -23,6 +24,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** What the writer types under `[sittings.first]`, and how he hears of every mistake in it. */
 internal class SittingBindingTest {
@@ -110,9 +112,54 @@ internal class SittingBindingTest {
     }
 
     @Test
+    fun aVoiceIsAPersonOrAPaper() {
+        for (voices in listOf("caller = \"P01\"", "hidden = \"kit\"")) {
+            assertEquals(emptyList(), room(SITTING.replace("P01 = \"kit\"", voices)).problems, voices)
+        }
+    }
+
+    @Test
     fun everyMistakeOfASittingIsToldAtOnce() {
         val text = SITTING.replace("who = \"kit\"", "who = \"kat\"").replace("What do you show?", "What else?")
         assertEquals(TWO, room(text).problems.size)
+    }
+
+    /** The testimony comes as messages. Without an anchor among them the record of this very story stayed empty. */
+    @Test
+    fun aConversationWithoutAnAnchorIsNotOnTheRecord() {
+        val floor = "[{ from = 'message(nell, \"I closed\")', who = \"nell\" }]"
+        val bare = SITTING.replace(floor, "[]").substringBefore("[[sittings.first.moves]]") + "moves = []"
+        val told = room(bare).problems.single()
+        assertEquals(Severity.WARNING, told.severity)
+        assertContains(told.message, "not on the record: \"First sitting\" has nothing in this conversation")
+        assertEquals("10:02 Nell: I closed at noon.", STORY.lines()[assertNotNull(told.ref).line.dec()])
+        assertEquals(emptyList(), room(bare.replace("floors = []", "floors = $floor")).problems)
+        assertEquals(emptyList(), room(bare.replace("side = \"theirs\"", "side = \"ours\"")).problems, "his own side")
+    }
+
+    @Test
+    fun aQuotationWithoutANameIsNotOnTheRecord() {
+        fun told(
+            line: String,
+            beat: String,
+        ): List<String> {
+            val problems = room(story = STORY.replace(line, beat)).problems
+            assertTrue(problems.all { it.severity == Severity.WARNING && it.ref?.file?.endsWith("e1.story") == true })
+            return problems.map { it.message.substringBefore(" is not") }
+        }
+        val rise = "* All rise"
+        for (heard in listOf(
+            "Kit: \"Begin.\" He waits.",
+            "A pause. Kit: \"Begin.\"",
+            "You: \"I am here.\"",
+            "\"And slowly.\"",
+        )) {
+            assertEquals(emptyList(), told(rise, "$rise\n* $heard"), heard)
+        }
+        assertEquals(listOf("\"closed\""), told(rise, "$rise\n* Kit: \"Begin.\" The sign says \"closed\"."))
+        assertEquals(listOf("\"begin\""), told(rise, "$rise\n* He turns to Kit: \"begin\"."))
+        assertEquals(listOf("\"again\""), told("=> Kit writes.", "=> Kit writes and says \"again\"."))
+        assertEquals(emptyList(), told(rise, "* The sign says \"closed\".\n$rise"), "before it begins")
     }
 
     @Test
@@ -151,6 +198,11 @@ internal class SittingBindingTest {
                 Triple("29 Feb 2028, 06:00", "Tuesday", "Expected"),
                 Triple("29 Feb 2028", "2 Mar 2028", "Custody ends before it begins"),
                 Triple("The bench rises", "Kit: \"Sit down", "until is the first line that no longer belongs to it"),
+                Triple(
+                    "until = 'event(\"The bench",
+                    "until = 'event(\"All rise\")' #",
+                    "until is the first line that no longer",
+                ),
                 Triple("at = \"She breathes in\"", "at = 'event(\"Kit: \"Sit\")'", "at is the start of a question"),
                 Triple("kind = \"exhibit\"", "kind = \"plea\"", "opens the table of exhibit. Write kind = \"exhibit\""),
                 Triple(

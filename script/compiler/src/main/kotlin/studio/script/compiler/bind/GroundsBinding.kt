@@ -133,9 +133,8 @@ internal class GroundsBinding(
     private fun paperOrNull(text: String): Target? {
         val found = paper(text)
         if (found is Target.Pin || found is Target.File || found is Target.Message) return found
-        return problem(
-            "$text cannot be laid. A ground takes a pin(...), a file(...) or a message(...) that the script has.",
-        )
+        val takes = "A ground takes a pin(...), a file(...) or a message(...) of the script"
+        return problem("$text cannot be laid. $takes, but no line that is only a reply.")
     }
 }
 

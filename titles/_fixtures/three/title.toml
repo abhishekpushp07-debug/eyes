@@ -1,0 +1,30 @@
+id = "three"
+name = "Three Phones"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "One key, one gate and three phones."
+[[seasons]]
+id = "s1"
+name = "The Yard"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="The Blue Box"},
+  {id="e2", number=2, file="e2.story", name="After Midnight"},
+]
+
+[vocab]
+me = "ME"
+tools = { FIND="search" }
+unknownToken = "unsure"
+replyPrompts = ["Reply"]
+saidWords = ["you", "I", "who", "where"]
+actionWords = ["look", "read", "take", "leave"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chats"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"

@@ -12,6 +12,8 @@ Review a new subpackage separately before opting it in.
 - Use immutable collections, including those in `kotlinx.collections.immutable`.
   A read-only interface over someone else's mutable list is unsafe. Copy inputs
   into immutable storage and never expose a mutable backing object.
+- `FloorPlan`, `PlanPoint` and the parts of `FieldBrief` are in by name, class by class:
+  the pack makes them once, and nobody holds the lists inside them.
 - Keep mutable services outside these packages. Publish a new value for each
   change so that equality and the rendered result stay in sync.
 

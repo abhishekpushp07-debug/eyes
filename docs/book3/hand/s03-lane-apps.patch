@@ -1,0 +1,772 @@
+diff --git a/tools/book3/compose/README.md b/tools/book3/compose/README.md
+index 500f4bd..c25a7e1 100644
+--- a/tools/book3/compose/README.md
++++ b/tools/book3/compose/README.md
+@@ -1,7 +1,8 @@
+ # Compose without Android
+ 
+ This computer cannot reach Google's Maven, so no Android module compiles here. This separate Gradle build compiles the real
+-sources of `:kernel :script:model :engine :ui:kit :ui:phone :ui:testkit :surfaces` for the desktop JVM and draws composables into
++sources of `:kernel :script:model :engine :ui:kit :ui:phone :ui:testkit :surfaces :render:fx :render:scene3d :apps:chat :apps:evidence
++:apps:files` for the desktop JVM and draws composables into
+ PNG files with the fonts of a phone. Everything comes from Maven Central.
+ 
+     tools/book3/look.sh :surfaces:compileKotlin                                      type-check, about 15 seconds
+@@ -20,9 +21,11 @@ sources make have thin stand-ins.
+ | `stand/` | stand-ins for `android.*`, `androidx.activity`, `androidx.lifecycle`, Robolectric's runner and newer Compose calls |
+ | `collection/` | `androidx.collection`, compiled from the sources JetBrains publishes, and the one class they lack |
+ | `instead/<module>/` | takes the place of the file with the same path; `Desk.kt` is the virtual-time screen behind the pictures |
++| `bend.txt` | one line of a real file that 1.8.2 spells differently; the rest of the file stays the real one |
+ | `without.txt` | files left out, with the reason |
+ | `tests.txt` | test files of the real modules that also run here; a new test must be named |
+ | `tests/<module>/` | test helpers that need Android views, with the same calls on a `Desk` |
+ 
+ **What differs.** Newer Compose than 1.8.2 does not exist here (a missing name in a new file is often this). Text grows linearly with
+-the font scale; a phone lets large text grow less, so here it is the worst case. No insets, no back key, no glass, no keyboard.
++the font scale; a phone lets large text grow less, so here it is the worst case. No insets, no back key, no glass, no keyboard. No Filament, no running
++loops, no sensors. A line that is cut reports no ellipsis here, so tests that measure `isLineEllipsized` fail on the desktop only.
+diff --git b/tools/book3/compose/bend.txt b/tools/book3/compose/bend.txt
+new file mode 100644
+index 0000000..4fdcdc1
+--- /dev/null
++++ b/tools/book3/compose/bend.txt
+@@ -0,0 +1,6 @@
++# One line that 1.8.2 spells differently:  :module path/of/the/File.kt | what the source says | what the desktop gets
++:apps:chat studio/apps/chat/MessengerScreen.kt | import androidx.compose.ui.platform.LocalWindowInfo | import androidx.compose.ui.platform.LocalWindowInfo; import androidx.compose.ui.platform.containerDpSize
++:apps:chat studio/apps/chat/media/LiveAttachment.kt | , decorFitsSystemWindows = false |
++:apps:chat studio/apps/chat/media/LiveMediaGrid.kt | Dialog(close) { | Dialog(close, androidx.compose.ui.window.DialogProperties()) {
++:apps:chat studio/apps/chat/timeline/IncomingRows.kt | outsets = if (alpha < FINISH) travelOutsets else LayerOutsets.Zero |
++:apps:evidence studio/apps/evidence/object/ObjectViewer.kt | , decorFitsSystemWindows = false |
+diff --git b/tools/book3/compose/instead/apps/chat/studio/apps/chat/media/LoopClipView.kt b/tools/book3/compose/instead/apps/chat/studio/apps/chat/media/LoopClipView.kt
+new file mode 100644
+index 0000000..db3c1dd
+--- /dev/null
++++ b/tools/book3/compose/instead/apps/chat/studio/apps/chat/media/LoopClipView.kt
+@@ -0,0 +1,131 @@
++package studio.apps.chat.media
++
++import android.os.Build
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.padding
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.IntSize
++import kotlinx.coroutines.CoroutineDispatcher
++import studio.script.model.LexKeys
++import java.util.WeakHashMap
++
++private const val HALF_VISIBLE = 0.5f
++private const val ONE_ROW = 1
++
++@Stable
++internal data class LoopSource(
++    val id: Long,
++    val clip: LoopClip,
++    val target: IntSize,
++    val worker: CoroutineDispatcher,
++    val bytes: () -> ByteArray?,
++)
++
++/** The desktop shows the first frame of a loop. */
++internal class LoopPlayback {
++    var retired = false
++        private set
++    var mode by mutableStateOf(LoopMode.FIRST_FRAME)
++        private set
++
++    fun change(next: LoopMode) {
++        mode = next
++    }
++
++    fun retire() {
++        retired = true
++        change(LoopMode.PAUSED)
++    }
++}
++
++/** Synchronous stop before handover ensures at most one Android drawable is running. */
++@Stable
++internal class LoopRuntime(
++    budget: LoopBudget,
++) {
++    // Keep a failed source quiet without retaining its pack reader or poisoning a later source at this row.
++    private val failed = WeakHashMap<LoopSource, Unit>()
++    private val rows = mutableMapOf<Long, LoopPlayback>()
++    private val eligible = mutableSetOf<LoopPlayback>()
++    var competing by mutableStateOf(false)
++        private set
++    private val coordinator =
++        LoopCoordinator(Build.VERSION.SDK_INT, budget) { id, mode ->
++            rows[id]?.change(mode)
++        }
++
++    fun reduceMotion(enabled: Boolean) {
++        coordinator.reduceMotion = enabled
++    }
++
++    fun visible(
++        source: LoopSource,
++        playback: LoopPlayback,
++        fraction: Float,
++    ) {
++        if (playback.retired) return
++        val prior = rows[source.id]
++        if (prior != null && prior !== playback) remove(source.id, prior)
++        if (source in failed) {
++            playback.retire()
++            return playback.change(LoopMode.UNAVAILABLE)
++        }
++        rows[source.id] = playback
++        if (fraction >= HALF_VISIBLE) eligible.add(playback) else eligible.remove(playback)
++        competing = eligible.size > ONE_ROW
++        coordinator.visible(source.id, source.clip, fraction)
++    }
++
++    fun fail(
++        source: LoopSource,
++        playback: LoopPlayback,
++    ) {
++        if (rows[source.id] !== playback || playback.mode != LoopMode.PLAYING) return
++        failed[source] = Unit
++        remove(source.id, playback)
++        playback.change(LoopMode.UNAVAILABLE)
++    }
++
++    fun remove(
++        id: Long,
++        playback: LoopPlayback,
++    ) {
++        playback.retire()
++        if (rows[id] !== playback) return
++        eligible.remove(playback)
++        competing = eligible.size > ONE_ROW
++        coordinator.remove(id)
++        rows.remove(id)
++    }
++}
++
++@Composable
++internal fun loopClipView(
++    source: LoopSource,
++    runtime: LoopRuntime,
++    unavailable: () -> Unit,
++    modifier: Modifier = Modifier,
++    firstFrame: @Composable () -> Unit,
++) {
++    val playback = remember(source, runtime) { LoopPlayback() }
++    DisposableEffect(playback) {
++        onDispose { runtime.remove(source.id, playback) }
++    }
++    LaunchedEffect(playback.mode, playback) {
++        if (playback.mode == LoopMode.UNAVAILABLE) unavailable()
++    }
++    Box(modifier) {
++        firstFrame()
++        val badge = LocalMediaWords.current.text(LexKeys.MEDIA_LOOP_BADGE)
++        mediaText(badge, Modifier.align(Alignment.BottomEnd).padding(MediaTokens.gap), MediaTokens.label)
++    }
++}
+diff --git b/tools/book3/compose/instead/apps/chat/studio/apps/chat/timeline/EmojiProvider.kt b/tools/book3/compose/instead/apps/chat/studio/apps/chat/timeline/EmojiProvider.kt
+new file mode 100644
+index 0000000..5cdb9e4
+--- /dev/null
++++ b/tools/book3/compose/instead/apps/chat/studio/apps/chat/timeline/EmojiProvider.kt
+@@ -0,0 +1,7 @@
++package studio.apps.chat.timeline
++
++import android.content.Context
++import java.util.concurrent.Executor
++
++/** The desktop draws emoji with the font of the pictures and downloads none. */
++internal fun emojiLoader(context: Context, worker: Executor): Emoji = Emoji(worker) { }
+diff --git b/tools/book3/compose/instead/render/fx/studio/render/fx/depth/Parallax.kt b/tools/book3/compose/instead/render/fx/studio/render/fx/depth/Parallax.kt
+new file mode 100644
+index 0000000..44e5470
+--- /dev/null
++++ b/tools/book3/compose/instead/render/fx/studio/render/fx/depth/Parallax.kt
+@@ -0,0 +1,34 @@
++package studio.render.fx.depth
++
++import android.graphics.Shader
++import androidx.compose.runtime.ProvidableCompositionLocal
++import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import studio.render.fx.Cost
++import studio.render.fx.Effects
++import studio.render.fx.Fx
++import studio.render.fx.FxParams
++import studio.render.fx.SHADER_API
++import studio.render.fx.ShaderCache
++import studio.ui.kit.effects.DeviceTier
++
++public interface Tilt {
++    public fun subscribe(): () -> Unit
++
++    public fun read(): Offset
++}
++
++public val LocalTilt: ProvidableCompositionLocal<Tilt?> = staticCompositionLocalOf { null }
++
++/** A desktop lies still, so the image is drawn as it is. */
++internal class Parallax(shaders: ShaderCache<Shader>) : Fx {
++    override val id = Effects.DEPTH
++    override val minApi = SHADER_API
++    override val minTier = DeviceTier.STANDARD
++    override val cost = Cost.HEAVY
++
++    override fun full(params: FxParams): Modifier = Modifier
++
++    override fun fallback(params: FxParams): Modifier = Modifier
++}
+diff --git b/tools/book3/compose/instead/render/fx/studio/render/fx/grade/TensionGrade.kt b/tools/book3/compose/instead/render/fx/studio/render/fx/grade/TensionGrade.kt
+new file mode 100644
+index 0000000..7ea946c
+--- /dev/null
++++ b/tools/book3/compose/instead/render/fx/studio/render/fx/grade/TensionGrade.kt
+@@ -0,0 +1,81 @@
++package studio.render.fx.grade
++
++import android.graphics.Shader
++import androidx.compose.runtime.Immutable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithCache
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import studio.render.fx.Cost
++import studio.render.fx.Effects
++import studio.render.fx.Fx
++import studio.render.fx.FxParams
++import studio.render.fx.SHADER_API
++import studio.render.fx.ShaderCache
++import studio.ui.kit.effects.DeviceTier
++import kotlin.math.hypot
++
++@Immutable
++public data class GradeParams(
++    val tension: () -> Float,
++    val tint: Color = Color.Black,
++    val animated: Boolean = true,
++) : FxParams
++
++internal class TensionGrade(
++    private val shaders: ShaderCache<Shader>,
++) : Fx {
++    override val id = Effects.GRADE
++    override val minApi = SHADER_API
++    override val minTier = DeviceTier.STANDARD
++    override val cost = Cost.CHEAP
++
++    /** Skia takes no Android shader: the gradient that weaker phones show stands for it. */
++    override fun full(params: FxParams): Modifier = fallback(params)
++
++    override fun fallback(params: FxParams): Modifier {
++        if (params !is GradeParams) return Modifier
++        return Modifier.drawWithCache {
++            val brush = gradient(params.tint, size.width, size.height)
++            onDrawWithContent {
++                drawContent()
++                val alpha = darkness(params.tension())
++                if (alpha > ZERO) drawRect(brush, alpha = alpha)
++            }
++        }
++    }
++
++    private fun gradient(
++        tint: Color,
++        width: Float,
++        height: Float,
++    ) = Brush.radialGradient(
++        CLEAR_RADIUS to tint.copy(alpha = ZERO),
++        ONE to tint.copy(alpha = ONE),
++        radius = (hypot(width, height) * HALF).coerceAtLeast(ONE),
++    )
++
++    internal companion object {
++        const val SOURCE = "grade/grade.agsl"
++        const val PERIOD_MS = 42L
++        private const val FRAMES = 1024
++        private const val FIRST = 0
++        private const val START = 0.2f
++        private const val MAX_EDGE = 0.38f
++        private const val MAX_GRAIN = 0.04f
++        private const val CLEAR_RADIUS = 0.70f
++        private const val HALF = 0.5f
++        private const val ONE = 1f
++        private const val ZERO = 0f
++
++        private fun amount(level: Float) =
++            if (level.isFinite()) ((level - START) / (ONE - START)).coerceIn(ZERO, ONE) else ZERO
++
++        fun darkness(level: Float): Float = amount(level) * MAX_EDGE
++
++        fun grain(
++            level: Float,
++            animated: Boolean,
++        ): Float = if (animated) amount(level) * MAX_GRAIN else ZERO
++    }
++}
+diff --git b/tools/book3/compose/instead/render/scene3d/studio/render/scene3d/host/SceneSurface.kt b/tools/book3/compose/instead/render/scene3d/studio/render/scene3d/host/SceneSurface.kt
+new file mode 100644
+index 0000000..9dec5a6
+--- /dev/null
++++ b/tools/book3/compose/instead/render/scene3d/studio/render/scene3d/host/SceneSurface.kt
+@@ -0,0 +1,10 @@
++package studio.render.scene3d.host
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import studio.render.scene3d.api.Viewer3d
++
++/** Filament needs a GPU surface: the place of the model stays empty. */
++@Composable
++public fun SceneSurface(viewer: () -> Viewer3d, modifier: Modifier = Modifier, visible: Boolean = true): Unit = Box(modifier)
+diff --git b/tools/book3/compose/instead/ui/testkit/androidx/compose/ui/platform/ComposeView.kt b/tools/book3/compose/instead/ui/testkit/androidx/compose/ui/platform/ComposeView.kt
+new file mode 100644
+index 0000000..bd51108
+--- /dev/null
++++ b/tools/book3/compose/instead/ui/testkit/androidx/compose/ui/platform/ComposeView.kt
+@@ -0,0 +1,23 @@
++package androidx.compose.ui.platform
++
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.semantics.SemanticsOwner
++import androidx.compose.ui.text.input.TextInputService
++import androidx.compose.ui.unit.Density
++import studio.ui.testkit.Desk
++
++/** Enough of Android's view for the test helpers that walk its semantics: a [Desk] with one child. */
++public class ComposeView(public val desk: Desk) {
++    @Suppress("UNUSED_PARAMETER")
++    public fun getChildAt(index: Int): RootForTest = Root(desk)
++
++    private class Root(private val desk: Desk) : RootForTest {
++        override val density: Density = Density(desk.density)
++        override val semanticsOwner: SemanticsOwner get() = desk.owner
++
++        @Deprecated("The interface still names it")
++        override val textInputService: TextInputService get() = error("No keyboard")
++
++        override fun sendKeyEvent(keyEvent: androidx.compose.ui.input.key.KeyEvent): Boolean = false
++    }
++}
+diff --git a/tools/book3/compose/instead/ui/testkit/studio/ui/testkit/Desk.kt b/tools/book3/compose/instead/ui/testkit/studio/ui/testkit/Desk.kt
+index f60ff14..26dd926 100644
+--- a/tools/book3/compose/instead/ui/testkit/studio/ui/testkit/Desk.kt
++++ b/tools/book3/compose/instead/ui/testkit/studio/ui/testkit/Desk.kt
+@@ -29,6 +29,7 @@ import kotlin.math.roundToInt
+ public class Desk(
+     config: ShotConfig,
+     public val density: Float = (System.getProperty("studio.look.density") ?: "2").toFloat(),
++    fontScale: Float = config.fontScale,
+ ) : AutoCloseable {
+     private val scheduler = TestCoroutineScheduler()
+     private val dispatcher = StandardTestDispatcher(scheduler)
+@@ -54,7 +55,7 @@ public class Desk(
+         }
+     private val scene by lazy {
+         CanvasLayersComposeScene(
+-            density = Density(density, config.fontScale),
++            density = Density(density, fontScale),
+             size = size,
+             coroutineContext = dispatcher,
+             platformContext = platform,
+@@ -95,6 +96,8 @@ public class Desk(
+         }
+     }
+ 
++    public val owner: SemanticsOwner get() = owners.first()
++
+     public fun nodes(merged: Boolean = true): List<SemanticsNode> = owners.flatMap { it.getAllSemanticsNodes(mergingEnabled = merged) }
+ 
+     /** In dp from the upper left corner. */
+diff --git a/tools/book3/compose/module.gradle.kts b/tools/book3/compose/module.gradle.kts
+index 12a522f..24df1ef 100644
+--- a/tools/book3/compose/module.gradle.kts
++++ b/tools/book3/compose/module.gradle.kts
+@@ -25,7 +25,11 @@ dependencies {
+             "api"(libs.coroutines.test)
+             "runtimeOnly"("org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.9.4.2")
+         }
+-        ":surfaces" -> "api"(project(":ui:phone"))
++        ":surfaces", ":apps:files" -> "api"(project(":ui:phone"))
++        ":render:fx" -> "api"(project(":ui:kit"))
++        ":render:scene3d" -> "api"(libs.serialization.json)
++        ":apps:chat" -> listOf(project(":ui:phone"), project(":render:fx")).forEach { "api"(it) }
++        ":apps:evidence" -> listOf(project(":ui:phone"), project(":render:scene3d")).forEach { "api"(it) }
+     }
+ }
+ 
+@@ -36,13 +40,32 @@ if (ui) {
+     val instead = rootDir.resolve("instead/" + path.trim(':').replace(':', '/'))
+     val names = { name: String -> rootDir.resolve(name).readLines().filter { it.startsWith("$path ") }.map { it.split(' ')[1] } }
+     val without = names("without.txt")
++    // A file with a call that is spelled differently here is compiled from a copy with that one line bent.
++    val bends = rootDir.resolve("bend.txt").readLines().filter { it.startsWith("$path ") }.map { it.split("|").map(String::trim) }
++    val bent = layout.buildDirectory.dir("bent")
++    val bend =
++        tasks.register<Sync>("bend") {
++            inputs.file(rootDir.resolve("bend.txt"))
++            into(bent)
++            for ((file, rules) in bends.groupBy { it[0].substringAfter(' ') }) {
++                from("src/main/kotlin/$file") {
++                    into(file.substringBeforeLast('/'))
++                    filter { line -> rules.fold(line) { text, rule -> text.replace(rule[1], rule[2]) } }
++                }
++            }
++        }
++    val replaced = bends.map { it[0].substringAfter(' ') }
++    val ours = { file: File -> file.startsWith(instead) || file.startsWith(bent.get().asFile) }
+     kotlin.sourceSets.main {
++        kotlin.srcDir(bend)
+         kotlin.srcDir(instead)
++        kotlin.srcDir("src/release/kotlin")
+         kotlin.exclude { file ->
+-            !file.file.startsWith(instead) && (file.path in without || instead.resolve(file.path).isFile)
++            !ours(file.file) && (file.path in without || file.path in replaced || without.any { it.endsWith("/") && file.path.startsWith(it) } || instead.resolve(file.path).isFile)
+         }
+     }
+     if (path != ":ui:testkit") dependencies { "testImplementation"(project(":ui:testkit")) }
++    dependencies { "testImplementation"(kotlin("test-junit")) }
+     val tests = names("tests.txt")
+     val desk = rootDir.resolve("tests/" + path.trim(':').replace(':', '/'))
+     kotlin.sourceSets.test {
+diff --git a/tools/book3/compose/settings.gradle.kts b/tools/book3/compose/settings.gradle.kts
+index 4797f91..7f0fad1 100644
+--- a/tools/book3/compose/settings.gradle.kts
++++ b/tools/book3/compose/settings.gradle.kts
+@@ -20,8 +20,11 @@ include(":collection", ":stand")
+ 
+ // The real modules, with one build script of ours instead of their own.
+ val root = settingsDir.resolve("../../..").canonicalFile
+-listOf("script", "ui").forEach { include(":$it"); project(":$it").projectDir = root.resolve(it) }
+-for (path in listOf("kernel", "script:model", "engine", "ui:kit", "ui:phone", "ui:testkit", "surfaces")) {
++listOf("script", "ui", "render", "apps").forEach { include(":$it"); project(":$it").projectDir = root.resolve(it) }
++val real =
++    listOf("kernel", "script:model", "engine", "ui:kit", "ui:phone", "ui:testkit", "surfaces", "render:fx", "render:scene3d") +
++        listOf("apps:chat", "apps:evidence", "apps:files")
++for (path in real) {
+     include(":$path")
+     project(":$path").run {
+         projectDir = root.resolve(path.replace(':', '/'))
+diff --git b/tools/book3/compose/stand/src/main/kotlin/Computed.kt b/tools/book3/compose/stand/src/main/kotlin/Computed.kt
+new file mode 100644
+index 0000000..f6ae58d
+--- /dev/null
++++ b/tools/book3/compose/stand/src/main/kotlin/Computed.kt
+@@ -0,0 +1,16 @@
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
++
++package androidx.compose.runtime
++
++/** Newer than 1.8.2: the same value, only without its cache policy. */
++fun <T> computedStateOf(calculation: () -> T): State<T> = derivedStateOf(calculation)
++
++/** Newer than 1.8.2: runs after the frame in which one of the [keys] has changed. */
++@Composable
++fun SideEffect(vararg keys: Any?, effect: () -> Unit) {
++    val done = remember(*keys) { booleanArrayOf(false) }
++    SideEffect {
++        if (!done[0]) effect()
++        done[0] = true
++    }
++}
+diff --git b/tools/book3/compose/stand/src/main/kotlin/Effects.kt b/tools/book3/compose/stand/src/main/kotlin/Effects.kt
+new file mode 100644
+index 0000000..b793b5e
+--- /dev/null
++++ b/tools/book3/compose/stand/src/main/kotlin/Effects.kt
+@@ -0,0 +1,5 @@
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
++
++package androidx.compose.ui.graphics
++
++fun android.graphics.RenderEffect.asComposeRenderEffect(): RenderEffect = BlurEffect(0f, 0f)
+diff --git b/tools/book3/compose/stand/src/main/kotlin/FrameRate.kt b/tools/book3/compose/stand/src/main/kotlin/FrameRate.kt
+new file mode 100644
+index 0000000..022b134
+--- /dev/null
++++ b/tools/book3/compose/stand/src/main/kotlin/FrameRate.kt
+@@ -0,0 +1,10 @@
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
++
++package androidx.compose.ui
++
++/** A picture has no frame rate. */
++enum class FrameRateCategory { Normal, High }
++
++fun Modifier.preferredFrameRate(category: FrameRateCategory): Modifier = this
++
++fun Modifier.preferredFrameRate(frameRate: Float): Modifier = this
+diff --git b/tools/book3/compose/stand/src/main/kotlin/Outsets.kt b/tools/book3/compose/stand/src/main/kotlin/Outsets.kt
+new file mode 100644
+index 0000000..765975f
+--- /dev/null
++++ b/tools/book3/compose/stand/src/main/kotlin/Outsets.kt
+@@ -0,0 +1,8 @@
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
++
++package androidx.compose.ui.graphics
++
++import androidx.compose.ui.unit.Dp
++
++/** Room around a layer. The desktop does not cut a layer off, so nobody asks for it. */
++class LayerOutsets(val bottom: Dp)
+diff --git b/tools/book3/compose/stand/src/main/kotlin/WindowSize.kt b/tools/book3/compose/stand/src/main/kotlin/WindowSize.kt
+new file mode 100644
+index 0000000..a4f4deb
+--- /dev/null
++++ b/tools/book3/compose/stand/src/main/kotlin/WindowSize.kt
+@@ -0,0 +1,10 @@
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
++
++package androidx.compose.ui.platform
++
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.unit.DpSize
++
++/** Newer than 1.8.2, where a window knows its size in pixels only. */
++val WindowInfo.containerDpSize: DpSize
++    @Composable get() = with(LocalDensity.current) { DpSize(containerSize.width.toDp(), containerSize.height.toDp()) }
+diff --git b/tools/book3/compose/stand/src/main/kotlin/android/Assets.kt b/tools/book3/compose/stand/src/main/kotlin/android/Assets.kt
+new file mode 100644
+index 0000000..c7b0aaf
+--- /dev/null
++++ b/tools/book3/compose/stand/src/main/kotlin/android/Assets.kt
+@@ -0,0 +1,10 @@
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
++
++package android.content.res
++
++import java.io.IOException
++import java.io.InputStream
++
++class AssetManager {
++    fun open(name: String): InputStream = throw IOException(name)
++}
+diff --git a/tools/book3/compose/stand/src/main/kotlin/android/Content.kt b/tools/book3/compose/stand/src/main/kotlin/android/Content.kt
+index 73c53d8..7bcc383 100644
+--- a/tools/book3/compose/stand/src/main/kotlin/android/Content.kt
++++ b/tools/book3/compose/stand/src/main/kotlin/android/Content.kt
+@@ -1,12 +1,15 @@
+-@file:Suppress("PackageDirectoryMismatch", "unused")
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
+ 
+ package android.content
+ 
+ import android.content.pm.ApplicationInfo
++import android.content.res.AssetManager
+ 
+ /** A release build without services: whoever asks for a service gets nothing. */
+ class Context {
++    val applicationContext: Context get() = this
+     val applicationInfo: ApplicationInfo = ApplicationInfo()
++    val assets: AssetManager = AssetManager()
+ 
+     fun <T> getSystemService(type: Class<T>): T? = null
+ }
+diff --git a/tools/book3/compose/stand/src/main/kotlin/android/Graphics.kt b/tools/book3/compose/stand/src/main/kotlin/android/Graphics.kt
+index dd4d5de..db90923 100644
+--- a/tools/book3/compose/stand/src/main/kotlin/android/Graphics.kt
++++ b/tools/book3/compose/stand/src/main/kotlin/android/Graphics.kt
+@@ -1,7 +1,26 @@
+-@file:Suppress("PackageDirectoryMismatch", "unused")
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
+ 
+ package android.graphics
+ 
+ object Color {
+     const val TRANSPARENT: Int = 0
+ }
++
++/** Pixels and shaders exist by name only: the version in Os.kt keeps every path that uses them shut. */
++open class Shader {
++    enum class TileMode { CLAMP }
++}
++
++class RuntimeShader(source: String) : Shader() {
++    fun setFloatUniform(name: String, x: Float) = Unit
++
++    fun setFloatUniform(name: String, x: Float, y: Float) = Unit
++}
++
++class RenderEffect private constructor() {
++    companion object {
++        fun createRuntimeShaderEffect(shader: RuntimeShader, input: String): RenderEffect = RenderEffect()
++    }
++}
++
++class Bitmap private constructor()
+diff --git a/tools/book3/compose/stand/src/main/kotlin/android/Log.kt b/tools/book3/compose/stand/src/main/kotlin/android/Log.kt
+index 1c2b39d..d5a82b5 100644
+--- a/tools/book3/compose/stand/src/main/kotlin/android/Log.kt
++++ b/tools/book3/compose/stand/src/main/kotlin/android/Log.kt
+@@ -1,7 +1,9 @@
+-@file:Suppress("PackageDirectoryMismatch", "unused")
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
+ 
+ package android.util
+ 
+ object Log {
+     fun e(tag: String, message: String): Int = 0
++
++    fun w(tag: String, message: String): Int = 0
+ }
+diff --git a/tools/book3/compose/stand/src/main/kotlin/android/Os.kt b/tools/book3/compose/stand/src/main/kotlin/android/Os.kt
+index f43318d..24639c9 100644
+--- a/tools/book3/compose/stand/src/main/kotlin/android/Os.kt
++++ b/tools/book3/compose/stand/src/main/kotlin/android/Os.kt
+@@ -16,6 +16,8 @@ object Build {
+ 
+ object SystemClock {
+     fun uptimeMillis(): Long = System.nanoTime() / 1_000_000
++
++    fun elapsedRealtime(): Long = uptimeMillis()
+ }
+ 
+ class Looper private constructor() {
+@@ -28,6 +30,10 @@ class Looper private constructor() {
+     }
+ }
+ 
++object Debug {
++    fun isDebuggerConnected(): Boolean = false
++}
++
+ object Trace {
+     fun beginSection(name: String) = Unit
+ 
+diff --git b/tools/book3/compose/stand/src/main/kotlin/android/Text.kt b/tools/book3/compose/stand/src/main/kotlin/android/Text.kt
+new file mode 100644
+index 0000000..c51fb67
+--- /dev/null
++++ b/tools/book3/compose/stand/src/main/kotlin/android/Text.kt
+@@ -0,0 +1,22 @@
++@file:Suppress("PackageDirectoryMismatch", "unused", "UNUSED_PARAMETER")
++
++package android.icu.text
++
++/** Java's own, which knows fewer joined emoji. */
++class BreakIterator private constructor(private val real: java.text.BreakIterator) {
++    fun setText(text: String) = real.setText(text)
++
++    fun preceding(offset: Int): Int = real.preceding(offset)
++
++    fun following(offset: Int): Int = real.following(offset)
++
++    fun isBoundary(offset: Int): Boolean = real.isBoundary(offset)
++
++    fun next(): Int = real.next()
++
++    companion object {
++        const val DONE: Int = java.text.BreakIterator.DONE
++
++        fun getCharacterInstance(): BreakIterator = BreakIterator(java.text.BreakIterator.getCharacterInstance())
++    }
++}
+diff --git a/tools/book3/compose/stand/src/main/kotlin/android/View.kt b/tools/book3/compose/stand/src/main/kotlin/android/View.kt
+index 545d00d..8f1583f 100644
+--- a/tools/book3/compose/stand/src/main/kotlin/android/View.kt
++++ b/tools/book3/compose/stand/src/main/kotlin/android/View.kt
+@@ -4,7 +4,12 @@ package android.view
+ 
+ import android.content.Context
+ 
++class Surface private constructor()
++
+ open class View(val context: Context) {
++    val rootView: View get() = this
++    val width: Int = Int.MAX_VALUE
++
+     fun post(action: Runnable): Boolean = false
+ 
+     fun removeCallbacks(action: Runnable): Boolean = false
+diff --git b/tools/book3/compose/tests/apps/chat/studio/apps/chat/DeskConversation.kt b/tools/book3/compose/tests/apps/chat/studio/apps/chat/DeskConversation.kt
+new file mode 100644
+index 0000000..b61bc19
+--- /dev/null
++++ b/tools/book3/compose/tests/apps/chat/studio/apps/chat/DeskConversation.kt
+@@ -0,0 +1,46 @@
++package studio.apps.chat
++
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.input.pointer.PointerEventType
++import androidx.compose.ui.platform.ComposeView
++import studio.ui.testkit.Desk
++import studio.ui.testkit.ShotConfig
++
++private const val FRAME_MS = 16L
++
++/** The calls of ConversationHost.kt and TimelinePassage.kt, on a [Desk]. */
++internal data class ChatViewport(val width: Int = 360, val height: Int = 640, val scale: Float = 1f)
++
++internal fun ComposeView.settleChat(frames: Int = 4) = desk.advance(frames * FRAME_MS)
++
++internal fun withConversation(
++    viewport: ChatViewport = ChatViewport(),
++    content: @Composable () -> Unit,
++    check: (ComposeView) -> Unit,
++) {
++    Desk(ShotConfig(viewport.width, viewport.height), density = 1f, fontScale = viewport.scale).use { desk ->
++        desk.show(content)
++        val view = ComposeView(desk)
++        view.settleChat()
++        check(view)
++    }
++}
++
++internal class TimelineFinger(private val view: ComposeView, private var at: Offset) {
++    init {
++        send(PointerEventType.Press)
++    }
++
++    fun moveBy(dy: Float) {
++        at = at.copy(y = at.y + dy)
++        send(PointerEventType.Move)
++    }
++
++    fun lift() = send(PointerEventType.Release)
++
++    private fun send(type: PointerEventType) {
++        view.desk.touch(type, at.x, at.y)
++        view.settleChat(1)
++    }
++}
+diff --git a/tools/book3/compose/tests.txt b/tools/book3/compose/tests.txt
+index 460c294..d2240bb 100644
+--- a/tools/book3/compose/tests.txt
++++ b/tools/book3/compose/tests.txt
+@@ -1,3 +1,5 @@
+ # Test files of the real modules that also run on the desktop:  :module path/of/the/Test.kt
+ :surfaces studio/surfaces/CrossShotsTest.kt
+ :surfaces studio/surfaces/ArgumentSample.kt
++:apps:chat studio/apps/chat/ChatViewSamples.kt
++:apps:chat studio/apps/chat/MediaSemantics.kt
+diff --git a/tools/book3/compose/without.txt b/tools/book3/compose/without.txt
+index 1aa3324..8ac7c21 100644
+--- a/tools/book3/compose/without.txt
++++ b/tools/book3/compose/without.txt
+@@ -1,4 +1,4 @@
+-# Left out on the desktop, with the reason:  :module path/of/the/File.kt reason
++# Left out on the desktop, with the reason:  :module path/of/the/File.kt reason   (a path ending in / is a folder)
+ :ui:testkit studio/ui/testkit/HardwareShot.kt Android bitmaps
+ :ui:testkit studio/ui/testkit/PressFrame.kt Android views
+ :ui:testkit studio/ui/testkit/ViewFrames.kt Android views
+@@ -10,3 +10,7 @@
+ :ui:testkit studio/ui/testkit/audit/TargetWindow.kt reads Android views
+ :ui:testkit studio/ui/testkit/sheet/ContactSheet.kt reads Android views
+ :ui:testkit studio/ui/testkit/sheet/ReviewPage.kt reads Android views
++:render:fx studio/render/fx/watch/ reads the window of an activity
++:render:scene3d studio/render/scene3d/filament/ needs Filament
++:render:scene3d studio/render/scene3d/pick/Picker.kt needs Filament
++:render:scene3d studio/render/scene3d/host/RenderLoop.kt needs Android's Choreographer

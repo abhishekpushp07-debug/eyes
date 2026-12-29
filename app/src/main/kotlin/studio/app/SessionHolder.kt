@@ -26,6 +26,7 @@ internal class SessionHolder(
 ) {
     private val writer = Mutex()
     private var foreground = false
+    private var covered = false
     private var active: TitleSession? = null
     private var lease: Job? = null
 
@@ -38,7 +39,7 @@ internal class SessionHolder(
             release()
             val loaded = load(id, preview)
             val result = if (advance && loaded is BootResult.Ready) continuePlaying(loaded) else loaded
-            if (foreground && result is BootResult.Ready) result.session.intent(Intent.Resume)
+            if (foreground && !covered && result is BootResult.Ready) result.session.intent(Intent.Resume)
             result
         }
 
@@ -98,7 +99,16 @@ internal class SessionHolder(
     suspend fun start() {
         writer.withLock {
             foreground = true
-            active?.intent(Intent.Resume)
+            if (!covered) active?.intent(Intent.Resume)
+        }
+    }
+
+    /** The settings lie over the phone. Nobody speaks and no time runs behind the player's back. */
+    suspend fun cover(over: Boolean) {
+        writer.withLock {
+            if (covered == over) return@withLock
+            covered = over
+            if (foreground) active?.intent(if (over) Intent.Pause else Intent.Resume)
         }
     }
 

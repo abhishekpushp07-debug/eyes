@@ -50,6 +50,22 @@ internal class ComposedReplyTest {
     }
 
     @Test
+    fun onlyHisOwnFirstLineOfAReplyIsHis() {
+        val signed = Desk.episode(options = listOf(anything("Signed", mine("I signed it."))))
+        assertEquals(listOf("Sit down.", "I signed it.", "You may go."), signed.play(page("opened")).first.texts())
+        val asked = Desk.episode(reply, listOf(anything("Her", Desk.says("Who?"), mine("Her."), picked = "her")))
+        assertEquals(listOf("Sit down.", "Who?", "Her.", "You may go."), asked.play(page("her")).first.texts())
+    }
+
+    @Test
+    fun hisWordsCloseAsTheExampleDoes() {
+        for (sign in listOf(".", "!", "?", "?!", "\u2026", "\u0964", "")) {
+            val desk = Desk.episode(reply, listOf(anything("Not her", mine("Not her$sign"), picked = "not")))
+            assertEquals("today$sign", desk.play(page("today")).first.texts()[SECOND])
+        }
+    }
+
+    @Test
     fun theOptionListKeepsTheWritersWords() {
         val (world) = answered.play(Input.Choose(ASK, FIRST))
         assertEquals(listOf("Sit down.", "Not her.", "Ask me tomorrow.", "You may go."), world.texts())

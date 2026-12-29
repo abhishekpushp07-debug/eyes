@@ -21,7 +21,9 @@ internal class WrittenTitle {
         from.copyRecursively(folder.toFile(), overwrite = true)
     }
 
-    val source: TitleSource by lazy { assertNotNull(ManifestReader.read(folder).getOrNull()) }
+    val source: TitleSource by lazy {
+        ManifestReader.read(folder).let { assertNotNull(it.getOrNull(), "${it.problemsOrEmpty()}") }
+    }
 
     /** Every text to change must be there, or the test would prove nothing. */
     fun change(
@@ -46,12 +48,21 @@ internal class WrittenTitle {
         return this
     }
 
+    fun copy(
+        from: String,
+        to: String,
+    ): WrittenTitle {
+        Files.createDirectories(folder.resolve(to).parent)
+        Files.copy(folder.resolve(from), folder.resolve(to))
+        return this
+    }
+
     fun remove(file: String): WrittenTitle {
         Files.delete(folder.resolve(file))
         return this
     }
 
-    fun season(): CheckedSeason = checkSeason(source, source.manifest.seasons.single())
+    fun season(): CheckedSeason = checkSeason(source, source.manifest.seasons.first())
 
     /** File, line and text of everything that is wrong. That the last evening leads to no next one is no fault here. */
     fun faults(): List<String> = season().problems.map(Problem::shown).filterNot { "Failed hook" in it }

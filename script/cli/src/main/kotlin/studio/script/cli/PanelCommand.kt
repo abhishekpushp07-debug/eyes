@@ -40,6 +40,7 @@ private val steps =
             ),
         "list" to Step("list <folder>", ALL, ::list),
         "leave" to Step("leave <folder> <name|door|mark|code>", ONE, ::leave),
+        "page" to Step("page <folder> <title folder> [--watch]", ONE, ::pageCommand),
         "trace" to Step("trace <folder> <name|door|mark|code|message>", ONE, ::trace),
     )
 
@@ -51,7 +52,7 @@ private fun invite(
     val name = options[NAME]?.trim().orEmpty()
     if (name.isEmpty()) refuse("Say $NAME. Any name you will know again is enough, it need not be the real one")
     val language = language(options[LANGUAGE] ?: PanelLanguage.HINGLISH.name)
-    val old = if (folder.hasBook) folder.book() else PanelBook()
+    val old = folder.bookOrNew()
     val book = old.copy(cap = options[CAP]?.let(::cap) ?: old.cap)
     val today = PanelDay(LocalDate.now().toEpochDay().toInt())
     val random = SecureRandom()
@@ -109,7 +110,7 @@ private fun leave(
     val files = folder.forget(guest)
     folder.save(book.without(guest))
     call.output.appendLine("Gone: the row, $files files and the page. The door stays shut from the next build on.")
-    for (path in folder.namedAfter(guest)) call.output.appendLine("Please look yourself, the name is in: $path")
+    for (path in folder.unsure(guest)) call.output.appendLine("Please look yourself, this was not opened: $path")
 }
 
 private fun trace(

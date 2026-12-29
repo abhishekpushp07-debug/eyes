@@ -14,6 +14,7 @@ import org.robolectric.annotation.Config
 import studio.apps.social.ENGLISH
 import studio.apps.social.SocialSamples
 import studio.apps.social.SocialWords
+import studio.apps.social.feed.FeedSamples
 import studio.script.model.Words
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -44,7 +45,12 @@ internal class StoryStripShotsTest {
             Arrangement.spacedBy(size.space16),
         ) {
             for (cards in listOf(SocialSamples.lasting, SocialSamples.ending, SocialSamples.held)) {
-                StoryStrip(StripFace(cards), words, { asset, modifier -> SocialSamples.Painted(asset, modifier) }, {})
+                StoryStrip(
+                    StripFace(cards),
+                    words,
+                    { asset, modifier -> SocialSamples.Painted(asset, modifier) },
+                    FeedSamples.acts,
+                )
             }
         }
     }

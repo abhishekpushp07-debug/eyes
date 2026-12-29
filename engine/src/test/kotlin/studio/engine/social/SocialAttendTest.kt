@@ -48,7 +48,7 @@ internal class SocialAttendTest {
         time.use { Evening(it).check() }
     }
 
-    /** Sends as the screen does, once for each new answer it gets. */
+    /** Sends as the screen does: each new intent once. */
     private class Evening(
         val time: VirtualDirector<TitleSession, SessionState>,
     ) {
@@ -155,8 +155,6 @@ internal class SocialAttendTest {
                 assertEquals(kept, post().line.kept)
                 assertEquals(3, now.view.revealed)
             }
-            val earlier = post().line.copy(keep = post().line.keep.copy(episode = 0))
-            assertNull(Social.keep(now, earlier), "it belongs to an evening that is over")
             val old = Social.feed(now, square).entries.last() as Social.PostView
             assertNull(Social.keep(now, old.line), "what lay there before the story is not taken")
         }

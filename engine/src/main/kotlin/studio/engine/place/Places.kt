@@ -1,5 +1,8 @@
 package studio.engine.place
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.visiblePins
 import studio.engine.session.SessionState
 import studio.script.model.ir.EpisodePack
@@ -56,13 +59,14 @@ public object Places {
     }
 
     /** The places whose pin the player holds. A thing in them keeps silent about what it opens: see [opens]. */
-    public fun held(state: SessionState): List<PlaceRef> {
-        val table = table(state) ?: return emptyList()
+    public fun held(state: SessionState): PersistentList<PlaceRef> {
+        val table = table(state) ?: return persistentListOf()
         val pins = state.visiblePins().held
         return table.entries
             .filterValues { it.pin in pins }
             .keys
             .map(table.closed::getValue)
+            .toPersistentList()
     }
 
     /** The open question, when it can be answered in this place and the player holds the place. */
