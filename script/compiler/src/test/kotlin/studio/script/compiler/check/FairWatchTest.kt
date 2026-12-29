@@ -61,6 +61,12 @@ internal class FairWatchTest {
         )
         val told = "$laptop\ntold = 'e1 message(tove, \"His lamp\")'"
         assertEquals(null, unfair("09:01 Tove: His lamp is on again.", told))
+        val late = "$laptop\ntold = 'e1 message(tove, \"He reads\")'"
+        assertContains(
+            unfair("09:01 Tove: Hello.", late).orEmpty(),
+            "cannot know it.",
+            message = "he has chosen already",
+        )
     }
 
     @Test
@@ -105,7 +111,7 @@ internal class FairWatchTest {
         val key = "09:09 ME: The key is in the blue boot."
         val script =
             "@ Tove\n$before\n? Tell her.\n- [ok] Here => {HERE}\n- [ok] As a text => {TEXT}\n" +
-                "% IF HERE | Here\n$key\n% END\n% IF TEXT | There\n@ SMS · Tove\n$key\n% END"
+                "% IF HERE | Here\n09:08 Tove: He reads this.\n$key\n% END\n% IF TEXT | There\n@ SMS · Tove\n$key\n% END"
         val ways =
             "[[choice]]\nat = 'Tell her.'\npresent = 'tool'\ntool = 'channel'\n" +
                 "[[choice.option]]\nat = 'Here'\ntargets = ['thread(tove)']\n" +
