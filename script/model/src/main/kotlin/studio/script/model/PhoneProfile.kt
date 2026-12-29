@@ -14,6 +14,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
 import studio.kernel.ValidationScope
 import studio.kernel.validate
+import studio.script.model.story.Shows
 
 /** Colour roles that a title can override, independent of the UI implementation. */
 public val phoneColorRoles: Set<String> = PhoneColors.defaults(dark = true).keys
@@ -21,7 +22,7 @@ public val phoneColorRoles: Set<String> = PhoneColors.defaults(dark = true).keys
 @Serializable
 @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
 public data class StatusIndicator(
-    val icon: AssetId,
+    @Shows("image") val icon: AssetId,
     val label: String,
     val condition: String = "always",
     @EncodeDefault(EncodeDefault.Mode.NEVER)

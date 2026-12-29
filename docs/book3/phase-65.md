@@ -172,14 +172,14 @@ data class FieldScene(val brief: FieldBrief, val truth: FieldTruth, val calls: L
 Done when:
 - [JVM] FieldTest: an order survives the way through an answer; an answer that is no order is refused whole; every kind of scene survives the pack
 
-## P65.09 [U] :engine: A raid plays out
+## P65.09 [U] :script:model: A raid plays out
 
 Depends on: P65.08
 
 Files:
-- `engine/src/main/kotlin/studio/engine/field/FieldRun.kt`
-- `engine/src/main/kotlin/studio/engine/field/RaidRun.kt`
-- `engine/src/test/kotlin/studio/engine/field/RaidRunTest.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/FieldRun.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/RaidRun.kt`
+- `script/model/src/test/kotlin/studio/script/model/story/RaidRunTest.kt`
 
 Every unit walks to its door and stands there from its minute on. Every runner leaves at his minute, tries his doors one a minute, and stops at the
 first door that is held in that minute. Units at one door add their strength. Stopped by enough: clean. Stopped by too few: costly, somebody is
@@ -188,24 +188,26 @@ of steps in time, each with the minute, who moved where and what happened, and a
 `held.gate`, `hurt.one`), so that the picture, the voices and the text all read the same list. `open` is the door he went through, seen before
 anybody says it; `gone` is the unit that finds it open. He tries his first door in the minute he leaves. A unit sent to a door out of its reach
 leaves and never arrives. An order with an unknown unit or door, or with one unit at two doors, is no order. Pure, no random, no clock.
+The rule stands beside the data in `:script:model` and not in `:engine`: P65.14 plays every scene in the compiler, which may not see the engine,
+and there must not be a second rule that could differ.
 
 Contract:
 ```kotlin
-internal fun FieldScene.play(order: Order): FieldRun? ; internal data class FieldRun(val degree: Degree, val steps: List<Step>)
-data class Step(val minute: Int, val event: Event, val who: String, val at: String) { val name: String }   // both inside FieldRun
+public fun FieldScene.play(order: Order): FieldRun? ; public data class FieldRun(val degree: Degree, val steps: List<Step>)
+data class Step(val minute: Int, val event: Event, val who: String?, val at: String) { val name: String }   // both inside FieldRun
 ```
 
 Done when:
 - [JVM] RaidRunTest: the degree equals a reference solver written another way for 100 seeded houses and for every order of a house with three doors and
   three units; a unit that arrives in the same minute holds the door, one that arrives a minute later sees it open; the same order gives the same steps
 
-## P65.10 [U] :engine: Following somebody
+## P65.10 [U] :script:model: Following somebody
 
 Depends on: P65.08
 
 Files:
-- `engine/src/main/kotlin/studio/engine/field/FollowRun.kt`
-- `engine/src/test/kotlin/studio/engine/field/FollowRunTest.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/FollowRun.kt`
+- `script/model/src/test/kotlin/studio/script/model/story/FollowRunTest.kt`
 
 Corner after corner: the wrong way loses sight, and so does staying far in a crowd. Coming near in an empty street is noticed, by a name where the
 title gives one. Out of sight as often as the scene allows: lost, and the walk ends there. Noticed as often as his patience: costly, he leads
@@ -218,13 +220,13 @@ Done when:
 - [JVM] FollowRunTest: all orders of three corners against a table worked out by hand; the names of who noticed come in their order; the walk ends at
   the corner where sight is lost; an order that stops too early is no order
 
-## P65.11 [S] :engine: Watching a place
+## P65.11 [S] :script:model: Watching a place
 
 Depends on: P65.08
 
 Files:
-- `engine/src/main/kotlin/studio/engine/field/WatchRun.kt`
-- `engine/src/test/kotlin/studio/engine/field/WatchRunTest.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/WatchRun.kt`
+- `script/model/src/test/kotlin/studio/script/model/story/WatchRunTest.kt`
 
 The best picture on the roll counts, so an early picture costs one of the roll and not the scene. No picture inside a window, or an empty roll: lost.
 More pictures than the roll holds are no order, and so is a picture of another clip or one that names no frame. Each picture is a step `kept.gate`,
@@ -241,20 +243,25 @@ Depends on: P65.09, P65.10, P65.11, P52.01, P52.03
 Files:
 - `engine/src/main/kotlin/studio/engine/field/FieldAnswer.kt`
 - `engine/src/test/kotlin/studio/engine/field/FieldAnswerTest.kt`
+- `engine/src/test/kotlin/studio/engine/field/FieldSamples.kt`
 
 For a question with a scene the option is the first whose declared order reaches the degree of the submitted one. A submission that is no
-order for this scene is refused and nothing is written. Letting the time pass is the declared silence of the question, else the empty order.
-The journal holds the order itself: a replay reaches the same world, and a later chapter can say where unit two was sent. A changed scene
-changes the structure hash, because the table does.
+order for this scene is refused and nothing is written; it is no miss. Letting the time pass is the declared silence of the question, else the
+empty order; a walk has no empty order, so without a declared silence its question just closes. The journal and the compact history of a finished
+episode hold the order itself: a replay reaches the same world, and a later chapter can say where unit two was sent. A changed scene changes the
+structure hash, because the table does. The hooks in files of S02 are one line each in `Apply`, `ResolveDialog` and `ToolKinds`, and one tag in
+`ReplayCodes`.
 
 Contract:
 ```kotlin
-internal fun EpisodePack.fieldOption(interaction: Int, submitted: Target): FieldAnswer?   // null: this question has no scene
+internal fun EpisodePack.fieldScene(interaction: Int): FieldScene?                 // null: this question has no scene
+internal fun EpisodePack.fieldOption(interaction: Int, submitted: Target): Int?    // null: this is no order of the scene
 ```
 
 Done when:
-- [JVM] FieldAnswerTest: three options, forty orders, each lands on the option of its degree; the declared order of every option finds that option; a broken
-  order changes neither the world nor the journal; replay gives the same world hash
+- [JVM] FieldAnswerTest: three options, all 64 plans of a raid, each lands on the option of its degree; the declared order of every option finds that
+  option in all three scenes; a broken order changes neither the world nor the journal; replay gives the same world hash, also out of the history of
+  a finished episode; an order that runs out of time
 
 ## P65.13 [U] :engine: What the screen may know
 
@@ -310,7 +317,7 @@ One evening in a made-up market: a watch on a gate, a walk behind a man with an 
 line and sets a different flag. The cues are fair: a reader who thinks finds the clean way without luck.
 
 Done when:
-- [SIM] simTitles for the fixture: nine outcomes reached, none stuck
+- [SIM] FieldFixtureTest: the robots of `simTitles` reach nine outcomes on the fixture and none is stuck
 - [JVM] FieldFixtureTest: nine named playthroughs end with nine different sets of flags
 
 ## P65.16 [S] :sim: The robot goes outside

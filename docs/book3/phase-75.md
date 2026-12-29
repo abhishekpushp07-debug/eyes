@@ -85,8 +85,8 @@ Files:
 - `build-logic/convention/src/main/kotlin/StudioCoveragePlugin.kt`
 - `build-logic/convention/src/test/kotlin/StudioCoveragePluginTest.kt`
 
-`:sim:seasonCampaign -Pstudio.title=<folder> -Pstudio.seasons=10000` plays whole seasons and writes `build/reports/season/campaign.json`: seasons, stuck,
-failures with their seeds, and how often each ending of the `EndingTable` came. S15 says which ending has a road; this says that robots walk it. A
+`:sim:seasonCampaign -Pstudio.title=<folder> -Pstudio.seasons=10000` plays whole seasons and writes `build/reports/season/campaign.json` in the form of P75.02: the numbers
+`seasons` and `stuck`, `ending:<id>` for every ending of the `EndingTable` with how often it came, and each failure as a fault with its seed as id. S15 says which ending has a road; this says that robots walk it. A
 finished season with no ending or with two is a failure. Beside `finalCampaign`, outside `gateFast` and outside coverage, as that one is.
 
 Done when:
@@ -241,11 +241,12 @@ Depends on: P75.03
 
 Files:
 - `docs/book3/endings.csv`
+- `docs/book3/endings.md`
 - `tools/book3/endings.py`
 - `tools/book3/test_endings.py`
 
-A person reaches each ending once and files what felt wrong. The sheet in the repository holds ending id, build, day, tier and a number for the
-note. The note itself stays with the owner: it may contain story, and it is a person's own words.
+A person reaches each ending once and files what felt wrong. The sheet in the repository holds ending id, build, day, kind of phone and a number for the
+note. Which endings there are says `campaign.json` (P75.03). The note itself stays with the owner: it may contain story, and it is a person's own words.
 
 Done when:
 - [TOOL] test_endings: every ending of the table has a line or is waiting; an unknown id fails; a line with free text fails

@@ -1,5 +1,6 @@
 package studio.script.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import studio.kernel.ContactId
@@ -62,7 +63,7 @@ internal class PhonesTableTest {
 
     @Serializable
     private data class Loose(
-        val devices: List<Device>,
+        @SerialName("phone") val devices: List<Device>,
     )
 
     private fun title(vararg tables: Pair<String, JsonObject>): TitlePack {
