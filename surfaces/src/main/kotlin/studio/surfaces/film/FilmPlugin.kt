@@ -65,29 +65,41 @@ public class FilmPlugin(
             Unit
         }
         val wall = question?.wall
-        val film = question?.films?.singleOrNull()
+        val films = question?.films.orEmpty()
         Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
             when {
-                wall != null -> Wall(wall, asked, give)
-                film != null -> key(film.id) { Film(film, question, asked, give) { fallback.Surface(request, host) } }
-                question != null || frame.decisionContext != null -> fallback.Surface(request, host)
+                wall != null -> {
+                    Wall(wall, asked, give)
+                }
+
+                question != null && films.isNotEmpty() -> {
+                    key(films.map { it.id }) { Films(question, asked, give) { fallback.Surface(request, host) } }
+                }
+
+                question != null || frame.decisionContext != null -> {
+                    fallback.Surface(request, host)
+                }
             }
         }
     }
 
     @Composable
-    private fun Film(
-        film: FilmDef,
+    private fun Films(
         question: FilmQuestion,
         asked: InteractionView,
         give: (Target) -> Unit,
         broken: @Composable () -> Unit,
     ) {
-        val playback = remember(engine) { engine.open(film.clip()) }
+        val films = question.films
+        val film = films.first()
+        val playback =
+            remember(engine) {
+                if (films.size > ONE) BothTakes(engine, film, films.last()) else engine.open(film.clip())
+            }
         DisposableEffect(playback) { onDispose(playback::close) }
         val state by playback.state.collectAsState()
         if (state is PlaybackState.Failed) return broken()
-        val stills = remember(film) { film.stills() }.associateWith { key(it) { image(it.value) } }
+        val stills = remember(films) { films.flatMap(FilmDef::stills) }.associateWith { key(it) { image(it.value) } }
         val page = rememberFilmPage(playback, film, places)
         val answer = remember(page, question.asks, asked.index) { FilmAnswer(page, question.asks, asked.index) }
         CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
@@ -127,7 +139,7 @@ private fun Question(words: String) {
 }
 
 /** Only the small film is ever installed. */
-private fun FilmDef.clip() = ClipRef(id, hasSmall = true, hasLarge = false, frameCount = size.frames, fps = size.fps)
+internal fun FilmDef.clip() = ClipRef(id, hasSmall = true, hasLarge = false, frameCount = size.frames, fps = size.fps)
 
 private fun FilmDef.stills(): List<AssetId> =
     listOf(stills.poster, stills.strip.sheet) + words.seen.mapNotNull { it.still }
@@ -137,3 +149,5 @@ private fun WallClock.stills(): List<AssetId> =
         films.values.map { it.stills.strip.sheet } +
             wall.feeds.map { it.camera.quiet }
     ).distinct()
+
+private const val ONE = 1

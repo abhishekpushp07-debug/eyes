@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentSet
 import studio.engine.query.FilmQuestion.Ask
+import studio.kernel.AssetId
 import studio.script.model.ir.ImageRegion
 import studio.script.model.ir.Moment
 import studio.script.model.ir.RegionAt
@@ -34,12 +35,16 @@ import studio.surfaces.answer.HeldAnswer
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 
-/** What he has pointed at for one [question]. One thing at a time: a thing takes the ends away, and an end the ring. */
+/**
+ * What he has pointed at for one [question]. One thing at a time: a [thing] in one [film] takes the ends away, and an
+ * end the ring. No [film] means the first, in whose time moments and ends are always told.
+ */
 internal data class FilmMarks(
     val question: Int = NOBODY,
     val from: Int? = null,
     val to: Int? = null,
     val thing: String? = null,
+    val film: AssetId? = null,
 )
 
 /** What a question wants from a film, and what he has pointed at so far. It is given as it stands on the screen. */
@@ -61,13 +66,17 @@ internal class FilmAnswer(
 
     fun pointed(): Target? {
         val (_, from, to, thing) = marks
-        val at = page.frame
+        val take = page.takes.first { it.film.id == (marks.film ?: film.id) }
         return when {
-            thing != null -> RegionAt(film.id, at, thing).takeIf { film.place(thing, at) != null }
+            thing != null -> RegionAt(take.film.id, page.at(take), thing).takeIf { ringed(take) != null }
             from != null && to != null -> Stretch(film.id, from, to)
             else -> null
         }
     }
+
+    /** Where the ring is in this picture now, in parts of it. */
+    fun ringed(take: FilmTake): Rect? =
+        marks.thing?.takeIf { take.film.id == (marks.film ?: film.id) }?.let { take.film.place(it, page.at(take)) }
 
     /** An end put behind the other one begins anew. */
     fun from() {
@@ -102,14 +111,16 @@ internal class FilmAnswer(
         page.go(at)
     }
 
-    /** The film stands and the ring is around what he touched [at], or around nothing. */
+    /** The film stands and the ring is around what he touched [at] this place of it, or around nothing. */
     fun touch(
+        take: FilmTake,
         at: Offset,
         reach: Size,
     ) {
         page.stand()
-        val thing = film.thingAt(page.frame, at, reach)
-        if (thing != null || marks.thing != null) page.marks = FilmMarks(question, thing = thing)
+        val thing = take.film.thingAt(page.at(take), at, reach)
+        val second = take.film.id.takeIf { thing != null && it != film.id }
+        if (thing != null || marks.thing != null) page.marks = FilmMarks(question, thing = thing, film = second)
     }
 }
 

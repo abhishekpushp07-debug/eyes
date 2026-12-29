@@ -8,11 +8,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import kotlinx.coroutines.flow.collectLatest
@@ -103,6 +104,7 @@ internal class FilmPageState(
     val playback: ClipPlayback,
     val film: FilmDef,
     place: FilmPlace = FilmPlace(),
+    val takes: List<FilmTake> = listOf(FilmTake(film, playback)),
 ) {
     init {
         if (playback.frame() != place.frame) playback.seekTo(place.frame)
@@ -116,6 +118,9 @@ internal class FilmPageState(
     var marks by mutableStateOf(place.marks)
     val place: FilmPlace get() = FilmPlace(frame, zoom, marks)
 
+    /** Which of two takes lies over the other. */
+    var over by mutableStateOf<Int?>(null)
+
     /** Where a part that runs alone ends. Whatever else he does lets go of it. */
     private var until: Int? = null
     private val lines = film.words.heard.sortedBy(HeardLine::from)
@@ -125,10 +130,14 @@ internal class FilmPageState(
         lines.takeWhile { it.from <= this.frame }.asReversed()
     }
 
-    /** What the picture shows, for somebody who cannot see it. */
-    val seen: String? by derivedStateOf {
-        film.words.seen
-            .firstOrNull { this.frame in it.from..it.to }
+    /** Where a take stands. Read it while drawing, like [frame], with which it moves. */
+    fun at(take: FilmTake): Int = frame.let { if (take === takes.first()) it else take.playback.frame() }
+
+    /** What a picture shows, for somebody who cannot see it. */
+    fun seen(take: FilmTake): String? {
+        val now = at(take)
+        return take.film.words.seen
+            .firstOrNull { now in it.from..it.to }
             ?.text
     }
 
@@ -136,6 +145,11 @@ internal class FilmPageState(
         until = null
         if (playing) playback.pause() else playback.play()
         look()
+    }
+
+    /** The second over the first, or back. For whoever cannot hold a finger still. */
+    fun lay() {
+        over = if (over == null) takes.lastIndex else null
     }
 
     fun step(frames: Int) {
@@ -181,7 +195,10 @@ internal class FilmPageState(
     suspend fun follow(): Unit =
         playback.state.collectLatest { state ->
             do {
-                withFrameNanos { look() }
+                withFrameMillis { now ->
+                    (playback as? BothTakes)?.keep(now)
+                    look()
+                }
             } while (state == PlaybackState.Playing)
         }
 
@@ -189,11 +206,12 @@ internal class FilmPageState(
         fun saver(
             playback: ClipPlayback,
             film: FilmDef,
+            takes: List<FilmTake>,
         ): Saver<FilmPageState, Any> =
             listSaver(
                 save = { with(it) { listOf(film.id.value) + place.saved() } },
                 restore = { kept ->
-                    FilmPageState(playback, film, kept.place()).takeIf { kept.first() == film.id.value }
+                    FilmPageState(playback, film, kept.place(), takes).takeIf { kept.first() == film.id.value }
                 },
             )
     }
@@ -209,9 +227,10 @@ internal fun rememberFilmPage(
     film: FilmDef,
     places: FilmPlaces,
 ): FilmPageState {
+    val takes = remember(playback, film) { (playback as? BothTakes)?.takes ?: listOf(FilmTake(film, playback)) }
     val state =
-        rememberSaveable(playback, film, saver = FilmPageState.saver(playback, film)) {
-            FilmPageState(playback, film, places[film.id])
+        rememberSaveable(playback, film, saver = FilmPageState.saver(playback, film, takes)) {
+            FilmPageState(playback, film, places[film.id], takes)
         }
     LaunchedEffect(state) { state.follow() }
     DisposableEffect(state, places) {
@@ -224,15 +243,27 @@ internal fun rememberFilmPage(
 }
 
 private fun FilmPlace.saved(): List<Any?> =
-    listOf(frame, zoom.scale, zoom.middle.x, zoom.middle.y, marks.question, marks.from, marks.to, marks.thing)
+    listOf(
+        frame,
+        zoom.scale,
+        zoom.middle.x,
+        zoom.middle.y,
+        marks.question,
+        marks.from,
+        marks.to,
+        marks.thing,
+        marks.film?.value,
+    )
 
 /** The film's name stands before what [saved] wrote. */
 private fun List<Any?>.place(): FilmPlace {
     val (frame, scale, x, y) = drop(NAME)
-    val (question, from, to, thing) = takeLast(MARKS)
+    val (question, from, to, thing, film) = takeLast(MARKS)
     val zoom = FilmZoom(scale as Float, Offset(x as Float, y as Float))
-    return FilmPlace(frame as Int, zoom, FilmMarks(question as Int, from as Int?, to as Int?, thing as String?))
+    val marks =
+        FilmMarks(question as Int, from as Int?, to as Int?, thing as String?, (film as String?)?.let(::AssetId))
+    return FilmPlace(frame as Int, zoom, marks)
 }
 
 private const val NAME = 1
-private const val MARKS = 4
+private const val MARKS = 5

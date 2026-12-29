@@ -1,6 +1,6 @@
 package studio.surfaces.film
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -37,16 +39,21 @@ import studio.ui.kit.Studio
 @Composable
 internal fun FilmPicture(
     state: FilmPageState,
+    take: FilmTake,
     answer: FilmAnswer?,
+    modifier: Modifier = Modifier,
 ) {
     val act = Studio.lexicon.text(if (state.playing) P54Words.PAUSE else P54Words.PLAY)
     val finger = remember(state) { FingerTip() }
+    val seen by remember(state, take) { derivedStateOf { state.seen(take) } }
     val touch = {
         val things = answer?.takeIf { Ask.THING in it.asks }
-        if (things == null || !finger.points(things)) state.toggle()
+        if (things == null || !finger.points(things, take)) state.toggle()
     }
+    val hold = if (state.takes.size > ALONE) ({ state.over = state.takes.indexOf(take) }) else null
+    val lay = hold?.let { Studio.lexicon.text(P54Words.OVERLAY) }
     Box(
-        Modifier
+        modifier
             .clipToBounds()
             .pointerInput(state) {
                 detectTransformGestures { at, moved, factor, _ ->
@@ -54,13 +61,29 @@ internal fun FilmPicture(
                     state.zoom = state.zoom.by(factor, at.inside(size), moved.inside(size), most)
                 }
             }.pointerInput(finger) { awaitEachGesture { finger.down(awaitFirstDown(false).position, this) } }
-            .clickable(onClickLabel = act, role = Role.Button, onClick = touch)
-            .semantics { contentDescription = state.seen ?: act },
+            .pointerInput(state) { awaitEachGesture { letGo(state) } }
+            .combinedClickable(
+                onClickLabel = act,
+                role = Role.Button,
+                onLongClickLabel = lay,
+                onLongClick = hold,
+                onClick = touch,
+            ).semantics { contentDescription = seen ?: act },
     ) {
         val near = Modifier.graphicsLayer { state.zoom.show(this, state.film.mostZoom(size.width)) }
-        FilmStage(state.playback, state.film, near.fillMaxSize())
-        if (answer != null) Ring(answer, near.fillMaxSize())
+        FilmStage(take.playback, take.film, near.fillMaxSize())
+        if (answer != null) Ring(answer, take, near.fillMaxSize())
     }
+}
+
+/** What a hand held lies back in its place when it lets go. */
+private suspend fun AwaitPointerEventScope.letGo(state: FilmPageState) {
+    awaitFirstDown(requireUnconsumed = false)
+    val before = state.over
+    do {
+        val event = awaitPointerEvent(PointerEventPass.Final)
+    } while (event.changes.any { it.pressed })
+    state.over = before
 }
 
 /** Where the finger came down. A press without a finger points at nothing. */
@@ -79,13 +102,16 @@ private class FingerTip {
     }
 
     /** False when nobody touched. */
-    fun points(answer: FilmAnswer): Boolean {
+    fun points(
+        answer: FilmAnswer,
+        take: FilmTake,
+    ): Boolean {
         val down = at ?: return false
         at = null
         val page = answer.page
         val most = page.film.mostZoom(window.width)
         val covered = Size(reach / window.width, reach / window.height) / page.zoom.fit(most).scale
-        answer.touch(page.zoom.under(Offset(down.x / window.width, down.y / window.height), most), covered)
+        answer.touch(take, page.zoom.under(Offset(down.x / window.width, down.y / window.height), most), covered)
         return true
     }
 }
@@ -94,13 +120,14 @@ private class FingerTip {
 @Composable
 private fun Ring(
     answer: FilmAnswer,
+    take: FilmTake,
     modifier: Modifier,
 ) {
     val color = Studio.colors.accent
     Spacer(
         modifier.drawBehind {
             val page = answer.page
-            val place = answer.marks.thing?.let { page.film.place(it, page.frame) } ?: return@drawBehind
+            val place = answer.ringed(take) ?: return@drawBehind
             val one = ONE_DP.dp.toPx() / page.zoom.fit(page.film.mostZoom(size.width)).scale
             val from = Offset(place.left * size.width, place.top * size.height)
             val ring = Rect(from, Size(place.width * size.width, place.height * size.height)).inflate(one * GAP)
@@ -121,3 +148,4 @@ private const val GAP = 6
 private const val ROUND = 10
 private const val RING = 3
 private const val HALO = 5
+private const val ALONE = 1

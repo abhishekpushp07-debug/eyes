@@ -77,18 +77,35 @@ internal object Yard {
         )
     val clip = ClipRef(film.id, hasSmall = true, hasLarge = true, frameCount = film.size.frames, fps = film.size.fps)
 
+    private val again = AssetId("yard-two-strip")
+
+    /** The same yard once more, by a camera twice as quick. The box stands a little further on. */
+    val second =
+        FilmDef(
+            AssetId("yard-two"),
+            FilmSize(480, 48, 1_920, 1_080),
+            FilmStills(poster, FilmStrip(again, 5, 4)),
+            FilmWords(seen = listOf(MomentMark(0, 479, "The yard once more"))),
+        )
+
     /** Every still has a colour of its own, the poster and the close picture have others. */
     fun color(still: Int): Int = Color.HSVToColor(floatArrayOf(still * 18f, 0.45f, 0.8f))
 
     val pictures: FilmPictures by lazy {
-        val all = mapOf(poster to flat(Color.WHITE), close to flat(Color.BLUE), sheet to sheet())
+        val all =
+            mapOf(
+                poster to flat(Color.WHITE),
+                close to flat(Color.BLUE),
+                sheet to sheet(),
+                again to sheet(moved = 12f),
+            )
         FilmPictures(all::get)
     }
 
     private fun flat(color: Int) =
         Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.asImageBitmap()
 
-    private fun sheet() =
+    private fun sheet(moved: Float = 0f) =
         Bitmap
             .createBitmap(5 * WIDE, 4 * HIGH, Bitmap.Config.ARGB_8888)
             .apply {
@@ -101,7 +118,8 @@ internal object Yard {
                     canvas.drawRect(left, top, left + WIDE, top + HIGH, paint)
                     paint.color = Color.DKGRAY
                     canvas.drawText("$still", left + 8, top + 36, paint)
-                    canvas.drawRect(left + still * 6f, top + 60, left + still * 6f + 14, top + 82, paint)
+                    val box = left + still * 6f + moved
+                    canvas.drawRect(box, top + 60, box + 14, top + 82, paint)
                 }
             }.asImageBitmap()
 

@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import studio.script.model.story.FilmSize
 import studio.script.model.words.P54Words
 import studio.surfaces.answer.forgets
@@ -60,12 +62,23 @@ internal fun FilmPage(
                 .roundToPx()
         }
     val film = state.film
-    val plan = remember(film, line) { PagePlan(film.size, if (film.words.heard.isEmpty()) NONE else line * WORDS) }
+    val plan =
+        remember(state, line) {
+            PagePlan(
+                state.takes.map { it.film.size },
+                if (film.words.heard.isEmpty()) {
+                    NONE
+                } else {
+                    line *
+                        WORDS
+                },
+            )
+        }
     val whole = if (answer == null) modifier else modifier.forgets(answer.asked)
     Layout(
         content = {
             Box { above() }
-            FilmPicture(state, answer)
+            Takes(state, answer)
             Heard(state)
             Column {
                 FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
@@ -81,7 +94,7 @@ internal fun FilmPage(
 
 /** Room for [words] is kept from a film that would take the whole height. What a flat film leaves is theirs too. */
 private class PagePlan(
-    private val film: FilmSize,
+    private val films: List<FilmSize>,
     private val words: Int,
 ) : MeasurePolicy {
     override fun MeasureScope.measure(
@@ -94,10 +107,11 @@ private class PagePlan(
         val top = head.measure(line)
         val foot = hands.measure(line)
         val room = (constraints.maxHeight - top.height - foot.height).coerceAtLeast(NONE)
-        // Rounded as aspectRatio rounds: one row less, and the picture inside is a column narrower than its place.
-        val whole = (wide * film.height.toFloat() / film.width).roundToInt()
-        val high = minOf(whole, room - minOf(words, room / HALF))
-        val broad = if (high == whole) wide else (high * film.width.toFloat() / film.height).roundToInt()
+        val apart = TAKES_APART.dp.roundToPx() * films.lastIndex
+        val whole = high(wide, apart)
+        val most = minOf(whole, room - minOf(words, room / HALF))
+        val broad = if (most == whole) wide else ((most - apart) / films.map { WHOLE / it.shape }.sum()).toInt()
+        val high = high(broad, apart)
         val shown = picture.measure(Constraints.fixed(broad, high))
         val text = heard.measure(Constraints.fixed(wide, room - high))
         return layout(wide, constraints.maxHeight) {
@@ -108,13 +122,20 @@ private class PagePlan(
             foot.place(NONE, constraints.maxHeight - foot.height)
         }
     }
+
+    /** Rounded as aspectRatio rounds: one row less, and the picture inside is a column narrower than its place. */
+    private fun high(
+        wide: Int,
+        apart: Int,
+    ): Int = films.sumOf { (wide / it.shape).roundToInt() } + apart
 }
 
 /** The newest line stands first, right under the picture, and is there however large the letters are. */
 @Composable
 private fun Heard(state: FilmPageState) {
     val stills by produceState(false, state) {
-        state.playback.live.collectLatest { live ->
+        val all = combine(state.takes.map { it.playback.live }) { live -> live.all { it } }
+        all.distinctUntilChanged().collectLatest { live ->
             if (!live) delay(PATIENCE_MS)
             value = !live
         }
@@ -166,6 +187,13 @@ private fun Controls(state: FilmPageState) {
             Icon(if (state.playing) Icons.Pause else Icons.Play, null, Modifier.size(ICON.dp))
         }
         Step(P54Words.STEP_ON, NO_TURN) { state.step(ONE_FRAME) }
+        if (state.takes.size > ONE_FILM) {
+            val word = if (state.over == null) P54Words.OVERLAY else P54Words.TAKES
+            Pressable(state::lay, description = Studio.lexicon.text(word)) {
+                val color = if (state.over == null) Studio.colors.onSurfaceHigh else Studio.colors.accent
+                Icon(Icons.Compare, null, Modifier.size(ICON.dp), color)
+            }
+        }
     }
 }
 
@@ -181,6 +209,7 @@ private fun Step(
 }
 
 private const val NONE = 0
+private const val WHOLE = 1f
 
 private const val HALF = 2
 
@@ -193,6 +222,7 @@ private const val LEAVE_MS = 2_000L
 private const val GONE = 0f
 private const val THERE = 1f
 private const val ONE_FRAME = 1
+private const val ONE_FILM = 1
 private const val PLAY = 56
 private const val ICON = 24
 private const val BACK = 180f

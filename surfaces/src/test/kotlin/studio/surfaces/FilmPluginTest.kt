@@ -24,6 +24,7 @@ import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
@@ -75,6 +76,8 @@ internal class FilmPluginTest {
     private var settle: () -> Unit = {}
     private var open by mutableStateOf(true)
     private val opened = mutableListOf<ClipPlayback>()
+    private val shown = mutableSetOf<String>()
+    private val engine = FakeVideoEngine(SystemClock::uptimeMillis, 0)
 
     private val host =
         object : SurfaceHost<Target> {
@@ -99,13 +102,11 @@ internal class FilmPluginTest {
         }
 
     /** Remembers what was opened. */
-    private inner class Watched(
-        private val fake: VideoEngine = FakeVideoEngine(SystemClock::uptimeMillis, 0),
-    ) : VideoEngine by fake {
+    private inner class Watched : VideoEngine by engine {
         override fun open(
             clip: ClipRef,
             role: ClipRole,
-        ) = fake.open(clip, role).also(opened::add)
+        ) = engine.open(clip, role).also(opened::add)
     }
 
     private fun asked(
@@ -115,7 +116,8 @@ internal class FilmPluginTest {
     ) = session(pack(artifact, table)).use { time ->
         val session = time.director
         settle = time::advanceUntilIdle
-        val plugin = FilmPlugin(session, Watched(), list) { name -> Yard.pictures.of(studio.kernel.AssetId(name)) }
+        val plugin =
+            FilmPlugin(session, Watched(), list) { name -> Yard.pictures.of(AssetId(name)).also { shown += name } }
         val request = SurfaceRequest(plugin.kind, checkNotNull(session.state.value.interaction))
         filmPhone(content = {
             CompositionLocalProvider(LocalAnswerMiss provides { misses++ }) {
@@ -179,6 +181,21 @@ internal class FilmPluginTest {
         }
 
     @Test
+    fun twoTakesAreOpenedTogetherAndClosedTogether() =
+        asked("film(yard,yard-two)", FilmTable(listOf(Yard.film, Yard.second))) {
+            assertEquals(2, opened.size)
+            assertTrue("$shown", shown.containsAll(listOf("yard-strip", "yard-two-strip")))
+            opened.first().seekTo(63)
+            turn(3)
+            assertEquals(listOf(63, 126), opened.map { it.frame() })
+            hold(MOMENT)
+            assertEquals(listOf<Target>(Moment(Yard.film.id, 63)), given)
+            open = false
+            turn(3)
+            assertEquals(listOf(null, null), listOf(ClipRole.MAIN, ClipRole.SECOND).map(engine::at))
+        }
+
+    @Test
     fun aFilmThatCannotBeShownAsksWithItsList() {
         val broken = Yard.film.copy(size = Yard.film.size.copy(fps = 0))
         asked(table = FilmTable(listOf(broken))) { assertTrue(says(LIST)) }
@@ -215,7 +232,7 @@ internal class FilmPluginTest {
             )
         val ask =
             InteractionDef(Presentation.TOOL, "film", Resolution.COMMIT, "When does the van come?", null, options)
-        val shown = Op.Say(other.id, Body.Media("video", seconds = 10, assets = listOf(Yard.film.id)))
+        val shown = Op.Say(other.id, Body.Media("video", seconds = 10, assets = films.films.map { it.id }))
         return EpisodePack(
             PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2024, 1, 1), ""),
             listOf(Op.Enter(chat), shown, Op.Ask(0), Op.Lock("", true)),

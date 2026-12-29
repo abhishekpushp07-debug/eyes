@@ -53,7 +53,7 @@ internal fun FilmStage(
     val pictures = LocalFilmPictures.current
     val empty = Studio.colors.surface2
     Box(modifier, Alignment.Center) {
-        Box(Modifier.aspectRatio(film.size.width.toFloat() / film.size.height)) {
+        Box(Modifier.aspectRatio(film.size.shape)) {
             ClipSurface(playback, Modifier.matchParentSize()) {}
             Spacer(Modifier.matchParentSize().drawBehind { front.still?.let { still(film, it, pictures, empty) } })
         }
