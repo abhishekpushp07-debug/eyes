@@ -55,6 +55,21 @@ internal object HotspotMath {
     private const val MM_PER_METRE = 1000.0
     private const val ZERO_RADIUS = 0.0
 
+    /** All parts around the point, the smallest first, and among equals the nearest. */
+    fun <R : Any> hits(
+        point: Point3?,
+        parts: List<Hotspot<R>>,
+    ): List<R> {
+        if (point == null || !point.finite()) return emptyList()
+        return parts
+            .map { it to (point - it.centre).run { dot(this) } }
+            .filter { (part, away) -> part.radiusMm > ZERO_RADIUS && away <= part.metres * part.metres }
+            .sortedWith(compareBy({ (part) -> part.metres }, { (_, away) -> away }))
+            .map { (part) -> part.region }
+    }
+
+    private val Hotspot<*>.metres get() = radiusMm / MM_PER_METRE
+
     /** Input is the first visible surface point in model metres. The first declared part wins an exact tie. */
     fun <R : Any> hit(
         point: Point3?,
@@ -64,7 +79,7 @@ internal object HotspotMath {
         var nearest: R? = null
         var best = Double.POSITIVE_INFINITY
         for (part in parts) {
-            val radius = part.radiusMm / MM_PER_METRE
+            val radius = part.metres
             if (radius <= ZERO_RADIUS || radius >= best || !radius.isFinite()) continue
             val delta = point - part.centre
             if (delta.dot(delta) <= radius * radius) {

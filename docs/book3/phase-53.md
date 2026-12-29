@@ -338,7 +338,8 @@ Files:
 
 Under the name stands "online". While `sign` is `AGAIN` a second "online" comes in beside it, in the same size and colour, 240 ms after the message has left, without a sound and
 without a dot that blinks. While it is `ALONE` the last-seen line turns into "online" and nobody answers. Once it has come in it stays at least four
-seconds, also when her answer comes sooner, and goes at once only when the window shuts; the screen reader says "online, and online again" after her answer has been read. Reduced motion: it stands there. It is never larger, brighter or explained.
+seconds, also when her answer comes sooner, and goes at once only when the window shuts; the screen reader says "online, and online again" after her answer has been read. An answer
+that is faster than the 240 ms does not swallow the word: it comes and has its four seconds. Reduced motion: it stands there. It is never larger, brighter or explained.
 
 Done when:
 - [JVM] SignLabelTest: text and semantics for each state; [SHOT] header in the three states, narrow phone, font 1.5; nothing is cut

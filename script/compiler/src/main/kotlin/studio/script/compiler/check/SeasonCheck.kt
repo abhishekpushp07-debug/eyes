@@ -4,6 +4,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.bind.SoundMaker
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.story.PhotoCheck
@@ -110,6 +111,7 @@ internal class SeasonRules(
                 WatchBooks,
                 WatcherQuoteCheck,
                 Channels,
+                FairWatch,
                 // 54
                 // 57
                 // 58
@@ -119,12 +121,19 @@ internal class SeasonRules(
                 // 61
                 LedgerBooks,
                 // 62
+                SoundRules,
                 // 63
+                SocialRules,
+                StreamRules,
+                EditRules,
+                FindRules,
                 // 64
                 // 65
                 SeasonCheck(::fieldProblems),
                 // 67
+                SeasonCheck { TwoPlacesCheck(it).check() },
                 // 68
+                PlaceRules,
                 // 70
                 SittingCheck,
                 // 71
@@ -149,12 +158,14 @@ internal class SeasonRules(
                 // 61
                 LedgerBooks,
                 // 62
+                SoundMaker,
                 // 63
                 // 64
                 // 65
                 TableMaker(::fieldTables),
                 // 67
                 // 68
+                PlaceRules,
                 // 70
                 // 71
                 // 72

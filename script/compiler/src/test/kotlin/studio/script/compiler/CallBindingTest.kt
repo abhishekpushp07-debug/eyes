@@ -1,0 +1,135 @@
+package studio.script.compiler
+
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.kernel.ProblemCode
+import studio.script.model.ir.Op
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+
+internal class CallBindingTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val fixture by lazy { CallFixture(folder.root.toPath()) }
+
+    private fun choice(
+        vararg options: String,
+        rule: String = "ring = 6",
+    ): String = "[[choice]]\nat = \"Ravi\"\n$rule\n" + options.joinToString("") { "[[choice.option]]\n$it\n" }
+
+    private fun compile(
+        binding: String,
+        apps: String = CallFixture.CALLS_APP,
+    ): CompiledCalls = fixture.compile(SCRIPT, binding, apps)
+
+    private fun refused(
+        binding: String,
+        apps: String = CallFixture.CALLS_APP,
+    ): List<ProblemCode> = compile(binding, apps).errors.map { it.code }
+
+    @Test
+    fun aRingSetsTheDeadlineAndRunsOutToItsOption() {
+        val bound = compile(choice(ANSWER, RING_OUT, DECLINE, MESSAGE))
+        assertEquals(emptyList(), bound.errors)
+        val pc = bound.pack.ops.indexOfFirst { it is Op.Ask }
+        val fields = bound.pack.direction.getValue("choice.$pc")
+        assertEquals(roles, fields.getValue("call").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(JsonPrimitive(EIGHTEEN_SECONDS), fields["deadline"])
+        assertEquals(JsonPrimitive(roles.indexOf("ringout")), fields["onTimeout"])
+        assertEquals(JsonPrimitive(SIX), fields["ring"])
+    }
+
+    @Test
+    fun theBoundPackIsTheSameStoryAsThePlainOne() {
+        val plain = compile("[[choice]]\nat = \"Ravi\"\n[[choice.option]]\nat = \"Baad\"\nsay = true\n")
+        val bound = compile(choice(ANSWER, DECLINE, MESSAGE, RING_OUT) + HAND)
+        assertEquals(emptyList(), bound.errors)
+        assertEquals(plain.pack.header.structureHash, bound.pack.header.structureHash)
+        assertNotEquals(plain.pack.direction, bound.pack.direction)
+        assertEquals(plain.pack.ops, bound.pack.ops)
+    }
+
+    @Test
+    fun aPhoneMayRingForAsLongAsThePlayerThinks() {
+        val bound = compile(choice(ANSWER, DECLINE, MESSAGE, "at = \"Bajne\"\ncall = \"ringout\"", rule = "ring = 1"))
+        assertEquals(emptyList(), bound.errors)
+        val two = "at = \"Ravi\"\n[[choice.option]]\nat = \"Uthao\"\ncall = \"answer\""
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused("[[choice]]\n$two\n"))
+    }
+
+    @Test
+    fun eachOptionHasOneRoleOfItsOwn() {
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(choice(ANSWER, DECLINE, RING_OUT)))
+        val twice = choice(ANSWER, "at = \"Mat\"\ncall = \"answer\"", MESSAGE, RING_OUT)
+        assertEquals(listOf(ProblemCode.BIND_DUPLICATE_KEY), refused(twice))
+        val unknown = choice(ANSWER, "at = \"Mat\"\ncall = \"ignore\"", MESSAGE, RING_OUT)
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(unknown))
+    }
+
+    @Test
+    fun aMessageIsSentAsTextOrItIsNone() {
+        val silent = choice(ANSWER, DECLINE, "at = \"Baad\"\nsay = false\ncall = \"message\"", RING_OUT)
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(silent))
+    }
+
+    @Test
+    fun onlyARingRunsOutAndItIsTheOnlyClock() {
+        val all = arrayOf(ANSWER, DECLINE, MESSAGE, RING_OUT)
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(choice(*all, rule = "")))
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(choice(*all, rule = "ring = 6\ndeadline = 10")))
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(choice(*all, rule = "ring = 0")))
+    }
+
+    @Test
+    fun aHandCallsWhereTheStoryDialsAndThePhoneCan() {
+        val bound = compile(HAND)
+        assertEquals(emptyList(), bound.errors)
+        val dial = bound.pack.ops.indexOfFirst { (it as? Op.Sys)?.event?.kind == "call.dialing" }
+        assertEquals(JsonPrimitive("call"), bound.pack.direction.getValue("stage.$dial")["hand"])
+        assertNull(bound.pack.direction["stage.${dial.inc()}"])
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(HAND.replace("Calling", "Incoming")))
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(HAND.replace("\"call\"", "\"tap\"")))
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(HAND, apps = ""))
+        val stranger = fixture.compile(SCRIPT.replace("Calling · Ravi", "Calling · Kavya"), HAND, CallFixture.CALLS_APP)
+        assertEquals(listOf(ProblemCode.BIND_INVALID), stranger.errors.map { it.code })
+    }
+
+    private companion object {
+        const val SIX = 6
+        const val EIGHTEEN_SECONDS = 18
+        const val ANSWER = "at = \"Uthao\"\ncall = \"answer\""
+        const val DECLINE = "at = \"Mat\"\ncall = \"decline\""
+        const val MESSAGE = "at = \"Baad\"\nsay = true\ncall = \"message\""
+        const val RING_OUT = "at = \"Bajne\"\ncall = \"ringout\""
+        const val HAND = "[[stage]]\nat = 'event(\"Calling\")'\nhand = \"call\"\n"
+        val roles = listOf("answer", "decline", "message", "ringout")
+        val SCRIPT =
+            """
+            = EP 1 | Ek | 2 Jan 2030 | Phone bajta hai aur koi jaldi se utha leta hai.
+            @ Ravi
+            15:10 Ravi: Pahunch gaye?
+            * Incoming voice call · Ravi
+            ? Ravi phone kar raha hai.
+            - [ok] Uthao => Phone kaan par hai. {UTHAYA}
+            - [ok] Mat uthao => Phone chup hai. {CHHODA}
+            - [ok] Baad mein baat karte hain. => Phone chup hai. {CHHODA}
+            - [ok] Bajne do => Phone chup hai. {CHHODA}
+            % IF UTHAYA | the call is answered
+            @ CALL · Ravi
+            15:11 Ravi: Kahan ho?
+            * Voice call ended · Ravi · 0 min 05 sec
+            % END
+            % IF CHHODA | the phone falls silent
+            * Missed voice call · Ravi · 15.11
+            % END
+            * Calling · Ravi · ringing
+            * Voice call ended · Ravi · 0 min 05 sec
+            ! Kal.
+            """.trimIndent()
+    }
+}

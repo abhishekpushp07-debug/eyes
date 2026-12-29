@@ -1,0 +1,40 @@
+id = "p64"
+name = "Locked Out"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "It is one in the morning, it rains, and the only spare key belongs to somebody who does not pick up."
+[[seasons]]
+id = "s1"
+name = "One Night"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="The Porch"},
+]
+
+[vocab]
+me = "ME"
+tools = { CLOCK="clock" }
+appNames = ["Phone"]
+replyPrompts = ["Reply", "Answer."]
+saidWords = ["you", "did", "who", "where", "please", "yes", "no"]
+actionWords = ["wait", "leave", "call"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Notes"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"
+[[apps]]
+id = "phone"
+kind = "calls"
+label = "Phone"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Kept"
+
+[phone]
+owner = "Lin"

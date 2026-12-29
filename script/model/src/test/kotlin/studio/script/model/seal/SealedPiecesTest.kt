@@ -16,6 +16,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /** A film is watched from anywhere in it, and nobody can take a piece of it away unseen. */
 class SealedPiecesTest {
@@ -138,6 +139,23 @@ class SealedPiecesTest {
         assertNull(stream(film))
     }
 
+    /** The first version had one tag for the whole file. It is told apart by its head, before any key is asked for. */
+    @Test
+    fun aFileOfAnotherVersionIsNotTried() {
+        for (version in listOf(EMPTY, FIRST, PIECES)) {
+            val other = sealed.copyOf().also { it[VERSION_AT] = version.toByte() }
+            assertNull(SealedPack.read(other))
+            assertNull(
+                SealedPack.stream(
+                    other.inputStream(),
+                    other.size.toLong(),
+                    title,
+                    path,
+                ) { fail("a key was asked for") },
+            )
+        }
+    }
+
     @Test
     fun anEmptyFileIsProvenToBeEmpty() {
         val empty = seal(ByteArray(EMPTY))
@@ -166,6 +184,7 @@ class SealedPiecesTest {
         const val FIRST = 1
         const val END = -1
         const val SHORT = 5
+        const val VERSION_AT = 4
         const val PIECES = 3
         const val TAG = 16
         const val PIECE = 64 * 1024

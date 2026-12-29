@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the short nonmusical interface sounds from deterministic impulses."""
+"""Regenerate the short interface sounds from deterministic impulses."""
 import argparse
 import math
 from pathlib import Path
@@ -9,6 +9,7 @@ import tempfile
 import wave
 
 # Frequency (Hz), length (ms), attack (ms), decay (ms), filtered noise fraction.
+# A tone that is held adds its second frequency and its level, or it would drown the short ones.
 SHAPES = {
     "send": (970, 103, 4, 21, .26),
     "receive": (1350, 58, 2, 10, .49),
@@ -23,20 +24,22 @@ SHAPES = {
     "removed": (99, 286, 3, 56, .54),
     "reminder": (1608, 246, 9, 47, .11),
     "call": (582, 295, 14, 52, .23),
+    "ring": (587, 390, 12, 230, .04, 880, .8),
+    "ringback": (400, 370, 18, 900, .02, 450, .35),
 }
 RATE = 24000
 DEFAULT = Path(__file__).resolve().parents[2] / "media/src/main/assets/cues"
 
 
 def render(shape):
-    hz, length, attack, decay, noise = shape
+    hz, length, attack, decay, noise, second, level = shape if len(shape) > 5 else (*shape, shape[0], 1)
     seed, filtered = hz, 0
     for i in range(length * RATE // 1000):
         seed = (1664525 * seed + 1013904223) & 0xffffffff
         filtered = .72 * filtered + .28 * (2 * seed / 2**32 - 1)
         ms = i * 1000 / RATE
         envelope = min(1, ms / attack, (length - ms) / 6) * math.exp(-ms / decay)
-        impulse = math.sin(2 * math.pi * hz * i / RATE)
+        impulse = level * sum(math.sin(2 * math.pi * tone * i / RATE) for tone in (hz, second)) / 2
         yield round(19000 * envelope * ((1 - noise) * impulse + noise * filtered))
 
 

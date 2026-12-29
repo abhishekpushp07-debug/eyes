@@ -128,6 +128,15 @@ public sealed interface PanelRecord {
         }
     }
 
+    /** Something of ours broke, and he had no part in it. Where he was then, never what the program said about it. */
+    @Serializable
+    @SerialName("broken")
+    public data class Broken(
+        override val at: PanelLine,
+        override val day: PanelDay,
+        val how: BrokenHow,
+    ) : PanelRecord
+
     @Serializable
     @SerialName("finished")
     public data class Finished(
@@ -143,6 +152,21 @@ public enum class Away {
 
     @SerialName("longer")
     LONGER,
+}
+
+@Serializable
+public enum class BrokenHow {
+    /** The app fell over. The line is the one at which he could go on. */
+    @SerialName("fell")
+    FELL,
+
+    /** He had to begin the episode again, because the build had changed under him. */
+    @SerialName("restarted")
+    RESTARTED,
+
+    /** His save could not be read, and an older copy of it took its place. */
+    @SerialName("backup")
+    BACKUP,
 }
 
 @Serializable

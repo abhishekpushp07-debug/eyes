@@ -81,20 +81,28 @@ internal fun Watching.member(
             .firstOrNull { it.id == thread }
     val inside = home != null && person in home.members
     if (home?.kind != ThreadKind.GROUP) return inside
-    val rows = frame.view.items(OpContext.InThread(thread))
-    return groupTurns.keys
+    return doors(thread).fold(inside) { was, pill ->
+        if (names(pill.event, person)) {
+            groupTurns.getValue(pill.event.kind)
+        } else {
+            was &&
+                pill.event.kind != FOUNDED
+        }
+    }
+}
+
+/** Has the player ever seen [person] in this conversation? Whoever is gone was there. */
+internal fun Watching.met(
+    person: ContactId,
+    thread: ThreadId,
+): Boolean = member(person, thread) || doors(thread).any { names(it.event, person) }
+
+/** Everything that was shown of coming and going in a conversation. */
+private fun Watching.doors(thread: ThreadId): List<Item.Pill> =
+    groupTurns.keys
         .flatMap(frame.view::pills)
         .sortedBy { it.seq }
-        .filter { pill -> rows.binarySearchBy(pill.seq) { it.seq } >= START }
-        .fold(inside) { was, pill ->
-            if (names(pill.event, person)) {
-                groupTurns.getValue(pill.event.kind)
-            } else {
-                was &&
-                    pill.event.kind != FOUNDED
-            }
-        }
-}
+        .filter { frame.view.row(OpContext.InThread(thread), it.seq) != null }
 
 private fun Watching.names(
     event: SysEvent,

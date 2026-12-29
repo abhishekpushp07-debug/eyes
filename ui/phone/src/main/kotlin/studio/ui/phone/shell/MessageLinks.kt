@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import studio.engine.edit.messageBehind
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -82,16 +83,16 @@ internal fun TitleSession.messageRoute(
     if (state.value !== frame || !frame.canNavigate()) return null
     val row = frame.bubble(thread, seq) ?: return null
     val definition = title.cast.threads.singleOrNull { it.id == thread } ?: return null
-    val archived = definition.kind == ThreadKind.ARCHIVE || title.ownsSeed(thread, seq)
+    val archived = definition.kind == ThreadKind.ARCHIVE || title.ownsSeed(thread, row.seq)
     val context =
         if (archived) {
-            if (!row.isArchiveLine() || !uniqueArchive(frame, thread, seq)) return null
+            if (!row.isArchiveLine() || !uniqueArchive(frame, thread, row.seq)) return null
             val app = title.manifest.apps.singleOrNull { it.kind == "files" } ?: return null
             OpContext.InApp(app.id)
         } else {
             OpContext.InThread(thread)
         }
-    return routes.destination(context)?.route?.copy(at = seq.toLong())
+    return routes.destination(context)?.route?.copy(at = row.seq.toLong())
 }
 
 private fun TitlePack.ownsSeed(
@@ -103,11 +104,14 @@ private fun TitlePack.ownsSeed(
 private fun SessionState.canNavigate(): Boolean =
     status == SessionStatus.PLAYING && !director.locked && director.gate == null
 
+/** The message at [line], or the one that [line] changed. */
 private fun SessionState.bubble(
     thread: ThreadId,
-    seq: Int,
+    line: Int,
 ): Item.Bubble? {
-    val items = view.items(OpContext.InThread(thread))
+    val context = OpContext.InThread(thread)
+    val items = view.items(context)
+    val seq = view.messageBehind(context, line) ?: return null
     return items.getOrNull(items.binarySearchBy(seq) { it.seq }) as? Item.Bubble
 }
 

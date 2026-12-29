@@ -77,7 +77,6 @@ private class MediaRefs(
         }
         val named =
             overrides.file
-                ?.story
                 ?.assets()
                 .orEmpty()
         named.distinctBy { it.id to it.kind }.mapTo(refs, ::fromTable)
@@ -173,7 +172,15 @@ private class MediaRefs(
     private fun fromTable(named: NamedAsset): AssetRef {
         val asset = find(named.id, named.kind, named.ref)
         val shape = asset?.facts?.takeIf { it.width > NONE && it.height > NONE }?.run { "$width:$height" }
-        return AssetRef(named.id, named.kind, asset == null, shape ?: "4:3", hash = asset?.sha256)
+        val picture = named.alt?.let { PictureMetadata(it, emptyList()) }
+        return AssetRef(
+            named.id,
+            named.kind,
+            asset == null,
+            shape ?: "4:3",
+            hash = asset?.sha256,
+            picture = picture,
+        )
     }
 
     /** An artist note can request a placeholder, but its words never enter the player pack. */
