@@ -1,26 +1,28 @@
 # P45.09 · Purchase progress
 
-Isolated title-page row. Run from the directory containing P45.03, .04, .08 and .09.
-Set JARS to the existing Kotlin 2.5.0 compiler and companion jars.
+Isolated title-page row. Use JDK 21 and set JARS to the existing Kotlin 2.5.0
+compiler, coroutines 1.11.0 and companion jars. From the L pockets directory run
 
-```sh
-set -eu
-out=$(mktemp -d)
-trap 'rm -rf "$out"' EXIT
-cp="$JARS/kotlin-stdlib-2.5.0.jar:$JARS/kotlinx-coroutines-core-jvm-1.11.0.jar"
-compile() {
-    java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -Werror -cp "$cp" "$@"
-}
-compile P45.03/services/core/src/main P45.04/services/core/src/main -d "$out/services.jar"
-cp="$out/services.jar:$cp"
-compile P45.08/ui/hub/src/main P45.09/ui/hub/src -d "$out/progress.jar"
-java -Djava.io.tmpdir="$out" -cp "$out/progress.jar:$cp" studio.ui.hub.BuyProgressTest
+```bash
+bash P45.09/check.sh
 ```
 
 Resolve the pending line and each failure reason through the lexicon. Use one row per
-product and title session. On an explicit press, forward a non-null attempt to the
-coordinator once. Deliver that attempt's store states on one writer. A retry returns
-to the offer for a fresh lookup. Cancellation clears the line. Only this row changes.
+product and title session. Capture the exact enabled offer when rendering Buy.
+On an explicit press, call `pressBuy(sheet, offer)` on the sheet writer. Reading
+`sheet.visible` anew in the callback can make an old button buy a different offer.
+Forward a non-null attempt to the coordinator once. Deliver that attempt's store
+states on the same writer. Cancellation clears the line. Only this row changes.
+
+To reproduce the old failure, queue a press, withdraw the price, dismiss and
+reopen with the same product and price. The sheet-only call submitted the new
+offer. After a failed purchase, replaying the old press also submitted a fresh
+retry. The test checks that a rejected press leaves both the row and the sheet
+unchanged. Only the newly rendered button may consume the replacement.
+
+Dismiss the sheet before navigation, an access change or session replacement.
+The host must retire old callbacks and check the account again at dispatch.
+Withdrawing an offer cannot cancel an already submitted payment.
 
 On reopening, pass the product from the host's existing account and title marker as
 `restoredPending` before the first query. Render `row` directly. A matching marker,

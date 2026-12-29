@@ -23,27 +23,75 @@ object BuyProgressTest {
         val disk = EntitlementStore(file, mapOf(title to products)) { id, p -> id == pass && p == proof }
         val waiting = Row(Action.None, "waiting")
 
+        suspend fun delayedBuy() {
+            val progress = BuyProgress(pass, "waiting") { it.name }
+            val store = FakeStore(listOf(ProductDetails(pass, "A", "STORE")))
+            suspend fun show(): OfferSheet.Offer {
+                val loading = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
+                sheet.details(loading, store.details(listOf(pass)))
+                val shown = checkNotNull(sheet.visible)
+                check(shown.buyEnabled && progress.pressBuy(sheet, loading) == null)
+                return shown
+            }
+            fun reject(vararg stale: OfferSheet.Offer) {
+                val row = progress.row
+                val shown = sheet.visible
+                for (offer in stale) {
+                    check(progress.pressBuy(sheet, offer) == null)
+                    check(progress.row === row && sheet.visible === shown)
+                }
+            }
+            val original = show()
+            sheet.details(original, StoreResult.Failure(StoreFailure.Unavailable))
+            val withdrawn = checkNotNull(sheet.visible)
+            reject(original, withdrawn)
+            sheet.dismiss()
+            reject(original)
+            val replacement = show()
+            check(replacement !== original && replacement.price == original.price)
+            reject(original, withdrawn)
+            check(progress.pressBuy(sheet, replacement) === replacement)
+            store.outcomes += BuyState.Failed(StoreFailure.Unavailable)
+            store.buy(pass).collect { progress.update(replacement, it) }
+            check(progress.row == Row(Action.Retry, StoreFailure.Unavailable.name))
+            val retry = show()
+            reject(original, replacement)
+            check(progress.pressBuy(sheet, retry) === retry)
+            reject(retry)
+            store.outcomes += BuyState.Pending
+            store.buy(pass).collect { progress.update(retry, it) }
+            val payment = checkNotNull(store.pendingAttempt(pass))
+            val unrelated = show()
+            reject(retry, unrelated)
+            sheet.details(unrelated, StoreResult.Failure(StoreFailure.Unavailable))
+            progress.update(replacement, BuyState.Cancelled)
+            check(progress.row == waiting && store.settle(payment, paid))
+            check(disk.record(pass, proof))
+            progress.ownership(disk.read())
+            check(progress.row == Row(Action.Delivery))
+            disk.remove(pass, Removal.Revoked)
+            sheet.dismiss()
+        }
+
         suspend fun restoredPending() {
             val other = ProductId("other")
             fun open(id: ProductId) = BuyProgress(pass, "waiting", restoredPending = id) { it.name }
             check(open(other).row == Row(Action.Offer))
             val store = FakeStore(listOf(ProductDetails(pass, "A", "STORE")))
-            suspend fun offer() {
+            suspend fun offer(): OfferSheet.Offer {
                 val request = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
                 sheet.details(request, store.details(listOf(pass)))
-                check(sheet.visible?.buyEnabled == true)
+                return checkNotNull(sheet.visible).also { check(it.buyEnabled) }
             }
             val original = BuyProgress(pass, "waiting") { it.name }
-            offer()
-            val attempt = checkNotNull(original.pressBuy(sheet))
+            val attempt = checkNotNull(original.pressBuy(sheet, offer()))
             store.outcomes.add(BuyState.Pending)
             store.buy(pass).collect { original.update(attempt, it) }
             val payment = checkNotNull(store.pendingAttempt(pass))
             val reopened = open(pass)
             val marker = reopened.row
             check(marker == waiting)
-            offer()
-            check(reopened.pressBuy(sheet) == null)
+            check(reopened.pressBuy(sheet, offer()) == null)
             sheet.dismiss()
             reopened.update(attempt, BuyState.Cancelled)
             reopened.cancelPending(other, marker)
@@ -79,7 +127,7 @@ object BuyProgressTest {
             check(progress.row == Row(Action.Offer))
             val request = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
             sheet.details(request, StoreResult.Value(listOf(ProductDetails(pass, "A", "STORE"))))
-            val attempt = checkNotNull(progress.pressBuy(sheet))
+            val attempt = checkNotNull(progress.pressBuy(sheet, checkNotNull(sheet.visible)))
             progress.update(attempt, BuyState.Pending)
             progress.cancelPending(pass, marker)
             progress.cancelPending(pass, progress.row)
@@ -93,10 +141,10 @@ object BuyProgressTest {
             val store = FakeStore(listOf(ProductDetails(pass, "A", "STORE")))
             val progress = BuyProgress(pass, "waiting") { "reason-${it.name}" }
             val request = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
-            check(progress.pressBuy(sheet) == null)
+            check(progress.pressBuy(sheet, request) == null)
             sheet.details(request, store.details(listOf(pass)))
-            val attempt = checkNotNull(progress.pressBuy(sheet))
-            check(sheet.visible == null && progress.pressBuy(sheet) == null)
+            val attempt = checkNotNull(progress.pressBuy(sheet, checkNotNull(sheet.visible)))
+            check(sheet.visible == null && progress.pressBuy(sheet, attempt) == null)
             if (outcome is BuyState.Purchased && outcome.product != pass) {
                 // The scripted store rejects this malformed callback before dispatch.
                 progress.update(attempt, outcome)
@@ -129,7 +177,7 @@ object BuyProgressTest {
             } else {
                 val retry = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
                 sheet.details(retry, store.details(listOf(pass)))
-                val fresh = checkNotNull(progress.pressBuy(sheet))
+                val fresh = checkNotNull(progress.pressBuy(sheet, checkNotNull(sheet.visible)))
                 progress.update(attempt, paid)
                 check(progress.row == Row(Action.None))
                 progress.update(fresh, BuyState.Cancelled)
@@ -137,6 +185,7 @@ object BuyProgressTest {
             }
         }
         try {
+            delayedBuy()
             restoredPending()
             explicitCancellation()
             exercise(BuyState.Cancelled, Row(Action.Offer))
@@ -146,6 +195,7 @@ object BuyProgressTest {
             for (failure in StoreFailure.entries) {
                 exercise(BuyState.Failed(failure), Row(Action.Retry, "reason-${failure.name}"))
             }
+            println("OK BuyProgressTest: delayed Buy after withdrawal and identical retry, pending settlement")
             println("OK BuyProgressTest: restored, explicit cancel, cancelled, pending, paid, mismatch, " +
                 "${StoreFailure.entries.size} failures")
         } finally {

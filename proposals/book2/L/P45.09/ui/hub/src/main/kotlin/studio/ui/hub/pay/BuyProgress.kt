@@ -26,10 +26,10 @@ class BuyProgress(
         if (id == product && marker === restored && row === marker) row = Row(Action.Offer)
     }
 
-    fun pressBuy(sheet: OfferSheet): OfferSheet.Offer? {
+    /** Capture the offer when rendering Buy. An old press cannot consume a new price or retry. */
+    fun pressBuy(sheet: OfferSheet, offer: OfferSheet.Offer): OfferSheet.Offer? {
         if (row.action != Action.Offer && row.action != Action.Retry) return null
-        val offer = sheet.visible ?: return null
-        if (!offer.buyEnabled || offer.product != product) return null
+        if (sheet.visible !== offer || !offer.buyEnabled || offer.product != product) return null
         sheet.dismiss()
         active = offer
         row = Row(Action.None)
