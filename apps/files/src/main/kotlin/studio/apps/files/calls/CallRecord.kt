@@ -57,7 +57,7 @@ internal sealed interface CallAct {
     ) : CallAct
 
     data class Keep(
-        val rows: ImmutableList<LogRowTarget>,
+        val rows: PersistentList<LogRowTarget>,
         val keep: Boolean = true,
     ) : CallAct
 

@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.Dp
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.JsonObject
 import studio.apps.files.evidenceButton
@@ -55,6 +56,7 @@ import studio.engine.session.TitleSession
 import studio.kernel.AssetId
 import studio.script.model.Cast
 import studio.script.model.LexKeys
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -70,7 +72,11 @@ internal class CallActions(
     val keep: ((CallAct.Keep) -> Unit)? = null,
     val answer: ((Target) -> Unit)? = null,
     val room: Boolean = true,
-)
+    private val fits: (PersistentList<LogRowTarget>) -> Boolean = { true },
+) {
+    /** To keep many is offered when there is a place for each of them. To let them go needs none. */
+    fun offer(all: CallAct.Keep?): CallAct.Keep? = all?.takeIf { !it.keep || fits(it.rows) }
+}
 
 @Composable
 internal fun callRows(
@@ -103,7 +109,8 @@ internal fun callRows(
             }
         }
         // Under the paper: next to the last row when few are left, under the thumb when many are.
-        record.keepLeft(state)?.let { all ->
+        val left = record.keepLeft(state)
+        remember(left, actions) { actions.offer(left) }?.let { all ->
             fileActionButton(Studio.lexicon.text(all), null) { perform(all) }
         }
     }

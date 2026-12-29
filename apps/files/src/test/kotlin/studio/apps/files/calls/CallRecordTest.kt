@@ -160,6 +160,17 @@ class CallRecordTest {
         assertEquals("Let these 4 go", paper.keepLeft(shop.copy(kept = all))?.let(words::text))
     }
 
+    /** Four rows and three places: a touch that keeps some of them would leave him to find out which. */
+    @Test
+    fun manyAreOfferedOnlyWhenAllOfThemFit() {
+        val touched = persistentListOf(Cell(FIRST, NUMBER_CELL))
+        val all = assertNotNull(paper.keepLeft(CallState(touched, persistentSetOf())))
+        assertEquals(all, CallActions(fits = { it == all.rows }).offer(all))
+        val full = CallActions(fits = { false })
+        assertNull(full.offer(all))
+        assertEquals(all.copy(keep = false), full.offer(all.copy(keep = false)))
+    }
+
     @Test
     fun theColumnsShareTheWidthByTheirLongestWord() {
         assertEquals("6 6 6 12", record("missed 101 – MillStreetExchange").widths.joinToString(" "))
