@@ -269,7 +269,10 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/leak/LeakPlugin.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/leak/LeakState.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/leak/LeakSheet.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/leak/StripBoard.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/leak/StripTravel.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/leak/LeakStateTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/leak/LeakSheetTest.kt`
 
 On top the sentence that came back, as a strip, with who said it. Under it the player's own messages about the same thing, drawn as his bubbles are drawn, each with name and minute. He pulls the strip over one, or taps it: the strip lies on it, and the words both have come to full ink while the others go pale.
 He can try as often as he likes. One button under the message on which the strip lies: "These are my words." Nothing says that a fit is right or how good it is. Reduced motion: the strip is there at once. Screen reader: the message, then "in both:" and the words.
