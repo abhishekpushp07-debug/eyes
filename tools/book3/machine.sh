@@ -32,12 +32,15 @@ if [ ! -x $SDK/cmdline-tools/latest/bin/sdkmanager ]; then
   echo "machine: FAILED no Android command line tools. Find the current file name for Linux on developer.android.com/studio and put its number into this script"; exit 0
 fi
 
-api=$(grep -rhoE "compileSdk[A-Za-z]* *=? *\"?[0-9]{2}" --include=*.kts --include=*.toml --include=*.kt . 2>/dev/null | grep -oE "[0-9]{2}$" | sort -n | tail -1)
-api=${api:-37}
-minor=$(grep -hoE '^compileSdkMinor *= *"[0-9]+' gradle/libs.versions.toml 2>/dev/null | grep -oE "[0-9]+$")   # since 37 a platform is named with it
+level() { grep -hoE "^$1 *= *\"[0-9]+" gradle/libs.versions.toml 2>/dev/null | grep -oE "[0-9]+$"; }
+api=$(level compileSdk); api=${api:-37}; minor=$(level compileSdkMinor); minor=${minor:-2}
 yes 2>/dev/null | $SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK --licenses >/dev/null 2>&1
-$SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK "platform-tools" "platforms;android-$api.${minor:-2}" "build-tools;$api.0.0" >/tmp/machine-sdk.log 2>&1 \
-  || echo "machine: note: the build itself will fetch what is missing for Android $api"
+for one in platform-tools "platforms;android-$api.$minor" "build-tools;$api.0.0"; do      # one by one: a wrong name stops the whole list
+  $SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK "$one" >>/tmp/machine-sdk.log 2>&1
+done
+if ! ls -d $SDK/platforms/android-$api* >/dev/null 2>&1; then
+  echo "machine: FAILED no Android $api platform; see /tmp/machine-sdk.log"; exit 0
+fi
 
 if [ -f settings.gradle.kts ] && ! grep -qs "^sdk.dir=" local.properties; then
   echo "sdk.dir=$SDK" >> local.properties
