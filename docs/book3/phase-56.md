@@ -22,7 +22,7 @@ come with the final story: those pockets stand here, marked STORY, with everythi
 **Stands on** `VideoEngine`, `FilmDef`, `ClipSurface` (P54); `LiveSession` and the virtual clock of `:sim`; `AssetManifest`, `Doctor`; the picture
 sheets of S06 and S01's needs table for what an episode asks for; S05's counts over players for the strangers.
 
-**Gives** `Opening`, `OpeningClock`, `FirstChoice`, `EpisodeStandard`, `Missing`; `studioc missing`, `studioc first`, `studioc twins`, `tools/gold/price.py`.
+**Gives** `OpeningClock`, `EpisodeWalk`, `EpisodeStandard`, `Missing`; `studioc missing`, `studioc first`, `studioc twins`, `tools/gold/price.py`.
 
 ## Decisions of this phase
 
@@ -119,7 +119,7 @@ Done when:
 ## P56.06 [U] :sim: How long until somebody asks
 
 Files:
-- `sim/src/main/kotlin/studio/sim/FirstChoice.kt`
+- `sim/src/main/kotlin/studio/sim/EpisodeWalk.kt`
 - `sim/src/test/kotlin/studio/sim/FirstChoiceTest.kt`
 
 Plays from `Resume` with the real director on a virtual clock until the first question can be answered, on every road that leads there, at each
@@ -136,7 +136,9 @@ Files:
 - `script/cli/src/main/kotlin/studio/script/cli/FirstCommand.kt`
 - `sim/src/test/kotlin/studio/sim/FirstChoiceGuardTest.kt`
 
-Red over the limit, with the five waits that cost most and the line of each.
+Red over the limit, with the five waits that cost most and the line of each. `studioc first <title>` plays every compiled episode to its end as a
+hand that opens what buzzes and answers at once; Episode 1 over `first`, or an episode that never ends, is red. A title asks for it with
+`book/standard.toml`.
 
 Done when:
 - [JVM] FirstChoiceGuardTest: one long line added to the fixture turns it red and is named first
@@ -257,7 +259,8 @@ Done when:
 Depends on: P56.06
 
 Files:
-- `sim/src/main/kotlin/studio/sim/Standard.kt`
+- `sim/src/main/kotlin/studio/sim/Standard.kt`, `EpisodeWalk.kt`, `Way.kt`, `SessionClock.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/EpisodeStandard.kt`, `docs/bindings/standard.md`
 - `sim/src/test/kotlin/studio/sim/StandardTest.kt`
 
 The numbers of an episode against the bands.

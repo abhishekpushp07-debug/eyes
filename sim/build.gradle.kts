@@ -5,6 +5,7 @@ plugins {
 dependencies {
     implementation(project(":engine"))
     implementation(libs.coroutines.core)
+    implementation(libs.coroutines.test)
     implementation(project(":script:compiler"))
 }
 

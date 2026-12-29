@@ -7,8 +7,11 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Block
+import studio.engine.vm.Emit
 import studio.engine.vm.Input
+import studio.engine.vm.Step
 import studio.engine.vm.Vm
+import studio.engine.world.Carry
 import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -25,7 +28,24 @@ internal class LiveSession(
     private val advance: (Long) -> Unit,
     private val observe: (Input) -> Unit = {},
 ) {
-    private var current = Vm.run(pack, World.start(title, pack))
+    private val written = mutableMapOf<Int, Emit.ItemAdded>()
+    private var current = begin(Carry())
+
+    /** Every row its own model has written so far, by number, with the operation behind it. */
+    val rows: Map<Int, Emit.ItemAdded> get() = written
+
+    /** Begins with what earlier episodes left behind, as the session does. */
+    fun from(carry: Carry): LiveSession {
+        written.clear()
+        current = begin(carry)
+        return this
+    }
+
+    private fun begin(carry: Carry) = Vm.run(pack, World.start(title, pack, carry)).also(::note)
+
+    private fun note(step: Step) {
+        step.emits.filterIsInstance<Emit.ItemAdded>().associateByTo(written) { it.item.seq }
+    }
 
     fun run(
         policy: Policy<Input>,
@@ -73,6 +93,9 @@ internal class LiveSession(
         )
     }
 
+    /** What he could do now. Empty while the story runs. */
+    fun moves(rng: Rng): List<Move<Input>> = frame(rng).moves
+
     private fun attention(state: SessionState): SessionAttention<Ctx> {
         val director = state.director
         val notices = director.notices.map { it.context }
@@ -98,7 +121,7 @@ internal class LiveSession(
             else -> null
         }
 
-    private fun play(input: Input) {
+    fun play(input: Input) {
         val action = action(input)
         val focus = destination(action)
         if (focus != null && focus != session.state.value.director.focus) {
@@ -107,7 +130,7 @@ internal class LiveSession(
         }
         observe(action)
         session.intent(Intent.Play(action))
-        current = requireNotNull(Vm.apply(pack, current.world, action).getOrNull())
+        current = requireNotNull(Vm.apply(pack, current.world, action).getOrNull()).also(::note)
     }
 
     private fun action(input: Input): Input {
