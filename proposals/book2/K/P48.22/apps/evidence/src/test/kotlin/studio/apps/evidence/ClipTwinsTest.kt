@@ -3,6 +3,7 @@ package studio.apps.evidence
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import studio.apps.evidence.clip.ClipButton
 import studio.apps.evidence.clip.ClipForm
@@ -12,6 +13,79 @@ import studio.script.model.ir.Moment
 import studio.ui.phone.media.ImagePoint
 
 class ClipTwinsTest {
+    @Test fun dismissingTheOldCoverDuringNavigationCannotWithdrawTheNewAttempt() {
+        with(ClipRoute(ClipForm.MOMENT, small = false)) {
+            tap("DESCRIPTION", "First change", "ARM")
+            lateinit var dismiss: () -> Unit
+            lateinit var fresh: ClipRoute
+            lateinit var next: () -> Unit
+            lateinit var draw: () -> List<ClipButton>?
+            val failure = IllegalStateException("navigation rejected dispatch")
+            dispatch = { rejected ->
+                afterCancel = {
+                    afterCancel = {}
+                    dismiss = described.block()
+                    val covered = queue()
+                    fresh = ClipRoute(ClipForm.MOMENT, small = false, previous = question)
+                    fresh.tap("DESCRIPTION", "First change")
+                    next = fresh.delayedConfirmation()
+                    draw = fresh.queue()
+                    dismiss()
+                    rejected()
+                    assertNull(covered())
+                }
+                tap("NEXT")
+                throw failure
+            }
+            assertTrue(failure === assertFailsWith<IllegalStateException> { tap("CONFIRM") })
+            assertEquals(13, player.frame())
+            assertEquals(0, confirmations)
+            dismiss()
+            findButton(checkNotNull(draw()), "ARM")
+            described.close()
+            dismiss()
+            next()
+            next()
+            assertEquals(1, fresh.confirmations)
+            assertEquals(Moment(clip.assetId, 13), fresh.sent.single())
+            assertEquals(25, fresh.engine.stillFrame())
+        }
+    }
+
+    @Test fun rejectedDispatchCannotPublishAnOldDrawOverTheReplacementVisit() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small)) {
+            tap("DESCRIPTION", "First change", "ARM")
+            lateinit var old: () -> Unit
+            lateinit var stale: () -> List<ClipButton>?
+            lateinit var fresh: ClipRoute
+            lateinit var draw: () -> List<ClipButton>?
+            val failure = IllegalStateException("replaced before dispatch returned")
+            dispatch = {
+                old = it
+                stale = queue()
+                fresh = ClipRoute(ClipForm.MOMENT, small, previous = question)
+                fresh.tap("DESCRIPTION", "First change", "ARM")
+                draw = fresh.queue()
+                throw failure
+            }
+            assertTrue(failure === assertFailsWith<IllegalStateException> { tap("CONFIRM") })
+            old()
+            assertNull(stale())
+            val confirm = findButton(checkNotNull(draw()), "CONFIRM")
+            described.close()
+            old()
+            assertNull(stale())
+            assertNull(draw())
+            assertEquals(0, confirmations)
+            assertTrue(sent.isEmpty())
+            confirm.activate()
+            confirm.activate()
+            assertEquals(1, fresh.confirmations)
+            assertEquals(Moment(clip.assetId, 13), fresh.sent.single())
+            assertEquals(if (small) null else 25, fresh.engine.stillFrame())
+        }
+    }
+
     @Test fun navigationInsideDispatchCancelsOnlyTheOutgoingPress() {
         for (small in listOf(false, true)) for (action in listOf("DESCRIPTION", "ZOOM_IN", "NEXT", "Second change")) {
             with(ClipRoute(ClipForm.MOMENT, small)) {

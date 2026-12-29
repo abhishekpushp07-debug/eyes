@@ -23,7 +23,11 @@ presentation changes. Pass the presented timeline frame, never a seek request or
 
 Use this confirmation control with touch exploration or the two-press setting. The host owns
 the monotonic clock, recommended timeout, bar checks and dispatch through ClipAnswer.confirmed.
-Pass twins::cancel when entering a question. Close the old projection before leaving its visit.
+Pass twins::cancel when entering a question. Close the old projection when leaving its visit.
+Use the same ClipQuestion for a replacement visit. Its enter call retires the old answer
+before its cancellation callback returns. The menu reads that visit's retirement flag,
+including during presentation, navigation and label lookup. An old draw then returns null
+even if both visits have the same frame and the outgoing surface has yet to close.
 For deferred delivery, pass the host queue as ClipTwins' dispatch argument. Schedule the
 supplied action intact on the same serialized owner. The second press checks the timeout.
 An ordinary redraw preserves the pending action. A cover, new attempt, edit, departure or

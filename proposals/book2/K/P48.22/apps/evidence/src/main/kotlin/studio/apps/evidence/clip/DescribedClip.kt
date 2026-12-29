@@ -49,14 +49,13 @@ internal class DescribedClip(
     private val confirm: (ClipPreview) -> Unit,
 ) : AutoCloseable {
     private var expanded = false
-    private var closed = false
     private var queued: Any? = null
     private var revision = 0L
     private val blockers = mutableSetOf<Any>()
 
     // Give each cover its own dismissal. A delayed dismissal cannot uncover a later visit or cover.
     fun block(): () -> Unit {
-        if (closed) return {}
+        if (answer.retired) return {}
         val token = Any()
         blockers.add(token)
         queued = null
@@ -67,26 +66,26 @@ internal class DescribedClip(
         return { blockers.remove(token) }
     }
 
-    // A dropped draw must not clear a newer host menu. Null means leave the host untouched.
+    // A new visit can retire this answer before close. Null leaves the replacement menu untouched.
     fun queueButtons(displayed: Int, state: PlaybackState): () -> List<ClipButton>? {
-        if (closed || blockers.isNotEmpty()) return { null }
+        if (answer.retired || blockers.isNotEmpty()) return { null }
         val token = Any()
         queued = token
         return {
-            if (queued !== token) null
+            if (queued !== token || answer.retired) null
             else {
                 val request = revision + 1
-                buttons(displayed, state).takeIf { !closed && revision == request && queued == null }
+                buttons(displayed, state).takeIf { !answer.retired && revision == request && queued == null }
             }
         }
     }
 
     // Rebind the semantics after each change. A requested seek is not a presented frame.
     fun buttons(displayed: Int, state: PlaybackState): List<ClipButton> {
-        if (closed || blockers.isNotEmpty()) return emptyList()
+        if (answer.retired || blockers.isNotEmpty()) return emptyList()
         queued = null
         val request = ++revision
-        fun current() = !closed && revision == request
+        fun current() = !answer.retired && revision == request
         twins.rebind()
         answer.present(displayed, state)
         // Cancellation can synchronously cover and uncover the view before the menu exists.
@@ -142,7 +141,6 @@ internal class DescribedClip(
     }
 
     override fun close() {
-        closed = true
         queued = null
         blockers.clear()
         twins.cancel()

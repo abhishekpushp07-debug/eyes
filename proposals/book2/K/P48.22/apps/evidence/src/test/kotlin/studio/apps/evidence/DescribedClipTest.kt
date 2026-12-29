@@ -92,6 +92,58 @@ internal fun findButton(nodes: List<ClipButton>, label: String): ClipButton {
 }
 
 class DescribedClipTest {
+    @Test fun aReplacementDuringPresentationOrDepartureStopsTheOldMenuAndMove() {
+        for (action in listOf(null, "NEXT", "Second change")) with(ClipRoute(ClipForm.MOMENT, small = false)) {
+            tap("DESCRIPTION", "First change")
+            val move = action?.let { findButton(buttons(), it) }
+            lateinit var fresh: ClipRoute
+            lateinit var draw: () -> List<ClipButton>?
+            afterCancel = {
+                afterCancel = {}
+                fresh = ClipRoute(ClipForm.MOMENT, small = false, previous = question)
+                fresh.tap("DESCRIPTION", "First change", "ARM")
+                draw = fresh.queue()
+            }
+            if (move == null) assertNull(queue()()) else move.activate()
+            assertEquals(13, player.frame())
+            assertNull(answer.preview)
+            assertTrue(buttons().isEmpty())
+            assertNull(queue()())
+            val confirm = findButton(checkNotNull(draw()), "CONFIRM")
+            described.close()
+            confirm.activate()
+            assertEquals(0, confirmations)
+            assertEquals(Moment(clip.assetId, 13), fresh.sent.single())
+            assertEquals(25, fresh.engine.stillFrame())
+        }
+    }
+
+    @Test fun retiringTheVisitDuringLabelLookupDiscardsTheWholeDraw() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small)) {
+            tap("DESCRIPTION", "First change", "ARM")
+            val outgoing = queue()
+            lateinit var fresh: ClipRoute
+            lateinit var send: () -> Unit
+            lateinit var draw: () -> List<ClipButton>?
+            beforeLabel = {
+                beforeLabel = {}
+                fresh = ClipRoute(ClipForm.MOMENT, small, previous = question)
+                fresh.tap("DESCRIPTION", "First change")
+                send = fresh.delayedConfirmation()
+                draw = fresh.queue()
+            }
+            assertNull(outgoing())
+            findButton(checkNotNull(draw()), "ARM")
+            assertNull(outgoing())
+            assertNull(answer.preview)
+            send()
+            send()
+            assertEquals(1, fresh.confirmations)
+            assertEquals(Moment(clip.assetId, 13), fresh.sent.single())
+            assertEquals(if (small) null else 25, fresh.engine.stillFrame())
+        }
+    }
+
     @Test fun namedActionsAloneAnswerAllThreeFormsOnSmallAndStills() {
         for (small in listOf(false, true)) for (form in ClipForm.entries) with(ClipRoute(form, small)) {
             player.play()
