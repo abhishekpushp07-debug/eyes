@@ -7,8 +7,11 @@ private const val ONE = 1
 internal class TomlLines(
     private val text: String,
 ) {
-    /** How the writer ends a line. */
-    val feed: String = if (text.indexOf('\n').let { it > TOP && text[it.dec()] == '\r' }) "\r\n" else "\n"
+    /** How the writer ends the line at [at]. The last line of a file may have no end, then the first one tells. */
+    fun feed(at: Int): String {
+        val end = text.indexOf('\n', at).takeIf { it >= TOP } ?: text.indexOf('\n')
+        return if (end > TOP && text[end.dec()] == '\r') "\r\n" else "\n"
+    }
 
     /** Whether what stands from [from] until [until] has its lines for itself, but for a note. */
     fun alone(

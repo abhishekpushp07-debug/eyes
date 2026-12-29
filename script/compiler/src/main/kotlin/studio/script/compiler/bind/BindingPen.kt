@@ -204,15 +204,27 @@ internal class BindingPen(
         val like = (before ?: place.items.firstOrNull())?.let { text.substring(it.from, it.until) }.orEmpty()
         val words = new.map { it.toml(like) }
         if (before == null) {
-            val at = place.items.firstOrNull()?.from ?: place.from.inc()
-            return cut(at, at, words.joinToString() + if (place.items.isEmpty()) "" else ", ")
+            val at = place.items.firstOrNull()?.from ?: return first(place, words)
+            return cut(at, at, words.joinToString() + ", ")
         }
         val comma = place.commas[index.dec()]
         val done = comma?.inc() ?: before.until
         if (!lines.alone(before.from, done)) return cut(before.until, before.until, words.joinToString("") { ", $it" })
         if (comma == null) cut(done, done, ",")
-        val typed = words.joinToString(",") { lines.feed + lines.indent(before.from) + it }
+        val typed = words.joinToString(",") { lines.feed(done) + lines.indent(before.from) + it }
         cut(lines.end(done), lines.end(done), if (comma == null) typed else "$typed,")
+    }
+
+    /** The first items of a list. One that stands open takes them on lines of their own, below the note beside its bracket. */
+    private fun first(
+        place: TomlItems,
+        words: List<String>,
+    ) {
+        val at = place.from.inc()
+        val end = lines.end(at)
+        if (end >= place.until) return cut(at, at, words.joinToString())
+        val start = lines.feed(at) + lines.indent(at) + "  "
+        cut(end, end, words.joinToString("") { "$start$it," })
     }
 
     private fun shrink(
@@ -235,9 +247,9 @@ internal class BindingPen(
         at: Int,
         new: List<String>,
     ) {
-        val first =
-            new.dropWhile(String::isEmpty).joinToString("") { it + lines.feed } + if (text.isEmpty()) "" else lines.feed
-        cut(at, at, if (at == TOP) first else new.joinToString("") { lines.feed + it })
+        val feed = lines.feed(at)
+        val first = new.dropWhile(String::isEmpty).joinToString("") { it + feed } + if (text.isEmpty()) "" else feed
+        cut(at, at, if (at == TOP) first else new.joinToString("") { feed + it })
     }
 
     private fun cut(

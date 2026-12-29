@@ -1,6 +1,7 @@
 package studio.script.compiler
 
 import org.junit.Test
+import studio.kernel.ProblemCode
 import studio.script.compiler.bind.BindingEdit
 import studio.script.compiler.bind.BindingWriter
 import studio.script.compiler.bind.Stroke
@@ -144,6 +145,38 @@ class BindingWriterTest {
         check("[tone]\nanna = 1\n", "tone", "zoe = 2", "[tone]\nanna = 1\nzoe = 2\n")
     }
 
+    /** An editor of another system may have ended some lines in its own way. A new line ends as the one above it. */
+    @Test
+    fun aFileWithTwoKindsOfLineEndsKeepsEachWhereItIs() {
+        val file = "[[a]]\r\nb = 1\n[[c]]\nd = 1\n"
+        check(file, "c[0]", "e = 2", "${file}e = 2\n")
+        check(file, "a[1]", "b = 2", "[[a]]\r\nb = 1\n\n[[a]]\nb = 2\n[[c]]\nd = 1\n")
+        val other = "[[a]]\nb = [\r\n  1,\r\n]\r\n"
+        check(other, "a[0]", "c = 2", "${other}c = 2\r\n")
+        check(other, "a[0]", "b = [1, 2]", "[[a]]\nb = [\r\n  1,\r\n  2,\r\n]\r\n")
+    }
+
+    /** `cam.2` in quotes is one name, and a person may have written it so. */
+    @Test
+    fun aNameWithADotOrABracketLeadsToItsOwnRow() {
+        val file = "[tone.\"kit.b\"]\na = 1\n[tone.\"x[0]\"]\na = 1\n[[\"q r\".\"s.t\"]]\na = 1\n"
+        check(file, "tone.kit.b", "a = 2", file.replaceFirst("a = 1", "a = 2"))
+        check(file, "tone.x[0]", "a = 2", file.replace("[tone.\"x[0]\"]\na = 1", "[tone.\"x[0]\"]\na = 2"))
+        check(file, "q r.s.t[0]", "a = 2", file.removeSuffix("1\n") + "2\n")
+        check(file, "q r.s.t[1]", "a = 2", "$file[[\"q r\".\"s.t\"]]\na = 2\n")
+        for (row in listOf("tone[", "tone.", "tone..x", "q r.s.t[0]a", "q r.s.t[0")) {
+            refused(file, row, "a = 2", "There is no row '$row'", FIRST)
+        }
+        refused("$file[tone.kit]\nb = 1\n", "tone.kit.b", "a = 2", "There is no row 'tone.kit.b'", LINE_OF_TWO)
+    }
+
+    @Test
+    fun anEmptyListThatStandsOpenTakesItsItemsOnLinesOfTheirOwn() {
+        check("t = [\n]\n", "", "t = ['a']", "t = [\n  \"a\",\n]\n")
+        check("  t = [ # all\r\n  ]\r\n", "", "t = [1, 2]", "  t = [ # all\r\n    1,\r\n    2,\r\n  ]\r\n")
+        check("t = [ ] # n\n", "", "t = [1]", "t = [1 ] # n\n")
+    }
+
     @Test
     fun whatHasNoPlaceIsRefusedInWords() {
         val file = "# head\n[[choice]]\nat = \"A\"\n[[choice.option]]\nat = \"B\"\n[tone.anna]\na = 1\n"
@@ -190,6 +223,25 @@ class BindingWriterTest {
         )
     }
 
+    /** The hand may have gone on typing behind the change, on the same line. */
+    @Test
+    fun aStrokeDoesNotCutIntoAWordThatHasGrownSince() {
+        val stroke = Stroke.between("[[a]]\nb = 1 # n\n", "[[a]]\nb = 2 # n\n")
+        for (text in listOf("[[a]]\nb = 25 # n\n", "[[a]]\nb = 2 # new\n", "[[a]]\nb = 2")) {
+            assertNull(stroke.undo(text).getOrNull(), text)
+        }
+        assertEquals("[[a]]\nb = 1 # n", stroke.undo("[[a]]\nb = 2 # n").getOrNull())
+        val row = Stroke.between("[[a]]\nb = 1", "[[a]]\nb = 1\n\n[[a]]\nb = 2")
+        assertEquals("[[a]]\nb = 1\n[c]\n", row.undo("[[a]]\nb = 1\n\n[[a]]\nb = 2\n[c]\n").getOrNull())
+        assertNull(row.undo("[[a]]\nb = 1\n\n[[a]]\nb = 25").getOrNull())
+    }
+
+    @Test
+    fun aMarkInFrontOfTheFileIsToldInPlainWords() {
+        val problem = put("\uFEFF[[a]]\nb = 1\n", "a[0]", "b = 2").problemsOrEmpty().single()
+        assertEquals(ProblemCode.PARSE_TEXT_BOM to "Remove the UTF-8 byte-order mark", problem.code to problem.message)
+    }
+
     private companion object {
         const val FILES = 6
         const val FIRST = 1
@@ -197,5 +249,6 @@ class BindingWriterTest {
         const val LINE_OF_AT = 3
         const val LAST_LINE = 4
         const val LINE_OF_TONE = 6
+        const val LINE_OF_TWO = 8
     }
 }
