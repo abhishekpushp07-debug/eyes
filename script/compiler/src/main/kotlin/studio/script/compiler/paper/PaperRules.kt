@@ -85,7 +85,8 @@ internal object PaperRules : SeasonCheck {
         val desk = PaperQuestions(records.associateBy(PaperRecord::file))
         return choices.flatMap { (line, choice) ->
             val answers = choice.item.options.flatMap { targets[it.ref].orEmpty() }
-            answers.mapNotNull { desk.fault(choice.block, it) }.ifEmpty {
+            val told = desk.told(choice.block, choice.item.options.map { it.label })
+            (told + answers.mapNotNull { desk.fault(choice.block, it) }).ifEmpty {
                 val place = episode.place(line) ?: return@ifEmpty emptyList()
                 val needs = desk.needs(choice.block, episode.pack.options(place.op))
                 roads?.problems(choice.block.ref, place, needs).orEmpty()
