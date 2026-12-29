@@ -1,4 +1,4 @@
-# P41.11 · Tap controls for ordering, comparison and magnified pictures
+# P41.11 · Tap controls for clock ranges, day pages, ordering and pictures
 
 This draft targets the Book 1 surfaces at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 From here, set STUDIO to that checkout and use a JDK and Kotlin 2.x with Bash.
@@ -7,9 +7,28 @@ From here, set STUDIO to that checkout and use a JDK and Kotlin 2.x with Bash.
 set -eu
 src="$STUDIO/surfaces/src/main/kotlin/studio/surfaces"
 kotlinc "$src"/cross/{OrderRow,CrossState}.kt "$src"/compare/CompareState.kt \
-  TapTwin.kt TapTwinTest.kt -include-runtime -d /tmp/tap.jar
+  "$src"/clock/{ClockModel,ClockSurface}.kt TapTwin.kt TapTwinTest.kt -include-runtime -d /tmp/tap.jar
 java -jar /tmp/tap.jar
 ```
+
+Use one Interval per clock answer with the same ClockModel of revealed rows
+used by the clock. Both endpoints begin on the first displayed row. Offer four
+localized buttons on focus or in the menu, one previous and next button per
+endpoint, with distinct names matching their visible text. Read enabled for
+each control and announce the current row at each endpoint, including its source.
+Stepping never submits. The explicit submit action calls ClockSurface.begin and
+finish, so reversed times and coincident rows follow the host. Close on dismissal.
+Use a fresh binding after submitting or changing the model.
+
+The day-page owner keeps WordBank, FillState and CommitPage inside the ledger
+app. The Page callback contract takes immutable chips, an editable snapshot
+supplier and the positional write action. A host with access to these types could
+supply `bank.chips`, `{ if (commit.signed == null) draft.values else null }`
+and `{ word, index -> draft.write(word, index) }`. Capture the displayed values
+reference with the chip button. Bind the returned pick to each blank, including
+occupied ones. Cancel on dismissal or a change to blank-first selection. Refresh
+after every write, even a same-word overwrite. Close before replacing the page.
+Keep signing separate. No app module dependency is added.
 
 Keep the existing item and slot controls reachable from the menu or on focus.
 Bind one `TapTwin.Order` to the current `CrossState.order`. Supply the displayed
@@ -30,7 +49,13 @@ Arrows move the image. Plus and minus double or halve scale around the centre,
 clamping the pan so no blank edge enters the frame. Use that same transform for
 drawing and image hit testing. Invalid bounds or steps leave it unchanged.
 
-`TapTwinTest` compares 29 source and destination combinations at lengths 2, 3
+`TapTwinTest` compares all 16 clock row pairs with direct begin and finish,
+including out-of-order times and two distinct rows at one time. Nine chip and
+blank pairs check the positional callback, reuse, overwrite and unknown chip.
+A replaced selection, changed draft, signing or closure blocks stale writes.
+These are callback tests only. Compose and the ledger classes do not run here.
+
+The same test compares 29 source and destination combinations at lengths 2, 3
 and 4 against `OrderRow.move`, including equal evidence and placement identities.
 It compares what `CrossState.commit` emits using the synthetic string builders from
 Book 1 `CrossStateTest`. It also checks removal, edit races, retry and retirement.

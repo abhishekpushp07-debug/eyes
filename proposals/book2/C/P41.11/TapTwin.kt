@@ -1,10 +1,78 @@
 package studio.surfaces.touch
 
+import studio.surfaces.clock.ClockModel
+import studio.surfaces.clock.ClockSurface
 import studio.surfaces.compare.ImagePoint
 import studio.surfaces.compare.SharedTransform
 import studio.surfaces.cross.OrderRow
 
 internal object TapTwin {
+    // Walk the revealed rows in display order. Only ClockSurface interprets and orders their times.
+    class Interval<R : Any>(model: ClockModel<R>) {
+        enum class Step(val start: Boolean, val delta: Int) {
+            StartBack(true, -1), StartNext(true, 1), EndBack(false, -1), EndNext(false, 1)
+        }
+
+        private val clock = ClockSurface(model)
+        private val rows = model.statements
+        private var first = 0
+        private var last = 0
+        private var closed = false
+        val start get() = rows.getOrNull(first)
+        val end get() = rows.getOrNull(last)
+        val canSubmit get() = !closed && rows.isNotEmpty()
+
+        fun enabled(button: Step): Boolean =
+            !closed && (if (button.start) first else last) + button.delta in rows.indices
+
+        fun step(button: Step): Boolean {
+            if (!enabled(button)) return false
+            if (button.start) first += button.delta else last += button.delta
+            return true
+        }
+
+        fun submit(send: (LongRange) -> Unit): Boolean {
+            if (!canSubmit || !clock.begin(rows[first])) return false
+            close()
+            return clock.finish(rows[last], send)
+        }
+
+        fun close() { closed = true }
+    }
+
+    // The ledger supplies its immutable values reference while editable and null once signed.
+    class Page(
+        private val chips: List<String>,
+        private val editable: () -> List<String?>?,
+        private val write: (String, Int) -> Unit
+    ) {
+        class Pick internal constructor(val index: Int, internal val values: List<String?>)
+        private var active: Pick? = null
+        private var closed = false
+
+        fun chip(index: Int, displayed: List<String?>): Pick? {
+            if (closed || index !in chips.indices || displayed !== editable()) return null
+            return Pick(index, displayed).also { active = it }
+        }
+
+        fun blank(pick: Pick, index: Int): Boolean {
+            if (active !== pick) return false
+            active = null
+            if (index !in pick.values.indices || pick.values !== editable()) return false
+            write(chips[pick.index], index)
+            return true
+        }
+
+        fun cancel(pick: Pick) {
+            if (active === pick) active = null
+        }
+
+        fun close() {
+            closed = true
+            active = null
+        }
+    }
+
     // Same fraction and step as CompareSurface's left/right keys. Supply wipe.fraction and wipe::set at click time.
     enum class Divider(private val step: Float) {
         Left(-0.05f), Right(0.05f);

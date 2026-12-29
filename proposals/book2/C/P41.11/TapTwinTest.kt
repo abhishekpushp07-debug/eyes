@@ -1,11 +1,89 @@
 package studio.surfaces
 
+import studio.surfaces.clock.ClockModel
+import studio.surfaces.clock.ClockSurface
 import studio.surfaces.compare.CompareState
 import studio.surfaces.compare.ImagePoint
 import studio.surfaces.compare.SharedTransform
 import studio.surfaces.cross.CrossState
 import studio.surfaces.touch.TapTwin
+import studio.surfaces.touch.TapTwin.Interval.Step
 import studio.surfaces.touch.TapTwin.Picture.*
+
+private fun intervals() {
+    val model = ClockModel(linkedMapOf("A" to 10L, "B" to 30L, "C" to 10L, "D" to 0L))
+    val rows = model.statements
+    for ((a, from) in rows.withIndex()) for ((b, to) in rows.withIndex()) {
+        val drag = ClockSurface(model)
+        val expected = mutableListOf<LongRange>()
+        check(drag.begin(from) && drag.finish(to, expected::add))
+        val taps = TapTwin.Interval(model)
+        for ((back, next, chosen) in listOf(
+            Triple(Step.StartBack, Step.StartNext, a), Triple(Step.EndBack, Step.EndNext, b)
+        )) {
+            check(!taps.enabled(back) && !taps.step(back))
+            repeat(rows.lastIndex) { check(taps.step(next)) }
+            check(!taps.enabled(next) && !taps.step(next))
+            repeat(rows.lastIndex - chosen) { check(taps.step(back)) }
+        }
+        check(taps.start == from && taps.end == to)
+        val sent = mutableListOf<LongRange>()
+        check(taps.submit {
+            check(!taps.submit(sent::add))
+            sent.add(it)
+        })
+        check(sent.single() == expected.single() && !taps.canSubmit)
+        check(Step.entries.none { taps.step(it) })
+    }
+    val empty = TapTwin.Interval(ClockModel<String>(emptyMap()))
+    check(!empty.canSubmit && empty.start == null && empty.end == null && Step.entries.none { empty.enabled(it) })
+    val single = TapTwin.Interval(ClockModel(mapOf("A" to 10L)))
+    check(single.canSubmit && Step.entries.none { single.step(it) })
+    single.close()
+    check(!single.submit { error("retired interval") })
+}
+
+// Test only the callback boundary. FillState owns values and signed status in the ledger app.
+private fun dayPage() {
+    val chips = listOf("A", "B", "?")
+    var draft = listOf<String?>(null, "A", null)
+    var signed = false
+    val writes = mutableListOf<Pair<String, Int>>()
+    val taps = TapTwin.Page(chips, { draft.takeUnless { signed } }) { word, index ->
+        writes.add(word to index)
+        draft = draft.mapIndexed { i, value -> if (i == index) word else value }
+    }
+    fun pick(i: Int) = checkNotNull(taps.chip(i, draft))
+    for (chip in chips.indices) for (blank in draft.indices) {
+        val before = draft
+        val item = pick(chip)
+        check(before === draft && taps.blank(item, blank) && !taps.blank(item, blank))
+        check(writes.last() == chips[chip] to blank)
+        check(draft == before.toMutableList().apply { set(blank, chips[chip]) })
+        check(taps.chip(chip, before) == null)
+    }
+    check(draft == listOf("?", "?", "?") && writes.size == 9)
+    check(taps.chip(-1, draft) == null && taps.chip(chips.size, draft) == null)
+    val one = pick(1)
+    val two = pick(2)
+    taps.cancel(one)
+    check(!taps.blank(one, 0) && taps.blank(two, 0))
+    val old = pick(1)
+    draft = draft.toList()
+    check(!taps.blank(old, 1))
+    val canceled = pick(0)
+    taps.cancel(canceled)
+    check(!taps.blank(canceled, 1))
+    val invalid = pick(0)
+    check(!taps.blank(invalid, -1) && !taps.blank(invalid, 0))
+    val waiting = pick(0)
+    signed = true
+    check(taps.chip(0, draft) == null && !taps.blank(waiting, 0))
+    signed = false
+    val retired = pick(0)
+    taps.close()
+    check(taps.chip(0, draft) == null && !taps.blank(retired, 0) && writes.size == 10)
+}
 
 private fun board(size: Int): CrossState<String, String> {
     val state = CrossState<String, String>(listOf("1"), setOf(2, size))
@@ -128,6 +206,9 @@ private fun picture() {
 }
 
 fun main() {
+    intervals()
+    dayPage()
+    println("16 clock interval submissions matched begin/finish, 9 ledger callback pairs and stale actions passed")
     positions()
     staleActions()
     divider()
