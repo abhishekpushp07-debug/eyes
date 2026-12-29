@@ -14,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** A question comes with the last line. Until he can have read what came, nothing may lie over it. */
+@Suppress("MagicNumber") // Rows are counted from one.
 internal class ReadOnTest {
     private val title = sample(referenceId).first
     private val chat = title.cast.threads.first()

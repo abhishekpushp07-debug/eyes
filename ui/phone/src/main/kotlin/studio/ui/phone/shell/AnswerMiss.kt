@@ -130,24 +130,18 @@ internal class AnswerMiss(
 /** Above the finger, or below it where there is no room above. */
 private fun Modifier.beside(finger: Float): Modifier =
     layout { measurable, limits ->
-        val line = measurable.measure(limits.copy(minWidth = 0, minHeight = 0))
+        val line = measurable.measure(limits.copy(minWidth = NONE, minHeight = NONE))
         val room = limits.maxHeight - line.height
         val clear = CLEAR.dp.roundToPx()
         val above = finger.roundToInt() - clear - line.height
+        val top = if (above >= clear) above else finger.roundToInt() + clear
         layout(limits.maxWidth, limits.maxHeight) {
-            line.place(
-                (limits.maxWidth - line.width) / 2,
-                (
-                    if (above >=
-                        clear
-                    ) {
-                        above
-                    } else {
-                        finger.roundToInt() + clear
-                    }
-                ).coerceIn(0, room),
-            )
+            line.place((limits.maxWidth - line.width) / HALVES, top.coerceIn(NONE, room))
         }
     }
 
+private const val NONE = 0
+private const val HALVES = 2
+
+/** Past the edge of a thumb. */
 private const val CLEAR = 36
