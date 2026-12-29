@@ -124,6 +124,7 @@ internal class SeasonRules(
                 SoundRules,
                 // 63
                 SocialRules,
+                PictureRules,
                 SocialFairPlay,
                 StreamRules,
                 EditRules,

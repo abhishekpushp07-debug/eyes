@@ -6,6 +6,7 @@ import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.kernel.StoryInstant
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ContactKind
@@ -46,6 +47,21 @@ private class Need(
     val facts: List<Fact> = things.flatMap { it.facts } + pins.map(Fact::Held)
 }
 
+/** What this answer is made of, down to what holds nothing else. */
+internal fun Target.leaves(): List<Target> = parts().flatMap { it.leaves() }.ifEmpty { listOf(this) }
+
+/** What [rule] says when it has all the roads. What cannot be proven is a warning and stops nobody. */
+internal fun SeasonInput.onRoads(
+    watched: Collection<Fact>,
+    player: ContactId,
+    ref: SourceRef,
+    rule: (Roads) -> Problem?,
+): List<Problem> =
+    when (val roads = Roads.of(episodes.map { it.pack }, watched, player)) {
+        is Outcome.Ok -> listOfNotNull(rule(roads.value))
+        is Outcome.Err -> roads.problems.map { it.copy(severity = Severity.WARNING, ref = ref) }
+    }
+
 private class FeedQuestion(
     private val input: SeasonInput,
     private val feed: FeedThings,
@@ -85,15 +101,8 @@ private class FeedQuestion(
         if (needs.isEmpty()) return emptyList()
         val ref = episode.sources.refs[pc]
         val watched = needs.values.flatMap { it.facts } + clocks.map(::passed) + place
-        return when (val roads = Roads.of(input.episodes.map { it.pack }, watched, player)) {
-            is Outcome.Ok -> {
-                val says = gone(roads.value.at(place)) ?: return emptyList()
-                listOf(Problem(ProblemCode.BIND_SOCIAL_GONE, Severity.ERROR, says, ref))
-            }
-
-            is Outcome.Err -> {
-                roads.problems.map { it.copy(severity = Severity.WARNING, ref = ref) }
-            }
+        return input.onRoads(watched, player, ref) { roads ->
+            gone(roads.at(place))?.let { Problem(ProblemCode.BIND_SOCIAL_GONE, Severity.ERROR, it, ref) }
         }
     }
 
@@ -109,13 +118,11 @@ private class FeedQuestion(
         return "\"${def.prompt}\" cannot be answered $where: ${thing.name} $why. $ADVICE.$example"
     }
 
-    private fun Target.leaves(): List<Target> = parts().flatMap { it.leaves() }.ifEmpty { listOf(this) }
-
     /** Null when this is nothing of a feed. Whoever still sees the source of a pin can keep it and has the pin. */
     private fun need(leaf: Target): Pair<Target, Need>? {
         val need =
             if (leaf is Target.Pin) {
-                feed.shownBy(leaf.id)?.let { Need(listOf(it), setOf(leaf.id)) }
+                feed.shownBy(leaf.id).takeIf { it.isNotEmpty() }?.let { Need(it, setOf(leaf.id)) }
             } else {
                 feed.things(leaf, place).takeIf { it.isNotEmpty() }?.let { Need(it, feed.pins(it)) }
             }

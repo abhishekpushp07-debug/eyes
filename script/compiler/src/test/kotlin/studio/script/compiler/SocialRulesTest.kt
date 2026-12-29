@@ -51,6 +51,29 @@ internal class SocialRulesTest {
     }
 
     @Test
+    fun anAnswerNamesAThingThatIsThere() {
+        val ask =
+            EVENING.trimIndent().trim() +
+                "\n@ Bruno\n23:00 Bruno: Which one?\n? Show him.\n- [ok] This => Yes.\n- [x] That => No."
+
+        fun asked(answer: String) =
+            faults(
+                post("page, \"Last train\"", "late") +
+                    "[[comment]]\nid = \"coat\"\nat = 'message(page, \"Nice coat\")'\non = \"late\"\n",
+                "[[choice]]\nat = \"Show him\"\npresent = \"tool\"\ntool = \"search\"\n",
+                "[[choice.option]]\nat = \"This\"\ntargets = ['$answer']\n",
+                "[[choice.option]]\nat = \"That\"\ntargets = ['thread(bruno)']\n",
+                script = ask,
+            )
+        for (known in listOf("post(late)", "comment(coat)")) assertEquals(emptyList(), asked(known), known)
+        val post = "e1.bind.toml:8 No post, story or reel is called"
+        assertEquals(listOf("$post 'lite'. Did you mean 'late'?"), asked("post(lite)"))
+        assertEquals("$post 'coat'", asked("post(coat)").single().substringBefore(". Did"), "That one is a comment")
+        assertEquals(listOf("e1.bind.toml:8 No comment is called 'cot'. Did you mean 'coat'?"), asked("comment(cot)"))
+        assertEquals(listOf("$post 'lite'. Did you mean 'late'?"), asked("set(1 of post(late), post(lite))"))
+    }
+
+    @Test
     fun aRowStandsOnOneMessageOfAPage() {
         assertEquals(
             listOf(
