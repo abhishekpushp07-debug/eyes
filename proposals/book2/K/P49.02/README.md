@@ -6,6 +6,11 @@ check. The compiler must consume the supplied snapshots and return the pack and 
 Change `compilerVersion` when lowering or pack options change. Use `buildWithWitness` for bound
 producer evidence. Both modes return data without publishing it.
 
+When lowering emits file references, set `EpisodeSource.sourceNames` to the script and binding
+names relative to the writer's project. Read these same names from `CompileInputs`. Moving either
+file invalidates its episode even with identical bytes. Omit names for path-independent outputs.
+A missing required history file stops the entire build before lowering, including on a warm cache.
+
 Supply all possible reads, including names that do not exist yet. Omit the selector to observe
 everything or use an empty summary to observe nothing. Matching preserves producer order and
 separates flags, pins and threads. A changed export reaches an indirect reader only when an
@@ -23,7 +28,7 @@ From a directory containing `lib/` with the existing Kotlin 2.5.0 compiler, stdl
 and supporting jars, run `bash K/P49.02/run.sh` with JDK 17 or newer. If the proposal is nested,
 use `bash proposals/book2/K/P49.02/run.sh`. Scratch goes under `build/k3/`.
 
-Nine synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
+Eleven synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
 concurrent edits, shared buffers and input isolation. The six-episode timing assertion measures
 synthetic recompile only. Real lowering, title byte equality and title latency remain unverified.
 P49.01, P04.01, P06.13, P25.25, Book 1 GO, immutable approved P26.01 and P42.25 GO remain open.

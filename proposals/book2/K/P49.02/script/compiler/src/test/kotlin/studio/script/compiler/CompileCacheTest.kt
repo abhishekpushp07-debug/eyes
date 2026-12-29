@@ -14,6 +14,10 @@ import studio.script.compiler.incremental.CompileCache
 import studio.script.compiler.incremental.CompiledEpisode
 import studio.script.compiler.incremental.EpisodeSource
 import studio.script.compiler.incremental.EpisodeSummary
+import studio.script.compiler.incremental.InputHashes
+import studio.script.compiler.incremental.OrderedWitness
+import studio.script.compiler.incremental.ProjectionFiles
+import studio.script.compiler.incremental.SourceNames
 
 class CompileCacheTest {
     @get:Rule val temp = TemporaryFolder()
@@ -114,6 +118,55 @@ class CompileCacheTest {
         assertEquals(episodes.map { it.id }, compiled)
         assertEquals(4, checks.size)
         assertEquals(1, checks.distinct().size)
+    }
+
+    @Test fun movedSourceRetiresOnlyItsOwnReferencesEvenWhenPackBytesMatch() {
+        val cache = CompileCache(File(temp.root, "packs"), "refs")
+        val summaries = mutableMapOf<String, EpisodeSummary>()
+        val (first, second) = episodes
+        fun lower(names: SourceNames): Map<String, studio.script.compiler.incremental.WitnessedPack> {
+            compiled.clear()
+            episodes = listOf(first, second.copy(sourceNames = names))
+            return cache.buildWithWitness(manifest, cast, episodes, { input, key ->
+                compiled += input.id
+                val pack = input.script.bytes()
+                val refs = input.sourceNames?.let { it.script + "\n" + it.bindings } ?: input.id
+                val witness = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), refs.encodeToByteArray())
+                CompiledEpisode(pack, EpisodeSummary(), witness)
+            }, { summaries.putAll(it) })
+        }
+        val original = SourceNames("a/s", "a/b")
+        val initial = lower(original)
+        val plan = initial.map { it.key to it.value.witness.generation }
+        lower(original)
+        assertTrue(compiled.isEmpty())
+        assertTrue(cache.matchesPlan(manifest, cast, episodes, plan, summaries))
+        val renamed = original.copy(script = "b/s")
+        val moved = lower(renamed)
+        assertEquals(listOf("2"), compiled)
+        assertTrue(!cache.matchesPlan(manifest, cast, episodes, plan, summaries))
+        assertArrayEquals(initial.getValue("2").pack, moved.getValue("2").pack)
+        assertEquals("b/s\na/b", moved.getValue("2").witness.bytes().decodeToString())
+        val rebound = lower(renamed.copy(bindings = "b/b"))
+        assertEquals(listOf("2"), compiled)
+        assertEquals("b/s\nb/b", rebound.getValue("2").witness.bytes().decodeToString())
+    }
+
+    @Test fun missingHistoryStopsEvenAWarmBuildBeforeAnyEpisodeIsLowered() {
+        val history = input("history", "")
+        val projection = ProjectionFiles(input("options", "a"), history)
+        episodes = listOf(episodes.first(), episodes.last().copy(projection = projection))
+        val warm = build()
+        assertTrue(history.delete())
+        assertThrows(java.io.IOException::class.java) { build() }
+        assertTrue(compiled.isEmpty())
+        episodes.first().script.writeText("changed")
+        assertThrows(java.io.IOException::class.java) { build() }
+        assertTrue(compiled.isEmpty())
+        assertEquals(1, checks.size)
+        history.writeText("")
+        assertArrayEquals(warm.getValue("6"), build().getValue("6"))
+        assertEquals(listOf("1"), compiled)
     }
 
     @Test fun titleAndCompilerChangesInvalidateEveryPack() {

@@ -36,6 +36,9 @@ internal data class ProjectionFiles(val options: File, val history: File, val ov
 
 internal data class ProjectionInputs(val options: InputSnapshot, val history: InputSnapshot, val overrideData: InputSnapshot?)
 
+// Supply stable writer-relative names when lowering emits source references.
+internal data class SourceNames(val script: String, val bindings: String)
+
 internal data class EpisodeSource(
     val id: String,
     val script: File,
@@ -46,6 +49,7 @@ internal data class EpisodeSource(
     // and destinations. Null means the compiler reads no inventory beyond the name summaries.
     val inventory: File? = null,
     val projection: ProjectionFiles? = null,
+    val sourceNames: SourceNames? = null,
 )
 
 internal data class CompileInputs(
@@ -57,6 +61,7 @@ internal data class CompileInputs(
     val earlier: Map<String, EpisodeSummary>,
     val inventory: InputSnapshot? = null,
     val projection: ProjectionInputs? = null,
+    val sourceNames: SourceNames? = null,
 )
 
 // Lowering supplies a complete, ordered encoding independent of any proposed links.
@@ -113,7 +118,7 @@ internal class CompileCache(output: File, private val compilerVersion: String) {
 
     private fun EpisodeSource.snapshot(title: InputSnapshot, actors: InputSnapshot) = CompileInputs(
         id, InputSnapshot(script), InputSnapshot(bindings), title, actors, emptyMap(),
-        inventory?.let(::InputSnapshot), projection?.snapshot(),
+        inventory?.let(::InputSnapshot), projection?.snapshot(), sourceNames,
     )
 
     private fun CompileInputs.withEarlier(

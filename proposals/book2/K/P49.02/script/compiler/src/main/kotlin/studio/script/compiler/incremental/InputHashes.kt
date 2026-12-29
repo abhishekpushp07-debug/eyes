@@ -18,7 +18,7 @@ internal object InputHashes {
 
     fun slot(id: String): String = sha256(id.encodeToByteArray()).toHexString() + ".bin"
 
-    // Values are length-framed or fixed-size SHA-256 digests. Paths and mtimes are irrelevant.
+    // Values are length-framed or fixed-size SHA-256 digests. Host paths and mtimes are irrelevant.
     fun key(version: String, inputs: CompileInputs, witnessed: Boolean = false): ByteArray {
         val buffer = ByteArrayOutputStream()
         DataOutputStream(buffer).use { out ->
@@ -47,6 +47,11 @@ internal object InputHashes {
             inputs.earlier.forEach { (id, summary) ->
                 out.writeUTF(id)
                 out.writeSummary(summary)
+            }
+            // Keeping the suffix absent preserves keys for compilers that emit no source names.
+            inputs.sourceNames?.let { names ->
+                out.writeUTF(names.script)
+                out.writeUTF(names.bindings)
             }
         }
         return sha256(buffer.toByteArray())
