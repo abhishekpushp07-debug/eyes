@@ -78,6 +78,55 @@ internal class DaySearchTest {
         assertTrue(restored.route(29, 2, current, leap.row) { it == 1 })
     }
 
+    @Test fun restoreWithdrawsActionsBeforeReadingAndRebuildsEvenAnEqualProjection() {
+        val hidden = Hit(3, 9, null, row(2))
+        val search = DaySearch(listOf(leap, hidden))
+        val old = search.groups(29, 2).single()
+        assertTrue(search.replace {
+            assertTrue(search.months.isEmpty())
+            assertTrue(search.days(2).isEmpty())
+            assertTrue(search.groups(29, 2).isEmpty())
+            assertFalse(search.route(29, 2, old, leap.row) { error("during restore") })
+            listOf(leap)
+        })
+        assertEquals(listOf(2), search.months)
+        assertTrue(search.groups(3, 9).isEmpty())
+        val first = search.groups(29, 2).single()
+        assertFalse(search.route(29, 2, old, leap.row) { error("withdrawn") })
+        assertTrue(search.replace { listOf(leap) })
+        val fresh = search.groups(29, 2).single()
+        assertFalse(search.route(29, 2, first, leap.row) { error("old projection") })
+        assertTrue(search.route(29, 2, fresh, leap.row) { it == 1 })
+    }
+
+    @Test fun aSlotSwitchDuringDeferredMaterializationWinsOverTheOlderRead() {
+        val search = DaySearch(listOf(leap))
+        val current = Hit(3, 9, null, row(2))
+        val deferred = object : AbstractList<Hit<Int>>() {
+            override val size = 1
+            override fun get(index: Int): Hit<Int> {
+                assertTrue(search.replace { listOf(current) })
+                search.groups(3, 9)
+                return leap
+            }
+        }
+        assertFalse(search.replace { deferred })
+        assertEquals(listOf(9), search.months)
+        assertTrue(search.days(2).isEmpty())
+        assertSame(current.row, search.groups(3, 9).single().rows.single())
+    }
+
+    @Test fun failedReadKeepsOldWheelsAndActionsRetiredUntilAnotherRestore() {
+        val search = DaySearch(listOf(leap))
+        val old = search.groups(29, 2).single()
+        assertThrows(IllegalStateException::class.java) { search.replace { error("read failed") } }
+        assertTrue(search.months.isEmpty())
+        assertTrue(search.groups(29, 2).isEmpty())
+        assertFalse(search.route(29, 2, old, leap.row) { error("stale") })
+        assertTrue(search.replace { listOf(leap) })
+        assertSame(leap.row, search.groups(29, 2).single().rows.single())
+    }
+
     @Test fun malformedProjectionCannotCreateWheels() {
         for ((day, month, year) in listOf(
             Triple(29, 2, 2019), Triple(31, 4, null), Triple(2, 0, null),

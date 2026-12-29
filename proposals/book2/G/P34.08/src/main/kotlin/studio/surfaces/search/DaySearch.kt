@@ -22,20 +22,42 @@ internal class DaySearch<T : Any>(revealed: List<Hit<T>>) {
 
     class Group<T : Any>(val year: Int?, val rows: List<Row<T>>)
 
-    // DateIndex visits the most recent posting first within each year.
-    private val dates = revealed.asReversed().groupBy { it.month to it.day }
-    val months = buildList { addAll(dates.keys.mapNotNull { it.first }.distinct().sorted()) }
+    private var dates = emptyMap<Pair<Int?, Int>, List<Hit<T>>>()
+    private var selected: Pair<Int, Int>? = null
+    private var displayed = emptyList<Group<T>>()
+    private var rebuilding: Any? = null
+    var months = emptyList<Int>()
+        private set
+
+    init {
+        replace { revealed }
+    }
+
+    /** Retire all actions before reading a replacement. A nested restore owns the newer projection. */
+    fun replace(readRevealed: () -> List<Hit<T>>): Boolean {
+        val ticket = Any()
+        rebuilding = ticket
+        selected = null
+        displayed = emptyList()
+        dates = emptyMap()
+        months = emptyList()
+        // DateIndex visits the most recent posting first within each year.
+        val snapshot = readRevealed().asReversed().groupBy { it.month to it.day }
+        if (rebuilding !== ticket) return false
+        dates = snapshot
+        months = buildList { addAll(dates.keys.mapNotNull { it.first }.distinct().sorted()) }
+        rebuilding = null
+        return true
+    }
 
     fun days(month: Int): List<Int> = buildList {
         for ((m, day) in dates.keys) if (m == month) add(day)
         sort()
     }
 
-    private var selected: Pair<Int, Int>? = null
-    private var displayed = emptyList<Group<T>>()
-
     /** Select on each wheel change. A field can appear under more than one date. */
     fun groups(day: Int, month: Int): List<Group<T>> {
+        if (rebuilding != null) return emptyList()
         val pair = month to day
         if (pair != selected) {
             displayed = groupRows(pair)
