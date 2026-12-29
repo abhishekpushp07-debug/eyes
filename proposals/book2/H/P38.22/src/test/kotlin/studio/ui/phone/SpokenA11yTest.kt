@@ -1100,6 +1100,56 @@ class SpokenVoiceTest {
         assertEquals(2, samples)
     }
 
+    @Test fun detachedFailureBeforeDisplayKeepsDescriptionsAndHonorsReaderOffOnReturn() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(true, true, surface { log.add("show ${it.text}") }, sample = {
+            if (++samples == 1) {
+                current.setAttached(1, false)
+                error("volume unavailable")
+            }
+            Settings(true, true, false)
+        })
+        current.present(line.copy(sounds = listOf("[tone]")))
+        current.output(readerOn = false, soundOn = true, soundCaptions = false)
+        assertTrue(log.isEmpty())
+        current.setAttached(1, true)
+        assertEquals(listOf("show [tone]", "show caption"), log)
+        assertEquals(1, samples)
+    }
+
+    @Test fun detachedFailureOnSecondSoundDrainKeepsTheVoiceMutedOnReturn() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(true, true, surface { log.add("show ${it.text}") }, sample = {
+            if (++samples == 3) {
+                current.setAttached(1, false)
+                current.output(readerOn = false, soundOn = false)
+                error("volume unavailable")
+            }
+            Settings(true, true, true)
+        })
+        current.present(line.copy(sounds = listOf("[first]", "[second]")))
+        repeat(2) {
+            val sound = readers[it]
+            sound(Event.FINISHED)
+            sound(Event.DRAINED)
+        }
+        current.output(readerOn = true, soundOn = true)
+        current.reconcile()
+        assertEquals(listOf("show [first]", "read [first]", "show [second]", "read [second]"), log)
+        repeat(2) { current.setAttached(1, true) }
+        readers[1](Event.DRAINED)
+        assertEquals(listOf("show caption", "read caption"), log.drop(4))
+        assertEquals(3, samples)
+        val caption = readers.last()
+        caption(Event.DRAINED)
+        caption(Event.FINISHED)
+        current.present(line.copy(occurrence = 2, caption = "next"))
+        assertEquals(listOf("show next", "play 2"), log.drop(6))
+        assertEquals(4, samples)
+    }
+
     @Test fun withdrawnDescriptionIgnoresAnInlineMuteAndFailedDrainSample() {
         lateinit var current: SpokenA11yHost
         var samples = 0

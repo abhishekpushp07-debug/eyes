@@ -259,14 +259,20 @@ internal class SpokenA11yHost(
     // An inline surface change invalidates the snapshot even if the surface is already back.
     private fun refresh(occurrence: Long): Boolean {
         val read = sample ?: return true
+        if (sampleFailed) return true
         val version = attachmentVersion
         val beforeRead = settings
         val fresh = speechReply(read)
-        if (!isCurrent(occurrence) || !attached || version != attachmentVersion) return false
-        sampleFailed = fresh == null
+        if (!isCurrent(occurrence)) return false
+        // Losing the surface invalidates a snapshot, but cannot undo a failure for this occurrence.
+        if (fresh == null) {
+            sampleFailed = true
+            output(Settings(settings.readerOn, false, true))
+            return attached
+        }
+        if (!attached || version != attachmentVersion) return false
         // Each inline output notification replaces settings, even when it repeats the same values.
-        if (fresh == null) output(Settings(settings.readerOn, false, true))
-        else if (settings === beforeRead) output(fresh)
+        if (settings === beforeRead) output(fresh)
         return true
     }
 
@@ -276,7 +282,7 @@ internal class SpokenA11yHost(
             is SpokenA11y.PlayVoice -> signal != Signal.FINISHED
         }
         // Settings notifications can lag a description or fade. Keep the old token until the read returns.
-        if (mayContinue && !sampleFailed && isCurrent(token.occurrence) && !refresh(token.occurrence)) return
+        if (mayContinue && isCurrent(token.occurrence) && !refresh(token.occurrence)) return
         playing = null
         completed = null
         stopping = false
@@ -330,7 +336,7 @@ internal class SpokenA11yHost(
                     !attached -> return
                     pending != null -> {
                         if (!refresh(pending.occurrence)) continue
-                        apply(policy.begin(settings.soundCaptions))
+                        apply(policy.begin(sampleFailed || settings.soundCaptions))
                     }
                     item != null -> {
                         // A surface can detach and return before display itself returns.
@@ -338,7 +344,7 @@ internal class SpokenA11yHost(
                         if (!shown) {
                             shown = true
                             surface.display(item)
-                        } else if (!sampleFailed && !refresh(item.occurrence)) continue
+                        } else if (!refresh(item.occurrence)) continue
                         if (display !== item || !attached || version != attachmentVersion) continue
                         display = null
                         apply(policy.displayed(item))

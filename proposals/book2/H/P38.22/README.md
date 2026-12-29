@@ -39,7 +39,7 @@ show both words immediately. At 400 ms of profile time the layout now shows only
 Original and reduced motion still allow the entire line to be seen.
 
 From the checkout root set `D` to the checkout of `book2/work-d` at
-`0bda00b4d7e63c5ae561252f86f982dadd887ef0`. Set `LIB` to the jars listed below including
+`fb906a85dbe14a4288865db5ea1a6ae05da0a4f0`. Set `LIB` to the jars listed below including
 coroutines 1.11.0. Run `bash proposals/book2/H/P38.22/subtitles/check.sh`. It verifies all
 three D input hashes, uses the P38.14 fixture types and runs the joint Kotlin suites.
 In `SpokenSubtitlesTest`, mute during playback waits for confirmed silence, skip retires
@@ -126,6 +126,13 @@ Previously the recording started when the description drained. The reader now an
 caption once. Skip it and present a replacement. The new occurrence waits for silence and can
 play after its own settings read. In `withdrawnDescriptionIgnoresAnInlineMuteAndFailedDrainSample`,
 skip during the failed read. The replacement announces the same description once on its own token.
+
+Run `SpokenVoiceTest.detachedFailureOnSecondSoundDrainKeepsTheVoiceMutedOnReturn`.
+Detach and turn off the reader during the second description’s drain, then fail the settings read.
+Enable the reader and sound before returning. Previously the host sampled again and started the
+recording. It now reads the caption once and waits for a new occurrence before retrying playback.
+If the first read fails during detachment, descriptions remain visible on return even if the
+reader has been switched off. In that case the entire line stays silent.
 
 Run `PoliteReaderTest.detachedDescriptionResumesWithTheReaderAndMuteSettingsAtReturn` and
 `VoiceSinkTest.muteWhileDetachedKeepsTheCaptionUntilTheSurfaceReturnsAndTheReaderIsOn`.
