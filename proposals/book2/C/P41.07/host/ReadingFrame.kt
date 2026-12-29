@@ -1,7 +1,7 @@
 package studio.ui.hub.settings
 
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.distinctUntilChanged
 import studio.platform.a11y.SystemComfort
 import studio.platform.settings.SettingsStore
@@ -18,9 +18,12 @@ data class ReadingFrame<T>(
 fun <T> SettingsStore.observeReadingFrame(
     entry: ReadingComfort.Entry<T>, type: ScaledType, width: Int, dark: StateFlow<Boolean>,
     phone: SystemComfort, title: TitleId? = null
-) = combine(dark, phone.reported, changes) { night, system, _ ->
+) = combineTransform(dark, phone.reported, changes) { night, system, revision ->
     val sample = settingsSample(system, title)
     val content = readingComfort().present(entry, type, width, sample)
+    // A setting or display change during measurement already queued its own refresh.
+    if (revision != changes.value || night != dark.value || system != phone.reported.value) return@combineTransform
     val palette = readingPalette(night, sample.contrast)
-    ReadingFrame(sample, if (content.solid && palette.glass) palette.copy(glass = false) else palette, content)
+    val surface = if (content.solid && palette.glass) palette.copy(glass = false) else palette
+    emit(ReadingFrame(sample, surface, content))
 }.distinctUntilChanged()

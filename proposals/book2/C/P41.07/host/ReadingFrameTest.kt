@@ -12,6 +12,28 @@ import studio.ui.hub.settings.ReadingFrame
 import studio.ui.hub.settings.observeReadingFrame
 import studio.ui.kit.color.readingPalette
 import studio.ui.kit.jvmType
+import studio.ui.kit.type.Line
+import studio.ui.kit.type.ScaledType
+
+private fun CoroutineScope.contrastDuringLayout(store: SettingsV2, phone: ComfortPort) {
+    val page = Entry(Any(), "Sample", 20, 10)
+    for (night in listOf(false, true)) {
+        store.set(HighContrast, Follow.Off)
+        val type = ScaledType { text, _, _, _ ->
+            store.set(HighContrast, Follow.On)
+            listOf(Line(text, 10, 8, 2))
+        }
+        val frames = mutableListOf<ReadingFrame<Any>>()
+        val job = launch {
+            store.observeReadingFrame(page, type, 128, MutableStateFlow(night), phone).collect { frames += it }
+        }
+        job.cancel()
+        val frame = frames.single()
+        check(frame.sample.contrast && frame.content.solid && frame.content.entry === page)
+        check(frame.palette == readingPalette(night, true) && tokenContrast(frame.palette, true) == null)
+    }
+    println("Contrast during layout OK | both themes, only the committed high-contrast frame")
+}
 
 fun main() {
     val folder = Files.createTempDirectory("contrast")
@@ -75,11 +97,13 @@ fun main() {
         reopened.set(HighContrast, Follow.System)
         verify(second, false, true)
         replacement.cancel()
-        watch(reopened, first)
+        val restored = watch(reopened, first)
         verify(first, false, true)
         reopened.set(PlainBubbles, false)
         verify(first, false)
         check(frames.size == 12)
+        restored.cancel()
+        scope.contrastDuringLayout(reopened, phone)
         println("ReadingFrameTest OK | 12 frames, 4 palettes, live bold and 2x, reopen, replacement and rollback")
     } finally {
         scope.cancel()
