@@ -43,5 +43,24 @@
 01:01 Tove: Saw your light go on. Call me when you're dry.
 * 01:04 · Calling · Tove · ringing
 * Voice call ended · Tove · 6 min 40 sec
+# A phone that rings while I make up my mind: take it, refuse it, write instead, or let it ring.
+@ Wim
+* 01:11 · Incoming voice call · Wim
+? Wim is calling.
+- [ok] Pick up. => You pick up with wet hands. {PICKUP}
+- [ok] Not now. => The screen goes dark. {LETGO}
+- [ok] I have it. Thank you. => Wim: "Put the pot back." {LETGO}
+- [ok] Let it ring. => It rings, and then it does not. {LETGO}
+% IF PICKUP | The phone is at your ear
+@ CALL · Wim
+01:11 Wim: Which pot was it?
+01:11 ME: The blue one.
+01:11 Wim: Good. Then the green one is still a trap.
+* Voice call ended · Wim · 0 min 09 sec
+% END
+% IF LETGO | Nobody picks up
+* Missed voice call · Wim · 01.11
+% END
+@ Tove
 01:11 Tove: Same time tomorrow, then. Take the key with you.
 ! 01:12 · Phone · Missed voice call · Wim

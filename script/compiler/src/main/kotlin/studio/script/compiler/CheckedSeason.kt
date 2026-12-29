@@ -3,6 +3,7 @@ package studio.script.compiler
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.script.compiler.bind.SeedBinding
+import studio.script.compiler.bind.callProblems
 import studio.script.compiler.lower.IrVerifier
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Lowering
@@ -66,6 +67,7 @@ internal fun verifyEpisodes(
         problems.addAll(result.problemsOrEmpty())
         val lowered = result.getOrNull() ?: return@mapNotNull null
         problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
+        problems.addAll(lowered.callProblems(source, episode.bindings.overrides))
         lowered
     }
 }
