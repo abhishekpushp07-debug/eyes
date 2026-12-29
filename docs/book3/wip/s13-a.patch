@@ -1,4 +1,4 @@
-base f56716cc5d88a118fcec4eff812fe079174e4c58
+base dca718a3eb6eda70376579535df01b366cd85f5b
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
 new file mode 100644
 index 000000000..4c2a9de58
@@ -150,10 +150,10 @@ index 000000000..4c2a9de58
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
 new file mode 100644
-index 000000000..1385cde1a
+index 000000000..1fee92e31
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
-@@ -0,0 +1,247 @@
+@@ -0,0 +1,248 @@
 +package studio.app.book3
 +
 +import android.graphics.Bitmap
@@ -247,7 +247,7 @@ index 000000000..1385cde1a
 +            rows[tier] = stations
 +        }
 +
-+    /** The same answers without any screen. */
++    /** The same answers without any screen. The three questions of the title ask in the order of [Ask]. */
 +    private fun alone(): String {
 +        val twin = SliceTwin(title, pack)
 +
@@ -362,6 +362,7 @@ index 000000000..1385cde1a
 +        phone.settle(REST)
 +        phone.tap("card", ROOM)
 +        phone.settle(REST)
++        assertTrue(phone.reads("Open"), "nobody takes a drawing for a door")
 +        look()
 +        enter(ROOM)
 +        assertTrue(phone.reads("Back") && !phone.reads(CONFIRM))
@@ -403,7 +404,7 @@ index 000000000..1385cde1a
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/WalkSheet.kt b/app/src/test/kotlin/studio/app/book3/WalkSheet.kt
 new file mode 100644
-index 000000000..ea853e10c
+index 000000000..0e7da793f
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/WalkSheet.kt
 @@ -0,0 +1,133 @@
@@ -447,7 +448,7 @@ index 000000000..ea853e10c
 +private const val GAP = 8
 +private const val LETTERS = 13
 +private const val CAPTION = 36
-+private val PAPER = Color(0xFFF4F1EA)
++private val PAPER = Color.White
 +
 +/** What the tiers are called on the sheet. The first row says that nobody has drawn its model. */
 +private val captions =
@@ -542,7 +543,7 @@ index 000000000..ea853e10c
 +}
 diff --git a/docs/book3/walk-68.md b/docs/book3/walk-68.md
 new file mode 100644
-index 000000000..dff5d0aa2
+index 000000000..173a3b3d2
 --- /dev/null
 +++ b/docs/book3/walk-68.md
 @@ -0,0 +1,46 @@
@@ -555,20 +556,21 @@ index 000000000..dff5d0aa2
 +
 +| | What he sees, and where he is lost | Whose | Now |
 +|---|---|---|---|
-+| 1 | Four wrong lengths, and no written answer appears, though the title says after three. Who cannot find the length is stuck for good. `visibleInput` in `VisibleToolOptions.kt` has no line for the tool `place`, so every offer is refused. | S02 | open |
-+| 2 | "Walk around in it", and under it the card "The store room". He touches the card and nothing happens. The room opens only from the question or from the pin's page. | `:apps:chat`, nobody has it | open |
++| 1 | Four wrong lengths, and no written answer appears, though the title says after three. Who cannot find the length is stuck for good. `visibleInput` in `VisibleToolOptions.kt` has no line for the tool `place`, so every offer is refused. | S02 | the lead mends it |
++| 2 | "Walk around in it", and under it the card "The store room". He touches the card and nothing happens. The room opens only from the question or from the pin's page. The card is `grantedPin` in `EventRow.kt`; a touch would call `host.nav.open` with an `AppRoute`, and that has no field for a pin yet. | `:apps:chat`, S02 | open |
 +| 3 | The sheet of the question comes 0.3 seconds after the message and the pin, and lies on both. He reads what it is about only when he has left the room. The same at all three questions. | S02 | open |
 +| 4 | He answers wrongly and comes back: he stands at A again and the lengths he kept are gone, just when Rae asks for the second one. | S13 | mended |
 +| 5 | The room of a question has no way out on the screen, only the gesture of the phone. And at question 1 nothing says what to do: an empty line and a pale button. | S13 | mended |
 +| 6 | The pin's page shows a drawing. Nothing says that one can go in. | S13 | mended |
 +| 7 | "That length settles nothing yet" stands at the very top, pushes the picture down and is gone after two seconds. His eyes are at the button at the bottom. | S02 | open |
 +| 8 | The right thing has its ring, and "Nothing" still lies on the picture for a second and a half. It even goes with him to the next stand. | S13 | mended |
-+| 9 | Question 2 begins with a bright button and "A, by the door". One touch too many is an answer, and it is the wrong one. | S13 | open, a question below |
-+| 10 | A third cross throws the length away that he has just read, unless he kept it. | S13 | stays, the order says so |
++| 9 | Question 2 begins with a bright button and "A, by the door". One touch too many is an answer, and it is the wrong one. | S13 | mended |
++| 10 | A third cross throws the length away that he has just read, unless he kept it. | S13 | mended: it stays in the line, and can still be kept, until the next length is there |
 +
-+Smaller, without a picture: "LOOK" stands three times on the sheet and before every question, and cuts the word that matters off the bar (S02). The
-+crosses, the yellow numbers and the letters are never explained before question 3 says "Touch two crosses". In the room behind the pin he can touch
-+the right thing, but the open question does not hear it (S13). The tab with the pins lies on the text of the pin's page (`:apps:evidence`).
++Smaller, without a picture: "LOOK" stands three times on the sheet and before every question, and cuts the word that matters off the bar
++(S02). The yellow numbers and the letters are never explained, and the crosses only by "Touch two crosses", when he takes the tape. In the
++room behind the pin he can touch the right thing, but the open question does not hear it (S13). The tab with the pins lies on the text of
++the pin's page (`:apps:evidence`, `drop/PlaybackDock.kt`).
 +
 +He is not lost here: lock, notice and chat; the plan, and a touch on a letter of it; the tape; the line at the foot of the chat that leads back in.
 +
@@ -577,8 +579,7 @@ index 000000000..dff5d0aa2
 +- "Back" stands left of "Confirm" in the room of a question, and "Confirm" is narrower by that. The room behind the pin keeps its "Back" at the top.
 +- "Open" lies on the lower right corner of the drawing on the pin's page. The whole drawing is still the button.
 +- The empty line says "Touch it in the picture" or, on the plan and from outside, "Choose where to stand". It goes with his first touch.
-+
-+Question for the lead (9): shall "Confirm" at a stand wait until he has gone somewhere himself? It would cost one touch when the first stand is the answer.
++- "Confirm" at question 2 is pale until he has chosen a stand. A touch on the letter of the stand he is on already is a choice.
 +
 +## By hand, on a phone [DEV]
 +
@@ -586,7 +587,7 @@ index 000000000..dff5d0aa2
 +2. Read the first two messages aloud before you touch anything. Did the sheet let you?
 +3. In the room turn with one finger, then zoom with two. It must follow the finger without a stop.
 +4. Touch the floor, then the clean square. "Nothing" must be gone when the ring is there. Confirm.
-+5. Question 2: go to C by its letter, then by the plan. Look for the book behind the shelf. Confirm.
++5. Question 2: "Confirm" is pale. Go to C by its letter, then by the plan. Look for the book behind the shelf. Confirm.
 +6. Question 3: stand at B, two corners of the crate, "Keep", Confirm. Come back: B, and the length lies there.
 +7. Go to D, two neighbouring corners of the hatch, "Lay it here": the crate stands out by 30 cm. Confirm.
 +8. Open the pin, "Open", walk around, "Back". Then turn the phone and send the app away and back inside the room.
@@ -2164,6 +2165,20 @@ index 000000000..c4d2d94df
 +        }
 +    }
 +}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
+index defe842bc..ac38abf88 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
+@@ -64,7 +64,8 @@ internal class PlacePage(
+     }
+ 
+     private fun change(next: PlaceState) {
+-        if (next == hand.state) moves?.reset() else hand.change(next)
++        if (next.at == hand.state.at) moves?.reset()
++        if (next != hand.state) hand.change(next)
+     }
+ 
+     fun round(
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
 index 49889a720..ee7468bf5 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
@@ -2208,10 +2223,19 @@ index 49889a720..ee7468bf5 100644
      frame: SessionState,
      place: PlaceRef,
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt
-index 1b37e8f23..ab8e3057f 100644
+index 1b37e8f23..c4bc161e0 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceSession.kt
-@@ -42,6 +42,12 @@ internal class PlaceSession(
+@@ -24,6 +24,8 @@ internal data class PlaceState(
+     val thing: String? = null,
+     /** Null while the tape is put away, else no end, one held, or both read. */
+     val tape: List<String>? = null,
++    /** He has gone to a stand himself, if only to the one he was put on. An answer that nobody gave is none. */
++    val stood: Boolean = false,
+ )
+ 
+ /** Every move in a place. A name the place does not have changes nothing, so no tier needs a rule of its own. */
+@@ -42,11 +44,20 @@ internal class PlaceSession(
          return PlaceState(tier, Whereabouts(tier.house(Showing.ROOM), first.id, first.eye.floor))
      }
  
@@ -2224,11 +2248,107 @@ index 1b37e8f23..ab8e3057f 100644
      /** Things he has touched and the end of a tape come with him, so that he can measure from one stand to another. */
      fun go(
          state: PlaceState,
+         stand: String,
+-    ): PlaceState = stands[stand]?.let { state.copy(at = Whereabouts(Showing.ROOM, stand, it.eye.floor)) } ?: state
++    ): PlaceState {
++        val level = stands[stand]?.eye?.floor ?: return state
++        return state.copy(at = Whereabouts(Showing.ROOM, stand, level), stood = true)
++    }
+ 
+     fun show(
+         state: PlaceState,
+@@ -87,7 +98,7 @@ internal class PlaceSession(
+         }
+     }
+ 
+-    /** What he would answer now. Where he stands is his answer to "from where". */
++    /** What he would answer now. Where he stands is his answer to "from where", as soon as he has chosen it. */
+     fun answer(
+         state: PlaceState,
+         ask: Ask,
+@@ -95,7 +106,7 @@ internal class PlaceSession(
+         val names =
+             when (ask) {
+                 Ask.TOUCH -> listOfNotNull(state.thing)
+-                Ask.STAND -> listOf(state.at.stand)
++                Ask.STAND -> listOfNotNull(state.at.stand.takeIf { state.stood })
+                 Ask.TAPE -> state.tape.orEmpty()
+             }
+         return Places.answer(place, ask, names)
+@@ -116,7 +127,8 @@ internal class PlaceSession(
+ 
+     fun save(state: PlaceState): List<String> =
+         with(state) {
+-            listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty(), "${tape != null}") + tape.orEmpty()
++            listOf(tier.name, at.showing.name, at.stand, at.level, thing.orEmpty(), "${tape != null}", "$stood") +
++                tape.orEmpty()
+         }
+ 
+     /** What no longer fits is left out. The tier may be lower than before and never higher: nobody is moved while he looks. */
+@@ -135,14 +147,17 @@ internal class PlaceSession(
+                 stand = stand.takeIf { it in stands } ?: fresh.at.stand,
+                 level = level.takeIf { it in levels } ?: fresh.at.level,
+             )
+-        val tape = saved.drop(TAPE_FROM).filter { it in points }.takeIf { saved[TAPE_FROM.dec()].toBoolean() }
+-        val state = PlaceState(now, at, thing.takeIf { it in spots }, tape)
+-        return if (at.showing == Showing.ROOM) go(state, at.stand) else state
++        val tape = saved.drop(TAPE_FROM).filter { it in points }.takeIf { saved[TAPING].toBoolean() }
++        val stood = stand in stands && saved[STOOD].toBoolean()
++        val state = PlaceState(now, at, thing.takeIf { it in spots }, tape, stood)
++        return if (at.showing == Showing.ROOM) go(state, at.stand).copy(stood = stood) else state
+     }
+ 
+     private companion object {
+         const val ENDS = 2
+-        const val TAPE_FROM = 6
++        const val TAPING = 5
++        const val STOOD = 6
++        const val TAPE_FROM = 7
+ 
+         /** The first touch holds, the second reads, a third starts again. The same point twice is let go. */
+         fun List<String>.with(name: String): List<String> =
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-index f69735766..05c865757 100644
+index f69735766..1009f3bd5 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
-@@ -167,7 +167,8 @@ private fun TapeRow(
+@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+@@ -118,10 +119,11 @@ internal fun TapeBar(
+         modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = Studio.dimens.space16),
+         verticalArrangement = gap,
+     ) {
+-        val name = tape.evidence
++        val before = before(tape)
++        val name = (before ?: tape).evidence
+         Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
+             val lines = if (shelf.carried == null) READING_LINES else READING_LINES.inc()
+-            Steady(tape.said(words), lines, Modifier.weight(WHOLE))
++            Steady(listOfNotNull(tape, before).joinToString("\n") { it.said(words) }, lines, Modifier.weight(WHOLE))
+             if (name != null && name !in shelf.names) {
+                 QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
+             }
+@@ -145,6 +147,14 @@ internal fun TapeBar(
+     }
+ }
+ 
++/** A third cross begins a new length. The one he has just read stays in the line and can be kept until the new one is there. */
++@Composable
++private fun before(tape: Tape): Tape? {
++    var last by remember { mutableStateOf<Tape?>(null) }
++    SideEffect { if (tape.reading != null) last = tape }
++    return last.takeIf { tape.reading == null }
++}
++
+ /** The words are always whole. The buttons go under them when there is no room beside them. */
+ @Composable
+ private fun TapeRow(
+@@ -167,7 +177,8 @@ private fun TapeRow(
      }
  }
  
@@ -2238,7 +2358,7 @@ index f69735766..05c865757 100644
  @Composable
  internal fun NothingThere(
      misses: Int,
-@@ -177,8 +178,8 @@ internal fun NothingThere(
+@@ -177,8 +188,8 @@ internal fun NothingThere(
      val aside = remember { Animatable(REST) }
      val calm = Studio.reduceMotion
      LaunchedEffect(misses) {
@@ -2266,10 +2386,19 @@ index 5cd6cf8f8..098623ee2 100644
  
      @Test
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceBarTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceBarTest.kt
-index ad0a6ddfa..15d115897 100644
+index ad0a6ddfa..a2d6da718 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceBarTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceBarTest.kt
-@@ -60,6 +60,7 @@ internal class PlaceBarTest {
+@@ -54,24 +54,43 @@ internal class PlaceBarTest {
+         val (first, second) = place.stands
+         val given =
+             asked(Ask.STAND) {
+-                assertTrue(reads(first.label))
++                assertTrue(waits() && reads("Choose where to stand"))
++                pick("A")
++                assertTrue(reads(first.label) && !waits(), "the stand he is on already costs one touch")
+                 pick("B")
+                 assertTrue(reads(second.label) && !reads(first.label))
                  pick(confirm)
                  pick("Plan")
                  assertFalse(reads(second.label), "over the plan he stands nowhere")
@@ -2277,8 +2406,23 @@ index ad0a6ddfa..15d115897 100644
                  assertTrue(waits())
              }
          assertEquals(listOf(Places.answer(place, Ask.STAND, listOf(second.id))), given)
-@@ -67,11 +68,12 @@ internal class PlaceBarTest {
+     }
  
++    @Test
++    fun theLengthHeHasReadStaysInTheLineUntilTheNextOneIsThere() {
++        fun SpokenScreen.line() = nodes().single { "second corner" in it.label }.label
++        asked(Ask.TAPE) {
++            pick("Plan")
++            listOf("crate-a", "crate-b").forEach { custom(name(it)) }
++            val read = line()
++            custom(name("square-a"))
++            assertEquals("From ${name("square-a")} to where?\n$read", line())
++            assertTrue(waits() && reads("Keep"))
++            custom(name("square-b"))
++            assertFalse(read in line())
++        }
++    }
++
      @Test
      fun theButtonWaitsUntilThereIsSomethingToGive() {
 +        val start = "Touch it in the picture"
@@ -2454,3 +2598,53 @@ index f43d9ab2a..177085bff 100644
              pick("Measure")
              val measuring = picture()
              custom(name("crate-a"))
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt
+index 4c12e84fb..dd3b83abb 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceSessionTest.kt
+@@ -91,7 +91,7 @@ internal class PlaceSessionTest {
+     fun whereHeStandsIsHisAnswer() {
+         val house = session.open(all)
+         val there = house.touch("b", ask = Ask.STAND)
+-        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.ROOM, "b", "loft")), there)
++        assertEquals(PlaceState(PlaceTier.FULL, Whereabouts(Showing.ROOM, "b", "loft"), stood = true), there)
+         assertEquals(spot("b"), session.answer(there, Ask.STAND))
+         assertEquals(
+             "loft",
+@@ -141,6 +141,20 @@ internal class PlaceSessionTest {
+         assertNotNull(session.reading(still.touch("right", ask = Ask.TAPE)))
+     }
+ 
++    @Test
++    fun aStandIsAnAnswerOnlyWhenHeHasChosenIt() {
++        for (means in listOf(all, plain)) {
++            val start = session.open(means)
++            assertNull(session.answer(start, Ask.STAND))
++            val chosen = session.go(start, start.at.stand)
++            assertEquals(spot(start.at.stand), session.answer(chosen, Ask.STAND))
++            assertEquals(chosen, session.restore(session.save(chosen), means))
++            assertNull(session.answer(session.again(chosen.at, means), Ask.STAND), "he comes back and chooses again")
++            assertNull(session.answer(session.touch(start, listOf("box"), Ask.STAND) ?: start, Ask.STAND))
++            assertNull(session.answer(session.fall(start, plain), Ask.STAND))
++        }
++    }
++
+     @Test
+     fun aDeadProcessComesBackToTheSameStandAndNeverToABetterTier() {
+         val left = session.fall(session.open(all).touch("b").touch("box"), all).touch("left", ask = Ask.TAPE)
+@@ -153,13 +167,13 @@ internal class PlaceSessionTest {
+ 
+     @Test
+     fun whatANewVersionOfTheTitleNoLongerHasIsLeftOut() {
+-        val old = listOf("ROUND", "ROOM", "cellar", "cellar", "ghost", "true", "ghost", "left", "right")
++        val old = listOf("ROUND", "ROOM", "cellar", "cellar", "ghost", "true", "true", "ghost", "left", "right")
+         val state = session.restore(old, all)
+         assertEquals(
+             PlaceState(PlaceTier.ROUND, Whereabouts(Showing.ROOM, "a", "ground"), null, listOf("left", "right")),
+             state,
+         )
+-        val moved = listOf("STILL", "ROOM", "b", "ground", "", "false")
++        val moved = listOf("STILL", "ROOM", "b", "ground", "", "false", "false")
+         assertEquals(Whereabouts(Showing.ROOM, "b", "loft"), session.restore(moved, all).at, "the stand has moved up")
+         for (torn in listOf(emptyList(), listOf("FULL"), listOf("BEST") + old.drop(1))) {
+             assertEquals(session.open(all), session.restore(torn, all))
