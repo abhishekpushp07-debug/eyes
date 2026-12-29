@@ -54,8 +54,6 @@ internal class CallRecordBook(
         if (file == null || lane == null || calls.isEmpty() || calls.size < lines.size) return null
         val home = sources.papers.home(file) { row.say("id", it) } ?: return null
         val times = times(calls, file.details.date) ?: return null
-        val end = times.zip(calls) { at, call -> at + call.minutes.toLong() }.max()
-        sources.far(home, times.first(), end)?.let { return row.say("id", "$it. Check its date in files.toml") }
         val id = file.link.value
         val paper = BindingBlock(paper(id, calls, saved), row.ref)
         if (!sources.papers.add(paper, home.origin, times)) {

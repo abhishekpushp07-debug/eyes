@@ -30,8 +30,13 @@ internal class BookPage(
     fun say(
         path: String,
         message: String,
+    ): Nothing? = say(ref(path), message)
+
+    fun say(
+        ref: SourceRef,
+        message: String,
     ): Nothing? {
-        problems.add(Problem(code, Severity.ERROR, message, ref(path)))
+        problems.add(Problem(code, Severity.ERROR, message, ref))
         return null
     }
 }

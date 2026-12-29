@@ -71,17 +71,8 @@ internal class BookSources(
 
     fun date(origin: FileOrigin): StoryDate = checkNotNull(dates[origin])
 
-    /** A slip in a year would make the night fifty years long. Says so when a time is far from its episode. */
-    fun far(
-        home: Home,
-        from: StoryInstant,
-        until: StoryInstant,
-    ): String? {
-        val day = date(home.origin)
-        val start = StoryInstant(day, StoryClock(NONE))
-        val wrong = listOf(from, until).find { it < start + -NEAR || it >= start + NEAR + A_DAY } ?: return null
-        return "It is on ${wrong.date}, and its episode plays on $day. A fact stays within two days of it"
-    }
+    /** The middle of the day on which the episode of [home] plays. */
+    fun noon(home: Home): StoryInstant = StoryInstant(date(home.origin), StoryClock(NOON))
 
     /** Where the player gets a file, whether his phone can read it there or not. */
     private fun opened(gate: FileGate): Home? =
@@ -170,8 +161,7 @@ internal class BookSources(
     private companion object {
         const val NONE = 0
         const val ONE = 1
-        const val A_DAY = 1_440L
-        const val NEAR = 2_880L
+        const val NOON = 720
         val HERE = SourceRef("book", ONE)
         const val NONE_SUCH =
             "No line of the script begins so. Copy its first words, as in " +

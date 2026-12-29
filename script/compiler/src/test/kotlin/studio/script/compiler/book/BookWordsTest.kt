@@ -38,9 +38,9 @@ internal class BookWordsTest {
                 Triple(CLUE + "clock = \"gate\"", "clock = \"gate\"", "This book has no [[clock]]"),
                 Triple("$CLOCK$DESK\nclock = \"gate\"", "clock = \"gate\"", "the player's own phone"),
                 Triple(CLOCK.replace("fast = 7", "fast = 1000000"), "fast = 1000000", "more than two days"),
-                Triple(CLUE.replace("2028", "2082"), "at = ", "28 Feb 2082, and its episode plays on 28 Feb 2028"),
-                Triple(CLUE.replace("28 Feb", "25 Feb"), "at = ", "25 Feb 2028, and its episode plays on 28 Feb 2028"),
-                Triple(CLUE + "lasts = 99999", "at = ", "within two days"),
+                Triple(CLUE.replace("2028", "2082"), "[[fact]]", "28 Feb 2082, and the player finds it on 28 Feb 2028"),
+                Triple(CLUE.replace("28 Feb", "25 Feb"), "[[fact]]", "25 Feb 2028, and nothing else"),
+                Triple(CLUE + "lasts = 99999", "lasts = 99999", "more than a month"),
                 Triple(
                     "$DESK\nplace = \"Hall\"\n$HALL$DESK\nplace = \"West Library\"",
                     "source",
@@ -61,6 +61,19 @@ internal class BookWordsTest {
         val lines = title.read(book).problemsOrEmpty().mapNotNull { it.ref?.line }
         assertEquals(lines.sorted(), lines)
         assertEquals(MANY, lines.size)
+    }
+
+    /** A slip in a date leaves one thing alone in another year. Two things that stand together are a night long ago. */
+    @Test
+    fun anOlderNightIsNoSlipOfTheDate() {
+        val seen = CLUE.replace("28 Feb 2028", "3 Jan 2014")
+        val rang = fact("pin(P02)", "who = \"kit\"\nat = \"4 Jan 2014 · 01:10\"")
+        val book = title.book(seen + rang + DESK)
+        assertEquals(listOf("3 Jan 2014", "4 Jan 2014", "28 Feb 2028"), book.facts.map { "${it.fact.at.date}" })
+        val torn = title.read(seen + rang.replace("2014", "2015")).problemsOrEmpty().map { it.message }
+        assertEquals(TWO, torn.count { "nothing else" in it })
+        val ahead = title.read((seen + rang).replace("2014", "2041")).problemsOrEmpty().map { it.message }
+        assertEquals(TWO, ahead.count { "finds it on 28 Feb 2028" in it })
     }
 
     @Test

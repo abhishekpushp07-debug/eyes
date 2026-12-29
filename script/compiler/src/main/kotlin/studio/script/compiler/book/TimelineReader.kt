@@ -29,6 +29,7 @@ internal class TimelineReader(
         val records = page.top.rows("calls", CallRecordBook.KEYS).mapNotNull(calls::read)
         for (stated in records.flatMap { it.facts }) said[stated.key()] = stated
         val facts = page.top.rows("fact", FACT).mapNotNull(::fact)
+        alone(facts + records.flatMap { it.facts })
         names.checkRoads()
         val shortest = if (SHORTEST in page.top) page.top.minutes(SHORTEST, LEAST) else null
         return TimelineBook(names, sources.order, clocks, facts + records.flatMap { it.facts }, records, shortest)
@@ -98,9 +99,28 @@ internal class TimelineReader(
         val lasts = at?.let { lasts(row, it) }
         val clock = dial(row, found)
         if (lane == null || at == null || lasts == null) return null
-        sources.far(found.home, at, at + lasts.toLong())?.let { return row.say(if (AT in row) AT else "source", it) }
         return once(row, BookFact(row.ref, found, Fact(found.target, lane, at, lasts, place, clock)))
     }
+
+    /**
+     * A slip in a date would make the night years long. Nothing tells of a day after the one on which it is found, and
+     * an old night has more than one thing in it, so a thing alone in another year is a slip.
+     */
+    private fun alone(facts: List<BookFact>) {
+        for (fact in facts) {
+            val own = fact.fact
+            val noon = sources.noon(fact.found.home)
+            val others = facts.filter { it.fact.source != own.source }.map { it.fact }
+            if (own.at > noon + TWO_DAYS.toLong()) {
+                page.say(fact.ref, "It is on ${own.at.date}, and the player finds it on ${noon.date} already")
+            } else if (!own.near(noon) && others.none { it.near(own.at) || own.near(it.at) }) {
+                page.say(fact.ref, "It is on ${own.at.date}, and nothing else of this book is within two days of it")
+            }
+        }
+    }
+
+    private fun Fact.near(minute: StoryInstant): Boolean =
+        minute >= at + -TWO_DAYS.toLong() && minute <= at + (lasts + TWO_DAYS).toLong()
 
     /** The same words of the same thing twice are one. Two different words about one minute cannot both be meant. */
     private fun once(
@@ -149,8 +169,24 @@ internal class TimelineReader(
         row: BookRow,
         at: StoryInstant,
     ): Int? {
-        if (UNTIL !in row) return if (LASTS in row) row.minutes(LASTS, LEAST) else NONE
-        if (LASTS in row) return row.say(LASTS, "Write until or lasts, not both")
+        if (UNTIL in row && LASTS in row) return row.say(LASTS, "Write until or lasts, not both")
+        val key = if (UNTIL in row) UNTIL else LASTS
+        val minutes =
+            if (key == UNTIL) {
+                ends(row, at)
+            } else if (LASTS in row) {
+                row.minutes(LASTS, LEAST)
+            } else {
+                NONE
+            }
+        if (minutes != null && minutes > A_MONTH) return row.say(key, "Nothing vouches for more than a month")
+        return minutes
+    }
+
+    private fun ends(
+        row: BookRow,
+        at: StoryInstant,
+    ): Int? {
         val end = row.text(UNTIL, "21:30") ?: return null
         val stamp = stamp(end) ?: return row.say(UNTIL, "Write until = \"21:30\"")
         // A time far behind the first one is the next morning, as everywhere in a script.
@@ -210,6 +246,7 @@ internal class TimelineReader(
         const val NONE = 0
         const val LEAST = 1
         const val TWO_DAYS = 2_880
+        const val A_MONTH = 44_640
         const val DOT = " · "
         const val WHO = "who"
         const val AT = "at"
