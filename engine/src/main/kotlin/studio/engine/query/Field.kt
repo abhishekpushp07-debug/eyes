@@ -2,7 +2,6 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
-import studio.engine.field.fieldScene
 import studio.engine.session.SessionState
 import studio.script.model.story.FieldBrief
 import studio.script.model.story.FieldRun
@@ -11,6 +10,7 @@ import studio.script.model.story.FieldTruth
 import studio.script.model.story.Order
 import studio.script.model.story.RadioCall
 import studio.script.model.story.calls
+import studio.script.model.story.fieldScene
 import studio.script.model.story.play
 
 /**
