@@ -14,20 +14,27 @@ On success report the verified purchase count even when a title or product name 
 Show only named rows. Never substitute an identifier or proof for a missing name.
 
 On one writer bind `session::current` from P45.12 to both the service and the section.
-The default guard is for a fixed session with explicit retirement. Call
-`section.restore(purchases, progress::ownership)` once per tap to publish a current,
+The default guard is for a fixed session with explicit retirement. Capture
+`val controls = section.controls` when rendering. Use that handle in callbacks, including
+queued taps. Call `controls.restore(purchases, progress::ownership)` once per tap to publish a current,
 verified result to P45.09. Omit the callback when no row is bound. Do not also dispatch
 `pressRestore()` or feed that same reply back via `ownership()`. Independent updates supersede
 an outstanding request. Failed queries leave rows intact. Capture the originating section
 in every callback and publish ownership in order. Never forward a superseded restore
 result to P45.09. Keep verification and disk work off the UI path.
 
+Publish verified refreshes via `ownership` and replace names and ownership together via
+`replaceCatalogue(names, snapshot)`. Redraw on either event or a successful restore, even
+with identical IDs. Old controls cannot query or launch the store. A catalogue change
+rebuilds the summary because names may have changed. Direct section methods are for
+immediate calls only. Looking up fresh controls inside a queued callback loses its origin.
+
 To reproduce a lost restore line, restore a named pass, then publish a fresh verified
 snapshot with the same purchased IDs. Previously the line disappeared. Keep the count
 or failure message until the IDs change, a new restore starts or the visit ends. Compare IDs even when
 both lists of visible rows are empty. An already cancelled caller leaves the line intact.
 
-Bind the order history and refunds tap to the originating section's `openOrderHistoryAndRefunds`.
+Bind the order history and refunds tap to `controls.openOrderHistoryAndRefunds`.
 The host supplies a synchronous launcher for the store's fixed page. It takes no account,
 product or receipt data and returns false on launch failure. Display `historyError` by the
 link, separately from the restore result. The JVM test uses fake launchers only.

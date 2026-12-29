@@ -20,7 +20,25 @@ class PurchasesSection(
 ) {
     class Restore internal constructor()
 
-    private val names = catalogue.filterValues { it.titleName.isNotBlank() && it.productName.isNotBlank() }
+    /** Capture this handle when drawing the actions, before scheduling a tap. */
+    inner class Controls internal constructor() {
+        fun pressRestore(): Restore? = if (this === controls) this@PurchasesSection.pressRestore() else null
+
+        suspend fun restore(purchases: RestorePurchases, publish: (Entitlements) -> Unit = {}) {
+            if (this === controls) this@PurchasesSection.restore(purchases, publish)
+        }
+
+        fun openOrderHistoryAndRefunds(openStorePage: () -> Boolean) {
+            if (this === controls) this@PurchasesSection.openOrderHistoryAndRefunds(openStorePage)
+        }
+    }
+
+    var controls = Controls()
+        private set
+    private fun named(catalogue: Map<ProductId, OwnedPass>) =
+        catalogue.filterValues { it.titleName.isNotBlank() && it.productName.isNotBlank() }
+
+    private var names = named(catalogue)
     private var active: Restore? = null
     private var displayedIds: Set<ProductId>? = null
     private var retired = false
@@ -63,9 +81,17 @@ class PurchasesSection(
     /** The host opens the store's fixed destination and reports whether it could launch. */
     fun openOrderHistoryAndRefunds(openStorePage: () -> Boolean) {
         if (!live()) return
+        val origin = controls
         val opened = openStorePage()
-        // Leaving for the store may have retired this visit during launch.
-        if (live()) historyError = if (opened) null else "Could not open order history and refunds. Try again later."
+        if (!live() || origin !== controls) return
+        historyError = if (opened) null else "Could not open order history and refunds. Try again later."
+    }
+
+    fun replaceCatalogue(catalogue: Map<ProductId, OwnedPass>, snapshot: Entitlements) {
+        if (!live()) return
+        names = named(catalogue)
+        displayedIds = null
+        display(snapshot, restored = false)
     }
 
     fun ownership(snapshot: Entitlements) {
@@ -73,6 +99,8 @@ class PurchasesSection(
     }
 
     private fun display(snapshot: Entitlements, restored: Boolean) {
+        // Even equal purchase IDs can come from a replacement snapshot.
+        controls = Controls()
         active = null
         val ids = snapshot.purchased()
         // A cached refresh must not erase the outcome of a failed or successful restore.

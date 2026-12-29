@@ -41,6 +41,7 @@ object PurchasesSectionTest {
             check(section.rows.isEmpty() && section.status == "No passes found on this store account.")
             check(disk.record(y, proof(y)))
             val single = disk.read()
+            replacedControls(y, second, empty, single, disk.read())
             val retry = restore()
             section.restored(request, single)
             check(section.rows.isEmpty())
@@ -85,15 +86,87 @@ object PurchasesSectionTest {
             for (supersede in listOf(false, true)) retirement(y, second, empty, single, supersede)
             idleReplacement(y, second, single)
             historyAndRefunds(y, second, single)
+            replaceDuringRestore(y, second, empty, single)
             val shots = PurchasesSectionShots()
             check(shots.nothingOwned.rows.isEmpty() && shots.nothingOwned.status == null)
             check(shots.onePassOwned.rows == listOf(OwnedPass("Sample title", "Season pass")))
             check(shots.onePassOwned.status == null)
-            println("PurchasesSectionTest passed restore, names, history, retirement, idle replacement, 2 shot inputs")
+            println("PurchasesSectionTest passed restore, names, history, retirement, replacement, 2 shot inputs")
         } finally {
             Files.deleteIfExists(file)
         }
     }
+
+    private fun replacedControls(
+        id: ProductId,
+        pass: OwnedPass,
+        empty: Entitlements,
+        owned: Entitlements,
+        refreshed: Entitlements,
+    ) = runBlocking {
+        val section = PurchasesSection(mapOf(id to pass), owned)
+        section.restored(checkNotNull(section.pressRestore()), owned)
+        val origin = section.controls
+        section.ownership(refreshed)
+        check(origin.pressRestore() == null && section.status == "Found one pass on this store account.")
+        val beforeRefund = section.controls
+        section.openOrderHistoryAndRefunds {
+            section.ownership(empty)
+            false
+        }
+        check(section.historyError == null && section.rows.isEmpty())
+        val beforeRename = section.controls
+        val renamed = pass.copy(productName = "Updated pass")
+        val names = mutableMapOf(id to renamed)
+        section.replaceCatalogue(names, owned)
+        names.clear()
+        var calls = 0
+        val service = RestorePurchases.start({
+            calls++
+            StoreResult.Value(empty)
+        }) {}
+        for (stale in listOf(origin, beforeRefund, beforeRename)) {
+            check(stale.pressRestore() == null)
+            stale.restore(service) { error("A queued restore published ownership") }
+            stale.openOrderHistoryAndRefunds { error("A queued launch opened the store") }
+        }
+        check(calls == 1 && section.rows == listOf(renamed) && section.status == null)
+        val current = section.controls
+        current.openOrderHistoryAndRefunds { false }
+        check(section.historyError != null)
+        current.restore(service)
+        check(calls == 2 && section.rows.isEmpty() && section.status == "No passes found on this store account.")
+        check(current.pressRestore() == null)
+    }
+
+    private fun replaceDuringRestore(id: ProductId, pass: OwnedPass, empty: Entitlements, owned: Entitlements) =
+        runBlocking {
+            val names = mapOf(id to pass)
+            val section = PurchasesSection(names, owned)
+            val reply = CompletableDeferred<StoreResult<Entitlements>>()
+            var calls = 0
+            val service = RestorePurchases.start({
+                if (++calls == 1) StoreResult.Value(owned) else reply.await()
+            }) {}
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) {
+                section.controls.restore(service) { error("Superseded result published ownership") }
+            }
+            check(calls == 2 && !pending.isCompleted)
+            section.replaceCatalogue(emptyMap(), owned)
+            check(section.rows.isEmpty() && section.status == "Some pass names are unavailable.")
+            val stale = checkNotNull(section.controls.pressRestore())
+            section.replaceCatalogue(names, owned)
+            val fresh = checkNotNull(section.controls.pressRestore())
+            section.restored(stale, empty)
+            reply.complete(StoreResult.Value(empty))
+            pending.join()
+            check(section.rows == listOf(pass) && section.status == null && section.pressRestore() == null)
+            section.restored(fresh, owned)
+            check(section.status == "Found one pass on this store account.")
+            section.retire()
+            section.replaceCatalogue(names, owned)
+            check(section.rows.isEmpty() && section.actions.isEmpty() && section.controls.pressRestore() == null)
+        }
 
     private fun idleReplacement(id: ProductId, pass: OwnedPass, owned: Entitlements) {
         val sessions = RestorePurchases.Sessions()
