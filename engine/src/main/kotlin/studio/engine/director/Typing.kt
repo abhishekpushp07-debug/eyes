@@ -22,15 +22,23 @@ internal class TypingTrack(
 
     private var automatic: Ctx? = null
 
-    /** Returns a NORMAL duration. Only the reveal loop converts delays to the current pace. */
+    /** A NORMAL duration, known before the dots begin. Only the reveal loop converts delays to the current pace. */
+    fun duration(
+        context: Ctx,
+        item: Item,
+    ): Long =
+        when {
+            item is Item.Pill && item.event.kind == STOP && context in active -> pacing.profile.minTypingMs
+            item !is Item.Bubble || context in active -> NONE
+            else -> pacing.typingFor(item)
+        }
+
     fun begin(
         context: Ctx,
         item: Item,
     ): Long {
-        if (item is Item.Pill && item.event.kind == STOP && context in active) return pacing.profile.minTypingMs
-        if (item !is Item.Bubble || context in active) return NONE
-        val duration = pacing.typingFor(item)
-        if (duration > NONE) {
+        val duration = duration(context, item)
+        if (item is Item.Bubble && duration > NONE) {
             automatic = context
             active = active.putting(context, Typing(context, item.from))
         }
