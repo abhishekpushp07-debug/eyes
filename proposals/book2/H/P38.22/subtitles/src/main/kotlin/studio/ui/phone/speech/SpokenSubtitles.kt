@@ -1,7 +1,6 @@
 package studio.ui.phone.speech
 
 import kotlin.coroutines.CoroutineContext
-import studio.media.audio.FloatState
 import studio.media.audio.SilentPlay
 import studio.media.audio.SpokenLinePlayer
 import studio.media.audio.SpokenResult
@@ -32,28 +31,13 @@ internal class SpokenSubtitles(
         sounds: List<String> = emptyList(),
     ): Boolean {
         val captured = marks.copy(startsMs = marks.startsMs.toList())
-        // Only the host dispatches voice. Muted and refused rows use the supplied pause-aware profile.
-        val duration = spoken.durationMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        val profile = checkNotNull(SilentPlay(0, false).line(duration) { false })
-        val silent = object : FloatState {
-            override val floatValue: Float
-                get() {
-                    val elapsed = spoken.elapsedMs()
-                    // Preserve the ratio when a Long row outgrows the media profile's Int range.
-                    val time = if (spoken.durationMs <= Int.MAX_VALUE) elapsed
-                        else (elapsed.toDouble() / spoken.durationMs * duration).toLong()
-                    return profile.fraction(time)
-                }
-        }
         var playback: SpokenResult? = SpokenResult.Shown
         val bound = tables.bind(captured, index, durationMs, spoken, key, language) {
-            if (!host.isCurrent(occurrence)) null else when (playback) {
-                null -> player.fraction
-                SpokenResult.Shown -> if (spoken.durationMs == 0L) null else silent
-                SpokenResult.Cut, SpokenResult.Played -> null
-            }
+            if (playback == null && host.isCurrent(occurrence)) player.fraction else null
         }
-        val subtitle = bound ?: SubtitleLines.Line(spoken)
+        val subtitle = bound?.withSilentClock(spoken) {
+            playback == SpokenResult.Shown && host.isCurrent(occurrence)
+        } ?: SubtitleLines.Line(spoken)
         val line = SpokenA11y.Line(occurrence, speakerPrefix + subtitle.caption.text, bound != null, sounds)
         val output = SpokenOutput(
             show = { display ->
@@ -67,5 +51,29 @@ internal class SpokenSubtitles(
         )
         host.present(line, output)
         return bound != null
+    }
+
+    private fun SubtitleLines.Line.withSilentClock(spoken: SpeakingState, silent: () -> Boolean): SubtitleLines.Line {
+        val length = spoken.durationMs
+        if (!hasOriginal || length == 0L) return this
+        val profile = if (length <= Int.MAX_VALUE) SilentPlay(0, false).line(length.toInt()) { false } else null
+        val span = caption.durationMs
+        val half = length / 2
+        val limit = (Long.MAX_VALUE - half) / span
+        val timed = SpeakingState(caption.contact, caption.text, caption.mine, span) {
+            if (!silent()) caption.elapsedMs() else {
+                val elapsed = spoken.elapsedMs()
+                val position = profile?.positionMs(elapsed)?.toLong() ?: elapsed.coerceIn(0L, length)
+                if (position == length) span else {
+                    // Round once. Only oversized products need wider arithmetic.
+                    val rounded = if (position <= limit) (position * span + half) / length else {
+                        val scaled = position.toBigInteger() * span.toBigInteger() + half.toBigInteger()
+                        (scaled / length.toBigInteger()).toLong()
+                    }
+                    rounded.coerceAtMost(span - 1)
+                }
+            }
+        }
+        return SubtitleLines.Line(timed, display(true))
     }
 }

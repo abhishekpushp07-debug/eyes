@@ -176,6 +176,7 @@ internal class SpokenA11yHost(
     private var surface = output
     private var current: Long? = null
     private var attached = true
+    private var attachmentVersion = 0L
 
     // Visual timing can outlive the reader token, even with the reader disabled.
     fun isCurrent(occurrence: Long): Boolean = current == occurrence
@@ -184,6 +185,7 @@ internal class SpokenA11yHost(
     fun setAttached(occurrence: Long, attached: Boolean) {
         if (!isCurrent(occurrence) || this.attached == attached) return
         this.attached = attached
+        attachmentVersion++
         if (attached) reconcile()
     }
 
@@ -325,13 +327,15 @@ internal class SpokenA11yHost(
                         apply(policy.begin(settings.soundCaptions))
                     }
                     item != null -> {
+                        // A surface can detach and return before display itself returns.
+                        val version = attachmentVersion
                         if (!shown) {
                             shown = true
                             surface.display(item)
                         } else if (!sampleFailed) {
                             refresh(item.occurrence)
                         }
-                        if (display !== item || !attached) continue
+                        if (display !== item || !attached || version != attachmentVersion) continue
                         display = null
                         apply(policy.displayed(item))
                     }

@@ -219,4 +219,52 @@ class SpokenSubtitlesTest {
         assertEquals(400L, caption.elapsedMs())
         assertEquals(0, clips.opens)
     }
+
+    @Test fun mutedTranslationKeepsItsFinalSpaceUntilTheLongProfileEnds() {
+        host.output(readerOn = true, soundOn = false)
+        profileMs = Long.MAX_VALUE
+        texts["0"] = "aa bb "
+        elapsed = profileMs - 1
+        assertTrue(present(1, 0))
+        val caption = captions.single().caption
+        val layout = CaptionLayout(emptyList(), caption, { "A" }, "label")
+        assertEquals(399L, caption.elapsedMs())
+        assertEquals(5, layout.drawLast(false) { _, _, _ -> })
+        elapsed = profileMs
+        assertEquals(400L, caption.elapsedMs())
+        assertEquals(6, layout.drawLast(false) { _, _, _ -> })
+        assertEquals(listOf("A • aa bb "), reads)
+        assertEquals(0, clips.opens)
+    }
+
+    @Test fun longProfileRoundsAtTheHalfMillisecondAndClampsNegativeElapsedTime() {
+        host.output(readerOn = false, soundOn = false)
+        profileMs = Long.MAX_VALUE - Long.MAX_VALUE % 800
+        assertTrue(present(1, 0))
+        val caption = captions.single().caption
+        elapsed = Long.MIN_VALUE
+        assertEquals(0L, caption.elapsedMs())
+        elapsed = profileMs / 800 - 1
+        assertEquals(0L, caption.elapsedMs())
+        elapsed++
+        assertEquals(1L, caption.elapsedMs())
+        elapsed = Long.MAX_VALUE
+        assertEquals(400L, caption.elapsedMs())
+    }
+
+    @Test fun refusedVoiceKeepsExactMillisecondsAcrossALargeMatchingSpan() {
+        clips.reject = true
+        clips.durationMs = Int.MAX_VALUE
+        profileMs = Int.MAX_VALUE.toLong()
+        elapsed = profileMs - 1
+        val spoken = SpeakingState(ContactId("test"), "src", false, profileMs) { elapsed }
+        val take = marks.copy(startsMs = listOf(0))
+        assertTrue(surface.present(1, take, 0, Int.MAX_VALUE, owner, spoken, "0", "fr"))
+        val caption = captions.single().caption
+        assertEquals(elapsed, caption.elapsedMs())
+        elapsed = profileMs
+        assertEquals(profileMs, caption.elapsedMs())
+        assertEquals(listOf("aa bb"), reads)
+        assertEquals(0, clips.plays)
+    }
 }

@@ -20,11 +20,18 @@ request in that case.
 Supply the speech-profile duration and pause-aware elapsed time in the row's `SpeakingState`.
 Start that clock at caption display, after any previous output and sound descriptions have drained.
 Sample sound policy in the host. Only the host starts a voice. A muted start, a busy voice path or
-a refused clip uses the P38.16 profile fraction within the P38.14 marked span. A started recording
+a refused clip uses the P38.16 profile position within the P38.14 marked span. A started recording
 uses the player position until drain, then shows the full line. Replacing or skipping the occurrence
 retires its clock. A zero-duration profile shows the whole line immediately. Profiles longer
-than the media duration range preserve their elapsed fraction. When the reader is active and the voice
-is unavailable, it reads the complete caption once, even during a partial reveal.
+than the media duration range use the same clamped elapsed time on the full Long clock.
+When the reader is active and the voice is unavailable, it reads the complete caption once,
+even during a partial reveal.
+
+Run `SpokenSubtitlesTest.mutedTranslationKeepsItsFinalSpaceUntilTheLongProfileEnds` in the joint suite.
+With a 400 ms mark, the old conversion through a floating-point fraction showed the final space
+at `Long.MAX_VALUE - 1` of `Long.MAX_VALUE` ms. The new clock rounds once to the nearest marked
+millisecond, with ties rounded up, and holds at 399 until the profile ends. A matching
+`Int.MAX_VALUE` mark and profile also preserve the last millisecond after a refused voice.
 
 To reproduce, run `SpokenSubtitlesTest.mutedTranslationUsesProfilePaceAndOriginalDoesNotRestartTheReveal`
 in the joint suite. With an 800 ms profile and a 400 ms mark, a silent two-word translation used to
@@ -89,6 +96,10 @@ Detach from the caption callback and lower the volume before the notification ar
 the host played the recording on return. It now reads the caption once. Unmuting before any speech
 starts selects the recording instead. Enabling the reader after the first description is shown
 preserves each description, including repeated text, in display order.
+
+Run `SpokenVoiceTest.reattachingInsideDisplaySamplesMuteBeforeTheVoiceCanStart`. Detach, mute
+and reattach before the display callback returns. The host used to miss that interruption
+and start playback. It now samples settings again without repeating the display.
 
 Run `PoliteReaderTest.detachedDescriptionResumesWithTheReaderAndMuteSettingsAtReturn` and
 `VoiceSinkTest.muteWhileDetachedKeepsTheCaptionUntilTheSurfaceReturnsAndTheReaderIsOn`.

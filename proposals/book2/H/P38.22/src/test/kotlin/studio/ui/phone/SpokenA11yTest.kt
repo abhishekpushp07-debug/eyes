@@ -958,6 +958,19 @@ class SpokenVoiceTest {
         assertEquals(listOf("show caption", "read caption"), log)
     }
 
+    @Test fun reattachingInsideDisplaySamplesMuteBeforeTheVoiceCanStart() {
+        var audio = true
+        lateinit var current: SpokenA11yHost
+        current = SpokenA11yHost(true, true, surface {
+            log.add("show ${it.text}")
+            current.setAttached(it.occurrence, false)
+            audio = false
+            current.setAttached(it.occurrence, true)
+        }, sample = { Settings(true, audio, true) })
+        current.present(line)
+        assertEquals(listOf("show caption", "read caption"), log)
+    }
+
     @Test fun unmuteAfterDisplayUsesTheNewSettingWithoutReplayingTheDisplay() {
         host.output(readerOn = true, soundOn = false)
         host.present(line, surface {
