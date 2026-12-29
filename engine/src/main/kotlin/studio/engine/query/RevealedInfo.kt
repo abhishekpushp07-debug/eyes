@@ -1,7 +1,11 @@
 package studio.engine.query
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.World
@@ -167,3 +171,15 @@ internal fun SessionState.acceptsInfoAnswer(
         index !in tried && option.targets.any { it is InfoTarget }
     }
 }
+
+/** A tick of the director that changes neither the world nor the reveal must not reconstruct the page. */
+internal fun Flow<SessionState>.groupInfo(thread: ThreadId): Flow<VisibleInfo?> =
+    distinctUntilChanged { previous, next ->
+        previous.view.raw === next.view.raw && previous.view.pack === next.view.pack &&
+            previous.view.revealed == next.view.revealed && previous.status == next.status &&
+            previous.playback == next.playback
+    }.map { state ->
+        val view = state.view
+        val active = state.status == SessionStatus.PLAYING || state.status == SessionStatus.EPISODE_ENDED
+        view.pack?.takeIf { active }?.let { view.raw.infoAt(it, thread, view.revealed) }
+    }.distinctUntilChanged(::sameGroupInfo)
