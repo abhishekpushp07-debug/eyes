@@ -8,6 +8,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.media.image.PreviewFirst
 import studio.media.image.SizedDecode
 import studio.media.image.SizedDecode.Picture
 import studio.media.image.SizedDecode.Request
@@ -18,6 +19,7 @@ import java.awt.image.BufferedImage
 import java.awt.image.DataBufferInt
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -48,6 +50,75 @@ internal class SizedDecodeTest {
     private class Backing(size: Int) {
         val pixels = ByteArray(size)
         val allocationByteCount get() = pixels.size
+    }
+
+    @Test
+    fun unreadablePrefetchKeepsThePreviewAndNotifiesOnlyTheLiveHost() {
+        val previews = PreviewFirst<ByteArray>({ _, width, height -> IntArray(width * height) })
+        val slot = previews.bind(photo.id, 2048, 2048, ByteArray(28))
+        val before = checkNotNull(slot.frame(0).preview)
+        val worker = Queue()
+        val host = Queue()
+        var reads = 0
+        val cache = SizedDecode<ByteArray>(65_536, false, ::arrayBytes) { request, _ ->
+            if (++reads == 1) {
+                repeat(2) { worker.next() }
+                throw IOException("truncated image")
+            }
+            ByteArray(requestBytes(request).toInt())
+        }
+        cache.viewport(mapOf(photo.id to 0))
+        val live = cache.Binding(worker, host, onBroken = { assertTrue(slot.complete(null, 10)) }) {
+            error("no image was displayed")
+        }
+        val recycled = cache.Binding(worker, host, onBroken = { error("stale failure") }) { error("stale image") }
+        live.bind(photo, bubble)
+        recycled.bind(photo, bubble)
+        cache.duringTyping(photo, bubble)
+        assertEquals(1, reads)
+        assertEquals(0L, cache.accountedBytes)
+        assertFalse(slot.frame(5).broken)
+        recycled.clear()
+        // A queued error must neither deliver a newer read nor pin its bytes.
+        cache.duringTyping(photo, bubble)
+        assertEquals(2, reads)
+        assertTrue(cache.tryOtherBytes(65_536))
+        repeat(2) { host.next() }
+        val failed = slot.frame(20)
+        assertTrue(failed.broken)
+        assertSame(before, failed.preview)
+        assertNull(failed.image)
+    }
+
+    @Test
+    fun budgetMissStaysRetryableAndNullReadIsCancelledByViewportReplacement() {
+        val host = Queue()
+        val box = Size(8, 8)
+        var reads = 0
+        var failures = 0
+        val cache = SizedDecode<ByteArray>(256, false, ::arrayBytes) { _, grow ->
+            if (++reads == 1) assertFalse(grow(1))
+            null
+        }
+        val view = cache.Binding({ it.run() }, host, onBroken = { failures++ }) { error("unexpected image") }
+        val visible = mapOf(photo.id to 0)
+        cache.viewport(visible)
+        assertTrue(cache.tryOtherBytes(1))
+        view.bind(photo, box)
+        assertEquals(0, reads)
+        assertTrue(cache.tryOtherBytes(0))
+        view.bind(photo, box)
+        assertTrue(host.tasks.isEmpty())
+        assertEquals(0L, cache.accountedBytes)
+        view.bind(photo, box)
+        cache.viewport(visible)
+        host.next()
+        assertEquals(0, failures)
+        view.bind(photo, box)
+        host.next()
+        assertEquals(1, failures)
+        assertEquals(3, reads)
+        assertEquals(0L, cache.accountedBytes)
     }
 
     @Test
@@ -116,7 +187,7 @@ internal class SizedDecodeTest {
         }
         val audio = cache.OtherPool()
         var displayed: BufferedImage? = null
-        val view = cache.Binding(worker, host) { displayed = it }
+        val view = cache.Binding(worker, host, { displayed = it })
         val tile = Tile(1984, 1984, Size(64, 64))
         try {
             assertTrue(audio.tryBytes(64))

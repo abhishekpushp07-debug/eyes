@@ -16,8 +16,15 @@ The display callback must drop the previous reference before returning from `sho
 clear or bind during detachment are ignored. Keep callbacks nonthrowing. Clear on recycle and before
 host shutdown. A picture held by multiple views stays charged once until the last view releases it.
 The raw slot and viewer functions are for short-lived reads. They conservatively pin all variants read
-directly while the picture remains visible. Use bindings for panning under tight limits. A failed
-decode or rejected dispatch leaves the placeholder until the next bind.
+directly while the picture remains visible. Use bindings for panning under tight limits.
+
+Bind a fresh P36.05 preview slot first. Pass the image to its `complete` on success. Use
+`onBroken` to call `complete(null, nowMs)` for an unreadable image. A decoder signals this with
+null or an IOException, unless `grow` refused a reservation. Release partial work before returning
+or throwing. Each active binding receives its result on the serial host, including when joining a
+typing prefetch. Recycling or viewport replacement cancels undelivered failures. A rejected
+dispatch, refused allocation or failed growth leaves the preview available for retry. Reserve
+`show(null)` for detachment.
 
 ## Budget and checks
 
@@ -30,11 +37,13 @@ Reserve every extra chunk before allocation and release partial work on failure.
 the backing allocation and discard rejected results. A late overrun can be refused for retention, but
 its transient peak has already occurred.
 
-Twenty-two tests use synthetic 2048-pixel sources, JVM array lengths and controlled queues. They include
+Twenty-four tests use synthetic 2048-pixel sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 They also share a tile while a second visible image stays pinned, reject a pan at capacity, then resume
 after the last old tile release. A rejected host delivery frees its pin for other pools.
+Two tests cover unreadable images, including a shared I/O failure with a real P36.05 preview slot
+and a cancelled null result. A pending error cannot pin a later successful read.
 One headless JVM test generates a PNG in memory and uses separate host and worker threads. It samples
 a 128 × 128 bubble during typing, reuses that read for display and reads only a 64 × 64 corner at 3×.
 It checks pixel positions and charges the actual 65,536 and 16,384 byte integer array backings.
@@ -50,11 +59,11 @@ hamcrest-core-1.3.jar. The sources target JVM 17.
 
 ```bash
 set -eu
-src=proposals/book2/H/P36.17/src
+base=proposals/book2/H
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect \
-  -jvm-target 17 -classpath "$cp" -d "$out" "$src"
+  -jvm-target 17 -classpath "$cp" -d "$out" "$base/P36.17/src" "$base/P36.05/src/main"
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.media.SizedDecodeTest
 ```

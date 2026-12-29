@@ -1,5 +1,6 @@
 package studio.media.image
 
+import java.io.IOException
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 
@@ -67,7 +68,8 @@ internal class SizedDecode<I : Any>(
     private val lock = Any()
     private val retained = linkedMapOf<Request, Entry<I>>()
     private val pending = mutableMapOf<Request, MutableMap<Any, () -> Unit>>()
-    private val queued = mutableMapOf<Any, Request>()
+    // A failed read still needs cancellation on recycle, but must not pin a later retry.
+    private val queued = mutableMapOf<Any, Request?>()
     private var distance: Map<String, Int> = emptyMap()
     private var revision = 0L
     private var otherBytes = 0L
@@ -115,8 +117,11 @@ internal class SizedDecode<I : Any>(
     inner class Binding(
         private val worker: Executor,
         private val host: Executor,
+        private val onBroken: () -> Unit,
         private val show: (I?) -> Unit,
     ) {
+        constructor(worker: Executor, host: Executor, show: (I?) -> Unit) : this(worker, host, {}, show)
+
         private var ticket: Any? = null
         private var held: Entry<I>? = null
         private var detaching = false
@@ -171,32 +176,15 @@ internal class SizedDecode<I : Any>(
             fun post() {
                 enqueue(host, token) {
                     val entry = synchronized(lock) {
-                        if (queued.remove(token) == null) return@enqueue
-                        retained[request]?.also { it.hosts++ }
-                    } ?: return@enqueue
+                        if (token !in queued) return@enqueue
+                        queued.remove(token)?.let { retained.getValue(it).also { image -> image.hosts++ } }
+                    } ?: return@enqueue onBroken()
                     held = entry
                     show(entry.value)
                 }
             }
 
-            enqueue(worker, token) {
-                if (!synchronized(lock) { token in queued }) return@enqueue
-                try {
-                    load(request, raw = false)
-                } catch (failure: Throwable) {
-                    synchronized(lock) { queued.remove(token) }
-                    throw failure
-                }
-                synchronized(lock) {
-                    if (token !in queued) return@enqueue
-                    if (request !in retained) {
-                        val waiters = pending[request]
-                        if (waiters == null) queued.remove(token) else waiters[token] = ::post
-                        return@enqueue
-                    }
-                }
-                post()
-            }
+            enqueue(worker, token) { load(request, raw = false, token = token, post = ::post) }
         }
     }
 
@@ -244,24 +232,37 @@ internal class SizedDecode<I : Any>(
     }
 
     /** A null result can be retried after an in-flight decode or a change in available space. */
-    private fun load(request: Request, raw: Boolean = true): I? {
+    private fun load(request: Request, raw: Boolean = true, token: Any? = null, post: () -> Unit = {}): I? {
         val pixels = request.output.width.toLong() * request.output.height
-        if (pixels > limit / 4L) return null
-        var charged = pixels * 4L
-        var open = true
-        synchronized(lock) {
+        val hit = synchronized(lock) {
+            if (token != null && token !in queued) return null
             retained[request]?.let {
                 if (raw) it.raw = true
-                return it.value
+                return@synchronized it.value
             }
-            if (request in pending || !reserve(charged)) return null
-            pending[request] = mutableMapOf()
+            // Join before the worker can finish, including when the result is a failed read.
+            val running = request in pending
+            if (!running && (pixels > limit / 4L || !reserve(pixels * 4L))) {
+                queued.remove(token)
+                return null
+            }
+            val waiting = pending.getOrPut(request) { mutableMapOf() }
+            if (token != null) waiting[token] = post
+            if (running) return null
+            null
+        }
+        if (hit != null) {
+            post()
+            return hit
         }
 
         // Decoding can block or start other work. Only the accounting transitions share a lock.
+        var charged = pixels * 4L
+        var open = true
         var committed = false
+        var unreadable = false
         try {
-            val image =
+            val image = try {
                 decode(request) { extra ->
                     synchronized(lock) {
                         if (!open) return@synchronized false
@@ -269,7 +270,14 @@ internal class SizedDecode<I : Any>(
                         if (open) charged += extra
                         open
                     }
-                } ?: return null
+                }
+            } catch (_: IOException) {
+                null
+            }
+            if (image == null) {
+                unreadable = true
+                return null
+            }
             try {
                 val actual = allocationBytes(image)
                 synchronized(lock) {
@@ -285,13 +293,18 @@ internal class SizedDecode<I : Any>(
             }
         } finally {
             val waiters = synchronized(lock) {
+                val broken = unreadable && open
                 open = false
                 if (!committed) used -= charged
                 val waiting = checkNotNull(pending.remove(request))
-                if (!committed) waiting.keys.forEach { queued.remove(it) }
-                waiting
+                if (broken) waiting.keys.forEach { queued[it] = null }
+                if (!committed && !broken) {
+                    waiting.keys.forEach { queued.remove(it) }
+                    waiting.clear()
+                }
+                waiting.values
             }
-            if (committed) waiters.values.forEach { it() }
+            waiters.forEach { it() }
         }
     }
 
