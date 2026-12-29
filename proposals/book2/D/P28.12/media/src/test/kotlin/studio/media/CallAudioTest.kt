@@ -10,6 +10,57 @@ class CallAudioTest {
     private val audio = CallAudio(path) { frames.add(it) }
     private val incoming = CallOccurrence(true, "custom")
 
+    @Test fun focusRestartsTheCycleAndRetainsOneVoiceGrantAcrossLoss() {
+        audio.select(incoming)
+        val ring = CallMix(cueLoop = "custom", ringHaptic = true)
+        repeat(2) {
+            assertTrue(audio.resumeRing(incoming))
+            assertTrue(audio.resumeRing(incoming))
+            assertTrue(audio.pause(incoming))
+            assertTrue(audio.pause(incoming))
+        }
+        assertEquals(listOf(ring, CallMix(), ring, CallMix()), frames)
+        assertTrue(audio.resumeConnected(incoming, "bed", "L1"))
+        assertTrue(audio.pause(incoming))
+        assertFalse(audio.resumeRing(incoming))
+        assertSame(incoming.grant, path.current.value)
+        assertTrue(audio.resumeConnected(incoming, "bed", "L1"))
+        assertEquals(CallMix(voiceBed = "bed", line = "L1"), frames.last())
+        assertEquals(1, frames.count { it.blip == "connect" })
+    }
+
+    @Test fun oldFocusCannotWakeOrSilenceAnotherOccurrence() {
+        audio.select(incoming)
+        audio.resumeRing(incoming)
+        val next = CallOccurrence(true, "custom")
+        audio.select(next)
+        assertTrue(audio.pause(next))
+        assertFalse(audio.resumeRing(incoming))
+        assertFalse(audio.resumeConnected(incoming, "bed", "L1"))
+        assertFalse(audio.ring(next))
+        assertTrue(audio.resumeRing(next))
+        val count = frames.size
+        assertFalse(audio.pause(incoming))
+        assertFalse(audio.pause(CallOccurrence(true, "custom")))
+        assertEquals(count, frames.size)
+        assertTrue(frames.last().ringHaptic)
+    }
+
+    @Test fun busyVoiceRejectsGainInSilenceAndCannotRestartRing() {
+        val note = VoiceOwner(VoiceOwner.Kind.NOTE)
+        path.acquire(note)
+        audio.select(incoming)
+        assertTrue(audio.resumeRing(incoming))
+        assertFalse(audio.resumeConnected(incoming, "bed", "L1"))
+        assertFalse(audio.resumeRing(incoming))
+        assertEquals(CallMix(), frames.last())
+        assertSame(note, path.current.value)
+        path.release(note)
+        assertFalse(audio.connect(incoming, "bed", "L1"))
+        assertTrue(audio.resumeConnected(incoming, "bed", "L1"))
+        assertEquals("connect", frames.last().blip)
+    }
+
     @Test fun answerStopsBothLoopsAndExcludesOtherVoices() {
         assertTrue(audio.select(incoming))
         assertTrue(audio.ring(incoming))

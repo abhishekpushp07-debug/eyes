@@ -28,7 +28,7 @@ class VoicePath {
 }
 
 /** Retain this occurrence outside both restorable call projections. Only the director issues it. */
-internal class CallOccurrence(val incoming: Boolean, val ringtone: String? = null) {
+class CallOccurrence(internal val incoming: Boolean, internal val ringtone: String? = null) {
     internal val grant = VoiceOwner(VoiceOwner.Kind.CALL)
     internal var answered = false
     internal var connected = false
@@ -36,7 +36,7 @@ internal class CallOccurrence(val incoming: Boolean, val ringtone: String? = nul
 }
 
 /** Replacing a mix cancels previous loops and vibration. Blips play once per transition. */
-internal data class CallMix(
+data class CallMix(
     val cueLoop: String? = null,
     val ringHaptic: Boolean = false,
     val blip: String? = null,
@@ -47,7 +47,7 @@ internal data class CallMix(
 }
 
 /** Session-scoped. The host installs synchronous non-throwing output and serializes selection with calls. */
-internal class CallAudio(
+class CallAudio(
     private val path: VoicePath,
     private val output: (CallMix) -> Unit,
 ) {
@@ -76,14 +76,30 @@ internal class CallAudio(
         true
     }
 
-    fun show(show: Boolean): Boolean = change {
+    /** Only the selected occurrence may change visibility on a focus callback. */
+    fun pause(call: CallOccurrence): Boolean = selected === call && show(false)
+
+    fun resumeRing(call: CallOccurrence): Boolean =
+        !call.answered && resume(call) { ring(call) }
+
+    fun resumeConnected(call: CallOccurrence, bed: String?, line: String?): Boolean =
+        resume(call) { connect(call, bed, line) }
+
+    private inline fun resume(call: CallOccurrence, play: () -> Boolean): Boolean {
+        if (selected !== call || !show(true)) return false
+        if (play()) return true
+        show(false)
+        return false
+    }
+
+    internal fun show(show: Boolean): Boolean = change {
         if (visible == show) return@change true
         visible = show
         if (!show) apply(CallMix())
         true
     }
 
-    fun ring(call: CallOccurrence): Boolean = change {
+    internal fun ring(call: CallOccurrence): Boolean = change {
         if (!visible || selected !== call || call.answered || call.retired) return@change false
         if (mix.cueLoop == null) {
             val tone = if (call.incoming) call.ringtone?.takeIf { it.isNotBlank() } ?: "ring" else "ringback"
@@ -92,7 +108,7 @@ internal class CallAudio(
         true
     }
 
-    fun connect(call: CallOccurrence, bed: String?, line: String?): Boolean = change {
+    internal fun connect(call: CallOccurrence, bed: String?, line: String?): Boolean = change {
         if (!visible || selected !== call || call.retired) return@change false
         val first = !call.connected
         call.answered = true
