@@ -7,6 +7,7 @@ P64.07,built,df70b6074 4e125e253,2026-12-29,"script:compiler 342 tests; sim Mini
 P64.08,built,ab98c9383,2026-12-29,"CallTrackTest in engine 710 tests; SpeechProfileTest","built by W2, checker W3"
 P64.10,built,e8a605a4d 584f630f4 0fb4fa109,2026-12-29,"CallLogTest 4 · CallLogEdgesTest 1","built by W3, confirmed by the lead who found and fixed one bug (a kept call that ends inside an answer); stays built until P64.08 is done"
 P64.11,built,e0ff85cb5,2026-12-29,"CallBindingTest in script:compiler and model 634 tests; robot 400 of 400 runs of p64","built by W2, checker W3"
+P64.12,built,f99755fca,2026-12-29,"CallsPluginTest IncomingCallTest RingHandTest IncomingCallShotsTest on Android","built by W3, checker L; seven pictures looked at by the lead"
 P64.15,open,2edb7ac7f,2026-12-29,"FirstCountdownTest 5 of 5 on Android","the question before the first countdown is built by the lead; the fuse, the ring of minutes and the line in the settings follow"
 P64.16,built,7f803d6f5,2026-12-29,"CallToneTest 6 of 6 on Android; tones.py --check","built by the lead, checker W1; CallSoundTest not run yet; the hold during a real call comes with P64.13; device check pending-device"
 P64.19,built,578331eee,2026-12-29,"CallReelTest 4 · FilmTrackTest 6 · CallFilmTest 4 of 4 in the real Android build","built by the lead, checker W1"
