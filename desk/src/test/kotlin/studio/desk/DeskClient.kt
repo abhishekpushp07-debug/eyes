@@ -1,7 +1,7 @@
 package studio.desk
 
 import kotlinx.serialization.json.Json
-import studio.sim.DeskRun
+import studio.sim.DeskBook
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -15,10 +15,10 @@ import kotlin.test.assertTrue
 /** What the page does, without a page: one hand, then the state again and again until the robot is done, within 20 seconds. */
 @Suppress("MagicNumber")
 internal class DeskClient(
-    run: DeskRun,
+    book: DeskBook,
 ) : AutoCloseable {
-    val robot = DeskRobot(DeskPlay(run, "desk"))
-    val server = DeskServer(robot, DeskColors(run.phone, dark = true))
+    val robot = DeskRobot(DeskPlay(book, "desk"))
+    val server = DeskServer(robot, DeskColors(book.run.phone, dark = true))
     val port: Int = URI(server.address).port
     private val client =
         HttpClient
@@ -32,19 +32,31 @@ internal class DeskClient(
         path: String,
         address: String = server.address,
         vararg headers: String,
+        body: String = "",
     ): HttpResponse<String> {
         val request = HttpRequest.newBuilder(URI(address + path)).timeout(LIMIT)
         if (headers.isNotEmpty()) request.headers(*headers)
-        return client.send(request.method(method, HttpRequest.BodyPublishers.noBody()).build(), BodyHandlers.ofString())
+        return client.send(
+            request.method(method, HttpRequest.BodyPublishers.ofString(body)).build(),
+            BodyHandlers.ofString(),
+        )
     }
 
     fun state(): DeskView = view(send("GET", "state"))
 
-    /** The first word after a hand, while the robot may still be at work. */
-    fun press(hand: String): DeskView = view(send("POST", hand))
+    /** The first word after a hand, while the robot may still be at work. It has seen what stands there now, or an earlier turn. */
+    fun press(
+        hand: String,
+        body: String = "",
+        seen: Int = robot.view.talk.turn,
+    ): DeskView = view(send("POST", "$hand?turn=$seen", body = body))
 
-    fun hand(hand: String): DeskView {
-        press(hand)
+    fun hand(
+        hand: String,
+        body: String = "",
+        seen: Int = robot.view.talk.turn,
+    ): DeskView {
+        press(hand, body, seen)
         return settled().also { assertFalse(DeskRobot.FAULT in it.message, it.message) }
     }
 

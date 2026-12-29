@@ -14,12 +14,14 @@ internal data class Line(
     val look: Look,
 )
 
+/** What stands around the phone. */
 @Serializable
 internal data class DeskLists(
     val script: List<Line>,
     val answers: List<Line>,
     val flags: List<Line>,
     val pins: List<Line>,
+    val pen: PenView,
 )
 
 @Serializable
@@ -28,6 +30,8 @@ internal data class Row(
     val text: String,
     val name: String?,
     val time: String?,
+    /** Where it stands in the script. */
+    val line: Int? = null,
 )
 
 @Serializable
@@ -35,6 +39,8 @@ internal data class Talk(
     val place: String,
     val rows: List<Row>,
     val question: String,
+    /** Counts the hands that were done. Who answers says which question that is for: the one of this turn. */
+    val turn: Int,
 )
 
 /** All that the page shows, read from the run in one go. [message] is what the last hand came to, when the rest does not show it. */

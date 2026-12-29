@@ -164,13 +164,13 @@ internal class DeskRunTest {
         assertTrue(next == desk.frame.lines.now || next in desk.frame.lines.played)
         assertEquals(DeskRoad.NONE, desk.to(next.copy(file = "elsewhere")))
         assertEquals(DeskRoad.NONE, desk.to(next.copy(line = refs.last().line.inc())))
-        assertNull(studio.desk("mini", SECOND.inc()))
-        assertNull(studio.desk("no-such-title", FIRST))
+        assertNull(studio.desk("mini", SECOND.inc()).getOrNull())
+        assertNull(studio.desk("no-such-title", FIRST).getOrNull())
     }
 
     @Test
     fun theLastLineOfTheBiggestEpisodeIsFoundInTime() {
-        val desk = assertNotNull(studio.desk("big", FIRST))
+        val desk = assertNotNull(studio.desk("big", FIRST).getOrNull()).run
         val lines =
             LocalPacks.big
                 .first()
@@ -197,7 +197,7 @@ internal class DeskRunTest {
 
     private fun DeskRun.reset() = repeat(frame.journal.size) { back() }
 
-    private fun desk(number: Int) = assertNotNull(studio.desk("mini", number))
+    private fun desk(number: Int) = assertNotNull(studio.desk("mini", number).getOrNull()).run
 
     private fun hash(desk: DeskRun) = WorldHash.of(desk.frame.step.world)
 

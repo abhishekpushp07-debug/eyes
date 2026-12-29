@@ -202,6 +202,17 @@ class PointedAtTest {
         val moved = added(save, box(0.1, 0.18, 0.4, 0.5, "Hatch 104"))
         assertFalse("[[art" in moved, moved)
         assertContains(moved, "coords = [0.07, 0.15, 0.36, 0.38]")
+        val taken = added(save, Pointed.Place(gate, emptyList(), "Hatch 104"))
+        assertContains(taken, "targets = [\"hotspot(return-gate, hatch)\"]")
+        assertFalse("coords" in taken, "The place that is there already stays as it is")
+    }
+
+    @Test
+    fun theShelfHoldsWhatCanBePointedAt() {
+        val shelf = assertNotNull(hand.shelf(text).getOrNull())
+        assertEquals(listOf("return-slip" to 0, "return-gate" to 2), shelf.pictures.map { it.id to it.places.size })
+        assertEquals(mapOf("Slip" to 3, "Doors" to 1), shelf.papers.associate { it.name to it.lines.size })
+        assertEquals(listOf("hotspot(return-gate, hatch)"), hand.said(text, option("Hatch 104")))
     }
 
     @Test

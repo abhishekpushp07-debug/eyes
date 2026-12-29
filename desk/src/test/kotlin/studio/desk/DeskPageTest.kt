@@ -3,11 +3,13 @@ package studio.desk
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.Timeout
+import studio.sim.DeskBook
 import studio.sim.DeskRun
 import studio.sim.DeskSide
 import studio.sim.SimStudio
 import studio.testkit.Fixtures
 import java.util.concurrent.CountDownLatch
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -58,8 +60,9 @@ internal class DeskPageTest {
         start: String,
         look: (DeskView) -> Unit,
     ) {
-        val run = run(1)
-        DeskClient(run).use { desk ->
+        val book = book(1)
+        val run = book.run
+        DeskClient(book).use { desk ->
             val line = run.script.indexOfFirst { it.startsWith(start) }
             val view = desk.hand("go/$line")
             val script = view.lines.script
@@ -77,17 +80,18 @@ internal class DeskPageTest {
 
     @Test
     fun backTakesAMoveBackAndForthPlaysItAgainUntilAnotherAnswerIsGiven() {
-        val run = run(1)
-        DeskClient(run).use { desk ->
+        val book = book(1)
+        val run = book.run
+        DeskClient(book).use { desk ->
             val opening = desk.state()
             repeat(FEW) { desk.hand("answer/0") }
             val far = desk.state()
             val road = run.frame.journal
             assertEquals(FEW, road.size)
             repeat(FEW) { desk.hand("back") }
-            assertEquals(opening, desk.state())
+            assertEquals(opening.at(NONE), desk.state().at(NONE))
             repeat(FEW.inc()) { desk.hand("forth") }
-            assertEquals(far, desk.state())
+            assertEquals(far.at(NONE), desk.state().at(NONE))
             assertEquals(road, run.frame.journal)
 
             repeat(FEW) { desk.hand("back") }
@@ -100,10 +104,53 @@ internal class DeskPageTest {
         }
     }
 
+    /** Two windows show one desk, and a hand can be quicker than the page. What was meant for one question answers no other. */
+    @Test
+    fun aHandThatSawAnotherPlaceIsNotPlayed() {
+        val book = book(1)
+        val run = book.run
+        DeskClient(book).use { desk ->
+            val first = desk.state().talk
+            assertContains(desk.send("GET", "state").body(), "\"turn\":${first.turn}")
+            repeat(2) { desk.press("answer/0", seen = first.turn) }
+            assertEquals(DeskRobot.MOVED, desk.settled().message)
+            assertEquals(1, run.frame.journal.size)
+            val now = desk.state()
+            for (hand in listOf("answer/0", "flag/0", "write", "undo")) {
+                assertEquals(now.copy(message = DeskRobot.MOVED), desk.hand(hand, seen = first.turn), hand)
+            }
+            desk.send("POST", "answer/0")
+            assertEquals(DeskRobot.MOVED, desk.settled().message, "A hand has to say what it saw")
+            assertEquals("", desk.hand("answer/0", seen = now.talk.turn).message)
+            assertEquals(2, run.frame.journal.size)
+            repeat(2) { desk.press("back", seen = first.turn) }
+            assertEquals(first.rows, desk.settled().talk.rows, "Back is back from anywhere")
+        }
+    }
+
+    @Test
+    fun aFlagThatCutsTheRoadSaysWhereAndTheNextClickBringsItBack() {
+        val book = assertNotNull(studio.desk("big", 1).getOrNull())
+        DeskClient(book).use { desk ->
+            val flag = book.run.flags.indexOfFirst { it.value == "Q01B" }
+            val before = desk.hand("go/1236")
+            val cut = desk.hand("flag/$flag")
+            val line =
+                cut.lines.script
+                    .single { it.look == Look.NOW }
+                    .mark
+            assertEquals("With this flag the road ends at line $line. Flip it back and the desk returns", cut.message)
+            assertTrue(line.toInt() < 1237, line)
+            val again = desk.hand("flag/$flag")
+            assertEquals(before.at(NONE), again.at(NONE))
+        }
+    }
+
     @Test
     fun aClickOnAFlagForcesItAndChangesWhichLinesHaveARoad() {
-        val run = run(2)
-        DeskClient(run).use { desk ->
+        val book = book(2)
+        val run = book.run
+        DeskClient(book).use { desk ->
             val flag = run.flags.indexOfFirst { it.value == "KEPT" }
             val before = dead(desk, run)
             val was = desk.state().lines.flags[flag]
@@ -126,8 +173,9 @@ internal class DeskPageTest {
 
     @Test
     fun aFlagThatAnAnswerSetsCannotBeForcedOffAndTheDeskSaysSo() {
-        val run = run(1)
-        DeskClient(run).use { desk ->
+        val book = book(1)
+        val run = book.run
+        DeskClient(book).use { desk ->
             desk.hand("answer/0")
             val flag = run.flags.indexOfFirst { it in run.frame.step.world.flags }
             val view = desk.hand("flag/$flag")
@@ -139,7 +187,7 @@ internal class DeskPageTest {
 
     @Test
     fun atTheEndNothingIsOfferedAndEveryPaperIsThere() =
-        DeskClient(run(1)).use { desk ->
+        DeskClient(book(1)).use { desk ->
             repeat(LONG) { desk.hand("answer/0") }
             val view = desk.state()
             assertEquals("The episode has ended", view.talk.question)
@@ -150,8 +198,9 @@ internal class DeskPageTest {
     /** The robot is held in the middle of its work, and the desk still answers and takes the next hand. */
     @Test
     fun theDeskGoesOnWhileTheRobotIsBusy() {
-        val run = run(1)
-        DeskClient(run).use { desk ->
+        val book = book(1)
+        val run = book.run
+        DeskClient(book).use { desk ->
             val held = CountDownLatch(1)
             val opening = desk.state()
             desk.robot.hand {
@@ -170,8 +219,9 @@ internal class DeskPageTest {
 
     @Test
     fun whenTheRobotBreaksTheDeskSaysSoAndLivesOn() {
-        val run = run(1)
-        DeskClient(run).use { desk ->
+        val book = book(1)
+        val run = book.run
+        DeskClient(book).use { desk ->
             desk.robot.hand { error("No such place") }
             assertEquals("${DeskRobot.FAULT}: No such place", desk.settled().message)
             assertEquals("", desk.hand("answer/0").message)
@@ -179,9 +229,13 @@ internal class DeskPageTest {
         }
     }
 
-    private fun run(episode: Int): DeskRun = assertNotNull(studio.desk("mini", episode))
+    /** Whatever else a view holds, its turn goes on. */
+    private fun DeskView.at(turn: Int) = copy(talk = talk.copy(turn = turn))
+
+    private fun book(episode: Int): DeskBook = assertNotNull(studio.desk("mini", episode).getOrNull())
 
     private companion object {
+        const val NONE = 0
         const val FEW = 3
         const val LONG = 60
     }

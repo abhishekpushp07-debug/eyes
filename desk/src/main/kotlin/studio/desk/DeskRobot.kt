@@ -11,22 +11,35 @@ internal class DeskRobot(
 ) : AutoCloseable {
     private val worker = Executors.newSingleThreadExecutor()
     private var waiting = NOTHING
+    private var turn = NOTHING
+
+    val media: Map<String, Medium> get() = play.media
 
     @Volatile
     var view: DeskView = play.view()
         private set
 
-    /** Does [act] on the worker. Until then the view says what the robot is doing [meanwhile]. */
+    /**
+     * Does [act] on the worker. Until then the view says what the robot is doing [meanwhile]. A hand that is meant for the
+     * place it saw comes with the turn of that: in another window, or behind another hand, the desk may have moved on.
+     */
     @Synchronized
     fun hand(
         meanwhile: String = "",
+        seen: Int? = null,
         act: DeskPlay.() -> DeskView,
     ) {
         waiting++
         view = view.copy(message = meanwhile, busy = true)
         worker.execute {
-            // Whatever breaks in the engine or the robot, the writer reads it and the desk lives on.
-            show(runCatching { play.act() }.getOrElse { view.copy(message = "$FAULT: ${it.message ?: it}") })
+            if (seen != null && seen != turn) {
+                show(view.copy(message = MOVED))
+            } else {
+                // Whatever breaks in the engine or the robot, the writer reads it and the desk lives on.
+                val next = runCatching { play.act() }.getOrElse { view.copy(message = "$FAULT: ${it.message ?: it}") }
+                turn++
+                show(next.copy(talk = next.talk.copy(turn = turn)))
+            }
         }
     }
 
@@ -42,6 +55,7 @@ internal class DeskRobot(
 
     companion object {
         const val FAULT = "A fault to report"
+        const val MOVED = "Nothing was done, because the desk has moved on since. This is where it stands now"
         private const val NOTHING = 0
     }
 }
