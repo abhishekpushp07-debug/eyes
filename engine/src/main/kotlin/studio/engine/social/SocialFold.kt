@@ -101,7 +101,7 @@ internal fun FeedSource.feed(): Social.Feed {
     )
 }
 
-private fun FeedSource.shown(
+internal fun FeedSource.shown(
     line: FeedLine,
     bubble: Item.Bubble,
 ): Line {
@@ -147,7 +147,7 @@ private class Host(
         now: StoryInstant?,
         line: Line = this.line,
     ): PostView {
-        val likes = (row as? Post)?.likes?.lastOrNull { now != null && it.at <= now }?.count
+        val likes = (row as? Post)?.likes?.countedAt(now)
         return PostView(row?.id ?: line.name(), line, likes, row as? Reel, comments.toPersistentList())
     }
 

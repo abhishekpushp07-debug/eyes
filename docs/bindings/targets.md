@@ -21,6 +21,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | proof against a claim | `against(arrival, pin(P01))` | |
 | a time of day | `time(06:00, 06:05)` | From, to. |
 | a stretch of the story's time | `span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)` | May cross midnight. The last word, a lane, may go. |
+| who stands where in a scene outside | `order(gate: one, yard: two)` | Place and unit, as the `[[field]]` block of the question names them. |
 | one frame of a clip or recording | `moment(clip, 310, 4)` | The last number may go: frames before and after that count too. |
 | a stretch of one | `stretch(clip, 310, 420, 4)` | The last number may go: how far off each end may be. |
 | a place in a recording | `heard(attic, 8.2, 0.5)` | In seconds. The last number may go: half a second beside it counts too. For the tool `bench`, see `bench.md`. |

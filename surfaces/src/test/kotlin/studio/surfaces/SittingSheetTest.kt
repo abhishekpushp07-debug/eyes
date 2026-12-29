@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.surfaces.hearing.plan
 import studio.surfaces.hearing.sheet
@@ -29,7 +30,7 @@ internal class SittingSheetTest {
             val sheet = hearing.view.sheet(hearing.cast)
             assertEquals("The van in the yard", sheet.title)
             assertEquals(listOf(1, 2, 3, 4), sheet.rows.map { it.number })
-            assertEquals(listOf("Kit", "Theo", maskedNumber("+44 001"), "Ada"), sheet.rows.map { it.who })
+            assertEquals(listOf("Kit", "Theo", "Voice", "Ada"), sheet.rows.map { it.who })
             assertEquals(listOf("10:02", "10:04", "", "10:05"), sheet.rows.map { it.time })
             assertEquals(listOf("Ada"), sheet.rows.filter { it.ours }.map { it.who })
         }
@@ -40,6 +41,31 @@ internal class SittingSheetTest {
             val rows = hearing.view.sheet(hearing.cast).rows
             assertEquals(45L * "We are sitting.".length, rows.first().spokenMs)
             assertEquals(1_800L, rows.maxOf { it.spokenMs })
+        }
+
+    @Test
+    fun aPaperHeLaidDownIsStampedAndNobodySpeaksItsLine() {
+        val talk = listOf(spoken("Nell: \"$AT_HOME\"", "10:03"))
+        HearingSession(talk, listOf(paperQuestion(vanLine), paperQuestion(vanLine))).use { hearing ->
+            hearing.play(Target.Against(atHome, vanLine))
+            val sheet = hearing.view.sheet(hearing.cast)
+            val paper = sheet.rows.single { it.stamp.isNotEmpty() }
+            assertEquals(listOf("D-1", "Ada"), listOf(paper.stamp, paper.who))
+            assertTrue(GATE_BOOK in paper.words && paper.ours)
+            assertEquals(0L, paper.spokenMs)
+            assertEquals(AT_HOME, sheet.answered(held = null)?.words)
+        }
+    }
+
+    /** The story does not say yet whose voice it is. The page and the room do not say it either, and his paper still finds the line. */
+    @Test
+    fun aHiddenWitnessLightsNobodyAndIsStillTheOneHeAnswers() =
+        HearingSession(talk.dropLast(1)).use { hearing ->
+            val sheet = hearing.view.sheet(hearing.cast)
+            assertEquals("Voice", sheet.answered(held = null)?.who)
+            val seats = hearing.view.plan(hearing.cast).seats
+            assertEquals(emptyList(), seats.filter { it.speaks })
+            assertTrue(seats.any { it.name == maskedNumber("+44 001") })
         }
 
     @Test

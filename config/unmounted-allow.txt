@@ -22,7 +22,6 @@ sim/src/main/kotlin/studio/sim/SameStory.kt S13 publishes this for the other cre
 tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in for this class, which only tests name.
 engine/src/main/kotlin/studio/engine/ending/Afterwards.kt S15's last page takes it with the endings of Phase 73.
 engine/src/main/kotlin/studio/engine/paper/SignedStatements.kt S14's signed statements, read by the paper of Phase 70.
-engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt S14's reader of a sitting, mounted with the tool of Phase 71.
 media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.
 script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt S01's branch map, opened by its command in Phase 51.
 app/src/main/kotlin/studio/app/book3/PanelHost.kt S05's panel in the app, mounted with P57.23.
@@ -33,3 +32,6 @@ engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt S06's albums, read
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
 surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt S04's wall of recordings, mounted with the tool of Phase 54.
 ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
+engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt S15's case file, read by the screens of Phase 72.
+surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt S15's table with the case, wired in P72Wiring with its pocket.
+surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt S15's question of the evening, wired in P72Wiring with its pocket.
