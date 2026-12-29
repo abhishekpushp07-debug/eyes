@@ -445,6 +445,8 @@ Contract: `public fun Phones.heldBy(frame: SessionState, holder: ContactId): Set
 Done when:
 - [JVM] a thing kept on one phone is on the board with its phone after three changes and a restore
 - [JVM] a question whose answer lies elsewhere is refused with the line of the pin and of the question
+- [JVM] a pin of another lead is not in the list, and is refused when it is submitted all the same (G50)
+- [JVM] a tap on a card whose phone is not in the hand opens that phone's own page to read, and the card says so before (G52)
 - [SHOT] the board with things of three phones
 
 ## P52.21 [U] :ui:phone: :apps:chat: The keypad phone

@@ -318,6 +318,7 @@ Walls, openings, outlines, markers, stands, north and a scale of a round length,
 
 Done when:
 - [JVM] PlanLayoutTest: centimetres to pixels and back within one centimetre; the scale is a 1, 2 or 5 step between a fifth and a half of the width; labels never overlap
+- [JVM] over the plan the stand he came from is marked, and the description says it (G51); on another floor nothing is marked
 - [SHOT] the store room, dark and light, 360 dp and tall, font 1.0 and 1.5
 
 ## P68.20 [U] :surfaces: Rounds and stills
