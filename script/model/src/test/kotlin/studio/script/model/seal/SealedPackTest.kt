@@ -6,6 +6,7 @@ import java.security.SecureRandom
 import kotlin.experimental.xor
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -49,7 +50,18 @@ class SealedPackTest {
         assertNull(pack.open(key, title, "s1/e02.pack"))
         assertNull(pack.open(key, TitleId("other"), path))
         assertNull(pack.open(bytes(SealedPack.KEY_BYTES), title, path))
+        for (size in listOf(EMPTY, SINGLE, SealedPack.KEY_BYTES.inc())) assertNull(pack.open(bytes(size), title, path))
         assertContentEquals(words, pack.open(key, title, path))
+    }
+
+    /** Title and path are kept apart, so no other pair of names can be read as the same place. */
+    @Test
+    fun aLetterCannotMoveFromThePathToTheTitle() {
+        val pack =
+            assertNotNull(SealedPack.read(SealedPack.seal(words, slot, key, bytes(SealedPack.NONCE), title, "s1")))
+        assertNull(pack.open(key, TitleId("${title}s"), "1"))
+        assertNotNull(pack.open(key, title, "s1"))
+        assertFailsWith<IllegalArgumentException> { SealedPack.seal(words, slot, key, bytes(SINGLE), title, path) }
     }
 
     @Test

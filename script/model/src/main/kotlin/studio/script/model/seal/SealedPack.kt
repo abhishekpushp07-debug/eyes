@@ -23,6 +23,7 @@ public class SealedPack private constructor(
         title: TitleId,
         path: String,
     ): ByteArray? {
+        if (key.size != KEY_BYTES) return null
         val start = headerSize(slot)
         val nonce = bytes.copyOfRange(start, start + NONCE)
         val body = start + NONCE

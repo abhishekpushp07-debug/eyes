@@ -26,7 +26,8 @@ public sealed interface SealVerdict {
 
 /**
  * The one road by which a phone reads a title folder. First the signature over the statement, then the digest of the
- * index, then each file when it is asked for: nothing is believed before the thing that vouches for it was.
+ * index: nothing is believed before the thing that vouches for it was. The index holds the digest of every plain file;
+ * whoever asks for a file compares it, sealed or not.
  *
  * Without [trusted] keys, as in every build that has no seal, a folder is read as it lies there. With them an unsigned
  * folder is refused, so the seal cannot be walked round by deleting two files.
@@ -38,16 +39,21 @@ public class SealedFolder(
     private val trusted: TrustedKeys?,
     private val load: (String) -> ByteArray,
 ) {
-    /** @param key the stored key of a door, if this phone has one for it. */
+    /**
+     * @param key the stored key of a door, if this phone has one for it.
+     * @throws IOException when the folder has no index, which is a missing title and not a broken seal.
+     */
     public fun open(key: (Door) -> ByteArray?): SealVerdict {
         if (trusted == null) return SealVerdict.Open(null, load)
         val (statement, fault) = statement(trusted)
+        // The bytes that were checked are the ones that are given out: the file may change behind them.
+        val index = load(INDEX)
         return when {
             statement == null -> SealVerdict.Refused(fault)
             statement.title != title -> SealVerdict.Refused(SealFault.WRONG_TITLE)
-            Hash.sha256(load(INDEX)).hex != statement.index -> SealVerdict.Refused(SealFault.WRONG_INDEX)
-            !statement.sealed -> SealVerdict.Open(statement, load)
-            else -> unlock(statement, key)
+            Hash.sha256(index).hex != statement.index -> SealVerdict.Refused(SealFault.WRONG_INDEX)
+            !statement.sealed -> SealVerdict.Open(statement) { if (it == INDEX) index else load(it) }
+            else -> unlock(statement, index, key)
         }
     }
 
@@ -70,19 +76,19 @@ public class SealedFolder(
 
     private fun unlock(
         statement: SealStatement,
+        index: ByteArray,
         key: (Door) -> ByteArray?,
     ): SealVerdict {
         val ring = statement.doors.firstNotNullOfOrNull { door -> key(door)?.let { KeyRing.open(door, it, title) } }
-        return if (ring == null) SealVerdict.Locked(statement) else SealVerdict.Open(statement) { unseal(it, ring) }
+        if (ring == null) return SealVerdict.Locked(statement)
+        return SealVerdict.Open(statement) { if (it == INDEX) index else unseal(it, ring) }
     }
 
     private fun unseal(
         path: String,
         ring: KeyRing,
     ): ByteArray? {
-        val bytes = load(path)
-        if (path == INDEX) return bytes
-        val pack = SealedPack.read(bytes) ?: return null
+        val pack = SealedPack.read(load(path)) ?: return null
         return ring[pack.slot]?.let { pack.open(it, title, path) }
     }
 

@@ -30,10 +30,18 @@ public data class SealStatement(
 
     public fun door(number: Int): Door? = doors.firstOrNull { it.number == number }
 
+    /** The key this invitation makes, or nothing when it does not open its door. Slow on purpose: see [Invitation.keyFor]. */
+    public fun admit(invitation: Invitation): ByteArray? {
+        val door = door(invitation.door) ?: return null
+        val key = door.place(title)?.let(invitation::keyFor) ?: return null
+        return key.takeIf { KeyRing.open(door, it, title) != null }
+    }
+
     public fun encode(): ByteArray = CanonicalJson.encode(serializer(), this)
 
     private fun sound(): Boolean =
-        version > UNSET && doors.size <= Invitation.DOORS && doors.distinctBy { it.number }.size == doors.size
+        version > UNSET && episodes.distinct() == episodes && doors.distinctBy { it.number } == doors &&
+            doors.all { it.number in UNSET.inc()..Invitation.DOORS && BuildMark.of(it.mark)?.value == it.mark }
 
     public companion object {
         public const val FILE: String = "seal.json"
