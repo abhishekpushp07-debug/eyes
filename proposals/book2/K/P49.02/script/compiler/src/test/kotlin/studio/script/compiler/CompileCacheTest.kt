@@ -241,6 +241,58 @@ class CompileCacheTest {
         assertEquals("b/s\nb/b", rebound.getValue("2").witness.bytes().decodeToString())
     }
 
+    @Test fun failedRebindNeverRelabelsPreviousEvidenceOrSkipsMissingInputs() {
+        val cache = CompileCache(File(temp.root, "packs"), "rebind")
+        val members = input("members", "peer")
+        val old = episodes[1].copy(
+            sourceNames = SourceNames("a/s", "a/b"), questionInventories = mapOf(0 to members),
+        )
+        val folder = temp.newFolder("moved")
+        val moved = old.copy(
+            script = old.script.copyTo(folder.resolve("s")),
+            bindings = old.bindings.copyTo(folder.resolve("b")),
+            sourceNames = SourceNames("moved/s", "moved/b"),
+        )
+        fun lower(source: EpisodeSource): OrderedWitness {
+            compiled.clear()
+            return cache.buildWithWitness(manifest, cast, listOf(episodes.first(), source), { input, key ->
+                compiled += input.id
+                val names = input.sourceNames
+                val ref = if (names == null) input.id else {
+                    require(input.questionInventories.getValue(0).bytes().isNotEmpty()) { names.bindings }
+                    "${names.script}/${names.bindings}"
+                }
+                val pack = input.script.bytes()
+                val evidence = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), ref.encodeToByteArray())
+                CompiledEpisode(pack, EpisodeSummary(), evidence)
+            }, { checks += it }).getValue(source.id).witness
+        }
+
+        val first = lower(old)
+        members.writeText("")
+        assertEquals("moved/b", assertThrows(IllegalArgumentException::class.java) { lower(moved) }.message)
+        assertEquals(listOf("2"), compiled)
+        members.writeText("peer")
+        assertArrayEquals(first.bytes(), lower(old).bytes())
+        assertTrue(compiled.isEmpty())
+        assertTrue(old.bindings.delete())
+        episodes.first().script.writeText("v7")
+        assertThrows(java.io.IOException::class.java) { lower(old) }
+        assertTrue(compiled.isEmpty())
+        assertEquals(2, checks.size)
+
+        val rebound = lower(moved)
+        assertEquals(listOf("1", "2"), compiled)
+        assertEquals(first.packDigest, rebound.packDigest)
+        assertTrue(first.generation != rebound.generation)
+        assertEquals("moved/s/moved/b", rebound.bytes().decodeToString())
+        assertArrayEquals(rebound.bytes(), lower(moved).bytes())
+        assertTrue(compiled.isEmpty())
+        assertTrue(directory.deleteRecursively())
+        assertArrayEquals(rebound.bytes(), lower(moved).bytes())
+        assertEquals(listOf("1", "2"), compiled)
+    }
+
     @Test fun missingHistoryStopsEvenAWarmBuildBeforeAnyEpisodeIsLowered() {
         val history = input("history", "")
         val projection = ProjectionFiles(input("options", "a"), history)

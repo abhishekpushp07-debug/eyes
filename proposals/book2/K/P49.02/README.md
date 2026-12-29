@@ -17,6 +17,9 @@ same position in `CompileInputs.questionInventories`. Repeated prompts can have 
 facts and binding tables can be reversed. The cache sorts by position and preserves each
 file's complete bytes, including duplicate rows. Missing files stop capture. The producer
 still owns scope, row validation and diagnostics. Omit the map for a single combined register.
+Include effective delivery membership at each choice when it can affect the result.
+A missing register file stops capture, while a present file with missing facts must reach
+validation. Stop lowering on failure. Restoring an earlier revision may reuse its evidence.
 
 Supply all possible reads, including names that do not exist yet. Omit the selector to observe
 everything or use an empty summary to observe nothing. Matching preserves producer order and
@@ -27,7 +30,9 @@ The draft captures ordered inputs and selectors before the first lowering callba
 hashes, summaries and reused pack buffers, and retains the disposable per-episode disk cache.
 Shared inventory and projection files with the same path are read and hashed once per capture.
 Every save and plan recheck starts a new capture, even if timestamps match.
-A caller still needs a stable input revision during file capture. Supply any inventory, options,
+Enroll the complete revision before any producer reads, including override selection.
+Retire the occurrence on withdrawal even if the bytes later match. A cache hit or a matching
+plan proves no continuing authority. Keep inputs stable during capture. Supply any inventory, options,
 history and overrides from that revision. The calling compiler owns pre-override selection and validation through
 use. Publication, recovery and dispatch stay separate.
 
@@ -37,8 +42,10 @@ From a directory containing `lib/` with the existing Kotlin 2.5.0 compiler, stdl
 and supporting jars, run `bash K/P49.02/run.sh` with JDK 17 or newer. If the proposal is nested,
 use `bash proposals/book2/K/P49.02/run.sh`. Scratch goes under `build/k3/`.
 
-Thirteen synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
-concurrent edits, shared and scoped inventories, shared buffers and input isolation. The six-episode
+Fourteen synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
+concurrent edits, shared and scoped inventories, shared buffers and input isolation. A failed rebind after a move must preserve the earlier
+evidence. Deleting the old binding then blocks that path before any lowering. Rebuilding from
+the new names can produce identical pack bytes with new evidence. The six-episode
 timing assertion measures synthetic recompile only. Real lowering, title byte equality and title
 latency remain unverified.
 P49.01, P04.01, P06.13, P25.25, Book 1 GO, immutable approved P26.01 and P42.25 GO remain open.
