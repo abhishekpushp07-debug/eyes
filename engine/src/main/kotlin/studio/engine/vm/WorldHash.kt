@@ -12,6 +12,7 @@ import studio.script.model.CanonicalJson
 import studio.script.model.Cast
 import studio.script.model.MeterDef
 import studio.script.model.ProofRules
+import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.OpContext
 
 /** A versioned, length-prefixed representation keeps field boundaries unambiguous. */
@@ -63,6 +64,16 @@ internal class WorldEncoding {
         }
         optional(world.fault) { fault -> fields(fault.code.name, fault.opIndex.toString(), fault.message) }
         optional(world.lastGood, ::world)
+        phones(world)
+    }
+
+    /** Written only when a phone changed hands or something came meanwhile. A title that is one phone keeps its hash. */
+    private fun phones(world: World) {
+        if (world.hands.isEmpty() && world.away.isEmpty()) return
+        list(
+            world.hands,
+        ) { fields(it.phone.value, it.holder.value, it.since.toString(), it.at?.epochMinute?.toString()) }
+        list(world.away) { value(it.toString()) }
     }
 
     private fun cursor(world: World) {
@@ -136,6 +147,10 @@ internal class WorldEncoding {
             optional(record.anchor) { fields(it.thread.value, it.seq?.toString(), it.contact.value) }
             list(record.tried.sorted()) { value(it.toString()) }
             list(record.pins) { value(it.value) }
+            // Forms that no older title has, so every earlier hash stays what it was.
+            for (answer in record.answers) {
+                answer.given?.takeIf { it is ClauseTarget || it.table() != null }?.let { value(it.address) }
+            }
         }
     }
 

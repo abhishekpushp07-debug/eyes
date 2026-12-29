@@ -25,6 +25,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -147,6 +148,28 @@ internal class VisibleToolOptionsTest {
             // Persist the selected option without the player's search text.
             assertEquals(Input.Choose(FIRST, SECOND), session.journal.inputs.single())
         }
+    }
+
+    /** Two of three are enough, and the third was never delivered. The list may not hide the right row for that. */
+    @Test
+    fun aSetThatNeedsFewerThingsIsListedWithoutTheMissingOne() {
+        val parts =
+            listOf(
+                "platform",
+                "ticket",
+                "unreleased",
+            ).mapTo(linkedSetOf<Target>()) { Target.Message(thread.id, it) }
+        val sources = parts.take(SECOND) + Target.Pin(ticket) + parts.last()
+        val fields = buildJsonObject { put("missLimit", LIMIT) }
+
+        fun rows(enough: Int): List<String> {
+            val options = listOf(option("Two of them", SetOf(sources.toSet(), enough)), option("Map", Target.Pin(map)))
+            return open("exhibit", options, fields).use { time ->
+                time.director.localToolOptions(time.director.state.value, LIMIT, NO_TIME).map { it.label }
+            }
+        }
+        assertEquals(listOf("Two of them", "Map"), rows(LIMIT))
+        assertEquals(listOf("Map"), rows(sources.size))
     }
 
     private fun option(

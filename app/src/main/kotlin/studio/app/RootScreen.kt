@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import studio.app.book3.OutsidePhone
 import studio.apps.chat.media.LocalVoiceMuted
 import studio.apps.evidence.objectviewer.LocalObjectAllowance
 import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
@@ -42,6 +43,7 @@ import studio.engine.session.SessionStatus
 import studio.kernel.WallClock
 import studio.platform.Settings
 import studio.render.fx.LocalFxAllowance
+import studio.script.model.Words
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
@@ -68,7 +70,7 @@ internal fun RootScreen(
                 HostMotion {
                     Box(Modifier.fillMaxSize()) {
                         Box(if (phone) Modifier.clearAndSetSemantics { } else Modifier) {
-                            if (soloTitle == null || !phone) Library(host, report)
+                            if (soloTitle == null || !phone) OutsidePhone(host) { Library(host, report) }
                         }
                         if (phone) {
                             // The library stays composed for predictive back. Keep empty phone space inert.
@@ -114,7 +116,7 @@ private fun TitleLayer(
     val settings = host.loadedSettings()
     val rendering = host.graph.recovery.rendering
     val profile = pack?.manifest?.phone
-    val lexicon = remember(pack) { titleLexicon(pack?.lexicon) }
+    val lexicon = remember(pack) { titleLexicon(pack?.lexicon, Words.of(pack?.manifest?.locale)) }
     val wallpaper = rememberWallpaper(host, selection, preferences.reduceMotion)
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(

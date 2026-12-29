@@ -25,6 +25,7 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Replayer
 import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
 import studio.engine.vm.history
 import studio.engine.world.Item
 import studio.engine.world.World
@@ -116,6 +117,20 @@ internal class MeanwhileTest {
         assertEquals(sent.world.threads, replayed?.threads)
         assertEquals(sent.world.away, replayed?.away)
         assertEquals(sent.world.clock, replayed?.clock)
+    }
+
+    /** A replay that forgets which rows came meanwhile shows another clock. The hash of the simulator has to see it. */
+    @Test
+    fun theHashKnowsWhatCameMeanwhile() {
+        val pack = hour.story()
+        val world = Vm.run(pack, World.start(hour.fixture.first, pack)).world
+        val hashes =
+            listOf(
+                world,
+                world.copy(away = persistentListOf()),
+                world.copy(hands = persistentListOf()),
+            ).map(WorldHash::of)
+        assertEquals(hashes, hashes.distinct())
     }
 
     @Test

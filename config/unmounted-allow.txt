@@ -3,3 +3,28 @@ sim/src/main/kotlin/studio/sim/Exhaustive.kt Test-only exploration enumerates th
 sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises a real TitleSession with simulated time.
 render/scene3d/src/main/kotlin/studio/render/scene3d/filament/FrameHistory.kt P24.24 reads native renderer history only from benchmark ViewerActivity. Sampling would add allocations to normal playback.
 ui/kit/src/main/kotlin/studio/ui/kit/layout/PhoneHinge.kt posture of a half-open phone: a later phase
+script/model/src/main/kotlin/studio/script/model/story/Field.kt P65.09 plays these scenes; published first because Phase 70 waits for the types.
+engine/src/main/kotlin/studio/engine/query/RoadMap.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
+engine/src/main/kotlin/studio/engine/sitting/ChainVerdict.kt S14 publishes this for the other crews before Phase 70 uses it; S14 takes the line out with that use.
+engine/src/main/kotlin/studio/engine/sitting/SittingView.kt S14 publishes this for the other crews before Phase 70 uses it; S14 takes the line out with that use.
+media/video/src/main/kotlin/studio/media/video/fake/FakeVideoEngine.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
+media/video/src/main/kotlin/studio/media/video/host/ClipSurface.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
+panel/src/main/kotlin/studio/panel/GroupCounts.kt S05 publishes this for the other crews before Phase 57 uses it; S05 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/StreamDef.kt S09 publishes this for the other crews before Phase 63 uses it; S09 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/ir/RealtimeSpan.kt S10 publishes this for the other crews before Phase 64 uses it; S10 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt S05 publishes this for the other crews before Phase 57 uses it; S05 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/story/CallScript.kt S10 publishes this for the other crews before Phase 64 uses it; S10 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/story/CaseTable.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/story/Credits.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/story/EndingTable.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/story/SoundClock.kt S08 publishes this for the other crews before Phase 62 uses it; S08 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/story/SoundTable.kt S08 publishes this for the other crews before Phase 62 uses it; S08 takes the line out with that use.
+script/model/src/main/kotlin/studio/script/model/story/TimelineTable.kt S12 publishes this for the other crews before Phase 67 uses it; S12 takes the line out with that use.
+sim/src/main/kotlin/studio/sim/SameStory.kt S13 publishes this for the other crews before Phase 69 uses it; S13 takes the line out with that use.
+tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in for this class, which only tests name.
+engine/src/main/kotlin/studio/engine/ending/Afterwards.kt S15's last page takes it with the endings of Phase 73.
+engine/src/main/kotlin/studio/engine/paper/SignedStatements.kt S14's signed statements, read by the paper of Phase 70.
+engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt S14's reader of a sitting, mounted with the tool of Phase 71.
+media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.
+script/compiler/src/main/kotlin/studio/script/compiler/check/SittingCheck.kt S14 lists its check among S01's season rules in Phase 71.
+surfaces/src/main/kotlin/studio/surfaces/hearing/RecordPage.kt S14's page of the record, mounted with the tool of Phase 71.

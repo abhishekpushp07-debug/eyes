@@ -5,8 +5,8 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.tasks.InputFile
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.PathSensitive
@@ -25,8 +25,10 @@ class StudioLedgerPlugin : Plugin<Project> {
             group = "verification"
             description = "Verify completed pockets against dependencies and actual JUnit XML."
             root.set(project.layout.projectDirectory)
-            ledger.set(root.file("docs/ledger.csv"))
-            index.set(root.file("docs/book1/pockets.json"))
+            ledgers.from(root.file("docs/ledger.csv"))
+            ledgers.from(project.fileTree("docs/book3/ledger") { include("*.csv") })
+            indexes.from(project.fileTree("docs") { include("book*/pockets.json") })
+            reports.from(project.fileTree("build-logic/convention/build/test-results") { include("**/TEST-*.xml") })
             project.subprojects.forEach { module ->
                 mustRunAfter(module.tasks.withType(Test::class.java))
                 reports.from(module.fileTree(module.layout.buildDirectory.dir("test-results")).matching {
@@ -42,72 +44,140 @@ abstract class LedgerCheckTask : DefaultTask() {
     @get:Internal
     abstract val root: DirectoryProperty
 
-    @get:InputFile
+    /** docs/ledger.csv, and one file for each crew of Book 3, named after the crew. */
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val ledger: RegularFileProperty
+    abstract val ledgers: ConfigurableFileCollection
 
-    @get:InputFile
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val index: RegularFileProperty
+    abstract val indexes: ConfigurableFileCollection
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val reports: ConfigurableFileCollection
 
+    /** False where only a part of the tests ran: then the rows and what they stand on are checked, not the reports. */
+    @get:Input
+    abstract val evidence: Property<Boolean>
+
+    init {
+        evidence.convention(true)
+    }
+
     @TaskAction
     fun verify() {
-        val definitions = pockets(index.get().asFile)
-        val rows = ledgerRows(ledger.get().asFile)
-        val evidence = testEvidence(reports.files, root.get().asFile)
         val problems = sortedSetOf<String>()
+        val definitions = indexes.files.map(::pockets).fold(emptyMap<String, Pocket>()) { all, book -> all + book }
+        val rows = joinedRows(ledgers.files, problems)
+        unconfirmed(rows).forEach { logger.warn(it) }
+        val results = if (evidence.get()) testEvidence(reports.files, root.get().asFile) else null
         for ((id, status) in rows) {
             val pocket = definitions[id]
             if (pocket == null) {
                 problems.add("$id is not in pockets.json")
                 continue
             }
+            val open = openKinds[status]
+            if (id.phase() > LAST_OF_BOOK_1 && open != null && open !in pocket.kinds) {
+                problems.add("$id is $status, but no check of it is [$open]")
+            }
             if (status != "done") continue
             for (dependency in pocket.dependencies) {
-                if (rows[dependency] !in setOf("done", "pending-device")) {
-                    problems.add("$id needs $dependency to be done or pending-device")
-                }
+                val ground = rows[dependency] ?: "missing"
+                if (ground !in standing) problems.add("$id needs $dependency, which is $ground")
             }
-            for (test in pocket.tests) {
-                val results = evidence[test].orEmpty().filter {
-                    !pocket.module.startsWith(':') || it.module == pocket.module
-                }
-                when {
-                    results.any { it.failed } -> problems.add("$id: $test failed")
-                    results.none { it.ran } -> problems.add("$id: missing JUnit result for $test in ${pocket.module}")
-                }
-            }
+            if (results != null) problems += pocket.unproven(id, results)
         }
         if (problems.isNotEmpty()) throw GradleException(problems.joinToString("\n"))
         logger.lifecycle("Ledger verified: ${rows.size} rows")
     }
 }
 
-private data class Pocket(val module: String, val dependencies: List<String>, val tests: List<String>)
+private const val LAST_OF_BOOK_1 = "25"
+private val firstMarks = setOf("done", "pending-device", "blocked", "waiting")
+private val laterMarks = firstMarks + setOf("built", "pending-live", "pending-story", "pending-build")
+private val openKinds = mapOf("pending-device" to "DEV", "pending-live" to "LIVE", "pending-story" to "STORY")
+
+// What a done pocket may stand on: code that is written, with something open that does not stop the next pocket.
+// built            its tests ran green, a second agent has to confirm them
+// pending-device   its tests ran, a phone has to confirm them
+// pending-live     its tests ran against the fake, an account or a server is missing
+// pending-story    the machine ran on a practice title, only the content is missing
+// pending-build    whatever a check of the done pocket ran through did compile, and the rest stays marked open
+// Blocked, waiting and missing pockets have nothing to stand on.
+private val standing = laterMarks - setOf("blocked", "waiting")
+
+// docs/book3/CREWS.md: the phase and the crew whose ledger holds it. Books 1 and 2 share docs/ledger.csv.
+private val crews =
+    (
+        "51 s01, 52 s02, 53 s03, 54 s04, 55 s01, 56 s04, 57 s05, 58 s06, 59 s07, 60 s05, 61 s03, 62 s08, 63 s09, " +
+            "64 s10, 65 s11, 66 s06, 67 s12, 68 s13, 69 s13, 70 s14, 71 s14, 72 s15, 73 s15, 74 s12, 75 s11"
+    ).split(", ").associate { it.substringBefore(' ') to it.substringAfter(' ') }
+
+/** With more `built` pockets than this a crew stops building and checks: decision 16 of docs/book3/DECISIONS.md. */
+internal const val MOST_BUILT = 5
+
+internal fun unconfirmed(rows: Map<String, String>): List<String> =
+    rows.filterValues { it == "built" }.keys.mapNotNull { crews[it.phase()] }.groupingBy { it }.eachCount()
+        .filterValues { it > MOST_BUILT }
+        .map { (crew, built) -> "$crew.csv holds $built built, more than $MOST_BUILT: stop building and check" }
+
+private fun String.phase(): String = removePrefix("P").substringBefore('.')
+
+private data class Pocket(
+    val module: String,
+    val dependencies: List<String>,
+    val tests: List<String>,
+    val kinds: Set<Any?>,
+)
+
+private fun Pocket.unproven(id: String, results: Map<String, List<Evidence>>): List<String> =
+    tests.mapNotNull { test ->
+        val runs = results[test].orEmpty().filter { !module.startsWith(':') || it.module == module }
+        when {
+            runs.any { it.failed } -> "$id: $test failed"
+            runs.none { it.ran } -> "$id: missing JUnit result for $test in $module"
+            else -> null
+        }
+    }
 
 private fun pockets(index: File): Map<String, Pocket> {
     val entries = JsonSlurper().parse(index, "UTF-8") as List<*>
     return entries.associate { item ->
         val fields = item as Map<*, *>
         fun strings(key: String) = (fields[key] as List<*>).map { it as String }
-        fields["id"] as String to Pocket(fields["module"] as String, strings("deps"), strings("tests"))
+        val kinds = (fields["checks"] as? List<*>).orEmpty().map { (it as Map<*, *>)["kind"] }.toSet()
+        fields["id"] as String to Pocket(fields["module"] as String, strings("deps"), strings("tests"), kinds)
     }
+}
+
+private fun joinedRows(ledgers: Set<File>, problems: MutableSet<String>): Map<String, String> {
+    val rows = mutableMapOf<String, String>()
+    val holders = mutableMapOf<String, String>()
+    for (file in ledgers.sorted()) {
+        for ((id, status) in ledgerRows(file)) {
+            val home = (crews[id.phase()] ?: "ledger") + ".csv"
+            if (file.name != home) problems.add("$id belongs in $home, not in ${file.name}")
+            holders.put(id, file.name)?.let { problems.add("$id is in $it and in ${file.name}") }
+            rows[id] = status
+        }
+    }
+    return rows
 }
 
 private fun ledgerRows(file: File): Map<String, String> {
     val columns = listOf("id", "status", "commit", "date", "checks", "notes")
     val records = readCsv(file.readText())
-    require(records.firstOrNull() == columns) { "ledger.csv must start with ${columns.joinToString(",")}" }
+    require(records.firstOrNull() == columns) { "${file.name} must start with ${columns.joinToString(",")}" }
     val rows = mutableMapOf<String, String>()
     for (fields in records.drop(1)) {
         val id = fields.first()
         require(fields.size == columns.size) { "$id: expected six ledger fields" }
         val status = fields[1]
-        require(status in setOf("done", "pending-device", "blocked", "waiting")) { "$id: invalid ledger status" }
+        val marks = if (id.phase() > LAST_OF_BOOK_1) laterMarks else firstMarks
+        require(status != "pending-check" || "built" !in marks) { "$id: pending-check is no mark, write built" }
+        require(status in marks) { "$id: invalid ledger status" }
         require(fields[4].isNotBlank()) { "$id: checks may not be empty" }
         require(rows.put(id, status) == null) { "$id: duplicate ledger entry" }
     }
@@ -141,7 +211,7 @@ private fun readCsv(text: String): List<List<String>> {
             else -> field.append(c)
         }
     }
-    require(!quoted) { "Unterminated quoted field in ledger.csv" }
+    require(!quoted) { "Unterminated quoted field in a ledger" }
     return records
 }
 

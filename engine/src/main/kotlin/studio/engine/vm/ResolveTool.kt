@@ -1,5 +1,7 @@
 package studio.engine.vm
 
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -23,10 +25,11 @@ internal fun Execution.submit(input: Input.Submit): String? {
     if (def.present != Presentation.TOOL && def.present != Presentation.ACTION) return "No target is requested"
     val target = input.target
     if (input.saved && !holdsMessage(input)) return "Message is not saved"
-    if (target is Target.Pick) return submitNumber(index, def, target)
+    val number = target as? Target.Pick ?: def.settledBy(target)
+    if (number != null) return pickNumbered(def, number, input)
     val selected = availableSelection(target, input.seq)
-    val option = selected?.let { def.matchingOption(it) }
-    if (option != null) return pick(Input.Choose(index, option), def.given(option, selected))
+    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried) }
+    if (option != null) return pick(Input.Choose(index, option), world.given(def, option, selected))
     val pending = world.pending
     val previous = pending.attempt(index)
     val next = previous.copy(tries = previous.tries.inc(), misses = previous.misses.inc())
@@ -36,55 +39,49 @@ internal fun Execution.submit(input: Input.Submit): String? {
     return null
 }
 
-/** The number itself is kept. Looking it up again by its content could find another one that fits as well. */
-private fun Execution.submitNumber(
-    index: Int,
+/**
+ * The number itself is kept: looking it up again by its content could find another target that fits as well. A clause
+ * keeps its words, and the papers of a case come with it. When an update took the thing away, the option still stands.
+ */
+private fun Execution.pickNumbered(
     def: InteractionDef,
-    target: Target.Pick,
+    submitted: Target.Pick,
+    input: Input.Submit,
 ): String? {
-    val option =
-        def.numberedOption(target.index) { world.allowsInfo(pack, it) } ?: return "Target index is out of range"
-    val paper = def.options.flatMap { it.targets }[target.index] as? ClauseTarget
-    return pick(Input.Choose(index, option), paper ?: target.takeIf { def.names(option) })
+    val number = def.placed(submitted)
+    val option = number?.option ?: return "Target index is out of range"
+    val thing = def.declared(number)
+    val table = input.target.table()
+    if (table == null && thing != null && !world.allowsInfo(pack, thing)) return "Target index is out of range"
+    val kept = if (table != null) input.target else thing as? ClauseTarget
+    return pick(Input.Choose(input.interaction, option), kept ?: number.takeIf { thing != null && def.names(option) })
 }
 
 /** Whether the option alone cannot say which of the declared things the player handed in. */
 private fun InteractionDef.names(option: Int): Boolean =
     tool in ToolKinds.argued && options[option].targets.size > ONE_THING
 
-private fun InteractionDef.given(
+private fun World.given(
+    question: InteractionDef,
     option: Int,
     selected: Target,
 ): Target? {
     if (selected is ClauseTarget) return selected
-    if (!names(option)) return null
-    val before = options.take(option).sumOf { it.targets.size }
-    return Target.Pick(before + options[option].targets.indexOfFirst { it.matches(selected) })
+    val targets = question.options[option].targets
+    val chosen = targets.indexOfFirst { it.matches(selected) }
+    val number = Target.Pick(chosen, option)
+    val table = selected.table()
+    if (table != null && targets[chosen].isDeclaration()) return laid(number, table)
+    return number.takeIf { question.names(option) }
 }
 
-/** What was handed in, as the writer declared it, or the paper the player composed. */
+/** What was handed in, as the writer declared it, or the paper the player composed, or the papers of a case. */
 internal fun World.given(
     pack: EpisodePack,
     interaction: Int,
 ): Target? {
     val answer = pending.attempt(interaction).answer as? Target.Pick ?: return pending.attempt(interaction).answer
-    return pack.interactions[interaction]
-        .options
-        .flatMap { it.targets }
-        .getOrNull(answer.index)
-}
-
-/** Preserve the original flattened numeric references in older journals. */
-private inline fun InteractionDef.numberedOption(
-    index: Int,
-    allowed: (Target) -> Boolean,
-): Int? {
-    var relative = index
-    for ((option, entry) in options.withIndex()) {
-        if (relative in entry.targets.indices) return option.takeIf { allowed(entry.targets[relative]) }
-        relative -= entry.targets.size
-    }
-    return null
+    return pack.interactions[interaction].declared(answer)
 }
 
 internal fun EpisodePack.choiceDirection(index: Int): JsonObject? {
@@ -159,9 +156,9 @@ private fun World.rowInside(target: Target): Int? {
  * A bubble of its own for each of these messages, for as many as there are bubbles. Two loose parts may both fit the first
  * bubble that holds their words. The simulator hands in a set by the same lookup.
  */
-public fun World.messageSequences(targets: List<Target.Message>): Map<Target, Int> {
+public fun World.messageSequences(targets: List<Target.Message>): PersistentMap<Target, Int> {
     val rows = pairUp(targets.map { line -> candidates(line).map { it.seq } })
-    return rows.entries.associate { (index, seq) -> targets[index] to seq }
+    return rows.mapKeys<_, _, Target> { (index, _) -> targets[index] }.toPersistentMap()
 }
 
 /** The player marks whole bubbles. Words that are a whole bubble mean this one, and not a longer one around them. */
@@ -177,7 +174,7 @@ private fun World.message(
     target: Target.Message,
     seq: Int?,
 ): Item.Bubble? {
-    if (seq == null) return bubbles(target).firstOrNull()
+    if (seq == null) return candidates(target).firstOrNull()
     return threads[target.thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
 }
 

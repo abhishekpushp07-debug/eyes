@@ -32,10 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import studio.app.titleLexicon
 import studio.engine.session.PackSource
 import studio.kernel.Lexicon
-import studio.script.model.Lexicons
 import studio.script.model.PhoneProfile
+import studio.script.model.Words
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -55,12 +56,13 @@ internal class Profile(
     val lexicon: Lexicon,
 )
 
-private val defaultProfile = Profile("", "Default", null, Lexicons.defaults)
+private val defaultProfile = Profile("", "Default", null, Words.of(null))
 
 internal suspend fun readProfiles(packs: PackSource): List<Profile> =
     packs.titles().mapNotNull { id ->
         val pack = packs.title(id).getOrNull() ?: return@mapNotNull null
-        Profile(id.value, pack.catalog.name, pack.manifest.phone, Lexicons.layered(pack.lexicon).value)
+        val words = titleLexicon(pack.lexicon, Words.of(pack.manifest.locale))
+        Profile(id.value, pack.catalog.name, pack.manifest.phone, words)
     }
 
 @Stable

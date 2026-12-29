@@ -8,7 +8,8 @@ import studio.script.model.ir.Op
 import studio.script.model.story.PhoneTurns
 
 internal fun Execution.waitsForSend(op: Op): Boolean =
-    op is Op.Say && op.from == world.player && !op.meta.dated && world.cursor.frame == null && away == null
+    op is Op.Say && op.from == world.player && !op.meta.dated && !op.meta.sendsItself &&
+        world.cursor.frame == null && away == null
 
 internal fun EpisodePack.away(operation: Int): PhoneTurns.Away? = PhoneTurns.TABLE.of(this)?.away(operation)
 
