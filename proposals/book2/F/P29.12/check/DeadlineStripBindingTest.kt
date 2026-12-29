@@ -9,6 +9,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import studio.apps.chat.composer.BottomRequest
 import studio.apps.chat.composer.ChosenLine
@@ -112,6 +114,8 @@ internal class DeadlineStripBindingTest {
 
         val confirmed = mutableListOf<ChosenLine>()
         val room = ThreadId("room")
+        @Volatile
+        var foreground = Any()
         var resumed = true
         var uiMs = 0L
         lateinit var playback: ChatPlayback
@@ -138,8 +142,6 @@ internal class DeadlineStripBindingTest {
             val owner = checkNotNull(timer)
             val actor = host.session.actor
             val frame = host.session.state.value
-            val scope = CoroutineScope(Dispatchers.Unconfined)
-            val controls = SessionControls(host, scope, { resumed }, { uiMs }, host.deadline)
             if (timed) {
                 val replies = slot.Replies(source, surface, owner.run, { exits++ }) { run, index, mounted, done ->
                     actor.postTimed(frame, owner, run, index, mounted, { uiMs }) { accepted, line, closed ->
@@ -148,8 +150,17 @@ internal class DeadlineStripBindingTest {
                 }
                 check(host.publishReplies(previous, frame, replies))
             }
-            val result = controls.project(frame, BottomRequest(room), room) { confirmed.add(it) }
-            return checkNotNull(result.tray)
+            return checkNotNull(projection())
+        }
+
+        fun projection(): OptionTray? {
+            val scope = CoroutineScope(Dispatchers.Unconfined)
+            val visit = foreground
+            val controls = SessionControls(playback, scope, { resumed }, { uiMs }, playback.deadline) {
+                foreground === visit
+            }
+            val frame = playback.session.state.value
+            return controls.project(frame, BottomRequest(room), room) { confirmed.add(it) }.tray
         }
 
         fun dispatch(ms: Long): () -> Unit {
@@ -910,5 +921,221 @@ internal class DeadlineStripBindingTest {
         assertFalse(timed.pick(1, 0))
         assertTrue(playback.session.actor.ordinary.isEmpty())
         assertTrue(host.inputs.isEmpty())
+    }
+
+    @Test fun aProviderMustRejectARouteSupersededBeforePublication() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val header = host.header()
+        host.tray(header, rows)
+        val playback = host.playback
+        val current = playback.deadline.value
+        val stale = assertNotNull(current.binding)
+        val fresh = host.header()
+        assertFalse(header.isMounted(assertNotNull(host.strip)))
+        assertFalse(playback.publishReplies(current, stale.frame, stale.replies))
+        assertSame(current, playback.deadline.value)
+        assertTrue(fresh.isCurrent(assertNotNull(host.strip)))
+        val retry = host.show(fresh)
+        assertFalse(playback.retireReplies(current))
+        assertTrue(retry.pick(1, 0))
+        host.deliver(0)
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+    }
+
+    @Test fun aRestartAtTheSameSampleRejectsBothPausedAndPreviousActiveBindings() {
+        val host = Host(saved)
+        val header = host.header()
+        host.tray(header, rows)
+        val playback = host.playback
+        val paused = playback.deadline.value
+        val suspended = assertNotNull(paused.binding)
+        host.lifecycle(0)
+        assertFalse(playback.publishReplies(paused, suspended.frame, suspended.replies))
+        val old = host.show(header)
+        val active = playback.deadline.value
+        val running = assertNotNull(active.binding)
+        val token = assertNotNull(host.timer?.run)
+        host.lifecycle(0, DeadlinePause.APP)
+        host.lifecycle(0)
+        assertFalse(playback.publishReplies(active, running.frame, running.replies))
+        assertFalse(playback.holdReplies(active, running.frame, assertNotNull(host.strip), token) { true })
+        assertSame(active, playback.deadline.value)
+        assertFalse(old.pick(1, 0))
+        assertTrue(host.show(header).pick(1, 0))
+        host.deliver(0)
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertTrue(playback.session.actor.ordinary.isEmpty())
+    }
+
+    @Test fun confirmationHidesOrdinaryAndTimedRowsUntilTheNewVisitPublishes() {
+        for (timed in listOf(false, true)) {
+            val host = Host(saved)
+            host.lifecycle(0)
+            val tray = host.tray(host.header(), rows, timed = timed)
+            val playback = host.playback
+            val previous = playback.deadline.value
+            val frame = playback.session.state.value
+            val source = assertNotNull(host.strip)
+            val run = assertNotNull(host.timer?.run)
+            assertFalse(playback.holdReplies(previous, frame, source, run) { false })
+            assertSame(previous, playback.deadline.value)
+            assertNull(host.bar(true))
+            assertTrue(playback.holdReplies(previous, frame, source, run) { true })
+            val held = playback.deadline.value
+            assertNull(host.projection())
+            assertFalse(tray.pick(1, 0))
+            assertFalse(playback.publishReplies(previous, frame, null))
+            assertFalse(playback.publishReplies(held, frame, null) { false })
+            assertSame(held, playback.deadline.value)
+            assertTrue(host.show(host.header()).pick(1, 0))
+            host.deliver(0)
+            assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+            assertTrue(playback.session.actor.ordinary.isEmpty())
+            assertEquals(1, host.exits)
+        }
+    }
+
+    @Test fun retirementWhileASaveIsHeldRevokesQueuedInputAndCannotReopenAfterCommit() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val header = host.header()
+        val tray = host.tray(header, rows)
+        val playback = host.playback
+        val actor = playback.session.actor
+        val current = playback.deadline.value
+        val shown = assertNotNull(current.binding)
+        val next = shown.frame.copy(view = View())
+        assertTrue(tray.pick(1, 0))
+        actor.output.offer(next, 1)
+        assertSame(shown.frame, actor.state.value)
+        assertTrue(playback.retireReplies(current))
+        assertFalse(header.isMounted(assertNotNull(host.strip)))
+        assertFalse(playback.retireReplies(current))
+        actor.output.acknowledge(next, 1, SaveHealth.OK)
+        host.deliver(1)
+        val retired = playback.deadline.value
+        assertFalse(playback.publishReplies(retired, actor.state.value, null))
+        assertFalse(playback.retireReplies(retired))
+        assertNull(host.projection())
+        assertNull(tray.chosen)
+        assertFalse(tray.pick(1, 2))
+        assertTrue(host.inputs.isEmpty())
+        assertTrue(actor.world.reads.isEmpty())
+        assertTrue(actor.ordinary.isEmpty())
+        assertEquals(0, host.exits)
+    }
+
+    @Test fun departureBeforeDispatchRevokesTheVisitEvenWhenAlreadyResumedAgain() {
+        for (resumed in listOf(false, true)) {
+            val host = Host(saved)
+            host.lifecycle(0)
+            val header = host.header()
+            val tray = host.tray(header, rows)
+            assertTrue(tray.pick(1, 0))
+            host.foreground = Any()
+            host.resumed = resumed
+            host.deliver(0)
+            assertNull(tray.chosen)
+            assertFalse(tray.pick(1, 0))
+            assertTrue(host.inputs.isEmpty())
+            assertTrue(host.playback.session.actor.world.reads.isEmpty())
+            assertTrue(host.playback.session.actor.ordinary.isEmpty())
+            host.resumed = true
+            assertTrue(host.show(header).pick(1, 0))
+            host.deliver(0)
+            assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        }
+    }
+
+    @Test fun aFreshForegroundAtAcknowledgementCannotRevealAPreviousVisit() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        host.tray(host.header(), rows, spoken = "reply")
+        val playback = host.playback
+        val current = playback.deadline.value
+        val shown = assertNotNull(current.binding)
+        val visit = host.foreground
+        assertTrue(playback.publishReplies(current, shown.frame, shown.replies) { host.foreground === visit })
+        val tray = assertNotNull(host.projection())
+        assertTrue(tray.pick(1, 0))
+        val confirm = host.dispatch(0)
+        host.foreground = Any()
+        assertNull(host.projection())
+        confirm()
+        assertNull(tray.chosen)
+        assertTrue(host.confirmed.isEmpty())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun aCollectorCanRejectTheJustPublishedHoldWithoutRestoringOldOrdinaryControls() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val tray = host.tray(host.header(), rows, timed = false)
+        val playback = host.playback
+        val previous = playback.deadline.value
+        val frame = playback.session.state.value
+        val run = assertNotNull(host.timer?.run)
+        val source = assertNotNull(host.strip)
+        assertNull(host.bar(true))
+        runBlocking {
+            val observer = launch(Dispatchers.Unconfined) {
+                playback.deadline.first { it !== previous }
+                assertNull(host.projection())
+                host.lifecycle(0, DeadlinePause.APP)
+                host.lifecycle(0)
+            }
+            assertFalse(playback.holdReplies(previous, frame, source, run) { true })
+            observer.join()
+        }
+        assertFalse(tray.pick(1, 0))
+        assertNull(host.projection())
+        assertFalse(run === host.timer?.run)
+        assertTrue(host.show(host.header()).pick(1, 0))
+        host.deliver(0)
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertTrue(playback.session.actor.ordinary.isEmpty())
+    }
+
+    @Test fun aSynchronousReplacementSurvivesRefusalOfTheOriginalPublication() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        val header = host.header()
+        host.tray(header, rows)
+        val playback = host.playback
+        val previous = playback.deadline.value
+        val first = assertNotNull(previous.binding)
+        lateinit var replacement: OptionTray
+        runBlocking {
+            val observer = launch(Dispatchers.Unconfined) {
+                playback.deadline.first { it !== previous }
+                replacement = host.show(host.header())
+            }
+            assertFalse(playback.publishReplies(previous, first.frame, first.replies))
+            observer.join()
+        }
+        header.dispose()
+        assertTrue(replacement.pick(1, 0))
+        host.deliver(0)
+        assertSame(replacement.chosen, host.confirmed.single())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertEquals(1, host.exits)
+    }
+
+    @Test fun aChangedFrameDuringValidationCannotReceiveThePreparedRows() {
+        val host = Host(saved)
+        host.lifecycle(0)
+        host.tray(host.header(), rows)
+        val playback = host.playback
+        val previous = playback.deadline.value
+        val shown = assertNotNull(previous.binding)
+        assertFalse(playback.publishReplies(previous, shown.frame, shown.replies) {
+            playback.session.actor.output.offer(shown.frame.copy(view = View()))
+            true
+        })
+        assertSame(previous, playback.deadline.value)
+        assertTrue(host.inputs.isEmpty())
+        assertTrue(playback.session.actor.ordinary.isEmpty())
     }
 }

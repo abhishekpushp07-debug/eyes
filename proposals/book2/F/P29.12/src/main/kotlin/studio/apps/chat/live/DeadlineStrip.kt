@@ -128,6 +128,11 @@ internal class DeadlineSlot {
         private val exit: () -> Unit,
         private val post: (Any, Int, () -> Boolean, DeadlineConfirmation) -> Boolean,
     ) {
+        /** A captured surface may have moved or restarted before its host accepts it. */
+        fun mounted(): Boolean = header.isMounted(source) && source.matchesRun(run)
+
+        fun dispose() = header.dispose()
+
         fun submit(
             prompt: Int,
             option: OptionView,
@@ -174,6 +179,9 @@ internal class DeadlineStrip(
         get() = if (live) label else null
 
     fun running(capturedRun: Any): Boolean = run === capturedRun && confirmed > 0
+
+    fun matchesRun(capturedRun: Any?): Boolean =
+        live && if (capturedRun == null) run == null else running(capturedRun)
 
     /** Initial publication, pause or resume. The saved position is silent, even at a tick. */
     fun anchor(nowMs: Long, remainingMs: Long, capturedRun: Any?) {

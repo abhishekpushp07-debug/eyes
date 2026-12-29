@@ -1,6 +1,6 @@
 # Conversation deadline
 
-Use JDK 21, GNU patch and set LIB to the Kotlin 2.5.0 embeddable compiler and runtime jars, kotlin-test, kotlin-test-junit, JUnit 4.13.2 and Hamcrest Core 1.3. With the technical tree at 5318a2bce38e7d2a08aaed51390d89613e977155 and the F proposal overlay, run `bash proposals/book2/F/P29.12/check.sh`. The host fixture compiles the P29.11 owner with the same two VM input declarations as its check. It uses an in-memory store. The chat source keeps engine internals out of its API.
+Use JDK 21, GNU patch and set LIB to the Kotlin 2.5.0 embeddable compiler and runtime jars, kotlinx-coroutines-core-jvm, kotlin-test, kotlin-test-junit, JUnit 4.13.2 and Hamcrest Core 1.3. With the technical tree at 5318a2bce38e7d2a08aaed51390d89613e977155 and the F proposal overlay, run `bash proposals/book2/F/P29.12/check.sh`. The host fixture compiles the P29.11 owner with the same two VM input declarations as its check. It uses an in-memory store. The chat source keeps engine internals out of its API.
 
 Attach one strip per non-null wait. Read titleLabel in the title's label slot, and sample a monotonic clock only inside the hairline draw callback. Paint one hairline under the header or in the travelling question bar with the normal or alert colour. Anchor on entry and on pause or resume. After owner checkpoints at 20% and 10% remaining, request the returned tick once. A late sample crossing both boundaries coalesces them. Saves, reattachment, draw, deliberate pass and expiry are silent. Reduced motion rounds the visible remainder up to the next tenth.
 
@@ -14,7 +14,38 @@ Use `slot.isPresented(source)` for progress feedback on either mounted site. It 
 
 The isolated check applies `check/SessionControls.patch` to temporary copies of ChatPlayback, LiveConversation, SessionControls and OptionTray. LiveConversation observes the playback's timed binding and rebuilds the projection on a new frame or binding. Disposal retires that tray. A queued action cannot follow a new binding, route or tray. An ordinary question still uses playFrom.
 
-On the serial UI writer capture `previous = playback.deadline.value` before preparing a route. For each claim, route or run call `playback.publishReplies(previous, frame, replies)` before exposing controls. Discard the prepared projection on refusal. The provider checks the current visible frame and playback and replaces the captured publication atomically. Each transition has a fresh identity, even a return to ordinary controls on the same frame. Use `slot.Replies(source, header, run, exit, post)` even when paused with a null run. Retain the timed binding through hidden states until replaced. Only ordinary questions publish null replies. Keep the return hold through a rejected restart. The return host owns its single cue. Timer progress alone never changes that flow.
+## Publishing and retiring replies
+
+On the serial UI writer capture `previous = playback.deadline.value`, the exact session frame
+and the foreground visit before preparing a route. Use `slot.Replies(source, surface, run, exit, post)`
+for a timed question, including a paused surface with a null run. Only ordinary questions publish
+null replies. A passive bar can show progress but cannot submit a choice.
+
+Call `playback.publishReplies(previous, frame, replies, resumed)` before exposing a prepared
+surface. Supply the captured visit's passive foreground predicate. A fresh read of the latest
+visit could revive an older press. The provider checks the frame, playback, surface and run,
+atomically exchanges the captured publication and checks again after synchronous observers.
+Each successful exchange has a fresh identity, even on the same frame. A failed postcheck
+leaves replies held unless a newer provider already took over. On refusal discard only the
+projection and route prepared by that attempt. An older route cannot dispose a newer one.
+
+During a P35.23 timed return, withdraw old gestures and keep the destination hidden. After
+anchoring the original timer's exact restarted run, use
+`playback.holdReplies(previous, frame, source, run, resumed)` for the host confirmation.
+Return its Boolean to the return presenter. A hold exposes neither timed nor ordinary controls.
+Only a successful final press permits a fresh publication. Keep the hold on rejection and let
+the presenter pause only its own run. The return host owns its single cue. Progress alone never
+changes the reply flow.
+
+On playback teardown call `playback.retireReplies(expected)` with the exact publication and
+retire the captured strip silently. This permanently closes the provider, including ordinary
+controls. A stale teardown cannot withdraw a successor. Routine lock or navigation instead
+withdraws the route and retains a timed binding or a hold until reattachment.
+
+The Compose lifecycle observer rotates a visit token on pause, resume and disposal. A queued
+reply checks that token and the coroutine scope on the mailbox. A pause and return between
+frames invalidates the original tap. Only the UI reads the Android lifecycle. The JVM fixture
+uses a volatile token and synthetic foreground transitions.
 
 The actor-side proposal in `check/SerialDeadline.kt` posts directly to the session mailbox. The mailbox retains ownership of a successful post, including its discard callback. A failed post releases the pending tap immediately. On the serial turn, the visible frame, current publisher frame, director controls, mounted tray, route, interaction and timer run must all still match. The isolated SessionPublication patch checks held writes even when the replacement has no inputs. A same-count save can copy an equal frame while StateFlow retains the visible instance. Accept that copy only with the original visible instance, identical view and equal current data. A newer step can be waiting for a save while the player sees an older frame. That older tap cannot spend the wait.
 
@@ -24,4 +55,11 @@ SessionControls acknowledges closure on the UI dispatcher. Only the matching pen
 
 The JVM check compiles the pinned ChatPlayback with the patch and fixture director. It omits the Compose annotation and unrelated proofs. TitleSession forwards state and playFrom on a reduced constructor. Four cases drive the pinned SessionActor command loop and save callback as extensions on a reduced actor. Other cases advance the real mailbox manually. The publication, save health, focus, reveal and option predicates use selected pinned code. The P29.11 timer drives a synthetic store.
 
-The patched selection, visibility and tray logic uses ordinary lists and fields in place of persistent collections and Compose state. LiveConversation wiring is checked as patch text. Boot, scheduling, frame data, body lookup, IO, idle decision acceptance and the host that supplies a reply binding remain synthetic. Production host wiring and public API design remain open. Android mounting, recomposition, SHOT, physical haptics, assistive technology, durable writes and VM branch effects remain unverified.
+The patched selection, visibility and tray logic uses ordinary lists and fields in place of persistent collections and Compose state. LiveConversation and lifecycle observer wiring are checked as patch text. Boot, scheduling, frame data, body lookup, IO, idle decision acceptance and the host that supplies a reply binding remain synthetic. Production host wiring and public API design remain open. Android mounting, recomposition, SHOT, physical haptics, assistive technology, durable writes and VM branch effects remain unverified.
+
+
+For P29.24's optional lifecycle check, run `bash proposals/book2/F/P29.12/check.sh --provider DIR`
+with ROOT pointing to the technical source tree. DIR must be a new directory. Compile its
+top-level Kotlin files alongside that check's existing Input, OptionView, QuestionBar, timer,
+strip and kernel sources. This mode stages the reduced provider only. Run the ordinary check
+separately for the strip, draw-command and binding tests.

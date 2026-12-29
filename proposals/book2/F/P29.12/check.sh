@@ -32,6 +32,8 @@ sed -e '/^import androidx.compose.runtime.Stable$/d; /^@Stable$/d' \
     -e '/^import studio.apps.chat.proof.SubmittedProofs$/d; /^    val submitted by lazy/d' \
     -e 's/import studio.engine.director.DirectorState/import studio.apps.chat.composer.DirectorState/' \
     "$out/$path/../live/ChatPlayback.kt" > "$out/ChatPlayback.kt"
+grep -Fq 'event == Lifecycle.Event.ON_PAUSE' "$out/$path/SessionControls.kt"
+grep -Fq '{ visits.value === visit }' "$out/$path/SessionControls.kt"
 grep -Fq 'rememberSessionControls(playback, playback.deadline)' "$out/$path/LiveConversation.kt"
 grep -Fq 'remember(sender, state, deadline)' "$out/$path/LiveConversation.kt"
 grep -Fq 'projected.tray?.retire()' "$out/$path/LiveConversation.kt"
@@ -93,6 +95,13 @@ sed -e '/^import androidx.compose\./d; /^import kotlinx.collections.immutable\./
 sed -n -e '/^package /p' -e '/^internal sealed interface ComposerState {/,/^}/p' \
     "$composer/ComposerState.kt" > "$out/ComposerState.kt"
 sed '/^internal class ReturningFlight(/,$d' "$composer/SendFlow.kt" > "$out/SendFlight.kt"
+if [[ ${1:-} == --provider ]]; then
+    # The lifecycle harness already extracts the same VM, option and visibility declarations.
+    mkdir -- "${2:?Supply a new provider fixture directory}"
+    rm "$out"/{Input,OptionView,QuestionBar}.kt
+    cp "$out"/*.kt "$here"/check/{MailboxFixture,ReplyWorld,SerialDeadline,SessionFixture}.kt "$2/"
+    exit 0
+fi
 cp=$(printf '%s:' "$LIB"/*.jar)
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{StoryTime,Ids,Outcome,Problem,SourceRef}.kt \
