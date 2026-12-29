@@ -113,11 +113,12 @@ internal class SessionBot<C : Any, I : Any>(
         const val STALL_MS = 300_000L
         const val FOLLOW_MS = 1000L
         const val WANDER_MS = 250L
-        const val POLL_MS = 50L
         const val WANDER_RATE = 4
         const val DEFAULT_BUDGET = 5000
     }
 }
 
+/** How often it looks at a story that goes on by itself. It sees a question that much later at most. */
+internal const val POLL_MS = 50L
 private const val ZERO = 0
 private const val ZERO_LONG = 0L

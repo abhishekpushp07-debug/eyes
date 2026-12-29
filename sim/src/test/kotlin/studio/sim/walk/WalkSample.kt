@@ -28,8 +28,6 @@ import studio.script.model.ir.Resolution
 import studio.script.model.pack.TitlePack
 import studio.sim.CompiledInputs
 import studio.testkit.Fixtures
-import java.nio.file.Files
-import kotlin.streams.asSequence
 
 /** One chat between two people. The first instruction that a test gives to an evening is number 2, behind the greeting. */
 @Suppress("MagicNumber") // An invented May.
@@ -73,20 +71,14 @@ internal object WalkSample {
 
     fun only(flags: String): FlagExpr = checkNotNull(FlagExpr.parse(flags).getOrNull())
 
-    /** Every practice title that is compiled: a new one joins by itself. */
+    /** Every practice title: a new one joins by itself, and one that was not compiled is a fault and is never left out. */
     fun practice(): List<CompiledInputs> {
-        val sources = Fixtures.repoRoot().resolve("titles/_fixtures")
+        val sources = Fixtures.repoRoot().resolve("titles/_fixtures").toFile()
         val built = Fixtures.repoRoot().resolve("build/titles")
-        val names =
-            Files.list(built).use { all ->
-                all
-                    .asSequence()
-                    .map { it.fileName.toString() }
-                    .sorted()
-                    .toList()
-            }
-        return names
-            .filter { Files.exists(sources.resolve(it).resolve("title.toml")) }
-            .map { checkNotNull(CompiledInputs.read(built.resolve(it)).getOrNull()) }
+        return sources
+            .list { folder, name -> folder.resolve(name).resolve("title.toml").exists() }
+            .orEmpty()
+            .sorted()
+            .map { checkNotNull(CompiledInputs.read(built.resolve(it)).getOrNull()) { "$it is not compiled" } }
     }
 }
