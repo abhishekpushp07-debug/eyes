@@ -12,17 +12,18 @@ data class OwnedPass(val titleName: String, val productName: String)
 
 enum class PurchasesAction { Restore, OrderHistoryAndRefunds }
 
-/** One writer and one settings session per store account. Only publish verified snapshots. */
+/** One writer and one instance per settings visit and store session. Publish verified snapshots only. */
 class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlements) {
     class Restore internal constructor()
 
     private val names = catalogue.filterValues { it.titleName.isNotBlank() && it.productName.isNotBlank() }
     private var active: Restore? = null
+    private var retired = false
     var rows: List<OwnedPass> = emptyList()
         private set
     var status: String? = null
         private set
-    val actions = PurchasesAction.entries
+    val actions: List<PurchasesAction> get() = if (retired) emptyList() else PurchasesAction.entries
     val help = listOf(
         "If payment is pending, the episodes will open when the store confirms it.",
         "If a pass is missing, switch to the store account you used and restore again.",
@@ -33,15 +34,36 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
         ownership(initial)
     }
 
-    fun ownership(snapshot: Entitlements) {
+    /** Retire on the writer before leaving settings or switching accounts, even on same-account re-entry. */
+    fun retire() {
+        retired = true
+        active = null
+        rows = emptyList()
+        status = null
+    }
+
+    fun ownership(snapshot: Entitlements) = display(snapshot, restored = false)
+
+    private fun display(snapshot: Entitlements, restored: Boolean) {
+        if (retired) return
         active = null
         val ids = snapshot.purchased()
         rows = names.filterKeys { it in ids }.values.toList()
-        status = if (rows.size == ids.size) null else "Some pass names are unavailable."
+        val missing = rows.size != ids.size
+        status = when {
+            !restored && missing -> "Some pass names are unavailable."
+            !restored -> null
+            ids.isEmpty() -> "No passes found on this store account."
+            ids.size == 1 && missing -> "Found one pass. Name unavailable."
+            ids.size == 1 -> "Found one pass on this store account."
+            rows.isEmpty() -> "Found ${ids.size} passes. Names unavailable."
+            missing -> "Found ${ids.size} passes. Some names are unavailable."
+            else -> "Found ${ids.size} passes on this store account."
+        }
     }
 
     fun pressRestore(): Restore? {
-        if (active != null) return null
+        if (retired || active != null) return null
         status = null
         return Restore().also { active = it }
     }
@@ -71,11 +93,6 @@ class PurchasesSection(catalogue: Map<ProductId, OwnedPass>, initial: Entitlemen
             status = "Could not reach the store. Try again later."
             return
         }
-        ownership(found)
-        if (status == null) status = when (rows.size) {
-            0 -> "No passes found on this store account."
-            1 -> "Found one pass on this store account."
-            else -> "Found ${rows.size} passes on this store account."
-        }
+        display(found, restored = true)
     }
 }

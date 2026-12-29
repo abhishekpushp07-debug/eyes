@@ -12,20 +12,31 @@ java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-st
 java -Djava.io.tmpdir=build/l2 -cp "build/l2/purchases.jar:$cp" studio.ui.hub.PurchasesSectionTest
 ```
 
-Bind a section, file and P45.12 service to one store session. Supply title and product names
-in display order. Use the same verified snapshots for the P45.09 row and the section.
-Only purchases appear here. Grants can open episodes without becoming purchases.
+Create a section for each settings visit. Bind its file and P45.12 service to one store
+session. Supply title and product names in display order. Use the same verified snapshots
+for the P45.09 row and the section. Grants open episodes without becoming purchases.
+On success report the verified purchase count even when a title or product name is missing.
+Show only named rows. Never substitute an identifier or proof for a missing name.
 
 On the section's writer call `section.restore(purchases)` once per tap. Do not also dispatch
 `pressRestore()` or feed that same reply back via `ownership()`. Independent updates supersede
-an outstanding request. Failed queries leave rows intact. Cancel the scope and discard all
-three bindings when the account changes. Keep verification and disk work off the UI path.
-Publish ownership in order. Never forward a superseded restore result to P45.09.
+an outstanding request. Failed queries leave rows intact. Capture the originating section
+in every callback and publish ownership in order. Never forward a superseded restore
+result to P45.09. Keep verification and disk work off the UI path.
+
+Call `section.retire()` on its writer before leaving settings or switching accounts.
+Retirement clears rows, messages and actions. Late results and new requests are ignored
+permanently, even if the same account returns. Cancel the visit scope and subscriptions.
+On account change retire the service session and discard its storage binding as well.
+Retiring a section cannot cancel a service write or protect callbacks redirected by a host
+to another section.
 
 This isolated compile uses the draft `:ui:hub` imports from `:services:core`. The P26.04
 scaffold covers the app only. The hub's module edges and coroutine classpath remain unproven.
 No dependency or module graph change is proposed here.
 
-Synthetic verified snapshots only. The P45.09 and P45.12 proposals, coordinator, verification,
-real account and settings binding (P41.04), lexicon, store history and refunds destination,
-Android dispatch and both PurchasesSectionShots cases remain open. Unverified.
+Synthetic verified snapshots only. `PurchasesSectionShots` supplies the empty and one-pass
+source states. The JVM run checks both inputs. Android rendering, goldens and both SHOT
+checks remain open. P45.09, P45.12, coordinator, verification, real account and settings
+binding (P41.04), lexicon, store history and refunds destination and lifecycle dispatch
+remain unverified.

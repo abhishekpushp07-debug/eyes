@@ -61,14 +61,68 @@ object PurchasesSectionTest {
             other.restored(restore(), both)
             check(other.rows.isEmpty() && other.status == null)
             other.restored(fresh, both)
-            check(other.rows == listOf(first) && other.status == "Some pass names are unavailable.")
+            check(other.rows == listOf(first) && other.status == "Found 2 passes. Some names are unavailable.")
+            val blank = mapOf(x to first.copy(titleName = " "), y to second.copy(productName = ""))
+            val unnamed = PurchasesSection(blank, both)
+            check(unnamed.rows.isEmpty() && unnamed.status == "Some pass names are unavailable.")
+            unnamed.restored(checkNotNull(unnamed.pressRestore()), single)
+            check(unnamed.rows.isEmpty() && unnamed.status == "Found one pass. Name unavailable.")
+            unnamed.restored(checkNotNull(unnamed.pressRestore()), both)
+            check(unnamed.rows.isEmpty() && unnamed.status == "Found 2 passes. Names unavailable.")
+            unnamed.restored(checkNotNull(unnamed.pressRestore()), empty)
+            check(unnamed.rows.isEmpty() && unnamed.status == "No passes found on this store account.")
             section.ownership(single)
             section.restored(restore(), empty)
             check(section.rows.isEmpty() && section.status == "No passes found on this store account.")
             restoreQuery(section, y, second, empty, single)
-            println("PurchasesSectionTest passed 16 section checks and settings restore scenarios")
+            retirement(y, second, empty, single)
+            val shots = PurchasesSectionShots()
+            check(shots.nothingOwned.rows.isEmpty() && shots.nothingOwned.status == null)
+            check(shots.onePassOwned.rows == listOf(OwnedPass("Sample title", "Season pass")))
+            check(shots.onePassOwned.status == null)
+            println("PurchasesSectionTest passed restore, missing names, retirement and two shot inputs")
         } finally {
             Files.deleteIfExists(file)
+        }
+    }
+
+    private fun retirement(
+        id: ProductId,
+        pass: OwnedPass,
+        empty: Entitlements,
+        owned: Entitlements,
+    ) = runBlocking {
+        val names = mapOf(id to pass)
+        val direct = PurchasesSection(names, owned)
+        val token = checkNotNull(direct.pressRestore())
+        direct.retire()
+        direct.restored(token, owned)
+        direct.ownership(owned)
+        check(direct.rows.isEmpty() && direct.status == null && direct.actions.isEmpty())
+        check(direct.pressRestore() == null)
+        for (late in listOf(StoreResult.Value(owned), StoreResult.Failure(StoreFailure.Unavailable))) {
+            val old = PurchasesSection(names, owned)
+            val reply = CompletableDeferred<StoreResult<Entitlements>>()
+            var calls = 0
+            val purchases = RestorePurchases.start({
+                calls++
+                if (calls == 1) StoreResult.Value(owned) else reply.await()
+            }) {}
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) { old.restore(purchases) }
+            check(calls == 2 && !pending.isCompleted)
+            old.retire()
+            old.retire()
+            check(old.rows.isEmpty() && old.status == null && old.actions.isEmpty())
+            val next = PurchasesSection(names, empty)
+            val active = checkNotNull(next.pressRestore())
+            next.restored(token, owned)
+            reply.complete(late)
+            pending.join()
+            old.restore(purchases)
+            check(calls == 2 && old.rows.isEmpty() && old.status == null)
+            check(next.rows.isEmpty() && next.status == null)
+            next.restored(active, owned)
+            check(next.rows == listOf(pass) && next.status == "Found one pass on this store account.")
         }
     }
 
