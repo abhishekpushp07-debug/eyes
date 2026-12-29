@@ -39,6 +39,17 @@ public object P53Words {
     /** The second tap that makes sure of the first. */
     public const val TAP_AGAIN: String = "watch.device.sure"
 
+    /** Words that anybody says on any day, for the check that nobody quotes what he could not have read. Never shown. */
+    public const val EVERYDAY: String = """
+        aa aaj aao aap aapka aapke aapko aati aaya ab abhi accha acha achha agar aisa aise aur baad baat baba bahut baje bas beta
+        bhai bhi bilkul bol bola bolo chal chalo chahiye chai char de dekh dekho der di didi din do dono ek gaya gayi ghar ha
+        haan hai hain ham hain hi ho hoga hogi hona hota hoti hu hua hui hum hume humko humne is isko iska itna ja jaa jaana
+        jaata jaldi jab jao jaise jo ka kab kaha kahan kal kaam kar karna karo karta karte karti kaun ke ki kisi kitna kiya ko
+        koi kuch kya kyu kyun kyunki lekin liya lo log ma maa main mat matlab me mein mera mere meri mil milna milo milte milti milenge mujhe na nahi nahin
+        ne ok paisa papa par pata pe phir phone pls raat raha rahe rahi ruk ruko sab sabko sach saath se shaam sirf so subah sun
+        suno tab tak tera tere teri theek thik tha the thi to toh tu tujhe tum tumhara tumhare tumhari tumhe tumko tune un us
+        usko uska uske usne vo wahan waisa wala wali woh wo yaar yaha yahan ye yeh"""
+
     internal val words =
         PhaseWords(
             "watch.",

@@ -24,21 +24,32 @@ internal fun SocialWords.edited(change: Change): String = dated(this[P63Words.ED
 
 internal fun SocialWords.gone(change: Change): String = dated(this[P63Words.GONE], change)
 
+/** A picture that nobody has described is still one. */
+internal fun SocialWords.spoken(picture: Picture): String =
+    if (picture.words.isEmpty()) {
+        this[P63Words.A11Y_PICTURE_ALONE]
+    } else {
+        this[P63Words.A11Y_PICTURE, "words" to picture.words]
+    }
+
 /** In the order of the eye: who and when, the words, the picture, and then what the app knows. */
 internal fun SocialWords.spoken(post: PostFace): String {
     val said = post.said
-    val print = post.print
     val writer = this[P63Words.A11Y_POST, "name" to post.from.name, "time" to post.stamp.minute]
-    val seen = said.picture?.let { this[P63Words.A11Y_PICTURE, "words" to it.words] }
-    val changes =
-        listOf(
-            print.edited?.let { this[P63Words.A11Y_EDITED, "time" to dated(it.minute, it)] },
-            print.gone?.let { this[P63Words.A11Y_GONE, "time" to dated(it.minute, it)] },
-            if (print.kept) this[P63Words.KEPT] else null,
-        )
-    val parts = listOf(writer, said.words, seen, said.clip?.let(::clip)) + numbers(print) + changes
-    return parts.filterNotNull().filter(String::isNotEmpty).reduce(::spoken)
+    val parts = listOf(writer, said.words, said.picture?.let(::spoken), said.clip?.let(::clip))
+    return (parts + numbers(post.print) + changes(post.print))
+        .filterNotNull()
+        .filter(String::isNotEmpty)
+        .reduce(::spoken)
 }
+
+/** What has become of it since. */
+internal fun SocialWords.changes(print: SmallPrint): List<String> =
+    listOfNotNull(
+        print.edited?.let { this[P63Words.A11Y_EDITED, "time" to dated(it.minute, it)] },
+        print.gone?.let { this[P63Words.A11Y_GONE, "time" to dated(it.minute, it)] },
+        if (print.kept) this[P63Words.KEPT] else null,
+    )
 
 internal fun SocialWords.spoken(note: NoteFace): String =
     if (note.stamp.minute.isEmpty()) note.words else spoken(note.stamp.minute, note.words)
