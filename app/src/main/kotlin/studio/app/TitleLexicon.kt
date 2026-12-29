@@ -4,5 +4,7 @@ import studio.kernel.Lexicon
 import studio.script.model.Lexicons
 
 /** Spelling suggestions belong to the compiler. Installed packs can use newer vocabulary. */
-internal fun titleLexicon(overrides: Map<String, String>?): Lexicon =
-    if (overrides.isNullOrEmpty()) Lexicons.defaults else Lexicon.layered(Lexicons.defaults, Lexicon(overrides))
+internal fun titleLexicon(
+    overrides: Map<String, String>?,
+    base: Lexicon = Lexicons.defaults,
+): Lexicon = if (overrides.isNullOrEmpty()) base else Lexicon.layered(base, Lexicon(overrides))

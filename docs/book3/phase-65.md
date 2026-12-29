@@ -416,7 +416,7 @@ Done when:
 
 ## P65.23 [S] :app: The field kit is in the phone
 
-Depends on: P65.15, P65.21, P65.22, P65.02
+Depends on: P65.15, P65.21, P65.22, P65.02, P65.03
 
 Files:
 - `app/src/main/kotlin/studio/app/book3/P65Wiring.kt`
