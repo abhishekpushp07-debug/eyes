@@ -1,0 +1,120 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { collect, type Objects } from "../src/index.ts"
+import { choiceDocument, foldDay } from "../src/aggregate.ts"
+
+const base = { title: "SampleA", episode: 1 }
+const day = 12
+const cell = { day, ...base, titleVersion: 2 }
+const id = (i: number) => i.toString(16).padStart(32, "0")
+const began = { ...base, kind: "began" }
+const ended = { ...base, kind: "ended", lengthBucket: 7 }
+const answer = { ...base, kind: "answered", ordinal: 1, skill: "Proof", missBucket: 0, hintSteps: 0,
+  usedOptions: false, timeBucket: 0 }
+const vote = { ...base, kind: "decision", ordinal: 1, option: 0 }
+
+function batch(i: number) {
+  return { id: id(i), day, appVersion: 1, titleVersion: 2, language: "En", events: [
+    began,
+    { ...answer, missBucket: i < 10 ? 0 : 3, hintSteps: i < 5 ? 15 : 0, usedOptions: i < 4 },
+    { ...vote, option: i < 19 ? 0 : 1 },
+    ...i < 49 ? [{ ...answer, ordinal: 2 }, { ...vote, ordinal: 2 }] : [],
+    { ...answer, ordinal: 3 }, { ...base, kind: "comfort", setting: "Captions" }, ended
+  ] }
+}
+
+const row = <T extends { id: string }>(b: T) => [day + "/" + b.id, JSON.stringify(b)] as const
+const rows = Array.from({ length: 50 }, (_, i) => row(batch(i)))
+
+test("fold a day's actual collector output, preserving only grouped counts", async () => {
+  const objects = new Map<string, string>()
+  const storage: Objects = {
+    async put(day, id, raw) {
+      objects.set(day + "/" + id, raw)
+      return true
+    },
+    async remove() { assert.fail("unexpected delete") }
+  }
+  const admit = async (kind: string, body: string) => {
+    const req = new Request("https://collector.invalid/" + kind, { method: "POST", body })
+    assert.equal((await collect(req, storage)).status, 204)
+  }
+  for (const [, raw] of rows) await admit("usage", raw)
+  await admit("crash", JSON.stringify({ id: id(1000), day, appVersion: 1, buildId: 1, model: "SampleModel",
+    systemVersion: 34, tier: "Low", safeMode: false, kind: "Crash", exception: "SampleException",
+    frames: [], otherFrames: 0, ...base }))
+  const expected = (n: number) => ({ answered: n, misses: [n, 0, 0, 0],
+    hintSteps: [n, ...Array(15).fill(0)], usedOptions: 0 })
+  assert.deepEqual(foldDay(day, objects), [{
+    ...cell, lengths: [0, 0, 0, 0, 0, 0, 0, 50],
+    questions: {
+      1: { answered: 50, misses: [10, 0, 0, 40], hintSteps: [45, ...Array(14).fill(0), 5], usedOptions: 4 },
+      2: expected(49), 3: expected(50)
+    },
+    decisions: { 1: { 0: 19, 1: 31 }, 2: { 0: 49 } }
+  }])
+  assert.equal(objects.size, 51)
+})
+
+test("49 absent, 50 known distinct fixture players yield only rounded option shares", () => {
+  const [totals] = foldDay(day, rows)!
+  const document = choiceDocument(totals, scope => {
+    assert.deepEqual(scope, { ...cell, ordinal: 1 })
+    return { distinctAtLeast: 50, optionCount: 3 }
+  })
+  assert.deepEqual(document, { ...base, titleVersion: 2, decisions: { 1: [40, 60, 0] } })
+  assert.ok(document!.decisions[1].every(p => p % 5 === 0))
+})
+
+test("unverified reports, repeat votes and inconsistent option ranges stay private", () => {
+  const [totals] = foldDay(day, rows)!
+  assert.equal(choiceDocument(totals), null)
+  for (const proof of [undefined, ...[49, 51, NaN].map(distinctAtLeast => ({ distinctAtLeast, optionCount: 2 })),
+    ...[0, 1, 2.5, 257].map(optionCount => ({ distinctAtLeast: 50, optionCount }))]) {
+    assert.equal(choiceDocument(totals, () => proof), null)
+  }
+  const [repeat] = foldDay(day, [...rows, row(batch(50))])!
+  assert.equal(choiceDocument(repeat, () => ({ distinctAtLeast: 50, optionCount: 2 })), null)
+})
+
+test("separate episodes, titles and versions, replay once and reject conflicting bytes", () => {
+  const other = (i: number, changes: object) => {
+    const b = batch(i)
+    return row({ ...b, events: b.events.map(e => ({ ...e, ...changes })) })
+  }
+  const mixed = [...rows, rows[0], other(51, { title: "SampleB" }), other(52, { episode: 2 }),
+    row({ ...batch(53), titleVersion: 3 })]
+  const result = foldDay(day, mixed)!
+  assert.deepEqual(result, foldDay(day, mixed.toReversed()))
+  assert.deepEqual(result.map(e => e.questions[1].answered), [50, 1, 1, 1])
+  assert.equal(foldDay(day, [...rows, row({ ...batch(0), language: "Hi" })]), null)
+  assert.equal(foldDay(day, [...mixed, row({ ...batch(60), day: 11 })]), null)
+  assert.deepEqual(foldDay(day, []), [])
+})
+
+test("malformed storage, duplicate answers, unpaired decisions and mixed episodes fail closed", () => {
+  const b = batch(50)
+  const invalid = [
+    [began, vote, ended], [began, answer, vote, vote, ended], [began, answer, answer, ended],
+    [began, { ...answer, ordinal: 2 }, vote, ended], [began, answer, { ...ended, episode: 2 }],
+    [began, { ...answer, hintSteps: 16 }, ended], [began, { ...vote, option: -1 }, ended],
+    [began, { ...answer, extra: true }, ended], [began, answer], [began, ended, ended],
+    [began, ...Array(300).fill(answer), ended], [null], []
+  ]
+  for (const events of invalid) assert.equal(foldDay(day, [...rows, row({ ...b, events })]), null)
+  for (const raw of ["{", JSON.stringify(b) + " ", JSON.stringify({ ...b, distinctAtLeast: 50 })]) {
+    assert.equal(foldDay(day, [[day + "/" + b.id, raw]]), null)
+  }
+  assert.equal(foldDay(day, [["wrong", JSON.stringify(b)]]), null)
+})
+
+test("nearest-five ties round up independently and excessive public documents are withheld", () => {
+  const withChoices = (n: number) => Array.from({ length: 80 }, (_, i) => row({ ...batch(i), events: [
+    began, ...Array.from({ length: n }, (_, j) =>
+      [{ ...answer, ordinal: j + 1 }, { ...vote, ordinal: j + 1, option: i < 2 ? 0 : 1 }]).flat(), ended
+  ] }))
+  const [small] = foldDay(day, withChoices(1))!
+  const [large] = foldDay(day, withChoices(65))!
+  assert.deepEqual(choiceDocument(small, () => ({ distinctAtLeast: 80, optionCount: 2 }))!.decisions[1], [5, 100])
+  assert.equal(choiceDocument(large, () => ({ distinctAtLeast: 80, optionCount: 256 })), null)
+})
