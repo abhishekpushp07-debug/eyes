@@ -150,8 +150,12 @@ binding and the media host confirms the incoming direction. Retain its
 own listener through loss. An old callback can stop only that listener.
 Choice and reply rings still use the P28.10 and P28.21 controls.
 
-On answer, P28.21 retires the ring and writes Spent before submitting the
-input. Wait for the director to commit the spoken line. Keep the same
+On answer, P28.21 stops the ring. Recheck the receipt, director and media
+selection, then retire the silent incoming ring before writing Spent.
+Confirm that same retired occurrence after the write, before submitting
+the input. A lost reply leaves the ring retired. Hold for independent
+reconciliation and never replay an uncertain answer. Wait for the
+director to commit the spoken line. Keep the same
 occurrence number, opening and media occurrence. Drop the offer and open
 a separate connected receipt and selection. The connected clock starts
 at the revealed position. Time spent ringing or waiting for focus does
@@ -169,3 +173,20 @@ the screen reaches 0:01 after 1,000 connected ms. A second test fences
 the original writer, restarts its ring and answers at 17,999 ms. Even
 its outstanding loss cannot silence the answer. At exactly 18,000 ms
 the performed fallback wins once. All timing and output are synthetic.
+
+## Recording owns the path at answer
+
+A recording can take the idle voice path after Spent and before the
+connected writer gains focus. Keep the committed line and occurrence.
+If the first gain fails, its visit is consumed. Confirm the newly paused
+receipt. Releasing the recording does not start playback. Recover from
+that receipt with a fresh writer and request focus again. Neither saved
+copy can provide the grant, retire a recording or restart the ring.
+
+Run `bash verify.sh`. Answer at 17,975 active ms, reserve the path for a
+recording and deny first gain. After 90 seconds, release the recording
+and gain with one of two recovered copies. The saved line still starts at
+zero. After 999 connected ms it reads 0:00, then 0:01 at 1,000 ms. The
+mix shows one ring, one stop and one connect. A second case tries to
+restart the ring during Spent confirmation. A third loses the write
+reply while a recording holds the path. Neither can revive the ring.

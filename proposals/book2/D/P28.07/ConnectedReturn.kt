@@ -34,12 +34,17 @@ internal data class RingSelection(val key: Key, val call: CallOccurrence) {
 
         val guarded = object : DeathJournal {
             override fun confirmedStopped() = (journal as? DeathJournal)?.confirmedStopped()
-            override fun selected() = journal.selected()?.takeIf { live() }
+            override fun selected() = journal.selected()?.takeIf {
+                if (it.status == Status.Spent) current() == this@RingSelection && audio.ringRetired(call)
+                else live()
+            }
 
             override fun replace(previous: Receipt, next: Receipt): Boolean {
                 if (listener == null && previous.status == Status.Active && next.status == Status.Active &&
                     confirmedStopped() != previous) return false
-                return live() && journal.replace(previous, next)
+                if (next.status == Status.Spent && journal.selected() != previous) return false
+                if (!live() || next.status == Status.Spent && !audio.retireRing(call)) return false
+                return journal.replace(previous, next)
             }
         }
 

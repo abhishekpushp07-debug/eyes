@@ -39,6 +39,7 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
     private var record = Receipt(key, initial)
     private var now = 400L
     private var claimed = {}
+    private var spending = { true }
     private var loseMoveReply = false
     private var beforeMove = {}
     private var afterMove = {}
@@ -65,6 +66,7 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
             beforeMove()
         }
         record = next
+        if (next.status == Status.Spent) return spending()
         if (next.status == Status.Active) claimed()
         if (moving) afterMove()
         return !loseMoveReply || !moving
@@ -154,6 +156,115 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
             assertSame(voice, path.current.value)
             assertEquals(listOf(CallMix("ring", true), CallMix(),
                 CallMix(blip = "connect", voiceBed = "bed", line = "voice-2")), mixes)
+        }
+    }
+
+    @Test fun aRecordingBetweenSpentAndFirstGainHoldsTheLineUntilFreshFocus() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val old = assertNotNull(ring.recover())
+            val twin = assertNotNull(ring.recover())
+            assertTrue(old.gain())
+            now += 175
+            old.sample(Control.Answer)
+            assertEquals(Status.Spent, ring.spent?.status)
+            assertEquals(17975L, ring.spent?.frame?.activeMs)
+            val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+            assertTrue(path.acquire(recording))
+            val denied = writer(selected = ring.facts)
+            val busy = denied.visit()
+            val delayed = writer(selected = ring.facts).visit()
+            assertFalse(busy.gain())
+            val paused = Receipt(key, ring.answer, 5)
+            assertEquals(paused, record)
+            assertNull(denied.screen(busy))
+            now += 90000
+            old.loss()
+            old.sample(Control.Answer)
+            assertFalse(old.gain())
+            assertFalse(twin.gain())
+            busy.loss()
+            busy.sample()
+            assertFalse(busy.gain())
+            assertNull(audio.listenRing(call))
+            assertSame(recording, path.current.value)
+            val silent = listOf(CallMix("ring", true), CallMix())
+            assertEquals(silent, mixes)
+            assertEquals(paused, record)
+            path.release(recording)
+            assertNull(path.current.value)
+            assertFalse(busy.gain())
+            assertEquals(silent, mixes)
+            val connected = writer(selected = ring.facts)
+            val fresh = connected.visit()
+            val copy = writer(selected = ring.facts).visit()
+            assertTrue(fresh.gain())
+            val grant = assertNotNull(path.current.value)
+            assertEquals(VoiceOwner.Kind.CALL, grant.kind)
+            assertFalse(delayed.gain())
+            assertFalse(copy.gain())
+            assertFalse(old.gain())
+            busy.loss()
+            old.loss()
+            assertEquals(Receipt(key, ring.answer, 6, Status.Active), record)
+            assertSame(grant, path.current.value)
+            now += 999
+            fresh.sample()
+            assertEquals(ConnectedCall("c", "0:00", "s", listOf(caption)), connected.screen(fresh))
+            now++
+            fresh.sample()
+            assertEquals("0:01", connected.screen(fresh)?.time)
+            assertEquals(Save(open, Connected("c", 1000, "s"), line.id, 1000), record.frame)
+            assertEquals(listOf<Input>(Input.CallAnswer("pick")), ring.inputs)
+            assertEquals(silent + CallMix(blip = "connect", voiceBed = "bed", line = "voice-2"), mixes)
+            fresh.loss()
+            assertTrue(audio.end(call))
+            assertFalse(audio.end(call))
+            assertNull(path.current.value)
+        }
+    }
+
+    @Test fun theSpentRingCannotRestartBeforeEitherConnectedCopyAsksForFocus() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val visit = assertNotNull(ring.recover())
+            assertTrue(visit.gain())
+            read = { if (record.status == Status.Spent) assertNull(audio.listenRing(call)) }
+            visit.sample(Control.Answer)
+            val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+            assertTrue(path.acquire(recording))
+            assertNull(audio.listenRing(call))
+            assertFalse(audio.resumeRing(call))
+            assertEquals(Receipt(key, ring.answer, 3), record)
+            assertSame(recording, path.current.value)
+            assertEquals(listOf(CallMix("ring", true), CallMix()), mixes)
+            assertEquals(listOf<Input>(Input.CallAnswer("pick")), ring.inputs)
+        }
+    }
+
+    @Test fun losingTheSpentReplyCannotReviveTheRingOrDisplaceARecordingDuringTheWrite() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val first = assertNotNull(ring.recover())
+            val copy = assertNotNull(ring.recover())
+            assertTrue(first.gain())
+            val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+            spending = {
+                assertEquals(Status.Spent, record.status)
+                assertTrue(path.acquire(recording))
+                assertNull(audio.listenRing(call))
+                false
+            }
+            first.sample(Control.Answer)
+            assertEquals(ring.start.copy(revision = 2, status = Status.Spent), record)
+            assertTrue(ring.inputs.isEmpty())
+            assertNull(ring.recover())
+            first.loss()
+            assertFalse(copy.gain())
+            assertSame(recording, path.current.value)
+            path.release(recording)
+            assertFalse(audio.resumeRing(call))
+            assertEquals(listOf(CallMix("ring", true), CallMix()), mixes)
         }
     }
 
