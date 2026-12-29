@@ -1,5 +1,6 @@
 package studio.apps.social
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -13,6 +14,10 @@ internal fun SocialHost.press(label: String) {
     val press = checkNotNull(node.config.getOrNull(SemanticsActions.OnClick)?.action) { "'$label' does not answer" }
     check(press())
 }
+
+/** Where the nodes with this label stand on the screen. */
+internal fun SocialHost.places(label: String): List<Rect> =
+    nodes().filter { label in it.said() }.map { it.boundsInRoot }
 
 private fun SemanticsNode.said(): List<String> {
     val described = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()

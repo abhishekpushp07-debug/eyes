@@ -48,9 +48,8 @@ internal class SocialEditTest {
 
     private fun feed(
         minute: StoryInstant = day(1, 20, 40),
-        keptAt: Map<PlayerPin, Int> = emptyMap(),
-    ) = FeedSource(lines.worded(edits, Cast(emptyList())), listOf(table), minute) { keptAt[it.place] }
-        .feed()
+        vararg kept: PlayerPin,
+    ) = FeedSource(lines.worded(edits, Cast(emptyList())), listOf(table), minute, kept.toSet()).feed()
 
     @Test
     fun aPostSaysWhatItSaysNowAndACommentThatCameDownSaysNothing() {
@@ -64,20 +63,46 @@ internal class SocialEditTest {
     }
 
     @Test
-    fun whatWasKeptBeforeSaysTheOldWordsAndWhatWasKeptAfterTheNew() {
-        fun words(at: Int) = feed(keptAt = mapOf(post to at)).kept.single()
-        assertEquals("Home by nine", words(2).words)
-        assertEquals("Home by ten", words(3).words)
-        assertEquals(rewritten, words(2).line.change?.at)
-        val taken = feed(keptAt = mapOf(comment to 2)).kept.single()
-        assertEquals("I saw you leave", taken.words)
-        assertTrue(taken.line.change?.gone == true)
+    fun whatTheFeedSaysNowAndWhatThePlayerTookStandSideBySide() {
+        val before = feed(kept = arrayOf(post))
+        assertEquals("Home by nine", before.kept.single().words)
+        val now = before.entries.single() as Social.PostView
+        assertEquals("Home by ten", now.words)
+        assertTrue(now.line.kept)
+        assertEquals(post.copy(seq = 3), now.line.keep, "to keep it now is to keep the new words")
+        val both = feed(kept = arrayOf(post, now.line.keep))
+        assertEquals(listOf("Home by nine", "Home by ten"), both.kept.map { it.words })
+        assertEquals(
+            rewritten,
+            both.kept
+                .first()
+                .line.change
+                ?.at,
+        )
+    }
+
+    @Test
+    fun aCommentThatCameDownIsStillWithHimWhoKeptIt() {
+        val feed = feed(kept = arrayOf(comment))
+        assertEquals("I saw you leave", feed.kept.single().words)
+        assertTrue(
+            feed.kept
+                .single()
+                .line.change
+                ?.gone == true,
+        )
+        val post = feed.entries.single() as Social.PostView
+        assertNull(
+            post.comments
+                .single()
+                .line.body,
+        )
     }
 
     @Test
     fun aKeptCommentIsStillThereWhenItsStoryEnded() {
-        val nice = mapOf(PlayerPin(pond, 6, 1) to 6)
-        assertEquals(listOf("Nice"), feed(keptAt = nice).kept.map { it.words })
+        val nice = PlayerPin(pond, 6, 1)
+        assertEquals(listOf("Nice"), feed(kept = arrayOf(nice)).kept.map { it.words })
         assertEquals(listOf("Nice"), feed(day(1, 23), nice).kept.map { it.words })
     }
 }

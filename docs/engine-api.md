@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **114 hand-written top-level types** against a limit of 120. The full JVM inventory has 374 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **114 hand-written top-level types** against a limit of 120. The full JVM inventory has 377 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -191,6 +191,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Unlock` | Opens the phone with an optional notice. |
 | `studio.engine.session.Intent$View` | Records a change to the phone shell without adding story input. |
 | `studio.engine.session.Intent$View$Companion` | Preserves the mounted read-mark call while separating it from full phone snapshots. |
+| `studio.engine.session.Intent$Watch` | One post, story or reel was opened. |
 | `studio.engine.session.Loader` | Reopens a title from its slot or starts a new game. |
 | `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
 | `studio.engine.session.PackSourceKt` | Reads catalog metadata, binds a session to verified episode digests and drops prefetched data on memory pressure. |
@@ -254,6 +255,8 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.social.Social$Feed` | Posts newest first. |
 | `studio.engine.social.Social$Line` | One line somebody put up. |
 | `studio.engine.social.Social$Note` | Belongs to Social. |
+| `studio.engine.social.Social$Past` | What earlier episodes left on the phone. |
+| `studio.engine.social.Social$Past$Companion` | Gives access to the serializer. |
 | `studio.engine.social.Social$PostView` | Belongs to Social. |
 | `studio.engine.social.Social$StoryView` | [left] story minutes of [life] remain. |
 | `studio.engine.social.Social$Thing` | Something with a place of its own, which the player can keep. |

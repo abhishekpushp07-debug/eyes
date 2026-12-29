@@ -1,0 +1,145 @@
+package studio.engine.social
+
+import kotlinx.collections.immutable.persistentSetOf
+import studio.engine.CheckedVm
+import studio.engine.director.DirectorState
+import studio.engine.director.RevealedWorld
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.vm.StoryRows
+import studio.engine.world.Inventory
+import studio.engine.world.PlayerPin
+import studio.engine.world.World
+import studio.kernel.AppId
+import studio.kernel.ContactId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.SeedEntry
+import studio.script.model.ir.SeedHistory
+import studio.script.model.ir.SysEvent
+import studio.script.model.pack.TitlePack
+import studio.script.model.story.Comment
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
+import studio.script.model.story.Post
+import studio.script.model.story.SocialTable
+import studio.script.model.story.Story
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** Two played episodes read through the public door, with the packs' own tables. */
+@Suppress("MagicNumber")
+internal class SocialReaderTest {
+    private val evening =
+        pack(
+            1,
+            listOf(
+                Op.Enter(OpContext.InThread(pond)),
+                say("Home by nine", day(1, 20)),
+                say("Sleeve", day(1, 22, 10)),
+                Op.Enter(OpContext.InThread(talk)),
+                say("Did you see it?", day(1, 22, 11), bo),
+                Op.Enter(OpContext.InThread(pond)),
+                Op.Sys(SysEvent(Edit.EDITED, mapOf(Edit.WORDS to "Home by ten")), day(1, 22, 20)),
+                Op.Lock("Night", true),
+            ),
+            SocialTable(post = listOf(Post("home", pc(1))), story = listOf(Story("sleeve", pc(2), minutes = 600))),
+            EditTable(listOf(Edit(pc(6), pc(1)))),
+        )
+    private val morning =
+        pack(
+            2,
+            listOf(
+                Op.Enter(OpContext.InThread(pond)),
+                say("You were not", day(2, 8, 9), bo),
+                say("Good morning", day(2, 8, 10)),
+                Op.Lock("Day", true),
+            ),
+            SocialTable(comment = listOf(Comment(pc(1, 2), on = "home"))),
+        )
+
+    private fun played(
+        pack: EpisodePack,
+        revealed: Int? = null,
+        vararg kept: PlayerPin,
+    ): RevealedWorld {
+        val step = CheckedVm.run(pack, World.start(villageTitle, pack))
+        val world = step.world.copy(inventory = Inventory(playerPins = persistentSetOf(*kept)))
+        val rows = StoryRows.Builder().record(step).build()
+        return RevealedWorld(world, revealed ?: world.seq, pack, rows)
+    }
+
+    private fun frame(view: RevealedWorld) =
+        SessionState(view, DirectorState(revealed = view.revealed), SessionStatus.PLAYING)
+
+    private fun Social.Feed.said() = entries.map { (it as? Social.PostView)?.words }
+
+    private val yesterday = Social.Past(listOf(played(evening)))
+
+    @Test
+    fun thePageOfYesterdayGoesOnThisMorning() {
+        val feed = Social.feed(frame(played(morning)), square, yesterday)
+        assertEquals(listOf("Good morning", "Home by ten", "Last winter"), feed.said())
+        val home = feed.entries[1] as Social.PostView
+        assertEquals("home", home.id)
+        assertEquals(listOf("You were not"), home.comments.map { it.words })
+        assertFalse("Did you see it?" in feed.toString(), "a chat is no page of this app")
+    }
+
+    @Test
+    fun aStoryOfLastNightDiesInTheNextEpisode() {
+        fun story(revealed: Int) = Social.feed(frame(played(morning, revealed)), square, yesterday).stories.single()
+        assertEquals(1, story(1).left)
+        assertEquals("Sleeve", story(1).words)
+        assertFalse(story(2).up)
+        assertEquals(day(2, 8, 10), story(2).endsAt)
+    }
+
+    @Test
+    fun atEveryLineTheFeedHoldsOnlyWhatIsRevealed() {
+        val said = listOf("Home by nine", "Sleeve", "Did you see it?", "Home by ten")
+        for (revealed in 0..said.size) {
+            val feed = Social.feed(frame(played(evening, revealed)), square).toString()
+            for ((index, words) in said.withIndex()) {
+                val expected = index < revealed && index != 2 && !(index == 0 && revealed == said.size)
+                assertEquals(expected, words in feed, "'$words' after line $revealed")
+            }
+        }
+    }
+
+    @Test
+    fun whatWasKeptLastNightHasTheWordsOfLastNight() {
+        val pins = arrayOf(PlayerPin(pond, 1, 1), PlayerPin(pond, 2, 1))
+        val feed = Social.feed(frame(played(morning, null, *pins)), square, yesterday)
+        assertEquals(listOf("Sleeve", "Home by nine"), feed.kept.map { it.words })
+        assertTrue(
+            feed.stories
+                .single()
+                .line.kept,
+        )
+    }
+
+    @Test
+    fun withoutTheEpisodesBeforeItBeginsHere() {
+        val feed = Social.feed(frame(played(morning)), square)
+        assertEquals(listOf("Good morning", "Last winter"), feed.said())
+        assertTrue(Social.feed(frame(played(morning)), chat, yesterday).entries.isEmpty())
+    }
+}
