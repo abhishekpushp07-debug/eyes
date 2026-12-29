@@ -38,7 +38,7 @@ private class Feed(
     private val lines: SeasonLines,
     private val rows: List<SocialRow>,
 ) {
-    private val feeds = lines.apps.filter { it.kind == "social" }.associateBy { it.id }
+    private val feeds = lines.feeds
     private val named = rows.filter { it.id.isNotEmpty() }.groupBy { it.id }.mapValues { it.value.first() }
     private val hosts = named.filterValues { it !is Comment }
 

@@ -7,26 +7,32 @@ import studio.kernel.StoryInstant
 import studio.script.compiler.bind.Binder
 import studio.script.compiler.bind.Laters
 import studio.script.compiler.bind.StoryTables
-import studio.script.compiler.bind.WriterTable
-import studio.script.compiler.bind.setForLater
 import studio.script.compiler.lower.Lowering
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TitleSource
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** From what the writer types to the message that sends itself. */
 @Suppress("MagicNumber")
 internal class LaterBindingTest {
     private fun bind(rows: String): Outcome<List<Op>> =
         FeedTitle(Evening(EVENING, rows)).read { source ->
-            val tables = StoryTables(listOf(WriterTable(Laters, packed = false)), emptyList())
-            val tree = Binder.bind(source, storyTree(source), tables)
-            val episode = tree.episodes.single()
-            Lowering.lower(source, tree, episode).flatMap {
-                it.pack.ops.setForLater(it.tables.of(Laters), it.sources.refs, episode.bindings.overrides.stage)
+            source.packs(StoryTables.all).single().map {
+                assertEquals(emptySet(), it.tables.keys, "The message says it. The pack needs no table")
+                it.ops
             }
+        }
+
+    private fun TitleSource.packs(tables: StoryTables): List<Outcome<EpisodePack>> =
+        Binder.bind(this, storyTree(this), tables).run {
+            episodes.map { episode -> Lowering.lower(this@packs, this, episode).map { it.pack } }
         }
 
     private fun later(
@@ -117,6 +123,23 @@ internal class LaterBindingTest {
             faults(stage("2.0")),
         )
         assertEquals(listOf(at(7, "14:10")), set(stage("\"none\"")))
+    }
+
+    /** The four lines in the way of every episode change nothing for a title that sets nothing for later. */
+    @Test
+    fun everyOtherTitleIsWhatItWasBefore() {
+        val before = StoryTables(StoryTables.all.episode.filter { it.table !== Laters }, StoryTables.all.title)
+        for (name in listOf("_fixtures/mini", "_fixtures/three", "demo-two", "tareekh")) {
+            val source =
+                assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/$name")).getOrNull(), name)
+            val packs =
+                source
+                    .packs(
+                        StoryTables.all,
+                    ).map { assertNotNull(it.getOrNull(), it.problemsOrEmpty().toString()) }
+            assertTrue(packs.isNotEmpty(), name)
+            assertEquals(source.packs(before).map { it.getOrNull() }, packs, name)
+        }
     }
 
     private companion object {

@@ -90,6 +90,7 @@ internal class StoryTables(
                 WriterTable(SocialTable.TABLE, packed = false),
                 WriterTable(StreamTable.TABLE),
                 WriterTable(EditTable.TABLE),
+                WriterTable(Laters, packed = false),
                 // 64
                 // 65
                 WriterTable(FieldSpecs.TABLE, packed = false),
