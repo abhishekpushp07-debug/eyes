@@ -27,7 +27,14 @@ public class MediaReport internal constructor(
     public val faults: List<String>,
     public val page: String,
     public val questions: String,
+    private val found: MediaFound,
 ) {
+    /** `media.json` of P75.02 for the title with this `index.json`. [engine] is what `season_reports.py --engine` prints. */
+    public fun json(
+        index: ByteArray,
+        engine: String,
+    ): String = MediaCount.of(found, index, engine).json()
+
     public companion object {
         public fun of(
             source: TitleSource,
@@ -60,8 +67,8 @@ public class MediaReport internal constructor(
             yes: SecondYes,
         ): MediaReport {
             val packs = episodes.map { it.pack }
-            val faults =
-                MediaGate(weights).faults(packs) + packs.flatMap { yes.apply(it).problemsOrEmpty() }.map { it.message }
+            val found = MediaFound(packs, weights, MediaGate(weights).faults(packs) + packs.flatMap { stale(it, yes) })
+            val faults = found.faults.map { it.sentence }
             val unasked =
                 episodes.flatMap { (pack, _, open) ->
                     val again = yes.askedAgain(pack)
@@ -72,7 +79,15 @@ public class MediaReport internal constructor(
                         }
                     (again + first.map(pack::ask)).map(SecondWord::toToml)
                 }
-            return MediaReport(faults, MediaPage(weights).html(episodes, faults), unasked.joinToString("\n"))
+            return MediaReport(faults, MediaPage(weights).html(episodes, faults), unasked.joinToString("\n"), found)
         }
+
+        private fun stale(
+            pack: EpisodePack,
+            yes: SecondYes,
+        ): List<MediaFault> =
+            yes.faults(pack).map { (item, why) ->
+                MediaThing("look", item).has(Wrong.SECOND_LOOK, "$item $why").copy(episode = pack.header.episode)
+            }
     }
 }

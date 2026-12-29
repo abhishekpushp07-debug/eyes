@@ -36,7 +36,7 @@ internal class MediaGateTest {
     private fun faults(
         change: Map<String, Int> = emptyMap(),
         pack: EpisodePack = MediaSample.pack(),
-    ): List<String> = MediaGate(MediaWeights(MediaSample.files(change))).faults(listOf(pack))
+    ): List<String> = MediaGate(MediaWeights(MediaSample.files(change))).faults(listOf(pack)).map { it.sentence }
 
     /** The same episode with other options in one question. */
     private fun EpisodePack.asking(
@@ -99,7 +99,9 @@ internal class MediaGateTest {
             val next = MediaSample.pack(header = MediaSample.header().copy(episode = 4))
             val quiet = EpisodePack(next.header, next.ops, direction = next.direction)
             val packs = listOf(first, if (isAsked) next else quiet)
-            return MediaGate(MediaWeights(MediaSample.files(change))).faults(packs).map { it.substringBefore(" of ") }
+            return MediaGate(
+                MediaWeights(MediaSample.files(change)),
+            ).faults(packs).map { it.sentence.substringBefore(" of ") }
         }
         val heavy = mapOf("place/room.glb" to 2_621)
         assertEquals(listOf("s1.e3: place room weighs 3,001 KB"), both(heavy, isAsked = false))
