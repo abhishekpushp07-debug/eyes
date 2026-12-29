@@ -32,26 +32,31 @@ internal class Sent(
     val at: StoryInstant,
 )
 
-/** Everything kept in one frame. A thing that is only revealed, and not kept, is not here. */
+/** Everything kept in one frame, or with [all] everything that could be: a thing that is not revealed is in neither. */
 internal class KeptThings(
     session: TitleSession,
     private val frame: SessionState,
     private val pack: EpisodePack,
+    private val all: Boolean,
 ) {
     private val pins = frame.visiblePins()
     private val directory: FileDirectory? = session.revealedFiles(frame)
     private val pages = mutableMapOf<AssetId, ArgumentFile?>()
     val messages: List<Kept> =
-        pins.saved
-            .sortedWith(compareBy({ it.thread.value }, { it.seq }))
-            .mapNotNull(::message)
+        if (all) {
+            frame.view.raw.threads.keys
+                .sortedBy { it.value }
+                .flatMap { thread -> bubbles(thread).mapNotNull { message(thread, it) } }
+        } else {
+            pins.saved.sortedWith(compareBy({ it.thread.value }, { it.seq })).mapNotNull(::message)
+        }
 
     fun find(source: Target): Kept? =
         when (source) {
             is Target.Message -> messages.firstOrNull { source.matches(it.source) }
             is Target.Pin -> clue(source)
-            is Target.Line -> passage(source.file, source).takeIf { source in frame.viewState.linePins }
-            is LogRowTarget -> passage(source.file, source).takeIf { source in frame.keptRows }
+            is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins }
+            is LogRowTarget -> passage(source.file, source).takeIf { all || source in frame.keptRows }
             is Target.File -> page(source.id)?.file?.details?.let { Kept(source, it.name, it.name) }
             else -> null
         }
@@ -80,11 +85,21 @@ internal class KeptThings(
 
     private fun message(pin: PlayerPin): Kept? {
         val rows = frame.view.items(OpContext.InThread(pin.thread))
-        val row = rows.getOrNull(rows.binarySearchBy(pin.seq) { it.seq }) as? Item.Bubble ?: return null
+        return (
+            rows.getOrNull(
+                rows.binarySearchBy(pin.seq) { it.seq },
+            ) as? Item.Bubble
+        )?.let { message(pin.thread, it) }
+    }
+
+    private fun message(
+        thread: ThreadId,
+        row: Item.Bubble,
+    ): Kept? {
         val at = row.at ?: return null
-        val label = frame.sourceLabel(pin.thread) ?: return null
-        val target = Target.Message(pin.thread, row.words())
-        return Kept(target, row.words(), label, Sent(pin.seq, pin.thread, row.from, at))
+        val label = frame.sourceLabel(thread) ?: return null
+        val words = row.words()
+        return Kept(Target.Message(thread, words), words, label, Sent(row.seq, thread, row.from, at))
     }
 
     private fun clue(source: Target.Pin): Kept? {

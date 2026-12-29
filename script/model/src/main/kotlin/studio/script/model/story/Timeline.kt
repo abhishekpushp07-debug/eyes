@@ -5,6 +5,8 @@ import studio.kernel.PlaceId
 import studio.kernel.StoryInstant
 import studio.script.model.frozenList
 import studio.script.model.ir.PlaceSerializer
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Target
 
 /** One line of the timeline: a person, a phone, a car. A phone is not the hand that held it, so each has its own. */
@@ -56,6 +58,9 @@ public data class Gap(
     override val until: StoryInstant get() = before.at
     val minutes: Int get() = (until - at).toInt()
     override val sources: List<Target> get() = listOf(after.source, before.source)
+
+    /** What a player hands in when he marks it. */
+    val answer: Target get() = SpanTarget(at, until, lane.value)
 }
 
 /** Two sources put one lane in two places. [needs] is the road between them; zero when both hold it at once. */
@@ -68,6 +73,9 @@ public data class Clash(
     override val at: StoryInstant get() = minOf(first.until, second.at)
     override val until: StoryInstant get() = maxOf(second.at, minOf(first.until, second.until))
     override val sources: List<Target> get() = listOf(first.source, second.source)
+
+    /** What a player hands in when he says that these two cannot both be true. */
+    val answer: Target get() = SetOf(sources.toSet())
 }
 
 /** The road between two places, the same both ways. Zero minutes joins two names of one spot. */

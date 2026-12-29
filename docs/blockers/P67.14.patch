@@ -1,0 +1,119 @@
+diff --git a/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt b/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt
+index 11c89c56d..ef0154e1c 100644
+--- a/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt
++++ b/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt
+@@ -108,6 +108,7 @@ private fun TitleSession.visibleMessage(
+     message: Target.Message,
+ ): Target? {
+     val prompt = frame.interaction ?: return null
++    if (prompt.tool == TIMELINE) return lineMessage(frame, message)
+     val board = argumentView(frame, prompt) ?: return null
+     val live = board.evidence.firstOrNull { message.matches(it.first) }?.first
+     return live ?: argumentFiles(frame).firstNotNullOfOrNull { page ->
+diff --git a/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt b/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt
+index 3039d0593..5cd7a7932 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt
+@@ -70,13 +70,8 @@ private fun near(
+ private fun RegionAt.accepts(selected: RegionAt?): Boolean =
+     selected != null && clip == selected.clip && region == selected.region && selected.frame in frame..through
+ 
+-/** Like a time of day: at least half of what was marked lies inside. */
+-private fun SpanTarget.accepts(selected: SpanTarget?): Boolean {
+-    if (selected == null || lane != selected.lane) return false
+-    val inside = minOf(to, selected.to) - maxOf(from, selected.from)
+-    val outside = selected.to - selected.from - inside
+-    return inside >= maxOf(outside, NOTHING)
+-}
++/** A silence is named by both its ends. One that is only near is what a clock that nobody has turned shows. */
++private fun SpanTarget.accepts(selected: SpanTarget?): Boolean =
++    selected != null && from == selected.from && to == selected.to && (lane == null || lane == selected.lane)
+ 
+ private const val ONE = 1
+-private const val NOTHING = 0L
+diff --git a/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt b/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
+index 1642af915..c7b3ea71b 100644
+--- a/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
++++ b/engine/src/test/kotlin/studio/engine/night/TimelineQuestionTest.kt
+@@ -1,6 +1,8 @@
+ package studio.engine.night
+ 
+ import studio.engine.query.answerOnLine
++import studio.engine.query.forgottenClocks
++import studio.engine.query.localToolOptions
+ import studio.engine.vm.Input
+ import studio.script.model.ir.SetOf
+ import studio.script.model.ir.Target
+@@ -20,6 +22,26 @@ internal class TimelineQuestionTest {
+             assertEquals("sent", night.answer(gap.answer))
+         }
+ 
++    /** Without the guard's book the silence runs on to the ticket. He may say so, and he is wrong. */
++    @Test
++    fun aSilenceThatIsOnlyThereBecauseSomethingIsMissingIsAMiss() =
++        asked { night ->
++            night.keep("I saw him")
++            val (gap) = night.board().gaps()
++            assertEquals("missed", night.answer(gap.answer))
++            assertEquals(emptyList(), night.session.forgottenClocks(night.frame, gap, emptySet()))
++        }
++
++    @Test
++    fun aMissNamesTheClockHeHasReadAboutAndNotTurned() =
++        asked { night ->
++            night.keep("I saw him")
++            night.keepLine()
++            val (gap) = night.board().gaps()
++            assertEquals("missed", night.answer(gap.answer))
++            assertEquals(listOf(BOOK), night.session.forgottenClocks(night.frame, gap, emptySet()).map { it.id })
++        }
++
+     @Test
+     fun whatHeHasNotKeptHeCannotHandIn() =
+         asked { night ->
+@@ -35,6 +57,14 @@ internal class TimelineQuestionTest {
+             assertEquals("sent", night.answer(SetOf(setOf(GATE, seen))))
+         }
+ 
++    /** The list is the way of last resort. It asks for nothing to be kept, and it names nothing he cannot read. */
++    @Test
++    fun theListOffersWhatHeCouldHaveKept() =
++        asked { night ->
++            val offered = night.session.localToolOptions(night.frame, MISSES, NO_TIME)
++            assertEquals(listOf("Twelve minutes", "Those two"), offered.map { it.label })
++        }
++
+     private fun Night.answer(target: Target): String {
+         var result = "refused"
+         val input = Input.Submit(ONE, target)
+@@ -51,3 +81,6 @@ internal class TimelineQuestionTest {
+             test(night)
+         }
+ }
++
++private const val MISSES = 3
++private const val NO_TIME = 0L
+diff --git a/engine/src/test/kotlin/studio/engine/vm/TargetFormsTest.kt b/engine/src/test/kotlin/studio/engine/vm/TargetFormsTest.kt
+index 241c56c13..e9e12b719 100644
+--- a/engine/src/test/kotlin/studio/engine/vm/TargetFormsTest.kt
++++ b/engine/src/test/kotlin/studio/engine/vm/TargetFormsTest.kt
+@@ -115,14 +115,14 @@ internal class TargetFormsTest {
+     }
+ 
+     @Test
+-    fun aSpanCrossesMidnightAndHalfOfWhatWasMarkedLiesInside() {
++    fun aSpanIsNamedByBothItsEndsAndByItsLaneWhenItHasOne() {
+         val span = SpanTarget(noon, noon + HALF_DAY, "ash")
+-        assertTrue(span.matches(SpanTarget(noon - SLACK, noon + SLACK.toLong(), "ash")))
+-        assertFalse(span.matches(SpanTarget(noon - SLACK - B, noon + SLACK.toLong(), "ash")))
+-        assertTrue(span.matches(SpanTarget(noon + HALF_DAY, noon + HALF_DAY, "ash")))
+-        assertFalse(span.matches(SpanTarget(noon - B, noon - B, "ash")))
++        assertTrue(span.matches(SpanTarget(noon, noon + HALF_DAY, "ash")))
++        assertFalse(span.matches(SpanTarget(noon, noon + HALF_DAY - B, "ash")))
++        assertFalse(span.matches(SpanTarget(noon + B.toLong(), noon + HALF_DAY, "ash")))
+         assertFalse(span.matches(SpanTarget(noon, noon + HALF_DAY)))
+         assertFalse(span.matches(SpanTarget(noon, noon + HALF_DAY, "kit")))
++        assertTrue(SpanTarget(noon, noon + HALF_DAY).matches(SpanTarget(noon, noon + HALF_DAY, "kit")))
+     }
+ 
+     @Test

@@ -77,9 +77,9 @@ internal class TimelineBook(
     fun bind(pack: EpisodePack): EpisodePack {
         val table = table(FileOrigin(pack.header.season, pack.header.episode)) ?: return pack
         val named = places.filterKeys { place -> table.facts.any { it.place == place } }
-        val direction = pack.direction + (TimelineTable.NAME to table.toJson())
+        val tables = pack.tables + (TimelineTable.TABLE.name to TimelineTable.TABLE.encode(table))
         return with(pack) {
-            EpisodePack(header, ops, interactions, pages, pins, named + places, assets, direction, infoPages)
+            EpisodePack(header, ops, interactions, pages, pins, named + places, assets, direction, infoPages, tables)
         }.withHashes()
     }
 

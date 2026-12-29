@@ -123,6 +123,7 @@ private fun TitleSession.visibleInput(
     when {
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
+        prompt.tool == TIMELINE -> standsOnLine(frame, input.target, listed = true)
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
         else -> false
     }

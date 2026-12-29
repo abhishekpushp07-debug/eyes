@@ -10,6 +10,7 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.script.model.story.LaneId
@@ -57,8 +58,9 @@ internal class TimelineBookTest {
         val clues = facts.filter { it.source is Target.Pin } + more
         val known = clock.copy(told = null)
         assertEquals(TimelineTable(lanes.drop(ONE), clues, listOf(known), listOf(way), QUIET), second)
-        for (table in listOf(first, second)) {
-            assertEquals(table, TimelineTable.read(mapOf(TimelineTable.NAME to table.toJson())))
+        for (episode in title.season.episodes) {
+            val table = book.table(FileOrigin(episode.pack.header.season, episode.pack.header.episode))
+            assertEquals(table, TimelineTable.TABLE.of(book.bind(episode.pack)))
         }
         assertEquals(minute("23:58"), book.truth(facts[ONE]).at)
     }
@@ -96,7 +98,7 @@ internal class TimelineBookTest {
         assertEquals(listOf(SLOW), second.clocks.map { it.offset })
         assertEquals("photo", second.facts.first().clock)
         val packs = title.season.episodes.map { book.bind(it.pack) }
-        assertEquals(second, TimelineTable.read(packs.last().direction))
+        assertEquals(second, TimelineTable.TABLE.of(packs.last()))
         assertEquals("Harbour", packs.last().places[PlaceId("harbour")])
         assertNull(packs.first().places[PlaceId("harbour")])
         val none = title.book("[[lane]]\nid = \"cart\"\nname = \"The book cart\"\n")

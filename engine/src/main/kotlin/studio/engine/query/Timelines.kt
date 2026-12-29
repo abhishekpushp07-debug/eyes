@@ -54,9 +54,16 @@ public class Timelines private constructor(
     public fun board(
         session: TitleSession,
         frame: SessionState,
+    ): Board = board(session, frame, all = false)
+
+    /** With [all] the line as it would be if he had kept everything he can read. The list of last resort needs it. */
+    internal fun board(
+        session: TitleSession,
+        frame: SessionState,
+        all: Boolean,
     ): Board {
         if (frame !== session.state.value || frame.view.pack?.header != pack.header) return EMPTY
-        val kept = KeptThings(session, frame, pack)
+        val kept = KeptThings(session, frame, pack, all)
         val stated =
             table.facts.mapNotNull { fact ->
                 kept.find(fact.source)?.let { it to Entry(fact.copy(source = it.source), it.text, it.from) }
@@ -90,9 +97,9 @@ public class Timelines private constructor(
     public companion object {
         private const val RIGHT = 0
         private val NOTHING = TimelineTable(emptyList(), emptyList())
-        private val EMPTY = Board(NOTHING, persistentListOf(), persistentListOf(), persistentListOf())
+        internal val EMPTY = Board(NOTHING, persistentListOf(), persistentListOf(), persistentListOf())
 
         /** Null when the title keeps no timeline in this episode. */
-        public fun of(pack: EpisodePack): Timelines? = TimelineTable.read(pack.direction)?.let { Timelines(it, pack) }
+        public fun of(pack: EpisodePack): Timelines? = TimelineTable.TABLE.of(pack)?.let { Timelines(it, pack) }
     }
 }

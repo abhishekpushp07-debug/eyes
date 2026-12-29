@@ -7,20 +7,27 @@ import org.junit.Test
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PlaceId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Target
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class TimelineTableTest {
     @Test
     fun everythingComesBackAndDefaultsAreNotWritten() {
-        assertEquals(full, read(full.toJson()))
+        assertEquals(full, read(json(full)))
         val bare = TimelineTable(listOf(guard), listOf(TimelineTable.Fact(ROW, guard.id, NOON)))
-        assertEquals(bare, read(bare.toJson()))
-        assertEquals(setOf("lanes", "facts"), bare.toJson().keys)
-        assertEquals(setOf("source", "lane", "at"), ((bare.toJson()["facts"] as JsonArray).single() as JsonObject).keys)
+        assertEquals(bare, read(json(bare)))
+        assertEquals(setOf("lanes", "facts"), json(bare).keys)
+        assertEquals(setOf("source", "lane", "at"), ((json(bare)["facts"] as JsonArray).single() as JsonObject).keys)
     }
 
     @Test
@@ -33,34 +40,51 @@ class TimelineTableTest {
 
     @Test
     fun aTitleWithoutATableHasNoTimeline() {
-        assertNull(TimelineTable.read(emptyMap()))
+        assertNull(TimelineTable.TABLE.of(pack))
     }
 
     @Test
     fun aTableThatDoesNotHoldTogetherIsNoTable() {
         val fact = full.facts.first()
         val broken =
-            listOf(
-                full.copy(lanes = full.lanes + guard),
-                full.copy(lanes = full.lanes + TimelineTable.Lane(LaneId("nobody"))),
-                full.copy(lanes = full.lanes + car.copy(LaneId("both"), contact = guard.contact)),
-                full.copy(facts = listOf(fact.copy(lane = LaneId("stranger")))),
-                full.copy(facts = listOf(fact.copy(clock = "sundial"))),
-                full.copy(facts = listOf(fact.copy(lasts = -ROAD))),
-                full.copy(ways = listOf(Way(HALL, YARD, minutes = -ROAD))),
-                full.copy(ways = listOf(Way(HALL, HALL, minutes = ROAD))),
-                full.copy(ways = full.ways + Way(YARD, HALL, minutes = FAST)),
-                full.copy(shortest = ROAD - ROAD),
-                full.copy(clocks = full.clocks + full.clocks),
+            listOf<() -> TimelineTable>(
+                { full.copy(lanes = full.lanes + guard) },
+                { full.copy(lanes = full.lanes + TimelineTable.Lane(LaneId("nobody"))) },
+                { full.copy(lanes = full.lanes + car.copy(LaneId("both"), contact = guard.contact)) },
+                { full.copy(facts = listOf(fact.copy(lane = LaneId("stranger")))) },
+                { full.copy(facts = listOf(fact.copy(clock = "sundial"))) },
+                { full.copy(facts = listOf(fact.copy(lasts = -ROAD))) },
+                { full.copy(ways = listOf(Way(HALL, YARD, minutes = -ROAD))) },
+                { full.copy(ways = listOf(Way(HALL, HALL, minutes = ROAD))) },
+                { full.copy(ways = full.ways + Way(YARD, HALL, minutes = FAST)) },
+                { full.copy(shortest = ROAD - ROAD) },
+                { full.copy(clocks = full.clocks + full.clocks) },
             )
-        for (table in broken) assertNull(read(table.toJson()), "$table")
-        assertNull(read(JsonObject(full.toJson() + ("lanes" to JsonPrimitive("text")))))
-        assertNull(read(JsonObject(full.toJson() + ("extra" to JsonPrimitive("text")))))
+        for (table in broken) assertFailsWith<IllegalArgumentException> { table() }
+        assertNull(read(JsonObject(json(full) + ("lanes" to JsonArray(emptyList())))))
+        assertNull(read(JsonObject(json(full) + ("lanes" to JsonPrimitive("text")))))
+        assertNull(read(JsonObject(json(full) + ("extra" to JsonPrimitive("text")))))
     }
 
-    private fun read(record: JsonObject) = TimelineTable.read(mapOf(TimelineTable.NAME to record))
+    private fun json(table: TimelineTable) = TimelineTable.TABLE.encode(table)
+
+    private fun read(record: JsonObject) =
+        TimelineTable.TABLE.of(pack.withTables(mapOf(TimelineTable.TABLE.name to record)))
 }
 
+private val pack =
+    EpisodePack(
+        PackHeader(
+            TitleId("sample"),
+            SeasonId("s"),
+            FAST,
+            "",
+            checkNotNull(StoryDate.parse("1 Jan 2030").getOrNull()),
+            "",
+        ),
+        listOf(Op.Lock("End", true)),
+        emptyList(),
+    )
 private const val ROAD = 12
 private const val FAST = 7
 private const val NOON_MINUTE = 720L
