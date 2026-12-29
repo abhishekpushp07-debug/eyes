@@ -31,7 +31,8 @@ internal class ClipRoute(form: ClipForm, small: Boolean = true, bad: Boolean = f
     val player = engine.open(clip)
     private val view = ImagePoint(400f, 300f)
     val zoom = ClipZoom(view * 3f, view)
-    private val twins = ClipTwins(StepControls(player), zoom, view, { now }, 700)
+    var clock: () -> Long = { now }
+    private val twins = ClipTwins(StepControls(player), zoom, view, { clock() }, 700)
     val answer = ClipQuestion(clip, form).enter(twins::cancel)
     val sent = mutableListOf<Target>()
     val point = RegionId("p")

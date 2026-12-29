@@ -70,4 +70,26 @@ class ClipTwinsTest {
         valid.activate()
         assertEquals(1, sent.size)
     }
+
+    @Test fun aStaleSecondPressCannotSendOrCancelANestedRearm() {
+        for (sampleBefore in listOf(false, true)) with(ClipRoute(ClipForm.MOMENT, small = false)) {
+            tap("DESCRIPTION", "First change", "ARM")
+            val shown = checkNotNull(answer.preview)
+            val stale = findButton(buttons(), "CONFIRM")
+            now = 699
+            clock = {
+                clock = { now }
+                val sample = now
+                now = 700
+                tap("ARM")
+                if (sampleBefore) sample else now
+            }
+            stale.activate()
+            assertTrue(answer.preview === shown)
+            assertTrue(sent.isEmpty())
+            now += 699
+            tap("CONFIRM")
+            assertEquals(shown.target, sent.single())
+        }
+    }
 }

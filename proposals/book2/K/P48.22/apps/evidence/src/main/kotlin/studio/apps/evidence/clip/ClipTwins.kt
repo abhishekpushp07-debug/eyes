@@ -11,16 +11,19 @@ internal class ClipTwins(
     private val timeoutMs: Long,
 ) {
     private val center = viewport * .5f
-    private var armed: ClipPreview? = null
-    private var start = 0L
+    private class Arm(val preview: ClipPreview, val start: Long)
+    private var armed: Arm? = null
 
     fun cancel() {
         armed = null
     }
 
     fun armedFor(shown: ClipPreview): Boolean {
+        val pending = armed ?: return false
         val now = nowMs()
-        if (shown !== armed || now < start || now - start >= timeoutMs) cancel()
+        // A nested timeout can rearm the same preview during the clock read.
+        if (armed !== pending) return false
+        if (shown !== pending.preview || now < pending.start || now - pending.start >= timeoutMs) cancel()
         return armed != null
     }
 
@@ -30,8 +33,8 @@ internal class ClipTwins(
             cancel()
             confirm(shown)
         } else {
-            start = nowMs()
-            armed = shown.takeIf { start >= 0 && timeoutMs > 0 }
+            val start = nowMs()
+            armed = if (start >= 0 && timeoutMs > 0) Arm(shown, start) else null
         }
     }
 
