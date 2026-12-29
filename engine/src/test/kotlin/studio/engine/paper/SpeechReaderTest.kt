@@ -224,7 +224,7 @@ internal class SpeechReaderTest {
             paper.lines.map { it.by to it.text },
         )
         val his = paper.lines.filter { it.by != null }
-        assertEquals(listOf("10:01", "10:03").map(::at), his.take(TWO).map { it.at })
+        assertEquals(listOf(at("10:01"), at("10:03"), null), his.map { it.at }, "a minute stands in the margin only where it changes")
         assertNull(room { it.copy(paper = null) }.also { it.sayAll() }.paper(), "the writer gave it no title")
     }
 

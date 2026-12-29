@@ -14,6 +14,8 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.script.model.ir.Body
 import studio.script.model.ir.ClauseTarget
+import studio.script.model.story.ClauseRule
+import studio.script.model.story.Statement
 import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,8 +26,10 @@ import kotlin.test.assertTrue
 internal class StatementReaderTest {
     private val SessionClock.frame: SessionState get() = director.state.value
 
-    private fun atTheDesk(check: SessionClock.(StatementReader) -> Unit) =
-        Desk.episode().sessionClock().use { time ->
+    private fun atTheDesk(
+        form: Statement = Desk.form,
+        check: SessionClock.(StatementReader) -> Unit,
+    ) = Desk.episode(form).sessionClock().use { time ->
             time.perform(Intent.SetPace(Pace.INSTANT))
             time.perform(Intent.Unlock())
             time.followNotices()
@@ -55,6 +59,19 @@ internal class StatementReaderTest {
             assertEquals(Signing.MISSING, sign(reader, page.write(OPENED)))
             assertEquals(emptyList(), director.journal.inputs)
         }
+
+    @Test
+    fun twoSentencesThatShutEachOtherOutAreSentOneAtATime() {
+        val tagged = Desk.form.clauses.map { if (it.id == "knew") it.copy(says = listOf("knew")) else it }
+        val rule = ClauseRule("Did you know, or did you open it?", apart = listOf("deed", "knew"))
+        val form = Desk.form.copy(clauses = tagged, rules = listOf(rule))
+        atTheDesk(form) { reader ->
+            assertEquals(Signing.MISSING, sign(reader, reader.page(frame).write(OPENED).write(KNEW)))
+            assertEquals(emptyList(), director.journal.inputs)
+            assertEquals(Signing.SENT, sign(reader, reader.page(frame).write(KNEW)))
+        }
+        atTheDesk(form) { reader -> assertEquals(Signing.SENT, sign(reader, reader.page(frame).write(OPENED))) }
+    }
 
     @Test
     fun thePageComesBackAsItWasGivenAndTheInkIsDry() =

@@ -95,11 +95,11 @@ public class Composition private constructor(
 
     private fun placeOf(clause: Int): Int = slots.indexOfFirst { clause in it }
 
+    /** The place of the line he wrote last of those that break the rule, else the first where one could stand that keeps it. */
     private fun missing(rule: ClauseRule): Missing? {
-        val said = standing.find { rule.says in clauses[it].says }
-        val broken = if (rule is ClauseRule.Needs) said == null else said != null
-        if (!broken) return null
-        val clause = said ?: clauses.indexOfFirst { rule.says in it.says && !it.retired }
+        if (rule.keeps(standing.map(clauses::get))) return null
+        val meant = { clause: Clause -> clause.says.any(rule.tags::contains) }
+        val clause = standing.findLast { meant(clauses[it]) } ?: clauses.indexOfFirst { meant(it) && !it.retired }
         return Missing(rule.why, placeOf(clause).takeIf { it in slots.indices })
     }
 

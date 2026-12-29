@@ -71,7 +71,7 @@ internal class QuotedTest {
             ops,
             listOf(InteractionDef(Presentation.TOOL, "statement", Resolution.COMMIT, "Sign.", null, listOf(signature))),
             mapOf(QuoteTable.TABLE.name to QuoteTable.TABLE.encode(quotes)),
-            statements = mapOf("first" to form),
+            statements = mapOf("first" to form.copy(at = line(SIGNS))),
         )
     }
 
@@ -185,6 +185,7 @@ internal class QuotedTest {
         const val LATER = 9L
         const val PAGE_ONE = 2
         const val PAGE_TWO = 4
+        const val SIGNS = 3
         const val TAKEN = 24
     }
 }

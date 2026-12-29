@@ -72,8 +72,8 @@ internal class ComposedJournalTest {
         return running.journal to file(result = result.copy(replay = codes)).season
     }
 
-    private fun RevealedWorld.words() =
-        signedStatements().map { paper ->
+    private fun List<WrittenPaper>.words() =
+        map { paper ->
             paper.lines.map { it.text to it.struck } to paper.signed?.at
         }
 
@@ -84,14 +84,14 @@ internal class ComposedJournalTest {
             for (seed in ONE..PAGES) {
                 val route = Die(seed).pages()
                 val played = desk.play(*route.toTypedArray())
-                val live = RevealedWorld(played.first, played.first.seq, desk.second).words()
+                val live = RevealedWorld(played.first, played.first.seq, desk.second).signedStatements().words()
                 assertEquals(ONE, live.size, "$seed")
                 val (journal, season) = desk.saved(played)
                 assertEquals<List<Input>>(route, journal.inputs, "$seed")
                 assertEquals<List<Input>>(route, desk.kept(played).inputs, "$seed")
                 val key = played.first.episode
-                val past = History(desk.first) { desk.second }.episodes(key.copy(episode = key.episode.inc()), season)
-                assertEquals(live, past.single().words(), "$seed")
+                val past = History(desk.first) { desk.second }.papers(key.copy(episode = key.episode.inc()), season)
+                assertEquals(live, past.words(), "$seed")
                 struck += live.single().first.count { (_, out) -> out }
             }
             assertTrue(struck > STRUCK, "$struck")
@@ -112,7 +112,7 @@ internal class ComposedJournalTest {
                     listOf(anything),
                 )
             val world = later.play(*journal.inputs.toTypedArray()).first
-            val paper = RevealedWorld(world, world.seq, later.second).words().single()
+            val paper = RevealedWorld(world, world.seq, later.second).signedStatements().words().single()
             assertEquals(listOf(expected to false), paper.first)
         }
     }
@@ -125,7 +125,7 @@ internal class ComposedJournalTest {
         val better = Clause("noon", "On Monday, at noon.", slot = "day", says = listOf("day"))
         val later = Desk.episode(Desk.form.copy(clauses = clauses + better))
         val world = later.play(*journal.inputs.toTypedArray()).first
-        val paper = RevealedWorld(world, world.seq, later.second).words().single()
+        val paper = RevealedWorld(world, world.seq, later.second).signedStatements().words().single()
         assertEquals(listOf("On Monday I had the key." to false, "I opened the box." to false), paper.first)
     }
 

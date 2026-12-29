@@ -14,6 +14,7 @@ import studio.engine.vm.Input
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.Outcome
+import studio.kernel.SeasonId
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.script.model.Cast
@@ -37,17 +38,22 @@ import studio.script.model.story.Clause
 import studio.script.model.story.ClauseRule
 import studio.script.model.story.Clauses
 import studio.script.model.story.Statement
+import studio.script.model.story.StoryLine
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
 private val desk = ThreadId("desk")
 private const val FIRST = 0
+
+/** Where the officer's question stands in the script. */
+private const val ASKED = 2
+private const val EPISODE = 1
 private const val NOW = 0L
 
 /** Four lines at a lock and key office. The paper wants a day, and the officer wants to hear what he did. */
 internal val statementForm =
     Statement(
-        ask = FIRST,
+        at = StoryLine(SeasonId("s1"), EPISODE, ASKED),
         kind = Statement.Kind.STATEMENT,
         clauses =
             listOf(
@@ -59,7 +65,7 @@ internal val statementForm =
                 Clause("empty", "It was empty.", slot = "thing"),
                 Clause("knew", "I knew."),
             ),
-        rules = listOf(ClauseRule.Needs("day", "Which day was it?")),
+        rules = listOf(ClauseRule("Which day was it?", needs = "day")),
         paper =
             Statement.Paper(
                 AssetId("form"),

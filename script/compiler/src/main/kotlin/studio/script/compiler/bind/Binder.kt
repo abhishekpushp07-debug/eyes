@@ -172,7 +172,11 @@ private class EpisodeBinder(
     }
 
     fun resolve(assets: ModelFiles?): Overrides {
-        val choices = entries("choice") { InteractionBinding.read(anchors, it).checked()?.let { b -> b.item.ref to b } }
+        val forms = ClauseBinding(anchors, file)
+        val choices =
+            entries("choice") {
+                InteractionBinding.read(anchors, forms.opened(it)).checked()?.let { b -> b.item.ref to b }
+            }
         val pins = entries("pin") { PinBinding.read(anchors, it).checked()?.let { b -> b.pin.ref to b } }
         val art = entries("art") { ArtBinding.read(anchors, it).checked()?.let { b -> b.item.ref to b } }
         val stages =
