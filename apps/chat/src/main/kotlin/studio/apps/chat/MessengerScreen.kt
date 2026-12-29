@@ -52,6 +52,7 @@ import studio.apps.chat.timeline.HeaderDate
 import studio.apps.chat.timeline.LocalEarlierAccess
 import studio.apps.chat.timeline.LocalHeaderDate
 import studio.apps.chat.timeline.messengerTimeline
+import studio.apps.chat.watch.watcherPages
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
@@ -189,9 +190,11 @@ private fun ChatPlugin.messengerThread(
         }
     searchablePage(host, local, route.threadId) { entry, searching ->
         chatControls(host, route, playback) {
-            Column(Modifier.fillMaxSize()) {
-                sessionHeader(local, route.threadId, style, shared, entry)
-                messengerTimeline(host, route, covered || searching, shared)
+            watcherPages(host) { watching ->
+                Column(Modifier.fillMaxSize()) {
+                    sessionHeader(local, route.threadId, style, shared, entry)
+                    messengerTimeline(host, route, covered || searching || watching, shared)
+                }
             }
         }
     }

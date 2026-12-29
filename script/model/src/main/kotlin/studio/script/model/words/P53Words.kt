@@ -17,6 +17,9 @@ public object P53Words {
     /** The last line of the way that needs no phone. The other ways name their app there. */
     public const val IN_PERSON: String = "watch.in.person"
 
+    /** Spoken at the end of a row that somebody else never had before his eyes. */
+    public const val NOT_READ: String = "watch.not.read"
+
     internal val words =
         PhaseWords(
             "watch.",
@@ -48,5 +51,6 @@ public object P53Words {
                     "Send another way, {count} more",
                 ),
             IN_PERSON to Line("Aamne-saamne", "आमने-सामने", "In person"),
+            NOT_READ to Line("nahin padha", "नहीं पढ़ा", "not read"),
         )
 }
