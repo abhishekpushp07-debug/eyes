@@ -2,6 +2,7 @@ package studio.ui.phone.lock
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
@@ -94,6 +95,18 @@ internal class PreviouslyTest {
         }
 
     private fun ComposeView.swipe(way: Offset) = swipe(Offset(width / HALF, height / HALF), way)
+
+    @Test
+    fun backGoesOneCardBackAndNeverPastTheLock() =
+        lock {
+            repeat(TWO) { turn() }
+            for (words in listOf("Wick.", LINE)) {
+                (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+                settleShell()
+                assertTrue(words in shellText(), "$words: ${shellText()}")
+            }
+            assertEquals(NONE, resumed)
+        }
 
     @Test
     fun aNewReturnBeginsAtTheLockAgain() =
