@@ -29,7 +29,7 @@ internal class FacesTest {
     private val cast = Cast(listOf(Contact(ann, "Ann Verghese", avatar = AssetId("ann-face"))))
     private val art =
         mapOf("tea" to AssetRef("tea", "photo", false, "16:9", picture = PictureMetadata("A cup of tea", emptyList())))
-    private val faces = Faces(cast, Words.of("en"), { art[it.value] }) { it.seq == 1 }
+    private val faces = Faces(cast, Words.of("en"), { art[it.value] }) { it == "s1" }
 
     private fun at(
         day: Int,
@@ -112,7 +112,7 @@ internal class FacesTest {
                     persistentListOf(),
                     persistentListOf(
                         Social.StoryView(
-                            "s",
+                            "s$seq",
                             line(seq, body),
                             at(15, 490),
                             left,
@@ -128,6 +128,7 @@ internal class FacesTest {
         val open = card(1, 10, Body.Text("Never sleeping again"))
         assertEquals("Never sleeping again", open.words)
         assertEquals(StoryLife(10, 600, "08:10", seen = true), open.life)
+        assertEquals(StoryLife(0, 600, "08:10"), card(2, 0, null).life)
         assertEquals("", card(2, 0, null).words)
     }
 }

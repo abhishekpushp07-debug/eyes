@@ -18,6 +18,7 @@ public object P63Words {
     public const val FEED_END: String = "social.feed.end"
     public const val FEED_NEWER_ONE: String = "social.feed.newer.one"
     public const val FEED_NEWER_COUNT: String = "social.feed.newer.count"
+    public const val DRAFT_POST: String = "social.draft.post"
     public const val LIKE_ONE: String = "social.like.one"
     public const val LIKE_COUNT: String = "social.like.count"
     public const val COMMENT_ONE: String = "social.comment.one"
@@ -116,6 +117,7 @@ public object P63Words {
             FEED_END to Line("Isse pehle kuch nahi.", "इससे पहले कुछ नहीं।", "Nothing earlier."),
             FEED_NEWER_ONE to Line("1 nayi post", "1 नई पोस्ट", "1 newer post"),
             FEED_NEWER_COUNT to Line("{count} nayi posts", "{count} नई पोस्ट", "{count} newer posts"),
+            DRAFT_POST to Line("Daal do", "डाल दो", "Post"),
             LIKE_ONE to Line("1 like", "1 लाइक", "1 like"),
             LIKE_COUNT to Line("{count} likes", "{count} लाइक", "{count} likes"),
             COMMENT_ONE to Line("1 comment", "1 कमेंट", "1 comment"),

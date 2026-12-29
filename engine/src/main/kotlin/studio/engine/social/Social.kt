@@ -7,12 +7,15 @@ import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.model.Cast
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.story.Reel
@@ -43,6 +46,18 @@ public object Social {
         frame: SessionState,
         app: AppId,
     ): Intent? = frame.attendTo(app)
+
+    /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now. */
+    public fun keep(
+        frame: SessionState,
+        line: Line,
+    ): Input? = frame.touchKeep(line.keep)
+
+    /** The conversations that are pages of [app]. */
+    public fun pages(
+        cast: Cast,
+        app: AppId,
+    ): List<ThreadId> = cast.pages(app).map { it.id }
 
     /** Lines of others on the pages of [app] that the player has not had before him. */
     public fun unread(

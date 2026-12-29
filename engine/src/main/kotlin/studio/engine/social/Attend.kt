@@ -1,11 +1,14 @@
 package studio.engine.social
 
+import studio.engine.query.hasPinRoom
 import studio.engine.query.incomingMessages
 import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.interactive
+import studio.engine.vm.Input
+import studio.engine.world.PlayerPin
 import studio.kernel.AppId
 import studio.script.model.ir.OpContext
 
@@ -34,5 +37,14 @@ private fun SessionState.read(
     if (page == here) return Intent.Read(page.id, view.incomingMessages().getValue(page.id).last(), playback)
     return Intent.Focus(page).takeIf { director.composing == null && director.ready == null }
 }
+
+/** What a touch on "keep" plays. A line can be taken only in the episode that brought it, and only while there is room. */
+internal fun SessionState.touchKeep(pin: PlayerPin): Input? =
+    when {
+        pin.episode != episode.episode || pin.seq < FIRST_LIVE -> null
+        pin in view.raw.inventory.playerPins -> Input.DropPin(pin.thread, pin.seq)
+        hasPinRoom() -> Input.SavePin(pin.thread, pin.seq)
+        else -> null
+    }
 
 private const val NONE = 0

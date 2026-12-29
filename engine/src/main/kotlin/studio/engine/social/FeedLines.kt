@@ -58,5 +58,5 @@ internal fun Cast.pages(app: AppId): List<ThreadDef> = threads.filter { it.kind 
 
 private fun List<FeedLine>.seedsFirst() = sortedBy { if (it.place.seq < FIRST_LIVE) BEFORE else it.place.episode }
 
-private const val FIRST_LIVE = 1
+internal const val FIRST_LIVE = 1
 private const val BEFORE = 0

@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.apps.social.story.StoryCard
 import studio.apps.social.story.StoryLife
 import studio.engine.social.Social
-import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
@@ -21,7 +20,7 @@ internal class Faces(
     private val cast: Cast,
     private val lexicon: Lexicon,
     private val art: (AssetId) -> AssetRef?,
-    private val seen: (PlayerPin) -> Boolean,
+    private val seen: (String) -> Boolean,
 ) {
     fun feed(
         title: String,
@@ -75,7 +74,7 @@ internal class Faces(
 
     private fun card(story: Social.StoryView): StoryCard {
         val line = story.line
-        val life = StoryLife(story.left, story.life, clock(story.endsAt), seen(line.place), line.kept)
+        val life = StoryLife(story.left, story.life, clock(story.endsAt), seen(story.id), line.kept)
         val picture = (line.body as? Body.Media)?.assets?.firstOrNull()
         return StoryCard(story.id, person(line.from).name, life, picture, line.body.words())
     }
