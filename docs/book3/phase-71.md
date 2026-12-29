@@ -232,7 +232,7 @@ Done when:
 
 Depends on: P71.08
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/QuoteBinding.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/check/QuoteCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt`, `script/model/src/main/kotlin/studio/script/model/story/QuoteTable.kt`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/QuoteBinding.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt`, `script/model/src/main/kotlin/studio/script/model/story/QuoteTable.kt`
 
 `[[quote]] at = 'message(kit, "Page one.")' paper = "e1/first" says = "knew"`. The season is checked as a whole: the paper is of an earlier point of the season,
 the tag exists. If the line can be reached on a road without that sentence, the writer gets a warning with the road: his line will stand alone there.

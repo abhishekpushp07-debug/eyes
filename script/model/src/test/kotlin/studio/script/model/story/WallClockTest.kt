@@ -2,6 +2,7 @@ package studio.script.model.story
 
 import studio.kernel.AssetId
 import studio.kernel.StoryInstant
+import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -105,13 +106,10 @@ internal class WallClockTest {
         val b = a.copy(id = "b", camera = a.camera.copy(fastMs = 4 * MINUTE))
         val clock = WallClock(wall(listOf(a, b)), films)
         assertEquals(emptyList(), WallLanes(clock).holes)
-        assertEquals(
-            8L..12L,
-            WallLanes(clock.right())
-                .holes
-                .single()
-                .minutes(),
-        )
+        val hole = WallLanes(clock.right()).holes.single()
+        assertEquals(8L..12L, hole.minutes())
+        val starts = clock.wall.span.starts
+        assertEquals(SpanTarget(starts + 8, starts + 12, "north"), clock.wall.gap(hole))
     }
 
     @Test
@@ -171,11 +169,11 @@ internal class WallClockTest {
                 for ((feed, picture) in feeds.zip(seen)) {
                     val part = lanes[feed].singleOrNull { place >= it.from && place < it.until }
                     assertEquals((picture as? FeedPicture.Film)?.film, part?.film)
-                    assertEquals(picture == FeedPicture.Dark, part != null && part.film == null)
+                    assertEquals(picture is FeedPicture.Dark, part != null && part.film == null)
                 }
                 assertEquals(seen.any { it is FeedPicture.Film }, lanes.busy(place))
                 assertEquals(
-                    seen.all { it == FeedPicture.Dark },
+                    seen.all { it is FeedPicture.Dark },
                     lanes.holes.any { place >= it.from && place < it.until },
                 )
                 val next = lanes.next(place) ?: 60_000L

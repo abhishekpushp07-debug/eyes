@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.phone.UNLOCK
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -152,7 +153,9 @@ private fun TitleSession.visibleInput(
         prompt.tool == Cases.KIND -> OpenCase.of(this, frame)?.permits(input.target) == true
         prompt.handsInPieces -> visibleCrossSubmission(frame, input)
         prompt.tool == "clock" -> visibleClockTarget(frame, input)
+        prompt.tool == "film" -> visibleFilmTarget(frame, input.target)
         prompt.tool == "compare" -> frame.pickerRow(this, input.target)
+        prompt.tool == UNLOCK -> frame.acceptsCode(input.target)
         else -> false
     }
 

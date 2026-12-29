@@ -1,17 +1,18 @@
 package studio.script.compiler.check
 
+import java.io.IOException
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.makeSeals
+import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.story.StoryTable
-import java.io.IOException
 
 /**
  * A season with everything the studio knows about it: what was written ([tree]), what each episode plays ([episodes], with
@@ -108,6 +109,7 @@ internal class SeasonRules(
                 // 54
                 // 57
                 // 58
+                PhotoCheck,
                 // 59
                 // 61
                 // 62
@@ -117,6 +119,7 @@ internal class SeasonRules(
                 // 67
                 // 68
                 // 70
+                SittingCheck,
                 // 71
                 // 72
                 SeasonCheck { caseProblems(it.source, it.tree, it.episodes, it.sealed()) },
