@@ -33,9 +33,11 @@ open it. For a silent return, pass the restored route and keep the existing stac
 `afterNavigation()` once the navigation call returns and after each subsequent shell update.
 A selection can precede unlock, and the director may still hold a scene.
 
-When a mounted provider or ordinary recap already owns the destination, pass its identity
-check as the second argument to `opened`. Capture the original owner once. The callback must
-stay false once that owner is withdrawn, even when the same app and thread become visible again.
+When a mounted provider or ordinary recap owns the destination, pass its identity check as
+the second argument to `opened`. It must succeed at registration. A failed registration leaves
+the hold closed until a fresh return takes over. A registered owner may be temporarily hidden
+behind a lock and retry on unlock. Keep checking the original owner by identity so a replacement
+cannot take over its callback, even when the same app and thread become visible again.
 For an ordinary page, create the recap with `ResumeAccess.pageReturn` and compare its current
 `playing` presenter with the captured presenter by identity. Call `suspendPlay` on explicit
 withdrawal. Read the owner before and after reading the route, since a synchronous navigation
@@ -44,6 +46,8 @@ Only that recap can hand off to the timed warning. The shell keeps the original 
 
 With P35.23 `PageReturns`, bind the ordinary recap synchronously inside the selected page's
 open callback after the shell commits the page. The offer expires when the callback returns.
+If navigation queues behind a lock and binding fails, discard that offer. A later shell update
+can commit the route but cannot bind the expired offer. A fresh selection must bind its own recap.
 An equal route and even the same shell visit can belong to a replacement recap. Keep the
 captured presenter check through the final route read. A silent return can cancel the old
 presenter during that read. Complete the replacement recap before requesting its warning.
@@ -158,7 +162,10 @@ The equal-route check selects a P30.11 lock row through A42 `PageReturns`, delay
 publication behind a lock and selects the identical page silently during the unlocked route
 read. The shell visit stays the same. The old callback cannot release the hold. After one
 new warning, a pass at the restart sample commits one Timeout even if the gesture is repeated.
-The shell requests a single cue. Queued navigation after the synchronous offer expires remains open.
+The shell requests a single cue. A second check queues `SessionNavigation.open` behind a lock.
+The expired bind still returns null after unlock. A later silent selection opens the same page,
+but its playing recap cannot release the original callback. The current selection survives
+another lock and unlock, delivers one warning and accepts a single pass.
 
 The lifecycle check uses the pinned ResumeAccess body with A42 lifecycle substitutes. P29.12
 supplies patched playback, selection and mailbox sources. The command reader and save callback

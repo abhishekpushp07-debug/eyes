@@ -39,12 +39,15 @@ import studio.ui.phone.scene.PlaceSceneLayer
 import studio.ui.phone.scene.ReturnToPhone
 import studio.ui.phone.scene.SceneTransitions
 import studio.ui.phone.shell.DirectorState
+import studio.ui.phone.shell.OpContext
 import studio.ui.phone.shell.PageReturns
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneRoute
 import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.SessionNavigation
 import studio.ui.phone.shell.SessionState
 import studio.ui.phone.shell.ShellController
+import studio.ui.phone.shell.TitleSession
 import studio.ui.phone.shell.pageReturn
 
 /** The return presenter owns the warning. All playback generations claim one serial store and slot. */
@@ -371,80 +374,136 @@ internal class LifecycleReturnTest {
         assertNotNull(playing)
     }
 
-    @Test fun selectingTheSamePageDuringUnlockWithdrawsThePendingRecapBeforeOneWarningAndPass() {
+    private inner class PageVisit(locked: Boolean) {
         val host = Host(save, restored = true)
-        val receipt = host.current
+        private val receipt = host.current
         val provider = MountedReplies()
         val route = PhoneRoute.App(AppId("chat"), ThreadId("question"))
-        val shell = ShellController<ThreadId>(PhoneUiState(locked = false), {}, {}, {})
-        shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
-        val visit = assertNotNull(shell.pageVisit.value)
+        val shell = ShellController<ThreadId>(PhoneUiState(locked = locked), {}, {}, {})
         val away = AwayScene()
-        val cancelled = mutableListOf<Return>()
         val saved = Saved(page = Page(emptyList(), emptyList()))
-        lateinit var page: Return
-        val phone = PageReturns(away, provider.access, { shell }, { cancelled.add(it) }) { target, bind ->
-            assertEquals(route, target)
-            page = assertNotNull(bind(saved, labels))
-        }.phone
-        fun present(id: Long, rows: List<ReturnToPhone.Timed<PhoneRoute.App<ThreadId>>>) {
-            val transitions = SceneTransitions(PlaceSceneLayer(PlaceBackdrop(PlaceDef(PlaceId("room"), "Room"))))
-            assertNotNull(away.enter(id, transitions, "mark"))
-            assertNotNull(phone.present(id, false, route.copy(), rows, rows.isNotEmpty()))
-        }
-        present(1, listOf(ReturnToPhone.Timed(Arrival(1, route, "Sender", "Body"), close)))
-        val stack = assertNotNull(phone.stack)
-        var cues = 0
-        phone.wakeAndCue(stack) { cues++ }
-        assertTrue(phone.choose(stack, 0))
-        val old = page
-        old.enterPage()
-        val selected = assertNotNull(old.playing)
-        val pending = host.view.PhoneReturn({
-            val committed = shell.state.current
-            present(2, emptyList())
-            committed
-        }) { error("withdrawn recap released the warning") }
-        pending.opened(route) { old.playing === selected }
-        shell.dispatch(PhoneAction.Lock)
-        assertFalse(pending.afterNavigation())
-        assertTrue(cancelled.isEmpty())
-        shell.dispatch(PhoneAction.Unlock)
-        assertFalse(pending.afterNavigation())
-        assertSame(visit, shell.pageVisit.value)
-        assertSame(old, cancelled.single())
-        assertNull(old.playing)
-        assertFalse(pending.afterNavigation())
-        assertNull(host.owner.run)
-        assertSame(receipt, host.current)
-        for (site in Site.entries) assertNull(host.queue(site).present())
+        private val warnings = mutableListOf<AccessibleTimedReturn<Any>>()
+        private var cues = 0
+        private lateinit var stack: ReturnToPhone.LockStack<PhoneRoute.App<ThreadId>>
 
-        val fresh = page
-        fresh.enterPage()
-        val playing = assertNotNull(fresh.playing)
-        val warnings = mutableListOf<AccessibleTimedReturn<Any>>()
-        val current = host.view.PhoneReturn({ shell.state.current }) { warnings.add(provider.warning(host)) }
-        current.opened(route) { fresh.playing === playing }
-        assertTrue(current.afterNavigation())
-        assertFalse(current.afterNavigation())
-        assertFalse(pending.afterNavigation())
-        val warning = warnings.single()
-        val proceed = warning.continueButton()
-        assertNull(host.owner.run)
-        assertNull(host.view.actions)
-        assertTrue(warning.perform(proceed))
-        assertNotNull(provider.mount(host))
-        val pass = host.actions.letTimePass
-        assertTrue(pass.invoke())
-        assertFalse(pass.invoke())
-        assertEquals(resumeAt, host.now)
-        assertEquals(close to Input.Timeout(0), host.inputs.single())
-        assertEquals(1, host.exits)
-        assertTrue(host.heard.isEmpty())
-        assertTrue(host.ticks.isEmpty())
-        phone.wakeAndCue(stack) { cues++ }
-        assertEquals(1, cues)
+        fun gate() = host.view.PhoneReturn({ shell.state.current.takeUnless { shell.state.locked } }) {
+            warnings.add(provider.warning(host))
+        }
+
+        fun present(phone: ReturnToPhone<PhoneRoute.App<ThreadId>>, silent: Boolean = false) {
+            val transitions = SceneTransitions(PlaceSceneLayer(PlaceBackdrop(PlaceDef(PlaceId("room"), "Room"))))
+            val id = if (silent) 2L else 1L
+            assertNotNull(away.enter(id, transitions, "mark"))
+            val row = ReturnToPhone.Timed(Arrival(1, route, "Sender", "Body"), close)
+            assertNotNull(phone.present(id, false, route.copy(), if (silent) emptyList() else listOf(row), !silent))
+            if (silent) return
+            stack = assertNotNull(phone.stack)
+            phone.wakeAndCue(stack) { cues++ }
+            assertTrue(phone.choose(stack, 0))
+        }
+
+        fun checkHeld() {
+            assertTrue(warnings.isEmpty())
+            assertSame(receipt, host.current)
+            assertNull(host.owner.run)
+            for (site in Site.entries) assertNull(host.queue(site).present())
+        }
+
+        fun finish(phone: ReturnToPhone<PhoneRoute.App<ThreadId>>, fresh: Return, stale: () -> Boolean) {
+            val playing = assertNotNull(fresh.playing)
+            val current = gate()
+            current.opened(route) { fresh.playing === playing }
+            shell.dispatch(PhoneAction.Lock)
+            assertFalse(current.afterNavigation())
+            shell.dispatch(PhoneAction.Unlock)
+            assertTrue(current.afterNavigation())
+            assertFalse(current.afterNavigation())
+            assertFalse(stale())
+            val warning = warnings.single()
+            val proceed = warning.continueButton()
+            assertNull(host.owner.run)
+            assertNull(host.view.actions)
+            assertTrue(warning.perform(proceed))
+            assertNotNull(provider.mount(host))
+            val pass = host.actions.letTimePass
+            assertTrue(pass.invoke())
+            assertFalse(pass.invoke())
+            assertEquals(resumeAt, host.now)
+            assertEquals(close to Input.Timeout(0), host.inputs.single())
+            assertEquals(1, host.exits)
+            assertTrue(host.heard.isEmpty())
+            assertTrue(host.ticks.isEmpty())
+            phone.wakeAndCue(stack) { cues++ }
+            assertEquals(1, cues)
+        }
     }
+
+    @Test fun queuedNavigationCannotBorrowARecapAfterTheBindOfferExpires() = with(PageVisit(locked = true)) {
+        val session = TitleSession(SessionState(DirectorState(locked = true)))
+        val navigation = SessionNavigation(shell, session) { route }
+        var page: Return? = null
+        lateinit var expired: () -> Return?
+        val queued = gate()
+        val phone = PageReturns(away, provider.access, { shell }, { error("no bound page") }) { target, bind ->
+            if (shell.state.locked) {
+                navigation.open(OpContext.InThread(target.route))
+                assertNull(bind(saved, labels))
+                expired = { bind(saved, labels) }
+                queued.opened(target) { page?.playing != null }
+                assertFalse(queued.afterNavigation())
+            } else {
+                page = assertNotNull(bind(saved, labels))
+            }
+        }.phone
+        present(phone)
+        assertTrue(shell.state.locked)
+        session.value = SessionState(DirectorState(locked = false))
+        navigation.update(session.value)
+        assertEquals(route, shell.state.current)
+        assertNull(expired())
+        assertFalse(queued.afterNavigation())
+        present(phone, silent = true)
+        val fresh = assertNotNull(page)
+        fresh.enterPage()
+        assertNull(expired())
+        assertFalse(queued.afterNavigation())
+        checkHeld()
+        finish(phone, fresh, queued::afterNavigation)
+    }
+
+    @Test fun selectingTheSamePageDuringUnlockWithdrawsThePendingRecapBeforeOneWarningAndPass() =
+        with(PageVisit(locked = false)) {
+            shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
+            val visit = assertNotNull(shell.pageVisit.value)
+            val cancelled = mutableListOf<Return>()
+            lateinit var page: Return
+            val phone = PageReturns(away, provider.access, { shell }, { cancelled.add(it) }) { target, bind ->
+                assertEquals(route, target)
+                page = assertNotNull(bind(saved, labels))
+            }.phone
+            present(phone)
+            val old = page
+            old.enterPage()
+            val selected = assertNotNull(old.playing)
+            val pending = host.view.PhoneReturn({
+                val committed = shell.state.current
+                present(phone, silent = true)
+                committed
+            }) { error("withdrawn recap released the warning") }
+            pending.opened(route) { old.playing === selected }
+            shell.dispatch(PhoneAction.Lock)
+            assertFalse(pending.afterNavigation())
+            assertTrue(cancelled.isEmpty())
+            shell.dispatch(PhoneAction.Unlock)
+            assertFalse(pending.afterNavigation())
+            assertSame(visit, shell.pageVisit.value)
+            assertSame(old, cancelled.single())
+            assertNull(old.playing)
+            assertFalse(pending.afterNavigation())
+            checkHeld()
+            page.enterPage()
+            finish(phone, page, pending::afterNavigation)
+        }
 
     @Test fun withdrawingTheSelectedPageDuringRouteReadRequiresAFreshRecapBeforeTheWarning() {
         for (move in listOf(true, false)) {

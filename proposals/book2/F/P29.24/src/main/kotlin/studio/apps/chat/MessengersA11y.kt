@@ -152,16 +152,20 @@ internal class MessengersA11y(
             private val publish: (R) -> Unit,
         ) {
             private val hold = Hold(navigation = true)
-            private var target: Pair<R, () -> Boolean>? = null
+            private var target: R? = null
+            private var owner: (() -> Boolean)? = null
 
-            /** Capture the selected owner once. A matching page can outlive the visit that selected it. */
+            /** An unbound offer cannot borrow a later recap, even if it opens on the same page. */
             fun opened(route: R, selected: () -> Boolean = { true }) {
-                if (hold.active && target == null) target = route to selected
+                if (!hold.active || target != null) return
+                target = route
+                if (selected()) owner = selected
             }
 
             /** Call after synchronous navigation and after each subsequent shell update. */
             fun afterNavigation(): Boolean {
-                val (route, selected) = target ?: return false
+                val route = target ?: return false
+                val selected = owner ?: return false
                 if (!hold.active || !selected() || visibleRoute() != route) return false
                 // The committed page read can synchronously withdraw this owner without changing the route.
                 if (!selected() || !hold.release()) return false
