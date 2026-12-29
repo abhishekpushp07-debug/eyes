@@ -14,6 +14,7 @@ internal fun SpokenLinePlayer.voiceFor(
     index: Int,
     owner: VoiceOwner,
     ui: CoroutineContext,
+    playing: (Boolean) -> Unit = {},
 ): (Long, (Signal) -> Unit) -> SpokenOutput.Request? {
     val captured = marks.copy(startsMs = marks.startsMs.toList())
     return voice@{ id, report ->
@@ -28,7 +29,13 @@ internal fun SpokenLinePlayer.voiceFor(
             cut(owner)
         }
         request.start(ui, report) {
-            when (speak(captured, index, owner)) {
+            playing(true)
+            val result = try {
+                speak(captured, index, owner)
+            } finally {
+                playing(false)
+            }
+            when (result) {
                 SpokenResult.Shown -> Signal.NOT_STARTED
                 SpokenResult.Played -> Signal.FINISHED
                 SpokenResult.Cut -> Signal.CANCELLED

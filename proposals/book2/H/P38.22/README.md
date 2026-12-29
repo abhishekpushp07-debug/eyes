@@ -1,5 +1,30 @@
 # P38.22 · Voices and screen readers
 
+## Translated speech
+
+For voiced rows use the optional `subtitles/src/main` together with `player/src/main` and P38.14.
+Create one `SpokenSubtitles` per surface on the shared host and UI dispatcher. Supply the same
+player, language tables and polite reader, plus silent callbacks for sound descriptions and the
+caption. On each authorized occurrence call `present` with the resolved marks, line index,
+measured asset duration in milliseconds, director's grant, speaking state, text key, language
+tag and any localized speaker prefix and descriptions. Use a new occurrence on replacement.
+Keep the existing host's settings and skip callbacks. Unvoiced lines still use the base host.
+
+Draw the supplied `SubtitleLines.Line` using `display(pressed)` and P27.10. Offer Original only
+when `hasOriginal` is true. The reader always uses the complete selected caption, regardless
+of the button or reveal position. A stale caption stops sampling the player when its own
+request ends. A missing translation preserves the original state. A false result flags a bad
+asset declaration or span for review. The host already has the source caption without a voice
+request in that case.
+
+From the checkout root set `D` to the checkout of `book2/work-d` at
+`0bda00b4d7e63c5ae561252f86f982dadd887ef0`. Set `LIB` to the jars listed below including
+coroutines 1.11.0. Run `bash proposals/book2/H/P38.22/subtitles/check.sh`. It verifies all
+three D input hashes, uses the P38.14 fixture types and runs the joint Kotlin suites.
+In `SpokenSubtitlesTest`, mute during playback waits for confirmed silence, skip retires
+the pending fallback, and replacement on a shared call grant retains only its own clock.
+All samples and reader events are synthetic. Platform integration and physical audio remain open.
+
 ## Transport drain
 
 Create one `VoiceSink(occurrence)` for each recording.

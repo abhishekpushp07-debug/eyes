@@ -1,0 +1,135 @@
+package studio.ui.phone
+
+import kotlin.coroutines.EmptyCoroutineContext
+import org.junit.Assert.*
+import org.junit.Test
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.media.FakeLineClips
+import studio.media.audio.SpokenLinePlayer
+import studio.media.call.VoiceOwner
+import studio.media.call.VoicePath
+import studio.script.model.ir.SpokenMarks
+import studio.ui.phone.speech.PoliteReader
+import studio.ui.phone.speech.SpeakingState
+import studio.ui.phone.speech.SpeechEvent
+import studio.ui.phone.speech.SpokenA11yHost
+import studio.ui.phone.speech.SpokenSubtitles
+import studio.ui.phone.speech.SubtitleLines
+
+class SpokenSubtitlesTest {
+    private val clips = FakeLineClips()
+    private val path = VoicePath()
+    private val owner = VoiceOwner(VoiceOwner.Kind.CALL)
+    private val starts = mutableListOf(0, 400, 800)
+    private val marks = SpokenMarks(AssetId("sample"), starts, "right")
+    private val host = SpokenA11yHost(true, true) { error("unexpected default output") }
+    private val reads = mutableListOf<String>()
+    private val sounds = mutableListOf<String>()
+    private val captions = mutableListOf<SubtitleLines.Line>()
+    private val texts = mutableMapOf("0" to "aa bb", "1" to "cc dd")
+    private lateinit var event: (SpeechEvent) -> Unit
+    private val surface = SpokenSubtitles(
+        host, SpokenLinePlayer(clips, path),
+        SubtitleLines(mapOf(marks.asset to "en")) { lang, key -> if (lang == "fr") texts[key] else null },
+        EmptyCoroutineContext,
+        PoliteReader(post = { token, emit ->
+            reads.add(token.text)
+            event = emit
+            true
+        }, cancel = { error("unexpected cancel") }),
+        sounds::add, captions::add,
+    )
+
+    private fun present(id: Long, index: Int, descriptions: List<String> = emptyList()) = surface.present(
+        id, marks, index, 1000, owner, SpeakingState(ContactId("test"), "src $index", false, 400) { 123 },
+        index.toString(), "fr", "A • ", descriptions,
+    )
+
+    @Test fun originalIsVisualOnlyAndMuteReadsTheTranslationOnceAfterSilence() {
+        repeat(2) { assertTrue(present(1, 0)) }
+        val line = captions.single()
+        clips.positionMs = 100
+        assertEquals(100L, line.caption.elapsedMs())
+        assertEquals("src 0", line.display(true).text)
+        assertEquals("aa bb", line.display(false).text)
+        assertEquals(1, clips.plays)
+        assertTrue(reads.isEmpty())
+        repeat(2) { host.output(true, false) }
+        assertEquals(30, clips.cutMs)
+        assertTrue(reads.isEmpty())
+        clips.drain(false)
+        assertEquals(400L, line.caption.elapsedMs())
+        present(1, 0)
+        assertEquals(listOf("A • aa bb"), reads)
+    }
+
+    @Test fun mutedDescriptionDrainsBeforeTheTranslatedCaption() {
+        host.output(true, false)
+        repeat(2) { present(1, 0, listOf("[tone]")) }
+        event(SpeechEvent.FINISHED)
+        assertEquals(listOf("[tone]"), sounds)
+        assertEquals(sounds, reads)
+        assertTrue(captions.isEmpty())
+        event(SpeechEvent.DRAINED)
+        assertEquals(listOf("[tone]", "A • aa bb"), reads)
+        assertEquals(400L, captions.single().caption.elapsedMs())
+        assertEquals(0, clips.opens)
+    }
+
+    @Test fun skipDuringMuteDropsTheFallbackAndCannotReadOrRestartTheSkippedLine() {
+        present(1, 0)
+        host.output(true, false)
+        host.skip(1)
+        present(1, 0)
+        present(2, 1)
+        assertTrue(reads.isEmpty())
+        clips.drain(false)
+        host.skip(1)
+        assertEquals(listOf("A • cc dd"), reads)
+        assertEquals(1, clips.plays)
+        assertEquals(1, clips.cuts)
+    }
+
+    @Test fun replacementUsesItsOwnTextAndSpanEvenOnTheSameCallGrant() {
+        check(path.acquire(owner))
+        present(1, 0)
+        val old = captions.single()
+        val late = checkNotNull(clips.listener)
+        present(2, 1)
+        texts.clear()
+        starts.clear()
+        assertEquals(1, captions.size)
+        assertEquals(1, clips.plays)
+        clips.drain(false)
+        late(false)
+        host.skip(1)
+        assertEquals(2, clips.plays)
+        assertEquals(400L, clips.positionMs)
+        assertEquals(800, clips.endMs)
+        assertEquals(400L, old.caption.elapsedMs())
+        val current = captions.last()
+        assertEquals("cc dd", current.caption.text)
+        assertEquals(0L, current.caption.elapsedMs())
+        clips.positionMs = 550
+        assertEquals(150L, current.caption.elapsedMs())
+        assertEquals(400L, old.caption.elapsedMs())
+        clips.drain(true)
+        assertTrue(reads.isEmpty())
+        assertSame(owner, path.current.value)
+    }
+
+    @Test fun missingTranslationPreservesTheSourceAndInvalidSpanCannotStartAudio() {
+        texts.clear()
+        host.output(true, false)
+        assertTrue(present(1, 0))
+        assertFalse(captions.single().hasOriginal)
+        assertEquals(123L, captions.single().caption.elapsedMs())
+        event(SpeechEvent.FINISHED)
+        event(SpeechEvent.DRAINED)
+        host.output(true, true)
+        assertFalse(present(2, 3))
+        assertEquals(listOf("A • src 0", "A • src 3"), reads)
+        assertEquals(0, clips.opens)
+    }
+}
