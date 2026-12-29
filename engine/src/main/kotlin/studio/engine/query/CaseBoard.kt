@@ -10,6 +10,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.vm.choiceDirection
+import studio.engine.vm.table
 import studio.engine.world.Item
 import studio.script.model.ThreadKind
 import studio.script.model.ir.ClaimId
@@ -131,6 +132,20 @@ public object Cases {
     ): PersistentList<OptionView> {
         val case = OpenCase.of(owner, frame) ?: return persistentListOf()
         return owner.visibleToolRows(frame, case.refusals, NO_TIME)
+    }
+
+    /**
+     * The papers that carry [label], for a screen that lays them down before the story goes on. Null as long as the label
+     * is not offered to him: asked too early, this would be the solution.
+     */
+    public fun papers(
+        owner: TitleSession,
+        label: OptionView,
+    ): PersistentList<Target>? {
+        val frame = owner.state.value
+        val case = OpenCase.of(owner, frame) ?: return null
+        val laid = owner.toolRowInput(frame, label, case.refusals, NO_TIME)?.target
+        return laid?.table()?.items?.toPersistentList()
     }
 
     /** Lays the papers that carry [label], as if his hands had done it. */
