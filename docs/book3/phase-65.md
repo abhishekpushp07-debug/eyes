@@ -217,7 +217,8 @@ Files:
 - `engine/src/test/kotlin/studio/engine/field/WatchRunTest.kt`
 
 The best picture on the roll counts, so an early picture costs one of the roll and not the scene. No picture inside a window, or an empty roll: lost.
-More pictures than the roll holds are no order.
+More pictures than the roll holds are no order, and so is a picture of another clip or one that names no frame. Each picture is a step `kept.gate`,
+named after the clip, with its frame as the minute.
 
 Done when:
 - [JVM] WatchRunTest: the first and the last frame of a window are inside, one before and one after are not; a costly and a clean picture give clean;

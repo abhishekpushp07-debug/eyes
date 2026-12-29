@@ -12,8 +12,9 @@ internal data class FieldRun(
     val steps: List<Step>,
 ) {
     /**
-     * [who] did it or was seen at [at], a door of the plan or a corner of the walk. Null where the title gives no name.
-     * In a walk [minute] is the number of the corner, the first is 0.
+     * [who] did it or was seen at [at]: a door of the plan, a corner of the walk, the clip of a watch.
+     * Null where the title gives no name.
+     * In a walk [minute] is the number of the corner, the first is 0. In a watch it is the frame.
      */
     data class Step(
         val minute: Int,
@@ -56,6 +57,9 @@ internal data class FieldRun(
 
         /** Out of sight. */
         LOST,
+
+        /** The player kept a picture. */
+        KEPT,
     }
 }
 
@@ -64,5 +68,5 @@ internal fun FieldScene.play(order: Order): FieldRun? =
     when (val truth = truth) {
         is FieldTruth.Raid -> (brief as? FieldBrief.Raid)?.play(truth, order)
         is FieldTruth.Follow -> (brief as? FieldBrief.Follow)?.play(truth, order)
-        is FieldTruth.Watch -> null
+        is FieldTruth.Watch -> (brief as? FieldBrief.Watch)?.play(truth, order)
     }
