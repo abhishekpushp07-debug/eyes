@@ -296,10 +296,14 @@ Depends on: P61.11, P61.14
 Files:
 - `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt`
 - `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/LabelState.kt`
+- `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/Scrawl.kt`
+- `engine/src/main/kotlin/studio/engine/query/LabelPage.kt`
+- `engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt`
 - `apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt`
 
 The label is a log of the title's file directory that names its thing, so level 0 and the search know it already. A thing kept as evidence carries it as a printed form: "handed over by, taken by, day, minute", one ruled line for each hand, filled in as handwriting. It turns up under the thing in its detail when the first of its lines is known. While a question asks for it, the space between two lines can be pressed (48 dp, whatever the font).
 Pressing between two lines sets the bracket of P67.10: it grows from the finger up and down, bites into the two lines with one tick each, and the two times stand beside it; no other mark is used for an empty stretch. No line is red, none is empty on purpose. A name the player has not met is a signature he cannot read yet.
+The lines come from `Ledgers.page`: a whole cell that names a stranger holds no words, only a number that is the same wherever that stranger signed this page, so the name never reaches the screen and the scrawl is known again.
 
 Done when:
 - [JVM] CustodyLabelTest: rows, press between, marks, semantics "between 06:10 and 09:40"; [SHOT] two, four, nine lines, font 1.5
