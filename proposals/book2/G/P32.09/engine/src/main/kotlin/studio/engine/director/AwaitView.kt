@@ -1,5 +1,11 @@
 package studio.engine.director
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.launch
+import studio.kernel.WallClock
 import studio.script.model.ir.ViewCue
 import studio.script.model.ir.ViewKey
 
@@ -71,6 +77,36 @@ internal class ViewWait private constructor(private val timer: AwaitView, privat
 
     private var armed: Wake? = null
     private var retired = false
+    private var sleeping: Job? = null
+
+    private fun disarm() {
+        armed = null
+        sleeping?.cancel()
+        sleeping = null
+    }
+
+    /** Call in the director mailbox. Only the mailbox can observe or consume the queue head. */
+    fun <M> schedule(
+        scope: CoroutineScope,
+        clock: WallClock,
+        sleeper: Sleeper,
+        mailbox: SendChannel<M.() -> Unit>,
+        head: () -> Int,
+        visible: () -> ViewKey?,
+        instant: () -> Boolean,
+        reveal: () -> Unit,
+    ) {
+        if (retired) return
+        val wake = pump(clock.monotonicMs(), head(), visible(), instant(), reveal) ?: return
+        sleeping = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            sleeper.sleep(wake.delayMs)
+            mailbox.trySend {
+                if (accept(wake)) {
+                    schedule(scope, clock, sleeper, mailbox, head, visible, instant, reveal)
+                }
+            }
+        }
+    }
 
     companion object {
         fun start(seq: Int, cue: ViewCue, visible: ViewKey?, now: Long): ViewWait =
@@ -96,7 +132,7 @@ internal class ViewWait private constructor(private val timer: AwaitView, privat
         if (retired) return
         account(now)
         timer.pause()
-        armed = null
+        disarm()
     }
 
     fun resume(now: Long, visible: ViewKey?) {
@@ -107,7 +143,7 @@ internal class ViewWait private constructor(private val timer: AwaitView, privat
 
     fun retire() {
         retired = true
-        armed = null
+        disarm()
     }
 
     /** Pump after a visibility, pace or lifecycle command. Null means no new sleeper. */
@@ -119,7 +155,7 @@ internal class ViewWait private constructor(private val timer: AwaitView, privat
         }
         account(now)
         timer.focus(visible)
-        armed = null
+        disarm()
         val delay = timer.delayMs(instant) ?: return null
         if (delay == 0L) {
             retire()
@@ -132,7 +168,7 @@ internal class ViewWait private constructor(private val timer: AwaitView, privat
     /** Only a current sleeper may trigger a pump. A stale callback cannot cancel its successor. */
     fun accept(wake: Wake): Boolean {
         if (wake !== armed) return false
-        armed = null
+        disarm()
         return true
     }
 }

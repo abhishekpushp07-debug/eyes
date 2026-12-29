@@ -1,5 +1,12 @@
 package studio.engine
 
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import studio.engine.director.ClockSleeper
+import studio.engine.director.Sleeper
+import studio.kernel.WallClock
 import org.junit.Assert.*
 import org.junit.Test
 import studio.engine.director.AwaitView
@@ -155,5 +162,71 @@ internal class AwaitViewTest {
         var fired = false
         wait.pump(21000, 8, pin, false) { fired = true }
         assertTrue(fired)
+    }
+
+    private class Time(var now: Long = 0L) : WallClock {
+        override fun monotonicMs() = now
+        override fun epochMs(): Long = error("wall time must not affect reveals")
+    }
+
+    @Test fun earlyAndRetiredWakeupsReturnToTheMailboxBeforeReveal() = runBlocking {
+        val clock = Time()
+        val commands = Channel<Unit.() -> Unit>(Channel.UNLIMITED)
+        val wait = ViewWait.start(7, cue, null, 0)
+        val delays = mutableListOf<Long>()
+        val sleeper = ClockSleeper(clock) { delays.add(it) }
+        var view: ViewKey? = null
+        var sent = 0
+        fun schedule() = wait.schedule(this, clock, sleeper, commands, { 7 }, { view }, { false }) { sent++ }
+        schedule()
+        yield()
+        val stale = commands.tryReceive().getOrThrow()
+        clock.now = 500L
+        view = pin
+        schedule()
+        stale(Unit)
+        yield()
+        clock.now = 2499L
+        commands.tryReceive().getOrThrow()(Unit)
+        yield()
+        assertEquals(listOf(20000L, 2000L, 1L), delays)
+        assertEquals(0, sent)
+        clock.now++
+        val current = commands.tryReceive().getOrThrow()
+        current(Unit)
+        current(Unit)
+        assertEquals(1, sent)
+        assertNull(wait.checkpoint(clock.now))
+    }
+
+    @Test fun pausedJobIsCancelledAndAReplacementHeadCannotReceiveItsWake() = runBlocking {
+        val clock = Time()
+        val commands = Channel<Unit.() -> Unit>(Channel.UNLIMITED)
+        val wait = ViewWait.start(7, cue, pin, 0)
+        var cancelled = false
+        val sleeper = Sleeper {
+            try {
+                awaitCancellation()
+            } finally {
+                cancelled = true
+            }
+        }
+        var head = 7
+        fun schedule(timer: Sleeper) =
+            wait.schedule(this, clock, timer, commands, { head }, { pin }, { false }) { error("unexpected reveal") }
+        schedule(sleeper)
+        yield()
+        wait.pause(900L)
+        yield()
+        assertTrue(cancelled)
+        assertTrue(commands.tryReceive().isFailure)
+        clock.now = 80000L
+        wait.resume(clock.now, pin)
+        schedule(Sleeper { assertEquals(1100L, it) })
+        yield()
+        head++
+        clock.now += 1100L
+        commands.tryReceive().getOrThrow()(Unit)
+        assertNull(wait.checkpoint(clock.now))
     }
 }

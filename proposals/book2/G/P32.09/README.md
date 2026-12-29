@@ -1,6 +1,6 @@
 # Waiting for a visible target
 
-Run `bash check.sh LIB` with JDK 21, Kotlin 2.5.0 compiler/runtime jars, JUnit 4.13.2 and Hamcrest 1.3 in LIB.
+Run `bash check.sh LIB BASE` with JDK 21, Kotlin 2.5.0 compiler/runtime jars, JUnit 4.13.2 and Hamcrest 1.3 in LIB.
 
 Install one wait on the staged queue head. Match the visible pin detail or picture by the same pin key.
 Before each focus or lifecycle change advance by the preceding active interval. Pause before background focus loss.
@@ -18,3 +18,12 @@ sleeper on pause, replacement or pump. Schedule the returned Wake, then post it 
 originating entry. Pump on that callback only when accept returns true. Retire on queue discard.
 Checkpoint under the same lock as the queue. Restored entries start paused. The reveal callback
 must consume the checked head synchronously. It may safely reenter after retirement.
+
+BASE supplies the existing WallClock and Sleeper from 5318a2bce38e7d2a08aaed51390d89613e977155.
+Include the engine's coroutines core JVM 1.11.0 jar in LIB. Call ViewWait.schedule in the
+director mailbox with the session scope, its monotonic clock, a dedicated ClockSleeper,
+the existing unlimited mailbox, and live head, visibility and pace getters. Supply a mismatch
+when the queue is empty. Do not run two timers through a shared ClockSleeper. Schedule on
+entry, focus and pace changes and after resume. Pause and retire cancel the attached job.
+Even after the sleeper returns the mailbox checks identity and elapsed time before reveal.
+No direct changes to Playback, the journal codec or the Android lifecycle are included.
