@@ -104,7 +104,7 @@ internal fun PaperDesk.paperTable(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Room for what the hands find out and for the answer. It is always there, so no paper shrinks when a line appears in it. */
+/** Room for the answer and for what the hands find out. It is always there, so no paper shrinks when a line appears in it. */
 @Composable
 internal fun answerPlace(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().heightIn(min = ANSWER.dp), Arrangement.Bottom, content = content)

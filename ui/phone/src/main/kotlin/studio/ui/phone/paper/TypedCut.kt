@@ -53,7 +53,7 @@ public fun TypedPaper.cut(trait: String): String? {
     }
 }
 
-/** A long word is easier to judge than a short one: the letter has neighbours that stand straight. */
+/** A long word tells more than a short one: the letter has neighbours that stand straight. */
 private fun List<String>.word(letter: String?): String? {
     if (letter == null) return null
     val words = flatMap { it.split(' ') }.map { word -> word.trim { !it.isLetterOrDigit() } }.filter { letter in it }

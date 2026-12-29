@@ -392,11 +392,14 @@ Done when:
 Depends on: P59.11, P59.15, P59.17, P59.18
 
 Files:
-- `apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt`, `PaperPictures.kt`
-- `apps/files/src/test/kotlin/studio/apps/files/paper/LiftedPaperTest.kt`
+- `apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt`, `PaperInHand.kt`
+- `ui/phone/src/main/kotlin/studio/ui/phone/paper/PaperPictures.kt`
+- `apps/files/src/test/kotlin/studio/apps/files/paper/LiftedPaperTest.kt` (with `ReaderPlay.kt`, `LiftedPaperShotsTest.kt`)
+- through S06, `docs/book3/hand/s07-files.patch`: the word at the foot of every page, `apps/files/src/test/kotlin/studio/apps/files/doc/LiftFromReaderTest.kt`
 
-Any paper in Files that can be lifted has one quiet action, "Lift". It is there on every paper of the episode, also on those with nothing in them, because a mark that
-appears only on the important ones would be a hint. Lifted, it takes the low lamp and the light behind. What is found can be saved like a line.
+Every page and every picture in Files has one quiet word at its foot, "Lift". It is there on every paper of the episode, also on those with nothing in them, because a word that
+appears only on the important ones would be a hint. Lifted, it takes the low lamp and the light behind, and lies under a lamp that shows nothing yet. What a player finds there is read
+out and stays in the player's own head: a mark has no line number, so the notebook cannot hold it. It is handed in where the story asks for it, on the table of P59.17 and P59.18.
 
 Done when:
 - [JVM] LiftedPaperTest: every paper offers the action, none says whether something is there; closing gives back the scroll position
