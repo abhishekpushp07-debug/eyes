@@ -171,8 +171,42 @@ private fun reflow() {
     println("Reader reflow: $actions focused activations, 3 rejected changes")
 }
 
+private fun readerCompletion() {
+    val target = SpokenTarget("Button", "Reading", group = "Settings")
+    for (action in listOf(Focus, Activate)) for (replace in listOf(false, true)) {
+        val reading = MergedNode("Button", "Reading")
+        val sound = MergedNode("Button", "Sound")
+        val host = Host(group("Settings", reading, sound))
+        val robot = ScreenReaderRobot(host)
+        var actual: MergedNode? = null
+        host.onFocus = { actual = it }
+        host.retained = { _, _ ->
+            val observed = actual
+            if (observed === reading && host.speech.isEmpty()) {
+                host.speech.add("Finished")
+                if (replace) {
+                    host.root = group("Settings", MergedNode("Button", "Reading"), sound)
+                    host.order = host.root.children
+                    actual = null
+                    observed // read started on the previous publication
+                } else {
+                    actual = sound
+                    actual
+                }
+            } else observed
+        }
+        failure(robot, IntendedInput(action, target), Changed, "/Button[0]")
+        check(host.calls.isEmpty() && host.visits == listOf(reading))
+        host.submit = { node, _ -> node === actual && node === host.order.first() }
+        robot.perform(IntendedInput(Activate, target))
+        check(host.calls == listOf(Activate) && robot.heard == listOf("Finished"))
+    }
+    println("Reader completion: 2 focus moves, 2 replaced targets, 0 stale dispatches, 4 fresh activations")
+}
+
 fun main() {
     reflow()
+    readerCompletion()
     for (label in listOf("Open", null, "", "   ")) route(label)
     route("Open", duplicate = true)
 

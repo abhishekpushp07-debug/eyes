@@ -21,6 +21,13 @@ names, groups and node identities before continuing. Between inputs it can
 act on the current focus without retraversing the focused row. A host with
 no focus observation keeps the original traversal and change rejection.
 
+After each traversal step report the actual focus, including moves made by
+a reader completion callback. A different focus on the same tree or a new
+publication during readback stops the input with Changed at its target path.
+Start a fresh input against the current tree. A null observation on the same
+tree means unknown, so the robot still relies on the traversal result and
+the host's atomic check at dispatch. Across trees null always stops the walk.
+
 The synthetic host uses P41.13 bounds to regroup six buttons at four widths.
 Only the test host sees bounds. The robot receives nodes and actions. Real
 ComposeTestRule, mini day one and its mutations, physical traversal and

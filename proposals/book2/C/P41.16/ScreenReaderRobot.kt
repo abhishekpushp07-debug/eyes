@@ -138,13 +138,17 @@ class ScreenReaderRobot(private val rule: MergedSemantics) {
         while (focus !== chosen.node) {
             val next = rule.advance(root, focus)
             val current = rule.merged()
+            if (next == null || next !in stops) {
+                fail(if (current === root) A11yProblem.Kind.Unreachable else A11yProblem.Kind.Changed, path)
+            }
+            // Reader completion can move focus without publishing a different tree.
+            val actual = rule.retainedFocus(root, current)
+            if (actual !== next && (actual != null || current !== root)) fail(A11yProblem.Kind.Changed, path)
+            if (rule.merged() !== current) fail(A11yProblem.Kind.Changed, path)
             if (current !== root) {
-                if (next == null || next !in stops || rule.retainedFocus(root, current) !== next) {
-                    fail(A11yProblem.Kind.Changed, path)
-                }
                 val updated = indexTree(current)
                 val selected = select(updated.values, target)
-                if (rule.merged() !== current || selected.node !== chosen.node || next !in updated ||
+                if (selected.node !== chosen.node || next !in updated ||
                     selected.group.name?.spoken() != chosen.group.name?.spoken()) {
                     fail(A11yProblem.Kind.Changed, path)
                 }
@@ -152,7 +156,6 @@ class ScreenReaderRobot(private val rule: MergedSemantics) {
                 stops = updated
                 path = listOf(selected.path)
             }
-            if (next == null || next !in stops) fail(A11yProblem.Kind.Unreachable, path)
             if (!visited.add(next)) fail(A11yProblem.Kind.Cycle, path + stops.getValue(next).path)
             focus = next
         }
