@@ -75,6 +75,7 @@ internal object BenchFixture {
     fun phone(
         sounds: BenchSounds = BenchSounds { _, at -> QuietAudio(at) },
         rooms: RoomSounds = RoomSounds { _, _, _, _ -> QuietTurns() },
+        wish: Boolean? = true,
     ): BenchPhone =
         BenchPhone(
             { sounds },
@@ -82,7 +83,7 @@ internal object BenchFixture {
             { picture, _, _ -> pictures[bench.layers.first { it.picture == picture }.kind] },
             { false },
             {
-                var asked by remember { mutableStateOf<Boolean?>(true) }
+                var asked by remember { mutableStateOf(wish) }
                 BenchWords(asked, false) { asked = it }
             },
         )
