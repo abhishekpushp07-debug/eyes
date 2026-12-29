@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -23,7 +22,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
-import studio.render.scene3d.api.PLACE_BACKDROP
 import studio.render.scene3d.api.PicturePoint
 import studio.render.scene3d.api.PlaceSight
 import studio.render.scene3d.camera.PlacePictures
@@ -73,7 +71,7 @@ internal fun RoundView(
         }
     Canvas(
         modifier
-            .background(Color(PLACE_BACKDROP))
+            .background(Studio.colors.surface0)
             .shape(if (shot.round == null) STILL_SHAPE..STILL_SHAPE else STILL_SHAPE..WIDEST_SHAPE)
             .clipToBounds()
             .onSizeChanged {

@@ -3,7 +3,9 @@ package studio.surfaces.place
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,11 +15,13 @@ import studio.engine.place.Places.Ask
 import studio.render.scene3d.api.PlaceView
 import studio.script.model.scene.PlaceRef
 import studio.surfaces.StoreRoomPlace
+import studio.surfaces.activate
 import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
+import studio.ui.kit.tokens.ColorTokens
 import kotlin.math.abs
 
 @Suppress("MagicNumber") // Pixels, pinches and milliseconds of one finger.
@@ -166,6 +170,19 @@ internal class PlaceScreenTest {
             assertTrue("Plan" in chosen() && "Model" !in chosen())
             firstFrame()
             assertTrue("Model" in chosen() && "Plan" !in chosen())
+        }
+    }
+
+    @Test
+    fun nothingFlashesBesideAPictureInTheDark() {
+        val ground = ColorTokens.Dark.surface0.toArgb()
+        for (tier in PlaceTier.entries - PlaceTier.FULL) {
+            PlaceDesk.open(TestHand(place, state(tier, Showing.PLAN)), calm = false) {
+                nodes().single { it.clickable && it.description == label }.activate()
+                val frames = List(20) { pass(16) }
+                assertEquals("$tier", setOf(ground), frames.map { it.getPixel(180, 4) }.toSet())
+                assertNotEquals("$tier", ground, frames.last().getPixel(180, 240))
+            }
         }
     }
 

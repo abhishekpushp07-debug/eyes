@@ -137,15 +137,18 @@ internal class PlaceDesk(
 ) {
     val model: FakePlace get() = checkNotNull(scene?.lastPlace)
 
-    fun pass(ms: Long = SETTLE_MS) {
+    /** What is to be seen after this time. */
+    fun pass(ms: Long = SETTLE_MS): Bitmap {
         frames.advance(ms)
         view.measure(
             MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
         )
         view.layout(FIRST, FIRST, WIDTH, HEIGHT)
-        view.draw(Canvas(Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)))
+        val seen = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(seen))
         frames.advance(ONE_FRAME)
+        return seen
     }
 
     fun nodes(): List<SemanticsNode> {
