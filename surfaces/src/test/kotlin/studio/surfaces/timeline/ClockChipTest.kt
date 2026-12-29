@@ -20,11 +20,14 @@ internal class ClockChipTest {
     private val view = NightView(NightSamples.clock)
     private val dial = view.night.dials.single()
 
-    /** In big type the name of the clock needs two lines. They keep their room while the minutes stand there. */
+    /** In big type the name of the clock needs two lines with air around them, also while the minutes stand there. */
     @Test
     fun theThreadsStandStillWhenHeOnlyTakesTheClock() {
         RuntimeEnvironment.setFontScale(BIG)
         TouchedBoard(view).play {
+            val clock = place("Gate register, 7 minutes fast")
+            assertTrue(clock.height > TWO * HANDLE)
+            assertTrue(clock.top >= AIR && place("otto").top - clock.bottom >= AIR)
             val before = axis.reach.height
             slide(-SHORT, hold())
             assertNotNull(view.turns.turning)
@@ -187,6 +190,7 @@ internal class ClockChipTest {
         const val ALL_SEVEN = 7
         const val SIX_DEGREES = 6
         const val BIG = 1.5f
+        const val AIR = 12f
         const val SHORT = 50f
         const val LONG = 70f
         const val FAR = 170f

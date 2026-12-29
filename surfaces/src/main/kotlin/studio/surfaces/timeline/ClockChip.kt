@@ -194,7 +194,7 @@ private fun RowScope.chip(
         description = says,
     ) {
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space12),
             Arrangement.spacedBy(Studio.dimens.space8),
             Alignment.CenterVertically,
         ) {
