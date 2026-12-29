@@ -2,19 +2,95 @@ package studio.engine.social
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import studio.engine.director.RevealedWorld
+import studio.engine.query.eventText
+import studio.engine.query.unreadCount
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
+import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.story.Reel
 import studio.script.model.story.Watcher
 
 /** The social app as the story has shown it so far. Everything in here is revealed, or counted from what is. */
 public object Social {
+    /** What earlier episodes left on the phone. It changes only with the episode, so a screen loads it once for a playback. */
+    public class Past internal constructor(
+        internal val episodes: List<RevealedWorld>,
+    ) {
+        public companion object {
+            public val None: Past = Past(emptyList())
+        }
+    }
+
+    public suspend fun past(session: TitleSession): Past = Past(session.pastEpisodes(session.state.value))
+
+    /** The feed of [app] in this [frame]. Without [past] it begins with this episode. */
+    public fun feed(
+        frame: SessionState,
+        app: AppId,
+        past: Past = Past.None,
+    ): Feed = frame.feedSource(app, past).feed()
+
+    /** What the feed of [app] has to tell the session while it stands open: turn to a page, or this page is read. Null when all is well. */
+    public fun attend(
+        frame: SessionState,
+        app: AppId,
+    ): Intent? = frame.attendTo(app)
+
+    /** The words of a system line, as a chat has them. Null for one that says nothing. */
+    public fun words(
+        frame: SessionState,
+        note: Item,
+    ): String? = frame.view.raw.run { cast.eventText(note, lexicon) }
+
+    /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now. */
+    public fun keep(
+        frame: SessionState,
+        line: Line,
+    ): Input? = frame.touchKeep(line.keep)
+
+    /** The conversations that are pages of [app]. */
+    public fun pages(
+        cast: Cast,
+        app: AppId,
+    ): List<ThreadId> = cast.pages(app).map { it.id }
+
+    /** Lines of others on the pages of [app] that the player has not had before him. */
+    public fun unread(
+        frame: SessionState,
+        app: AppId,
+    ): Int =
+        frame.view.raw.cast
+            .pages(app)
+            .sumOf { frame.unreadCount(it.id) }
+
+    /** The picture behind an id of a feed, also of an earlier episode. */
+    public fun picture(
+        frame: SessionState,
+        past: Past,
+        id: AssetId,
+    ): AssetRef? =
+        (listOf(frame.view) + past.episodes).firstNotNullOfOrNull { view ->
+            view.pack
+                ?.header
+                ?.assetRefs
+                ?.find { it.id == id.value }
+        }
+
     /**
-     * One line somebody put up. [body] is null once it ended or was taken down, unless the player had kept it: then it has the words
-     * of that moment. [change] is the last thing that happened to it, also to a kept one.
+     * One line somebody put up, as it stands now: [body] is null once it ended or was taken down. To keep it is to save [keep], which
+     * holds the words of now. [kept] says that the player has it in some wording; what it said then stands in [Feed.kept].
      */
     @Suppress("LongParameterList")
     public data class Line(
@@ -24,6 +100,7 @@ public object Social {
         val body: Body?,
         val kept: Boolean = false,
         val change: Change? = null,
+        val keep: PlayerPin = place,
     )
 
     /** New words at this minute, or taken down when [gone]. */
@@ -86,7 +163,7 @@ public object Social {
 
     /**
      * Posts newest first. Stories with the shortest time left first, then the empty rings.
-     * [kept] holds what the player has, also when it stands nowhere else any more.
+     * [kept] holds what the player has, in the words of the moment he took it, also when it stands nowhere else any more.
      */
     public data class Feed(
         val minute: StoryInstant?,
