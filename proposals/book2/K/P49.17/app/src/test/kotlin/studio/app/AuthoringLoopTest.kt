@@ -408,6 +408,56 @@ class AuthoringLoopTest {
         assertSame(first, watch.pending)
     }
 
+    @Test fun reattachRecoversOnlyTheMissingEvidenceForTheRetiringRequest() {
+        val owner = debugOwner()
+        var evidence = emptySet<ReloadOwner.Signal>()
+        val old = owner.bindOutput({ evidence }) {}
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        owner.changed("generation")
+        owner.setAttached(false)
+        old(TERMINAL)
+        owner.setAttached(true)
+        assertNull(owner.redraw)
+        owner.setAttached(false)
+        evidence = setOf(DRAINED)
+        owner.setAttached(true)
+        val shown = assertNotNull(owner.redraw)
+        assertEquals("two", shown.history)
+
+        resolve(first)
+        val next = owner.bindOutput {}
+        assertNotNull(install(prepareCopy(original.replace("one", "three"))))
+        owner.changed("generation")
+        next(TERMINAL)
+        owner.setAttached(false)
+        owner.setAttached(true)
+        assertSame(shown, owner.redraw)
+        owner.setAttached(false)
+        next(DRAINED)
+        assertSame(shown, owner.redraw)
+        owner.setAttached(true)
+        assertEquals("three", assertNotNull(owner.redraw).history)
+    }
+
+    @Test fun inlineCompletionDuringRecoveryCannotOutrunSelectionWithdrawal() {
+        val owner = debugOwner()
+        lateinit var report: (ReloadOwner.Signal) -> Unit
+        report = owner.bindOutput({
+            report(TERMINAL)
+            report(DRAINED)
+            assertNull(owner.redraw)
+            changeGrant(null)
+            setOf(TERMINAL, DRAINED)
+        }) {}
+        assertNotNull(install(prepareCopy()))
+        owner.changed("generation")
+        owner.setAttached(false)
+        owner.setAttached(true)
+        assertNull(owner.redraw)
+        assertNull(installation.current)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }

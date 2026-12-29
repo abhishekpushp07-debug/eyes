@@ -18,11 +18,18 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
     private var pending: Pair<P, Redraw<W, I, H>>? = null
     private var output: Any? = null
     private var stop: (() -> Unit)? = null
+    private var recover: (() -> Unit)? = null
+    private var attached = true
+    private var probing = false
     private var changing = false
 
     /** Bind once per outgoing request. Keep this exact listener alive through cancellation and the final fade. */
     fun bindOutput(cut: () -> Unit): (Signal) -> Unit {
-        check(output == null && !changing)
+        return bindOutput({ emptySet() }, cut)
+    }
+
+    fun bindOutput(status: () -> Set<Signal>, cut: () -> Unit): (Signal) -> Unit {
+        check(attached && output == null && !changing && !probing)
         val request = Any()
         output = request
         var terminal = false
@@ -35,12 +42,27 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
             }
             if (terminal && drained) {
                 output = null
+                recover = null
                 stop = null
                 applyIfSilent()
             }
         }
+        recover = { status().forEach(::report) }
         stop = cut
         return ::report
+    }
+
+    /** On reattachment, recover lost callbacks only from the request that owns this cut. */
+    fun setAttached(value: Boolean) {
+        attached = value
+        if (!value || probing) return
+        probing = true
+        try {
+            recover?.invoke()
+        } finally {
+            probing = false
+            applyIfSilent()
+        }
     }
 
     fun changed(name: String) {
@@ -61,7 +83,7 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
     }
 
     private fun applyIfSilent() {
-        if (changing || output != null) return
+        if (!attached || probing || changing || output != null) return
         val (pin, next) = pending ?: return
         pending = null
         if (selected() === pin) redraw = next
