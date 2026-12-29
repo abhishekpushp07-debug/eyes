@@ -6,14 +6,16 @@ import studio.surfaces.clock.ClockLanes
 import studio.surfaces.clock.ClockLanes.Hit
 import studio.surfaces.clock.ClockModel
 import studio.surfaces.cross.GatherBoard
+import studio.surfaces.lists.LinkerCarry
 import studio.surfaces.lists.ListLinker
 import studio.surfaces.tool.PictureRows.Span
 
 /** One visible attempt on the UI thread. Re-read after each action. */
 internal class ForensicsA11y(
-    private val words: Lexicon,
+    val words: Lexicon,
     commit: Boolean,
     private val announce: (String) -> Unit,
+    private val currentPreview: () -> Any? = { Unit },
 ) {
     class Lexicon(
         val fromHere: String,
@@ -38,9 +40,10 @@ internal class ForensicsA11y(
     class Board(val groups: List<Group>, val tieSelected: Action?, val ties: List<Tie>, val answer: Action?)
     class Picture(val earlier: String, val later: String, val places: List<Action>, val answer: Action?)
 
-    private val bar = FinalAnswer(commit, words.warning, screenReader = true)
+    private val bar = FinalAnswer(commit, words.warning, screenReader = true, currentPreview = currentPreview)
     private var current: Page? = null
     private var bound: Any? = null
+    private var revision: Any? = null
     private var closed = false
 
     init { bar.warning?.let(announce) }
@@ -50,33 +53,48 @@ internal class ForensicsA11y(
         if (!closed) announce(spoken)
     }
 
+    /** Retire displayed actions on interruption, including a pending second press. */
+    fun cancel() {
+        bound = null
+        revision = null
+        current = null
+        bar.cancel()
+    }
+
     fun depart() {
         closed = true
-        bound = null
-        current = null
+        cancel()
         bar.depart()
     }
 
-    private inner class Page(owner: Any, val unchanged: () -> Boolean = { true }) {
+    inner class Page(owner: Any, private val unchanged: () -> Boolean = { true }) {
+        private val preview = currentPreview()
+        private var used = false
+
         init {
-            if (bound !== owner) bar.cancel()
+            if (bound !== owner || revision !== preview) bar.cancel()
             bound = owner
+            revision = preview
             current = this
         }
 
         fun action(label: String, edit: Boolean = true, invoke: () -> Boolean) = Action(label) {
-            if (closed || current !== this) return@Action false
+            if (closed || current !== this || preview == null || used) return@Action false
+            used = true
+            if (!unchanged() || currentPreview() !== preview || closed || current !== this) return@Action false
             current = null
-            if (!unchanged() || closed || current != null) return@Action false
             if (edit) bar.cancel()
             invoke()
         }
 
-        fun answer(send: () -> Boolean) = action(if (bar.armed) words.confirm else words.send, edit = false) {
-            bar.press {
-                val accepted = send()
-                if (accepted) closed = true
-                accepted
+        fun answer(send: () -> Boolean): Action? {
+            if (closed || preview == null) return null
+            return action(if (bar.armed) words.confirm else words.send, edit = false) {
+                bar.press(preview) {
+                    val accepted = send()
+                    if (accepted) closed = true
+                    accepted
+                }
             }
         }
     }
@@ -89,9 +107,7 @@ internal class ForensicsA11y(
     ) {
         private val clock = ClockLanes(model, allowRow, allowTime)
         private var from: Hit? = null
-        private val order = model.lanes.flatMapIndexed { lane, source ->
-            source.statements.indices.map { Hit(lane, it) }
-        }.sortedBy { model.lanes[it.lane].statements[it.index].minutes.from }
+        private val order = timeOrder(model)
 
         fun read(): Timeline {
             val page = Page(this)
@@ -123,15 +139,25 @@ internal class ForensicsA11y(
         }
     }
 
-    /** The carried tie is already resolved and never enters the fresh linker's submitted set. */
+    /** Keep the locked positions with the exact linker that validated them. */
     inner class Lists<T : Any>(
         private val linker: ListLinker<T>,
         locked: Map<Int, Int> = emptyMap(),
         private val send: (GatherBoard.Answer<T>) -> Boolean,
     ) {
+        private var carry: LinkerCarry<T>? = null
+        constructor(carry: LinkerCarry<T>, send: (GatherBoard.Answer<T>) -> Boolean) :
+            this(carry.linker, carry.locked, send) { this.carry = carry }
+
         private val prior = locked.toMap()
         private val selected = mutableMapOf<Int, Int>()
         private var revision = linker.revision
+
+        init {
+            require(prior.size != 1 && prior.all { (column, row) ->
+                linker.columns.getOrNull(column)?.rows?.getOrNull(row) != null
+            })
+        }
 
         private fun summary(tie: Map<Int, Int>, locked: Boolean) = words.summary(
             tie.toSortedMap().map { (column, row) ->
@@ -175,8 +201,13 @@ internal class ForensicsA11y(
                     add(Tie(text, active, choose, remove))
                 }
             }
-            val shown = linker.answer?.takeIf { selected.isEmpty() }
-            return Board(groups, tie, summaries, shown?.let { page.answer { linker.submit(it, shownRevision, send) } })
+            val shown = linker.answer?.takeIf {
+                selected.isEmpty() && ties.none { tie -> tie.any { (column, row) -> prior[column] == row } }
+            }
+            val answer = shown?.let {
+                page.answer { carry?.submit(it, shownRevision, send) ?: linker.submit(it, shownRevision, send) }
+            }
+            return Board(groups, tie, summaries, answer)
         }
     }
 
@@ -201,3 +232,7 @@ internal class ForensicsA11y(
         return Picture(earlier, later, places, submit?.let(page::answer))
     }
 }
+
+internal fun <T : Any> timeOrder(model: ClockModel<T>) = model.lanes.flatMapIndexed { lane, source ->
+    source.statements.indices.map { Hit(lane, it) }
+}.sortedBy { model.lanes[it.lane].statements[it.index].minutes.from }

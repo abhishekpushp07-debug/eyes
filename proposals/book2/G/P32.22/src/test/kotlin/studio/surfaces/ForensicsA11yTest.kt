@@ -10,6 +10,7 @@ import studio.surfaces.clock.ClockModel
 import studio.surfaces.clock.ClockModel.Lane
 import studio.surfaces.clock.ClockModel.Mark
 import studio.surfaces.cross.GatherBoard
+import studio.surfaces.lists.LinkerCarry
 import studio.surfaces.lists.ListLinker
 import studio.surfaces.lists.ListLinker.Column
 import studio.surfaces.lists.ListLinker.Row
@@ -102,8 +103,8 @@ class ForensicsA11yTest {
         assertEquals(GatherBoard.SetOf(setOf("A0", "B0", "C0")), sets.single())
 
         val resolved = (sets.single() as GatherBoard.SetOf).items
-        val carry = columns.indices.associateWith { columns[it].rows.indexOfFirst { row -> row.target in resolved } }
-        val second = reader(true).Lists(ListLinker(columns, allowNone = true), carry, sets::add)
+        val carry = requireNotNull(LinkerCarry.open(columns, resolved, allowNone = true))
+        val second = reader(true).Lists(carry, sets::add)
         val locked = second.read().ties.single()
         assertEquals("Locked A x, B x, C x", locked.summary)
         assertNull(locked.untie)
@@ -123,6 +124,74 @@ class ForensicsA11yTest {
         assertEquals(listOf("Cannot be changed"), spoken)
         assertEquals(2, sets.size)
         assertEquals(GatherBoard.SetOf(setOf("A1", "B2")), sets.last())
+    }
+
+    @Test fun carriedRowsStayLockedEvenAfterAnExternalEdit() {
+        val carry = requireNotNull(LinkerCarry.open(columns, setOf("A2", "B2"), allowNone = true))
+        val list = reader().Lists(carry, sets::add)
+        assertNull(list.read().groups[0].radios[2].choose)
+        assertNotNull(list.read().groups[0].radios[1].choose)
+        assertTrue(carry.linker.tieSelected(mapOf(0 to 2, 1 to 1)))
+        assertNull(list.read().answer)
+        list.read().ties.last().untie.press()
+        list.read().answer.press()
+        assertEquals(GatherBoard.Nothing, sets.single())
+    }
+
+    @Test fun invalidLegacyCarryCannotBecomeASpokenTie() {
+        val host = reader()
+        for (bad in listOf(mapOf(0 to 1), mapOf(0 to 3, 1 to 0), mapOf(-1 to 0, 1 to 0))) {
+            assertThrows(IllegalArgumentException::class.java) { host.Lists(ListLinker(columns), bad, sets::add) }
+        }
+    }
+
+    @Test fun replacementOrExpiryBetweenPressesInvalidatesEvenAnEqualLookingPreview() {
+        var preview: Any? = listOf(0)
+        val host = ForensicsA11y(words, true, spoken::add) { preview }
+        val lanes = host.Lanes(clock, true, false, times::add)
+        lanes.read().press(2, "Choose row")
+        lanes.read().answer.press()
+        val old = requireNotNull(lanes.read().answer)
+        preview = listOf(0)
+        assertFalse(old.perform())
+        assertEquals("Send", lanes.read().answer?.label)
+        lanes.read().answer.press()
+        val armed = requireNotNull(lanes.read().answer)
+        preview = null
+        assertFalse(armed.perform())
+        assertNull(lanes.read().answer)
+        assertFalse(lanes.read().statements[2].actions.single().perform())
+        preview = Any()
+        lanes.read().answer.press()
+        val interrupted = requireNotNull(lanes.read().answer)
+        host.cancel()
+        assertFalse(interrupted.perform())
+        lanes.read().answer.press()
+        assertTrue(times.isEmpty())
+        val final = requireNotNull(lanes.read().answer)
+        final.press()
+        assertFalse(final.perform())
+        assertEquals(listOf(ClockLanes.Row("a1")), times)
+        assertEquals(listOf("Cannot be changed"), spoken)
+    }
+
+    @Test fun cancellationDuringValidationCannotArmOrEditTheReplacedPicture() {
+        val host = reader(true)
+        val revision = Any()
+        var interrupted = false
+        fun read() = host.picture("A", "B", listOf("Oval"), { it }, { fail() }, {
+            if (interrupted) host.cancel()
+            revision
+        }) { error("stale press") }
+        val first = read()
+        interrupted = true
+        assertFalse(first.places.single().perform())
+        interrupted = false
+        val send = requireNotNull(read().answer)
+        interrupted = true
+        assertFalse(send.perform())
+        interrupted = false
+        assertEquals("Send", read().answer?.label)
     }
 
     @Test fun untyingDisarmsConfirmationAndAllowsAnExplicitEmptyAnswer() {

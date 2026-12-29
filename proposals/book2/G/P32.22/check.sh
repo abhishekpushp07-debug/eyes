@@ -2,7 +2,7 @@
 set -euo pipefail
 lib="$(realpath "${1:?compiler library directory}")"
 base="$(realpath "${2:-$(dirname "$0")/..}")"
-g2="$(realpath "${3:-$base}")"
+g2="$(realpath "${3:-$(dirname "$0")/..}")"
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
@@ -12,7 +12,8 @@ sources=(
     "$base/P26.23/src/main/kotlin/studio/surfaces/ReadingSemantics.kt"
     "$base/P32.03/surfaces/src/main/kotlin/studio/surfaces/tool/PictureRows.kt"
     "$base/P32.04/src/main/kotlin"
-    "$g2/P32.06/src/main/kotlin"
+    "$base/P32.06/src/main/kotlin"
+    "$base/P32.08/surfaces/src/main/kotlin"
     "$g2/P32.11/src/main/kotlin"
 )
 cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
