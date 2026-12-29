@@ -13,6 +13,9 @@ internal class ComposerTrack {
     var active: Composer? = null
     var typed = NONE
     var generation = NONE
+
+    /** The line went by itself, as he wished. He has done nothing. */
+    var alone = false
 }
 
 internal fun Playback.enqueueInput(step: Step) {
@@ -98,7 +101,7 @@ internal fun Playback.changeAutoSend(enabled: Boolean) {
     }
 }
 
-internal fun Playback.tapSend() {
+internal fun Playback.tapSend(alone: Boolean = false) {
     val line = composer.active ?: return
     if (current.mode == DirectorMode.PAUSED || current.focus != line.context) return
     if (line.tap(composer.typed) == null) {
@@ -108,6 +111,7 @@ internal fun Playback.tapSend() {
         advanceComposer(line)
     } else {
         resetComposer()
+        composer.alone = alone
         send()
     }
 }
@@ -135,7 +139,7 @@ private fun Playback.advanceComposer(line: Composer) {
             current = current.copy(mode = DirectorMode.IDLE, composing = null, ready = ready)
             if (delay != null) {
                 waitMs = delay
-                queue.addFirst { if (composer.generation == token) tapSend() }
+                queue.addFirst { if (composer.generation == token) tapSend(alone = true) }
             }
         }
 

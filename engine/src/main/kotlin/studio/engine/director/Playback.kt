@@ -260,7 +260,7 @@ internal class Playback(
     ) {
         if (timer != null || current.mode == DirectorMode.PAUSED) return
         val gated = awaitingGate()
-        if (waitingForRecap && !gated) return
+        if ((waitingForRecap || clocks.stands) && !gated) return
         if (!gated) drain()
         skipping = false
         runClocks(live = !gated)

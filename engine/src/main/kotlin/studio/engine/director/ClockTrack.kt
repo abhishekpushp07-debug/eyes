@@ -24,8 +24,11 @@ internal class ClockTrack {
     var policy: TimePolicy = TimePolicy.Standard
     var span: SpanRun? = null
 
-    /** After hours away he reads first what has happened. Nothing runs behind it. */
+    /** After hours away he reads first what has happened. No clock runs behind it. */
     var covered = false
+
+    /** An evening in real time stands with its clock. A story at his pace may go on behind the page. */
+    val stands: Boolean get() = covered && keepsTime
     private var fuse: Fuse? = null
     var live = false
         private set

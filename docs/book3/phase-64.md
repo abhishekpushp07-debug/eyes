@@ -93,16 +93,21 @@ Done when:
 
 Depends on: P64.02, P64.03, S02's save format 3. Builder W1.
 
-Files: `engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt`, `engine/src/test/kotlin/studio/engine/TimePolicyTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/director/DirectorSnapshot.kt`, `engine/src/test/kotlin/studio/engine/TimePolicyTest.kt`
 
 What is left of a deadline and of a stretch is saved and comes back within a millisecond of what the player saw. `TitleSession.setTimePolicy` works at any
-moment. `TitleSession.letPass(frame)` issues the same `Input.Timeout` and works only under Untimed, only for the question on the screen.
+moment. `TitleSession.letPass(expected)` issues the same `Input.Timeout` and works only under Untimed, only for the question on the screen.
 
 Contract:
 ```kotlin
-public fun TitleSession.setTimePolicy(policy: TimePolicy)
-public fun TitleSession.letPass(expected: SessionState, completed: (Boolean) -> Unit = {})
-@Serializable public data class ClockSnapshot(val interaction: Int?, val deadlineLeft: Long, val spanFrom: Int?, val spanLeft: Long)
+// TitleSession
+public fun setTimePolicy(policy: TimePolicy)
+public fun letPass(expected: SessionState, completed: (Boolean) -> Unit = {})
+// DirectorSnapshot.clocks, saved since format 1.4. Milliseconds of TimePolicy.Extended, so that no policy rounds them.
+@Serializable public data class Clocks(
+    val question: Int? = null, val questionMs: Long = 0, val questionTotalMs: Long = 0,
+    val stretch: Long? = null, val stretchEnd: Long = 0, val stretchMs: Long = 0, val stretchTotalMs: Long = 0,
+)
 ```
 
 Done when:
