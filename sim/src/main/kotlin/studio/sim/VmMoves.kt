@@ -14,6 +14,8 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import studio.script.model.ir.withParts
 
 /** Enumerate the UI's real submissions. A skipped offer requires no synthetic journal entry. */
 internal object VmMoves {
@@ -103,7 +105,7 @@ internal object VmMoves {
                 Input.Submit(index, target).takeIf { target.id in inventory.pins }
             }
 
-            target.isSequence() -> {
+            target.holdsOthers() -> {
                 sequenceItem(target)?.let { Input.Submit(index, it) }
             }
 
@@ -112,15 +114,12 @@ internal object VmMoves {
             }
         }
 
-    private fun World.sequenceItem(target: Target): Target? {
-        return when (target) {
+    private fun World.sequenceItem(target: Target): Target? =
+        when (target) {
             is Target.Message -> target.takeIf { firstMessageSequence(it) != null }
             is Target.Pin -> target.takeIf { it.id in inventory.pins }
-            is Target.Sequence -> Target.Sequence(target.items.map { sequenceItem(it) ?: return null })
-            is Target.Against -> Target.Against(target.claim, sequenceItem(target.target) ?: return null)
-            else -> target
+            else -> target.withParts { sequenceItem(it) }
         }
-    }
 
     private fun Moves<Input>.fallback(
         index: Int,
@@ -129,11 +128,12 @@ internal object VmMoves {
     ) {
         if (definition.options.any { it.targets.isEmpty() }) {
             builder.options(this) { option ->
-                Input.Choose(index, option).takeUnless { definition.options[option].targets.any { it.isSequence() } }
+                Input.Choose(index, option).takeUnless { definition.options[option].targets.any { it.holdsOthers() } }
             }
         }
     }
 
-    private fun Target.isSequence(): Boolean =
-        this is Target.Sequence || (this is Target.Against && target is Target.Sequence)
+    /** An argument on one thing still goes by its place in the table, as in the first campaigns. */
+    private fun Target.holdsOthers(): Boolean =
+        if (this is Target.Against) target is Target.Sequence else parts().isNotEmpty()
 }

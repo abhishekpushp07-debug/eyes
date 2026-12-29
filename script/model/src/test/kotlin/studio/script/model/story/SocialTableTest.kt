@@ -29,17 +29,14 @@ class SocialTableTest {
 
     @Test
     fun theFourKindsComeBackEqual() {
-        assertEquals(table, SocialTable.read(table.encode()).getOrNull())
+        assertEquals(table, SocialTable.TABLE.decode(SocialTable.TABLE.encode(table)))
         assertEquals(Story.ONE_DAY, table.stories.single().minutes)
         assertTrue(table.problems(ops).isEmpty())
     }
 
     @Test
-    fun anEpisodeWithoutTheTableHasAnEmptyOne() = assertEquals(SocialTable(), SocialTable.read(null).getOrNull())
-
-    @Test
     fun aDamagedTableIsAProblemAndNotACrash() {
-        assertNull(SocialTable.read(JsonObject(mapOf("posts" to JsonPrimitive(1)))).getOrNull())
+        assertNull(SocialTable.TABLE.decode(JsonObject(mapOf("posts" to JsonPrimitive(1)))))
     }
 
     @Test
@@ -52,6 +49,13 @@ class SocialTableTest {
         assertTrue("unknown 'nowhere'" in only(table.copy(comments = listOf(Comment("first", 3, on = "nowhere")))))
         assertTrue("last a minute" in only(table.copy(stories = listOf(Story("sleeve", 1, minutes = 0)))))
         assertTrue("needs its words" in only(table.copy(reels = listOf(table.reels.single().copy(words = " ")))))
+    }
+
+    @Test
+    fun aCommentMayStandUnderAPostOfYesterday() {
+        val late = SocialTable(comments = listOf(Comment("late", 0, on = "gate")))
+        assertTrue(late.problems(ops, earlier = table.hosts).isEmpty())
+        assertEquals(1, late.problems(ops, earlier = setOf("sleeve")).size)
     }
 
     @Test

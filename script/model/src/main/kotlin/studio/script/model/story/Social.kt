@@ -3,13 +3,9 @@
 package studio.script.model.story
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
 import studio.kernel.ContactId
-import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -110,11 +106,15 @@ public data class SocialTable(
 ) {
     public val rows: List<SocialRow> get() = posts + stories + reels + comments
 
-    public fun encode(): JsonObject = Json.encodeToJsonElement(serializer(), this) as JsonObject
+    /** What a comment can stand under. A later episode may still comment on these. */
+    public val hosts: Set<String> get() = (posts + stories + reels).mapTo(mutableSetOf()) { it.id }
 
     /** Everything a compiler or a pack reader must refuse. [ops] is the episode the rows point into. */
-    public fun problems(ops: List<Op>): List<Problem> {
-        val hosts = (posts + stories + reels).mapTo(mutableSetOf()) { it.id }
+    public fun problems(
+        ops: List<Op>,
+        earlier: Set<String> = emptySet(),
+    ): List<Problem> {
+        val hosts = hosts + earlier
         return buildList {
             repeated(rows.map { it.id }).forEach { add(refuse("Two social rows are called '$it'")) }
             repeated(rows.map { it.item }).forEach { add(refuse("Two social rows name line $it")) }
@@ -129,18 +129,10 @@ public data class SocialTable(
     }
 
     public companion object {
-        public const val NAME: String = "social"
+        public val TABLE: StoryTable<SocialTable> = StoryTable("social", serializer())
         private const val FIRST = 0
         private const val SHORTEST = 1
         private const val ONCE = 1
-
-        /** An episode without the table has an empty one. */
-        public fun read(table: JsonObject?): Outcome<SocialTable> =
-            try {
-                Outcome.Ok(table?.let { Json.decodeFromJsonElement(serializer(), it) } ?: SocialTable())
-            } catch (failure: SerializationException) {
-                Outcome.Err(listOf(refuse("The social table cannot be read: ${failure.message}")))
-            }
 
         private fun <T> repeated(values: List<T>): Set<T> =
             values
@@ -149,6 +141,6 @@ public data class SocialTable(
                 .filterValues { it > ONCE }
                 .keys
 
-        private fun refuse(text: String) = Problem(ProblemCode.BIND_INVALID, Severity.ERROR, text)
+        private fun refuse(text: String) = Problem(ProblemCode.BIND_SOCIAL_LINE, Severity.ERROR, text)
     }
 }
