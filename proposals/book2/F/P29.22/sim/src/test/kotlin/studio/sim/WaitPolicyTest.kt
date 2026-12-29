@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.kernel.Rng
 import studio.sim.policy.Expiry
+import studio.sim.policy.WaitCampaign
 import studio.sim.policy.WaitCoverage
 import studio.sim.policy.WaitPolicy
 
@@ -90,5 +91,80 @@ internal class WaitPolicyTest {
             coverage.record(trace)
             assertThrows(IllegalStateException::class.java) { coverage.report() }
         }
+    }
+
+    @Test fun fourEpisodesKeepRepeatedTimeoutsManualPicksAndLegacySkipsSeparate() {
+        val legacy = Expiry.Deadline(0, null)
+        val fallback = Expiry.Fallback(0)
+        val unvisited = Expiry.Deadline(8, null)
+        val domains = listOf(setOf(zero, fallback), setOf(legacy, fallback), setOf(unvisited, zero), setOf(zero))
+        val routes = listOf(listOf(zero, zero, fallback), listOf(legacy), listOf(zero), listOf(zero))
+        val key = OptionKey(0, 0)
+        val mix = PolicyMix<Step> { _, _ -> WaitPolicy(0, expiry = Step::expiry) }
+        for (threads in listOf(1, 4)) {
+            val coverage = WaitCampaign(domains, Step::expiry)
+            val campaign = Campaign<Int, Step>(4, coverage::observe) { _, episode, previous, policy, rng ->
+                val route = routes[episode - 1]
+                val start = previous ?: 0
+                val bot = Bot<Int, Step>(
+                    terminal = { if (it == start + route.size) Stop.ENDED else null },
+                    valid = { index, _ ->
+                        val site = route[index - start]
+                        val kind = if (site is Expiry.Fallback) MoveKind.TARGET else MoveKind.CHOOSE
+                        val due = Move(Step(index, site), kind, key.takeIf { site == zero })
+                        if (episode == 3) listOf(due, Move(Step(index), kind, key)) else listOf(due)
+                    },
+                    apply = { index, _, _ -> index + 1 },
+                )
+                bot.play(start, policy, rng)
+            }
+            val result = campaign.run(65, 31, mix, threads).report
+            assertEquals(listOf(mapOf(key to 130), emptyMap(), mapOf(key to 65), mapOf(key to 65)), result.visits)
+            val reports = coverage.report(result)
+            assertEquals(listOf(1, 2, 3, 4), reports.map { it.episode })
+            assertEquals(mapOf(zero to 130, fallback to 65), reports[0].hits)
+            assertEquals(mapOf(legacy to 65, fallback to 0), reports[1].hits)
+            assertEquals(mapOf(zero to 0, unvisited to 0), reports[2].hits)
+            assertEquals(mapOf(zero to 65), reports[3].hits)
+            val missed = listOf(emptyList(), emptyList(), listOf(0, 8), emptyList())
+            assertEquals(missed, reports.map { it.missedDeadlines })
+        }
+    }
+
+    @Test fun omittedOrDuplicateObservationsCannotPassAsCampaignCoverage() {
+        val domains = listOf(setOf(zero), setOf(zero))
+        val bot = Bot<Int, Step>({ if (it == 1) Stop.ENDED else null }, { _, _ -> choices(0) }, { _, _, _ -> 1 })
+        val trace = bot.play(0, WaitPolicy(100, expiry = Step::expiry), Rng(2))
+        val result = Campaign<Int, Step>(2) { _, _, _, _, _ -> trace }.run(2, 31).report
+        for (runs in listOf(emptyList(), listOf(0), listOf(0, 0), listOf(0, 2))) {
+            val coverage = WaitCampaign(domains, Step::expiry)
+            coverage.observe(0, 1, trace)
+            coverage.observe(1, 1, trace)
+            for (run in runs) coverage.observe(run, 2, trace)
+            assertThrows(IllegalStateException::class.java) { coverage.report(result) }
+        }
+    }
+
+    @Test fun aDeadEndRetainsItsFailureTraceWhenTheNextRunFinishes() {
+        val coverage = WaitCampaign(List(4) { setOf(zero) }, Step::expiry)
+        val campaign = Campaign<Int, Step>(4, coverage::observe) { run, episode, _, policy, rng ->
+            val deadEnd = run == 0 && episode == 2
+            val bot = Bot<Int, Step>(
+                terminal = { if (it == 1 && !deadEnd) Stop.ENDED else null },
+                valid = { index, _ -> if (index == 0) choices(0) else emptyList() },
+                apply = { _, _, _ -> 1 },
+            )
+            bot.play(0, policy, rng)
+        }
+        val saved = mutableListOf<FailedRun<Step>>()
+        val mix = PolicyMix<Step> { _, _ -> WaitPolicy(100, expiry = Step::expiry) }
+        val result = campaign.run(2, 31, mix, saveFirst = saved::add).report
+        val failure = result.failures.single()
+        assertEquals(saved.single(), failure)
+        assertEquals(2, failure.episode)
+        assertEquals(Stop.SOFT_LOCK, failure.stop)
+        assertEquals(List(2) { listOf(Step(0, zero)) }, failure.journals)
+        assertEquals(mapOf(Stop.ENDED to 1), result.stops.last())
+        assertThrows(IllegalStateException::class.java) { coverage.report(result) }
     }
 }

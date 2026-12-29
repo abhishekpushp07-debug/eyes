@@ -1,6 +1,7 @@
 package studio.sim.policy
 
 import studio.kernel.Rng
+import studio.sim.CampaignReport
 import studio.sim.FirstRight
 import studio.sim.Move
 import studio.sim.Policy
@@ -63,4 +64,37 @@ internal class WaitCoverage<I : Any>(domain: Set<Expiry>, private val expiry: (I
         report().mapNotNull { (site, count) ->
             if (site is Expiry.Deadline && count == 0) site.interaction else null
         }.sorted()
+}
+
+/** Campaign.observe publishes in run order, with one-based episode numbers and episode-local ids. */
+internal class WaitCampaign<I : Any>(domains: List<Set<Expiry>>, expiry: (I) -> Expiry?) {
+    private val episodes = domains.map { WaitCoverage(it, expiry) }
+    private val seen = IntArray(domains.size)
+    private var contiguous = true
+
+    data class Episode(val episode: Int, val hits: Map<Expiry, Int>, val missedDeadlines: List<Int>)
+
+    fun observe(run: Int, episode: Int, trace: RunTrace<*, I>) {
+        require(episode in 1..episodes.size)
+        val index = episode - 1
+        // An earlier episode can fail and skip later observations. Let Campaign retain that failure.
+        if (run != seen[index]) contiguous = false
+        episodes[index].record(trace)
+        seen[index]++
+    }
+
+    fun report(campaign: CampaignReport<I>): List<Episode> {
+        check(campaign.failures.isEmpty()) { "${campaign.failures.size} unfinished runs" }
+        check(contiguous) { "Missing or duplicated campaign observation" }
+        check(episodes.isNotEmpty() && campaign.stops.size == episodes.size)
+        val runs = seen.first()
+        check(runs > 0)
+        val expected = mapOf(Stop.ENDED to runs)
+        return episodes.mapIndexed { index, coverage ->
+            check(seen[index] == runs && campaign.stops[index] == expected) {
+                "Incomplete coverage for episode ${index + 1}"
+            }
+            Episode(index + 1, coverage.report(), coverage.missedDeadlines())
+        }
+    }
 }

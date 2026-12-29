@@ -9,9 +9,16 @@ separate fallback identity. The wait percentage applies when the player also has
 A sole expiry advances automatically. A step without an expiry keeps the ordinary policy and seed.
 Only admit the move to the journal after its timer expires and the bound outcome succeeds.
 
-Create one WaitCoverage per episode from all validated bindings. Record traces in Campaign.observe.
-Report every count and the missing deadline interactions after the campaign. A soft lock, budget
-exhaustion or rejected move fails the report. Keep the campaign's failure traces for diagnosis.
+For a season, create one WaitCampaign with the complete set of validated outcomes for each episode
+in order. Include bindings on routes that might never be visited. Pass its observe method to Campaign
+and call report with the resulting CampaignReport. Keep that report and the first failed run for diagnosis.
+For a single episode, WaitCoverage remains available directly.
+
+The season report lists each episode's counts and missed deadline interactions. Counts come from
+accepted journal entries. Repeated visits count separately. Choosing an option by hand does not
+credit a timeout to that same option. Interaction and event numbers may repeat in different episodes.
+Any unfinished run, missing observation or duplicate prevents a successful report. A failed run may
+skip later episodes. Observation lets the campaign finish and retain its failure traces.
 
 The host check uses the repository's Bot, Campaign, policy types and RNG. Two unused pack diagnostics
 are stubbed. A separate test feeds expiry moves into P29.11 and two P29.07 controllers in virtual time,
@@ -20,5 +27,9 @@ The synthetic route uses one timeout to option zero, two performed event fallbac
 It repeats 200 runs with one and four workers and a changed seed. CHOOSE and TARGET are outcome families
 in this fixture. The simulator steps are never VM journal entries.
 
-Production move enumeration, VM resolution, campaign reporting, the held mini fixture and the
+A second synthetic route runs four episodes for 65 seasons with one and four workers. It reuses
+identifiers, resolves a legacy skip, revisits a timeout and leaves a manual option's deadline unhit.
+A separate two-run check traps the first season at a dead end and finishes the second.
+
+Production move enumeration, VM resolution, CLI reporting, the held mini fixture and the
 Episodes 1–4 run remain open. No chapter coverage or title acceptance is inferred.
