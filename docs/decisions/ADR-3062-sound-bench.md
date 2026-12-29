@@ -48,6 +48,13 @@ out. The decoder is the phone's own, there is no new dependency. Everything else
 - At 80 ms the way from finger to ear is 100 ms before the phone adds its own, at 120 ms it is 140. So a phone that needs the long
   way misses the 120 ms of P62.13. A sweep without a hole goes before a sweep that answers 40 ms sooner.
 - One piece costs 0.05 ms of work on a desktop (JVM).
+- A note that plays is handed over from ExoPlayer to the bench without a wait. It plays on while the layers are decoded and run
+  beside it, unheard; as soon as both are within 25 ms of each other the bench takes the one voice of the title. What is left is the
+  time between the last sound of the one track and the first of the other, on the paper one or two turns of the mixer, 20 to 40 ms.
+  No phone has measured it. The decoder starts at the front, so a place far inside a long recording is reached later: at twenty
+  times the pace of the ear five minutes take fifteen seconds. The note plays all that time, only the faders are not heard yet. A
+  finger on the strip does not wait.
+- On the way back the note starts anew in its own player at the place of the bench. That start is heard as a short pause.
 - `LayerPcmTest`, `LayerMixTest`, `BenchTapeTest`, `BenchPlayerTest`, `PairTapeTest` and `BenchPairTest` hold everything except the
   calls into Android.
 

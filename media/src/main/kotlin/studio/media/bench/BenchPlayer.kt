@@ -61,7 +61,15 @@ public class BenchPlayer internal constructor(
     }
 
     public fun pause() {
-        if (state.value.phase == ClipPhase.PLAYING) order(want.copy(run = false), ClipPhase.PAUSED)
+        if (want.run) order(want.copy(run = false), ClipPhase.PAUSED)
+    }
+
+    /**
+     * Runs from [atMs] on beside another voice, and nobody hears it: it has not asked for the slot. [play] takes the slot and
+     * goes on where it then is, so that the ear hears no hole between the two.
+     */
+    public fun shadow(atMs: Long) {
+        if (sound != null && speech == null) order(jumped(atMs).copy(run = true), ClipPhase.PAUSED)
     }
 
     /** Lands on the 20 ms that [toMs] lies in. */

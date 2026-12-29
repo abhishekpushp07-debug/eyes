@@ -30,18 +30,17 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 
 /**
- * A question about a recording, asked on the bench. [shown] are the recordings the player has been given so far; it is null
- * while nothing may be asked. A question that the bench cannot carry goes to [fallback], as in a title without a bench.
+ * A question about a recording, asked on the bench. A question that the bench cannot carry goes to [fallback], as in a title
+ * without a bench.
  */
 public class BenchPlugin(
     private val session: TitleSession,
     private val pack: EpisodePack,
     private val phone: BenchPhone,
     private val fallback: SurfacePlugin,
-    private val shown: (SessionState) -> SoundTable?,
+    private val memory: BenchMemory,
 ) : SurfacePlugin {
     override val kind: String = "bench"
-    private val memory = BenchMemory()
 
     @Composable
     override fun Surface(
@@ -51,7 +50,7 @@ public class BenchPlugin(
         val frame by session.state.collectAsState()
         val question = request.interaction
         val note = remember(question.index) { pack.benchNote(question.index) }
-        val table = remember(frame) { memory.shown(shown(frame)) }
+        val table = remember(frame) { memory.shown(Bench.revealed(session, frame)) }
         val form = memory.form(question.index, Bench.form(session, frame))
         val desk = note?.let(memory::desk)
         if (desk == null || form == null || !desk.bench.carries(form)) {
