@@ -1,5 +1,8 @@
 package studio.sim.moves
 
+import studio.engine.world.Item
+import studio.kernel.ThreadId
+import studio.script.model.ir.Body
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
@@ -61,6 +64,29 @@ internal object ReadingMoves {
                 next.world.pending.attempt(index).tried != tried) return null
         }
         return batch
+    }
+
+    /** Chat-only phrase question. Never read a cached transcript, a media caption or a deleted preview. */
+    fun inspectChat(
+        pack: EpisodePack,
+        step: Step,
+        seed: Rng,
+        displayed: Map<ThreadId, Set<Int>>,
+    ): Batch? = inspect(pack, step, seed) { current ->
+        val lines = mutableListOf<Pair<Target, String>>()
+        for ((thread, visible) in displayed.entries.sortedBy { it.key.value }) {
+            val items = current.world.threads[thread]?.items ?: continue
+            val seen = mutableSetOf<Int>()
+            for (item in items) {
+                if (item.seq !in visible) continue
+                if (!seen.add(item.seq)) return@inspect null
+                val bubble = item as? Item.Bubble ?: continue
+                val text = (bubble.body as? Body.Text)?.text ?: continue
+                val folded = Fold.normalize(text)
+                if (folded.isNotBlank()) lines.add(Target.Message(thread, folded) to text)
+            }
+        }
+        Visible(lines, emptyList(), 0, emptyList())
     }
 
     fun collect(

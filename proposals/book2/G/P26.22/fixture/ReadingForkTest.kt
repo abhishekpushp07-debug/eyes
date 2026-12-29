@@ -56,4 +56,40 @@ internal class ReadingForkTest {
             assertTrue(batch.moves.isEmpty())
         }
     }
+
+    private val chat = studio.kernel.ThreadId("chat")
+    private val sender = studio.kernel.ContactId("sender")
+    private val bubble = Item.Bubble(7, null, sender, Body.Text("One, TWO three four."))
+    private val phrase = Phrase(Target.Message(chat, "one two three four"), "two three")
+    private val prompt = InteractionDef(Presentation.TOOL, null, Resolution.RETRY, "", null,
+        listOf(OptionDef("mark", targets = listOf(phrase))))
+
+    private fun chatStep(vararg items: Item) =
+        first.copy(world = World(Pending(0), mapOf(chat to ThreadState(items.toList()))))
+
+    @Test fun onlyDisplayedLiveBubblesSupplyChatPhrasesAndMisses() {
+        val step = chatStep(bubble)
+        val pack = EpisodePack(listOf(prompt)) { _, _ -> Outcome.Ok(step) }
+        val shown = mapOf(chat to setOf(7))
+        val batch = assertNotNull(ReadingMoves.inspectChat(pack, step, Rng(3), shown))
+        assertEquals(Input.Submit(0, phrase), batch.inputs.first())
+        assertEquals(3, batch.probes)
+        val noDispatch = EpisodePack(listOf(prompt)) { _, _ -> error("hidden source") }
+        for (changed in listOf(chatStep(Item.Deleted(bubble)), chatStep(bubble.copy(seq = 8)),
+            chatStep(bubble.copy(body = Body.Media("image", caption = "One, TWO three four."))),
+            chatStep(bubble.copy(body = Body.Text("two three"))))) {
+            val hidden = assertNotNull(ReadingMoves.inspectChat(noDispatch, changed, Rng(3), shown))
+            assertTrue(hidden.inputs.isEmpty())
+            assertEquals(1, hidden.unavailable)
+        }
+    }
+
+    @Test fun ambiguousChatOccurrencesDoNotSelectAnArbitraryMessage() {
+        val pack = EpisodePack(listOf(prompt)) { _, _ -> error("ambiguous source") }
+        val shown = mapOf(chat to setOf(7, 8))
+        val duplicate = bubble.copy(seq = 8, body = Body.Text("one two three four"))
+        val batch = ReadingMoves.inspectChat(pack, chatStep(bubble, duplicate), Rng(4), shown)
+        assertTrue(assertNotNull(batch).inputs.isEmpty())
+        assertNull(ReadingMoves.inspectChat(pack, chatStep(bubble, Item.Deleted(bubble)), Rng(4), shown))
+    }
 }

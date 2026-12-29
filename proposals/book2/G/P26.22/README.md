@@ -37,3 +37,13 @@ The same command extracts Block, Step and the Vm.apply signature from the techni
 The fixture supplies host lists, a reduced world and a controllable reducer. It verifies
 that the adapter detects an illegal transition. Real disclosure, VM behavior and campaign
 completion still require integration evidence.
+
+For chat phrase questions use inspectChat with the thread IDs and sequence numbers the player can
+select at this step. It reads only current plain text bubbles. A deleted message contributes no
+text even if it keeps a lock preview. Two visible messages with the same normalized identity
+cannot be distinguished by the target and are omitted. Duplicate occurrences of a displayed sequence number within a
+displayed thread invalidate the snapshot. Rebuild the display map whenever the step changes.
+
+The same runner now extracts the pinned Bubble and Deleted declarations. With a sparse checkout
+pass the reference root containing Item.kt as argument four. Thread containers are JVM fixtures.
+The renderer's actual disclosure map, VM outcome and campaign remain separate checks.

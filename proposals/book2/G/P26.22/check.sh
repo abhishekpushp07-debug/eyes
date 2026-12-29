@@ -35,6 +35,15 @@ vm="$(dirname "$input")/Vm.kt"
     echo '    }'
     echo '}'
 } > "$out/Vm.kt"
+item=$(realpath "${4:-$base}/engine/src/main/kotlin/studio/engine/world/Item.kt")
+[[ $(git hash-object "$item") == cf5feea898e148ce51b6e5a14211af8cf3415653 ]]
+{
+    echo 'package studio.engine.world'
+    echo 'import studio.kernel.*'
+    echo 'import studio.script.model.ir.*'
+    sed -n '/^public sealed interface Item {/,/^    ) : Item$/p' "$item"
+    sed -n '/^    public data class Deleted(/,$p' "$item" | sed '/@IntroducedAt/d'
+} > "$out/Item.kt"
 java -Xmx448m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
     -classpath "$cp" "$base/kernel/src/main/kotlin/studio/kernel"/{Hash,Rng,FlagExpr,Fold,Ids,Outcome,Problem,SourceRef,StoryTime}.kt \
@@ -42,5 +51,5 @@ java -Xmx448m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt \
     "$base/engine/src/main/kotlin/studio/engine/vm/Targets.kt" \
     "$base"/sim/src/main/kotlin/studio/sim/{SessionTypes,Policy}.kt \
-    ../P26.05/script/model/src/main/kotlin "$out/Input.kt" "$out/Vm.kt" fixture sim/src/main/kotlin sim/src/test/kotlin -d "$out/tests.jar"
+    ../P26.05/script/model/src/main/kotlin "$out/Input.kt" "$out/Vm.kt" "$out/Item.kt" fixture sim/src/main/kotlin sim/src/test/kotlin -d "$out/tests.jar"
 java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.sim.ReadingMovesTest studio.sim.ReadingForkTest
