@@ -14,11 +14,7 @@ import studio.script.model.story.Gap
 import studio.script.model.story.LaneId
 import studio.script.model.story.TimelineTable.Clock
 
-/**
- * The clocks he has read about and not turned, when his answer would have been right with them. The tool names them after
- * a miss and says no more.
- */
-public fun TitleSession.forgottenClocks(
+internal fun TitleSession.forgottenClocks(
     frame: SessionState,
     marked: Gap,
     set: Set<String>,
@@ -37,7 +33,7 @@ public fun TitleSession.forgottenClocks(
  * Hands in a silence or a pair. What does not stand on his own line is refused, as if he had not marked it. A true pair
  * where a silence was asked for is a miss, so that the thread always answers his thumb.
  */
-public fun TitleSession.answerOnLine(
+internal fun TitleSession.answerOnLine(
     frame: SessionState,
     input: Input.Submit,
     miss: (SessionState) -> Unit,

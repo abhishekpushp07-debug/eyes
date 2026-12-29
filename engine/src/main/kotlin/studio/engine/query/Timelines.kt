@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.script.model.story.Clash
@@ -45,9 +46,11 @@ public class Timelines private constructor(
             return entries.map { it.fact.laid(offsets[it.clock] ?: RIGHT) }.toPersistentList()
         }
 
-        public fun gaps(set: Set<String> = emptySet()): List<Gap> = facts(set).gaps(table.shortest)
+        public fun gaps(set: Set<String> = emptySet()): PersistentList<Gap> =
+            facts(set).gaps(table.shortest).toPersistentList()
 
-        public fun clashes(set: Set<String> = emptySet()): List<Clash> = facts(set).clashes(table.ways)
+        public fun clashes(set: Set<String> = emptySet()): PersistentList<Clash> =
+            facts(set).clashes(table.ways).toPersistentList()
     }
 
     /** Empty when the frame has passed. The writer's word about a message replaces what the message says by itself. */
@@ -55,6 +58,26 @@ public class Timelines private constructor(
         session: TitleSession,
         frame: SessionState,
     ): Board = board(session, frame, all = false)
+
+    /** False when nothing was handed in: the frame has passed, or what he marks does not stand on his own line. */
+    public fun answer(
+        session: TitleSession,
+        frame: SessionState,
+        input: Input.Submit,
+        miss: (SessionState) -> Unit,
+        send: (Input.Submit) -> Unit,
+    ): Boolean = session.answerOnLine(frame, input, miss, send)
+
+    /**
+     * The clocks he has read about and not turned, when his answer would have been right with them. The tool names them
+     * after a miss and says no more.
+     */
+    public fun forgotten(
+        session: TitleSession,
+        frame: SessionState,
+        marked: Gap,
+        set: Set<String>,
+    ): PersistentList<Clock> = session.forgottenClocks(frame, marked, set).toPersistentList()
 
     /** With [all] the line as it would be if he had kept everything he can read. The list of last resort needs it. */
     internal fun board(

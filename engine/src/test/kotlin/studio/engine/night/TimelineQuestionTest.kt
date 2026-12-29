@@ -1,6 +1,5 @@
 package studio.engine.night
 
-import studio.engine.query.answerOnLine
 import studio.engine.vm.Input
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -38,7 +37,7 @@ internal class TimelineQuestionTest {
     private fun Night.answer(target: Target): String {
         var result = "refused"
         val input = Input.Submit(ONE, target)
-        val taken = session.answerOnLine(frame, input, { result = "missed" }, { result = "sent" })
+        val taken = timelines.answer(session, frame, input, { result = "missed" }, { result = "sent" })
         assertEquals(taken, result != "refused")
         return result
     }
