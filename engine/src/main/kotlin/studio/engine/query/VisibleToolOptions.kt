@@ -125,7 +125,7 @@ private fun TitleSession.shownSet(
 private fun TitleSession.visibleMessage(
     frame: SessionState,
     message: Target.Message,
-): Target? = messageSources(frame).firstOrNull { message.matches(it) }
+): Target? = (frame.leak()?.messages?.asSequence() ?: messageSources(frame)).firstOrNull { message.matches(it) }
 
 /** What lies in the chats comes before the pages of an old one. */
 private fun TitleSession.messageSources(frame: SessionState): Sequence<Target> =

@@ -99,9 +99,10 @@ internal class WatchStory(
     private val carried: Set<FlagId> = emptySet(),
     direction: Map<String, JsonObject> = emptyMap(),
     pins: List<PinDef> = emptyList(),
+    cast: Cast = watchCast,
 ) {
     private val mini = sample()
-    private val title = mini.first.copy(cast = watchCast)
+    private val title = mini.first.copy(cast = cast)
     val pack =
         EpisodePack(
             mini.second.header,
