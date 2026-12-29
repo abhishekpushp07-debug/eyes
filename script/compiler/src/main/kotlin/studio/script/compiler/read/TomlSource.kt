@@ -37,14 +37,22 @@ internal interface TomlSource {
             if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
                 return Outcome.Err(listOf(failure("Missing regular file '$name'", SourceRef(name, FIRST_LINE))))
             }
-            val result =
+            val text =
                 try {
-                    Toml.parse(Files.readString(path), TomlVersion.V1_0_0)
+                    Files.readString(path)
                 } catch (error: IOException) {
                     return Outcome.Err(
                         listOf(failure("Cannot read $name. ${error.message}", SourceRef(name, FIRST_LINE))),
                     )
                 }
+            return parse(name, text)
+        }
+
+        fun parse(
+            name: String,
+            text: String,
+        ): Outcome<TomlSource> {
+            val result = Toml.parse(text, TomlVersion.V1_0_0)
             if (result.hasErrors()) {
                 val issues =
                     result.errors().map { error ->
