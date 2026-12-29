@@ -4,7 +4,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.kernel.ContactId
 import studio.kernel.Rng
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
 import studio.sim.LiveSession
 import studio.sim.Move
 import studio.sim.MoveKind
@@ -67,6 +71,20 @@ internal class PlayingTimeTest {
                 assertEquals(all.sorted(), all)
             }
         }
+    }
+
+    /** Each row once, a picture as long as a short line, a sound by its seconds, and the question with its answers. */
+    @Test
+    fun `he reads what stands on the screen`() {
+        val long = WalkSample.says("word ".repeat(30).trim())
+        val media = listOf(Body.Media("photo", caption = "The old gate"), Body.Media("voice", seconds = 7))
+        val asked = WalkSample.reply(OptionDef("Yes I do"), OptionDef("No"))
+        val ops = listOf(long) + media.map { Op.Say(ContactId("caller"), it) } + Op.Ask(0)
+        val evening = WalkSample.evening(1, listOf(asked), *ops.toTypedArray())
+        val told = timed(WalkPlan.of(WalkSample.title(), evening)).stretches
+        val shown = told.first().shown.map { it.words to it.soundMs }
+        assertEquals(listOf(1 to 0L, 30 to 0L, 13 to 0L, 0 to 7_000L), shown)
+        assertEquals(listOf(6, null), told.map { it.asked?.words })
     }
 
     private fun rest(

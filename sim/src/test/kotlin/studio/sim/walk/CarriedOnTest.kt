@@ -1,8 +1,10 @@
 package studio.sim.walk
 
+import kotlinx.collections.immutable.persistentMapOf
 import org.junit.Test
 import studio.engine.world.Carry
 import studio.kernel.FlagId
+import studio.kernel.MeterId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
@@ -10,6 +12,7 @@ import studio.script.model.pack.TitlePack
 import studio.sim.OptionKey
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 
 /** Every practice season from every beginning, and one small season whose beginnings can be counted by hand. */
 @Suppress("MagicNumber") // Places in the small season, written where they are read.
@@ -80,6 +83,14 @@ internal class CarriedOnTest {
                 }
             assertEquals(start.before, lived)
         }
+    }
+
+    @Test
+    fun `a meter that stands elsewhere is another beginning`() {
+        fun trust(value: Int) = Beginning(Carry(meters = persistentMapOf(MeterId("trust") to value)), emptyList())
+        val (low, high) = listOf(1, 2).map(::trust)
+        assertNotEquals(low.key, high.key)
+        assertEquals(1, low.farFrom(high))
     }
 
     @Test

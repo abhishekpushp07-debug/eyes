@@ -7,8 +7,14 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
+import studio.engine.world.Carry
 import studio.engine.world.World
+import studio.kernel.FlagId
+import studio.kernel.SeasonId
 import studio.kernel.ThreadId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
 import studio.sim.LocalSimulation
 import kotlin.test.assertEquals
@@ -67,6 +73,19 @@ internal class WalkPlanTest {
         assertFailsWith<IllegalArgumentException> {
             WalkPlan.of(wrong.title, wrong.pack, Road.Given(persistentListOf(Input.Timeout(NOWHERE))))
         }
+    }
+
+    @Test
+    @Suppress("MagicNumber") // The first question.
+    fun `another season begins with empty hands`() {
+        val stayed = setOf(FlagId("STAYED"))
+        val stay = WalkSample.reply(OptionDef("Stay", flags = stayed))
+        val first = WalkSample.evening(FIRST, listOf(stay), Op.Ask(0))
+        val next = WalkSample.evening(FIRST.inc(), emptyList())
+        val plan = WalkPlan.of(WalkSample.title(), first)
+        assertEquals(stayed, plan.next(next).before.flags)
+        val later = EpisodePack(next.header.copy(season = SeasonId("s2")), next.ops)
+        assertEquals(Carry(), plan.next(later).before)
     }
 
     private fun season(road: Road): List<WalkPlan> {
