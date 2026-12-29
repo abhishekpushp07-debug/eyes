@@ -22,15 +22,17 @@ departure. Bind completion to the selected local title and obtain the action
 synchronously. The service client checks the current profile and previous answer
 again on use. Returning without answering preserves the unanswered state.
 
-Five cases cover eligibility, twelve declined transfer opportunities across six
+Seven cases cover eligibility, twelve declined transfer opportunities across six
 episodes, explicit acceptance with a subsequent simulated background event,
 selection and navigation changes, stale profiles and cold client replacement.
 The tests drive each upload opportunity manually. The P44.09 scheduler, durable
 settings, real episode completion, P41.04 host, lexicon, equal-weight controls,
 rendering and SHOT remain open. P44.02 and P44.05 remain proposals.
 
-The query must be synchronous and non-reentrant. It may only read local eligibility
-and return the bound action. Never navigate or invoke another presentation inside
-the query. The service imports in the standalone tests do not add a hub dependency.
+The query is synchronous and local. Each presentation owns a fresh visit before
+acquiring the action. Leaving or presenting again during that query invalidates the
+outer result, even when the new client selected the same title. A null result from
+the interrupted call must not dismiss the newer presentation. The service imports
+in the standalone tests do not add a hub dependency.
 For the real module graph, run the cross-module scenarios in the app tests and use
 local callback tests in the hub.

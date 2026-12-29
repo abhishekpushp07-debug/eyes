@@ -79,6 +79,32 @@ class CloudConsentTest {
     }
 
     @Test
+    fun leavingWhileAcquiringAnActionCannotReopenTheQuestion() {
+        val stale = owner.present(true) {
+            cloud.firstAnswer(title).also { owner.leave() }
+        }
+        check(stale == null && cloud.consent(title) == null)
+        check(checkNotNull(show()).answer(false))
+    }
+
+    @Test
+    fun nestedSelectionKeepsItsOwnButtonEvenOnTheSameTitleAfterColdReplacement() {
+        lateinit var replacement: FakeCloud
+        lateinit var selected: CloudConsent.Sheet
+        val stale = owner.present(true) {
+            val action = cloud.firstAnswer(title)
+            val fresh = checkNotNull(phone.restart())
+            replacement = fresh.connect(store)
+            fresh.identity.publish(signed)
+            selected = checkNotNull(show(replacement))
+            action
+        }
+        check(stale == null && selected.answer(true) && !selected.answer(false))
+        check(replacement.consent(title) == true && cloud.consent(title) == null)
+        check(cloud.uploadAttempts == 0 && replacement.uploadAttempts == 0)
+    }
+
+    @Test
     fun delayedButtonsCannotChangeSettingsAfterReentryOrHostReplacement() {
         val earlier = checkNotNull(show())
         phone.identity.publish(SignedIn(PlayerRef(), signed.displayName))
