@@ -1,6 +1,7 @@
 package studio.apps.social.reel
 
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -8,6 +9,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.apps.social.ENGLISH
 import studio.apps.social.Show
@@ -75,6 +78,37 @@ internal class ReelScreenTest {
             assertEquals(PlaybackState.Playing, state())
         }
 
+    /** The clip would talk over the voice that reads the page to him. So each of them waits for him. */
+    @Test
+    fun whoIsReadToStartsEveryClipHimself() {
+        val phone = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
+        shadowOf(phone).setTouchExplorationEnabled(true)
+        watching {
+            assertEquals(PlaybackState.Ready, state())
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            advance(1_000)
+            assertEquals(PlaybackState.Ready, state(), "the next one waits too")
+            clip("Play")
+            advance(64)
+            assertEquals(PlaybackState.Playing, state())
+        }
+    }
+
+    /** A voice that names the moment as it goes by would tell him where to stop. */
+    @Test
+    fun aRunningClipSaysNothingAboutTheMomentThatGoesBy() =
+        watching {
+            now += 1_640
+            repeat(3) {
+                advance(64)
+                assertEquals(PlaybackState.Playing, state())
+                assertEquals(emptyList(), states(), "frame 41 has words of its own")
+            }
+            clip("Hold still")
+            advance(64)
+            heard(ReelSamples.SEEN)
+        }
+
     @Test
     fun withoutAPlayerTheHandsAreThereAndTheWordsAreOnThePage() =
         watching(player = false) {
@@ -135,9 +169,11 @@ internal class ReelScreenTest {
 
     /** What stands on this picture is told to the ear and never printed: print would show everybody where to look. */
     private fun SocialHost.heard(words: String) {
-        assertEquals(listOf(words), nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) })
+        assertEquals(listOf(words), states())
         assertFalse(words in said())
     }
+
+    private fun SocialHost.states() = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
 
     /** The clip answers a touch, and the touch has a name. */
     private fun SocialHost.clip(label: String) {
