@@ -1,15 +1,18 @@
 package studio.surfaces
 
+import java.io.DataOutputStream
 import java.io.EOFException
 import java.io.UTFDataFormatException
 import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
+import java.nio.file.Path
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.surfaces.cross.GatherBoard
+import studio.surfaces.cross.GatherBoard.Identity
 import studio.surfaces.cross.PickerJournal
 
 internal class PickerJournalTest {
@@ -27,7 +30,9 @@ internal class PickerJournalTest {
         return ReadingA11y(board)
     }
 
-    private fun ReadingA11y<String>.read() = gather({ it }, Int::toString) { error("unexpected submit") }
+    private fun ReadingA11y<String>.read(
+        submit: (GatherBoard.Answer<String>) -> Boolean = { error("unexpected submit") },
+    ) = gather({ it }, Int::toString, submit)
 
     private fun ReadingA11y<String>.attach(key: String): Any {
         val request = read()!!.find!!()
@@ -104,6 +109,133 @@ internal class PickerJournalTest {
     @Test fun removalSurvivesBothReopens() = recover(true, true)
     @Test fun refusedRemovalSurvivesBothReopens() = recover(true, false)
 
+    private fun lostSend(accepted: Boolean) {
+        val id = Identity("trial", 2)
+        var calls = 0
+        open().use { journal ->
+            val board = journal.board
+            val reader = mount(board)
+            val child = reader.attach("a")
+            assertFalse(journal.submissionReceipt(board.checkpoint(child)!!.id, true))
+            assertTrue(board.receive(child, true))
+            val send = reader.read { target ->
+                calls++
+                assertEquals(GatherBoard.SetOf(setOf("a")), target)
+                assertEquals(id, journal.submission)
+                assertFalse(journal.submissionReceipt(id, !accepted))
+                assertNull(board.find())
+                error("lost Send result")
+            }!!.send!!
+            assertThrows(IllegalStateException::class.java) { assertTrue(send()) }
+            assertEquals(1, calls)
+            reads = 0
+            assertFalse(send())
+            assertNull(mount(board).read())
+            assertNull(board.find())
+            assertNull(board.beginRemove("a"))
+            assertFalse(board.commit { error("unexpected dispatch") })
+        }
+        open().use { journal ->
+            val board = journal.board
+            val reader = mount(board)
+            assertEquals(id, journal.submission)
+            assertNull(journal.outstanding)
+            assertFalse(journal.acknowledgeSubmission(id))
+            assertFalse(journal.submissionReceipt(id.copy(attempt = "other"), accepted))
+            assertFalse(journal.submissionReceipt(id.copy(number = 1), accepted))
+            assertFalse(journal.receipt(id, accepted))
+            assertNull(reader.read())
+            assertTrue(journal.submissionReceipt(id, accepted))
+            assertFalse(journal.submissionReceipt(id, !accepted))
+            assertNull(board.find())
+            assertNull(reader.read())
+        }
+        open().use { journal ->
+            val board = journal.board
+            val reader = mount(board)
+            assertNull(reader.read())
+            assertFalse(journal.acknowledgeSubmission(id.copy(number = 1)))
+            assertNull(board.find())
+            assertTrue(journal.acknowledgeSubmission(id))
+            assertFalse(journal.acknowledgeSubmission(id))
+            assertNull(journal.submission)
+            assertNull(board.pending)
+            assertEquals(0, reads)
+            assertEquals(1, calls)
+            if (accepted) {
+                assertTrue(board.chips.isEmpty())
+                assertNull(reader.read())
+                assertNull(board.prepare())
+            } else {
+                assertEquals(listOf("a"), board.chips)
+                assertNotNull(reader.read()!!.find!!())
+                assertEquals(2, reads)
+            }
+        }
+        open().use { journal ->
+            val board = journal.board
+            assertNull(journal.submission)
+            if (!accepted) {
+                val reader = mount(board)
+                assertTrue(reader.read {
+                    assertEquals(Identity("trial", 3), journal.submission)
+                    assertFalse(journal.submissionReceipt(id, true))
+                    true
+                }!!.send!!())
+            }
+            assertNull(board.prepare())
+            assertFalse(board.commit { error("duplicate") })
+        }
+    }
+
+    @Test fun lostAcceptedSendClosesAttemptAcrossReopens() = lostSend(true)
+    @Test fun lostRefusedSendRequiresAcknowledgementThenFreshPress() = lostSend(false)
+
+    @Test fun optionalEmptySendSurvivesRefusalAndCompletion() {
+        fun optional() = PickerJournal(path, "trial", setOf(0, 2))
+        optional().use { journal ->
+            val reader = mount(journal.board)
+            val send = reader.read {
+                assertSame(GatherBoard.Nothing, it)
+                assertEquals(Identity("trial", 1), journal.submission)
+                false
+            }!!.send!!
+            assertFalse(send())
+            assertFalse(send())
+            assertNull(journal.submission)
+        }
+        optional().use { journal ->
+            assertTrue(mount(journal.board).read {
+                assertSame(GatherBoard.Nothing, it)
+                assertEquals(Identity("trial", 2), journal.submission)
+                true
+            }!!.send!!())
+        }
+        optional().use { assertNull(it.board.prepare()) }
+    }
+
+    @Test fun gatherOnePendingEditRetainsIdentityAndCanSubmitAfterUpgrade() {
+        DataOutputStream(Files.newOutputStream(path)).use {
+            it.writeUTF("gather-1")
+            it.writeUTF("trial")
+            it.writeLong(9)
+            it.writeInt(0)
+            it.writeByte(3)
+            it.writeBoolean(false)
+            it.writeUTF("a")
+        }
+        open().use { journal ->
+            val board = journal.board
+            assertTrue(board.reconcile(journal.outstanding!!))
+            assertTrue(mount(board).read {
+                assertEquals(GatherBoard.SetOf(setOf("a")), it)
+                assertEquals(Identity("trial", 10), journal.submission)
+                true
+            }!!.send!!())
+        }
+        open().use { assertNull(it.board.prepare()) }
+    }
+
     @Test fun delayedActivationCannotReplaceAReaderProviderOrNestedChild() {
         open().use { journal ->
             val board = journal.board
@@ -158,28 +290,64 @@ internal class PickerJournalTest {
         assertThrows(EOFException::class.java) { open() }
     }
 
+    private fun failWrite(directory: Path, action: () -> Unit) {
+        val moved = Files.move(directory, directory.resolveSibling("offline"))
+        try {
+            assertThrows(NoSuchFileException::class.java) { action() }
+        } finally {
+            Files.move(moved, directory)
+        }
+    }
+
+    @Test fun unavailableStorageCannotDispatchOrReleaseSend() {
+        val directory = folder.newFolder("writer").toPath()
+        val file = directory.resolve("picker")
+        fun optional() = PickerJournal(file, "trial", setOf(0, 2))
+        val id = Identity("trial", 1)
+        optional().use { journal ->
+            val send = mount(journal.board).read()!!.send!!
+            failWrite(directory) { assertTrue(send()) }
+            assertFalse(Files.exists(file))
+            assertNull(journal.board.prepare())
+        }
+        optional().use { journal ->
+            val board = journal.board
+            val reader = mount(board)
+            val send = reader.read {
+                Files.move(directory, directory.resolveSibling("offline"))
+                true
+            }!!.send!!
+            assertThrows(NoSuchFileException::class.java) { assertTrue(send()) }
+            Files.move(directory.resolveSibling("offline"), directory)
+            reads = 0
+            assertEquals(id, journal.submission)
+            assertNull(board.find())
+            assertTrue(journal.submissionReceipt(id, true))
+            failWrite(directory) { journal.acknowledgeSubmission(id) }
+            assertNull(reader.read())
+            assertNull(board.find())
+            assertEquals(0, reads)
+        }
+        optional().use { journal ->
+            assertTrue(journal.acknowledgeSubmission(id))
+            assertNull(journal.board.prepare())
+        }
+    }
+
     @Test fun lostStorageDuringReceiptOrAcknowledgementKeepsTheChildLocked() {
         val directory = folder.newFolder("writer").toPath()
         val file = directory.resolve("picker")
-        fun failWrite(action: () -> Unit) {
-            val moved = Files.move(directory, directory.resolveSibling("offline"))
-            try {
-                assertThrows(NoSuchFileException::class.java) { action() }
-            } finally {
-                Files.move(moved, directory)
-            }
-        }
         PickerJournal(file, "trial", setOf(3)).use { journal ->
             val board = journal.board
             val reader = mount(board)
             val child = reader.attach("a")
             val before = reads
-            failWrite { board.receive(child, true) }
+            failWrite(directory) { board.receive(child, true) }
             assertTrue(board.chips.isEmpty())
             assertFalse(board.reconcile(child))
             assertNull(board.find())
             assertTrue(journal.receipt(child, true))
-            failWrite { board.reconcile(child) }
+            failWrite(directory) { board.reconcile(child) }
             assertEquals(listOf("a"), board.chips)
             assertSame(child, journal.outstanding)
             val applied = board.revision

@@ -30,6 +30,7 @@ internal class GatherBoard<T : Any>(
     /** Installation must finish before a picker or removal can return a dispatchable child. */
     interface StoredJournal : Journal {
         fun activate(child: Any)
+        fun submit(dispatch: () -> Boolean): Boolean
     }
 
     data class Identity(val attempt: String, val number: Long)
@@ -265,6 +266,14 @@ internal class GatherBoard<T : Any>(
         if (!mounted() || revision != before) return false
         changed()
         busy = true
+        if (writer is StoredJournal) {
+            // The durable reservation keeps an unknown Send locked even after a restart.
+            try {
+                return writer.submit { submit(target) }
+            } finally {
+                busy = false
+            }
+        }
         // A write can precede a throw. Only a known refusal reopens the attempt.
         val sent = submit(target)
         busy = false

@@ -28,8 +28,8 @@ host's message, pin, row and file targets. The host maps the two answer variants
   provide this result. The board records the receipt, applies the chip change, retires old actions
   and then acknowledges the writer. An unknown result stays pending through replacement of the reader
   or provider. Rebuild the reading after settlement. The P34.10 host exercises this with StackPin.
-- Submit returns false only for a definite refusal. If the call throws, reconcile the write with the
-  host before replacing the attempt.
+- Submit returns false only for a definite refusal. A thrown callback means the outcome is unknown.
+  Keep the attempt locked and reconcile with the writer.
 
 ## File-backed picker experiment
 
@@ -56,13 +56,35 @@ Close the old owner before reopening. Keep the lock file in place across handoff
    wait for the matching outcome. After acknowledgement the image retains the settled chips and
    last edit number. Rebuild the reading, then require a new Find press. Never replay input.
 
-PickerJournalTest exercises both outcomes for each edit across three reopens, old and parent handles,
-failed writes, malformed or foreign images and overlapping ownership. It counts zero evidence reads
-until rebuilding and one more on the fresh press. GatherBoardTest retains the earlier synthetic cases.
+## Final Send on the same journal
+
+Use the existing ReadingA11y.gather or StackBoard.View.gather callback. The callback receives
+the validated SetOf or Nothing. Read journal.submission inside the callback and retain that exact
+attempt and sequence number with the external write. The journal saves this identity and the
+ordered chip keys before invoking the callback. A failed reservation closes the board and skips
+dispatch. No edit can be outstanding at the same time.
+
+For a definite synchronous outcome, return true for acceptance or false for refusal. The journal
+records and acknowledges it before returning. Acceptance replaces the image with a closed attempt
+and no chips. A refusal preserves the chips. Rebuild and require a fresh press to try again.
+
+If the callback throws, the result is lost, or a later journal write fails, keep the same file.
+On this owner or after reopen, journal.submission identifies the unresolved Send. First try
+acknowledgeSubmission(id) to finish a stored outcome. If no outcome is stored, obtain it from
+the external writer, call submissionReceipt(id, accepted), then acknowledgeSubmission(id).
+Only a matching identity can finish that Send. Neither a parent acknowledgement nor an edit
+receipt can settle it. Never redispatch on recovery. If the writer cannot say whether it wrote,
+leave the board locked. The file cannot prove an external write occurred.
+
+The reader accepts gather-1 edit images. All saves use gather-2, including pending Send, its two
+terminal outcomes and the closed attempt. Use a single owner version after upgrade.
+PickerJournalTest exercises both outcomes for edits and Send across reopens, old handles and
+identities, failed writes, malformed or foreign images, format upgrade and overlapping ownership.
+It counts zero evidence reads until rebuilding and one more on the fresh press.
 
 This JVM experiment uses blocking file I/O and an advisory lock on a filesystem supporting atomic
-replacement. It does not exercise Android process death, power loss, a production transaction with
-the external writer, or persistence of final answer submission. The host must retire a completed
-attempt. P34.10 still uses its in-memory writer. Shared target mapping, actual picker and navigation
-wiring, rendering, the PhoneSmall four-slot screenshot with three filled and TalkBack remain open.
+replacement. It does not exercise Android process death, power loss or a production transaction with
+the external writer. The hosted P34.10 picker shares this journal. Shared target mapping, actual
+picker and navigation wiring, live eligibility, rendering, the PhoneSmall four-slot screenshot with
+three filled and TalkBack remain open.
 P25.25, owner GO, immutable approved P26.01 and downstream chapter holds remain in effect.
