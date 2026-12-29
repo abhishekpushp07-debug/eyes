@@ -2,8 +2,12 @@ package studio.engine.social
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import studio.engine.director.RevealedWorld
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
+import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
@@ -12,9 +16,27 @@ import studio.script.model.story.Watcher
 
 /** The social app as the story has shown it so far. Everything in here is revealed, or counted from what is. */
 public object Social {
+    /** What earlier episodes left on the phone. It changes only with the episode, so a screen loads it once for a playback. */
+    public class Past internal constructor(
+        internal val episodes: List<RevealedWorld>,
+    ) {
+        public companion object {
+            public val None: Past = Past(emptyList())
+        }
+    }
+
+    public suspend fun past(session: TitleSession): Past = Past(session.pastEpisodes(session.state.value))
+
+    /** The feed of [app] in this [frame]. Without [past] it begins with this episode. */
+    public fun feed(
+        frame: SessionState,
+        app: AppId,
+        past: Past = Past.None,
+    ): Feed = frame.feedSource(app, past).feed()
+
     /**
-     * One line somebody put up. [body] is null once it ended or was taken down, unless the player had kept it: then it has the words
-     * of that moment. [change] is the last thing that happened to it, also to a kept one.
+     * One line somebody put up, as it stands now: [body] is null once it ended or was taken down. To keep it is to save [keep], which
+     * holds the words of now. [kept] says that the player has it in some wording; what it said then stands in [Feed.kept].
      */
     @Suppress("LongParameterList")
     public data class Line(
@@ -24,6 +46,7 @@ public object Social {
         val body: Body?,
         val kept: Boolean = false,
         val change: Change? = null,
+        val keep: PlayerPin = place,
     )
 
     /** New words at this minute, or taken down when [gone]. */
@@ -86,7 +109,7 @@ public object Social {
 
     /**
      * Posts newest first. Stories with the shortest time left first, then the empty rings.
-     * [kept] holds what the player has, also when it stands nowhere else any more.
+     * [kept] holds what the player has, in the words of the moment he took it, also when it stands nowhere else any more.
      */
     public data class Feed(
         val minute: StoryInstant?,
