@@ -177,8 +177,10 @@ private fun TapeRow(
     }
 }
 
-/** One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well,
- * and with none the word goes at once. */
+/**
+ * One word for a finger that found nothing. [misses] counts them, so that the second one is seen as well, and with none
+ * the word goes at once.
+ */
 @Composable
 internal fun NothingThere(
     misses: Int,
