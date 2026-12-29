@@ -59,7 +59,7 @@ internal class ShutFolderTest {
     }
 
     private fun assertShut(found: Found) {
-        assertEquals(listOf("papers"), found.folders)
+        assertEquals(listOf("papers", "zip"), found.folders, "The player has to see that something is closed")
         assertEquals(listOf("list", "sheet"), found.files)
         assertEquals(0, found.hits)
     }
