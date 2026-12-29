@@ -15,7 +15,9 @@ import studio.app.RootState
 import studio.app.SlicePlayer
 import studio.app.TestPacks
 import studio.app.titleLexicon
+import studio.engine.save.SaveFile
 import studio.engine.session.PackSource
+import studio.engine.world.SeasonState
 import studio.kernel.Lexicon
 import studio.kernel.Outcome
 import studio.kernel.TitleId
@@ -120,7 +122,16 @@ internal class WalkStage(
     private fun begin(plan: WalkPlan) {
         catalog()
         val save = title.savedBefore(plan)
-        if (save.season.results.isEmpty()) return
+        if (save.season.results.isNotEmpty()) write(save)
+    }
+
+    /** Somebody has never played this title, on a phone on which it was already played to the end. */
+    fun startAgain() {
+        catalog()
+        write(SaveFile(app.title, installed.manifest.version, SeasonState()))
+    }
+
+    private fun write(save: SaveFile) {
         val host = player.host
         val written =
             host.scope.async {
