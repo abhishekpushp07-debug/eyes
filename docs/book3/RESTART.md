@@ -7,22 +7,22 @@ asked any more. Read this page first, then `README.md` (the rule book, still in 
 
 | Crew | Phases | Head of `book3/sNN` | Done, broken by a second agent | Built, not checked | Waits for a phone, the story or a build | Not begun |
 |---|---|---|---|---|---|---|
-| S01 | 51 + 55 | 7ff7a6993 | 3 | 28 | 0 | 19 |
-| S02 | 52 | 37523ae06 | 8 | 6 | 0 | 11 |
+| S01 | 51 + 55 | 3c209c618 | 8 | 27 | 0 | 15 |
+| S02 | 52 | d83197af8 | 8 | 8 | 1 | 8 |
 | S03 | 53 + 61 | c1306d6f1 | 38 | 1 | 3 | 8 |
-| S04 | 54 + 56 | 27458af84 | 18 | 12 | 4 | 16 |
-| S05 | 57 + 60 | fc43357f0 | 15 | 13 | 1 | 21 |
+| S04 | 54 + 56 | 90e1b233a | 20 | 10 | 4 | 16 |
+| S05 | 57 + 60 | 402174cb6 | 17 | 14 | 3 | 16 |
 | S06 | 58 + 66 | dc4f452c0 | 6 | 33 | 6 | 5 |
 | S07 | 59 | b81944a3b | 9 | 13 | 1 | 2 |
-| S08 | 62 | 8679aaac0 | 5 | 17 | 0 | 3 |
+| S08 | 62 | b15238d7b | 5 | 17 | 0 | 3 |
 | S09 | 63 | 59f070fac | 2 | 32 | 1 | 1 |
-| S10 | 64 | 532d413d0 | 1 | 21 | 0 | 3 |
+| S10 | 64 | 86bb45a39 | 1 | 21 | 0 | 3 |
 | S11 | 65 + 75 | e1c51aad1 | 2 | 32 | 3 | 13 |
 | S12 | 67 + 74 | 2a7720676 | 7 | 12 | 0 | 31 |
 | S13 | 68 + 69 | c9d46d471 | 23 | 10 | 1 | 16 |
 | S14 | 70 + 71 | faaf7f097 | 18 | 7 | 0 | 25 |
 | S15 | 72 + 73 | 040877af5 | 9 | 24 | 0 | 17 |
-| all | 25 phases, 625 pockets and 11 message forms in Phase 63 | `book3/joined` 5a992558c | 164 | 261 | 20 | 191 |
+| all | 25 phases, 625 pockets and 11 message forms in Phase 63 | `book3/joined` 6795b1a9f | 173 | 261 | 23 | 179 |
 
 What the marks mean stands in `README.md`. **Built** is written and green, but nobody else has tried to break it yet.
 
@@ -33,6 +33,7 @@ on `book2/work-*` by another team: read them, never touch them. Our Phase 75 is 
 
 **1. Green first.** No crew begins a new pocket until `book3/joined` holds every crew's work and is green: all pure modules, every Android module, `:app` whole, the guards, and an APK that builds. On the first day this was
 put off, and red tests gathered that belonged to nobody. S11 leads, and `resume/s11.md` says how a join is done.
+All fifteen crews were at rest at 11:46 UTC, and the heads in the table are their last ones. S01, S02, S04, S05, S06 and S08 put their heads together at the pause without a full run: their pages say what was never compiled.
 Two steps, one after the other. First: rounds ten and eleven are merged in `book3/s11` (e1c51aad1) and not proved; compile, run what section 1 of that page names, push it to `book3/joined`. A debug build of `joined`
 as it lies now **dies at the start** (`DoorKeys` and the panel ask for a folder on the first thread); the mend is in that merge, so nobody can play before it is joined. Second: a round with the newest hash of every crew.
 Each crew mends what its own work broke, on the day, before anything else. S03 has the least left to build and takes every red test that belongs to nobody.
