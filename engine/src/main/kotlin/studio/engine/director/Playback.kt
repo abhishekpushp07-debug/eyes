@@ -30,6 +30,7 @@ internal class Playback(
     val send: () -> Unit,
     val profile: PacingProfile,
     val progress: Progress,
+    private val expire: (Int) -> Unit = {},
 ) {
     val output = MutableStateFlow(initial)
     var current: DirectorState
@@ -64,6 +65,7 @@ internal class Playback(
     val presence = PresenceTrack(title.cast, pacing, title.manifest.phone.onlineLingerMs)
     val dots = TypingTrack(title.cast, pacing)
     val calls = CallTrack(title.cast, pack, pacing)
+    val clocks = ClockTrack()
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null
     var nudgeIn: Long? = null
@@ -83,6 +85,7 @@ internal class Playback(
             return
         }
         interrupt()
+        keepClock(step)
         resetComposer()
         holds.reset()
         unreadMs = ZERO_MS
@@ -208,8 +211,7 @@ internal class Playback(
     fun clockWaitDeadline(): Long? = waitMs.takeIf { it > ZERO_MS }?.let { clock.monotonicMs() + it }
 
     fun capture(): DirectorSnapshot {
-        val elapsed = if (timer == null) ZERO_MS else clock.monotonicMs() - started
-        val remaining = (waitMs - elapsed).coerceAtLeast(ZERO_MS)
+        val remaining = (waitMs - sinceWake()).coerceAtLeast(ZERO_MS)
         // A scene's skippable reading time can follow a completed, mandatory lock hold.
         val spent = if (readingScene) progress.hold else (progress.hold - remaining).coerceAtLeast(ZERO_MS)
         // Instant can be reversed while paused. Only Fast changes the saved duration of a completed hold.
@@ -226,10 +228,19 @@ internal class Playback(
     fun interrupt() {
         val job = timer ?: return
         job.cancel()
-        elapse((clock.monotonicMs() - started).coerceAtLeast(ZERO_MS))
+        elapse(sinceWake())
     }
 
+    private fun sinceWake(): Long =
+        if (timer == null) ZERO_MS else (clock.monotonicMs() - started).coerceAtLeast(ZERO_MS)
+
+    /** An answer in the millisecond in which its time runs out is too late, whichever of the two comes first. */
+    fun timedOut(interaction: Int): Boolean = clocks.spentAt(sinceWake()) == interaction
+
     private fun elapse(duration: Long) {
+        // A late wake-up may not give a story wait more than it asked for, but the player's time has passed.
+        clocks.elapse(sinceWake())
+        clocks.expired()?.let(expire)
         timer = null
         if (current.mode == DirectorMode.WAITING_FOCUS) {
             elapseNudge(duration)
@@ -263,8 +274,9 @@ internal class Playback(
         if (waitingForRecap && !gated) return
         if (!gated) drain()
         skipping = false
-        val delay = nextWait()
-        val duration = minOf(delay, receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs)
+        runClocks(live = !gated)
+        val people = minOf(receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs)
+        val duration = minOf(nextWait(), people, clocks.nextDelayMs)
         if (duration == Long.MAX_VALUE) return
         started = clock.monotonicMs()
         timer =

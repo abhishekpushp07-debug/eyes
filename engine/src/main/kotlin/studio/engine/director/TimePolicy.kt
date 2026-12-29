@@ -14,12 +14,16 @@ public enum class TimePolicy { Standard, Extended, Untimed }
 /**
  * The open question runs out. Published when it starts, pauses, resumes or changes policy: the screen animates between.
  * Both times are real milliseconds under the current policy. Under [TimePolicy.Untimed] they are the written ones, at rest.
+ * [untilMs] is the end on the monotonic clock, so that a screen that opens late shows what is left. At rest it is null.
  */
+@OptIn(ExperimentalVersionOverloading::class)
 public data class DeadlineState(
     val interaction: Int,
     val totalMs: Long,
     val remainingMs: Long,
     val closesAt: StoryInstant?,
+    @IntroducedAt("1.1")
+    val untilMs: Long? = null,
 )
 
 /** The phone keeps real time until [endsAt]. Published at the same moments as [DeadlineState]. */

@@ -1,0 +1,31 @@
+package studio.engine.session
+
+import kotlinx.coroutines.CoroutineScope
+import studio.engine.vm.Input
+
+/** The director says when. Only here its word becomes an input, and only for the question that is still open. */
+internal fun SessionActor.expire(
+    owner: CoroutineScope,
+    interaction: Int,
+) {
+    mailbox.trySend {
+        if (owner !== active?.scope || world.pending.interaction != interaction) return@trySend
+        val before = world
+        if (output.current.status == SessionStatus.PLAYING) apply(Input.Timeout(interaction))
+        // Broken content or a fault on the screen: a burnt question may not lock the player in.
+        if (world === before) loop.forgetClock()
+    }
+}
+
+/** An expiry wins an exact tie. Hints, pins and bookmarks answer nothing and are never too late. */
+internal fun SessionActor.tooLate(input: Input): Boolean {
+    val interaction =
+        when (input) {
+            is Input.Choose -> input.interaction
+            is Input.Present -> input.interaction
+            is Input.Submit -> input.interaction
+            is Input.Act -> world.pending.interaction
+            else -> null
+        }
+    return interaction != null && loop.timedOut(interaction)
+}

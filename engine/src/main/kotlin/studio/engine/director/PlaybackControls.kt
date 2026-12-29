@@ -24,6 +24,7 @@ internal fun Playback.freeze() {
             recap = null,
             clockWaitUntilMs = null,
         )
+    runClocks(live = false)
 }
 
 internal fun Playback.thaw() {
