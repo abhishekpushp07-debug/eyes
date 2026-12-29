@@ -1,0 +1,47 @@
+id = "p72"
+name = "The Blue Folder"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A folder is gone from a locked cupboard. Four people had a key."
+[[seasons]]
+id = "s1"
+name = "Second Floor"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="Monday"},
+  {id="e2", number=2, file="e2.story", name="Tuesday"},
+  {id="e3", number=3, file="e3.story", name="Wednesday"},
+  {id="e4", number=4, file="e4.story", name="Thursday"},
+]
+
+[vocab]
+me = "ME"
+tools = { CASE="case" }
+unknownToken = "unsure"
+appNames = ["Files"]
+replyPrompts = ["Reply"]
+saidWords = ["you", "did", "who", "where", "please"]
+actionWords = ["inspect", "read", "save", "leave"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Talk"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Papers"
+[[apps]]
+id = "bus"
+kind = "external"
+label = "Bus"
+[phone]
+owner = "Ash"

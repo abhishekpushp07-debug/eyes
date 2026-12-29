@@ -11,6 +11,7 @@ import studio.engine.vm.MediaOrigin
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
 import studio.engine.vm.Step
+import studio.engine.vm.StoryRows
 import studio.engine.vm.Vm
 import studio.engine.world.Status
 import studio.engine.world.World
@@ -43,15 +44,17 @@ internal fun restoreCurrent(
     if (current.update(pack) != Update.RESTART) {
         var files = FileTimeline(title)
         var media: PersistentMap<Int, MediaOrigin> = persistentHashMapOf()
+        val story = StoryRows.Builder()
         val replay =
             current.replay(pack, start) { step ->
                 files = files.record(step)
                 media = media.recordMediaOrigins(step)
+                story.record(step)
             }
         val step = replay.step
         if (replay is ReplayResult.Finished && step.world.status != Status.FAULTED && current.director.valid(step)) {
             val point = current.director.wording(title, step)
-            return Restored(pack, file, current.carry, current.seed, step, point, files = files, media = media)
+            return Restored(pack, file, current.carry, current.seed, step, point, null, files, media, story.build())
         }
     }
 

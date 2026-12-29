@@ -6,8 +6,8 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import studio.kernel.ContactId
 import studio.kernel.FlagExpr
 import studio.kernel.StoryInstant
@@ -121,14 +121,6 @@ public data class Sitting(
 
 /** Table `sittings` of an episode: one [Sitting] by its id. */
 public object Sittings {
-    public const val TABLE: String = "sittings"
-
-    /** A record this build cannot read is left out: its questions then play as ordinary ones. */
-    public fun read(tables: Map<String, JsonObject>): Map<String, Sitting> =
-        buildMap {
-            for ((id, record) in tables[TABLE].orEmpty()) {
-                val sitting = runCatching { Json.decodeFromJsonElement(Sitting.serializer(), record) }
-                sitting.getOrNull()?.let { put(id, it) }
-            }
-        }
+    public val TABLE: StoryTable<Map<String, Sitting>> =
+        StoryTable("sittings", MapSerializer(String.serializer(), Sitting.serializer()))
 }
