@@ -1,4 +1,4 @@
-base a438d4206d008e50b570bd236920ebaf8ede7bcb, branch of a worker, NOT PROVED, saved at the pause: git apply after the first line
+base a438d4206d008e50b570bd236920ebaf8ede7bcb, branch of a worker, P65.21, NOT PROVED, saved at the pause: git apply --3way
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/field/CallStrip.kt b/surfaces/src/main/kotlin/studio/surfaces/field/CallStrip.kt
 new file mode 100644
 index 000000000..1c0d04a4c
