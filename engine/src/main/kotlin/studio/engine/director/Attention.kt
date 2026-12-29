@@ -1,5 +1,6 @@
 package studio.engine.director
 
+import studio.engine.edit.changesAnother
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.PlaceId
@@ -50,5 +51,7 @@ internal fun TitlePack.attention(
 private fun TitlePack.alertsFor(item: Item): Boolean =
     when (item) {
         is Item.Bubble -> cast.contacts.none { it.id == item.from && it.kind == ContactKind.ME }
-        else -> !item.passive
+
+        // Whoever changes or takes down a message makes no noise.
+        else -> !item.passive && !item.changesAnother
     }
