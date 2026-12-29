@@ -4,6 +4,7 @@ import studio.engine.world.Carry
 import studio.engine.world.Ctx
 import studio.engine.world.Inventory
 import studio.engine.world.Pending
+import studio.engine.world.PlayerPin
 import studio.engine.world.Stats
 import studio.engine.world.World
 import studio.kernel.Hash
@@ -154,8 +155,10 @@ internal class WorldEncoding {
             fields(id.value, pin.grantedSeq.toString(), pin.source)
             list(pin.usedIn) { fields(it.episode.toString(), it.interaction.toString(), it.result.name) }
         }
-        list(inventory.playerPins.sortedWith(compareBy({ it.episode }, { it.thread.value }, { it.seq }))) {
+        val order = compareBy<PlayerPin>({ it.episode }, { it.thread.value }, { it.seq }, { it.part?.address })
+        list(inventory.playerPins.sortedWith(order)) {
             fields(it.episode.toString(), it.thread.value, it.seq.toString())
+            it.part?.let { part -> fields(part.address) }
         }
     }
 

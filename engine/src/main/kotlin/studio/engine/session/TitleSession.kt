@@ -16,6 +16,7 @@ import studio.engine.director.Sleeper
 import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
+import studio.engine.files.editRow
 import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
 import studio.engine.query.calls
@@ -34,6 +35,7 @@ import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
 import studio.script.model.pack.TitlePack
@@ -116,12 +118,23 @@ public class TitleSession(
         frame: SessionState,
         line: Target.Line,
         saved: Boolean,
+    ): Boolean = setFilePin(frame, saved) { frame.editLine(it, line, saved) }
+
+    public suspend fun setRowPin(
+        frame: SessionState,
+        row: LogRowTarget,
+        saved: Boolean,
+    ): Boolean = setFilePin(frame, saved) { frame.editRow(it, row, saved) }
+
+    private suspend fun setFilePin(
+        frame: SessionState,
+        saved: Boolean,
+        edit: (FileDirectory) -> ViewState?,
     ): Boolean =
         actor.mailbox.barrier(actor.reader) {
             if (!canBookmark(frame)) return@barrier false
             if (saved && !actor.files.reading(frame)) return@barrier false
-            val files = revealedFiles(frame) ?: return@barrier false
-            val next = frame.editLine(files, line, saved) ?: return@barrier false
+            val next = revealedFiles(frame)?.let(edit) ?: return@barrier false
             actor.update(next)
             true
         }
