@@ -366,13 +366,22 @@ private fun <T> listen(
     stop: (T, Int) -> Unit,
 ): SpokenOutput.Request? {
     val seen = mutableSetOf<SpeechEvent>()
-    fun status(): Signal? = when {
-        SpeechEvent.DRAINED in seen && (SpeechEvent.CANCELLED in seen || SpeechEvent.FAILED in seen) ->
-            Signal.CANCELLED
-        SpeechEvent.DRAINED in seen && SpeechEvent.FINISHED in seen -> Signal.FINISHED
-        SpeechEvent.FAILED in seen -> Signal.FAILED
-        SpeechEvent.AUDIO_FOCUS_LOST in seen -> Signal.AUDIO_FOCUS_LOST
-        else -> null
+    var outcome: Signal? = null
+    fun status(): Signal? {
+        // A late cut can report cancellation even after a natural end. Keep the first known result.
+        if (outcome == null) {
+            outcome = when {
+                SpeechEvent.CANCELLED in seen || SpeechEvent.FAILED in seen -> Signal.CANCELLED
+                SpeechEvent.FINISHED in seen -> Signal.FINISHED
+                else -> null
+            }
+        }
+        return when {
+            SpeechEvent.DRAINED in seen && outcome != null -> outcome
+            SpeechEvent.FAILED in seen -> Signal.FAILED
+            SpeechEvent.AUDIO_FOCUS_LOST in seen -> Signal.AUDIO_FOCUS_LOST
+            else -> null
+        }
     }
 
     val accepted = start(token) { event ->

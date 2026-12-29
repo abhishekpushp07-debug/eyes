@@ -898,6 +898,40 @@ class SpokenVoiceTest {
         assertEquals(listOf("play 1", "cut 1 30", "read next"), log)
     }
 
+    @Test fun cancellationFromMuteCleanupCannotUndoANaturalEndBeforeDrain() {
+        host.present(line)
+        val voice = voices.getValue(1)
+        voice(Event.FINISHED)
+        host.output(readerOn = true, soundOn = false)
+        repeat(2) { voice(Event.CANCELLED) }
+        assertEquals(listOf("play 1", "cut 1 30"), log)
+        repeat(2) { voice(Event.DRAINED) }
+        host.present(line.copy(occurrence = 2, caption = "next"))
+        assertEquals(listOf("play 1", "cut 1 30", "read next"), log)
+    }
+
+    @Test fun naturalEndRecoveredBeforeCleanupFailureStillSuppressesTheCaption() {
+        host.present(line)
+        evidence[1] = setOf(Event.FINISHED)
+        host.reconcile()
+        host.output(readerOn = true, soundOn = false)
+        evidence[1] = setOf(Event.FAILED, Event.DRAINED)
+        repeat(2) { host.reconcile() }
+        host.present(line.copy(occurrence = 2, caption = "next"))
+        assertEquals(listOf("play 1", "cut 1 30", "read next"), log)
+    }
+
+    @Test fun lateFinishCannotHideAnInterruptedCaptionOrReleaseItBeforeDrain() {
+        host.present(line)
+        val voice = voices.getValue(1)
+        voice(Event.CANCELLED)
+        evidence[1] = setOf(Event.FINISHED)
+        host.reconcile()
+        assertEquals(listOf("play 1"), log)
+        repeat(2) { voice(Event.DRAINED) }
+        assertEquals(listOf("play 1", "read caption"), log)
+    }
+
     @Test fun recoveredNaturalEndAfterDrainAndMuteDoesNotRepeatTheCaption() {
         host.present(line)
         voices.getValue(1)(Event.DRAINED)
