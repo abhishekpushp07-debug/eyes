@@ -70,8 +70,8 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
     )
     class Inventory<T>(val revision: Revision, val rows: List<T>)
     enum class Supply { PRESENT, MISSING, PLACEHOLDER }
-    class Image(val episode: Int, val id: String, val supply: Supply, val scan: Boolean = false)
-    class OwedPaper(val episode: Int, val id: String, val scan: String? = null, val writing: String? = null)
+    data class Image(val episode: Int, val id: String, val supply: Supply, val scan: Boolean = false)
+    data class OwedPaper(val episode: Int, val id: String, val scan: String? = null, val writing: String? = null)
 
     interface Inputs {
         val revision: Revision
@@ -125,11 +125,14 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
             }
             val input = pinned { enroll(audience) } ?: return null
 
-            fun verify() {
-                fun matches() = live() && pinned { input.revision } === revision
-                val valid = matches() && pinned(input::current) && matches()
+            fun stable(valid: Boolean) {
                 if (!valid) revision.retire()
                 check(valid)
+            }
+
+            fun verify() {
+                fun matches() = live() && pinned { input.revision } === revision
+                stable(matches() && pinned(input::current) && matches())
             }
 
             fun <T> observed(read: () -> T): T {
@@ -138,10 +141,25 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                 return result
             }
 
-            // Even a probe on a lazy list may change the occurrence before the next callback.
+            // Compare shared lists by identity. Calling provider equals or hashCode would bypass observed.
+            val snapshots = mutableListOf<Pair<List<*>, List<*>>>()
             fun <T> collect(rows: List<T>, accept: (T) -> Unit) {
+                val saved = snapshots.firstOrNull { it.first === rows }?.second
+                val size = observed { rows.size }
+                stable(size >= 0 && (saved == null || saved.size == size))
+                val copy = if (saved == null) mutableListOf<T>() else null
                 val cursor = observed(rows::iterator)
-                while (observed(cursor::hasNext)) accept(observed(cursor::next))
+                var count = 0
+                while (observed(cursor::hasNext)) {
+                    stable(count < size)
+                    val item = observed(cursor::next)
+                    if (saved != null) stable(saved[count] == item)
+                    copy?.add(item)
+                    accept(item)
+                    count++
+                }
+                stable(count == size && observed { rows.size } == size)
+                if (copy != null) snapshots.add(rows to copy)
             }
 
             fun idsFor(kind: Kind, batch: Ids?): CheckedIds {
@@ -229,6 +247,8 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                 }
             }
             val index = Index(audience, lists, seasonBreak, changes?.removed)
+            // A later producer can change an earlier list through an alias, even at the same size.
+            for ((rows, _) in snapshots) collect(rows) {}
             verify()
             index
         } catch (interrupted: InterruptedException) {

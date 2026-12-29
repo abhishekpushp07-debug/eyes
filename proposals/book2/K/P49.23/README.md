@@ -5,7 +5,7 @@ In a checkout use `proposals/book2/K` for `K`. Supply Bash, JDK 17+ and existing
 2.5.0 and JUnit 4.13.2 jars with their supporting jars. Main and friend tests compile separately.
 
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Thirty-five local JVM tests use temporary
+unavailable. Counts derive from sorted ID lists. Thirty-nine local JVM tests use temporary
 directories on a filesystem with symbolic links and stable file keys. No archive is written.
 
 - Pass a Destination to index for read-only checks before enrollment and throughout collection.
@@ -26,7 +26,7 @@ directories on a filesystem with symbolic links and stable file keys. No archive
 - Before enrollment, pin one authorized immutable revision independently of the input provider.
   Use one serialized owner and a fresh identity per occurrence. Call retire on loss or change,
   including edits later undone. The draft checks the pin before and after each producer,
-  after each list iterator, hasNext and next call, and before returning the index. Make
+  after each list size, iterator, hasNext and next call, and before returning the index. Make
   current() a cheap, repeatable observation. A mismatch, failed current check or exception
   from enrollment or a subsequent read retires the pin. Cancellation and thread interruption
   propagate even if the destination disappears during the failed read.
@@ -36,6 +36,13 @@ directories on a filesystem with symbolic links and stable file keys. No archive
   A missing batch fails even for an empty category. Keep duplicates until validation. Namespace
   IDs by kind. Use one combined voice and sound list. Include every outstanding item, even if
   an exception permits release. P49.15 status summaries cannot supply those inventories.
+- Each supplied list must be repeatable in its own order. Independent lists may be ordered
+  differently. Compare each reused list with its first snapshot by row value. Recheck every
+  distinct list after all producers finish, including deletion lists and empty inventories.
+  Changes in count, order or values and disagreement between size and iteration retire the pin.
+  This replay cannot detect changes to a list after its last check, including changes made by
+  a later list probe or the last current() call. The owner must keep inputs immutable and retire
+  on any loss. Shared lists cannot establish independent provenance.
 - For the writer, pace and storyboards each need the full episode inventory. The synthetic
   fixtures use e1, e2 and so on. Supply independent, revision-pinned artLedger and owedPapers
   batches, including explicit empty batches. The producer must establish complete coverage.

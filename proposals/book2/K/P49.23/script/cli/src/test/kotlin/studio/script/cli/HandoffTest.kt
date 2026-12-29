@@ -677,4 +677,74 @@ class HandoffTest {
         assertNull(f.handoff.index(builder))
         assertEquals(7, f.reads.size)
     }
+
+    @Test fun finalDiffCannotChangeAnEarlierDeletionThroughAnAlias() {
+        val f = Fixture()
+        val changed = listOf("a", "b")
+        val removed = mutableListOf("a")
+        f.scripts(changed, removed)
+        val input = object : Handoff.Inputs by f {
+            override fun diff(): Diff {
+                removed[0] = "b"
+                return Diff(revision, f.tag.id, true, f.tag.revision, f.changes(changed, removed = listOf("a")))
+            }
+        }
+        assertNull(Handoff(f.revision) { input }.index(builder))
+        assertEquals(false, f.revision.active)
+    }
+
+    @Test fun finalPaperListCannotRepurposeTheWritingInventory() {
+        val f = Fixture()
+        val shared = mutableListOf("w1", "w2")
+        f.expected[Kind.WRITING] = Ids(f.revision, Kind.WRITING, shared)
+        val input = object : Handoff.Inputs by f {
+            override fun paperWriting(): Ids {
+                shared.removeAt(0)
+                return Ids(revision, Kind.WRITING, shared)
+            }
+        }
+        assertNull(Handoff(f.revision) { input }.index(writer))
+        assertEquals(false, f.revision.active)
+    }
+
+    @Test fun partialOrExcessIterationCannotConfirmAChangedScriptList() {
+        for (reported in listOf(0, 2)) {
+            val f = Fixture()
+            val rows = object : List<String> by listOf("c1") {
+                override val size = reported
+            }
+            f.expected[Kind.CHANGED_SCRIPTS] = f.changes(rows)
+            assertNull(f.handoff.index(builder))
+            assertEquals(1, f.reads.size)
+            assertEquals(false, f.revision.active)
+        }
+    }
+
+    @Test fun aLateDirectoryAliasStopsCollectionBeforeAnotherProbeCanRestoreIt() {
+        val d = destination()
+        val saved = d.build.resolveSibling("saved")
+        val f = Fixture()
+        var passes = 0
+        val rows = object : List<String> by listOf("w2") {
+            override fun iterator(): Iterator<String> {
+                if (++passes == 2) {
+                    Files.move(d.build, saved)
+                    Files.createSymbolicLink(d.build, saved)
+                }
+                return listOf("w2").iterator()
+            }
+        }
+        f.writing = Ids(f.revision, Kind.WRITING, rows)
+        f.current = {
+            if (Files.isSymbolicLink(d.build)) {
+                Files.delete(d.build)
+                Files.move(saved, d.build)
+            }
+            true
+        }
+        assertNull(f.handoff.index(writer, d))
+        assertTrue(Files.isSymbolicLink(d.build))
+        assertEquals(2, passes)
+        assertNull(f.handoff.index(builder))
+    }
 }
