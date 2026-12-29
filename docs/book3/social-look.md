@@ -96,6 +96,7 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
 - **Ours.** Nothing runs. The player looks as long as he wants. The words stand under the picture. "Keep" is the only word one can press; when he does, the line closes
   around the picture and he feels it once. Who watched opens as a list on the rail: a minute and a name.
 - If it ends while he looks at it, it stays until he leaves and says so.
+- What people wrote stands under it as under a post, each at its minute, and goes with it.
 - **Not to be mistaken.** No bars, no answer field, no full-screen picture under white text.
 
 ## 4. A person's page
@@ -173,6 +174,26 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
 - **Ours.** The state is a sentence. What people write stands below on the rail with its minute and stays there to be read again. Reactions are counted at one edge and do not fly.
   When it ends the empty frame says who ended it and when, and that it was not saved. What was written stays below as long as the player is told so.
 - **Not to be mistaken.** Nothing floats, nothing covers the stage, nothing is red.
+
+## 8. Looking for something
+
+```
+ ←  gate|
+ Found: 3
+
+ Yesterday
+ 23:55 ●  Ben
+       │  Which **gate**? The small one?
+       │  Comment to Mira
+ 21:04 ●  Ann Verghese
+       │  Picture: The **gate** stands open. Rain.
+       │  Story
+```
+
+- **Known apps.** A page of its own with a wall of strangers' pictures, and a list of names while one types.
+- **Ours.** The feed with everything else gone: the same rail, the same days, newest first. The words are never cut, so what he looked for is always in sight, in weight and in colour.
+- What ended or was taken down stands nowhere, as if it had never been there. Only what he kept is found, by the words he took.
+- **Not to be mistaken.** Nothing is suggested, and nothing stands there before the first letter.
 
 ## Never on any screen
 

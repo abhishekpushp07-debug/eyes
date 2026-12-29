@@ -7,10 +7,13 @@ import studio.apps.social.comments.Take
 import studio.apps.social.feed.Faces
 import studio.apps.social.feed.Signed
 import studio.apps.social.feed.SmallPrint
+import studio.apps.social.find.Found
+import studio.apps.social.find.FoundFace
 import studio.apps.social.profile.About
 import studio.apps.social.profile.DatedPost
 import studio.apps.social.profile.KeptFace
 import studio.apps.social.profile.PersonPage
+import studio.apps.social.story.StoryFace
 import studio.engine.social.Social
 import studio.engine.world.PlayerPin
 import studio.kernel.ContactId
@@ -31,6 +34,10 @@ internal class PageFaces(
     private val shelf = feed.kept.groupBy { it.id }
     private val pins = feed.kept.map { it.line.keep }.toSet()
     private val now = (posts + feed.stories).flatMap { it.comments + it }.associateBy { it.id }
+
+    // What stands now comes last and wins over what he kept of it.
+    private val hosts =
+        (feed.kept + posts + feed.stories).flatMap { on -> on.comments.map { it.line.place to on } }.toMap()
 
     /** What a touch on "keep" means under this id: the words of now, or the last ones he has of what is gone. */
     fun line(id: String): Social.Line? {
@@ -68,6 +75,9 @@ internal class PageFaces(
         return (feed.kept.filterIsInstance<Social.StoryView>() + feed.stories).distinctBy { it.id }
     }
 
+    fun story(view: Social.StoryView): StoryFace =
+        faces.story(view, can(view.line)).copy(comments = view.comments.map(::comment).toPersistentList())
+
     /** Those that stand now. Beside one that only he still has stand the others he has. */
     fun reels(first: String): List<Social.PostView> {
         val standing = posts.filter { it.moves() }
@@ -80,10 +90,33 @@ internal class PageFaces(
 
     private fun Social.PostView.moves() = reel != null && line.body != null
 
-    /** Where a thing of the shelf can be seen again. */
-    fun shelved(kept: String): Place? = feed.kept.find { it.key() == kept }?.let(::shelved)
+    /** Where a thing of the shelf, or of a search, can be seen again. */
+    fun leads(key: String): Place? =
+        (feed.kept + posts + feed.stories).flatMap { it.comments + it }.find { it.key() == key }?.let(::leads)
 
-    private fun shelved(thing: Social.Thing): Place? = place(thing) ?: at(thing.line.place)
+    private fun leads(thing: Social.Thing): Place? =
+        place(thing) ?: at(thing.line.place) ?: hosts[thing.line.place]?.let(::place)
+
+    fun found(thing: Social.Thing): FoundFace {
+        val line = thing.line
+        val host = hosts[line.place]
+        val what =
+            when (thing) {
+                is Social.PostView -> Found.POST
+                is Social.StoryView -> Found.STORY
+                is Social.CommentView -> Found.COMMENT
+            }
+        return FoundFace(
+            thing.key(),
+            faces.stamp(line, today),
+            faces.person(line.from),
+            faces.said(line.body, (thing as? Social.PostView)?.reel),
+            what,
+            to = host?.let { faces.person(it.line.from).name }.orEmpty(),
+            kept = line.keep in pins,
+            leads = what != Found.COMMENT || host != null,
+        )
+    }
 
     /** Where one line is shown. A comment stands under its post, and what is over has no page. */
     fun at(line: PlayerPin): Place? {
@@ -127,7 +160,7 @@ internal class PageFaces(
         val same = now[thing.id]?.line?.keep == thing.line.keep
         val said = faces.said(thing.line.body, (thing as? Social.PostView)?.reel)
         val since = print.copy(edited = print.edited.takeUnless { same }, kept = true)
-        return KeptFace(thing.key(), said, since, shelved(thing) != null)
+        return KeptFace(thing.key(), said, since, leads(thing) != null)
     }
 }
 

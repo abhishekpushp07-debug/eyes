@@ -37,7 +37,8 @@ internal class SocialA11yTest(
     private val print: Float,
 ) {
     private val before = RuntimeEnvironment.getFontScale()
-    private val audit = JourneyAudit(setOf("feed", "post", "comment", "person", "story", "reel", "held", "room"), print)
+    private val audit =
+        JourneyAudit(setOf("feed", "post", "comment", "person", "story", "reel", "held", "search", "room"), print)
     private val film = ReelSamples.film()
     private val pack =
         evening(
@@ -93,6 +94,9 @@ internal class SocialA11yTest(
             look("reel")
             touch(FILM)
             look("held")
+            touch("Back")
+            touch("Search")
+            look("search")
         }
         lookIntoTheRoom()
         audit.verify(emptyMap())

@@ -16,18 +16,24 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
-/** The social apps of a title. Without a [session] the kind only has its place in the launcher, without a [video] its reels go by their stills. */
+/**
+ * The social apps of a title. Without a [session] the kind only has its place in the launcher, without a [video] its reels go by their stills.
+ * A search of the feed works in the [background].
+ */
 public fun socialApp(
     title: TitlePack?,
     session: TitleSession? = null,
     video: VideoEngine? = null,
+    background: CoroutineContext = EmptyCoroutineContext,
 ): AppPlugin =
     PagesPlugin(
         "social",
         title,
         session?.let {
-            Playing(it, video)
+            Playing(it, video, background)
         },
         Icons.Image,
     ) { route, host, playing -> SocialDesk(route, host, playing) }
@@ -41,7 +47,7 @@ public fun streamApp(
         "stream",
         title,
         session?.let {
-            Playing(it, null)
+            Playing(it)
         },
         Icons.Video,
     ) { route, host, playing -> StreamDesk(route, host, playing) }
