@@ -8,6 +8,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.director.Typing
 import studio.engine.director.canShowTyping
 import studio.engine.director.passive
+import studio.engine.edit.worded
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.AssetId
@@ -92,7 +93,7 @@ private fun RevealedWorld.activities(
 ): List<RevealedActivity> {
     if (waiting?.preview != null) return listOf(waiting)
     val visible =
-        items(OpContext.InThread(thread.id)).recentActivities { item ->
+        worded(OpContext.InThread(thread.id)).recentActivities { item ->
             val attachment =
                 when (item) {
                     is Item.Bubble, is Item.Pill -> media?.invoke(thread.id, item)

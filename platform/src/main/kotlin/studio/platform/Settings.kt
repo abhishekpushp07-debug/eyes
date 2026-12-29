@@ -36,6 +36,8 @@ public data class Settings(
     val soundEnabled: Boolean = true,
     val lightHaptics: Boolean = false,
     val objects3d: Boolean = true,
+    /** Sounds that a title lets the player take apart stand there in words too, or not. Null: he never said. */
+    val soundWords: Boolean? = null,
     val timePolicy: TimePolicy? = null,
     val countdownsMet: Set<TitleId> = emptySet(),
 ) {
@@ -58,6 +60,7 @@ public data class Settings(
             put("reduceMotion", reduceMotion)
             put("textSizeStep", textSizeStep)
             put("quality", quality.name)
+            soundWords?.let { put("soundWords", it) }
             lastTitle?.let { put("lastTitle", it.value) }
             timePolicy?.let { put("timePolicy", it.name) }
             if (countdownsMet.isNotEmpty()) {
@@ -74,6 +77,7 @@ internal fun JsonObject.settings(): Settings =
         soundEnabled = optionalFlag("soundEnabled", true),
         lightHaptics = optionalFlag("lightHaptics", false),
         objects3d = optionalFlag("objects3d", true),
+        soundWords = get("soundWords")?.let { requireNotNull(it.jsonPrimitive.booleanOrNull) },
         interfaceVolume = value("interfaceVolume").float,
         voiceVolume = value("voiceVolume").float,
         ambienceVolume = value("ambienceVolume").float,

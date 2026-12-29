@@ -48,7 +48,7 @@ internal data class WatchSpec(
     val window: List<FieldTruth.Window>,
 ) {
     fun scene(calls: List<RadioCall>): FieldScene {
-        val brief = FieldBrief.Watch(AssetId(clip), shots, sight.sortedBy { it.frame })
+        val brief = FieldBrief.Watch(AssetId(clip), shots, sight.sortedBy { it.frame }, fps)
         return FieldScene(brief, FieldTruth.Watch(window), calls)
     }
 }

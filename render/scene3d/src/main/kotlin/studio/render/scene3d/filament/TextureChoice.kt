@@ -5,6 +5,7 @@ private const val TEXEL = 1
 private const val RGB_BLOCK_BYTES = 8
 private const val RGBA_BLOCK_BYTES = 16
 private const val RGBA_BYTES = 4
+private const val OBJECT_SIDE = 1024
 
 internal enum class TextureFormat(
     val side: Int,
@@ -47,10 +48,15 @@ internal data class TexturePlan(
     val anisotropy: Int,
 )
 
+/** What the textures of one file may take. The default is that of an object in the hand. */
+internal data class TextureLimits(
+    val bytes: Long = TextureChoice.CAP_BYTES,
+    val side: Int = OBJECT_SIDE,
+)
+
 internal object TextureChoice {
     const val CAP_BYTES = 48_000_000L
     private const val NO_ALLOCATION = 0L
-    private const val MAX_SIDE = 1024
     private const val MAX_RAW_SIDE = 256
     private const val BASE_LEVEL = 1
     private const val MIP_DIVISOR = 2
@@ -62,13 +68,14 @@ internal object TextureChoice {
         caps: TextureCaps,
         reference: Boolean,
         textures: List<TextureSpec>,
+        limits: TextureLimits = TextureLimits(),
     ): TexturePlan? {
         val formats = mutableListOf<TextureFormat>()
         var total = NO_ALLOCATION
         for (spec in textures) {
-            val format = choose(caps, spec) ?: return null
+            val format = choose(caps, spec, limits.side) ?: return null
             total += mipBytes(spec, format)
-            if (total > CAP_BYTES) return null
+            if (total > limits.bytes) return null
             formats.add(format)
         }
         val filtering = if (reference) caps.maxAnisotropy.coerceIn(ANISOTROPY_OFF, MAX_ANISOTROPY) else ANISOTROPY_OFF
@@ -78,9 +85,10 @@ internal object TextureChoice {
     private fun choose(
         caps: TextureCaps,
         spec: TextureSpec,
+        longest: Int,
     ): TextureFormat? {
         val side = maxOf(spec.width, spec.height)
-        if (minOf(spec.width, spec.height) < TEXEL || side > MAX_SIDE) return null
+        if (minOf(spec.width, spec.height) < TEXEL || side > longest) return null
         if (spec.levels !in BASE_LEVEL..(Int.SIZE_BITS - side.countLeadingZeroBits())) return null
         val format = spec.providerFormat ?: preferred(caps, spec.alpha)
         return format.takeUnless { it == TextureFormat.RGBA8 && side > MAX_RAW_SIDE }

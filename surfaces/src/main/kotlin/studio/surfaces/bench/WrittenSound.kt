@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -218,11 +220,11 @@ internal fun wordsSwitch(
     toggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!reasons.free) return
-    val face = if (reasons.asked) Modifier.background(Studio.colors.surface3, Studio.shapes.pill) else Modifier
+    if (!reasons.free) return Spacer(modifier.size(Studio.dimens.minTouchTarget))
+    val face = if (reasons.shown) Modifier.background(Studio.colors.surface3, Studio.shapes.pill) else Modifier
     Pressable(
         toggle,
-        modifier.then(face).semantics { selected = reasons.asked },
+        modifier.then(face).semantics { selected = reasons.shown },
         description = Studio.lexicon.text(P62Words.WRITTEN),
     ) {
         Text("Aa", style = Studio.type.label, color = Studio.colors.accent)

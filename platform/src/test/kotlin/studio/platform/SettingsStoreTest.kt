@@ -35,6 +35,7 @@ internal class SettingsStoreTest {
                     textSizeStep = STEP,
                     quality = Quality.LOW,
                     objects3d = false,
+                    soundWords = true,
                     lastTitle = TitleId("mini"),
                     timePolicy = TimePolicy.Extended,
                     countdownsMet = setOf(TitleId("mini"), TitleId("p64")),
@@ -52,7 +53,7 @@ internal class SettingsStoreTest {
         val previous = Settings(haptics = false, reduceMotion = true)
         assertEquals(
             previous,
-            JsonObject(previous.json() - setOf("objects3d", "soundEnabled", "lightHaptics")).settings(),
+            JsonObject(previous.json() - setOf("objects3d", "soundEnabled", "lightHaptics", "soundWords")).settings(),
         )
     }
 
@@ -63,13 +64,15 @@ internal class SettingsStoreTest {
             val io = checkNotNull(coroutineContext[ContinuationInterceptor])
             val store = SettingsStore.open(files, io)
             val defaults = checkNotNull(files.read(MAIN))
-            val saved =
+            val chosen =
                 store.state.value
-                    .copy(quality = Quality.HIGH)
+                    .copy(quality = Quality.HIGH, soundWords = false)
                     .json()
-                    .toString()
-            for (flag in listOf("autoSend", "haptics", "reduceMotion", "soundEnabled", "lightHaptics", "objects3d")) {
-                val before = Settings().json().getValue(flag).toString()
+            val saved = chosen.toString()
+            val flags =
+                listOf("autoSend", "haptics", "reduceMotion", "soundEnabled", "lightHaptics", "objects3d", "soundWords")
+            for (flag in flags) {
+                val before = chosen.getValue(flag).toString()
                 val damage = saved.replace("\"$flag\":$before", "\"$flag\":\"trux\"")
                 assertTrue(damage != saved)
                 files.writeTemp(MAIN, damage.encodeToByteArray())

@@ -129,16 +129,8 @@ internal class ClockTrack {
     fun stretch(now: Long): TimePolicy.Span? {
         val run = span ?: return null
         val left = run.clock?.remaining(policy) ?: NOW
-        return TimePolicy.Span(
-            run.clock?.total(policy) ?: NOW,
-            left,
-            run.until,
-            run.from,
-            now.end(
-                left,
-                live && keepsTime,
-            ),
-        )
+        val total = run.clock?.total(policy) ?: NOW
+        return TimePolicy.Span(total, left, run.until, run.from, now.end(left, live && keepsTime))
     }
 
     private fun Long.end(

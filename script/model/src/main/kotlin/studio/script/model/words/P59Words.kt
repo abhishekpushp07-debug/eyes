@@ -5,23 +5,37 @@ public object P59Words {
     public const val LIFT: String = "paper.lift"
     public const val PUT_DOWN: String = "paper.putDown"
     public const val FEW: String = "paper.few"
+    public const val START_MACHINE: String = "paper.start.machine"
+    public const val START_TEAR: String = "paper.start.tear"
+    public const val START_FOLD: String = "paper.start.fold"
+    public const val START_BAR: String = "paper.start.bar"
+    public const val START_LIGHT: String = "paper.start.light"
+    public const val START_LAYERS: String = "paper.start.layers"
     public const val USE_PLACE: String = "paper.usePlace"
     public const val ONE_HAND: String = "paper.hand.one"
     public const val TWO_HANDS: String = "paper.hand.two"
     public const val ONE_MACHINE: String = "paper.machine.one"
     public const val TWO_MACHINES: String = "paper.machine.two"
+    public const val SAME_LETTER: String = "paper.strip.same"
     public const val LIFT_LETTER: String = "paper.strip.lift"
     public const val PAIR: String = "paper.strip.pair"
     public const val WAITING: String = "paper.strip.waiting"
     public const val TAKE_OFF: String = "paper.strip.takeOff"
     public const val LAY_OVER: String = "paper.strip.layOver"
     public const val KEEP_ROW: String = "paper.habit.keep"
+    public const val MARGIN: String = "paper.trait.margin"
+    public const val LEADING: String = "paper.trait.leading"
+    public const val AFTER_STOP: String = "paper.trait.stop"
+    public const val SINKS: String = "paper.trait.sinks"
+    public const val WORN: String = "paper.trait.worn"
+    public const val NUMBERS: String = "paper.trait.numbers"
     public const val HABIT_MARGIN: String = "paper.habit.margin"
     public const val HABIT_LEADING: String = "paper.habit.leading"
     public const val HABIT_STOP: String = "paper.habit.stop"
     public const val HABIT_SINKS: String = "paper.habit.sinks"
     public const val HABIT_WORN: String = "paper.habit.worn"
     public const val HABIT_NUMBERS: String = "paper.habit.numbers"
+    public const val HABIT_PLAIN: String = "paper.habit.plain"
     public const val LAMP: String = "paper.lamp"
     public const val LAMP_OVERHEAD: String = "paper.lamp.overhead"
     public const val LAMP_LEFT: String = "paper.lamp.left"
@@ -46,6 +60,8 @@ public object P59Words {
     public const val FOLD: String = "paper.fold.crease"
     public const val UNFOLD: String = "paper.fold.open"
     public const val PACKET: String = "paper.fold.size"
+    public const val SLIDE_IN: String = "paper.envelope.try"
+    public const val TOO_WIDE: String = "paper.envelope.wide"
     public const val GOES_IN: String = "paper.envelope.in"
     public const val STANDS_OUT: String = "paper.envelope.out"
     public const val THIS_ENVELOPE: String = "paper.envelope.use"
@@ -62,17 +78,54 @@ public object P59Words {
             LIFT to Line("Uthao", "उठाओ", "Lift"),
             PUT_DOWN to Line("Rakh do", "रख दो", "Put down"),
             FEW to Line("Itne se abhi pakka nahi hota.", "इतने से अभी पक्का नहीं होता।", "Too little to be sure yet."),
+            START_MACHINE to
+                Line(
+                    "Ek aadat chhuo, dono panne dekho",
+                    "एक आदत छुओ, दोनों पन्ने देखो",
+                    "Touch a habit and look at both pages",
+                ),
+            START_TEAR to
+                Line(
+                    "Ek tukda uthao aur phate kinare se lagao",
+                    "एक टुकड़ा उठाओ और फटे किनारे से लगाओ",
+                    "Pick up a piece and lay it against the tear",
+                ),
+            START_FOLD to
+                Line(
+                    "Mod par modo, phir ek lifafa lo",
+                    "मोड़ पर मोड़ो, फिर एक लिफ़ाफ़ा लो",
+                    "Fold it along a crease, then take an envelope",
+                ),
+            START_BAR to Line("Ek kaali patti chhuo", "एक काली पट्टी छुओ", "Touch a black bar"),
+            START_LIGHT to
+                Line(
+                    "Panne par ungli chalao, lamp neeche aata hai",
+                    "पन्ने पर उँगली चलाओ, लैंप नीचे आता है",
+                    "Draw a finger across the page to lower the lamp",
+                ),
+            START_LAYERS to
+                Line(
+                    "Panne ke peeche ki roshni badhao",
+                    "पन्ने के पीछे की रोशनी बढ़ाओ",
+                    "Turn up the light behind the page",
+                ),
             USE_PLACE to Line("Yeh jagah chuno", "यह जगह चुनो", "Use this place"),
             ONE_HAND to Line("Ek hi likhawat", "एक ही लिखावट", "One hand"),
             TWO_HANDS to Line("Do alag likhawat", "दो अलग लिखावट", "Two hands"),
             ONE_MACHINE to Line("Ek hi machine", "एक ही मशीन", "One machine"),
             TWO_MACHINES to Line("Do alag machine", "दो अलग मशीन", "Two machines"),
+            SAME_LETTER to
+                Line(
+                    "Ek hi akshar dono kaagaz par chhuo",
+                    "एक ही अक्षर दोनों काग़ज़ पर छुओ",
+                    "Touch the same letter on both papers",
+                ),
             LIFT_LETTER to Line("Nikalo: {name}, {look}", "निकालो: {name}, {look}", "Lift out: {name}, {look}"),
             PAIR to
                 Line(
-                    "{name}. Yahan: {first}. Wahan: {second}.",
-                    "{name}। यहाँ: {first}। वहाँ: {second}।",
-                    "{name}. Here: {first}. There: {second}.",
+                    "{name}. Pehle kaagaz par: {first}. Doosre par: {second}.",
+                    "{name}। पहले काग़ज़ पर: {first}। दूसरे पर: {second}।",
+                    "{name}. On the first paper: {first}. On the second: {second}.",
                 ),
             WAITING to
                 Line(
@@ -83,6 +136,12 @@ public object P59Words {
             TAKE_OFF to Line("{name} hatao", "{name} हटाओ", "Take off {name}"),
             LAY_OVER to Line("Ek ko doosre par rakho", "एक को दूसरे पर रखो", "Lay one over the other"),
             KEEP_ROW to Line("Rakho", "रखो", "Keep"),
+            MARGIN to Line("Haashiya", "हाशिया", "Left margin"),
+            LEADING to Line("Laainon ki doori", "लाइनों की दूरी", "Line gap"),
+            AFTER_STOP to Line("Full stop ke baad", "फ़ुल स्टॉप के बाद", "After a full stop"),
+            SINKS to Line("Neeche baitha akshar", "नीचे बैठा अक्षर", "A low letter"),
+            WORN to Line("Halka chhapa akshar", "हल्का छपा अक्षर", "A pale letter"),
+            NUMBERS to Line("Para ki ginti", "पैरा की गिनती", "Counting paragraphs"),
             HABIT_MARGIN to
                 Line(
                     "Baayan haashiya, chaudai ka {value}%",
@@ -105,10 +164,16 @@ public object P59Words {
                     "The letter {value} prints pale",
                 ),
             HABIT_NUMBERS to Line("Para ki ginti: {value}", "पैरा की गिनती: {value}", "Paragraphs are counted {value}"),
+            HABIT_PLAIN to
+                Line(
+                    "Akshar {value} baaki jaisa hi hai",
+                    "अक्षर {value} बाक़ी जैसा ही है",
+                    "The letter {value} looks like the others",
+                ),
             LAMP to Line("Lamp", "लैंप", "Lamp"),
             LAMP_OVERHEAD to Line("Lamp theek upar", "लैंप ठीक ऊपर", "Lamp overhead"),
             LAMP_LEFT to Line("Neecha lamp, baayin taraf", "नीचा लैंप, बाईं तरफ़", "Low lamp on the left"),
-            LAMP_ABOVE to Line("Neecha lamp, panne ke peeche", "नीचा लैंप, पन्ने के पीछे", "Low lamp behind the page"),
+            LAMP_ABOVE to Line("Neecha lamp, upar ki taraf", "नीचा लैंप, ऊपर की तरफ़", "Low lamp at the top"),
             LAMP_RIGHT to Line("Neecha lamp, daayin taraf", "नीचा लैंप, दाईं तरफ़", "Low lamp on the right"),
             SMOOTH to
                 Line(
@@ -165,6 +230,8 @@ public object P59Words {
                     "मुड़ने के बाद: {width} x {height} मिमी",
                     "Folded: {width} by {height} mm",
                 ),
+            SLIDE_IN to Line("Andar daalo", "अंदर डालो", "Slide it in"),
+            TOO_WIDE to Line("{count} mm zyada chauda hai", "{count} मिमी ज़्यादा चौड़ा है", "Too wide by {count} mm"),
             GOES_IN to Line("Andar chala gaya", "अंदर चला गया", "It goes in"),
             STANDS_OUT to Line("{count} mm bahar reh gaya", "{count} मिमी बाहर रह गया", "It stands out by {count} mm"),
             THIS_ENVELOPE to Line("Yeh lifafa chuno", "यह लिफ़ाफ़ा चुनो", "Use this envelope"),

@@ -38,11 +38,11 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `draft` | string | absent | `Follow-up draft` |
 | `choice` | `compare` | asset ID pair | absent | `[stage-before, stage-after]` |
 | `choice` | `artifact` | clock artifact reference | absent | `doc(receipt)` or `pins(P01,P02)` |
-| `choice` | `form` | comparison form | option list | `overlay` or `pick` |
+| `choice` | `form` | comparison or bench form | option list | `overlay`, `pick`, `moment`, `side`, `clock` or `rooms` |
 | `choice` | `earlier` | first image ID | required for overlay | `stage-before` |
 | `choice` | `later` | second image ID | required for overlay | `stage-after` |
 | `choice` | `tapOn` | image with selectable regions | required for overlay | `stage-after` |
-| `choice` | `reference` | item to pair | required for pick | `file(receipt)` |
+| `choice` | `reference` | item to pair, or the note on the bench | required for pick and bench | `file(receipt)` |
 | `choice` | `kinds` | allowed item kinds | required for pick | `["document", "pin"]` |
 | `choice` | `claim` | table array | empty | `[[choice.claim]]` |
 | `choice.claim` | `id` | local claim ID | required | `arrival` |
@@ -245,6 +245,8 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | File | `file(receipt)` |
 | Document line | `line(receipt, 2)` |
 | Text | `text("early")` |
+| Side of a recording | `side(attic, left)` |
+| Another recording | `recording(stair)` |
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
 The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
@@ -255,6 +257,9 @@ In a case, commas part the grounds and `|` parts the papers that can hold one of
 asks for two of the three. `lacks(2)` is the right option of the same question while its second ground is empty. When he
 chooses a sentence first, write `against(<claim>, grounds(...))` on every option. No case names more than eight papers, and
 each ground can be held on every road that leads to the question.
+
+A `tool = "bench"` asks about a recording. `reference` names the voice note and `form` is `moment`, `side`, `clock` or `rooms`.
+Its answers `side(attic, left)` and `recording(stair)` need a `[[bench]]` for that note: see `bindings/bench.md`.
 
 ## File directory
 
@@ -315,105 +320,6 @@ digits and hyphens. The page reserves `created`, `description` and the `event-`
 prefix. Use `info(contact, notice)` to target an authored row. A page becomes
 available at its reveal sequence. Event rows appear as the story reveals them.
 
-## Feed
-
-A post is an ordinary message. It stands under a heading with the name of an app of `kind = "social"`
-in `title.toml` and the name of a page, such as `@ Noticeboard · Ines`. Declare that heading in `cast.toml` with
-`kind = "APP"` and the app as its `host`. Without any block the line is a plain post. A block says what
-a line *is*. Its words, its writer and its minute stay in the script.
-
-```toml
-[[account]]
-who = "ines"
-about = "Late trains, early lunches"
-picture = "ines-face"
-followers = [{ count = 1204 }]
-
-[[post]]
-id = "platform"
-at = 'message(page, 21:40, "Last train")'
-likes = [{ count = 3 }, { time = "22:30", count = 12 }]
-
-[[story]]
-id = "night-bus"
-at = 'message(page, 22:05, "On the night bus")'
-lasts = "10h"
-watchers = [
-    { time = "22:06", who = "bruno" },
-    { time = "8 Mar 2031 · 07:10", who = "orla" },
-]
-
-[[reel]]
-id = "arrival"
-at = 'message(page, 22:20, "Look who is here")'
-clip = "bus-stop"
-poster = "bus-stop-still"
-words = "A bus pulls in. The clock over the door says ten past eleven."
-
-[[comment]]
-at = 'message(page, 21:55, "Nice coat")'
-on = "platform"
-```
-
-- `id` is a short name of your own. Comments and answers use it. A comment needs one only if an answer points at it.
-- `at` is the message, written like every other anchor. One line belongs to one block.
-- `lasts` is a number of hours or minutes, `"24h"` or `"90m"`. Without it a story stays up for a day. The shortest is
-  half an hour.
-- `time` is a minute of the story. A clock alone is on the day of the post. After midnight write the date too, as in
-  `"8 Mar 2031 · 07:10"`. The first number of a list needs no time: it stands there from the start.
-- `who` is a person of `cast.toml`, by id or by name.
-- `clip`, `poster` and `picture` are file names without folder and ending. `words` is what somebody reads
-  who cannot see or hear the clip.
-- `on` is the id of a post, story or reel further up, or of an earlier episode.
-
-## Changed words
-
-People edit and delete what they wrote, in a feed and in any chat. In the script that is a system line below the
-message. The block says which message it is about.
-
-```toml
-[[edit]]
-at = 'event("21:58 · Ines changed it to")'
-of = 'message(page, 21:40, "Last train")'
-
-[[edit]]
-at = 'event("22:01 · Ines changed it to")'
-of = 'message(page, 21:40, "Last train")'
-```
-
-- `at` is the system line, `of` the message further up under the same heading. A second change names the same message.
-- The words change where the message stands. Search and previews follow. A pin keeps the words it was made from.
-- `This message was deleted` takes a message down. For new words, teach `title.toml` the wording once. The part
-  called `text` is the new message, and `who` is its writer:
-
-```toml
-[[eventPatterns]]
-kind = "msg.edited"
-pattern = '^(?<who>.+) changed it to "(?<text>.+)"$'
-```
-
-## Broadcast
-
-A broadcast runs in an app of `kind = "stream"`. The script tells it in ordinary lines, and one block says which of
-them the window shows.
-
-```toml
-[[stream]]
-app = "beam"
-open = 'event("23:10 · Beam · Ines is live")'
-captions = ['event("Ines holds up a key")']
-effects = [{ at = 'event("The lamp goes out")', show = "lights-down" }]
-end = 'event("Beam · The broadcast has ended")'
-```
-
-- `open` is the notice of the app, a line that begins with the app's name: `* 23:10 · Beam · Ines is live · 61,204 watching`.
-- `captions` are lines that tell what the picture shows. They appear as written, beat by beat.
-- What people write in the room are ordinary messages between `open` and `end`. They need no block.
-- `effects` names a line and what happens there: `lights-down`, `white-out` or `cut`.
-- `end` may be left out. The broadcast then ends with the next scene elsewhere or with the episode.
-- The number of viewers comes from the script alone: a number in front of the word *watching* in the notice or a
-  caption. Symbols become reactions when a caption quotes them after the word *chat*, as in `The chat fills with "🔑"`.
-
 ## Diagnostics
 
 - `BIND_TARGET_NOT_IN_ARTIFACT` — check the time against the selected clock artifact.
@@ -458,13 +364,13 @@ end = 'event("Beam · The broadcast has ended")'
 - `BIND_PAPER_UNKNOWN` — name a paper of this episode and a place that it declares.
 - `BIND_FACT_INVALID` — give the fact one ID and a first line that states it.
 - `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
-- `BIND_SOCIAL_LINE` — point the block at one message under the heading of a page, and keep its times inside its life.
-- `BIND_SOCIAL_GONE` — let the post or story exist before it disappears or is deleted.
-- `BIND_STREAM_CUE` — open with a notice of the app and point at lines that tell what the picture shows.
+- `BIND_SOCIAL_LINE` — point the block at one message with a clock under the heading of a page, and keep its times in order and inside its life. Ask questions in a chat or in a scene, or route them there: a page has no place for an answer.
+- `BIND_SOCIAL_GONE` — let the story stay up longer, or let the comment come earlier.
+- `BIND_STREAM_CUE` — open with a notice of the app, show lines that tell what the picture shows, and stop before a scene in another place.
 - `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
 - `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
-- `BIND_FIND_COUNT` — make the number of finds agree with the messages that hold the words.
 - `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call, its clips and who may be filmed.
+- `BIND_FIND_COUNT` — name a document of `files.toml` that is longer than what the phone shows, and count no fewer places than the shown pages hold.
 - `BIND_FIELD_INVALID` — check the places, the orders and the outcomes of the field work.
 - `BIND_TIMELINE_INVALID` — give the entry a lane, a time and a source on the phone.
 - `BIND_TIMELINE_NO_ANSWER` — mark a gap or a clash that the facts of this timeline really have.
@@ -589,3 +495,92 @@ Both development and release builds reject `BIND_MODEL_NO_STILLS`,
 `ASSET_MODEL_INVALID`. Reduce oversized assets for `ASSET_MODEL_BUDGET`. For
 `ASSET_MODEL_EXTENSION`, export with only EXT_meshopt_compression,
 KHR_mesh_quantization and KHR_texture_basisu required.
+
+## The timeline
+
+`book/timeline.toml` beside `title.toml` says what the things of the story prove about a time. A title without this
+file has no timeline tool. Every mistake is named at its line, with what to write instead.
+
+```toml
+shortest = 5                    # optional: a shorter silence is only people being quiet
+
+[[lane]]                        # what is not a person of the cast
+id = "red-phone"
+name = "The red phone"
+
+[[clock]]                       # a clock that is wrong, and where the player reads of it
+id = "gate"
+name = "Gate register"
+fast = 7                        # or slow = 7, in minutes
+log = "register"                # or doc = "...": it printed every time of that file
+learned = 'message(contact, 21:20, "The gate clock")'
+
+[[road]]                        # the same both ways; 0 joins two names of one spot
+from = "West Library"
+to = "Yard"
+minutes = 12                    # two days at most: 2880
+
+[[fact]]
+source = "row(register, 2)"     # or message(...), pin(P01), line(note, 3)
+who = "contact"                 # a cast ID or a lane; a message speaks for its sender by itself
+place = "Yard"                  # a place of a scene or of a road
+until = "21:30"                 # or lasts = 25; without either it holds for that minute
+
+[[fact]]
+source = "pin(P01)"
+who = "contact"
+at = "28 Feb 2028 · 21:07"      # only for a clue or a line, whose words you read yourself
+clock = "gate"
+
+[[calls]]                       # an operator's list; show it with log = "red-calls" in files.toml
+id = "red-calls"
+of = "red-phone"
+places = { "Tower 3" = "Yard" }
+rows = [
+  { time = "21:05", way = "out", number = "+44 001", length = "4:32", tower = "Tower 3" },
+  { time = "21:40", way = "missed", number = "+44 001" },
+  { time = "9:15", way = "in", number = "+44 002", length = "0:41", next_day = true },
+]
+saved = { "+44 001" = "contact" }   # optional: numbers this phone has under a name, each printed by a row
+```
+
+A row and a message carry their own time, so writing it again is an error. A record speaks for a phone and never for
+the person who may have held it, and it vouches for whole minutes only.
+
+A row more than ten hours earlier than the one above it is of the next day. `next_day = true` says so where that guess
+fails, and a record may pass midnight once.
+
+A fact joins the first episode in which the player can hold its source and the phone can read it. That is the episode
+that binds the paper, or, for a clue, the episode that gives it. Only a clue is told again in later episodes. A paper
+that opens in a later episode than the one that binds it has no line anybody could keep, so its fact is refused. A fact
+may tell of a night long ago when another paper, clue or message stands within two days of it. Alone in another year, or later than the
+episode in which the player finds it, it is refused as a slip. One source says one thing of one lane at one minute.
+
+## Places
+
+A place is a room the player can turn, enter, see as a drawing and measure. `tools/place/place.sh` writes its files into
+`assets/place`: the drawing `storeroom.json`, the pictures of every stand and the model `storeroom.glb`. No coordinate is
+written by hand. The bind file gives the pin that carries the place, and a name to every part of the drawing.
+
+| Key | Value | Default | Example |
+| --- | --- | --- | --- |
+| `[[place]]` `pin` | pin ID of this or an earlier episode | required | `P05` |
+| `[[place]]` `asset` | place asset ID | required | `storeroom` |
+| `[[place]]` `label` | spoken name | required | `The store room` |
+| `[[place]]` `names` | table array, one for each part | required | `[[place.names]]` |
+| `[[place.names]]` `id` | thing, stand, tape point, opening, area or mark | required | `crate` |
+| `[[place.names]]` `label` | spoken label | required | `Crate` |
+| `[[place.names]]` `opens` | `note("...")`, `pin(P07)` or `file(stock-list)`, on a thing only | absent | `note("Nailed shut")` |
+| `[[plan]]` `asset` | asset ID of a drawing without a model | required | `ground-floor` |
+| `[[plan]]` `names` | table array as above, without `opens` | required | `[[plan.names]]` |
+
+A thing opens a pin or a file only for a player who already has it. Before that it says only its label, so a link gives
+nothing away. Write labels that a player may hear before the answer: `Crate`, not `The empty crate`.
+
+A question with `tool = "place"` asks for one of three things, and all its options must ask for the same one:
+
+- a touch: `hotspot(storeroom, crate)`
+- a stand: `hotspot(storeroom, c)`
+- a length: `set(hotspot(storeroom, hatch-a), hotspot(storeroom, hatch-b))`, in any order
+
+A phone that shows no 3D shows the pictures. Every thing and every tape point must therefore be in at least one still.

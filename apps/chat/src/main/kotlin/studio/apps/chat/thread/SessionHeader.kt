@@ -85,7 +85,7 @@ internal fun ChatPlugin.sessionHeader(
             val value = rememberUpdatedState(frame?.header(visible) ?: visible)
             val pips = host.proofPips(definition)
             val call = host.callTo(definition, visible.label.title)
-            CompositionLocalProvider(LocalSign provides host.signed(thread), LocalHeaderCall provides call) {
+            CompositionLocalProvider(LocalSign provides host.shownSign(thread), LocalHeaderCall provides call) {
                 actions.threadHeader(value, frame?.style(base) ?: base, words.header, pips) {
                     host.chatOptions(thread, words, base, search)
                 }

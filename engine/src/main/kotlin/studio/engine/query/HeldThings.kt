@@ -1,5 +1,10 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.session.SessionState
 import studio.engine.vm.evidenceId
 import studio.engine.world.Item
@@ -10,7 +15,7 @@ import studio.script.model.ir.OpContext
  * What he could hold up to somebody: the pins of the story by their titles, and his own by the words that stand in their
  * row. A whole row that the story gave him as well stands here once.
  */
-public fun SessionState.heldThings(): Map<PinId, String> {
+public fun SessionState.heldThings(): PersistentMap<PinId, String> {
     val pins = visiblePins()
     val titles =
         view.pack
@@ -26,14 +31,14 @@ public fun SessionState.heldThings(): Map<PinId, String> {
             val row = rows.getOrNull(rows.binarySearchBy(own.seq) { it.seq }) as? Item.Bubble ?: continue
             put(own.evidenceId, row.visibleFragment())
         }
-    }
+    }.toPersistentMap()
 }
 
 /** What the one who asks has seen already. Nothing is shown twice. */
-public fun SessionState.shownThings(): Set<PinId> {
-    val asked = interaction ?: return emptySet()
+public fun SessionState.shownThings(): PersistentSet<PinId> {
+    val asked = interaction ?: return persistentSetOf()
     return view.raw.pending
         .attempt(asked.index)
         .pins
-        .toSet()
+        .toPersistentSet()
 }

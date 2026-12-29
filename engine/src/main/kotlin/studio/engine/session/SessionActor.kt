@@ -15,12 +15,15 @@ import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.files.SessionFileIndex
+import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
 import studio.engine.vm.happened
 import studio.engine.vm.sent
 import studio.engine.world.Carry
+import studio.engine.world.EpisodeKey
+import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
@@ -45,6 +48,8 @@ internal class SessionActor(
     gate: Gate?,
     val episodes: (Int) -> EpisodePack?,
     val storage: SessionStorage?,
+    /** Whether an earlier episode showed him the row, and its part. Only the archive knows. */
+    private val had: suspend (EpisodeKey, SeasonState, Input.SavePin) -> Boolean,
 ) {
     @get:JvmSynthetic
     internal var world: World = World.start(title, pack, carry, seed)
@@ -188,7 +193,7 @@ internal class SessionActor(
         outcome: OpContext? = null,
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
-        refusal(input)?.let { return output.reject(it) }
+        refused(input)?.let { return output.reject(it) }
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input.sent()), input, loop) ?: return
         for (index in indexes) index.append(step)
@@ -201,6 +206,19 @@ internal class SessionActor(
             loop.sync()
         }
         publish(accepted = true)
+    }
+
+    private suspend fun refused(input: Input): String? {
+        refusal(input)?.let { return it }
+        if (input !is Input.SavePin) return null
+        val frame = output.current
+        val room = frame.hasPinRoom(input.episode ?: frame.episode.episode)
+        return when {
+            !room -> "Player pin limit reached"
+            input.episode == null -> null
+            had(frame.episode, saving?.season ?: SeasonState(), input) -> null
+            else -> "The player never had this line"
+        }
     }
 
     suspend fun publish(

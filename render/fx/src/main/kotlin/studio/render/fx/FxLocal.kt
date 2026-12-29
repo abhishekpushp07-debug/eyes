@@ -1,6 +1,7 @@
 package studio.render.fx
 
 import android.os.Build
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -18,12 +19,19 @@ public fun Modifier.fx(
     params: FxParams,
 ): Modifier =
     composed {
-        val tier = LocalDeviceTier.current
-        val allowance = LocalFxAllowance.current
-        val reduced = Studio.reduceMotion
+        val state = conditions()
         val assets = LocalContext.current.applicationContext.assets
-        remember(id, params, tier, allowance, reduced, assets) {
-            val conditions = Conditions(Build.VERSION.SDK_INT, tier, allowance, reduced)
-            registry(assets).modifier(id, params, conditions)
-        }
+        remember(id, params, state, assets) { registry(assets).modifier(id, params, state) }
     }
+
+/** Whether [Effects.RELIEF] draws here. Where it does not, show the still of the lamp's nearest stop. */
+@Composable
+public fun reliefRuns(): Boolean {
+    val state = conditions()
+    val assets = LocalContext.current.applicationContext.assets
+    return remember(state, assets) { registry(assets).lights(state) }
+}
+
+@Composable
+private fun conditions() =
+    Conditions(Build.VERSION.SDK_INT, LocalDeviceTier.current, LocalFxAllowance.current, Studio.reduceMotion)

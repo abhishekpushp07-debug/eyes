@@ -64,6 +64,7 @@ internal class RootHost(
         val closing = graph.closingHost
         scope.launch {
             closing?.join()
+            graph.panel?.pass()
             val previous = withContext(graph.dispatchers.io) { graph.recovery.load() }
             scope.launch(graph.dispatchers.io) { graph.recovery.clearAfterStableLaunch() }
             if (previous != null) current.value = RootState.Hub()

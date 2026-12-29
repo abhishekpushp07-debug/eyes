@@ -1,0 +1,197 @@
+package studio.script.cli
+
+import studio.panel.GroupCounts
+import studio.panel.PanelBook
+import studio.panel.PanelDay
+import studio.panel.PanelEpisode
+import studio.panel.PanelFact
+import studio.panel.PanelFile
+import studio.panel.PanelLine
+import studio.panel.PanelReply
+import studio.panel.PanelReport
+
+/** What the page is made of. All of it lies in the private folder. */
+internal class PanelPapers(
+    val files: List<PanelFile>,
+    /** For each episode the script as it is written now, then the editions that players may still hold. */
+    val sheets: List<ScriptSheet>,
+    val replies: List<PanelReply>,
+    val book: PanelBook,
+    val today: PanelDay,
+)
+
+/**
+ * The page the writer reads in the evening. The first sentence says where most were lost. Then come the ten worst lines,
+ * the roads of those who agreed to show theirs, and the script itself, with its quiet stretches folded away.
+ */
+internal class PanelPage(
+    private val papers: PanelPapers,
+) {
+    private val lines = PageLines(papers.sheets)
+    private val report = PanelReport.of(papers.files, papers.today, lines::placed)
+    private val names = papers.book.guests.associate { it.door.mark to it.name }
+    private val roads = report.roads.map { PageRoad(names[it.mark.shown] ?: it.mark.shown, it.records, lines) }
+    private val words = report.words.groupBy({ lines.placed(it.at) }, { it.text })
+    private val replies = papers.replies.associateBy { lines.placed(it.at) }
+    private val troubled = report.lines.filterValues { it != null && it.troubled() }.keys
+    private val marked = troubled + words.keys + replies.keys + roads.flatMap { road -> road.steps.map { it.at } }
+
+    fun html(): String = PageStyle.page(head() + worst() + roads() + episodes() + unknown())
+
+    private fun head(): String {
+        val players = papers.files.distinctBy { it.mark }.size
+        val worst = report.worst(ONE).firstOrNull()
+        val lead =
+            when {
+                players == NONE -> "No player's file has arrived yet. Put the files they give you into this folder."
+                worst != null -> "Most were lost ${lines.where(worst)}: ${lost(worst)} who came that far."
+                players < GroupCounts.SMALLEST -> "$players so far. Counts begin at five. Below it a number is a name."
+                else -> "Nobody was lost at a line that five players have reached."
+            }
+        val panel = "${players.of("player")}, ${papers.today.spoken()}"
+        val title = "<p class=soft>$panel</p><h1>Where the story lost them</h1>"
+        return "<header>$title<p class=lead>${lead.safe()}</p></header>"
+    }
+
+    private fun lost(at: PanelLine): String =
+        report.lines[at]?.let { "${it.of(PanelFact.Loss.ANY)} of the ${it.players}" }.orEmpty()
+
+    private fun worst(): String {
+        val worst = report.worst(TEN).ifEmpty { return "" }
+        val rows = worst.joinToString("") { "<li>${lines.link(it)}${bar(it)}</li>" }
+        return "<section><h2>The lines that lost most</h2><ol class=worst>$rows</ol></section>"
+    }
+
+    /** The whole bar is everybody who came as far as the line, the filled part is who was lost there. */
+    private fun bar(at: PanelLine): String {
+        val counts = report.lines[at]?.takeIf { it.of(PanelFact.Loss.ANY) > NONE } ?: return ""
+        return "<p class=bar><i><b style=\"width:${counts.share()}%\"></b></i><span>${lost(at)} lost here</span></p>"
+    }
+
+    private fun roads(): String =
+        roads.joinToString("") { road ->
+            val steps = road.steps.joinToString("") { "<li><p class=soft>${it.told}</p>${lines.link(it.at)}</li>" }
+            "<section><h2>The road of ${road.name.safe()}</h2><ol class=road>$steps</ol></section>"
+        }
+
+    private fun episodes(): String {
+        val seen = mutableSetOf<PanelEpisode>()
+        return papers.sheets.joinToString("") { sheet ->
+            val episode = PanelEpisode(sheet.at.season, sheet.at.episode)
+            val newest = seen.add(episode)
+            val here = marked.filter(sheet::holds)
+            if (here.isEmpty()) return@joinToString ""
+            val title = "<h2>${lines.title(sheet.at).safe()}</h2>"
+            val note = if (newest) summary(episode) else "<p class=soft>As it was in an earlier build.</p>"
+            val strip =
+                PageStrip.of(
+                    sheet,
+                    here
+                        .mapNotNull { at ->
+                            report.lines[at]?.let { at to it.share() }
+                        }.toMap(),
+                )
+            "<section>$title$note$strip<ol class=script>${script(sheet, here)}</ol></section>"
+        }
+    }
+
+    private fun summary(episode: PanelEpisode): String {
+        val counts = report.episodes[episode] ?: return ""
+        val said =
+            counts.answers
+                .filterIsInstance<PanelFact.Said>()
+                .groupBy { it.question }
+                .toSortedMap()
+        val answers =
+            said.map { (question, all) ->
+                all.joinToString(prefix = "${PanelSentences.asked(question)} ") {
+                    "${counts.of(it)} ${PanelSentences.spoken(it.answer)}"
+                }
+            }
+        val opened = "${counts.players} opened it, ${counts.of(PanelFact.Finished)} finished it"
+        return (listOf(opened) + answers).joinToString("") { "<p class=soft>${it.safe()}</p>" }
+    }
+
+    /** A marked line stands among its neighbours, a question among its answers. What nobody stumbled over is one tap away. */
+    private fun script(
+        sheet: ScriptSheet,
+        here: List<PanelLine>,
+    ): String {
+        val places = here.associateBy(sheet::row)
+        val open =
+            sheet.rows.indices
+                .filter { sheet.rows[it] in places }
+                .flatMap { it.dec()..sheet.end(it) }
+                .toSet()
+        return sheet.rows.indices.toList().runs { it in open }.joinToString("") { run ->
+            val rows = run.map(sheet.rows::get)
+            val told = rows.joinToString("") { row -> line(row, places[row]) }
+            if (run.first() in
+                open
+            ) {
+                told
+            } else {
+                "<li class=fold><details><summary>${rows.size.of(
+                    "quiet line",
+                )}</summary><ol>$told</ol></details></li>"
+            }
+        }
+    }
+
+    private fun line(
+        row: ScriptRow,
+        at: PanelLine?,
+    ): String {
+        val text = "<q>${row.text.safe()}</q>"
+        return if (at ==
+            null
+        ) {
+            "<li class=quiet>$text</li>"
+        } else {
+            "<li class=hit id=\"${lines.id(at)}\">$text<small>line ${row.number}</small>${beside(at)}</li>"
+        }
+    }
+
+    private fun beside(at: PanelLine): String {
+        val counts = report.lines[at]?.let { lines.sentences(at).of(it) }.orEmpty()
+        val seen = roads.flatMap { road -> road.steps.filter { it.at == at }.map { "${road.name}: ${it.told}" } }
+        val notes = (counts + seen).joinToString("") { "<li>${it.safe()}</li>" }
+        val remarks = words[at].orEmpty().joinToString("") { "<blockquote><bdi>${it.safe()}</bdi></blockquote>" }
+        return "${bar(at)}<ul>$notes</ul>$remarks${answer(at)}"
+    }
+
+    private fun answer(at: PanelLine): String {
+        val old = replies[at]
+        val blank = old?.copy(text = "") ?: PanelReply(at, lines.until(at), lines.clock(at), "")
+        val open = if (old == null) "" else " open"
+        val box = "<textarea data-reply=\"${PanelReply.write(
+            listOf(blank),
+        ).safe()}\">${old?.text.orEmpty().safe()}</textarea>"
+        return "<details class=answer$open><summary>Answer in the next build</summary>$box</details>"
+    }
+
+    /** Lines of a build whose script was never read here. A wrong line would be worse than none. */
+    private fun unknown(): String {
+        val rows = marked.filterNot(lines::known).ifEmpty { return "" }
+        val told =
+            rows.joinToString("") {
+                "<li class=hit id=\"${lines.id(it)}\"><p>${lines.where(it).safe()}</p>${beside(it)}</li>"
+            }
+        val why = "The script has changed since, and this folder has not kept it as it was."
+        return "<section><h2>From an unknown build</h2><p class=soft>$why</p><ol class=script>$told</ol></section>"
+    }
+
+    private fun GroupCounts<PanelFact>.troubled() =
+        answers.any { it is PanelFact.Loss || it is PanelFact.Missed || (it is PanelFact.Solved && it.hint > NONE) }
+
+    private companion object {
+        const val NONE = 0
+        const val ONE = 1
+        const val TEN = 10
+    }
+}
+
+private const val PERCENT = 100
+
+/** How many of a hundred who came here were lost here. */
+private fun GroupCounts<PanelFact>.share(): Int = of(PanelFact.Loss.ANY) * PERCENT / players

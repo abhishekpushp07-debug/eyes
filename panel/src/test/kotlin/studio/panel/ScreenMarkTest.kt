@@ -14,6 +14,9 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/** Of the mark `0000-0000`, in the first version. */
+private const val TILE_OF_NOUGHTS = -916611094
+
 internal class ScreenMarkTest {
     private val random = Random(57)
     private val panel = List(30) { mark(random) }
@@ -76,6 +79,13 @@ internal class ScreenMarkTest {
         assertEquals(256, ScreenMark.tile(one).size)
         assertEquals(ScreenMark.tile(one).toList(), ScreenMark.tile(one).toList())
         assertNotEquals(ScreenMark.tile(one).toList(), ScreenMark.tile(other).toList())
+    }
+
+    /** A picture may leak from a build that is a year old. Whoever changes the tile has to keep the old one readable too. */
+    @Test
+    fun theTileOfAMarkIsTheSameInEveryVersion() {
+        val mark = checkNotNull(BuildMark.of("0000-0000"))
+        assertEquals(TILE_OF_NOUGHTS, ScreenMark.tile(mark).contentHashCode())
     }
 
     @Test

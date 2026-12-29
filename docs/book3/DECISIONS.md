@@ -189,3 +189,71 @@ Thirteenth round, 29 December, 08:52 UTC.
     front of it in the same chat must not make it show another man's sentence: name it the way S02 names a message, or show by a test that such an update begins the episode again.
 70. Accepted for good, so they leave the hand pages: a second "online" faster than 240 ms comes and stays its four seconds (S03); only a right code is free, a wrong one the writer has an answer
     for costs its minutes (S06).
+
+Fourteenth round, 29 December, 09:15 UTC. The whole plan was compared once more with what Book 3 owes; two pages come out of it: `HOLES.md` (small things by crew) and `BOOK2.md` (where Book 2
+and we would not fit).
+
+71. **The story in another language is Book 2's work** (P42.02 to .04, .13: keys, tables in the pack, the change in the middle of a sentence, the choice). No crew of ours builds it, and no proposal
+    for it is on Book 2's branches yet. Our tests that switch the language (P56.18, P60.10, P66.12, P72.24) stay `pending-build` with the note "P42". What we do now, because it is cheap: an answer is
+    option and place, never words; every text the player reads in a table of ours is marked as such, so that no key is forgotten (S01 the mark and the test, each crew its own fields).
+72. **Pack and save numbers.** Pack minor 2 is ours and holds the four reading forms; 3 is reserved for text tables, 4 for the body of a video message. `EpisodeResult` gets one optional field for
+    `SeasonFacts` in the sealed shape of Book 2 before save format 3 is closed (S02, S15 writes the type). Lineage, last writer and rehearsal are not put in on suspicion: the ADR says that they are
+    format 4. Marked words stay compared as they stand (42, 54): against Book 2's folding, on purpose.
+73. **Section 7 of CONTRACT.md is filled now**: each crew sends S11 one line for each type that Book 2 has under the same name: type, pocket, commit, "keep ours" or "replace", why. Start from
+    `BOOK2.md`. S11 puts the lines together with round nine.
+74. **Cheap agreements before anybody writes with them.** S10: the key of the clock choice is `clockTiming` with Book 2's three names; the binding of a call also takes `present`, `from`, `role`.
+    S09: viewers and reactions of a live broadcast are counted by the compiler, never read out of English words while playing. S04: `clip(id)`, `within`, `from`, `to` are second spellings, and a
+    moment on a film without its row is refused. S13: the sizes are Book 2's: 12,000,000 bytes for an episode without films, 8,000,000 on average, 8,000,000 for its small films, 24,000,000 for its
+    large ones. One table, `MediaLimits.kt`; the season's gate reads it and warns at 80 percent.
+75. **The release gate must be able to say no and to say yes.** Today it can do neither: an old report stays valid after the engine has changed, any count above zero passes as "seen", and nobody writes
+    the three reports it waits for. S11: the engine's commit stands in every report and form, and "seen" is compared with the number of files in `index.json`. As P75.02 of `phase-75.md` says:
+    S04 writes `missing.json` (`studioc missing --json`), S13 `media.json`, S15 `endings.json`; each puts it as a done-when into an order of its own. Beside that three new lines wait for people: three first-time players, a reader for each language, memory and battery over the season.
+76. A live room stands still while the app is in the background, on purpose: whoever is called away loses nothing.
+
+Fifteenth round, 29 December, 09:25 UTC.
+
+77. S09 puts its four lines for a message set for later (P63.27) into `StoryTables.kt` and `Lowering.kt` itself, at its next join; S01 is told and says no only with a reason. One test compiles
+    a small title with such a message from the text to the pack, and one shows that every other title comes out byte for byte as before.
+78. `watch` and `ledger` as picture tables (S03, 0d3497c15): right, on the condition of 68. `VisibleToolOptions.visibleInput` lets an answer to `leak` through only if `frame.leak()` holds it, and that
+    reads the ledger. So a mended row restarts nobody any more, but an answer already given may be refused on replay until S02's next journal is joined. S03 adds the test: answer given, row
+    changed, save opened, the answer stands; the same for the way chosen under `channel`. No update with a changed row goes out before that.
+
+Sixteenth round, 29 December, 09:45 UTC.
+
+79. **The ceiling of 120 public engine types stays** (ADR-3051: one public object for each phase, its results nested, everything else internal). It holds if everybody keeps to that: S08's next hash puts
+    `Clarity` and `Mix` into `Bench` and frees two; S13 nests `Slip` in `Places`; S06 makes `CustodyLine` internal or nests it; S14 has two (`SittingReader`, `Tender`) where one is meant.
+    `CallLog` is the one object of Phase 64 and stays: S10 does nothing more for the number. If S11 joins S10 before S08, the number goes to 121 for that one round, with a line in ADR-3051, and
+    back to 120 with S08.
+80. AUDIT-3 now holds all five crews. Nine more pockets are confirmed: P62.01, 02, 03, 11 · P67.02, 06, 21 · P72.08, 23. A second reader looks at the serious points now.
+
+Seventeenth round, 29 December, 09:50 UTC. The second reader of AUDIT-3 is through: all 15 serious points stand, 9 of the mends are corrected there. **His word counts.**
+
+81. **A finished evening stays when an update renames or removes a flag** (S15/1, follows 52). `EpisodeResult.tells` compares only those old flags that some option or operation of the new pack can still
+    set; a flag the script no longer knows proves nothing. S02 changes it in the hash that closes save format 3, S15 gives the red test from p72 (one flag renamed: every row, day and exhibit
+    stays). Two tests that expect the opposite change on purpose: `less` in ChaptersTest, `ELSEWHERE` in HistoryTest. One case still leaves the evening out: a flag that has moved to
+    another option. That is wanted, since his answer would then stand for something he never said.
+82. **`Slug` is not touched** (S12/3): its ids stand in saves. Whoever makes an id from a written name compares the written names and reports the second one that gets a taken id, with both lines:
+    `BookNames` and `Narration`.
+
+83. S07 carries its 15 lines in `Placeholders.kt` and `FilesReader.kt` itself: a picture that only `files.toml` names must reach the pack, or the page in Files is a title over nothing (found by the walk
+    P59.24). With its test that was red, and with the proof that every title without such a file comes out byte for byte as before. S01 is told. The rule behind 63, 77 and 83: **a crew may carry a small
+    line into S01's compiler itself** if it blocks its own pocket, S01 is told, the test was red before, and the other titles keep their bytes. More than about twenty lines goes to S01 as a patch.
+
+Eighteenth round, 29 December, 10:00 UTC.
+
+78 is met: `MendedRowTest` (S03) answers `channel` and `leak`, takes the whole table out of the pack, opens the save at every stop, and the world is the same. A replay asks the question itself and never the page
+that offered the answer, so a mended row of `watch` or `ledger` may go out without waiting for S02.
+
+84. **A pack says the number of what it needs.** `requiredMinor` looks at the lines too: a pack that holds a message set for later says minor 2, or an older reader sends it at once and nobody hears of it (S09
+    adds it with its hook, 77). An edit makes no noise (4): S09 changes `Attention.alertsFor`, S02 has agreed. The 10 ms of `HistoryTest` are measured as 45 says, not by the wall clock (S15).
+
+Nineteenth round, 29 December, 10:15 UTC.
+
+85. **What a finger can press must not silence what lies under it** (found by S03, d357abb42): a row that lies wholly under something pressable is not read by TalkBack, and the semantics tree does not show
+    it. `View.readAloud()` in `:ui:testkit` says what the phone's own reader finds. As soon as it is in `joined`, every crew with a screen puts one line with it into its screen test and mends what falls
+    out. It belongs to the gate of each phase.
+86. **The story's clock never runs back in silence** (S07, P59.24): a line after `% IF … % END` without a minute of its own takes the time from before the branch, so 22:41 follows 22:55 on one road. The
+    compiler warns at that line and names the road; it does not change the minute, or titles that are finished would change their bytes. The writer puts the minute in. S01.
+87. **Corrects 72: the facts of a season stand in `Carry`, not in `EpisodeResult`** (found by S15, measured with SaveFuzzTest; read in the code: `World.start` takes nothing from the evening before but its
+    `Carry`, and a running evening saves only that). `val facts: SeasonFacts? = null` is the last field of `Carry`, never written while it is null, and `WorldHash` counts it only when it is there, so old saves and
+    old hashes stay byte for byte. The type stays as S02 has it, with `phones`. It goes into the same hash that closes save format 3; everything else in that hash stays.

@@ -20,19 +20,9 @@ internal class Progress(
 internal fun Playback.rehydrate(step: Step) {
     val world = step.world
     require(current.revealed <= world.seq)
-    val visible = RevealedWorld(world, current.revealed, pack)
-    val contexts = world.threads.keys.map { OpContext.InThread(it) } + world.timelines.keys
-    // Seeded history is visible but never played as an arrival.
-    val events =
-        contexts.flatMap { ctx ->
-            visible.items(ctx).mapNotNull { if (it.seq > START) Emit.ItemAdded(ctx, it) else null }
-        }
     val places = calls.book.Places(step)
-    for (event in events.sortedBy { it.item.seq }) {
-        replay(
-            event,
-            world.cameAway(event.item.seq),
-        ) { places.of(event.item) }
+    for (event in RevealedWorld(world, current.revealed, pack).arrivals()) {
+        if (world.cameAway(event.item.seq)) settle(event.context, event.item) else replay(event, places)
     }
     previous = world.lastChange(current.revealed)?.takeIf { it.seq > (previous?.seq ?: START) } ?: previous
     current.scene?.let { scene ->
@@ -50,19 +40,23 @@ internal fun Playback.rehydrate(step: Step) {
         )
 }
 
+/** Seeded history is visible but never played as an arrival. */
+private fun RevealedWorld.arrivals(): List<Emit.ItemAdded> =
+    (raw.threads.keys.map { OpContext.InThread(it) } + raw.timelines.keys)
+        .flatMap { ctx -> items(ctx).filter { it.seq > START }.map { Emit.ItemAdded(ctx, it) } }
+        .sortedBy { it.item.seq }
+
 private fun Playback.replay(
     event: Emit.ItemAdded,
-    away: Boolean,
-    place: () -> Int?,
+    places: CallBook.Places,
 ) {
     val (context, item) = event
-    if (away) return settle(context, item)
     dots.reveal(context, item)
     receipts.reveal(context, item, current.pace)
     presence.reveal(context, item, Pace.INSTANT)
-    calls.reveal(context, item, current.pace, place)
-    passed(context, item)
+    calls.reveal(context, item, current.pace) { places.of(item) }
     previous = item
+    passed(context, item)
     lastContext = context
 }
 

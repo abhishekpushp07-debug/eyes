@@ -88,34 +88,12 @@ internal class ReplayCodes(
         attempt: Attempt,
     ) {
         when (val answer = attempt.answer) {
-            is ClauseTarget -> composed(index, answer)
-            is Target.Sequence -> order(index, answer.orderWords())
+            is ClauseTarget -> words(COMPOSED, index, answer.picked)
+            is Target.Sequence -> words(ORDERED, index, answer.orderWords())
             is Target.Pick -> addAll(listOf(ANSWER, index, answer.option ?: ANY, answer.index))
             is SetOf -> laid(index, answer)
             else -> write(Input.Choose(index, attempt.answers.last().option))
         }
-    }
-
-    /** Letter by letter, because a later episode quotes the paper and the option alone cannot say it. */
-    private fun MutableList<Int>.composed(
-        interaction: Int,
-        paper: ClauseTarget,
-    ) {
-        addAll(listOf(COMPOSED, interaction, paper.picked.size))
-        for (clause in paper.picked) word(clause)
-    }
-
-    private fun MutableList<Int>.order(
-        interaction: Int,
-        words: List<String>,
-    ) {
-        addAll(listOf(ORDERED, interaction, words.size))
-        for (word in words) word(word)
-    }
-
-    private fun MutableList<Int>.word(text: String) {
-        add(text.length)
-        text.mapTo(this) { it.code }
     }
 
     /** The number of the grounds comes first. Of a file it keeps the whole, not the line, and nothing of a group's page. */
@@ -145,8 +123,8 @@ internal class ReplayCodes(
             is Input.Choose -> add(choices.position(input))
             is Input.Present -> present(input)
             is Input.PinIt -> addAll(listOf(PIN, pins.position(input.pin)))
-            is Input.SavePin -> pin(input.part?.let { SAVE_PART } ?: SAVE, input.thread, input.seq, input.part)
-            is Input.DropPin -> pin(input.part?.let { DROP_PART } ?: DROP, input.thread, input.seq, input.part)
+            is Input.SavePin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
+            is Input.DropPin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
             is Input.Hint -> addAll(listOf(HINT, input.interaction))
             is Input.Timeout -> addAll(listOf(TIMEOUT, input.interaction))
             is Input.Dismiss -> addAll(listOf(DISMISS, input.interaction))
@@ -156,15 +134,36 @@ internal class ReplayCodes(
     }
 
     /** A part is written out letter by letter: a pin that was dropped again has left no trace in the result. */
+    @Suppress("LongParameterList")
     private fun MutableList<Int>.pin(
         tag: Int,
         thread: ThreadId,
         seq: Int,
         part: Target?,
+        episode: Int?,
     ) {
         addAll(listOf(tag, threads.position(thread), seq))
-        if (part != null) word(part.address)
+        if (episode != null) add(episode)
+        if (part != null || episode != null) word(part?.address.orEmpty())
     }
+
+    private fun Input.SavePin.tag() =
+        if (episode != null) {
+            SAVE_EARLIER
+        } else if (part != null) {
+            SAVE_PART
+        } else {
+            SAVE
+        }
+
+    private fun Input.DropPin.tag() =
+        if (episode != null) {
+            DROP_EARLIER
+        } else if (part != null) {
+            DROP_PART
+        } else {
+            DROP
+        }
 
     private fun MutableList<Int>.fill(input: Input.Fill) {
         addAll(listOf(FILL, input.page, input.values.size))
@@ -225,6 +224,10 @@ internal class ReplayCodes(
 
             DROP_PART -> Input.DropPin(threads[next()], next(), part(limit))
 
+            SAVE_EARLIER -> earlier(limit).run { Input.SavePin(thread, seq, part, episode) }
+
+            DROP_EARLIER -> earlier(limit).run { Input.DropPin(thread, seq, part, episode) }
+
             HINT -> Input.Hint(next())
 
             TIMEOUT -> result.timeout(next())
@@ -233,9 +236,9 @@ internal class ReplayCodes(
 
             FILL -> fill(limit)
 
-            COMPOSED -> Input.Submit(next(), ClauseTarget(List(size(limit)) { word(limit) }))
+            COMPOSED -> Input.Submit(next(), ClauseTarget(words(limit)))
 
-            ORDERED -> Input.Submit(next(), List(size(limit)) { word(limit) }.wordsOrder())
+            ORDERED -> Input.Submit(next(), words(limit).wordsOrder())
 
             ANSWER -> Input.Submit(next(), number())
 
@@ -261,19 +264,14 @@ internal class ReplayCodes(
             else -> Target.Sequence(listOf(Target.Thread(threads[next()]), Target.Pick(next())))
         }
 
-    private fun Iterator<Int>.fill(limit: Int): Input.Fill {
-        val page = next()
-        return Input.Fill(page, List(size(limit)) { next() })
+    /** No letters mean the whole row. */
+    private fun Iterator<Int>.earlier(limit: Int): PlayerPin {
+        val row = PlayerPin(threads[next()], next(), next())
+        val part = word(limit)
+        return if (part.isEmpty()) row else row.copy(part = requireNotNull(addressed(part)))
     }
 
-    private fun Iterator<Int>.word(limit: Int): String = String(CharArray(size(limit)) { next().toChar() })
-
-    private fun Iterator<Int>.part(limit: Int): Target = requireNotNull(addressed(word(limit)))
-
-    private fun Iterator<Int>.size(limit: Int): Int = next().also { require(it in ZERO..limit) }
-
     private companion object {
-        const val ZERO = 0
         const val ANY = -1
         const val SEND = -1
         const val PROOF = -2
@@ -292,6 +290,8 @@ internal class ReplayCodes(
         const val DROP_PART = -15
         const val BOOKMARK_PART = -16
         const val LAID = -17
+        const val SAVE_EARLIER = -18
+        const val DROP_EARLIER = -19
         const val ORDERED = -20
 
         // Only among the papers of a case.

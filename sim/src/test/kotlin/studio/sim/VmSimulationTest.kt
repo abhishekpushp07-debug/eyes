@@ -19,8 +19,8 @@ import kotlin.test.assertTrue
 
 internal object LocalSimulation {
     val mini by lazy { load("mini") }
-    val calls by lazy { load("p64") }
     val three by lazy { load("three") }
+    val calls by lazy { load("p64") }
     val reference by lazy {
         load(
             Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first(),

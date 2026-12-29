@@ -113,9 +113,7 @@ private fun mountedArea(
     // The picker changes the timeline's parent, but the unread position belongs to the whole visit.
     val latest = rememberUpdatedState(timeline)
     val conversation = remember(sender) { movableContentOf { latest.value() } }
-    if (proof != null) {
-        return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, conversation)
-    }
+    if (proof != null) return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, conversation)
     val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, conversation) }
     sender.liveBottomArea(current, frame, rows) { kind ->
         val style = studioComposerStyle()
@@ -132,7 +130,9 @@ private fun mountedArea(
             }
 
             BottomKind.TOOL, BottomKind.PROOF -> {
-                Box(Modifier.nudgeGlow(sender.service.idle, style.accent)) { pendingStrip(host, state, sender) }
+                Box(Modifier.nudgeGlow(sender.service.idle, style.accent)) {
+                    channelComposer(host, state, sender) { pendingStrip(host, state, sender) }
+                }
             }
 
             BottomKind.READ_ONLY -> {
@@ -202,7 +202,8 @@ private fun liveComposer(
     val reduced = Studio.reduceMotion
     val press = Studio.motion.press.fromScale
     val cue = rememberSendCue(host)
-    val visible = remember(selector, sender) { derivedStateOf { sender.field(selector.field.value) } }
+    val sent = remember(owner, sender) { owner.sentTo(sender.thread) }
+    val visible = remember(selector, sender, sent) { derivedStateOf { sender.field(sent ?: selector.field.value) } }
     val ready = remember(visible) { derivedStateOf { visible.value is ComposerState.Ready } }
     val duration = flightDuration(host, owner)
     val actions =
@@ -223,11 +224,12 @@ private fun liveComposer(
                 travelling = { sender.path != null },
             )
         }
+    if (sent != null) sendsItself(actions)
     Column {
         if (!sender.busy && owner.showsDeferredProof(sender.thread)) pendingStrip(host, owner, sender)
         composer(visible, host.lex, style, actions)
         composerKeyboard(host.title.manifest.phone, visible, selector.keyboard, style, reduced)
-        if (ready.value && !sender.busy) {
+        if (sent == null && ready.value && !sender.busy) {
             sendProgress(host, owner)?.let { autoSendProgress(it, style.accent) }
         }
     }

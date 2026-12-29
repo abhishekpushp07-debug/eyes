@@ -1,5 +1,8 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.session.SessionState
@@ -17,8 +20,8 @@ internal fun EpisodePack.callRoles(interaction: Int): List<CallRole?> {
 }
 
 /** The options of the open choice that a ringing phone, or a call, offers for [role]. Empty: the story does not let him. */
-public fun SessionState.callOptions(role: CallRole): List<OptionView> {
-    val question = interaction ?: return emptyList()
+public fun SessionState.callOptions(role: CallRole): PersistentList<OptionView> {
+    val question = interaction ?: return persistentListOf()
     val roles = view.pack?.callRoles(question.index).orEmpty()
-    return question.options.filter { roles.getOrNull(it.index) == role }
+    return question.options.filter { roles.getOrNull(it.index) == role }.toPersistentList()
 }

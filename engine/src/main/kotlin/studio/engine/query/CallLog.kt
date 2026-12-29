@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
@@ -55,12 +56,12 @@ public fun SessionState.callLog(
 }
 
 /** What has been said in the call on the screen, in its order. When the call goes, its words go with it. */
-public fun SessionState.callWords(): List<Item> {
+public fun SessionState.callWords(): PersistentList<Item> {
     val with =
         when (val now = call) {
             is CallState.Connected -> now.with
             is CallState.Ended -> now.with
-            is CallState.Dialing, is CallState.Ringing, CallState.Idle -> return emptyList()
+            is CallState.Dialing, is CallState.Ringing, CallState.Idle -> return persistentListOf()
         }
     val spoken = setOf(CallLog.Way.Answered, CallLog.Way.Placed)
     val from =
@@ -68,11 +69,14 @@ public fun SessionState.callWords(): List<Item> {
             .calls()
             .lastOrNull { it.contact == with && it.way in spoken }
             ?.rows
-            ?.first ?: return emptyList()
+            ?.first ?: return persistentListOf()
     val lines =
         view.raw.cast.threads
             .filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
-    return lines.flatMap { view.items(OpContext.InThread(it.id)) }.filter { it.seq >= from && it !is Item.Pill }
+    return lines
+        .flatMap { view.items(OpContext.InThread(it.id)) }
+        .filter { it.seq >= from && it !is Item.Pill }
+        .toPersistentList()
 }
 
 /** A call that is [live] stands on the screen and not yet in the log. */
