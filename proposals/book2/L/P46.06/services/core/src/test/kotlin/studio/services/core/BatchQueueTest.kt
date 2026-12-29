@@ -1,11 +1,13 @@
 package studio.services.core
 
+import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.WRITE
+import java.util.zip.CRC32
 import studio.services.core.consent.AppConsentStore
 import studio.services.core.consent.ConsentSettings
 import studio.services.core.consent.Purpose.Usage
@@ -32,6 +34,53 @@ private class Disk(private val file: Path, private val kill: Boolean = false) : 
 object BatchQueueTest {
     private fun id(n: Int) = BatchId(0L, n.toLong())
 
+    private fun ambiguousIds(file: Path) {
+        val disk = Disk(file)
+        fun frames(day: Int, write: BatchQueue.() -> Unit): ByteArray {
+            disk.replace(byteArrayOf())
+            BatchQueue(disk) { day }.write()
+            return disk.read().let { it.copyOfRange(4, it.size) }
+        }
+        fun BatchQueue.add(n: Int, crash: Boolean = false) {
+            check(append(if (crash) Diagnostics else Usage, id(n), byteArrayOf(n.toByte())))
+        }
+        fun BatchQueue.reference(n: Int) {
+            add(n)
+            check(sent(id(n)))
+        }
+        // Join valid snapshots under one checksum. A usage body followed by its reservation is legal.
+        val first = frames(0) {
+            add(1)
+            add(2)
+            add(3, crash = true)
+            reference(4)
+            reference(5)
+            reference(6)
+            add(7)
+            check(reserveUsage(id(7)) == BatchQueue.Reservation.First)
+            add(8, crash = true)
+        }
+        val second = frames(1) {
+            add(1)
+            add(2, crash = true)
+            reference(3)
+            add(4)
+            reference(5)
+            add(9)
+        }
+        val bytes = ByteArray(4) + first + second
+        ByteBuffer.wrap(bytes).putInt(CRC32().apply { update(bytes, 4, bytes.size - 4) }.value.toInt())
+        disk.replace(bytes)
+        val queue = BatchQueue(disk) { 1 }
+        check(queue.pending(Usage) == listOf(id(7), id(9)))
+        check(queue.pending(Diagnostics) == listOf(id(8)))
+        check(queue.remembered().sortedBy { it.low } == (3..7).map(::id))
+        check(queue.reserveUsage(id(7)) == BatchQueue.Reservation.Retry)
+        check(disk.faults == 1)
+        check(BatchQueue(disk) { 30 }.remembered().toSet() == setOf(id(3), id(5), id(7)))
+        check(BatchQueue(disk) { 31 }.remembered().isEmpty() && disk.faults == 1)
+    }
+
     @JvmStatic
     fun main(args: Array<String>) {
         if (args.isNotEmpty()) {
@@ -40,6 +89,7 @@ object BatchQueueTest {
         }
         val root = Files.createTempDirectory(Path.of("build/l3"), "queue-")
         try {
+            ambiguousIds(root.resolve("ambiguous"))
             var day = 0
             val file = root.resolve("queue")
             fun reopen() = BatchQueue(Disk(file)) { day }

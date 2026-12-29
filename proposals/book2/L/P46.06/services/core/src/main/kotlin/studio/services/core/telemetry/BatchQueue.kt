@@ -209,6 +209,8 @@ class BatchQueue(
         if (previous.isEmpty()) return mutableListOf()
         if (previous.size !in (4 + HEADER)..MAX_BYTES || input.int != checksum(previous)) return null
         val rows = mutableListOf<Entry>()
+        val byId = HashMap<BatchId, Entry>()
+        val conflicts = mutableSetOf<BatchId>()
         while (input.hasRemaining()) {
             if (input.remaining() < HEADER) return null
             val tag = input.get().toInt()
@@ -221,10 +223,22 @@ class BatchQueue(
             if ((length == 0) != (purpose == null)) return null
             val body = ByteArray(length)
             input.get(body)
+            val entry = Entry(purpose, written, id, body)
+            val prior = byId.put(id, entry)
+            if (prior != null) {
+                // The sole legal pair is a usage body followed by its deletion reservation.
+                if (prior.purpose != Usage || purpose != null) conflicts += id
+                if (prior.purpose == null && (purpose != null || prior.day > written)) byId[id] = prior
+            }
             val age = now - written
             // Fail closed on future payloads. Keep prior deletion references across a clock rollback.
             val keep = if (purpose == null) age < 30 else id == admitted || age in 0..6
-            if (keep) rows += Entry(purpose, written, id, body)
+            if (keep) rows += entry
+        }
+        if (conflicts.isNotEmpty()) {
+            file.reportCorruptSnapshot()
+            // Discard ambiguous bodies. Preserve only the newest existing reference, with its original day.
+            rows.removeAll { it.id in conflicts && (it.purpose != null || it !== byId[it.id]) }
         }
         return rows
     }

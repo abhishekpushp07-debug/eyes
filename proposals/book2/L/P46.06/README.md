@@ -28,9 +28,17 @@ on access. No clock, networking or background service is started by the queue.
 
 The test wires AppConsentStore directly to clear and compares the file byte for byte after withdrawal.
 It also checks a stale reference after re-grant, duplicate and oversized inputs, the three limits,
-and corrupted data. A checksum detects accidental damage. A damaged snapshot is discarded with
-one local fault signal and no bytes returned. Unrecoverable corruption can lose deletion references.
-The checksum does not authenticate data.
+and corrupted data. Bad framing or a bad checksum discards the entire snapshot with one local
+fault signal. Unrecoverable corruption can lose deletion references. The checksum does not
+authenticate data.
+
+The duplicate-ID test joins two synthetic queue snapshots and recomputes their checksum.
+A usage body may precede its own reservation. Any other repeated ID raises one fault for the
+snapshot and loses all bodies under that ID. Unrelated rows survive. Keep at most one existing
+deletion reference per ID, using its latest recorded day. A repair never invents a reference or
+refreshes its date. Reopening the rewritten file must raise no further fault. An unrelated
+reference and a genuine reservation cannot be distinguished if they have the same ID and shape.
+Writers must continue to generate fresh IDs.
 
 P10.04, P46.05 and upstream holds remain open. The JVM disk implementation is a test adapter.
 Production must provide bounded reads, cleanup of abandoned staging files, durable atomic replacement,
