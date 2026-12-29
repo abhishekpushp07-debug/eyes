@@ -115,8 +115,13 @@ class DeliveryCoordinatorTest {
             state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
             return true
         }
-        override fun recordVerification(writer: Any, id: UnitId, generation: Long, valid: Boolean): Boolean {
+        override fun recordVerification(
+            request: Request, writer: Any, id: UnitId, generation: Long, valid: Boolean,
+        ): Boolean {
             beforeVerdict()
+            return super.recordVerification(request, writer, id, generation, valid)
+        }
+        override fun recordVerification(writer: Any, id: UnitId, generation: Long, valid: Boolean): Boolean {
             if (writer !== installationWriter || !installationsCurrent ||
                 state(id).value != DeliveryState.Installed) return false
             val settled = installations.verify(id, generation, generations[id], valid) { issued ->
@@ -1553,5 +1558,92 @@ class DeliveryCoordinatorTest {
             "repeated setup reset a lost physical sequence"
         }
         check(Files.notExists(physical) && !owner.register(id, 1) && !owner.register(id, 2))
+    }
+
+    @Test fun retiredClientCannotSettleAfterCounterReturnsOnTheSameWriter() = runBlocking {
+        val id = file(1)
+        val next = file(2)
+        val original = open()
+        original.reconcile(select(id, Trigger.CurrentRequested))
+        arrive(id)
+        val pending = port.transport.pending().single()
+        val writer = port.installationWriter
+        val oldEntry = select(next, Trigger.Entered)
+        val proof = Files.readAllBytes(counter)
+        beforeVerdict = {
+            Files.delete(counter)
+            check(!port.installationsCurrent && !port.beginForeground(1))
+            port.client = Any()
+            Files.write(counter, proof)
+        }
+        check(original.reconcile(oldEntry) == null)
+        beforeVerdict = {}
+        check(port.installationWriter === writer && port.client !== oldEntry.client)
+        check(!owner.confirms(id, pending.generation)) { "a retired client settled the original charge" }
+        check(port.transport.pending().single().attempt === pending.attempt && !port.beginForeground(1))
+        check(files.first().storage.installed(pending.generation) != null && checked == 1)
+        val fresh = open()
+        check(fresh.reconcile(oldEntry) == null && original.reconcile(oldEntry) == null)
+        check(fresh.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(port.transport.pending().isEmpty() && starts == listOf(id) && checked == 1)
+        check(fresh.reconcile(select(next, Trigger.Entered)) is EpisodeAccess.Unavailable)
+        check(starts == listOf(id, next) && port.active?.client === port.client && port.active?.current == false)
+    }
+
+    @Test fun withdrawnRequestCannotReportCorruptionAfterCounterRecovery() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        arrive(id, bad = true)
+        val pending = port.transport.pending().single()
+        val original = select(id, Trigger.CurrentRequested)
+        val proof = Files.readAllBytes(counter)
+        beforeVerdict = {
+            Files.delete(counter)
+            check(!port.installationsCurrent)
+            select(id, Trigger.CurrentRequested)
+            Files.write(counter, proof)
+        }
+        check(app.reconcile(original) == null)
+        beforeVerdict = {}
+        check(port.client === original.client && port.request !== original)
+        check(port.state(id).value == DeliveryState.Installed) { "a withdrawn request reported corruption" }
+        check(port.transport.pending().single().attempt === pending.attempt && !port.beginForeground(1))
+        now = 5_000L
+        val fresh = open()
+        fresh.reconcile(select(id, Trigger.CurrentRequested))
+        check(port.transport.pending().isEmpty() && port.state(id).value == DeliveryState.Failed(DeliveryFailure.Integrity))
+        now += 999
+        fresh.reconcile(select(id, Trigger.Retry))
+        check(starts == listOf(id))
+        now++
+        fresh.reconcile(select(id, Trigger.Retry))
+        check(port.transport.active?.number == 2 && port.active?.client === port.client)
+    }
+
+    @Test fun delayedFailureCannotRetireTheCommittedReplacement() = runBlocking {
+        val id = file(1)
+        val app = open()
+        val original = select(id, Trigger.CurrentRequested)
+        app.reconcile(original)
+        arrive(id)
+        val generation = generations.getValue(id)
+        val writer = port.installationWriter
+        val proof = Files.readAllBytes(counter)
+        beforeVerdict = {
+            beforeVerdict = {}
+            Files.delete(counter)
+            check(!port.installationsCurrent)
+            val newer = select(id, Trigger.CurrentRequested)
+            Files.write(counter, proof)
+            check(runBlocking { app.reconcile(newer) } == EpisodeAccess.Ready)
+            check(owner.confirms(id, generation) && port.installationWriter === writer)
+        }
+        check(!port.recordVerification(original, writer, id, generation, false)) {
+            "a delayed failure retired the committed replacement"
+        }
+        check(port.transport.pending().isEmpty() && owner.confirms(id, generation))
+        check(port.state(id).value == DeliveryState.Installed && starts == listOf(id))
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready && checked == 1)
     }
 }

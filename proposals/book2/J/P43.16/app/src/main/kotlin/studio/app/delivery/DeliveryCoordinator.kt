@@ -40,7 +40,9 @@ internal class Request(
     val owned: Boolean = true,
     val released: Boolean = true,
     val appTooOld: Boolean = false,
-)
+) {
+    fun current(port: DeliveryWriter) = client === port.client && port.request === this
+}
 
 internal class File(val id: UnitId, val bytes: Long, val storage: DeliveredPacks)
 internal class Discard(val attempt: Attempt, val generation: Long, val at: Long)
@@ -244,7 +246,15 @@ internal interface DeliveryWriter : PackDelivery {
     /** Retain exact transport terminals across shells until the same installation rescans removed. */
     val discards: List<Discard>
     fun recordDiscard(event: Discard): Boolean
-    /** Match the original installation receipt before accepting a marker or discarding corrupt bytes. */
+    fun canVerify(r: Request, writer: Any, id: UnitId, generation: Long) =
+        r.current(this) && writer === installationWriter && installationsCurrent && generation(id) == generation &&
+            state(id).value == DeliveryState.Installed && discards.none { it.attempt.id == id }
+
+    /** Carry the original request through any delayed handoff and commit on the serialized writer. */
+    fun recordVerification(request: Request, writer: Any, id: UnitId, generation: Long, valid: Boolean) =
+        canVerify(request, writer, id, generation) && recordVerification(writer, id, generation, valid)
+
+    /** Uninterrupted effect. Match the original installation receipt before settling either verdict. */
     fun recordVerification(writer: Any, id: UnitId, generation: Long, valid: Boolean): Boolean
     fun promote(attempt: Attempt)
 }
@@ -260,7 +270,7 @@ internal class DeliveryCoordinator(
 ) {
     private val client = port.client
     private fun UnitId.key() = FileKey(title, chapter, file, version)
-    private fun current(r: Request) = client === port.client && r.client === client && port.request === r
+    private fun current(r: Request) = r.client === client && r.current(port)
 
     fun stop(attempt: Attempt): Boolean {
         if (client !== port.client || port.active !== attempt) return false
@@ -274,15 +284,14 @@ internal class DeliveryCoordinator(
         val id = file.id
         if (port.state(id).value != DeliveryState.Installed || port.discards.any { it.attempt.id == id }) return null
         val generation = port.generation(id) ?: return null
-        fun live() = ownsBinding() && port.generation(id) == generation &&
-            port.state(id).value == DeliveryState.Installed && port.discards.none { it.attempt.id == id }
+        fun live() = port.canVerify(r, writer, id, generation)
         var failure: DeliveryFailure? = null
         val ok = file.storage.installed(generation) != null || file.storage.install(generation) { path, hash ->
             failure = verifyUnit(path, hash, supported, inspect)
             failure == null && live()
         }
-        if (!live() || !ok && failure != DeliveryFailure.Integrity) return null
-        return generation.takeIf { port.recordVerification(writer, id, generation, ok) && ok }
+        if (!ok && failure != DeliveryFailure.Integrity) return null
+        return generation.takeIf { port.recordVerification(r, writer, id, generation, ok) && ok }
     }
 
     suspend fun reconcile(r: Request): EpisodeAccess? {
