@@ -188,7 +188,7 @@ def run(root, check):
         warnings.append(f"commit {BASE} is not in this clone: files made twice were not looked for")
     index = folder / "pockets.json"
     text = json.dumps(clean, ensure_ascii=False, indent=1) + "\n"
-    if clean and not check:
+    if not check and (clean or index.is_file()):  # an old index may not keep a phase that is wrong now
         index.write_text(text, encoding="utf-8")
     elif check and (not index.is_file() or index.read_text(encoding="utf-8") != text):
         errors["docs/book3/pockets.json is stale. On a crew branch that is right: only the keeper writes it"] = ()

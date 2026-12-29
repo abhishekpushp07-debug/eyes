@@ -148,6 +148,9 @@ class PocketsTest(unittest.TestCase):
             self.assertIn(f"ERROR: {fault} names no test file", out)
         self.run_it()
         self.assertEqual({54}, {p["phase"] for p in json.loads((self.book / "pockets.json").read_text())})
+        self.write(54, phase(54, p07=order("P54.07", checks="")))
+        self.run_it()
+        self.assertEqual([], json.loads((self.book / "pockets.json").read_text()))
 
     def test_one_line_is_read_like_many(self):
         text = """## P52.02 [U] :engine: Short
