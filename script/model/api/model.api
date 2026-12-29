@@ -5153,6 +5153,10 @@ public final class studio/script/model/scene/TapePoint$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/seal/BrokenSeal : java/io/IOException {
+	public fun <init> ()V
+}
+
 public final class studio/script/model/seal/BuildMark {
 	public static final field Companion Lstudio/script/model/seal/BuildMark$Companion;
 	public static final field LENGTH I
@@ -5313,6 +5317,7 @@ public final class studio/script/model/seal/SealStatement {
 	public static final field SIGNATURE_FILE Ljava/lang/String;
 	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun admit (Lstudio/script/model/seal/Invitation;)[B
 	public final fun component1-XXinGRI ()Ljava/lang/String;
 	public final fun component2 ()I
 	public final fun component3 ()Ljava/lang/String;
@@ -5358,9 +5363,9 @@ public final class studio/script/model/seal/SealVerdict$Locked : studio/script/m
 }
 
 public final class studio/script/model/seal/SealVerdict$Open : studio/script/model/seal/SealVerdict {
-	public fun <init> (Lstudio/script/model/seal/SealStatement;Lkotlin/jvm/functions/Function1;)V
 	public final fun getRead ()Lkotlin/jvm/functions/Function1;
 	public final fun getStatement ()Lstudio/script/model/seal/SealStatement;
+	public final fun stream (Ljava/lang/String;Ljava/io/InputStream;J)Ljava/io/InputStream;
 }
 
 public final class studio/script/model/seal/SealVerdict$Refused : studio/script/model/seal/SealVerdict {
@@ -5390,9 +5395,10 @@ public final class studio/script/model/seal/SealedPack {
 
 public final class studio/script/model/seal/SealedPack$Companion {
 	public final fun isSealed ([B)Z
-	public final fun overhead (Ljava/lang/String;)I
 	public final fun read ([B)Lstudio/script/model/seal/SealedPack;
 	public final fun seal-EcCrXXA ([BLjava/lang/String;[B[BLjava/lang/String;Ljava/lang/String;)[B
+	public final fun sealedSize (JLjava/lang/String;)J
+	public final fun stream-Ml4iWHI (Ljava/io/InputStream;JLjava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/io/InputStream;
 }
 
 public final class studio/script/model/seal/TrustedKeys {
