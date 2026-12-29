@@ -3,7 +3,7 @@
 # MemoryA11y.Return. Read the current mount each time, including null on removal. Keep the live playing
 # check inside PhoneReturn.visibleRoute. Cancel speech and call suspendPlay on withdrawal.
 # Home, scene, lock and modal cannot start a page visit. Stack changes retire it even across immediate Back.
-# A separate selection on an unchanged page still needs explicit withdrawal. See RETURN.md for timing limits.
+# Use selection-check.sh for replacement on an unchanged page. See RETURN.md for timing limits.
 #
 # Bash with RUN and LIB per RETURN.md. Set BASE to these trees at their repository paths.
 # Technical 5318a2bce38e7d2a08aaed51390d89613e977155, A 16a60e516cd6223ebc9ddc7f1ce44e381f74a901
@@ -55,7 +55,8 @@ echo 'internal class DerivedState<T>(private val read: () -> T) { val value get(
 sed '/^import kotlin.properties.Delegates$/d; /^internal fun <T> mutableStateOf(/d' \
     "$a"/P35.23/deadline/check/Lifecycle.kt > "$out/shell/Lifecycle.kt"
 "${kc[@]}" -cp "$cp" -Xfriend-paths="$out/fixtures" -d "$out/phone" "$out/shell" \
-    "$a"/P35.05/src "$a"/P35.15/{src,resume/src/main} "$a"/P35.23/{src,timed/src,deadline/src/test} \
+    "$a"/P35.05/src "$a"/P35.15/{src,resume/src/main} "$a"/P35.23/{src,timed/src} \
+    "$a"/P35.23/deadline/src/test/kotlin/studio/ui/phone/{DeadlineReturnTest,DeferredReturnTest}.kt \
     "$f"/P29.{11,24}/src/test "$f"/P29.12/src/test/kotlin/studio/apps/chat/DeadlineStripTest.kt
 run=(java -cp "$out/phone:$cp" org.junit.runner.JUnitCore)
 "${run[@]}" studio.ui.phone.{DeferredReturnTest,MemoryA11yTest,AccessibleTimedReturnTest,DeadlineReturnTest,EpisodeOpeningTest,MidEpisodeReturnTest}
