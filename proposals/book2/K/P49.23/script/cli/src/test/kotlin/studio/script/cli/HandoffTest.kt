@@ -22,6 +22,7 @@ import studio.script.cli.Handoff.Kind
 import studio.script.cli.Handoff.OwedPaper
 import studio.script.cli.Handoff.Revision
 import studio.script.cli.Handoff.Supply
+import studio.script.cli.Handoff.Tag
 
 class HandoffTest {
     @get:Rule val scratch = TemporaryFolder()
@@ -36,7 +37,9 @@ class HandoffTest {
     }
 
     private class Fixture : Handoff.Inputs {
-        override var revision = Revision()
+        val tag = Tag("tag1", Revision())
+        override var revision = Revision(tag)
+        fun changes(ids: List<String>, since: Tag? = tag) = Ids(revision, Kind.CHANGED_SCRIPTS, ids, since)
         val expected = mapOf(
             Kind.WRITING to listOf("w2", "w1"),
             Kind.ART to listOf("e2-a", "e1-a"),
@@ -49,9 +52,11 @@ class HandoffTest {
             Kind.CHANGED_SCRIPTS to listOf("c1"),
             Kind.ANSWERS to listOf("r1"),
             Kind.DIFF to listOf("tag1"),
-        ).mapValues { (kind, ids) -> Ids(revision, kind, ids) }.toMutableMap()
+        ).mapValues { (kind, ids) ->
+            if (kind == Kind.CHANGED_SCRIPTS) changes(ids) else Ids(revision, kind, ids)
+        }.toMutableMap()
         val listed = expected.mapValues { (_, batch) ->
-            Ids(revision, batch.kind, batch.values.reversed())
+            Ids(revision, batch.kind, batch.values.reversed(), batch.since)
         }.toMutableMap()
         var ledger: Inventory<Image>? = Inventory(revision, listOf(
             Image(2, "a", Supply.PLACEHOLDER),
@@ -64,7 +69,7 @@ class HandoffTest {
         ))
         var scans: Ids? = Ids(revision, Kind.ART, listOf("e1-a"))
         var writing: Ids? = Ids(revision, Kind.WRITING, listOf("w2"))
-        var diff: Diff? = Diff(revision, "tag1", true)
+        var diff: Diff? = Diff(revision, "tag1", true, tag.revision, changes(listOf("c1")))
         var current: () -> Boolean = { true }
         val reads = mutableListOf<Audience>()
         val handoff = Handoff(revision) { this }
@@ -103,12 +108,98 @@ class HandoffTest {
         assertEquals(setOf(Audience.BUILDER), f.reads.toSet())
         assertEquals(setOf(Kind.DIFF, Kind.CHANGED_SCRIPTS, Kind.ANSWERS), index.lists.keys)
         assertEquals(true, index.seasonBreak)
-        f.diff = Diff(f.revision, "tag1", false)
+        val changes = f.changes(listOf("c1"))
+        f.diff = Diff(f.revision, "tag1", false, f.tag.revision, changes)
         assertEquals(false, assertNotNull(f.handoff.index(builder)).seasonBreak)
-        for (diff in listOf(null, Diff(Revision(), "tag1", false), Diff(f.revision, "tag2", true))) {
+        for (diff in listOf(
+            null, Diff(Revision(f.tag), "tag1", false, f.tag.revision, changes),
+            Diff(f.revision, "tag2", true, f.tag.revision, changes),
+        )) {
             f.diff = diff
             assertNull(f.handoff.index(builder))
         }
+    }
+
+    @Test fun builderNeedsAnIndependentTagEvenWhenEverySourceAgrees() {
+        val unopened = Handoff(Revision()) { throw AssertionError() }
+        assertNull(unopened.index(builder))
+        val f = Fixture()
+        val other = f.tag.copy(id = "tag2")
+        val changes = f.changes(listOf("c1"), other)
+        for (source in listOf(f.expected, f.listed)) {
+            source[Kind.DIFF] = Ids(f.revision, Kind.DIFF, listOf(other.id))
+            source[Kind.CHANGED_SCRIPTS] = changes
+        }
+        f.diff = Diff(f.revision, other.id, true, other.revision, changes)
+        assertNull(f.handoff.index(builder))
+    }
+
+    @Test fun movedTagAndUnboundEvidenceFailAtEverySource() {
+        val f = Fixture()
+        val original = assertNotNull(f.diff)
+        val kind = Kind.CHANGED_SCRIPTS
+        val moved = f.tag.copy(revision = Revision())
+        for (tag in listOf(null, moved, f.tag.copy(id = "tag2"))) {
+            val changes = f.changes(listOf("c1"), tag)
+            for (source in listOf(f.expected, f.listed)) {
+                val saved = source.put(kind, changes)!!
+                assertNull(f.handoff.index(builder))
+                source[kind] = saved
+            }
+            f.diff = Diff(f.revision, "tag1", true, f.tag.revision, changes)
+            assertNull(f.handoff.index(builder))
+            f.diff = original
+        }
+        for (baseline in listOf(null, moved.revision, f.revision)) {
+            f.diff = Diff(f.revision, "tag1", true, baseline, original.changedScripts)
+            assertNull(f.handoff.index(builder))
+        }
+    }
+
+    @Test fun matchingListsMustEqualTheExactDiffProjectionIncludingEmpty() {
+        val f = Fixture()
+        val candidates = listOf("c1", "c2", "c3")
+        fun subset(mask: Int) = candidates.filterIndexed { i, _ -> mask and (1 shl i) != 0 }
+        for (actual in 0 until 8) {
+            f.diff = Diff(f.revision, "tag1", false, f.tag.revision, f.changes(subset(actual)))
+            for (claimed in 0 until 8) {
+                f.expected[Kind.CHANGED_SCRIPTS] = f.changes(subset(claimed))
+                f.listed[Kind.CHANGED_SCRIPTS] = f.changes(subset(claimed).reversed())
+                val index = f.handoff.index(builder)
+                assertEquals(actual == claimed, index != null, "actual $actual claimed $claimed")
+                if (index != null) assertEquals(subset(actual), index.lists[Kind.CHANGED_SCRIPTS])
+            }
+        }
+    }
+
+    @Test fun diffProjectionCannotBeMissingDuplicatedRetypedOrReplayed() {
+        val f = Fixture()
+        for (changes in listOf(
+            null, f.changes(listOf("c1", "c1")),
+            Ids(f.revision, Kind.ANSWERS, listOf("c1"), f.tag),
+            Ids(Revision(f.tag), Kind.CHANGED_SCRIPTS, listOf("c1"), f.tag),
+        )) {
+            f.diff = Diff(f.revision, "tag1", false, f.tag.revision, changes)
+            assertNull(f.handoff.index(builder))
+        }
+    }
+
+    @Test fun losingTheBaselineSuppressesBuilderAtEachReadAndAtReturn() {
+        for (at in 0..7) {
+            val f = Fixture()
+            f.current = {
+                if (f.reads.size == at) f.tag.revision.retire()
+                true
+            }
+            assertNull(f.handoff.index(builder))
+            assertEquals(at, f.reads.size)
+            assertNull(f.handoff.index(builder))
+            assertEquals(at, f.reads.size)
+        }
+        val writerOnly = Fixture()
+        writerOnly.tag.revision.retire()
+        assertNull(writerOnly.handoff.index(builder))
+        assertNotNull(writerOnly.handoff.index(writer))
     }
 
     @Test fun missingOrDuplicateEvidenceFailsEvenForAnExplicitlyEmptyKind() {

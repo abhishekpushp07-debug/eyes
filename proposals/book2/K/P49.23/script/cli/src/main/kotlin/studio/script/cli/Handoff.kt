@@ -25,7 +25,9 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
         DIFF(Audience.BUILDER),
     }
 
-    class Revision {
+    data class Tag(val id: String, val revision: Revision)
+
+    class Revision(val lastTag: Tag? = null) {
         var active = true
             private set
 
@@ -51,8 +53,14 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
         }
     }
 
-    class Ids(val revision: Revision, val kind: Kind, val values: List<String>)
-    class Diff(val revision: Revision, val tag: String, val seasonBreak: Boolean)
+    class Ids(val revision: Revision, val kind: Kind, val values: List<String>, val since: Tag? = null)
+    class Diff(
+        val revision: Revision,
+        val tag: String,
+        val seasonBreak: Boolean,
+        val baseline: Revision? = null,
+        val changedScripts: Ids? = null,
+    )
     class Inventory<T>(val revision: Revision, val rows: List<T>)
     enum class Supply { PRESENT, MISSING, PLACEHOLDER }
     class Image(val episode: Int, val id: String, val supply: Supply, val scan: Boolean = false)
@@ -81,12 +89,14 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
             else -> return null
         }
         return try {
-            if (!revision.active) return null
+            val tag = if (audience == Audience.BUILDER) requireNotNull(revision.lastTag) else null
+            fun live() = revision.active && tag?.revision?.active != false
+            if (!live()) return null
             val directories = destination?.inspect(audience)
             val input = enroll(audience) ?: return null
 
             fun verify() {
-                fun matches() = input.revision === revision && revision.active
+                fun matches() = input.revision === revision && live()
                 var valid = false
                 try {
                     valid = matches() && input.current() && matches()
@@ -96,14 +106,18 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                 check(valid)
             }
 
-            fun checked(kind: Kind, read: () -> Ids?): Set<String> {
-                verify()
-                val batch = read()
+            fun idsFor(kind: Kind, batch: Ids?): Set<String> {
                 require(batch != null && batch.revision === revision && batch.kind == kind)
+                if (kind == Kind.CHANGED_SCRIPTS) require(batch.since == tag)
                 val ids = mutableSetOf<String>()
                 val pattern = if (kind == Kind.ART) artToken else token
                 for (id in batch.values) require(pattern.matches(id) && ids.add(id))
                 return ids
+            }
+
+            fun checked(kind: Kind, read: () -> Ids?): Set<String> {
+                verify()
+                return idsFor(kind, read())
             }
 
             fun <T> inventory(read: () -> Inventory<T>?): List<T> {
@@ -159,9 +173,12 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                     null
                 }
                 Audience.BUILDER -> {
+                    require(tag != null && lists.getValue(Kind.DIFF) == listOf(tag.id))
                     verify()
                     val diff = input.diff() ?: return null
-                    require(diff.revision === revision && lists.getValue(Kind.DIFF) == listOf(diff.tag))
+                    require(diff.revision === revision && diff.baseline === tag.revision && diff.tag == tag.id)
+                    val changes = idsFor(Kind.CHANGED_SCRIPTS, diff.changedScripts)
+                    require(lists.getValue(Kind.CHANGED_SCRIPTS) == changes.sorted())
                     diff.seasonBreak
                 }
             }

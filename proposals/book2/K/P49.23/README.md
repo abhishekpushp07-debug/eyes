@@ -5,7 +5,7 @@ In a checkout use `proposals/book2/K` for `K`. Supply Bash, JDK 17+ and existing
 2.5.0 and JUnit 4.13.2 jars with their supporting jars. Main and friend tests compile separately.
 
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Eighteen local JVM tests use temporary
+unavailable. Counts derive from sorted ID lists. Twenty-three local JVM tests use temporary
 directories on a filesystem with symbolic links and stable file keys. No archive is written.
 
 - Pass a Destination to index for a read-only check before enrollment and after collection.
@@ -41,9 +41,18 @@ directories on a filesystem with symbolic links and stable file keys. No archive
   projections. These must be subsets of outstanding scans and all writing respectively.
   Nine combinations exercise omissions and same-count substitutions. The actual paper
   mapping and independent source adapters remain open.
-- For the builder, require changed script IDs, answer IDs and one last-tag ID. Compare against
-  a separately supplied P49.14 result tied to the same tag and occurrence. Preserve the explicit
-  season-break flag. Status zero cannot clear it. No signature or permission is inferred.
+- For the builder, independently pin the last tag ID and its baseline revision in the current
+  Revision before enrollment. Retire the baseline on tag movement, even if later restored.
+  Use that exact tag and pair of revision identities for the expected and collected changed
+  script lists and the independent synthetic P49.14 diff. The answer IDs belong to the current
+  revision. Writers need no baseline. Loss during a builder check retires the whole current
+  occurrence. Loss before enrollment blocks only the builder.
+- Supply an explicit changedScripts batch from the same comparison, even if empty. Check its
+  IDs against both lists. The tests exercise all 64 pairs of three-script subsets and loss of
+  the baseline at all eight checks. A missing binding fails. Preserve the explicit season-break
+  flag. Status zero cannot clear it. No signature or permission is inferred.
+- The host must establish the actual last tag and map source changes to opaque script IDs.
+  P49.14 text reports alone cannot establish that mapping or prove the input revisions.
 
 Open P49.14, P49.15, P31.20 and P36.19 adapters, enrollment, actual data and approval evidence,
 mini, CLI, dated private archive, actual tracked-tree discovery and release checks.
