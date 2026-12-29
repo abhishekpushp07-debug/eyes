@@ -3,31 +3,22 @@
 package studio.script.model.story
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.UseSerializers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
 import studio.kernel.ContactId
-import studio.kernel.Outcome
-import studio.kernel.Problem
-import studio.kernel.ProblemCode
-import studio.kernel.Severity
 import studio.kernel.StoryInstant
 import studio.script.model.AssetIdSerializer
 import studio.script.model.ContactIdSerializer
 import studio.script.model.FrozenListSerializer
 import studio.script.model.ir.InstantSerializer
-import studio.script.model.ir.Op
 
 /**
- * What a line of a feed is. Its words, its writer and its minute stay in the script line at [item]:
- * an operation of the episode, or a negative number for a line that stood there before the episode.
+ * What a line of a feed is. Its words, its writer and its minute stay in the script, so whatever is told to nobody yet cannot leak here.
  * A line of a feed that no row names is a plain post, so an unbound title still has its feed.
  */
 public sealed interface SocialRow {
     public val id: String
-    public val item: Int
+    public val at: StoryLine
 }
 
 /** The number that stands under a thing from [at] on, until the next one. */
@@ -35,7 +26,15 @@ public sealed interface SocialRow {
 public data class Tally(
     val at: StoryInstant,
     val count: Long,
-)
+) {
+    init {
+        require(count >= NOTHING) { "count cannot be less than 0" }
+    }
+
+    public companion object {
+        private const val NOTHING = 0L
+    }
+}
 
 /** Somebody who opened a story, and when. */
 @Serializable
@@ -47,7 +46,7 @@ public data class Watcher(
 @Serializable
 public data class Post(
     override val id: String,
-    override val item: Int,
+    override val at: StoryLine,
     @Serializable(with = FrozenListSerializer::class)
     val likes: List<Tally> = emptyList(),
 ) : SocialRow
@@ -56,13 +55,18 @@ public data class Post(
 @Serializable
 public data class Story(
     override val id: String,
-    override val item: Int,
+    override val at: StoryLine,
     val minutes: Int = ONE_DAY,
     @Serializable(with = FrozenListSerializer::class)
     val watchers: List<Watcher> = emptyList(),
 ) : SocialRow {
+    init {
+        require(minutes >= SHORTEST) { "A story stays up for $SHORTEST minutes or more, or hardly anybody meets it" }
+    }
+
     public companion object {
         public const val ONE_DAY: Int = 1_440
+        private const val SHORTEST = 30
     }
 }
 
@@ -70,21 +74,25 @@ public data class Story(
 @Serializable
 public data class Reel(
     override val id: String,
-    override val item: Int,
+    override val at: StoryLine,
     val clip: AssetId,
     val poster: AssetId,
     val words: String,
-) : SocialRow
+) : SocialRow {
+    init {
+        require(words.isNotBlank()) { "words: what somebody reads who cannot see or hear the clip" }
+    }
+}
 
-/** Stands under the row [on]. */
+/** Stands under the row [on]. It needs an [id] only when a question asks for it. */
 @Serializable
 public data class Comment(
-    override val id: String,
-    override val item: Int,
+    override val at: StoryLine,
     val on: String,
+    override val id: String = "",
 ) : SocialRow
 
-/** One person's page. The number of posts is never written here: it is counted from what stands on the page. */
+/** What a person's page says beside his posts. Without [followers] none are counted. */
 @Serializable
 public data class Account(
     val who: ContactId,
@@ -94,67 +102,23 @@ public data class Account(
     val followers: List<Tally> = emptyList(),
 )
 
-/** The table `social` of an episode or of a title. */
+/** The table `social` of an episode. Its field names are the blocks a writer types, `[[post]]` and so on. */
 @Serializable
 public data class SocialTable(
     @Serializable(with = FrozenListSerializer::class)
-    val posts: List<Post> = emptyList(),
+    val post: List<Post> = emptyList(),
     @Serializable(with = FrozenListSerializer::class)
-    val stories: List<Story> = emptyList(),
+    val story: List<Story> = emptyList(),
     @Serializable(with = FrozenListSerializer::class)
-    val reels: List<Reel> = emptyList(),
+    val reel: List<Reel> = emptyList(),
     @Serializable(with = FrozenListSerializer::class)
-    val comments: List<Comment> = emptyList(),
+    val comment: List<Comment> = emptyList(),
     @Serializable(with = FrozenListSerializer::class)
-    val accounts: List<Account> = emptyList(),
+    val account: List<Account> = emptyList(),
 ) {
-    public val rows: List<SocialRow> get() = posts + stories + reels + comments
-
-    public fun encode(): JsonObject = Json.encodeToJsonElement(serializer(), this) as JsonObject
-
-    /** What a comment can stand under. A later episode may still comment on these. */
-    public val hosts: Set<String> get() = (posts + stories + reels).mapTo(mutableSetOf()) { it.id }
-
-    /** Everything a compiler or a pack reader must refuse. [ops] is the episode the rows point into. */
-    public fun problems(
-        ops: List<Op>,
-        earlier: Set<String> = emptySet(),
-    ): List<Problem> {
-        val hosts = hosts + earlier
-        return buildList {
-            repeated(rows.map { it.id }).forEach { add(refuse("Two social rows are called '$it'")) }
-            repeated(rows.map { it.item }).forEach { add(refuse("Two social rows name line $it")) }
-            repeated(accounts.map { it.who.value }).forEach { add(refuse("Two pages belong to '$it'")) }
-            rows
-                .filter { it.item >= FIRST && ops.getOrNull(it.item) !is Op.Say }
-                .forEach { add(refuse("'${it.id}' must point at a message, not at line ${it.item}")) }
-            comments.filter { it.on !in hosts }.forEach { add(refuse("'${it.id}' stands under unknown '${it.on}'")) }
-            stories.filter { it.minutes < SHORTEST }.forEach { add(refuse("Story '${it.id}' must last a minute")) }
-            reels.filter { it.words.isBlank() }.forEach { add(refuse("Reel '${it.id}' needs its words")) }
-        }
-    }
+    public val rows: List<SocialRow> get() = post + story + reel + comment
 
     public companion object {
-        public const val NAME: String = "social"
-        private const val FIRST = 0
-        private const val SHORTEST = 1
-        private const val ONCE = 1
-
-        /** An episode without the table has an empty one. */
-        public fun read(table: JsonObject?): Outcome<SocialTable> =
-            try {
-                Outcome.Ok(table?.let { Json.decodeFromJsonElement(serializer(), it) } ?: SocialTable())
-            } catch (failure: SerializationException) {
-                Outcome.Err(listOf(refuse("The social table cannot be read: ${failure.message}")))
-            }
-
-        private fun <T> repeated(values: List<T>): Set<T> =
-            values
-                .groupingBy { it }
-                .eachCount()
-                .filterValues { it > ONCE }
-                .keys
-
-        private fun refuse(text: String) = Problem(ProblemCode.BIND_INVALID, Severity.ERROR, text)
+        public val TABLE: StoryTable<SocialTable> = StoryTable("social", serializer())
     }
 }

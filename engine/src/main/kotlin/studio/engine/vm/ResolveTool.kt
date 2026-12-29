@@ -1,5 +1,7 @@
 package studio.engine.vm
 
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -37,7 +39,10 @@ internal fun Execution.submit(input: Input.Submit): String? {
     return null
 }
 
-/** The number itself is kept: looking it up again by its content could find another one that fits as well. */
+/**
+ * The number itself is kept: looking it up again by its content could find another target that fits as well. A clause
+ * keeps its words, and the papers of a case come with it.
+ */
 private fun Execution.pickNumbered(
     def: InteractionDef,
     number: Target.Pick,
@@ -47,8 +52,8 @@ private fun Execution.pickNumbered(
     val option =
         def.numberedOption(number.index) { table != null || world.allowsInfo(pack, it) }
             ?: return "Target index is out of range"
-    val paper = if (table != null) input.target else def.declared(number) as? ClauseTarget
-    return pick(Input.Choose(input.interaction, option), paper ?: number.takeIf { def.names(option) })
+    val kept = if (table != null) input.target else def.declared(number) as? ClauseTarget
+    return pick(Input.Choose(input.interaction, option), kept ?: input.target.takeIf { def.names(option) })
 }
 
 /** Whether the option alone cannot say which of the declared things the player handed in. */
@@ -166,9 +171,9 @@ private fun World.rowInside(target: Target): Int? {
  * A bubble of its own for each of these messages, for as many as there are bubbles. Two loose parts may both fit the first
  * bubble that holds their words. The simulator hands in a set by the same lookup.
  */
-public fun World.messageSequences(targets: List<Target.Message>): Map<Target, Int> {
+public fun World.messageSequences(targets: List<Target.Message>): PersistentMap<Target, Int> {
     val rows = pairUp(targets.map { line -> candidates(line).map { it.seq } })
-    return rows.entries.associate { (index, seq) -> targets[index] to seq }
+    return rows.mapKeys<_, _, Target> { (index, _) -> targets[index] }.toPersistentMap()
 }
 
 /** The player marks whole bubbles. Words that are a whole bubble mean this one, and not a longer one around them. */

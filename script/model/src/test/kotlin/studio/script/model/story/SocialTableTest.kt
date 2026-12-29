@@ -1,67 +1,59 @@
 package studio.script.model.story
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.SeasonId
 import studio.kernel.StoryInstant
-import studio.script.model.ir.Body
-import studio.script.model.ir.Op
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
 class SocialTableTest {
     private val noon = StoryInstant(30_000_720)
     private val ann = ContactId("ann")
-    private val said = Op.Say(ann, Body.Text("Closing shift"), noon)
-    private val ops = listOf(said, said, said, said, Op.Hold(1))
     private val table =
         SocialTable(
-            posts = listOf(Post("gate", 0, listOf(Tally(noon, 12)))),
-            stories = listOf(Story("sleeve", 1, watchers = listOf(Watcher(ann, noon + 4)))),
-            reels = listOf(Reel("cart", 2, AssetId("cart-clip"), AssetId("cart-poster"), "The cart rolls past.")),
-            comments = listOf(Comment("first", 3, on = "gate")),
-            accounts = listOf(Account(ann, "Night desk", followers = listOf(Tally(noon, 90)))),
+            post = listOf(Post("gate", at(0), listOf(Tally(noon, 12)))),
+            story = listOf(Story("sleeve", at(1), watchers = listOf(Watcher(ann, noon + 4)))),
+            reel = listOf(Reel("cart", at(2), AssetId("cart-clip"), AssetId("cart-poster"), "The cart rolls past.")),
+            comment = listOf(Comment(at(3), on = "gate")),
+            account = listOf(Account(ann, "Night desk", followers = listOf(Tally(noon, 90)))),
         )
 
+    private fun at(pc: Int) = StoryLine(SeasonId("winter"), 1, pc)
+
     @Test
-    fun theFourKindsComeBackEqual() {
-        assertEquals(table, SocialTable.read(table.encode()).getOrNull())
-        assertEquals(Story.ONE_DAY, table.stories.single().minutes)
-        assertTrue(table.problems(ops).isEmpty())
+    fun everyKindComesBackEqual() {
+        assertEquals(table, SocialTable.TABLE.decode(SocialTable.TABLE.encode(table)))
+        assertEquals(Story.ONE_DAY, table.story.single().minutes)
+        assertEquals(4, table.rows.size)
     }
 
     @Test
-    fun anEpisodeWithoutTheTableHasAnEmptyOne() = assertEquals(SocialTable(), SocialTable.read(null).getOrNull())
-
-    @Test
-    fun aDamagedTableIsAProblemAndNotACrash() {
-        assertNull(SocialTable.read(JsonObject(mapOf("posts" to JsonPrimitive(1)))).getOrNull())
+    fun aDamagedTableIsAbsentAndNotACrash() {
+        assertNull(SocialTable.TABLE.decode(JsonObject(mapOf("post" to JsonPrimitive(1)))))
+        val raw = SocialTable.TABLE.encode(table).toString()
+        val broken = raw.replace("\"count\":12", "\"count\":-1")
+        assertNull(SocialTable.TABLE.decode(Json.parseToJsonElement(broken) as JsonObject))
     }
 
     @Test
-    fun everyRowThatCannotStandIsRefusedOnItsOwn() {
-        fun only(changed: SocialTable) = changed.problems(ops).single().message
-        assertTrue("called 'gate'" in only(table.copy(stories = listOf(Story("gate", 1)))))
-        assertTrue("name line 0" in only(table.copy(stories = listOf(Story("sleeve", 0)))))
-        assertTrue("not at line 4" in only(table.copy(stories = listOf(Story("sleeve", 4)))))
-        assertTrue("not at line 9" in only(table.copy(stories = listOf(Story("sleeve", 9)))))
-        assertTrue("unknown 'nowhere'" in only(table.copy(comments = listOf(Comment("first", 3, on = "nowhere")))))
-        assertTrue("last a minute" in only(table.copy(stories = listOf(Story("sleeve", 1, minutes = 0)))))
-        assertTrue("needs its words" in only(table.copy(reels = listOf(table.reels.single().copy(words = " ")))))
+    fun aRowThatCannotStandIsRefusedWithAReason() {
+        fun refused(row: () -> Any) = assertFailsWith<IllegalArgumentException> { row() }.message
+        assertEquals("count cannot be less than 0", refused { Tally(noon, -1) })
+        assertEquals(
+            "A story stays up for 30 minutes or more, or hardly anybody meets it",
+            refused { Story("sleeve", at(1), minutes = 29) },
+        )
+        assertEquals(30, Story("sleeve", at(1), minutes = 30).minutes)
+        assertEquals(
+            "words: what somebody reads who cannot see or hear the clip",
+            refused { table.reel.single().copy(words = " ") },
+        )
     }
-
-    @Test
-    fun aCommentMayStandUnderAPostOfYesterday() {
-        val late = SocialTable(comments = listOf(Comment("late", 0, on = "gate")))
-        assertTrue(late.problems(ops, earlier = table.hosts).isEmpty())
-        assertEquals(1, late.problems(ops, earlier = setOf("sleeve")).size)
-    }
-
-    @Test
-    fun aLineFromBeforeTheEpisodeIsNotLookedForInTheScript() =
-        assertTrue(SocialTable(posts = listOf(Post("old", -3))).problems(ops).isEmpty())
 }

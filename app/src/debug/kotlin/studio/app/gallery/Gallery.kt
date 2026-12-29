@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import studio.app.titleLexicon
 import studio.engine.session.PackSource
 import studio.kernel.Lexicon
 import studio.script.model.PhoneProfile
