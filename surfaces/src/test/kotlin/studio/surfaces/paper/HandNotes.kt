@@ -172,9 +172,10 @@ internal class HandNotes(
                         ).map { it.groupValues.last() }
                         .toList()
                 val places =
-                    place.findAll(block).map { it.groupValues.drop(ONE).map(String::toDouble) }.map { (x, y, width, height) ->
-                        PaperBox(x, y, width, height)
-                    }
+                    place
+                        .findAll(block)
+                        .map { it.groupValues.drop(ONE).map(String::toDouble) }
+                        .map { (x, y, width, height) -> PaperBox(x, y, width, height) }
                 PaperFeature(id, name, look, value, places.toList())
             }
     }
