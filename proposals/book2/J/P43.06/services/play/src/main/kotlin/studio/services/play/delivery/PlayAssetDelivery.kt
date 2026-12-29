@@ -4,12 +4,15 @@ import studio.services.core.delivery.DeliveryFailure
 import studio.services.core.delivery.UnitId
 
 /** Single transport writer. A foreground session survives shell replacement and includes the initial dispatch. */
-internal class ForegroundAttempts {
+internal class ForegroundAttempts(private val vacant: () -> Boolean) {
     private val counts = mutableMapOf<UnitId, Int>()
     private val failed = mutableMapOf<UnitId, Failure>()
     private var active: Dispatch? = null
 
-    class Dispatch internal constructor(val client: Any, val id: UnitId, val number: Int)
+    private data class Terminal(val reason: DeliveryFailure?, val at: Long)
+    private var terminal: Terminal? = null
+
+    class Dispatch internal constructor(val client: Any, val id: UnitId, val number: Int, val admittedAt: Long)
     private class Failure(val attempt: Dispatch, val reason: DeliveryFailure, val at: Long)
 
     /** Call only after the current policy has admitted this exact request, including current consent and room. */
@@ -27,16 +30,22 @@ internal class ForegroundAttempts {
             if (!explicit && (!transient || prior.attempt.client !== client)) return null
             if (nowMs - prior.at < count * 1_000L) return null
         }
-        val next = Dispatch(client, id, count + 1)
+        if (!vacant()) return null
+        val next = Dispatch(client, id, count + 1, nowMs)
         counts[id] = next.number
         failed.remove(id)
         active = next
         return next
     }
 
-    /** Trusted transport only, after an exact terminal and a vacant rescan. A cancel is terminal too. */
+    /** Supply the original transport event again after cleanup if the rescan was busy or inconclusive. */
     fun settle(attempt: Dispatch, failure: DeliveryFailure?, nowMs: Long): Boolean {
-        if (attempt !== active || nowMs < 0) return false
+        if (attempt !== active || nowMs < attempt.admittedAt) return false
+        val event = Terminal(failure, nowMs)
+        if (terminal != null && terminal != event) return false
+        terminal = event
+        if (!vacant()) return false
+        terminal = null
         active = null
         if (failure != null) failed[attempt.id] = Failure(attempt, failure, nowMs)
         return true
