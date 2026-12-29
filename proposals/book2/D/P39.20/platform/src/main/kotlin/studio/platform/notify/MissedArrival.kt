@@ -58,9 +58,19 @@ internal class ArrivalLink<W : Any>(
     class Pending<W>(val occurrence: Long, val title: String, val due: Long, val wake: W, val spent: Boolean)
 
     private var latest = issued
-    private var attempted = false
+    private enum class State { Ready, Checking, Spent, Removing, RetryRemoval, Cancelled }
+    private var state = State.Ready
 
     /** Both retained projections must identify the same revision. A quiet shift may move only the alarm. */
+    private fun matches(authorized: Long?, registered: ArrivalAlarm?, budget: ArrivalAlarm?): Boolean {
+        if (occurrence <= 0 || authorized != occurrence || registered == null || registered != budget ||
+            issued.id <= 0 || issued.revision != 0L || registered.id != issued.id || registered.title != issued.title ||
+            registered.revision < latest.revision || (registered.revision == latest.revision && registered != latest)
+        ) return false
+        latest = registered
+        return true
+    }
+
     fun resolve(
         alarm: ArrivalAlarm,
         authorized: Long?,
@@ -68,19 +78,41 @@ internal class ArrivalLink<W : Any>(
         registered: ArrivalAlarm?,
         budget: ArrivalAlarm?,
     ): W? {
-        if (attempted || occurrence <= 0 || authorized != occurrence || pending == null ||
+        if ((state != State.Ready && state != State.Checking) || pending == null ||
             pending.occurrence != occurrence || pending.spent || pending.title != issued.title ||
-            pending.due != issued.due || alarm != registered || alarm != budget ||
-            issued.id <= 0 || issued.revision != 0L || alarm.id != issued.id || alarm.title != issued.title ||
-            alarm.revision < latest.revision || (alarm.revision == latest.revision && alarm != latest)) return null
-        latest = alarm
+            pending.due != issued.due || alarm != registered || !matches(authorized, registered, budget)) return null
         return pending.wake
+    }
+
+    /** The writer has confirmed closure. Retire delivery before attempting the exact alarm and budget removal. */
+    fun cancel(
+        authorized: Long?,
+        registered: ArrivalAlarm?,
+        budget: ArrivalAlarm?,
+        remove: (ArrivalAlarm) -> Boolean,
+    ): Boolean {
+        if (state == State.Removing || state == State.Cancelled || registered == null ||
+            !matches(authorized, registered, budget)) return false
+        state = State.Removing
+        try {
+            if (!remove(registered)) return false
+            state = State.Cancelled
+            return true
+        } finally {
+            if (state == State.Removing) state = State.RetryRemoval
+        }
     }
 
     /** Invoke synchronously inside the charged budget callback. Uncertain spends never retry. */
     fun release(wake: W, current: () -> W?, spend: (W) -> Boolean, post: () -> Unit) {
-        if (attempted || current() !== wake) return
-        attempted = true
-        if (spend(wake)) post()
+        if (state != State.Ready) return
+        state = State.Checking
+        try {
+            if (current() !== wake || state != State.Checking) return
+            state = State.Spent
+            if (spend(wake) && state == State.Spent) post()
+        } finally {
+            if (state == State.Checking) state = State.Spent
+        }
     }
 }

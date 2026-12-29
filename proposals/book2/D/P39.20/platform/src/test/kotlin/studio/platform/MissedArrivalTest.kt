@@ -420,3 +420,44 @@ internal class MissedRecoveryTest {
         assertEquals(1, posts)
     }
 }
+
+internal class ArrivalLinkTest {
+    private val alarm = ArrivalAlarm(5, "sample", 200)
+    private val link = ArrivalLink<Wake>(8, alarm)
+    private val wake = Wake("sample", 200)
+    private var posts = 0
+    private var spends = 0
+    private fun release(current: () -> Wake? = { wake }) {
+        link.release(wake, current, { spends++ == 0 }, { posts++ })
+    }
+
+    @Test fun nestedReleaseCannotSpendInsideAnotherCurrentRead() {
+        release {
+            release()
+            wake
+        }
+        release()
+        assertEquals(1, spends)
+        assertEquals(1, posts)
+    }
+
+    @Test fun cancellationDuringCurrentReadWinsEvenIfTheCallbackReturnsItsOldWake() {
+        release {
+            assertTrue(link.cancel(8, alarm, alarm) {
+                assertFalse(link.cancel(8, alarm, alarm) { fail("duplicate removal") })
+                release()
+                true
+            })
+            wake
+        }
+        assertFalse(link.cancel(8, alarm, alarm) { fail("already removed") })
+        assertEquals(0, spends + posts)
+    }
+
+    @Test fun interruptedRemovalCanRetryOnlyCleanupAndNeverDelivery() {
+        assertFailsWith<IllegalStateException> { link.cancel(8, alarm, alarm) { error("lost reply") } }
+        release()
+        assertTrue(link.cancel(8, alarm, alarm) { it == alarm })
+        assertEquals(0, spends + posts)
+    }
+}

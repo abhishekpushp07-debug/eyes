@@ -53,3 +53,44 @@ Production integration, durable reconciliation, actual permissions and settings,
 Android lifecycle, alarm delivery and device evidence remain open. Keep CAST-01,
 LOG_ROW, 2D fallback, P25.25, Book 1 owner GO, approved immutable P26.01 and
 P35.25 GO. No ledger, acceptance or release evidence.
+
+## Shifted alarm during an interrupted move to own pace
+
+On a confirmed P39.21 change, stop delivery immediately, even before the next
+foreground. Use the settings writer and the fresh P39.14 visit to check the
+original key. When the coordinator confirms closure, call ArrivalLink.cancel
+with the independently selected occurrence, the retained P39.08 registration
+and the P39.06 slot projected to the same ID, title, due time and revision.
+The registration is the writer's, even if the device lost the alarm. Hold
+on missing or disagreeing projections. Never infer ownership from a title.
+
+The serial removal callback must recheck that exact registration and charge,
+withdraw its ID, call opened on the same P39.08 writer and confirm the effects.
+Keep the pending cleanup if removal fails. After a lost response, read the
+retained effects before retrying. An interrupted removal cannot deliver.
+A nested callback cannot spend twice or post after cancellation. The typed
+P39.21 consumer must still verify an unspent gate, the edit and installation.
+Use a separate explicit play through requestEpisode only after cleanup.
+Keep a closed or spent receipt outside both local saves.
+
+From the packet root, supply the same pinned LIB and BASE as P39.21/check-hour.sh.
+
+```bash
+LIB="$PWD/lib" BASE="$PWD/tech" bash proposals/book2/D/P39.20/check-shift.sh
+```
+
+The original verify.sh now includes three callback cases. check-shift.sh includes
+that JVM suite plus four shifted alarm cases and P39.06, P39.14 deadline and
+P39.21 hour regressions. RESULT_DIR may name a new absolute scratch directory
+to retain the test jar for a second run. Only this synthetic test compilation
+combines app, UI, platform, service and engine internals. The pinned handover
+fixture uses the same temporary EpisodeKey visibility change as P39.21.
+
+Reproduce with a late 08:30 alarm at 22:15 UTC. Quiet hours move the alarm
+to 07:00. Commit own pace and lose the reply, then interrupt alarm removal.
+Re-enter at 07:00 with the old alarm still present. Only the matching alarm
+may be removed. Neither foreground nor the alarm may start play or post.
+Repeat after a lost play reply, both local rollbacks and a fresh wait for
+the same title and deadline. These are in-memory single-writer cases. Actual
+storage recovery, host wiring, release XML, Android, SHOT and device proof
+remain open. P39.22 remains held on P39.15, P39.19 and P35.21.
