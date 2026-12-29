@@ -258,10 +258,13 @@ internal class SpokenA11yHost(
     private fun refresh(occurrence: Long): Boolean {
         val read = sample ?: return true
         val version = attachmentVersion
+        val beforeRead = settings
         val fresh = speechReply(read)
         if (!isCurrent(occurrence) || !attached || version != attachmentVersion) return false
         sampleFailed = fresh == null
-        output(fresh ?: Settings(settings.readerOn, false, true))
+        // Each inline output notification replaces settings, even when it repeats the same values.
+        if (fresh == null) output(Settings(settings.readerOn, false, true))
+        else if (settings === beforeRead) output(fresh)
         return true
     }
 

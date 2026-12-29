@@ -106,6 +106,20 @@ Replace the line while refreshing settings, then detach and return during the ne
 first settings read. The host discards that stale volume, samples again and reads the sound
 before the muted caption. The same check after a description drains prevents a muted voice start.
 
+An `output` notification delivered inside `sample` on the same attached surface takes precedence
+over the returned snapshot, even when the notification repeats the previous settings. Each call
+supplies a new settings object. The host keeps the last notification without retrying the read.
+The existing checks for skip, replacement, detachment and failed reads still apply.
+
+Run `SpokenVoiceTest.inlineMuteAtFirstSampleKeepsTheDescriptionEvenWhenSettingsWereAlreadyMuted`.
+Report mute with descriptions visible inside the first read, then return an older snapshot
+allowing audio and hiding descriptions. Previously the recording started immediately.
+The reader now announces the sound, waits for its completion and drain, then reads the caption once.
+In `inlineMuteDuringDescriptionDrainOverridesTheStaleSampleWithoutRetrying`, send mute during
+the second read. The stale result previously started the voice after the description.
+In `inlineMuteCannotAdvanceADescriptionWithdrawnDuringItsDrainSample`, skip the occurrence
+in that same callback. Neither its next description nor its caption may appear.
+
 Run `PoliteReaderTest.detachedDescriptionResumesWithTheReaderAndMuteSettingsAtReturn` and
 `VoiceSinkTest.muteWhileDetachedKeepsTheCaptionUntilTheSurfaceReturnsAndTheReaderIsOn`.
 Detach during a description or recording, mute and confirm cancellation and drain before returning.
