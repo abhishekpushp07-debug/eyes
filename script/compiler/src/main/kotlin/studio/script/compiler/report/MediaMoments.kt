@@ -13,7 +13,7 @@ import studio.script.model.story.FilmWords
 
 /**
  * The moments of a film that no line of its text leads to. Who cannot see the film goes from line to line and stands
- * where each begins, so one line has to begin inside the right answer. Of several ways to give it, one is enough.
+ * where each begins, so one line has to begin inside what is right. Of several ways to give it, one is enough.
  */
 internal fun EpisodePack.untold(): List<String> {
     val films = films()
