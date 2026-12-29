@@ -1,0 +1,202 @@
+package studio.script.cli
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import studio.kernel.StoryClock
+import studio.kernel.StoryInstant
+import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.SeedHistory
+import studio.script.model.pack.TitlePack
+
+/**
+ * `title.pack` without its later episodes. What the engine reads by type is cut by type: the row of an episode in the
+ * manifest and the catalog, a file that comes from a left-out episode or opens in one, old messages of a thread only such
+ * an episode opens or of a day after the last released one, and a place or a picture only such an episode names. A file
+ * that is open from the start stays, because a released episode must play as it does in the whole title. The cast and the
+ * lexicon stay too: any released line may need them. Every table this program does not know goes through [LaterRows].
+ * What it cannot decide it keeps, and counts in [notes].
+ */
+internal class TitleCut(
+    private val whole: TitlePack,
+    private val kept: List<EpisodeFile>,
+    private val gone: List<EpisodeFile>,
+) {
+    private val said = kept.flatMapTo(mutableSetOf()) { it.words }
+    private val saidLater = gone.flatMapTo(mutableSetOf()) { it.words }
+    private val episodes = Names.apart(kept.flatMap { it.names }, gone.flatMap { it.names })
+    private val pins = split((kept + gone).flatMap { it.pins })
+
+    val title: TitlePack
+    val notes: List<String>
+
+    init {
+        val files = whole.files?.let(::files)
+        // The thread of an app, such as `files`, is no secret and is called like a field of half the tables.
+        val talks = whole.cast.threads.filter { it.kind != ThreadKind.APP }
+        val threads = split(talks.map { it.id.value }, files?.json()?.words().orEmpty())
+        val places = split(whole.places.keys)
+        val seeds = whole.seeds?.let { seeds(it, threads.gone) }
+        val typed =
+            whole
+                .copy(
+                    files = files,
+                    seeds = seeds,
+                    places = whole.places - places.gone,
+                    assets = emptyMap(),
+                ).json()
+        val listed = typed.mapValues { (key, value) -> if (key in LISTS) seasons(value.jsonObject) else value }
+        val assets = split(whole.assets.keys, JsonObject(listed.filterKeys { it in TYPED }).words(plainKeys = false))
+        val digests = Names.apart(whole.assets.of(assets.kept), whole.assets.of(assets.gone))
+        val people = split(whole.cast.contacts.map { it.id.value })
+        val rows = LaterRows(episodes, listOf(people, threads, places, pins, assets, digests).reduce(Names::plus))
+        val shown = JsonObject(listed.mapValues { (key, value) -> if (key in TYPED) value else rows.tables(value) })
+        title = Json.decodeFromJsonElement(TitlePack.serializer(), shown.with(PICTURES, pictures(shown)))
+        notes =
+            if (gone.isEmpty()) {
+                emptyList()
+            } else {
+                listOf(leftOut(rows.cut)) +
+                    undecided(shown, rows, talks.size - threads.kept.size)
+            }
+    }
+
+    /** Which of these names a released episode (or [also], what the title itself says) says, and which only a later one. */
+    private fun split(
+        ids: Collection<String>,
+        also: Set<String> = emptySet(),
+    ): Names {
+        val (here, rest) = ids.partition { said.nameThe(it) || also.nameThe(it) }
+        return Names(here.toSet(), rest.filterTo(mutableSetOf()) { saidLater.nameThe(it) })
+    }
+
+    private fun Map<String, String>.of(ids: Set<String>): List<String> = filterKeys { it in ids }.values.toList()
+
+    /** The manifest and the catalog list the same seasons. A season without a released episode is not named either. */
+    private fun seasons(list: JsonObject): JsonObject {
+        val released = kept.groupBy({ it.season }, { it.pack.header.episode })
+        val seasons =
+            list.getValue("seasons").jsonArray.map { it.jsonObject }.mapNotNull { season ->
+                val numbers = released[season.getValue("id").jsonPrimitive.content] ?: return@mapNotNull null
+                val rows = season.getValue("episodes").jsonArray
+                season.with("episodes", JsonArray(rows.filter { it.jsonObject.number() in numbers }))
+            }
+        return list.with("seasons", JsonArray(seasons))
+    }
+
+    private fun JsonObject.number() = getValue("number").jsonPrimitive.int
+
+    private fun files(all: FileDirectory): FileDirectory {
+        val files =
+            all.files.filter { file ->
+                val row = Json.encodeToJsonElement(FileDef.serializer(), file).jsonObject
+                val gate = JsonArray(listOf(row.getValue("source"), row.getValue("visibleFrom")))
+                gate.words(plainKeys = false).none { it in episodes.gone || it in pins.gone }
+            }
+        val (used, unused) = all.folders.partition { folder -> all.files.any { it.details.folder == folder.id } }
+        return FileDirectory(unused + used.filter { folder -> files.any { it.details.folder == folder.id } }, files)
+    }
+
+    /** The phone reads old messages only while their numbers run without a gap up to -1, and no pack points at one. */
+    private fun seeds(
+        all: SeedHistory,
+        later: Set<String>,
+    ): SeedHistory? {
+        val end = kept.maxOf { StoryInstant(it.pack.header.date, StoryClock(LAST_MINUTE)) }
+        val rows = all.entries.filter { it.thread.value !in later && (gone.isEmpty() || it.at <= end) }
+        val earlier = all.earlier.filterKeys { it.value !in later }
+        if (rows.isEmpty() && earlier.isEmpty()) return null
+        return SeedHistory(rows.mapIndexed { index, row -> row.copy(seq = index.toLong() - rows.size) }, earlier)
+    }
+
+    private fun pictures(title: JsonObject): JsonObject {
+        val here = said + title.words(plainKeys = false)
+        val anywhere = here + saidLater + JsonObject(whole.json() - PICTURES).words()
+        val nobody = whole.assets.keys.filterNot { anywhere.nameThe(it) }
+        if (nobody.isNotEmpty()) refuse("No episode and nothing in the title names: ${nobody.joinToString()}")
+        return JsonObject(whole.assets.filterKeys { here.nameThe(it) }.mapValues { JsonPrimitive(it.value) })
+    }
+
+    private fun leftOut(rows: Int): String {
+        val counts =
+            listOf(
+                "episodes" to gone.size,
+                "pictures and sounds" to whole.assets.size - title.assets.size,
+                "places" to whole.places.size - title.places.size,
+                "files" to whole.files
+                    ?.files
+                    .orEmpty()
+                    .size -
+                    title.files
+                        ?.files
+                        .orEmpty()
+                        .size,
+                "old messages" to whole.seeds
+                    ?.entries
+                    .orEmpty()
+                    .size -
+                    title.seeds
+                        ?.entries
+                        .orEmpty()
+                        .size,
+                "rows of tables" to rows,
+            )
+        return "Left out: " + counts.joinToString { (what, count) -> "$what $count" }
+    }
+
+    private fun undecided(
+        title: JsonObject,
+        rows: LaterRows,
+        threads: Int,
+    ): List<String> {
+        val cast = whole.cast
+        val people =
+            cast.contacts.count { person ->
+                val names = listOf(person.id.value, person.name) + person.aliases
+                person.kind != ContactKind.ME && names.none { name -> said.any { name in it } }
+            }
+        val shared =
+            this.title.seeds
+                ?.entries
+                .orEmpty()
+                .count { it.thread.value in saidLater }
+        val places = JsonObject(title - setOf("cast", PICTURES)).mapValues { rows.left(it.value.words()) }
+        return listOf(
+            people to "people of the cast are named by no released episode, and their names are in the build",
+            threads to "threads of the cast are named by no released episode, and their titles are in the build",
+            shared to "old messages stand in threads that a later episode names too",
+        ).plus(places.map { (key, count) -> count to "names from later episodes still stand in $key" })
+            .plus(kept.map { rows.left(it.words) to "names from later episodes still stand in ${it.slot}" })
+            .filter { (count, _) -> count > NONE }
+            .map { (count, what) -> "Please look: $count $what" }
+    }
+
+    private companion object {
+        const val NONE = 0
+        const val LAST_MINUTE = 1439
+        const val PICTURES = "assets"
+        val LISTS = setOf("manifest", "catalog")
+        val TYPED = LISTS + setOf("cast", "lexicon", "places", PICTURES, "release", "contentHash", "seeds", "files")
+    }
+}
+
+private fun TitlePack.json() = Json.encodeToJsonElement(TitlePack.serializer(), this).jsonObject
+
+private fun FileDirectory.json() = Json.encodeToJsonElement(FileDirectory.serializer(), this)
+
+/** The compiler gives the depth map of a picture its name with an ending. Nobody else says that name. */
+internal fun Set<String>.nameThe(id: String): Boolean = id in this || id.removeSuffix(".depth") in this
+
+private fun JsonObject.with(
+    key: String,
+    value: JsonElement,
+): JsonObject = JsonObject(this + (key to value))

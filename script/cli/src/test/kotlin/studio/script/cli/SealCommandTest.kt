@@ -1,0 +1,138 @@
+package studio.script.cli
+
+import org.junit.Test
+import studio.script.model.seal.BuildMark
+import studio.script.model.seal.DoorPlace
+import studio.script.model.seal.Invitation
+import studio.script.model.seal.SealVerdict
+import studio.script.model.seal.SealedFolder
+import studio.script.model.seal.SealedPack
+import studio.script.model.seal.TrustedKeys
+import studio.testkit.Fixtures
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+internal class SealCommandTest {
+    private val store = ThrowawayStore()
+    private val invited = Invitation.create(DOOR, ByteArray(Invitation.RANDOM_BYTES) { it.toByte() })
+    private val mark = BuildMark.create(ByteArray(BuildMark.LENGTH) { it.toByte() })
+    private val compiled = PracticeTitle.compiled()
+    private val out = Files.createTempDirectory("sealed-")
+
+    @Test
+    fun whatWasSealedComesBackBitByBit() {
+        val (code, printed) = run("s1/e01", doors("$DOOR ${mark.shown} ${invited.shown} # a guest"))
+        assertEquals(SUCCESS, code, printed)
+        assertFalse(invited.shown in printed || mark.shown in printed)
+        val released = PracticeTitle.folder.releasedThrough("s1/e01").folder
+        val build = out.resolve("mini")
+        assertEquals(released.files.keys + setOf(INDEX, "seal.json", "seal.sig"), files(build))
+        val verdict = open(build) { invited }
+        assertIs<SealVerdict.Open>(verdict)
+        for ((path, plain) in released.files) {
+            val sealed = Files.readAllBytes(build.resolve(path))
+            val slot = checkNotNull(SealedPack.read(sealed)).slot
+            assertEquals(plain.size + SealedPack.overhead(slot), sealed.size)
+            assertContentEquals(plain, verdict.read(path), path)
+        }
+        assertEquals(listOf("s1/e01"), verdict.statement?.episodes)
+        assertContentEquals(released.index(), verdict.read(INDEX))
+        assertIs<SealVerdict.Locked>(open(build) { null })
+    }
+
+    @Test
+    fun anOrdinaryReleaseIsSignedAndReadable() {
+        val (code, printed) = run("s1/e02", "none")
+        assertEquals(SUCCESS, code, printed)
+        assertTrue(printed.startsWith("Signed, not sealed: s1/e01, s1/e02"), printed)
+        val verdict = open(out.resolve("mini")) { null }
+        assertIs<SealVerdict.Open>(verdict)
+        for ((path, plain) in PracticeTitle.folder.files) assertContentEquals(plain, verdict.read(path), path)
+    }
+
+    @Test
+    fun aWrongListOfDoorsIsToldByItsLine() {
+        val fine = "$DOOR ${mark.shown} ${invited.shown}"
+        val slip = "8 ${mark.shown} ${invited.shown}"
+        val wrong = "Line 2 of the doors is not `number mark code`"
+        assertEquals(CONTENT_ERROR to wrong, run("s1/e01", doors("# list", slip)))
+        assertEquals(CONTENT_ERROR to wrong, run("s1/e01", doors("# list", "$fine more")))
+        assertEquals("Two doors have the same number or the same mark", run("s1/e01", doors(fine, fine)).second)
+        assertEquals(CONTENT_ERROR, run("s1/e01", doors("# nobody")).first)
+        assertFalse(Files.exists(out.resolve("mini")))
+    }
+
+    @Test
+    fun nothingPrivateMayLieInARepository() {
+        val checkout = Files.createTempDirectory("checkout-")
+        Files.createDirectories(checkout.resolve(".git"))
+        val list = Files.createDirectories(checkout.resolve("private")).resolve("doors")
+        Files.writeString(list, "$DOOR ${mark.shown} ${invited.shown}")
+        val (code, printed) = run("s1/e01", list.toString())
+        assertEquals(CONTENT_ERROR, code)
+        assertTrue("git work tree" in printed)
+        assertEquals("There is no such private file", run("s1/e01", "$list.old").second)
+    }
+
+    @Test
+    fun aBuildIsNeverOverwrittenAndABrokenFolderNeverSealed() {
+        assertEquals(SUCCESS, run("s1/e01", "none").first)
+        assertTrue("is there already" in run("s1/e01", "none").second)
+        Files.write(compiled.resolve("s1/e02.pack"), byteArrayOf())
+        assertEquals("A file is not the one the index describes: s1/e02.pack", run("s1/e01", "none").second)
+    }
+
+    @Test
+    fun otherCommandsAndWrongFlagsAreNotOurs() {
+        val sink = PrintStream(ByteArrayOutputStream())
+        assertNull(panelCommand(arrayOf("stats", "mini"), Fixtures.repoRoot(), sink))
+        assertNull(panelCommand(emptyArray(), Fixtures.repoRoot(), sink))
+        assertEquals(USAGE, call("seal", "$compiled").first)
+        assertEquals(CONTENT_ERROR, call("seal", "$compiled", "--through", "s1/e01", "--key", "x").first)
+        assertEquals(CONTENT_ERROR, call("seal", "$compiled", "--through").first)
+    }
+
+    private fun doors(vararg lines: String): String =
+        Files.createTempFile("doors-", ".txt").also { Files.write(it, lines.asList()) }.toString()
+
+    private fun run(
+        through: String,
+        doors: String,
+    ) = call("seal", "$compiled", "--through", through, "--doors", doors, "--out", "$out")
+
+    private fun call(vararg words: String): Pair<Int?, String> {
+        val sink = ByteArrayOutputStream()
+        val code = panelCommand(arrayOf(*words), Fixtures.repoRoot(), PrintStream(sink), store::environment)
+        return code to sink.toString().trim()
+    }
+
+    private fun files(root: Path): Set<String> =
+        Files.walk(root).use { paths ->
+            paths
+                .filter(Files::isRegularFile)
+                .map { root.relativize(it).toString() }
+                .toList()
+                .toSet()
+        }
+
+    private fun open(
+        build: Path,
+        code: () -> Invitation?,
+    ): SealVerdict {
+        val title = PracticeTitle.folder.pack.manifest.id
+        return SealedFolder(title, TrustedKeys.read(store.trustedLine)) { Files.readAllBytes(build.resolve(it)) }
+            .open { door -> code()?.keyFor(DoorPlace(title, door.number, mark)) }
+    }
+
+    private companion object {
+        const val DOOR = 7
+    }
+}
