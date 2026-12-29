@@ -26,7 +26,7 @@ internal class MessengersA11yBindingTest {
     private val at = StoryInstant(495)
     private val fresh = DeadlineSave(1, 0, DeadlineState(0, 25_000, 25_000, at))
 
-    private class Host(
+    class Host(
         override var current: DeadlineSave,
         restored: Boolean = false,
         options: List<OptionView> = listOf("First", "Second", "Third").mapIndexed { i, label ->
@@ -601,6 +601,81 @@ internal class MessengersA11yBindingTest {
             assertEquals(expected, host.inputs.single())
             assertEquals(listOf("Closes at 08:15"), host.heard)
         }
+    }
+
+    @Test fun onlyTheCurrentReturnCanReleaseAndItStillNeedsFreshRows() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        val old = host.actions
+        val early = host.queue(Site.HEADER)
+        val stale = host.view.holdForReturn()
+        val release = host.view.holdForReturn()
+        assertFalse(stale())
+        assertNull(early.present())
+        val blocked = host.queue(Site.HEADER)
+        assertNull(host.queue(Site.QUESTION_BAR).present())
+        assertFalse(old.letTimePass.invoke())
+        val direct = assertNotNull(host.slot.route(host.view.strip)?.present(1, 0, Site.HEADER))
+        host.view.publishOptions(direct, emptyList())
+        assertNull(host.view.actions)
+        host.tick(12_500)
+        assertTrue(release())
+        assertFalse(release())
+        host.view.publishOptions(direct, emptyList())
+        assertNull(blocked.present())
+        assertNull(host.view.actions)
+        host.header(listOf(OptionView(0, "Current", false)))
+        host.tick(20_000)
+        assertEquals(listOf("Closes at 08:15", "Fifth"), host.heard)
+        assertEquals(listOf("tick"), host.ticks)
+        assertTrue(host.actions.options.single().invoke())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+    }
+
+    @Test fun anExpiredOrReplacedOwnerCannotReopenFromTheReturnStack() {
+        for (expired in listOf(true, false)) {
+            val host = Host(fresh)
+            host.lifecycle(0)
+            val old = host.actions
+            val release = host.view.holdForReturn()
+            assertFalse(old.options.first().invoke())
+            if (expired) {
+                host.tick(25_000)
+                assertEquals(at to Input.Timeout(0), host.inputs.single())
+                assertEquals(1, host.exits)
+            } else {
+                val next = Host(host.current, restored = true, slot = host.slot)
+                next.lifecycle(1)
+                assertTrue(next.actions.letTimePass.invoke())
+                assertTrue(host.inputs.isEmpty())
+                assertEquals(0, host.exits)
+            }
+            assertFalse(release())
+            assertNull(host.view.actions)
+            assertEquals(listOf("Closes at 08:15"), host.heard)
+            assertTrue(host.ticks.isEmpty())
+        }
+    }
+
+    @Test fun holdingDuringSpeechConsumesTheRemainingReminderAndTickSilently() {
+        val host = Host(fresh)
+        host.lifecycle(0)
+        lateinit var release: () -> Boolean
+        host.onSpeech = {
+            assertEquals("Half", it)
+            release = host.view.holdForReturn()
+            assertNull(host.view.actions)
+            assertNull(host.queue(Site.HEADER).present())
+        }
+        host.tick(20_000)
+        assertTrue(release())
+        host.header(emptyList())
+        host.tick(20_000)
+        assertEquals(listOf("Closes at 08:15", "Half"), host.heard)
+        assertTrue(host.ticks.isEmpty())
+        assertTrue(host.actions.letTimePass.invoke())
+        assertEquals(at to Input.Timeout(0), host.inputs.single())
+        assertEquals(1, host.exits)
     }
 
     @Test fun restoringTheSameVisitInvalidatesTheOldHostWithoutASeparateUnmount() {

@@ -19,8 +19,26 @@ sed -n -e '/^package /p' -e '/^public data class OptionView(/,/^)/p' \
 sed '/^import androidx.compose.runtime.Immutable$/d; /^@Immutable$/d' \
     "$root/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionBar.kt" > "$out/QuestionBar.kt"
 cp=$(printf '%s:' "$LIB"/*.jar)
+sources=()
+tests=()
+if [[ ${1:-} == --return ]]; then
+    cp+="$SERIAL"
+    model="$root/script/model/src/main/kotlin/studio/script/model"
+    notify="$root/ui/phone/src/main/kotlin/studio/ui/phone/notify/NotificationCenter.kt"
+    sed -n -e '/^package /p' -e '/^public enum class AttentionMode {/,/^}/p' "$model/TitleManifest.kt" > "$out/Mode.kt"
+    sed -n -e '/^package /p' -e '/^internal data class Arrival</,/^)/p' \
+        -e '/^internal data class NoticeGroup</,/^)/p' "$notify" > "$out/Notices.kt"
+    drafts="$root/proposals/book2/F"
+    sources=(
+        "$root"/kernel/src/main/kotlin/studio/kernel/{Slug,Fold,Hash,FlagExpr}.kt
+        "$model"/{IdSerializers,FrozenCollections,ir/IrSerializers}.kt
+        "$drafts"/P30.02/script/model/src/main "$drafts"/P30.{04,05}/engine/src/main
+        "$drafts"/P30.{06,07,09,10,11}/ui/phone/src/main "$here/return-check"
+    )
+    tests=(studio.apps.chat.ReturnNoticeTest)
+fi
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{StoryTime,Ids,Outcome,Problem,SourceRef}.kt \
-    "$out"/*.kt "$root"/proposals/book2/F/P29.{07,11,12}/src/main "$here/src" "$here/check"
+    "$out"/*.kt "$root"/proposals/book2/F/P29.{07,11,12}/src/main "$here/src" "$here/check" "${sources[@]}"
 java -cp "$out/classes:$cp" org.junit.runner.JUnitCore \
-    studio.apps.chat.MessengersA11yTest studio.apps.chat.MessengersA11yBindingTest
+    studio.apps.chat.MessengersA11yTest studio.apps.chat.MessengersA11yBindingTest "${tests[@]}"

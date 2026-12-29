@@ -17,6 +17,14 @@ and announces in that order. It returns null for cancelled, mismatched or supers
 Call `dispose()` on cancellation or unmount. A speech callback may navigate or finish the wait
 synchronously. Read the binding's current actions after publication and draw through the surface.
 
+When the shell owns input for a return, call `binding.holdForReturn()` once before staging the
+stack. Keep its release function with the shell's open callback for this departure. Discard
+any prior pending publication. Until release, even newly queued unlocked projections stay
+hidden. Only after a successful release capture the current route and rows again. A silent
+return uses the same callback for the prior route. A stale or repeated release fails, as does
+release after replacement or expiry. The shell alone stages notices and requests the combined
+cue. A hold never changes the timer's lifecycle or authorizes real-time overlap with a scene.
+
 Use the ordinary option list, expose “Let the time pass” separately and disable tried rows with `Action.enabled`.
 Submit each original `index` even when labels repeat or visible order differs. An empty projection
 still exposes pass. The travelling bar stays passive. Read `binding.actions` after each transition.
@@ -48,3 +56,10 @@ It uses the phone's QuestionBar visibility rule with the Compose annotation remo
 supplies synthetic projections and an in-memory store. The mini episode, P16.24 integration,
 durable recovery, live session publication, VM routing, Compose semantics and device screen reader
 checks remain open.
+
+To include the isolated return check, set `SERIAL` to the existing kotlinx-serialization-core-jvm
+1.10.0 jar and run `bash proposals/book2/F/P29.24/check.sh --return`. This uses the P30.05
+queue, P30.10 shell and P30.11 presenter with their existing scene sources. It extracts the
+same AttentionMode, Arrival and NoticeGroup declarations as P30.11. A synthetic reminder yields
+one accepted notice targeting the held question. The timer starts after the away span ends.
+The fixture counts requests at the host boundary. Hardware delivery remains unverified.

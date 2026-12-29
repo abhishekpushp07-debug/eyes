@@ -106,6 +106,7 @@ internal class MessengersA11y(
     ) {
         val strip = slot.replace(occurrence, interaction, totalMs, remainingMs, closesAt)
         private var header: DeadlineSlot.Surface? = null
+        private var held: Any? = null
         private var resolving = false
         private var question = MessengersA11y(totalMs, emptyList(), passLabel, speech(strip.titleLabel)) {
             false
@@ -122,6 +123,24 @@ internal class MessengersA11y(
         val actions: MessengersA11y?
             get() = question.takeIf { run != null && it.live && header?.isCurrent(strip) == true }
 
+        private val presented get() = held == null && slot.isPresented(strip)
+
+        /** The lock stack owns input until its open callback. Only that return may allow fresh projections. */
+        fun holdForReturn(): () -> Boolean {
+            val token = Any()
+            held = token
+            slot.route(strip)?.dispose()
+            return {
+                val release = held === token && strip.live && question.live && remaining > 0
+                if (release) {
+                    // Also revoke a lower-level strip mount captured while the lock owned input.
+                    slot.route(strip)?.dispose()
+                    held = null
+                }
+                release
+            }
+        }
+
         /** Capture on navigation. Publish the exact projection before speech can synchronously act on it. */
         inner class Publication(
             private val occurrence: Long,
@@ -129,8 +148,9 @@ internal class MessengersA11y(
             private val site: Site,
             rows: List<OptionView> = emptyList(),
         ) {
-            private val route = slot.route(strip)
-            private val options = if (site == Site.HEADER && interaction != null) rows.toList() else emptyList()
+            private val route = if (held == null) slot.route(strip) else null
+            private val options =
+                if (route != null && site == Site.HEADER && interaction != null) rows.toList() else emptyList()
 
             fun present(): DeadlineSlot.Surface? {
                 val surface = route?.present(occurrence, interaction, site) ?: return null
@@ -146,7 +166,7 @@ internal class MessengersA11y(
 
         /** A fresh mount owns one projection. Navigation revokes gestures before the next rows arrive. */
         fun publishOptions(source: DeadlineSlot.Surface, optionViews: List<OptionView>) {
-            if (source === header || !source.isCurrent(strip)) return
+            if (held != null || source === header || !source.isCurrent(strip)) return
             val current = run
             question = question.rebind(optionViews) { dispatch(current, it) } ?: return
             header = source
@@ -170,11 +190,11 @@ internal class MessengersA11y(
         fun announceProgress() {
             val current = run ?: return
             // Defer a fresh opening. Consume missed reminders silently while hidden.
-            if (question.next == 0 && !slot.isPresented(strip)) return
+            if (question.next == 0 && !presented) return
             // Navigation during a delayed announcement may replace the actions between two reminders.
             do {
                 val view = question
-                view.progress(remaining) { if (slot.isPresented(strip)) announce(it) }
+                view.progress(remaining) { if (presented) announce(it) }
             } while (strip.live && current === run && view !== question)
         }
 
@@ -204,7 +224,7 @@ internal class MessengersA11y(
             } else {
                 announceProgress()
             }
-            return tick.takeIf { slot.isPresented(strip) && capturedRun === run && question.live }
+            return tick.takeIf { presented && capturedRun === run && question.live }
         }
 
         fun retire(onExit: () -> Unit = {}) {
