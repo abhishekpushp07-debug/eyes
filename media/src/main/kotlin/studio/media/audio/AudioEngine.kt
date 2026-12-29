@@ -27,6 +27,12 @@ internal interface AudioEngine {
     fun release()
 }
 
+internal fun Settings.sameLevels(settings: Settings): Boolean =
+    soundEnabled == settings.soundEnabled &&
+        ambienceVolume == settings.ambienceVolume &&
+        voiceVolume == settings.voiceVolume &&
+        interfaceVolume == settings.interfaceVolume
+
 /** One title-scoped owner for all native outputs. The owner supplies monotonic mixer ticks. */
 internal class AudioMixer(
     private val clockMs: () -> Long,
