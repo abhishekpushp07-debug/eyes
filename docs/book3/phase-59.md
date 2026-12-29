@@ -63,8 +63,8 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperRules.kt`, `PaperQuestions.kt`, `PaperChecks.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperRulesTest.kt`
 
-A pure function from `[[paper]]` records to table "papers" or problems. The writer's form is short: `file = "note-a"`, `[[paper.feature]]`,
-`[paper.machine]`, `[paper.light]`, `[[paper.layer]]`, `[paper.torn]`, `[paper.folds]`. Checks: the file exists (`BIND_PAPER_UNKNOWN`); the sheet has
+A pure function from `[papers.<file>]` records to table "papers" or problems. The writer's form is short: `[[papers.note-a.features]]`,
+`[papers.slip.machine]`, `[papers.pad.relief]`, `[[papers.pad.relief.dents]]`, `[[papers.list.layers.layers]]`, `[papers.page.torn]`, `[papers.page.folds]`. Checks: the file exists (`BIND_PAPER_UNKNOWN`); the sheet has
 no fault, and the problem names file, part and line (`BIND_PAPER_INVALID`); a stranger's piece must stay open by three times
 `TornEdge.CLOSED` at every slip up to a tenth (`STORY_PAPER_FALSE_FIT`); a folded sheet of the episode goes into at least one envelope if there are any.
 
@@ -158,7 +158,7 @@ Files:
 - `tools/assets/paper/hand.py`, `tools/assets/paper/test_hand.py`, `tools/assets/paper/README.md`
 
 Until people write for us, a page of handwriting is drawn from strokes: slant, loop of the tail, height of the cross-stroke, pressure, spacing.
-The same numbers write the picture (webp, 1,200 px, at most 90 KB) and the `[[paper.feature]]` records with the place of every such letter. The two
+The same numbers write the picture (webp, 1,200 px, at most 90 KB) and the `[[papers.<note>.features]]` records with the place of every such letter. The two
 hands must look like two people and not like one font leaned over. A README says how a real scan takes the same road.
 
 Done when:

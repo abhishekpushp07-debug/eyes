@@ -19,7 +19,7 @@ A place is a part of the sheet from its top left corner: `{ x = 0.16, y = 0.14, 
 | `papers.size` | `height` | 20 to 1200 millimetres. |
 | `papers.features` | `id` | The trait. The same id on two sheets is the same trait. Not the name of a habit of a machine. |
 | `papers.features` | `name` | What the player reads: "Tail of the g". |
-| `papers.features` | `look` | How it looks here, without judging. Two values never share one look. |
+| `papers.features` | `look` | How it looks here, without judging. Two values never share one look, and no look holds the words of an option of a question about this paper: it is read aloud. |
 | `papers.features` | `value` | What decides whether two sheets agree. It never reaches the player. |
 | `papers.features` | `places` | Every place of the picture that shows it. |
 | `papers.features.places` | `x` | Left edge. |
@@ -90,7 +90,7 @@ stands beside it.
 ## What the compiler refuses
 
 - A sheet on a file that is no page or picture of the episode, and an answer that does not lie on the table of its question (`BIND_PAPER_UNKNOWN`).
-- A limit of the table above, two traits that differ but look alike, one value with two looks, one id for two things on a sheet, a dent that names a
+- A limit of the table above, two traits that differ but look alike, a look that says an option, one value with two looks, one id for two things on a sheet, a dent that names a
   side twice, a letter that is nowhere on the page of its machine, a folded sheet that goes
   into no envelope (`BIND_PAPER_INVALID`).
 - A torn piece on which a stranger closes, or nearly (`STORY_PAPER_FALSE_FIT`).

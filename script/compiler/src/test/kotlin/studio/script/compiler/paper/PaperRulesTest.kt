@@ -72,6 +72,22 @@ internal class PaperRulesTest {
         }
     }
 
+    /** The small title asks "What do you do with the receipt?", and the first option is "Save the time". */
+    @Test
+    fun aLookDoesNotSayAnOptionOfItsQuestion() {
+        fun ask(paper: String) =
+            "[[choice]]\nat = \"What do you do with\"\ntool = \"compare\"\nform = \"hand\"\n$paper\n"
+
+        fun sheet(look: String) = "\n[papers.first]\n${TAIL}places = [$PLACE]\n".replace("\"B\"", "\"$look\"")
+        val saying = sheet("Loops that save  the TIME, all of them")
+        for (paper in listOf("earlier = \"first\"", "later = \"first\"")) {
+            val told = 2 to "tail says \"Save the time\""
+            bench.assertProblems(saying + ask(paper), ProblemCode.BIND_PAPER_INVALID, told)
+            bench.assertSound(sheet("Loops that save the times") + ask(paper))
+        }
+        bench.assertSound(saying + ask("earlier = \"third\""))
+    }
+
     @Test
     fun theHeadsTakeTheirPlacesFromTheSheets() {
         val habits = "[papers.first.machine]\nsinks = \"e\"\nmargin = 14\n[papers.second.machine]\nmargin = 12\n"

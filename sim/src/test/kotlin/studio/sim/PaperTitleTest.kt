@@ -1,30 +1,33 @@
 package studio.sim
 
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import studio.engine.director.Pace
 import studio.engine.paper.Papers
 import studio.engine.query.InteractionView
 import studio.engine.query.selectors
 import studio.engine.query.submitAnswer
 import studio.engine.session.Intent
-import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
-import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
+import studio.engine.world.Item
+import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.Rng
 import studio.kernel.ThreadId
+import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.testkit.Fixtures
-import studio.testkit.VirtualDirector
-import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -36,8 +39,9 @@ internal class PaperTitleTest {
     private val data =
         checkNotNull(CompiledInputs.read(Fixtures.repoRoot().resolve("build/titles/p59")).getOrNull())
     private val pack = data.episodes.single()
+    private val wren = OpContext.InThread(ThreadId("wren"))
     private val whole = PinId("P02")
-    private val number = PinId("P01")
+    private val slip = PinId("P01")
 
     @Test
     fun everyRoadEnds() {
@@ -58,9 +62,13 @@ internal class PaperTitleTest {
 
     /** Through the same door as the tool on the screen. */
     @Test
-    fun everyQuestionLiesOnItsTableAndTakesItsAnswer() = played { assertEquals(FORMS, List(FORMS.size) { answer() }) }
+    fun everyQuestionLiesOnItsTableAndTakesItsAnswer() =
+        played {
+            assertEquals(FORMS, List(FORMS.size) { answer() })
+            assertTrue(said(ASKED) && !said(OPEN))
+        }
 
-    /** Without the whole page he has only the number to put down. The story takes that and goes on to its end. */
+    /** Without the whole page he has only the shelf slip to put down. The story takes that and goes on to its end. */
     @Test
     fun whoeverIsWrongEveryTimeStillReachesTheEnd() =
         played {
@@ -73,12 +81,66 @@ internal class PaperTitleTest {
             }
             val last = assertNotNull(director.state.value.interaction)
             assertEquals(emptyList(), last.options, "He puts down what he holds, and nothing is offered")
-            assertEquals(setOf(number), pins())
+            assertTrue(said(ASKED) && said(OPEN), "He hears that the page stays in two")
+            assertEquals(setOf(slip), pins())
+            assertEquals(null, wholePage(), "The wrong strip gives no page")
             assertEquals(false, puts(last, whole))
             assertEquals(last, director.state.value.interaction, "Nothing has moved")
-            assertEquals(true, puts(last, number))
+            assertEquals(true, puts(last, slip))
             assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
         }
+
+    /** Wren says that the page is in the files. The pin names it, and nobody finds it there too early. */
+    @Test
+    fun theFitPutsTheWholePageIntoTheFilesForGood() =
+        played {
+            repeat(FORMS.indexOf("fit")) { answer() }
+            assertEquals(null, wholePage())
+            assertEquals("fit", answer())
+            assertEquals(words("night-page") + words("lower-piece"), words("whole-page"))
+            val grant = pack.ops.indexOfFirst { it is Op.Grant && it.pin == whole }
+            val source = pack.direction.getValue("pin.$grant").getValue("source")
+            assertEquals("file(whole-page)", source.jsonPrimitive.content)
+            assertNotNull(wholePage())
+            reopen()
+            enter()
+            assertNotNull(wholePage(), "After he has come back")
+        }
+
+    @Test
+    fun theClockNeverGoesBackOnAnyRoad() {
+        val roads = mutableListOf<World>()
+        MiniRoutes(data.title, pack) { world ->
+            if (world.status == Status.ENDED) roads += world
+            WorldHash.of(world)
+        }.explore(Carry())
+        val first = pack.ops.firstNotNullOf { it as? Op.Scene }.at
+        val lock = pack.ops.firstNotNullOf { it as? Op.Lock }.at
+        assertTrue(roads.isNotEmpty())
+        for (road in roads) {
+            val rows =
+                road.threads.values
+                    .flatMap { it.items }
+                    .sortedBy { it.seq }
+            val clock = (listOf(first) + rows.map { it.at } + lock).map(::assertNotNull)
+            assertEquals(clock.sorted(), clock)
+        }
+    }
+
+    private fun Played.wholePage(): FileDef? =
+        assertNotNull(director.revealedFiles(director.state.value)).files.find { it.id.value == "whole-page" }
+
+    private fun words(doc: String): List<String> =
+        pack.direction
+            .getValue("doc.$doc")
+            .getValue("pages")
+            .jsonArray
+            .flatMap { it.jsonPrimitive.content.lines() }
+
+    private fun Played.said(words: String): Boolean {
+        val rows = runBlocking { director.selectors.timeline(wren).first() }.items
+        return rows.any { words in ((it as? Item.Bubble)?.body as? Body.Text)?.text.orEmpty() }
+    }
 
     /** What stands in his pin folder now. */
     private fun Played.pins(): Set<PinId> = runBlocking { director.selectors.pins.first() }.held
@@ -104,14 +166,18 @@ internal class PaperTitleTest {
             .single()
 
     private fun played(walk: Played.() -> Unit) =
-        time().use { time ->
-            time.director.intent(Intent.SetPace(Pace.INSTANT))
-            time.director.intent(Intent.Unlock())
-            time.advanceUntilIdle()
-            time.director.intent(Intent.Focus(OpContext.InThread(ThreadId("wren"))))
-            time.advanceUntilIdle()
-            time.walk()
+        Played(data.title, pack).use { played ->
+            played.director.intent(Intent.SetPace(Pace.INSTANT))
+            played.enter()
+            played.walk()
         }
+
+    private fun Played.enter() {
+        director.intent(Intent.Unlock())
+        advanceUntilIdle()
+        director.intent(Intent.Focus(wren))
+        advanceUntilIdle()
+    }
 
     private fun Played.answer(): String {
         val session = director
@@ -135,20 +201,13 @@ internal class PaperTitleTest {
         return form
     }
 
-    private fun time() =
-        VirtualDirector(
-            { scope, clock ->
-                val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, data.title, pack, clock, dispatcher = worker)
-            },
-            TitleSession::state,
-        )
-
     private companion object {
         val FORMS = listOf("hand", "machine", "light", "layers", "fit", "bars")
+        const val ASKED = "one page that says where"
+        const val OPEN = "still in two"
         const val SEED = 59L
         const val ENOUGH = 3
     }
 }
 
-private typealias Played = VirtualDirector<TitleSession, SessionState>
+private typealias Played = SavedTitle

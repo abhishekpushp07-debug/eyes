@@ -57,8 +57,11 @@ class LayersTest(unittest.TestCase):
                     self.assertTrue(apart, (one["id"], other["id"]))
 
     def test_the_compiler_reads_these_very_words(self):
-        for file in ("assets/img/e1/slip.paper.toml", "seasons/s1/e1.bind.toml"):
-            self.assertTrue(self.files["img/e1/slip.paper.toml"] in (FIXTURE / file).read_bytes(), file)
+        words = self.files["img/e1/slip.paper.toml"].decode()
+        self.assertEqual(words, (FIXTURE / "assets/img/e1/slip.paper.toml").read_text("utf-8"))
+        bindings = (FIXTURE / "seasons/s1/e1.bind.toml").read_text("utf-8")
+        for layer in words.split("\n\n")[1:3]:  # The story lays the wheel and the note on its day list.
+            self.assertIn(layer.strip().replace("papers.slip.", "papers.day-list."), bindings)
 
     def test_the_files_stay_small(self):
         for name, data in self.files.items():
