@@ -41,8 +41,8 @@ internal sealed interface Expiry {
 }
 
 /** The VM reads choice directions by the first Ask's op index. Timeout inputs carry interaction indices. */
-private fun EpisodePack.deadlines(): Set<Expiry.Deadline> = buildSet {
-    if (direction.isEmpty()) return@buildSet
+private fun EpisodePack.deadlines(): Map<Expiry.Deadline, Int> = buildMap {
+    if (direction.isEmpty()) return@buildMap
     val seen = mutableSetOf<Int>()
     for ((pc, op) in ops.withIndex()) {
         if (op !is Op.Ask) continue
@@ -53,14 +53,14 @@ private fun EpisodePack.deadlines(): Set<Expiry.Deadline> = buildSet {
         val seconds = (fields["deadline"] as? JsonPrimitive)?.intOrNull
         require(seconds != null && seconds > 0) { "Invalid deadline at op $pc" }
         val option = fields["onTimeout"]?.let { requireNotNull((it as? JsonPrimitive)?.intOrNull) }
-        add(Expiry.Deadline(op.interaction, option))
+        put(Expiry.Deadline(op.interaction, option), seconds)
     }
 }
 
 /** A host can supply independent bindings for a custom Step transition. */
 internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expiry.Deadline>? = null) {
     private val compiled = pack.deadlines()
-    val domain = sites?.toSet() ?: compiled
+    val domain = sites?.toSet() ?: compiled.keys
     private val byIndex = domain.associateBy { it.interaction }
 
     init {
@@ -74,6 +74,16 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
     fun expiry(input: Input): Expiry.Deadline? =
         if (input is Input.Timeout) requireNotNull(byIndex[input.interaction]) else null
 
+    private fun requireCompiled() {
+        require(domain == compiled.keys) { "Deadline coverage differs from the pack" }
+    }
+
+    /** Seed a new wait from the same direction as coverage. Restores use the saved remainder. */
+    fun boundSeconds(interaction: Int): Int {
+        requireCompiled()
+        return compiled.getValue(requireNotNull(byIndex[interaction]))
+    }
+
     /** Run a compiled pack in virtual time. Coverage must match the option the VM actually commits. */
     fun play(
         start: World,
@@ -83,7 +93,7 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         vocab: Vocab? = null,
         budget: Int = Bot.DEFAULT_BUDGET,
     ): RunTrace<World, Input> {
-        require(domain == compiled) { "Deadline coverage differs from the pack" }
+        requireCompiled()
         return play(Vm.run(pack, start), policy, rng, timer, vocab, budget, Vm::apply)
     }
 

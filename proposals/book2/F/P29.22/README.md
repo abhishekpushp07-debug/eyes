@@ -23,6 +23,10 @@ For the Step overload, a host can supply its own validated bindings and transiti
 The World overload rejects bindings that disagree with the VM's compiled outcomes.
 Both routes reject stale or closed questions before offering an expiry.
 
+Use `boundSeconds(interaction)` when opening a fresh timer from a compiled pack. It reads the
+same Ask direction as the coverage key and rejects an independent domain that differs from the pack.
+On restore, claim the saved revision and use its remaining budget, including zero.
+
 The simulated wait consumes no wall time. A host running a timer store can supply its own advance
 function to elapse and submit at the boundary. The trace returns the last accepted World, starting
 and accepted op visits, and the original journal. A rejected input or unchanged World faults the run
@@ -85,5 +89,18 @@ It preserves all four source references, including the skipped second question. 
 compare option zero, option one, a legacy skip, a manual zero and an untimed pack. They reject
 mismatched coverage, invalid directions and a timeout followed by a missing ending.
 
-Production pack loading and lowering, world startup, real queries, story-clock updates, durable restore,
+The combined check drives that same forward jump through P29.11. The in-memory store stages
+`Vm.apply` against the candidate clock and publishes the Step, input and timer save together.
+For seed 31, each of 200 runs compares its journal, picks, visits, stats, attempts and carry with
+the direct VM. The 66 timeouts set the synthetic closing time. The 134 manual choices keep the
+opening time. Both resolve physical option zero. The second question remains unvisited.
+
+For a minimal refusal case, start the same route with seven seconds and reject the write after
+the VM stages the expiry. The saved timer has zero left. The world, clock and journal stay at the
+question and the ending gets no coverage. Restore the timer with a zero-percent wait policy.
+The sole input is Timeout. The check repeats for marked zero, marked one and an unmarked skip.
+A rejected manual zero at one millisecond instead preserves that millisecond and fences an old tick.
+These checks use one blocking question per run and an in-module fixture for engine internals.
+
+Production pack loading and lowering, world startup, real queries, session clock persistence, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.

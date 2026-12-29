@@ -7,6 +7,7 @@ import org.junit.Test
 import studio.apps.chat.media.WaitingPhoto
 import studio.apps.chat.media.WaitingPhoto.Effect
 import studio.engine.director.DeadlinePause
+import studio.engine.director.DeadlineProfile
 import studio.engine.director.DeadlineSave
 import studio.engine.director.DeadlineState
 import studio.engine.director.DeadlineStore
@@ -14,6 +15,7 @@ import studio.engine.director.DeadlineTimer
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.engine.world.Attempt
 import studio.engine.world.AttemptState
 import studio.engine.world.EpisodeKey
@@ -103,12 +105,14 @@ internal class WaitBindingTest {
         if (option != null) put("onTimeout", JsonPrimitive(option))
     })
 
+    private fun jumpingEpisode(option: Int? = 0, seconds: Int = 25) = EpisodePack(
+        listOf(question, question),
+        ops = listOf(Op.Jump(2), Op.Ask(1), Op.Ask(0), endOp),
+        direction = mapOf("choice.1" to binding(null), "choice.2" to binding(option, seconds)),
+    )
+
     @Test fun vmCampaignReadsAskAddressesAndKeepsEverySourceAndUnvisitedQuestion() {
-        val episode = EpisodePack(
-            listOf(question, question),
-            ops = listOf(Op.Jump(2), Op.Ask(1), Op.Ask(0), endOp),
-            direction = mapOf("choice.1" to binding(null), "choice.2" to binding(0)),
-        )
+        val episode = jumpingEpisode()
         val active = VmDeadlines(episode)
         check(active.domain == sites)
         val refs = List(episode.ops.size) { SourceRef("test", it + 1) }
@@ -167,6 +171,7 @@ internal class WaitBindingTest {
         val ops = listOf(Op.Ask(0), endOp)
         val episode = EpisodePack(listOf(question), ops = ops, direction = mapOf("choice.0" to binding(1)))
         val wrong = VmDeadlines(episode, listOf(site))
+        assertThrows(IllegalArgumentException::class.java) { wrong.boundSeconds(0) }
         assertThrows(IllegalArgumentException::class.java) {
             wrong.play(clean, WaitPolicy(100, expiry = wrong::expiry), Rng(1), timer = { 0 to 0L })
         }
@@ -189,6 +194,149 @@ internal class WaitBindingTest {
         val waits = WaitCoverage(active.domain, active::expiry)
         waits.record(trace)
         assertThrows(IllegalStateException::class.java) { waits.report() }
+    }
+
+    private val before = StoryInstant(100)
+    private data class SavedStep(val save: DeadlineSave, val step: Step, val accepted: Input? = null)
+
+    /** One blocking Ask per run. Only this in-module fixture accesses the director and World.clock. */
+    private inner class VmStore(val episode: EpisodePack) : DeadlineStore {
+        val active = VmDeadlines(episode)
+        var saved = open()
+            private set
+        override val current get() = saved.save
+        var refuse = false
+        var staged = 0
+            private set
+
+        private fun open(): SavedStep {
+            val first = Vm.run(episode, clean.copy(clock = before))
+            val index = (first.block as Block.NeedsChoice).interaction
+            val profile = DeadlineProfile { error("Explicit seconds bypass the curve") }
+            val wait = profile.bind(index, before, closes, seconds = active.boundSeconds(index))
+            return SavedStep(DeadlineSave(1, 0, wait), first)
+        }
+
+        override fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean {
+            if (expected != current) return false
+            check(next.occurrence == expected.occurrence && next.revision == expected.revision + 1)
+            val wait = checkNotNull(expected.wait)
+            if (input == null) {
+                check(at == null && next.wait != null && next.wait.remainingMs <= wait.remainingMs)
+                saved = saved.copy(save = next)
+                return true
+            }
+            check(next.wait == null && saved.accepted == null)
+            check((input is Input.Timeout) == (wait.remainingMs == 0L))
+            check(at == wait.closesAt.takeIf { input is Input.Timeout })
+            val world = saved.step.world
+            val timed = if (at == null) world else world.copy(clock = at)
+            val candidate = Vm.apply(episode, timed, input).getOrNull() ?: return false
+            staged++
+            if (refuse) return false
+            saved = SavedStep(next, candidate, input)
+            return true
+        }
+
+        fun play(policy: Policy<Input>, rng: Rng) = active.play(
+            saved.step, policy, rng,
+            timer = { checkNotNull(current.wait).run { interaction to remainingMs } },
+        ) { pack, world, input ->
+            check(pack === episode && world === saved.step.world)
+            val wait = checkNotNull(current.wait)
+            val timer = checkNotNull(DeadlineTimer.restore(current, this))
+            val now = 3_600_000L
+            timer.lifecycle(now, emptySet()) // A restored zero dispatches here.
+            when (input) {
+                is Input.Choose -> timer.choose(now, timer.run, input.option)
+                is Input.Timeout -> if (wait.remainingMs > 0) timer.tick(now + wait.remainingMs, timer.run)
+                else -> error("Unexpected move")
+            }
+            if (saved.accepted == input) Outcome.Ok(saved.step) else Outcome.Err(emptyList())
+        }
+    }
+
+    @Test fun storedCampaignMatchesTheDirectVmAndKeepsTheSkippedQuestionUnvisited() {
+        val episode = jumpingEpisode()
+        val active = VmDeadlines(episode)
+        val waits = WaitCampaign(listOf(active.domain), active::expiry)
+        val campaign = Campaign<World, Input>(1, waits::observe) { _, _, _, policy, rng ->
+            val store = VmStore(episode)
+            check(store.current.wait == DeadlineState(0, 25_000, 25_000, closes))
+            val trace = store.play(policy, rng)
+            val twin = active.play(clean, policy, rng, timer = { 0 to 25_000L })
+            check(trace.journal == twin.journal && trace.journal.single() == store.saved.accepted)
+            check(trace.picks == twin.picks && trace.ops == twin.ops && trace.counts == twin.counts)
+            check(trace.world === store.saved.step.world && store.current.wait == null && store.staged == 1)
+            check(trace.world.clock == if (store.saved.accepted == timeout) closes else before)
+            val result = checkNotNull(trace.world.result)
+            val direct = checkNotNull(twin.world.result)
+            check(result.stats == direct.stats && result.attempts == direct.attempts && result.carry == direct.carry)
+            trace
+        }
+        val mix = PolicyMix<Input> { _, _ -> WaitPolicy(40, expiry = active::expiry) }
+        val report = campaign.run(200, 31, mix, 2).report
+        val outcomes = waits.report(report).single()
+        check(report.stops.single() == mapOf(Stop.ENDED to 200))
+        check(report.ops.single().stream().toArray().toList() == listOf(0, 2, 3))
+        check(report.visits.single() == mapOf(OptionKey(0, 0) to 200))
+        check(outcomes.hits == mapOf(site to 66, skip to 0) && outcomes.missedDeadlines == listOf(1))
+        println("VM + store seed=31 runs=200 timeouts=${outcomes.hits} missed=${outcomes.missedDeadlines}")
+    }
+
+    @Test fun refusedVmExpiryPreservesZeroAndThePriorWorldUntilOneRestoredCommit() {
+        for (option in listOf(0, 1, null)) {
+            val store = VmStore(jumpingEpisode(option, 7))
+            val first = store.saved
+            check(first.save.wait == DeadlineState(0, 7_000, 7_000, closes))
+            store.refuse = true
+            val failed = store.play(WaitPolicy(100, expiry = store.active::expiry), Rng(8))
+            val zero = store.current
+            check(zero.wait == DeadlineState(0, 7_000, 0, closes) && store.staged == 1)
+            check(store.saved == first.copy(save = zero) && failed.world === first.step.world)
+            check(failed.world.clock == before && failed.world.result == null && failed.world.flags.isEmpty())
+            check(failed.stop == Stop.FAULTED && failed.journal.isEmpty() && failed.picks.isEmpty())
+            check(failed.ops.stream().toArray().toList() == listOf(0, 2))
+            check(DeadlineTimer.restore(first.save, store) == null)
+            store.refuse = false
+            val retry = store.play(WaitPolicy(0, expiry = store.active::expiry), Rng(8))
+            check(retry.stop == Stop.ENDED && retry.journal == listOf(timeout) && store.saved.accepted == timeout)
+            check(store.staged == 2 && retry.world.clock == closes && store.current.wait == null)
+            check(DeadlineTimer.restore(zero, store) == null && DeadlineTimer.restore(store.current, store) == null)
+            val result = checkNotNull(retry.world.result)
+            check(result.stats.inputs == 1 && result.attempts.single().settled == option)
+            val expectedFlags = when (option) {
+                0 -> setOf(marked)
+                1 -> setOf(other)
+                else -> emptySet()
+            }
+            check(result.flags == expectedFlags)
+            check(retry.picks == if (option == null) emptyMap() else mapOf(OptionKey(0, option) to 1))
+            val counts = WaitCoverage(store.active.domain, store.active::expiry)
+            counts.record(retry)
+            check(counts.report() == mapOf(Expiry.Deadline(0, option) to 1, skip to 0))
+        }
+    }
+
+    @Test fun refusedManualZeroRetainsTheLastMillisecondAndNeverSetsTheClosingClock() {
+        val store = VmStore(jumpingEpisode(1))
+        val old = checkNotNull(DeadlineTimer.restore(store.current, store))
+        old.lifecycle(0, emptySet())
+        val run = old.run
+        old.tick(24_999, run)
+        val one = store.saved
+        val ordinary = WaitPolicy(0, expiry = store.active::expiry)
+        store.refuse = true
+        val rejected = store.play(ordinary, Rng(8))
+        check(rejected.stop == Stop.FAULTED && rejected.journal.isEmpty() && store.saved.step === one.step)
+        check(store.current.wait?.remainingMs == 1L && store.staged == 1)
+        store.refuse = false
+        old.tick(25_000, run)
+        check(store.current.wait?.remainingMs == 1L && store.saved.accepted == null)
+        val retry = store.play(ordinary, Rng(8))
+        check(retry.stop == Stop.ENDED && retry.journal == listOf(manual) && retry.world.clock == before)
+        check(retry.world.flags == setOf(marked) && retry.picks == mapOf(OptionKey(0, 0) to 1))
+        check(store.current.wait == null && store.saved.accepted == manual && store.staged == 2)
     }
 
     private inner class Store : DeadlineStore {
