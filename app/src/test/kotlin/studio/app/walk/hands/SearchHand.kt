@@ -13,7 +13,10 @@ import studio.kernel.Fold
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 
-/** Types a word: as the answer itself, or to find the row of a message, which it takes and confirms. */
+/**
+ * Types a word: as the answer itself, or to find the row of a message, which it takes and confirms. What stands in a paper
+ * or on the sheet of a picture it looks up where it lies.
+ */
 internal object SearchHand : Hand {
     override val answers = setOf("search")
 
@@ -21,11 +24,11 @@ internal object SearchHand : Hand {
         glass: Glass,
         asked: Asked,
     ) {
-        glass.openTool(asked)
         when (val target = asked.targets.firstOrNull()) {
             is Target.Message -> glass.message(asked, target)
             is Target.Text -> glass.word(asked, target.folded)
-            else -> throw Lost("Nothing to search for")
+            null -> throw Lost("Nothing to search for")
+            else -> glass.showWhereItStands(asked, target)
         }
     }
 
@@ -42,6 +45,7 @@ internal object SearchHand : Hand {
         asked: Asked,
         text: String,
     ) {
+        openTool(asked)
         words(text)
         press(await("the button beside the word") { button(asked.words.text(LexKeys.EVIDENCE_USE)) })
     }
@@ -50,6 +54,7 @@ internal object SearchHand : Hand {
         asked: Asked,
         target: Target.Message,
     ) {
+        openTool(asked)
         val phrase = Fold.normalize(target.fragment)
         words(phrase.split(' ').maxBy(String::length))
         pause(OPENING)

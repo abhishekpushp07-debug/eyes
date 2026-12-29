@@ -1,5 +1,7 @@
 package studio.app.walk
 
+import studio.engine.query.ArgumentFile
+import studio.engine.query.GalleryView
 import studio.engine.query.InteractionView
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
@@ -19,7 +21,15 @@ internal class Asked(
     val words: Lexicon,
     /** Opens a conversation from wherever the player is. */
     val goTo: (ThreadId) -> Unit,
+    /** Opens an app by its kind. */
+    val open: (String) -> Unit,
+    /** The papers and the pictures that lie open to the player now. */
+    val files: () -> List<ArgumentFile>,
+    val gallery: () -> GalleryView?,
 ) {
+    /** The same question with another answer. */
+    fun with(other: Input) = Asked(other, frame, title, pack, words, goTo, open, files, gallery)
+
     val question: InteractionView get() = frame.interaction ?: throw Lost("Nothing is asked")
 
     /** What stands on the option that the road takes. */

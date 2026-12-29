@@ -1,5 +1,7 @@
 package studio.app.walk
 
+import studio.engine.query.argumentFiles
+import studio.engine.query.gallery
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -60,7 +62,18 @@ internal class Walk(
         index: Int,
         way: Way,
     ) {
-        val asked = Asked(beat.input, state, plan.title, plan.pack, words, way::toThread)
+        val asked =
+            Asked(
+                beat.input,
+                state,
+                plan.title,
+                plan.pack,
+                words,
+                way::toThread,
+                way::toAppOf,
+                { session().argumentFiles(state) },
+                { session().gallery(state, plan.title) },
+            )
         glass.picture("e${plan.pack.header.episode}-${index.inc()}-${asked.way}")
         hands.of(asked.way).play(glass, asked)
         var left = PATIENCE

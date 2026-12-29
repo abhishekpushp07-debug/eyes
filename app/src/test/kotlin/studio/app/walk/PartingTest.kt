@@ -24,9 +24,7 @@ internal class PartingTest : WalkCase() {
         ) {
             val input = asked.input as Input.Choose
             val other = asked.question.options.first { it.index != input.option }
-            val crossed =
-                Asked(input.copy(option = other.index), asked.frame, asked.title, asked.pack, asked.words, asked.goTo)
-            OptionHand.play(glass, crossed)
+            OptionHand.play(glass, asked.with(input.copy(option = other.index)))
         }
     }
 }

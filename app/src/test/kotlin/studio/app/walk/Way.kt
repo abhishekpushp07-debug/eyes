@@ -86,6 +86,10 @@ internal class Way(
         glass.pause(STEP)
     }
 
+    /** The first app of that kind on this phone. */
+    fun toAppOf(kind: String) =
+        toApp((title.manifest.apps.firstOrNull { it.kind == kind } ?: throw Lost("No app of the kind \"$kind\"")).id)
+
     /** Home, and from there the app. */
     private fun toApp(id: AppId) {
         val app = title.app(id)

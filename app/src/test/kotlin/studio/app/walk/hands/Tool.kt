@@ -15,16 +15,19 @@ import studio.script.model.ir.Target
 
 /** Opens the tool that the question names: from its introduction, or from the bar when the introduction was put away. */
 internal fun Glass.openTool(asked: Asked) {
-    val kind = asked.way
-    val name =
-        asked.title.manifest.vocab.tools.entries
-            .firstOrNull { it.value == kind }
-            ?.key ?: kind
+    val name = asked.toolName
     val first = await("the way into the tool") { button(name) ?: bar(asked) }
     press(first)
     if (!first.says(name)) press(await("the tool under its bar") { button(name) })
     pause(OPENING)
 }
+
+/** What the title calls the tool of the question. */
+internal val Asked.toolName: String
+    get() =
+        title.manifest.vocab.tools.entries
+            .firstOrNull { it.value == way }
+            ?.key ?: way
 
 /** The bar may say more than the question alone. */
 internal fun Glass.bar(asked: Asked): Seen? =
