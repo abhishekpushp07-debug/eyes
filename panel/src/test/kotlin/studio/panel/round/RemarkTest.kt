@@ -99,7 +99,7 @@ class RemarkTest {
         assertTrue("Who" !in file, "his sentence stays in his own file and goes with it")
 
         make(PHOTO)
-        file = file.replace("\"players\":$DOOR", "\"players\":$FEW")
+        file = file.replace("\"lost\":$LAMP,\"players\":$DOOR", "\"lost\":$FIRST,\"players\":$FEW")
         assertEquals(listOf(place(LAMP)), remarks.all.map { it.place }, "a changed file makes none either")
         assertEquals(FIRST, remarks.unread.size)
     }
