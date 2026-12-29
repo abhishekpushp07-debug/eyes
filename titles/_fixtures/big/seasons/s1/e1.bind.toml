@@ -1,0 +1,299 @@
+# Written by tools/book3/make_big.py. Change the script, not this file.
+
+[[choice]]
+at = "CLOCK · When was list 3 stamped?"
+present = "tool"
+tool = "clock"
+[[choice.option]]
+at = "08.41"
+targets = ['time(08:41,08:41)']
+[[choice.option]]
+at = "08.21"
+targets = ['time(08:21,08:21)']
+
+[[choice]]
+at = "FIND · Search for list 5."
+present = "tool"
+tool = "search"
+[[choice.option]]
+at = "lost 5"
+targets = ['text("lost 5")']
+[[choice.option]]
+at = "slip 5"
+targets = ['text("slip 5")']
+
+[[choice]]
+at = "DIFF · What moved before list 6?"
+present = "tool"
+tool = "compare"
+form = "overlay"
+earlier = "shelf-early"
+later = "shelf-late"
+tapOn = "shelf-late"
+missLimit = 3
+[[choice.option]]
+at = "The crate"
+targets = ['hotspot(shelf-late, crate)']
+[[choice.option]]
+at = "The lamp"
+targets = ['hotspot(shelf-late, lamp)']
+
+[[choice]]
+at = "List 7 is still on the desk."
+present = "action"
+
+[[choice]]
+at = "CROSS · Which slip speaks against list 8?"
+present = "tool"
+tool = "cross"
+missLimit = 3
+[[choice.claim]]
+id = "finished"
+from = 'message(tess-nora,06:46,"List 8 was finished before the van came.")'
+[[choice.option]]
+at = "Newest slip"
+targets = ['against(finished, pin(P06))']
+[[choice.option]]
+at = "Slip before"
+targets = ['against(finished, pin(P05))']
+
+[[choice]]
+at = "Share list 9 with the office?"
+present = "dialog"
+
+[[choice]]
+at = "CLOCK · When was list 13 stamped?"
+present = "tool"
+tool = "clock"
+[[choice.option]]
+at = "09.51"
+targets = ['time(09:51,09:51)']
+[[choice.option]]
+at = "09.31"
+targets = ['time(09:31,09:31)']
+
+[[choice]]
+at = "FIND · Search for list 15."
+present = "tool"
+tool = "search"
+[[choice.option]]
+at = "lost 15"
+targets = ['text("lost 15")']
+[[choice.option]]
+at = "slip 15"
+targets = ['text("slip 15")']
+
+[[choice]]
+at = "DIFF · What moved before list 16?"
+present = "tool"
+tool = "compare"
+form = "overlay"
+earlier = "shelf-early"
+later = "shelf-late"
+tapOn = "shelf-late"
+missLimit = 3
+[[choice.option]]
+at = "The crate"
+targets = ['hotspot(shelf-late, crate)']
+[[choice.option]]
+at = "The lamp"
+targets = ['hotspot(shelf-late, lamp)']
+
+[[choice]]
+at = "List 17 is still on the desk."
+present = "action"
+
+[[choice]]
+at = "CROSS · Which slip speaks against list 18?"
+present = "tool"
+tool = "cross"
+missLimit = 3
+[[choice.claim]]
+id = "finished"
+from = 'message(tess-dorn,08:16,"List 18 was finished before the van came.")'
+[[choice.option]]
+at = "Newest slip"
+targets = ['against(finished, pin(P12))']
+[[choice.option]]
+at = "Slip before"
+targets = ['against(finished, pin(P11))']
+
+[[choice]]
+at = "Share list 19 with the office?"
+present = "dialog"
+
+[[choice]]
+at = "CLOCK · When was list 23 stamped?"
+present = "tool"
+tool = "clock"
+[[choice.option]]
+at = "11.01"
+targets = ['time(11:01,11:01)']
+[[choice.option]]
+at = "10.41"
+targets = ['time(10:41,10:41)']
+
+[[choice]]
+at = "FIND · Search for list 25."
+present = "tool"
+tool = "search"
+[[choice.option]]
+at = "lost 25"
+targets = ['text("lost 25")']
+[[choice.option]]
+at = "slip 25"
+targets = ['text("slip 25")']
+
+[[choice]]
+at = "DIFF · What moved before list 26?"
+present = "tool"
+tool = "compare"
+form = "overlay"
+earlier = "shelf-early"
+later = "shelf-late"
+tapOn = "shelf-late"
+missLimit = 3
+[[choice.option]]
+at = "The crate"
+targets = ['hotspot(shelf-late, crate)']
+[[choice.option]]
+at = "The lamp"
+targets = ['hotspot(shelf-late, lamp)']
+
+[[choice]]
+at = "List 27 is still on the desk."
+present = "action"
+
+[[choice]]
+at = "CROSS · Which slip speaks against list 28?"
+present = "tool"
+tool = "cross"
+missLimit = 3
+[[choice.claim]]
+id = "finished"
+from = 'message(olin-tess,09:45,"List 28 was finished before the van came.")'
+[[choice.option]]
+at = "Newest slip"
+targets = ['against(finished, pin(P20))']
+[[choice.option]]
+at = "Slip before"
+targets = ['against(finished, pin(P19))']
+
+[[choice]]
+at = "Share list 29 with the office?"
+present = "dialog"
+
+[[choice]]
+at = "CLOCK · When was list 33 stamped?"
+present = "tool"
+tool = "clock"
+[[choice.option]]
+at = "12.11"
+targets = ['time(12:11,12:11)']
+[[choice.option]]
+at = "11.51"
+targets = ['time(11:51,11:51)']
+
+[[choice]]
+at = "FIND · Search for list 35."
+present = "tool"
+tool = "search"
+[[choice.option]]
+at = "lost 35"
+targets = ['text("lost 35")']
+[[choice.option]]
+at = "slip 35"
+targets = ['text("slip 35")']
+
+[[choice]]
+at = "DIFF · What moved before list 36?"
+present = "tool"
+tool = "compare"
+form = "overlay"
+earlier = "shelf-early"
+later = "shelf-late"
+tapOn = "shelf-late"
+missLimit = 3
+[[choice.option]]
+at = "The crate"
+targets = ['hotspot(shelf-late, crate)']
+[[choice.option]]
+at = "The lamp"
+targets = ['hotspot(shelf-late, lamp)']
+
+[[choice]]
+at = "List 37 is still on the desk."
+present = "action"
+
+[[choice]]
+at = "CROSS · Which slip speaks against list 38?"
+present = "tool"
+tool = "cross"
+missLimit = 3
+[[choice.claim]]
+id = "finished"
+from = 'message(olin-bram,10:53,"List 38 was finished before the van came.")'
+[[choice.option]]
+at = "Newest slip"
+targets = ['against(finished, pin(P26))']
+[[choice.option]]
+at = "Slip before"
+targets = ['against(finished, pin(P25))']
+
+[[choice]]
+at = "Share list 39 with the office?"
+present = "dialog"
+
+[[choice]]
+at = "CLOCK · When was list 43 stamped?"
+present = "tool"
+tool = "clock"
+[[choice.option]]
+at = "13.21"
+targets = ['time(13:21,13:21)']
+[[choice.option]]
+at = "13.01"
+targets = ['time(13:01,13:01)']
+
+[[choice]]
+at = "FIND · Search for list 45."
+present = "tool"
+tool = "search"
+[[choice.option]]
+at = "lost 45"
+targets = ['text("lost 45")']
+[[choice.option]]
+at = "slip 45"
+targets = ['text("slip 45")']
+
+[[art]]
+at = "pin(P01)"
+assets = ["shelf-early"]
+aspect = "4:3"
+alt = "A shelf with a lamp and a crate."
+[[art.regions]]
+id = "crate"
+shape = "rect"
+coords = [0.10, 0.20, 0.28, 0.40]
+altLabel = "The crate"
+[[art.regions]]
+id = "lamp"
+shape = "rect"
+coords = [0.60, 0.20, 0.28, 0.40]
+altLabel = "The lamp"
+
+[[art]]
+at = "pin(P02)"
+assets = ["shelf-late"]
+aspect = "4:3"
+alt = "The same shelf later."
+[[art.regions]]
+id = "crate"
+shape = "rect"
+coords = [0.10, 0.20, 0.28, 0.40]
+altLabel = "The crate"
+[[art.regions]]
+id = "lamp"
+shape = "rect"
+coords = [0.60, 0.20, 0.28, 0.40]
+altLabel = "The lamp"

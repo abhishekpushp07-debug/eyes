@@ -38,6 +38,12 @@ public sealed interface Intent {
         val target: Target,
     ) : Intent
 
+    /** One post, story or reel was opened. It only looks different from then on, never a story action. */
+    public data class Watch(
+        val playback: Long,
+        val id: String,
+    ) : Intent
+
     /** Mark just one demonstrated tool, keeping newer navigation and read marks intact. */
     public data class CoachSeen(
         val playback: Long,

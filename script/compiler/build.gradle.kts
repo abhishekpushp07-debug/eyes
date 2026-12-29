@@ -13,6 +13,7 @@ dependencies {
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("docs/dsl-diagnostics.md"))
     inputs.file(rootProject.file("docs/bindings.md"))
+    inputs.file(rootProject.file("tools/book3/make_big.py"))
     inputs.dir(rootProject.file("docs/bindings"))
     inputs.files(
         rootProject.fileTree("titles") {

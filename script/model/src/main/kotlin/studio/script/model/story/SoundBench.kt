@@ -21,7 +21,7 @@ public enum class LayerKind { VOICE, ROOM, BEHIND }
 @Serializable
 public enum class SoundSide { LEFT, MIDDLE, RIGHT }
 
-/** One layer: its channels in the shipped file, the same number twice for a layer without sides, and its own picture. */
+/** One layer: its channels in the shipped file, the same number twice for a layer without sides, and its own picture. No two layers share one. */
 @Serializable
 public data class SoundLayer(
     val kind: LayerKind,
@@ -97,7 +97,7 @@ public data class SoundBench private constructor(
 
     private fun apart(): Boolean {
         val used = layers.flatMap { it.channels }
-        return used.size == used.toSet().size && used.sorted() == used.indices.toList() && used.size <= MAX_CHANNELS
+        return used.size == used.toSet().size && used.all { it in FIRST until CHANNELS }
     }
 
     private fun sound(mark: SoundMark): Boolean =
@@ -108,7 +108,10 @@ public data class SoundBench private constructor(
         /** One column of the picture, one packet of the sound file and one frame of an answer are the same 20 ms. */
         public const val FRAME_MS: Int = 20
         public const val MAX_MS: Long = 600_000L
-        public const val MAX_CHANNELS: Int = 4
+
+        /** The file always has the five channels of 5.0, the smallest layout beyond stereo that phones are asked to decode. */
+        public const val CHANNELS: Int = 5
+        private const val FIRST = 0
         private const val START = 0L
 
         public fun frameAt(ms: Long): Int = (ms / FRAME_MS).toInt()

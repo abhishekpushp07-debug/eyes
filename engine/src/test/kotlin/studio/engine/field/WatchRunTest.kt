@@ -66,6 +66,22 @@ class WatchRunTest {
     }
 
     @Test
+    fun `two pictures of one frame are two steps`() {
+        assertEquals(listOf("$FACE kept.gate-view", "$FACE kept.gate-view"), scene.play(kept(FACE, FACE)).told())
+    }
+
+    @Test
+    fun `a frame inside two windows shows the better one`() {
+        val wide = FieldTruth.Window(START, FACE_GONE, Degree.COSTLY)
+        val face = FieldTruth.Window(FACE, FACE_GONE, Degree.CLEAN)
+        for (windows in listOf(listOf(wide, face), listOf(face, wide))) {
+            val watch = scene.copy(truth = FieldTruth.Watch(windows))
+            assertEquals(Degree.CLEAN, watch.play(kept(FACE))?.degree)
+            assertEquals(Degree.COSTLY, watch.play(kept(VAN))?.degree)
+        }
+    }
+
+    @Test
     fun `every roll of a small watch plays and what is no picture is refused`() {
         val frames = listOf(START, VAN, FACE).map { "$it" }
         val written = frames + "-1" + "soon" + ""
