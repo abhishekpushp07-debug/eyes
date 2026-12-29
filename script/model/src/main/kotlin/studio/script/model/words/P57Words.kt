@@ -127,5 +127,6 @@ public object P57Words {
                     "यह कोड किसी और बिल्ड का है। सबसे नए मैसेज वाला कोड लो।",
                     "This code belongs to another build. Use the one from the newest message.",
                 ),
+            *P57AfterWords.lines,
         )
 }
