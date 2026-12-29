@@ -2,6 +2,8 @@
 
 Partial JVM proposal using the retained P28.06 ring and P28.07 opening match. The serial director supplies active deltas and withdraws before a call or phase changes. A newly revealed line retires the old listener and keeps the connected grant. Request fresh focus after each loss or line change. The playback port maps silence to P28.12 show(false) and a fresh start to show(true) then ring or connect on the same occurrence. A rejected start must leave silence. The director owns outgoing MoveOn.
 
+The director may correct a rejected offer before the first grant. Validation failures spend no ring. A granted ring stays spent after withdrawal, timeout or a lost submission reply. A new visit reuses the original duration and remaining budget.
+
 Audio callbacks must return synchronously without throwing or reentry. A null frame requests immediate silence. Only return true once silence is confirmed. A failed stop holds the entire writer, including further submissions and new calls, because playback may still be active.
 
 `focus.advance(activeDeltaMs, Control.Message)` opens the single P28.06 reply when offered. Only the returned sheet can submit its option via `confirm(activeDeltaMs)`. Timeout wins an exact tie. Keep reporting active time while the sheet is open. Cancel dismisses the sheet at the current sample. Losing focus or going into the background retires it. Resume with the original grant and remaining time, then open a fresh sheet. A late confirmation from the old sheet spends no time. The synthetic test uses an option ID. The compiled label, caller thread and delivery still depend on P28.09 and P28.10.

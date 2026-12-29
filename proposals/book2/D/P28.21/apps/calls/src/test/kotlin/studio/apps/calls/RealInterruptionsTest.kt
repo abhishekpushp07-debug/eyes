@@ -15,6 +15,48 @@ internal class RealInterruptionsTest {
     private val host = RealInterruptions(director, audio::add) { _, action -> inputs.add(action) }
     private val choice = Offer.Choice("0", null, "1")
 
+    @Test fun rejectedOfferDoesNotSpendTheRingButAReleasedGrantDoes() {
+        assertNull(host.authorize(open, choice.copy(durationMs = 7000)))
+        assertNull(host.authorize(open, choice.copy(message = "0")))
+        assertNull(host.save)
+        assertTrue(audio.isEmpty())
+        val offer = choice.copy(durationMs = 9000)
+        val grant = assertNotNull(host.authorize(open, offer))
+        val first = assertNotNull(host.request(grant, host.save!!))
+        first.gain()
+        first.advance(3001)
+        first.loss()
+        val copies = List(2) { host.save!!.copy() }
+        val fresh = assertNotNull(host.request(grant, copies.first()))
+        fresh.gain()
+        fresh.advance(5998)
+        assertTrue(inputs.isEmpty())
+        fresh.advance(1, Control.Answer)
+        for (copy in copies) {
+            assertNull(host.request(grant, copy))
+            assertNull(host.authorize(open, offer))
+        }
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
+    }
+
+    @Test fun sameOpeningDoesNotConferOwnershipAcrossWritersOrVisits() {
+        val other = RealInterruptions(director, { true }) { _, _ -> fail() }
+        val grant = assertNotNull(host.authorize(open, choice))
+        val foreign = assertNotNull(other.authorize(open, choice.copy(durationMs = 6000)))
+        val here = assertNotNull(host.request(grant, host.save!!))
+        val there = assertNotNull(other.request(foreign, other.save!!))
+        assertTrue(host.owns(grant, here))
+        assertFalse(host.owns(foreign, here))
+        assertFalse(host.owns(grant, there))
+        assertFalse(host.owns(there))
+        here.loss()
+        val next = assertNotNull(host.request(grant, host.save!!))
+        assertFalse(host.owns(grant, here))
+        assertTrue(host.owns(grant, next))
+        host.withdraw(grant)
+        assertFalse(host.owns(next))
+    }
+
     @Test fun waitingBudgetFreezesAcrossLossAndExactlyOneDeadlineWins() {
         val grant = assertNotNull(host.authorize(open, choice))
         val old = assertNotNull(host.request(grant, host.save!!))

@@ -34,8 +34,10 @@ internal class RealInterruptions(
         if (uncertain || current != null || !selected.matches(open)) return null
         if (state !is Ringing && state !is Dialing && state !is Connected) return null
         if ((state is Ringing) != (offer != null) || (state !is Connected && lineId != null)) return null
-        if (!issued.add(open.id to (state is Connected))) return null
+        val segment = open.id to (state is Connected)
+        if (segment in issued) return null
         val ring = if (offer == null) null else incoming.authorize(open, offer) ?: return null
+        issued.add(segment)
         save = Save(open, state, lineId, 0)
         return Grant(ring).also { current = it }
     }
@@ -55,6 +57,11 @@ internal class RealInterruptions(
         withdraw(grant)
         return false
     }
+
+    // Equal restored openings cannot establish who owns an action or its time budget.
+    fun owns(focus: Focus): Boolean = owner === focus
+
+    fun owns(grant: Grant, focus: Focus): Boolean = current === grant && owns(focus)
 
     fun request(grant: Grant?, restored: Save): Focus? {
         if (grant == null || owner != null || !live(grant) || restored != save) return null
