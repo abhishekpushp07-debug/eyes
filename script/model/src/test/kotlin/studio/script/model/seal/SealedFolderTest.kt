@@ -77,6 +77,17 @@ class SealedFolderTest {
         assertFailsWith<IOException> { verdict.read("s1/e02.pack") }
     }
 
+    /** A delivery may give its files other names. What counts is the path by which the title asks for them. */
+    @Test
+    fun aFileMayLieUnderAnotherNameOnTheDisk() {
+        fun name(path: String) = "unit-" + path.replace('/', '.')
+
+        val disk = sealed().mapKeys { (path, _) -> name(path) }
+        val folder = SealedFolder(title, trusted) { path -> disk[name(path)] ?: throw IOException("No $path") }
+        val verdict = assertIs<SealVerdict.Open>(folder.open { doorKey })
+        for ((path, bytes) in plain) assertContentEquals(bytes, verdict.read(path), path)
+    }
+
     @Test
     fun withoutTrustedKeysEverythingIsAsItWas() {
         val verdict = assertIs<SealVerdict.Open>(open(plain, keys = null))

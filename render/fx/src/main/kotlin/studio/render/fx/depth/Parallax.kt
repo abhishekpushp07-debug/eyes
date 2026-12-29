@@ -2,7 +2,6 @@ package studio.render.fx.depth
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
-import android.graphics.LinearGradient
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.runtime.DisposableEffect
@@ -26,6 +25,7 @@ import studio.render.fx.Fx
 import studio.render.fx.FxParams
 import studio.render.fx.SHADER_API
 import studio.render.fx.ShaderCache
+import studio.render.fx.forget
 import studio.ui.kit.effects.DeviceTier
 import kotlin.math.abs
 
@@ -76,7 +76,7 @@ internal class Parallax(
             onDispose {
                 unsubscribe()
                 // The process cache must not keep the previous photograph alive.
-                if (shader != null) detach(shader)
+                shader?.forget("image", "depthMap")
             }
         }
         Modifier.clipToBounds().drawWithCache {
@@ -104,12 +104,6 @@ internal class Parallax(
                 }
             }
         }
-    }
-
-    private fun detach(shader: RuntimeShader) {
-        val empty = LinearGradient(ZERO, ZERO, ONE, ONE, CLEAR, CLEAR, Shader.TileMode.CLAMP)
-        shader.setInputShader("image", empty)
-        shader.setInputShader("depthMap", empty)
     }
 }
 
@@ -142,7 +136,6 @@ private class Textures(
 }
 
 internal const val SOURCE = "depth/parallax.agsl"
-private const val CLEAR = 0
 private const val ZERO = 0f
 private const val ONE = 1f
 private const val BOTH = 2f

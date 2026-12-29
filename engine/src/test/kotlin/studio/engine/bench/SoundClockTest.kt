@@ -44,6 +44,7 @@ class SoundClockTest {
         val early = SoundClock(hour(0, 1), 180_000)
         assertEquals(clock(23, 58), early.begins)
         assertEquals(clock(0, 1), early.at(180_000))
+        assertEquals(clock(23, 57), SoundClock(hour(0, 1), 180_500).begins, "A begun minute counts before midnight too")
         val late = SoundClock(hour(23, 59), 10_000)
         assertEquals(clock(23, 58), late.begins)
         assertEquals(clock(0, 0), late.at(70_000))

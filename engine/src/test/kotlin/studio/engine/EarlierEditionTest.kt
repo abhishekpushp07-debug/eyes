@@ -259,6 +259,20 @@ internal class EarlierEditionTest {
         assertEquals(asPlayed, yesterday(Build(installed = turned)))
     }
 
+    /** The app was ended while the end of the evening was on the screen, and he opens it once more. */
+    @Test
+    fun heFindsTheEndOfHisEveningAsHeLeftIt() =
+        runTest {
+            val file = finishedEpisode(title.manifest.id.value, SEED).after
+            assertNull(file.current)
+
+            suspend fun end(build: Build) = assertNotNull(build.restore(title, file, SEED).getOrNull()).step.world.seq
+
+            val asPlayed = end(Build(installed = old))
+            assertTrue(asPlayed > NONE)
+            assertEquals(asPlayed, end(Build(installed = turned)))
+        }
+
     private companion object {
         const val NONE = 0
         const val A_WHILE_MS = 1_000L

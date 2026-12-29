@@ -92,15 +92,20 @@ public class AssetPackSource(
             folders.lock(id)
         }
 
-    /** Lets a player in. The phone keeps the key of his door and not the invitation, so the next build knows him. */
+    /**
+     * Lets a player in. The phone keeps the key of his door and not the invitation, so the next build knows him. What is
+     * [agreed] is done before the door counts as open. The right code stays right when the door is open already.
+     */
     public suspend fun admit(
         id: TitleId,
         invitation: Invitation,
+        agreed: suspend (Door) -> Unit = {},
     ): Boolean =
         withContext(dispatchers.io) {
-            val statement = folders.lock(id) ?: return@withContext false
+            val statement = folders.lock(id) ?: folders.seal(id) ?: return@withContext false
             val key = statement.admit(invitation) ?: return@withContext false
             val door = statement.door(invitation.door) ?: return@withContext false
+            agreed(door)
             seal.doors.keep(id, door, key)
             true
         }
@@ -113,6 +118,9 @@ public class AssetPackSource(
 
     /** Takes the key of his door away: the title waits for an invitation again. True when nothing of it is left. */
     public suspend fun dismiss(id: TitleId): Boolean = withContext(dispatchers.io) { seal.doors.forget(id) }
+
+    /** Takes every key of every door away, for a build that has no doors any more. */
+    public suspend fun dismissAll(): Boolean = withContext(dispatchers.io) { seal.doors.forgetAll() }
 
     /** The door through which a player came in here. Nothing in a build that has no doors, as every public one. */
     public suspend fun door(id: TitleId): Door? = withContext(dispatchers.io) { folders.door(id) }

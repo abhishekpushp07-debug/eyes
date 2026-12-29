@@ -1,10 +1,12 @@
 package studio.surfaces.bench
 
+import android.media.AudioManager
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import org.robolectric.RuntimeEnvironment
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ViewFrames
 
@@ -64,4 +66,12 @@ internal class FingerScreen(
     }
 }
 
+/** A phone of the tests is born mute, and then a bench shows its words by itself. */
+internal fun loudPhone() =
+    RuntimeEnvironment
+        .getApplication()
+        .getSystemService(AudioManager::class.java)
+        .setStreamVolume(AudioManager.STREAM_MUSIC, LOUD, FIRST)
+
+private const val LOUD = 5
 private const val FRAME = 16L

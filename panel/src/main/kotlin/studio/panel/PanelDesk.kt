@@ -211,7 +211,7 @@ public class PanelDesk(
             null
         }
 
-    /** Another sentence at the same line is another answer. */
+    /** Another sentence at the same line is another reply. */
     private fun PanelReply.key() = "${at.season}/${at.episode}/${at.line}/${at.edition}/${text.hashCode()}"
 
     private companion object {

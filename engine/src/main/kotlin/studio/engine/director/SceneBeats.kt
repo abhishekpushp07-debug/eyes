@@ -18,7 +18,7 @@ internal fun Playback.enqueueSceneBeats(
                 val beat = item.beats[index]
                 current = current.copy(scene = scene.copy(partialBeats = scene.partialBeats.adding(beat)))
                 skipping = false
-                waitMs = pacing.scale(pacing.readingFor(beat).coerceAtLeast(profile.bubbleGapMs), current.pace)
+                waitMs = pacing.scale(pacing.readingFor(beat).coerceAtLeast(profile.bubbleGapMs), rhythm)
             }
         }
     }
@@ -49,7 +49,7 @@ internal fun Playback.enqueueThreadBeats(
                 val next = DirectorState.ThreadBeats(context.id, shown.adding(item.beats[index]))
                 current = current.copy(threadBeats = next)
                 skipping = false
-                waitMs = pacing.scale(profile.bubbleGapMs, current.pace)
+                waitMs = pacing.scale(profile.bubbleGapMs, rhythm)
             }
         }
     }
@@ -81,6 +81,6 @@ internal fun Playback.readScene() {
     current = current.copy(mode = DirectorMode.REVEALING)
     fixed = false
     readingScene = true
-    waitMs = sceneExitMs(current.pace)
+    waitMs = sceneExitMs(rhythm)
     queue.addFirst { readingScene = false }
 }

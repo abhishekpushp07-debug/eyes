@@ -57,6 +57,7 @@ internal class SealedMini(
     private val days = paths.filter { it.endsWith(PACK) && it != "title.pack" }.map { it.removeSuffix(PACK) }
     private val ring = KeyRing((days + TITLE).associateWith { some(SealedPack.KEY_BYTES) })
     private val door = DoorPlace(MINI_ID, ONE, BuildMark.create(some(BuildMark.LENGTH)))
+    val mark get() = door.mark
     val invitation = Invitation.create(ONE, some(Invitation.RANDOM_BYTES))
 
     private fun some(size: Int) = ByteArray(size).also(random::nextBytes)
@@ -101,7 +102,7 @@ internal class SealedMini(
             }
         val text = index + mapOf("title" to JsonPrimitive(id.value), "files" to JsonArray(rows))
         val list = CanonicalJson.encode(JsonObject.serializer(), JsonObject(text))
-        val statement = SealStatement(id, ONE, Hash.sha256(list).hex, days, emptyList()).encode()
+        val statement = SealStatement(id, ONE, Hash.sha256(list).hex, days, LANGUAGE).encode()
         val signature = PackSignature.sign(statement, signer).encode()
         val all = files + mapOf("index.json" to list, "seal.json" to statement, "seal.sig" to signature)
         for ((path, bytes) in all) write(path, bytes, id)
