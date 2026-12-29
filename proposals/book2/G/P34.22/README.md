@@ -141,12 +141,36 @@ the next acknowledgement. None of the old callbacks can act. The new draw still 
 Switch languages and back with identical date forms. A late callback from the original
 reader cannot restore the old pin. Only a new renderer acknowledgement can contribute.
 
-Synthetic JVM calls only. The application still needs to adopt PhoneNotebook, supply localized
+The notebook checks use synthetic JVM calls only. The application still needs to adopt PhoneNotebook, supply localized
 labels and ordinary actions, wire actual history storage and evidence navigation, and collect receipts
 from the real pin, document and group renderers. A Compose effect alone cannot prove a row
 was drawn. Measure replay, incremental and UI costs before
 adoption. The JVM recorders
 exercise wheel configuration and callbacks only. Native gestures, focus, view reuse, the
-actual mini, Android compilation, TalkBack, both themes,
+actual mini, full Android application build, TalkBack, both themes,
 PhoneSmall 1.3, CaseShots and real device evidence remain open. No adoption before P25.25,
 owner GO and the approved P26.01 baseline.
+
+## Mounted case navigation
+
+Run `bash android/check.sh LIB HOST G` from this folder with the existing P32.01 offline
+Compose and Robolectric host documented in P32.22. G holds all sibling drafts. The runner
+compiles the case pages with P32.22's typed mount and shared test fixture. No notebook stand-ins
+are on the Android classpath. These synthetic checks use a live ComposeView and the merged
+semantics tree. They do not produce CaseShots, drive TalkBack or exercise the mini title.
+
+- Mount CaseBoardScreen with the retained reader, a localized slot formatter and CaseA11y.board
+  bound to the same CaseBoard as touch. Read the asker, demand, occupied slots, tray and order.
+  A visit to a tray item withdraws the old preview. Remove the screen on interruption, then supply
+  a fresh preview on return. Preserve the question and completed order. A retained confirmation
+  or spoken arrival from the previous page cannot act on the returned view.
+- Keep the original return ticket with the writer through disposal. A pending page has no
+  exhibit actions. Never use parent acknowledgement or dismissal as settlement. Advance generation
+  after the matching terminal result or an external edit. A refusal restores the previous slots.
+  Acceptance returns the exhibit to the tray. Both require fresh confirmation.
+- Supply CaseA11y.Lanes.read directly to ForensicsScreen. Mount HearingScreen with CaseA11y.hearing.
+  Keep generation stable through ordinary actions. Change it when replacing the layout or
+  preview. Only the document radio group chooses a line. Play and pause belong to the note region.
+  Use a fresh stagedArrival capture after each reading and send only an actual revealed message.
+  The mounted playback test supplies an immediate sample. Passive redraw from delayed player
+  callbacks, production navigation, renderer, delivery and writer integration remain open.
