@@ -17,5 +17,7 @@ counts = { "north gate" = 9, "Ines Holm" = 0 }
 | `paper` | `counts` | Words and how often they stand in the whole paper. Never fewer than on the pages that are shown. |
 
 - `0` is an answer: the phone then says that the words stand nowhere in the paper. It is refused if they stand on a page that is shown.
+- One word has one number. `North Gate` and `north-gate` are the same word.
+- Nobody can read the words out of the finished game. They are stored as a code that only fits whoever types the same word.
 - For words without a number the phone says that it knows only the pages it holds. State every word a question asks about.
 - Capitals, accents and hyphens do not matter. The last word may go on, so `gate` also finds `gates`.

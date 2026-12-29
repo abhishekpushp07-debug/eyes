@@ -50,7 +50,7 @@ internal class FeedActs(
     val returned: () -> Unit = {},
 )
 
-/** What came in while he reads waits above, and a word says so. */
+/** What came in while he reads waits above, and a word says so. [modifier] is for the list. */
 @Composable
 internal fun FeedScreen(
     feed: FeedFace,
@@ -65,7 +65,7 @@ internal fun FeedScreen(
     val arrivals = rememberArrivals(feed.entries, scroll)
     val held = arrivals.waiting(feed.entries)
     val scope = rememberCoroutineScope()
-    Column(modifier.fillMaxSize().background(Studio.colors.surface0)) {
+    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Header(feed.title, style.words, acts.search) {
             if (held > NONE) {
                 Newer(style.words, feed.entries.take(held).count { it is PostFace }) {
@@ -74,7 +74,7 @@ internal fun FeedScreen(
             }
         }
         val rows = remember(feed, held) { feedRows(feed, held) }
-        scroll.StudioLazyColumn(reverseLayout = false, modifier = Modifier.fillMaxSize().then(arrivals.watch())) {
+        scroll.StudioLazyColumn(reverseLayout = false, modifier = modifier.fillMaxSize().then(arrivals.watch())) {
             items(rows, key = { it.key }, contentType = { it.type }) { row ->
                 FeedRowView(row, feed, style, acts, if (Studio.reduceMotion) Modifier else Modifier.animateItem())
             }

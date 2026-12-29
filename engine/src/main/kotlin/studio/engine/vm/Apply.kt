@@ -25,7 +25,7 @@ internal fun Execution.accept(input: Input): String? {
         }
     if (issue == null) {
         recordInput(input)
-        if (world.endingBookmark(input)) world = world.copy(result = world.finish())
+        if (world.endingBookmark(input)) world = world.copy(result = finish())
     }
     return issue
 }

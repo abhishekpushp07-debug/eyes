@@ -8,6 +8,8 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import studio.apps.social.live.RoomSamples
+import studio.apps.social.live.StreamPage
 import studio.apps.social.reel.ReelSamples
 import studio.media.video.api.VideoEngine
 import studio.media.video.fake.FakeVideoEngine
@@ -19,6 +21,7 @@ import studio.script.model.story.Post
 import studio.script.model.story.Reel
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
+import studio.ui.kit.StudioTheme
 import studio.ui.testkit.audit.JourneyAudit
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -34,7 +37,7 @@ internal class SocialA11yTest(
     private val print: Float,
 ) {
     private val before = RuntimeEnvironment.getFontScale()
-    private val audit = JourneyAudit(setOf("feed", "post", "comment", "person", "story", "reel", "held"), print)
+    private val audit = JourneyAudit(setOf("feed", "post", "comment", "person", "story", "reel", "held", "room"), print)
     private val film = ReelSamples.film()
     private val pack =
         evening(
@@ -91,8 +94,15 @@ internal class SocialA11yTest(
             touch(FILM)
             look("held")
         }
+        lookIntoTheRoom()
         audit.verify(emptyMap())
     }
+
+    private fun lookIntoTheRoom() =
+        onScreen({ StudioTheme { spokenIn(ENGLISH) { StreamPage(RoomSamples.live, {}) } } }) {
+            advance(SETTLED)
+            audit.observe("room", view, dark = true)
+        }
 
     @Test
     fun aPostIsReadBeforeItsCommentsAndThePageBeforeBoth() =
@@ -162,6 +172,7 @@ internal class SocialA11yTest(
         private const val VISIT = "Look who came by tonight"
         private const val FILM = "A man crosses the room"
         private const val PAGES = 6
+        private const val SETTLED = 64L
         private const val BOAT = "The last boat is the best one"
 
         @JvmStatic

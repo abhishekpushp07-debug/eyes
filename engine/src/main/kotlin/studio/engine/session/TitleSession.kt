@@ -75,7 +75,7 @@ public class TitleSession(
             gate,
             episodes,
             storage,
-            archive::showed,
+            archive::found,
         )
 
     private val hurryObserver =

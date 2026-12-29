@@ -88,6 +88,16 @@ internal class StoryScreenTest {
         reading { assertEquals(null, open) }
     }
 
+    /** After a kill the page comes back with the story it stood on, and that one may be over by then. */
+    @Test
+    fun whatIsGoneDoesNotLeadToTheStoryOfSomebodyElse() {
+        change(ANN) { it.gone() }
+        reading {
+            assertEquals(null, open)
+            assertEquals(emptyList(), looked)
+        }
+    }
+
     @Test
     fun theStoryLooksAtOneAfterTheOther() =
         reading {

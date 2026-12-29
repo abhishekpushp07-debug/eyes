@@ -15,6 +15,7 @@ import studio.engine.world.EpisodeResult
 import studio.engine.world.PlayerPin
 import studio.engine.world.Replay
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
@@ -125,7 +126,7 @@ internal class ReplayCodes(
             is Input.Choose -> add(choices.position(input))
             is Input.Present -> present(input)
             is Input.PinIt -> addAll(listOf(PIN, pins.position(input.pin)))
-            is Input.SavePin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
+            is Input.SavePin -> save(input)
             is Input.DropPin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
             is Input.Hint -> addAll(listOf(HINT, input.interaction))
             is Input.Timeout -> addAll(listOf(TIMEOUT, input.interaction))
@@ -147,6 +148,11 @@ internal class ReplayCodes(
         addAll(listOf(tag, threads.position(thread), seq))
         if (episode != null) add(episode)
         if (part != null || episode != null) word(part?.address.orEmpty())
+    }
+
+    private fun MutableList<Int>.save(input: Input.SavePin) {
+        pin(input.tag(), input.thread, input.seq, input.part, input.episode)
+        if (input.episode != null) add(input.evidence?.let { pins.position(it) } ?: ANY)
     }
 
     private fun Input.SavePin.tag() =
@@ -226,7 +232,7 @@ internal class ReplayCodes(
 
             DROP_PART -> Input.DropPin(threads[next()], next(), part(limit))
 
-            SAVE_EARLIER -> earlier(limit).run { Input.SavePin(thread, seq, part, episode) }
+            SAVE_EARLIER -> earlier(limit).run { Input.SavePin(thread, seq, part, episode, evidence()) }
 
             DROP_EARLIER -> earlier(limit).run { Input.DropPin(thread, seq, part, episode) }
 
@@ -272,6 +278,8 @@ internal class ReplayCodes(
     private fun Iterator<Int>.word(limit: Int): String = String(CharArray(size(limit)) { next().toChar() })
 
     private fun Iterator<Int>.part(limit: Int): Target = requireNotNull(addressed(word(limit)))
+
+    private fun Iterator<Int>.evidence(): PinId? = next().takeIf { it != ANY }?.let(pins::get)
 
     /** No letters mean the whole row. */
     private fun Iterator<Int>.earlier(limit: Int): PlayerPin {
