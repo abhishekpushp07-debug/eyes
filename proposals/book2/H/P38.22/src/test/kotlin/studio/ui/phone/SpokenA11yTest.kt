@@ -790,6 +790,44 @@ class PoliteReaderTest {
 
     private val host = SpokenA11yHost(true, true, surface("rec"))
 
+    @Test fun detachedDescriptionResumesWithTheReaderAndMuteSettingsAtReturn() {
+        host.present(line.copy(sounds = listOf("[tone]", "[tap]")))
+        val old = posted.keys.single()
+        host.setAttached(1, false)
+        host.output(readerOn = false, soundOn = false)
+        assertEquals(listOf(old), cancelled)
+        posted.getValue(old)(Event.CANCELLED)
+        evidence[old] = setOf(Event.DRAINED)
+        host.reconcile()
+        assertEquals(listOf("rec [tone]", "read [tone]"), log)
+        host.output(readerOn = true, soundOn = false)
+        repeat(2) { host.setAttached(1, true) }
+        assertEquals(listOf("rec [tap]", "read [tap]"), log.drop(2))
+        val next = posted.values.last()
+        next(Event.FINISHED)
+        next(Event.DRAINED)
+        assertEquals(listOf("rec A • one", "read A • one"), log.drop(4))
+    }
+
+    @Test fun pendingReplacementWaitsForItsOwnSurfaceAndIgnoresStaleLifecycleEvents() {
+        host.present(line)
+        val old = posted.values.single()
+        host.setAttached(1, false)
+        host.present(line.copy(occurrence = 2, caption = "B"), surface("call"))
+        host.setAttached(2, false)
+        host.output(readerOn = true, soundOn = false)
+        old(Event.DRAINED)
+        old(Event.CANCELLED)
+        host.setAttached(1, true)
+        assertEquals(2, log.size)
+        host.setAttached(2, true)
+        host.setAttached(1, false)
+        val next = posted.values.last()
+        next(Event.FINISHED)
+        next(Event.DRAINED)
+        assertEquals(listOf("call [tone]", "read [tone]", "call B", "read B"), log.drop(2))
+    }
+
     @Test fun repeatedSoundsNeedTheirOwnTerminalResultAndDrainInEitherOrder() {
         host.present(line.copy(sounds = listOf("[tone]", "[tone]")))
         val first = posted.values.single()
@@ -891,6 +929,38 @@ class SpokenVoiceTest {
     )
     private fun surface(show: (Display) -> Unit = {}) = SpokenOutput(show, reader::read, voice::speak)
     private val host = SpokenA11yHost(true, true, surface())
+
+    @Test fun skipRetiresAConfirmedMuteFallbackBeforeTheSurfaceReturns() {
+        host.present(line)
+        host.setAttached(1, false)
+        host.output(readerOn = true, soundOn = false)
+        val old = voices.getValue(1)
+        old(Event.CANCELLED)
+        old(Event.DRAINED)
+        host.skip(1)
+        host.setAttached(1, true)
+        host.present(line.copy(occurrence = 2, caption = "next"))
+        assertEquals(listOf("play 1", "cut 1 30", "read next"), log)
+    }
+
+    @Test fun detachingDuringTheSettingsReadDefersTheDecisionUntilReturn() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(true, true, surface(), sample = {
+            samples++
+            if (samples == 1 || samples == 3) current.setAttached(1, false)
+            Settings(readerOn = samples != 3, soundOn = samples < 4, soundCaptions = true)
+        })
+        current.present(line.copy(sounds = listOf("[tone]")))
+        assertTrue(log.isEmpty())
+        current.setAttached(1, true)
+        assertEquals(listOf("read [tone]"), log)
+        readers.single()(Event.FINISHED)
+        readers.single()(Event.DRAINED)
+        assertEquals(listOf("read [tone]"), log)
+        current.setAttached(1, true)
+        assertEquals(listOf("read [tone]", "read caption"), log)
+    }
 
     @Test fun readerRecoveryRequestedDuringPostWaitsForTheRequestBeforeProbing() {
         val region = PoliteReader(
@@ -1424,6 +1494,22 @@ class VoiceSinkTest {
         null
     }, transport::speak))
     private val line = Line(1, "A", voiced = true)
+
+    @Test fun muteWhileDetachedKeepsTheCaptionUntilTheSurfaceReturnsAndTheReaderIsOn() {
+        host.present(line)
+        detached = true
+        host.setAttached(1, false)
+        host.output(readerOn = true, soundOn = false)
+        event(TransportEvent.CANCELLED)
+        event(TransportEvent.CLOSED)
+        buffers.forEach { it() }
+        host.reconcile()
+        assertTrue(reads.isEmpty())
+        delayedDrain()
+        detached = false
+        repeat(2) { host.setAttached(1, true) }
+        assertEquals(listOf("A"), reads)
+    }
 
     @Test fun cancelledListenerAtHandoffCanRecoverOnlyAfterTheOldFadeRetires() {
         host.present(line)

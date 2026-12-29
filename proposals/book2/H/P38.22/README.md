@@ -75,6 +75,20 @@ The pinned clip player lacks these acknowledgements. These signals and fade requ
 
 Use one `SpokenA11yHost(readerOn, soundOn, defaultOutput)` on the UI thread for the recorder and connected call. Supply `present(line, output)` with each surface's `SpokenOutput(show, readPolitely, speak)`. Occurrences strictly increase across surfaces, including revisits. Reuse an ID for focus changes or recomposition. Send `skip(id)` on skip and `output(readerOn, soundOn)` for settings changes.
 
+When a surface temporarily loses its output, call `setAttached(id, false)` before disconnecting it.
+Keep the request's listener or probe alive and keep forwarding settings. Mute and skip can still cut
+the existing request. The host holds new displays and speech until the same binding can accept them
+again. Then call `setAttached(id, true)`. This checks the original request for missed callbacks and
+applies the latest reader and sound settings before continuing. A different surface presents a new
+occurrence. A permanently dismissed line needs `skip(id)`. Late attachment changes for old IDs are ignored.
+
+Run `PoliteReaderTest.detachedDescriptionResumesWithTheReaderAndMuteSettingsAtReturn` and
+`VoiceSinkTest.muteWhileDetachedKeepsTheCaptionUntilTheSurfaceReturnsAndTheReaderIsOn`.
+Detach during a description or recording, mute and confirm cancellation and drain before returning.
+Previously the host sent remaining output to the absent surface. On return the reader now announces
+only the remaining descriptions and the muted caption once. These JVM checks simulate attachment
+notifications and audio completion. Android lifecycle wiring and TalkBack verification remain open.
+
 A replacement snapshots its text and descriptions immediately. If the previous surface is still speaking or fading, the host waits for confirmed silence before choosing how to present the new line. Turning the reader on during that wait includes each queued sound description. Unmuting before the first display allows a voiced line to play. Skipping a queued occurrence retires it, even if the same ID is submitted again.
 
 Pass all candidate descriptions in order and a complete caption with any speaker label. The optional

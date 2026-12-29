@@ -160,9 +160,17 @@ internal class SpokenA11yHost(
     private val defaultOutput = output
     private var surface = output
     private var current: Long? = null
+    private var attached = true
 
     // Visual timing can outlive the reader token, even with the reader disabled.
     fun isCurrent(occurrence: Long): Boolean = current == occurrence
+
+    // Keep the old request reachable for cuts and probes while its surface cannot take new output.
+    fun setAttached(occurrence: Long, attached: Boolean) {
+        if (!isCurrent(occurrence) || this.attached == attached) return
+        this.attached = attached
+        if (attached) reconcile()
+    }
 
     private val policy = SpokenA11y(readerOn, soundOn)
     private val displays = ArrayDeque<SpokenA11y.Display>()
@@ -179,6 +187,7 @@ internal class SpokenA11yHost(
     fun present(line: SpokenA11y.Line, output: Output = defaultOutput) {
         if (!policy.queue(line)) return
         current = line.occurrence
+        attached = true
         displays.clear()
         wanted = null
         surface = output
@@ -186,7 +195,10 @@ internal class SpokenA11yHost(
     }
 
     fun skip(occurrence: Long) {
-        if (current == occurrence) current = null
+        if (current == occurrence) {
+            current = null
+            attached = true
+        }
         displays.removeAll { it.occurrence == occurrence }
         apply(policy.skip(occurrence))
     }
@@ -239,6 +251,7 @@ internal class SpokenA11yHost(
         }
         // Settings notifications can lag a description or fade. Keep the old token until the read returns.
         if (mayContinue && !sampleFailed && isCurrent(token.occurrence)) refresh(token.occurrence)
+        if (!attached && isCurrent(token.occurrence)) return
         playing = null
         completed = null
         stopping = false
@@ -270,7 +283,9 @@ internal class SpokenA11yHost(
                 probeRequested = null
                 val result = completed
                 if (result != null) {
-                    complete(checkNotNull(playing).token, result)
+                    val token = checkNotNull(playing).token
+                    if (!attached && isCurrent(token.occurrence)) return
+                    complete(token, result)
                     continue
                 }
                 if (stopping) return
@@ -283,9 +298,10 @@ internal class SpokenA11yHost(
                         stopping = true
                         current.output.cut(current.token) { ended(current.token) }
                     }
+                    !attached -> return
                     pending != null -> {
                         refresh(pending.occurrence)
-                        if (policy.pending !== pending) continue
+                        if (policy.pending !== pending || !attached) continue
                         apply(policy.begin(settings.soundCaptions))
                     }
                     displays.isNotEmpty() -> surface.display(displays.removeFirst())
