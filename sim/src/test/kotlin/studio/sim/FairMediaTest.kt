@@ -140,11 +140,16 @@ internal class FairMediaTest {
     fun aFilmNobodyAskedAboutWasSeenAllTheSameAndAnotherOneIsNoHelp() {
         val whole = episode(both, branch = false)
 
-        fun after(film: String): Int {
-            val header = whole.pack.header.copy(assetRefs = listOf(AssetRef(film, "clip", false, op = 0)))
+        fun after(name: String): Int {
+            val header = whole.pack.header.copy(assetRefs = listOf(AssetRef(name, "clip", false, op = 0)))
+            val table =
+                FilmTable.TABLE.run {
+                    mapOf(this.name to encode(FilmTable(listOf(film.copy(id = AssetId(name))))))
+                }
             val quiet =
                 EpisodePack(header, both + Op.Lock("End", true), pins = listOf(pin), direction = whole.pack.direction)
-            val first = LoweredEpisode(quiet, OpSourceMap(whole.sources.refs.take(3)))
+            val seen = quiet.withTables(emptyMap(), table)
+            val first = LoweredEpisode(seen, OpSourceMap(whole.sources.refs.take(3)))
             return FairMedia(title, listOf(first, later(whole))).unfair(20, 1).size
         }
         assertEquals(0, after("call"))
