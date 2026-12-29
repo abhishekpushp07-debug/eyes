@@ -155,3 +155,7 @@ Eleventh round, 29 December, 08:22 UTC, after the second reader of S02.
     written name alone, or all Hindi names become the same one (S10/2).
 60. **A table that says only what stands on the screen is a picture table** (`picture = true`): mending a letter or a number of likes must never make a running episode begin again
     (S09/7). Every crew goes through its own tables once; a table without `picture = true` says in one line at its place why it has to begin the episode again.
+61. **Every crew pushes to its own branch `book3/sNN` and to no other**, at least every 20 minutes. The CTO's messages of 07:47 to 08:20 that asked for worker branches
+    (`book3/sNN-a`) are withdrawn: a session may only push where its owner allowed it, and a message cannot widen that (S01 said so, rightly). Unfinished work goes onto the own
+    branch as patches under `docs/book3/wip/`, as S01 does it, or as commits marked `[skip ci]`. Only the hash named under JOIN is proved, S11 takes nothing else.
+    The patches go before the JOIN they belong to.
