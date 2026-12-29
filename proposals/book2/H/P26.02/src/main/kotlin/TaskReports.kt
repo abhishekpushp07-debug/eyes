@@ -11,7 +11,10 @@ internal class TaskReports(
     private val scratch: Path,
 ) : AutoCloseable {
     private val run = owner.open(producers)
-    private class Directory(val path: Path, val key: Any)
+    private class Directory(val path: Path, val key: Any, val producerPath: String)
+    private class Started(val task: Any, val path: String, val case: String)
+    private val running = IdentityHashMap<Any, Started>()
+    private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
     private val outputs = IdentityHashMap<Any, Directory>()
 
     private fun directoryKey(path: Path): Any {
@@ -25,7 +28,7 @@ internal class TaskReports(
         if (!run.beforeRead(task, path)) return null
         return try {
             val dir = Files.createTempDirectory(scratch, "reports-")
-            outputs[task] = Directory(dir, directoryKey(dir))
+            outputs[task] = Directory(dir, directoryKey(dir), path)
             dir
         } catch (failure: Exception) {
             run.cancel()
@@ -33,18 +36,31 @@ internal class TaskReports(
         }
     }
 
-    fun afterTest(task: Any, path: String, className: String?, name: String, passed: Boolean): Boolean {
-        if (className.isNullOrBlank() || name.isBlank()) {
-            run.cancel()
-            return false
-        }
-        return run.result(task, path, reportId(className, name), passed)
+    private fun reject(): Boolean {
+        run.cancel()
+        return false
+    }
+
+    @Synchronized
+    fun beforeTest(task: Any, path: String, descriptor: Any, className: String?, name: String): Boolean {
+        if (outputs[task]?.producerPath != path || !seen.add(descriptor)) return reject()
+        if (className.isNullOrBlank() || name.isBlank()) return reject()
+        running[descriptor] = Started(task, path, reportId(className, name))
+        return true
+    }
+
+    @Synchronized
+    fun afterTest(task: Any, path: String, descriptor: Any, passed: Boolean): Boolean {
+        val started = running.remove(descriptor) ?: return reject()
+        if (started.task !== task || started.path != path) return reject()
+        return run.result(task, path, started.case, passed)
     }
 
     // Called after the task's event stream and XML writer have both closed.
     @Synchronized
     fun finish(task: Any, path: String, outcome: ProducerSwitch.Outcome): Boolean {
         val files = try {
+            require(running.values.none { it.task === task })
             val dir = requireNotNull(outputs.remove(task))
             require(outcome == ProducerSwitch.Outcome.FRESH && directoryKey(dir.path) == dir.key)
             Files.newDirectoryStream(dir.path).use { entries ->
@@ -62,8 +78,23 @@ internal class TaskReports(
         return run.drainXml(task, path, outcome, files)
     }
 
-    fun consume(readInputs: () -> ProducerSwitch.Inputs, effect: (List<LedgerEligibility.Row>) -> Unit) =
-        run.consume(readInputs, effect)
+    // A terminal supervisor callback must retire even an incomplete invocation.
+    @Synchronized
+    fun complete(
+        succeeded: Boolean,
+        readInputs: () -> ProducerSwitch.Inputs,
+        effect: (List<LedgerEligibility.Row>) -> Unit,
+    ): Boolean = try {
+        succeeded && run.consume(readInputs, effect)
+    } finally {
+        close()
+    }
 
-    override fun close() = run.cancel()
+    @Synchronized
+    override fun close() {
+        run.cancel()
+        running.clear()
+        seen.clear()
+        outputs.clear()
+    }
 }

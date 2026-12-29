@@ -35,10 +35,12 @@ java -cp "$out:$cp" org.junit.runner.JUnitCore ProducerSwitchTest LedgerEligibil
 
 Use TaskReports for default Gradle XML. Supply a private build scratch parent.
 Configure the exact directory returned by start for each task. Keep binary
-results elsewhere. Forward leaf class, name and success through afterTest.
+results elsewhere. Pass the same leaf descriptor instance to beforeTest
+and afterTest. Forward class and name at start and success at finish. Preserve callback order.
 After all callbacks and writes close call finish with the actual task outcome.
-Consume once only upon overall build success, then close and remove scratch.
+Call complete once with overall build success or failure. Close on interruption
+and remove scratch after writers stop.
 Abort on false, null or exception. This assumes trusted writers, stable file
 keys, no external modification and bounded reports. It rejects unexpected
 entries, directory substitution with a different key and symbolic links.
-Gradle registration, supervisor failure and device evidence remain open.
+Gradle registration, actual process loss and device evidence remain open.

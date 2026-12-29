@@ -17,7 +17,7 @@ class TaskReportsTest {
         if (both) add(ProducerSwitch.Producer(":b", b, cases))
     }, temp.root.toPath())
 
-    private fun consume(run: TaskReports) = run.consume({
+    private fun consume(run: TaskReports) = run.complete(true, {
         ProducerSwitch.Inputs(
             listOf(listOf(LedgerEligibility.Definition("item", setOf("JVM")))),
             listOf(LedgerEligibility.Row("item", "done")),
@@ -30,10 +30,11 @@ class TaskReportsTest {
             val second = checkNotNull(run.start(b, ":b"))
             check(first != second)
             for (dir in listOf(first, second)) Files.writeString(dir.resolve("TEST-Suite.xml"), xml)
-            check(run.afterTest(b, ":b", "Suite", "case", true))
+            check(run.beforeTest(b, ":b", b, "Suite", "case"))
+            check(run.afterTest(b, ":b", b, true))
             check(run.finish(b, ":b", fresh))
-            check(!consume(run))
-            check(run.afterTest(a, ":a", "Suite", "case", true))
+            check(run.beforeTest(a, ":a", a, "Suite", "case"))
+            check(run.afterTest(a, ":a", a, true))
             check(run.finish(a, ":a", fresh))
             check(consume(run) && !consume(run))
         }
@@ -43,7 +44,8 @@ class TaskReportsTest {
         val stale = Files.writeString(temp.root.toPath().resolve("TEST-old.xml"), xml)
         for (mode in 0..3) listener().use { run ->
             val dir = checkNotNull(run.start(a, ":a"))
-            check(run.afterTest(a, ":a", "Suite", "case", true))
+            check(run.beforeTest(a, ":a", a, "Suite", "case"))
+            check(run.afterTest(a, ":a", a, true))
             val file = dir.resolve("TEST-Suite.xml")
             when (mode) {
                 0 -> Unit
@@ -65,9 +67,10 @@ class TaskReportsTest {
     @Test fun invalidLeafRetiresEvenAfterSuccessfulDrain() {
         listener().use { run ->
             Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), xml)
-            check(run.afterTest(a, ":a", "Suite", "case", true))
+            check(run.beforeTest(a, ":a", a, "Suite", "case"))
+            check(run.afterTest(a, ":a", a, true))
             check(run.finish(a, ":a", fresh))
-            check(!run.afterTest(a, ":a", null, "late", true))
+            check(!run.afterTest(a, ":a", Any(), true))
             check(!consume(run))
         }
     }
@@ -79,8 +82,61 @@ class TaskReportsTest {
             xml.replace("tests=", """disabled="1" tests="""),
         )) listener().use { run ->
             Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), bad)
-            check(run.afterTest(a, ":a", "Suite", "case", true))
+            check(run.beforeTest(a, ":a", a, "Suite", "case"))
+            check(run.afterTest(a, ":a", a, true))
             check(!run.finish(a, ":a", fresh) && !consume(run))
+        }
+    }
+
+    @Test fun equalDescriptorsCannotExchangeResultsAcrossTasks() {
+        data class Leaf(val id: Int)
+        for (mode in 0..3) listener(true).use { run ->
+            val x = Leaf(1)
+            val y = Leaf(1)
+            checkNotNull(run.start(a, ":a"))
+            checkNotNull(run.start(b, ":b"))
+            check(run.beforeTest(a, ":a", x, "Suite", "case"))
+            check(!when (mode) {
+                0 -> run.afterTest(a, ":a", y, true)
+                1 -> run.afterTest(b, ":b", x, true)
+                2 -> run.beforeTest(b, ":b", x, "Suite", "case")
+                else -> run.afterTest(a, ":b", x, true)
+            })
+            check(!consume(run))
+        }
+    }
+
+    @Test fun unfinishedExtraLeafBlocksMatchingXml() {
+        listener().use { run ->
+            Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), xml)
+            check(run.beforeTest(a, ":a", b, "Suite", "extra"))
+            check(run.beforeTest(a, ":a", a, "Suite", "case"))
+            check(run.afterTest(a, ":a", a, true))
+            check(!run.finish(a, ":a", fresh))
+            check(!consume(run))
+        }
+    }
+
+    @Test fun failedOrPrematureCompletionIsTerminal() {
+        for (early in listOf(false, true)) listener().use { run ->
+            Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), xml)
+            check(run.beforeTest(a, ":a", a, "Suite", "case"))
+            check(run.afterTest(a, ":a", a, true))
+            if (!early) check(run.finish(a, ":a", fresh))
+            check(!run.complete(early, { error("read") }) { error("credit") })
+            if (early) check(!run.finish(a, ":a", fresh))
+            check(!consume(run))
+        }
+    }
+
+    @Test fun completedDescriptorCannotStartAnotherLeaf() {
+        listener(true).use { run ->
+            checkNotNull(run.start(a, ":a"))
+            checkNotNull(run.start(b, ":b"))
+            check(run.beforeTest(a, ":a", a, "Suite", "case"))
+            check(run.afterTest(a, ":a", a, true))
+            check(!run.beforeTest(b, ":b", a, "Suite", "case"))
+            check(!consume(run))
         }
     }
 }
