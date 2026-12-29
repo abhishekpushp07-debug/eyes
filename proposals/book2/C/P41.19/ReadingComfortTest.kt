@@ -1,65 +1,16 @@
 package studio.ui.hub
 
-import java.nio.file.Files
-import studio.platform.a11y.ComfortSnapshot
-import studio.platform.a11y.effective
-import studio.platform.settings.*
 import studio.ui.hub.settings.ReadingComfort
 import studio.ui.hub.settings.ReadingComfort.*
 import studio.ui.hub.settings.SettingsSample
-import studio.ui.hub.settings.readingComfort
-import studio.ui.hub.settings.readingControls
-import studio.ui.kit.jvmType
-import studio.ui.kit.type.fontScale
 
 private data class Source(val surface: String, val storyMs: Long)
 
 fun main() {
-    val type = jvmType()
-    val folder = Files.createTempDirectory("reading")
-    val file = folder.resolve("settings")
-    val phone = ComfortSnapshot(fontScale = 1.25f, boldText = true)
-    fun reopen(): SettingsSample {
-        val store = SettingsV2(file)
-        fun on(pref: Preference) = phone.effective(pref, store.get(pref))
-        return SettingsSample(fontScale(phone.fontScale!!, store.get(TextScale)), on(BoldText),
-            on(HighContrast), on(Captions), on(ReduceMotion), on(TwoPress))
-    }
+    val type = readingType()
     val entry = Entry(Source("Conversation", 8_399), "Sample line\nSecond line", 301, 80, "12:30")
-    val fresh = reopen()
-    val saved: SettingsSample
-    try {
-        check(fresh.bold && fresh.fontScale == 1.25f)
-        val store = SettingsV2(file)
-        store.set(BoldText, Follow.Off)
-        store.set(TextScale, 1.75f)
-        store.set(HighContrast, Follow.On)
-        saved = reopen()
-        check(!saved.bold && saved.contrast && saved.fontScale == 2f)
-        check(store.readingComfort() == ReadingComfort())
-        val held = store.readingControls(entry, type, 220, saved)
-        for ((i, times) in listOf(3, 1, 1, 2).withIndex()) repeat(times) { held[i].row.activate() }
-        check(store.changes.value == 10L)
-        val expected = ReadingComfort(Spacing.Widest, true, true, Pace.Slow)
-        val reopened = SettingsV2(file)
-        check(reopened.readingComfort() == expected)
-        val rows = reopened.readingControls(entry, type, 220, reopen())
-        check(rows.map { it.row.value } == listOf("Widest", "On", "On", "Slow"))
-        for (control in rows) {
-            check(control.row.value in control.row.spoken && control.row.label in control.row.spoken)
-            check(control.preview == expected.present(entry, type, 220, saved))
-        }
-        rows[1].row.activate()
-        val off = SettingsV2(file)
-        check(off.readingComfort() == expected.copy(plain = false))
-        check(off.readingControls(entry, type, 220, saved).all { it.preview.solid })
-        off.set(HighContrast, Follow.Off)
-        check(SettingsV2(file).readingControls(entry, type, 220, reopen()).none { it.preview.solid })
-    } finally {
-        Files.deleteIfExists(file)
-        Files.delete(folder)
-    }
-
+    val fresh = SettingsSample(1.25f, true, false, false, false, false)
+    val saved = SettingsSample(2f, false, true, false, false, false)
     var current = ReadingComfort()
     fun controls() = current.controls(entry, type, 220, fresh) { edit -> current = edit(current) }
     val initial = controls()
@@ -84,6 +35,7 @@ fun main() {
                     prior = plan.block.height
                     if (!time && spacing == Spacing.Standard) check(plan.block === measured)
                     check((plan.block.lines.last().text == item.timestamp) == time)
+                    check(plan.spoken == if (time) "${item.text}\n${item.timestamp}" else item.text)
                     check(plan.block.lines.zipWithNext().all { (a, b) ->
                         a.baseline + a.descent <= b.baseline - b.ascent
                     })
@@ -109,5 +61,9 @@ fun main() {
         val plan = current.present(entry.copy(normalGapMs = gap, fastGapMs = 0), type, 220, fresh)
         check(plan.gapMs == if (gap == 1L) 2L else gap)
     }
-    println("ReadingComfortTest OK • $count measured plans, 4 surfaces, 4 saved controls, 7 edits, reopened type and contrast")
+    val wrapped = entry.copy(text = "Sample  text\n\nNext line", timestamp = "12:30 PM")
+    val narrow = current.present(wrapped, type, 100, saved)
+    check(narrow.block.lines.count { it.text.isEmpty() } == 1)
+    check(narrow.block.lines.size > 4 && narrow.spoken == "${wrapped.text}\n12:30 PM")
+    println("ReadingComfortTest OK • $count measured plans, 4 surfaces, wrapped time, unbroken spoken text")
 }

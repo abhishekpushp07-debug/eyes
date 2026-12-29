@@ -1,16 +1,41 @@
 package studio.ui.hub
 
 import java.awt.Color
+import java.awt.Font
+import java.awt.font.FontRenderContext
+import java.awt.font.LineBreakMeasurer
+import java.awt.font.TextAttribute
+import java.text.AttributedString
+import kotlin.math.ceil
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import studio.ui.hub.settings.ReadingComfort
 import studio.ui.hub.settings.ReadingComfort.*
 import studio.ui.hub.settings.SettingsSample
-import studio.ui.kit.jvmType
-import studio.ui.kit.sampleFont
+import studio.ui.kit.type.Line
+import studio.ui.kit.type.ScaledType
+
+private fun font(scale: Float, bold: Boolean) =
+    Font(Font.SANS_SERIF, if (bold) Font.BOLD else Font.PLAIN, 16).deriveFont(16 * scale)
+
+// Kit test helpers are absent from the hub classpath.
+internal fun readingType() = ScaledType { text, width, scale, bold ->
+    val source = AttributedString(text.ifEmpty { " " })
+    source.addAttribute(TextAttribute.FONT, font(scale, bold))
+    val breaks = LineBreakMeasurer(source.iterator, FontRenderContext(null, true, true))
+    buildList {
+        do {
+            val start = breaks.position
+            val layout = breaks.nextLayout(width.toFloat())
+            val part = text.substring(start, minOf(text.length, breaks.position))
+            add(Line(part, ceil(layout.visibleAdvance).toInt(), ceil(layout.ascent).toInt(),
+                ceil(layout.descent + layout.leading).toInt()))
+        } while (breaks.position < text.length)
+    }
+}
 
 fun main() {
-    val type = jvmType()
+    val type = readingType()
     val comfort = ReadingComfort(Spacing.Widest, plain = true, alwaysTime = true, pace = Pace.Slow)
     val messages = listOf(
         Entry(1, "First sample message on a narrow screen.", 400, 125, "12:30"),
@@ -28,13 +53,14 @@ fun main() {
             canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
             canvas.color = Color(0xe3e9eb)
             canvas.fillRect(0, 0, image.width, image.height)
-            canvas.font = sampleFont(scale, bold)
+            canvas.font = font(scale, bold)
             var top = 12
             for ((index, plan) in plans.withIndex()) {
                 val left = if (index == 0) 12 else 40
                 val base = if (index == 0) Color.WHITE else Color(0xc7ebe0)
                 val block = plan.block
                 check(block.lines.last().text == messages[index].timestamp)
+                check(plan.spoken == "${messages[index].text}\n${messages[index].timestamp}")
                 plan.background({
                     canvas.color = base
                     canvas.fillRoundRect(left, top, block.width + 24, block.height + 24, 16, 16)
