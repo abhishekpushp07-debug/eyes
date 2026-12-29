@@ -16,8 +16,12 @@ import studio.script.cli.Handoff.Audience
 import studio.script.cli.Handoff.Destination
 import studio.script.cli.Handoff.Diff
 import studio.script.cli.Handoff.Ids
+import studio.script.cli.Handoff.Image
+import studio.script.cli.Handoff.Inventory
 import studio.script.cli.Handoff.Kind
+import studio.script.cli.Handoff.OwedPaper
 import studio.script.cli.Handoff.Revision
+import studio.script.cli.Handoff.Supply
 
 class HandoffTest {
     @get:Rule val scratch = TemporaryFolder()
@@ -35,7 +39,7 @@ class HandoffTest {
         override var revision = Revision()
         val expected = mapOf(
             Kind.WRITING to listOf("w2", "w1"),
-            Kind.ART to listOf("a2", "a1"),
+            Kind.ART to listOf("e2-a", "e1-a"),
             Kind.VOICE_AND_SOUND to listOf("v1"),
             Kind.TRANSLATION to listOf("t1"),
             Kind.MODELS to emptyList(),
@@ -49,7 +53,16 @@ class HandoffTest {
         val listed = expected.mapValues { (_, batch) ->
             Ids(revision, batch.kind, batch.values.reversed())
         }.toMutableMap()
-        var scans: Ids? = Ids(revision, Kind.ART, listOf("a1"))
+        var ledger: Inventory<Image>? = Inventory(revision, listOf(
+            Image(2, "a", Supply.PLACEHOLDER),
+            Image(1, "a", Supply.MISSING, scan = true),
+            Image(1, "b", Supply.PRESENT, scan = true),
+        ))
+        var papers: Inventory<OwedPaper>? = Inventory(revision, listOf(
+            OwedPaper(1, "p", scan = "a", writing = "w2"),
+            OwedPaper(1, "q", scan = "a"),
+        ))
+        var scans: Ids? = Ids(revision, Kind.ART, listOf("e1-a"))
         var writing: Ids? = Ids(revision, Kind.WRITING, listOf("w2"))
         var diff: Diff? = Diff(revision, "tag1", true)
         var current: () -> Boolean = { true }
@@ -58,6 +71,8 @@ class HandoffTest {
 
         override fun expected(kind: Kind) = expected[kind].also { reads += kind.audience }
         override fun listed(kind: Kind) = listed[kind].also { reads += kind.audience }
+        override fun artLedger() = ledger.also { reads += Audience.WRITER }
+        override fun owedPapers() = papers.also { reads += Audience.WRITER }
         override fun paperWriting() = writing.also { reads += Audience.WRITER }
         override fun paperScans() = scans.also { reads += Audience.WRITER }
         override fun diff() = diff.also { reads += Audience.BUILDER }
@@ -113,17 +128,94 @@ class HandoffTest {
     @Test fun missingExtraOrSubstitutedArtFailsAndPaperSourcesMustReconcile() {
         val f = Fixture()
         val original = f.listed.getValue(Kind.ART)
-        for (ids in listOf(listOf("a1"), listOf("a1", "a2", "a3"), listOf("a1", "a3"), listOf("a1", "a2", "a2"))) {
+        val art = original.values
+        for (ids in listOf(art.take(1), art + "e1-c", listOf("e1-a", "e1-c"), art + "e2-a")) {
             f.listed[Kind.ART] = Ids(f.revision, Kind.ART, ids)
             assertNull(f.handoff.index(writer))
         }
         f.listed[Kind.ART] = original
-        for (ids in listOf(null, listOf("a3"), listOf("a1", "a1"))) {
+        for (ids in listOf(null, listOf("e1-c"), listOf("e1-a", "e1-a"))) {
             f.scans = ids?.let { Ids(f.revision, Kind.ART, it) }
             assertNull(f.handoff.index(writer))
         }
+        f.scans = Ids(f.revision, Kind.ART, listOf("e1-a"))
+        f.writing = Ids(f.revision, Kind.WRITING, listOf("w3"))
+        assertNull(f.handoff.index(writer))
+    }
+
+    @Test fun everyArtSubsetComparedToLedgerEvenWhenBothListsAgree() {
+        val f = Fixture()
+        val candidates = listOf("e1-a", "e2-a", "e1-b", "e2-c")
+        for (mask in 0 until 16) {
+            val ids = candidates.filterIndexed { i, _ -> mask and (1 shl i) != 0 }
+            f.expected[Kind.ART] = Ids(f.revision, Kind.ART, ids)
+            f.listed[Kind.ART] = Ids(f.revision, Kind.ART, ids.reversed())
+            assertEquals(mask == 3, f.handoff.index(writer) != null, "mask $mask")
+        }
+    }
+
+    @Test fun validButWrongPaperSubsetsFailEvenAtTheSameCount() {
+        val f = Fixture()
+        for (scans in listOf(emptyList(), listOf("e1-a"), listOf("e2-a"))) {
+            for (writing in listOf(emptyList(), listOf("w1"), listOf("w2"))) {
+                f.scans = Ids(f.revision, Kind.ART, scans)
+                f.writing = Ids(f.revision, Kind.WRITING, writing)
+                val valid = scans == listOf("e1-a") && writing == listOf("w2")
+                assertEquals(valid, f.handoff.index(writer) != null)
+            }
+        }
+    }
+
+    @Test fun paperScanMustBeMissingAndUsedAsAScanAndWritingMustBeListed() {
+        val f = Fixture()
+        for ((episode, id) in listOf(1 to "b", 2 to "a", 2 to "z")) {
+            f.papers = Inventory(f.revision, listOf(OwedPaper(episode, "p", scan = id, writing = "w2")))
+            f.scans = Ids(f.revision, Kind.ART, listOf("e$episode-$id"))
+            assertNull(f.handoff.index(writer))
+        }
+        f.papers = Inventory(f.revision, listOf(OwedPaper(1, "p", writing = "w3")))
         f.scans = Ids(f.revision, Kind.ART, emptyList())
         f.writing = Ids(f.revision, Kind.WRITING, listOf("w3"))
+        assertNull(f.handoff.index(writer))
+    }
+
+    @Test fun staleIncompleteOrAmbiguousInventoriesFail() {
+        val f = Fixture()
+        val ledger = assertNotNull(f.ledger)
+        val papers = assertNotNull(f.papers)
+        for (bad in listOf(
+            null, Inventory(Revision(), ledger.rows),
+            Inventory(f.revision, ledger.rows + Image(2, "a", Supply.PRESENT)),
+            Inventory(f.revision, ledger.rows + Image(3, "a", Supply.PRESENT)),
+            Inventory(f.revision, ledger.rows + Image(1, "../b", Supply.PRESENT)),
+        )) {
+            f.ledger = bad
+            assertNull(f.handoff.index(writer))
+        }
+        f.ledger = ledger
+        for (bad in listOf(
+            null, Inventory(Revision(), papers.rows),
+            Inventory(f.revision, papers.rows + OwedPaper(1, "p", scan = "a")),
+            Inventory(f.revision, papers.rows + OwedPaper(2, "p", writing = "w2")),
+            Inventory(f.revision, papers.rows + OwedPaper(1, "r")),
+        )) {
+            f.papers = bad
+            assertNull(f.handoff.index(writer))
+        }
+    }
+
+    @Test fun explicitEmptyInventoriesPassOnlyWithEmptyProjections() {
+        val f = Fixture()
+        f.ledger = Inventory(f.revision, emptyList())
+        f.papers = Inventory(f.revision, emptyList())
+        f.scans = Ids(f.revision, Kind.ART, emptyList())
+        f.writing = Ids(f.revision, Kind.WRITING, emptyList())
+        f.expected[Kind.ART] = Ids(f.revision, Kind.ART, emptyList())
+        f.listed[Kind.ART] = Ids(f.revision, Kind.ART, emptyList())
+        val index = assertNotNull(f.handoff.index(writer))
+        assertEquals(0, index.counts[Kind.ART])
+        assertEquals(2, index.counts[Kind.WRITING])
+        f.papers = null
         assertNull(f.handoff.index(writer))
     }
 

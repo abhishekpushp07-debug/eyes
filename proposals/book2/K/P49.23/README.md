@@ -5,7 +5,7 @@ In a checkout use `proposals/book2/K` for `K`. Supply Bash, JDK 17+ and existing
 2.5.0 and JUnit 4.13.2 jars with their supporting jars. Main and friend tests compile separately.
 
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Thirteen local JVM tests use temporary
+unavailable. Counts derive from sorted ID lists. Eighteen local JVM tests use temporary
 directories on a filesystem with symbolic links and stable file keys. No archive is written.
 
 - Pass a Destination to index for a read-only check before enrollment and after collection.
@@ -27,9 +27,20 @@ directories on a filesystem with symbolic links and stable file keys. No archive
   A missing batch fails even for an empty category. Keep duplicates until validation. Namespace
   IDs by kind. Use one combined voice and sound list. Include every outstanding item, even if
   an exception permits release. P49.15 status summaries cannot supply those inventories.
-- For the writer, ART expects the exact P36.19 missing ledger. Resolve the P31.20 paper scans
-  to its IDs and owed writing to writing IDs before indexing. Both paper sources are required
-  subsets. A shared scan counts once. Pace and storyboards each need the full episode inventory.
+- For the writer, pace and storyboards each need the full episode inventory. The synthetic
+  fixtures use e1, e2 and so on. Supply independent, revision-pinned artLedger and owedPapers
+  batches, including explicit empty batches. The producer must establish complete coverage.
+- Use one resolved P36.19 row per episode and asset across all its uses. Mark scan if any
+  use is a scan. ART must match every MISSING and PLACEHOLDER row, including approved
+  placeholders, with no PRESENT rows. The fixture encodes episode 2 asset a as e2-a.
+  Local IDs use lower-case ASCII letters and digits with single hyphen or underscore
+  separators. Exhaustive checks cover 16 subsets of four candidate keys.
+- Use one synthetic P31.20 row per episode and owed paper. Include the local scan asset ID,
+  a distinct writing brief ID, or both. Map a scan within that episode. Two papers can
+  share one scan. Supply separate paperScans and paperWriting lists matching the exact
+  projections. These must be subsets of outstanding scans and all writing respectively.
+  Nine combinations exercise omissions and same-count substitutions. The actual paper
+  mapping and independent source adapters remain open.
 - For the builder, require changed script IDs, answer IDs and one last-tag ID. Compare against
   a separately supplied P49.14 result tied to the same tag and occurrence. Preserve the explicit
   season-break flag. Status zero cannot clear it. No signature or permission is inferred.

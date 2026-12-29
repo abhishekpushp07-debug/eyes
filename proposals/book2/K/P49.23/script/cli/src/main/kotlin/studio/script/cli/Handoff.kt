@@ -53,11 +53,17 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
 
     class Ids(val revision: Revision, val kind: Kind, val values: List<String>)
     class Diff(val revision: Revision, val tag: String, val seasonBreak: Boolean)
+    class Inventory<T>(val revision: Revision, val rows: List<T>)
+    enum class Supply { PRESENT, MISSING, PLACEHOLDER }
+    class Image(val episode: Int, val id: String, val supply: Supply, val scan: Boolean = false)
+    class OwedPaper(val episode: Int, val id: String, val scan: String? = null, val writing: String? = null)
 
     interface Inputs {
         val revision: Revision
         fun expected(kind: Kind): Ids?
         fun listed(kind: Kind): Ids?
+        fun artLedger(): Inventory<Image>?
+        fun owedPapers(): Inventory<OwedPaper>?
         fun paperWriting(): Ids?
         fun paperScans(): Ids?
         fun diff(): Diff?
@@ -95,8 +101,16 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
                 val batch = read()
                 require(batch != null && batch.revision === revision && batch.kind == kind)
                 val ids = mutableSetOf<String>()
-                for (id in batch.values) require(token.matches(id) && ids.add(id))
+                val pattern = if (kind == Kind.ART) artToken else token
+                for (id in batch.values) require(pattern.matches(id) && ids.add(id))
                 return ids
+            }
+
+            fun <T> inventory(read: () -> Inventory<T>?): List<T> {
+                verify()
+                val batch = requireNotNull(read())
+                require(batch.revision === revision)
+                return batch.rows
             }
 
             val lists = buildMap {
@@ -110,10 +124,38 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
             }
             val seasonBreak = when (audience) {
                 Audience.WRITER -> {
-                    require(lists.getValue(Kind.WRITING).containsAll(checked(Kind.WRITING, input::paperWriting)))
-                    require(lists.getValue(Kind.ART).containsAll(checked(Kind.ART, input::paperScans)))
                     val episodes = lists.getValue(Kind.PACE)
                     require(episodes.isNotEmpty() && episodes == lists.getValue(Kind.STORYBOARDS))
+                    fun key(episode: Int, id: String): String {
+                        require(episode > 0 && "e$episode" in episodes && artToken.matches(id))
+                        return "e$episode-$id"
+                    }
+                    val images = mutableSetOf<String>()
+                    val missing = mutableSetOf<String>()
+                    val missingScans = mutableSetOf<String>()
+                    for (image in inventory(input::artLedger)) {
+                        val id = key(image.episode, image.id)
+                        require(images.add(id))
+                        // Release exceptions do not remove placeholders from the writer's list.
+                        if (image.supply == Supply.PRESENT) continue
+                        missing.add(id)
+                        if (image.scan) missingScans.add(id)
+                    }
+                    require(lists.getValue(Kind.ART) == missing.sorted())
+
+                    val papers = mutableSetOf<String>()
+                    val scans = mutableSetOf<String>()
+                    val writing = mutableSetOf<String>()
+                    for (paper in inventory(input::owedPapers)) {
+                        require(papers.add(key(paper.episode, paper.id)))
+                        require(paper.scan != null || paper.writing != null)
+                        // Different papers can reference the same missing scan.
+                        if (paper.scan != null) scans.add(key(paper.episode, paper.scan))
+                        if (paper.writing != null) require(writing.add(paper.writing))
+                    }
+                    require(scans == checked(Kind.ART, input::paperScans) && missingScans.containsAll(scans))
+                    require(writing == checked(Kind.WRITING, input::paperWriting))
+                    require(lists.getValue(Kind.WRITING).containsAll(writing))
                     null
                 }
                 Audience.BUILDER -> {
@@ -138,4 +180,5 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
 
     // Opaque synthetic IDs only. Never interpret an ID as a path.
     private val token = Regex("[a-z0-9][a-z0-9-]{0,47}")
+    private val artToken = Regex("[a-z0-9]+(?:[-_][a-z0-9]+)*+")
 }
