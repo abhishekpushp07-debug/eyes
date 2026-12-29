@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.kernel.Lexicon
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.script.model.story.Clash
@@ -17,6 +18,7 @@ import studio.script.model.story.TimelineTable.Clock
 import studio.script.model.story.TimelineTable.Lane
 import studio.script.model.story.clashes
 import studio.script.model.story.gaps
+import studio.script.model.words.CallWords
 
 /** The night as the player can lay it: only what he holds, only at the times he has read. */
 public class Timelines private constructor(
@@ -30,9 +32,13 @@ public class Timelines private constructor(
         public val from: String,
         /** As the writer wrote it. */
         public val place: String? = null,
+        private val call: List<String>? = null,
     ) {
         public val source: Target get() = fact.source
         public val clock: String? get() = fact.clock
+
+        /** The same in the words of his phone: a row of an operator's list says in a word of the file how the call went. */
+        public fun text(words: Lexicon): String = call?.let { CallWords.line(it, words) } ?: text
     }
 
     /** A sentence he has read, and where. */
@@ -102,12 +108,13 @@ public class Timelines private constructor(
         val kept = KeptThings(session, frame, pack, all)
         val stated =
             table.facts.mapNotNull { fact ->
-                kept.find(fact.source)?.let { it to entry(fact.copy(source = it.source), it) }
+                kept.find(fact.source)?.let { it to frame.stated(fact.copy(source = it.source), it) }
             }
         val used = stated.mapNotNullTo(mutableSetOf()) { it.first.sent }
         val own = kept.messages.filter { it.sent !in used }.mapNotNull { frame.sentBy(it) }
-        val entries = stated.map { it.second } + own.map { it.second }
-        val known = (table.lanes + own.map { it.first }).distinctBy { it.id }
+        val laid = stated.map { it.second } + own
+        val entries = laid.map { it.second }
+        val known = (table.lanes + laid.mapNotNull { it.first }).distinctBy { it.id }
         val taken = entries.mapTo(mutableSetOf()) { it.fact.lane }
         val told = table.clocks.mapNotNull { clock -> clock.told?.let(kept::read)?.let { clock.id to it } }.toMap()
         val clocks = table.clocks.filter { it.told == null || it.id in told }
@@ -120,22 +127,39 @@ public class Timelines private constructor(
         )
     }
 
-    /** A message vouches for its sender at its own minute. A number without a name keeps its own thread. */
+    /** Where the writer has laid it. Only what a number says of itself stays with the number. */
+    private fun SessionState.stated(
+        fact: TimelineTable.Fact,
+        kept: Kept,
+    ): Pair<Lane?, Entry> {
+        val his = kept.sent != null && table.lanes.any { it.id == fact.lane && it.contact == kept.sent.by }
+        val lane = if (his) nameless(kept.sent) else null
+        return lane to entry(if (lane == null) fact else fact.copy(lane = lane.id), kept)
+    }
+
+    /** A message vouches for its sender at its own minute. */
     private fun SessionState.sentBy(message: Kept): Pair<Lane, Entry>? {
         val sent = message.sent ?: return null
         val lane =
-            if (senderName(sent.thread, sent.by) == null) {
-                Lane(LaneId(NAMELESS + sent.thread.value), name = message.from)
-            } else {
-                table.lanes.firstOrNull { it.contact == sent.by } ?: Lane(LaneId(sent.by.value), sent.by)
-            }
+            nameless(sent) ?: table.lanes.firstOrNull { it.contact == sent.by } ?: Lane(LaneId(sent.by.value), sent.by)
         return lane to entry(TimelineTable.Fact(message.source, lane.id, sent.at), message)
+    }
+
+    /** A number without a name has a lane of its own in each chat, and two of them in one chat are two people. */
+    private fun SessionState.nameless(sent: Sent): Lane? {
+        if (senderName(sent.thread, sent.by) != null) return null
+        val members =
+            view.raw.cast.threads
+                .find { it.id == sent.thread }
+                ?.members
+                .orEmpty()
+        return Lane(LaneId("$NAMELESS${sent.thread} ${members.indexOf(sent.by)}"), name = ANONYMOUS)
     }
 
     private fun entry(
         fact: TimelineTable.Fact,
         kept: Kept,
-    ) = Entry(fact, kept.text, kept.from, fact.place?.let(pack.places::get))
+    ) = Entry(fact, kept.text, kept.from, fact.place?.let(pack.places::get), kept.call)
 
     private fun SessionState.named(lane: Lane): Lane =
         lane.copy(name = lane.name ?: lane.contact?.let(view.raw.cast::shownName))

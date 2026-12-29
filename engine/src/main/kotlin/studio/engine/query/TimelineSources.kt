@@ -7,14 +7,18 @@ import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.Words
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.words.CallWords
 
 /** Something the player holds, in the words he can read on it, and the place where he found it. */
 internal class Kept(
@@ -22,6 +26,8 @@ internal class Kept(
     val text: String,
     val from: String,
     val sent: Sent? = null,
+    /** How a call went, in the word of the file, and all that is printed behind it. */
+    val call: List<String>? = null,
 )
 
 internal class Sent(
@@ -41,6 +47,7 @@ internal class KeptThings(
     private val pins = frame.visiblePins()
     private val directory: FileDirectory? = session.revealedFiles(frame)
     private val pages = mutableMapOf<AssetId, ArgumentFile?>()
+    private val words by lazy { Lexicon.layered(ENGLISH, Lexicon(frame.view.raw.lexicon)) }
     val messages: List<Kept> =
         if (all) {
             frame.view.raw.threads.keys
@@ -120,8 +127,13 @@ internal class KeptThings(
     }
 
     /** The time of a row stands on the line already, so its words begin behind it. */
-    private fun row(source: LogRowTarget): Kept? =
-        passage(source.file, source)?.let { Kept(source, it.text.substringAfter(BEHIND_TIME), it.from) }
+    private fun row(source: LogRowTarget): Kept? {
+        val row = passage(source.file, source) ?: return null
+        val log = page(source.file)?.file?.source as? FileContent.Log
+        val call = CallWords.printed(log?.let { pack.direction["log.${it.id}"] }, source.number)
+        val text = call?.let { CallWords.line(it, words) } ?: row.text.substringAfter(BEHIND_TIME)
+        return Kept(source, text, row.from, call = call)
+    }
 
     /** The rows of an old chat lie in the thread before he has the file that opens it. */
     private fun bubbles(thread: ThreadId) =
@@ -142,3 +154,6 @@ private fun Item.Bubble.words(): String {
 }
 
 private const val BEHIND_TIME = " · "
+
+/** For whoever asks without the words of a phone. */
+private val ENGLISH = Words.of(null)
