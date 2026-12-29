@@ -195,7 +195,10 @@ public class ViewState(
         val episode: Int,
         val phone: PhoneId,
         val target: Target,
-        /** The row that brought the phone. One that comes twice is looked through twice. */
+        /**
+         * How often the phone had come before in this episode: one that comes twice is looked through twice.
+         * No row, so that a message more in front changes nothing in an old save.
+         */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val since: Int = START,
     ) {

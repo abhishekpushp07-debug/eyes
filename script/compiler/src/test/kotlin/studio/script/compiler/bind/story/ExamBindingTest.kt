@@ -41,7 +41,7 @@ class ExamBindingTest {
     @Test
     fun `no table names the code or the clue`() {
         val pack = pack(good)
-        val written = pack.tables.toString()
+        val written = "${pack.tables}${pack.direction}"
         for (secret in listOf("1407", "1111", "moved in", "fourteenth", "clues")) assertFalse(secret in written, secret)
     }
 
@@ -73,6 +73,8 @@ class ExamBindingTest {
     @Test
     fun `a title without an examination has neither table`() {
         val plain = ExamTitle(script = DAY_BEFORE, bind = "")
-        assertEquals(emptySet(), pack(plain.copy(files = emptyMap())).tables.keys)
+        val pack = pack(plain.copy(files = emptyMap()))
+        assertEquals(emptySet(), pack.tables.keys)
+        assertEquals(listOf(null, null), listOf(ExamTable.TABLE.of(pack), LockTable.TABLE.of(pack)))
     }
 }

@@ -18,6 +18,7 @@ import studio.kernel.AssetId
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
+import studio.script.model.story.LockDef
 import studio.script.model.story.LookCost
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
@@ -140,6 +141,33 @@ internal class CustodyPageTest {
             }
             assertEquals(emptyList(), rig.past(session, old), "A page that is gone reads nothing")
             rig.close(session)
+        }
+    }
+
+    /** A look keeps the name of its thing and which visit it was, no row, so an update leaves an old page as it was. */
+    @Test
+    fun aMessageMoreInFrontChangesNoLineOfAnOldPage() {
+        val lock = sample.lock(before = LockDef.Door.Folder("zip"))
+        var first = sample.episode(lock = lock)
+        val packs = SamplePacks { _, number -> sample.title to if (number == 1) first else sample.episode(number = 2) }
+        SaveRig(AtomicStore(MemoryFileSpace()), sample.title.manifest.id, packs).use { rig ->
+            val session = rig.open()
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            rig.goOn(session)
+            for (thing in listOf(sample.chat, Target.Text("0000"), sample.paper)) {
+                session.intent(Intent.Look(session.state.value.playback, thing))
+                rig.goOn(session)
+            }
+            rig.answer(session)
+            session.intent(Intent.StartEpisode(2))
+            rig.goOn(session)
+            val then = rig.past(session)
+            assertEquals(listOf(Kind.CHAT, Kind.WRONG_CODE, Kind.PAPER), then.map { it.kind })
+            rig.close(session)
+            first = sample.episode(lock = lock, front = 1).withHashes()
+            val later = rig.open()
+            assertEquals(then, rig.past(later))
+            rig.close(later)
         }
     }
 

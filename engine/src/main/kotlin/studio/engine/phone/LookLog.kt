@@ -2,6 +2,7 @@ package studio.engine.phone
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.engine.session.ViewState
 import studio.engine.world.EpisodeKey
@@ -30,15 +31,18 @@ internal val SessionState.phone: PhoneId get() = Phones.inHand(this)?.phone ?: P
 /** What the save writes down when he looks at [target] here and now. The only phone of a title never changes hands. */
 internal fun SessionState.lookAt(target: Target): Look {
     val look = Look(episode.season.value, episode.episode, phone, target)
-    return Phones.inHand(this)?.let { look.copy(since = it.since) } ?: look
+    return Phones.inHand(this)?.let { look.copy(since = Phones.visit(view, it)) } ?: look
 }
 
 internal fun Look.belongsTo(key: EpisodeKey): Boolean = season == key.season.value && episode == key.episode
 
 internal fun List<Look>.during(
-    episode: EpisodeKey,
+    episode: RevealedWorld,
     hand: Phones.Hand,
-): List<Target> = filter { it.belongsTo(episode) && it.phone == hand.phone && it.since == hand.since }.map(Look::target)
+): List<Target> {
+    val visit = Phones.visit(episode, hand)
+    return filter { it.belongsTo(episode.raw.episode) && it.phone == hand.phone && it.since == visit }.map(Look::target)
+}
 
 /** Each entry begins where the one before it ended. The first begins when the phone came. */
 internal fun looks(

@@ -78,6 +78,8 @@ public data class ExamTable private constructor(
             exams.repeated(EXAM, Exam::phone) { "phone ${it.phone} has an examination already, keep one row" }
 
     public companion object {
-        public val TABLE: StoryTable<ExamTable> = wholeTable(EXAM, serializer(), ExamTable::faults)
+        /** A picture table: a save keeps what was looked at, and the end of the time as an input. The terms are only read. */
+        public val TABLE: StoryTable<ExamTable> =
+            wholeTable(EXAM, serializer(), ExamTable::faults, picture = true)
     }
 }
