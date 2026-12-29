@@ -224,6 +224,14 @@ internal class RecordingPlayback private constructor(
                 saving = true
                 try {
                     return checked { screens.save(view) }
+                } catch (failure: Throwable) {
+                    // A failed final sample can hide a changed hit. Retire before stop calls back.
+                    try {
+                        screens.withdraw()
+                    } catch (stop: Throwable) {
+                        if (stop !== failure) failure.addSuppressed(stop)
+                    }
+                    throw failure
                 } finally {
                     saving = false
                 }

@@ -219,3 +219,12 @@ Callbacks on the old screen cannot answer a question with the same ID or
 claim the new clip. The index resolver must read the current selection
 independently. A change hidden entirely within one callback needs host
 invalidation because the recorder cannot observe it.
+
+## Failed position read at save
+
+If a final sample throws, discard the screen owner before stopping the
+clip. The getter may have changed the selected take. A stop callback
+may restore the old hit, and neither earlier copy can certify it. Keep
+the original failure and attach any separate stop failure to it. After
+confirmed silence the host can withdraw the old grant and make a fresh
+lookup. A lost stop reply still blocks the selection for reconciliation.
