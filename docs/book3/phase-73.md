@@ -100,7 +100,7 @@ Files:
 - `engine/src/test/kotlin/studio/engine/ending/EndingsTest.kt`
 
 `Endings.of(table, season)` reads the results of all episodes up to `after`: the flags of the last carry and the option of every settled question. Before the last episode is finished there is no ending, and no public type says that there will be
-several. If a table is unsound in spite of the proof the season ends plainly, with its last lock, and the fault goes to the log and not to the player.
+several. If a table is unsound in spite of the proof the season ends plainly, with its last lock and without a name. The engine keeps no log; the compiler refuses such a table (P73.02) and the robot plays every road to its end (P73.23).
 
 Done when:
 - [JVM] EndingsTest: every ending of the fixture; a season cut one answer before its end has none; a corrected table corrects the name of an old save; an unsound table ends quietly
@@ -114,7 +114,7 @@ Files:
 - `engine/src/test/kotlin/studio/engine/ending/AfterwardsTest.kt`
 
 One value says where he is: `STORY`, `CREDITS` (the season is over, the credits have not run), `WAITING` (the epilogue's first message lies on the dark phone), `EPILOGUE`, `OVER` (everything is told, the map is open). It is derived from the results and from one remembered
-fact, whether the credits were seen. A title without a table goes from `STORY` to what it does today. A season that gets more episodes in an update after he has finished is not `OVER` any more only when the table's `after` moved.
+fact, whether the credits were seen. A title without a table goes from `STORY` to what it does today. A season that gets more episodes in an update after he has finished is not `OVER` any more only when the table's `after` moved, or when the update gives it the epilogue that it did not have: then somebody writes once more, and that is meant.
 
 Done when:
 - [JVM] AfterwardsTest: every step forward and none back; killed at each step and opened again; a title without a table is as before; an update that adds an ending changes nothing for a player who is `OVER`
@@ -305,19 +305,21 @@ Done when:
 Depends on: P73.05. Builder: lead.
 
 Files:
-- `engine/src/main/kotlin/studio/engine/ending/Replay.kt`
-- `engine/src/test/kotlin/studio/engine/ending/ReplayTest.kt`
+- `engine/src/main/kotlin/studio/engine/ending/Cut.kt`
+- `engine/src/test/kotlin/studio/engine/ending/CutTest.kt`
+- `engine/src/test/kotlin/studio/engine/ending/SecondRoadTest.kt`
 
-`Replay.cut(first, title, pack, turn)`: the results before the turn's episode stay, the journal of that episode is kept up to the input that answered, the director stands where the question had just been shown. It is an ordinary save. It returns nothing when the pack no longer fits the old road; then the turn starts at the
-beginning of its episode, and he is told so in one sentence.
+`first.cut(title, pack, turn, now)`: the results before the turn's episode stay, the journal of that episode is kept up to the input that answered, the director stands where the question had just been shown. It is an ordinary save. When the pack no longer fits the old road the cut is not `exact`: it starts at the
+beginning of the episode, and he is told so in one sentence. It returns nothing for a turn he never reached.
 
 Contract:
 ```kotlin
-fun cut(first: SaveFile, title: TitlePack, pack: EpisodePack, turn: Turn): Outcome<SaveFile>
+internal data class Cut(val file: SaveFile, val exact: Boolean)
+internal fun SaveFile.cut(title: TitlePack, pack: EpisodePack, turn: Turn, nowMs: Long): Cut?
 ```
 
 Done when:
-- [JVM] ReplayTest: from every turn of 200 finished seasons the cut opens with the question on the screen and every earlier row in its place; giving the same answers reaches the same results, field by field; a changed pack falls back to the episode's beginning
+- [JVM] CutTest, SecondRoadTest: from every turn of 200 finished seasons (three titles; what plays on to the end of the season does so from 36 of them) the cut opens with the question on the screen and every earlier row in its place; giving the same answers reaches the same results, field by field; a changed pack falls back to the episode's beginning
 
 ## P73.20 [U] :engine :app: In another drawer
 
