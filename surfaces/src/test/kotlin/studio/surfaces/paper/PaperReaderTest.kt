@@ -2,15 +2,21 @@ package studio.surfaces.paper
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.AssetId
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.surfaces.coach.coached
+import studio.surfaces.compare.asked
 
 /** Every paper tool to its right answer without a drag and without eyes. */
 @RunWith(RobolectricTestRunner::class)
@@ -69,6 +75,22 @@ internal class PaperReaderTest {
         }
 
     @Test
+    fun charactersOfTwoNotesAreCutOutAndSaidToBeOneHand() =
+        HandNotes("note-a", "note-c", "same", "tail", "cross-stroke", "dot").use { notes ->
+            PaperPlay.of(notes.desk().question) {
+                val cut = { trait: String -> check(actions().first { trait in it.label }.action()) }
+                assertTrue(says("Touch the same letter on both papers"))
+                for (trait in listOf("Tail of the g", "Cross-stroke", "Dot of the i")) {
+                    cut(trait)
+                    cut(trait)
+                }
+                pick("One hand")
+                val places = setOf("tail", "cross-stroke", "dot").map { Target.Hotspot(AssetId("note-c"), it) }
+                assertEquals(listOf(Target.Against(ClaimId("same"), SetOf(places.toSet()))), sent)
+            }
+        }
+
+    @Test
     fun aLowLampNamesWhatWasPressedIntoThePage() =
         PaperPlay.of(PaperSample.pressed) {
             assertTrue(says("Draw a finger across the page"))
@@ -91,6 +113,29 @@ internal class PaperReaderTest {
             pick("Use this place")
             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "line")), sent)
         }
+
+    /**
+     * The tool as the app installs it, with its coach, and the engine that weighs what it is told. The finger that pulls a divider
+     * belongs to two pictures. Over a sheet it would show a hand that does nothing.
+     */
+    @Test
+    fun allSixFormsAreAnsweredInARowAndTheCoachStaysSilent() {
+        val divider = Lexicons.defaults.text(LexKeys.GUIDE_DIVIDER)
+        assertTrue("Two pictures", divider in asked("overlay") { owner, card -> card.coached(owner) })
+        assertEquals(paperForms, PaperRound.roads.map { it.first }.toSet())
+        PaperRound().use { round ->
+            for ((form, road) in PaperRound.roads) {
+                val question = round.prompt?.index
+                round.read {
+                    assertFalse(form, says(divider))
+                    road()
+                }
+                assertNotEquals("$form is answered", question, round.prompt?.index)
+            }
+            assertNull(round.prompt)
+            assertEquals(emptyList<String>(), round.coached)
+        }
+    }
 
     private companion object {
         const val BRIGHT = 100f

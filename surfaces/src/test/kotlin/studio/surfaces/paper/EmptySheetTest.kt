@@ -32,7 +32,9 @@ import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.phone.paper.LampState
 import studio.ui.phone.paper.LitSheet
 import studio.ui.testkit.hardwareFrame
+import kotlin.math.abs
 
+@Suppress("MagicNumber") // A place on a small picture and its neighbours.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class EmptySheetTest {
@@ -43,20 +45,48 @@ internal class EmptySheetTest {
     @Test
     fun aSheetWithNothingInItGetsAsDarkAsAnyOther() {
         for (tier in listOf(DeviceTier.STANDARD, DeviceTier.LOW)) {
-            val overhead = brightness(tier, null, LampSpot.OVERHEAD)
+            val overhead = lit(tier, null, LampSpot.OVERHEAD).brightness()
             for (light in PaperLight.entries) {
-                val empty = brightness(tier, null, LampSpot.of(light))
+                val empty = lit(tier, null, LampSpot.of(light)).brightness()
                 assertTrue("$tier, $light: $empty of $overhead", empty < overhead * DARK)
-                assertEquals("$tier, $light", brightness(tier, relief, LampSpot.of(light)), empty, ALIKE)
+                assertEquals("$tier, $light", lit(tier, relief, LampSpot.of(light)).brightness(), empty, ALIKE)
             }
         }
     }
 
-    private fun brightness(
+    /** A sheet that lies smooth among sheets with grain says the same. On a still the grain is in the picture, here it is drawn. */
+    @Test
+    fun aSheetWithNothingInItHasTheGrainOfAnyOther() {
+        for (tier in listOf(DeviceTier.STANDARD, DeviceTier.LOW)) {
+            for (light in PaperLight.entries) {
+                val (empty, other) = listOf(null, relief).map { lit(tier, it, LampSpot.of(light)).grain() }
+                assertEquals("$tier, $light: $empty of $other", ONE, empty / other, AS_LIVELY)
+            }
+        }
+    }
+
+    private fun Bitmap.brightness(): Double =
+        (EDGE until WIDTH * HEIGHT).map { Color.green(getPixel(it % WIDTH, it / WIDTH)) }.average()
+
+    /** How far a point of the bare paper below the pressed lines stands out from the four around it. */
+    private fun Bitmap.grain(): Double {
+        fun at(
+            x: Int,
+            y: Int,
+        ) = Color.green(getPixel(x, y))
+        return BARE_DOWN
+            .flatMap { y ->
+                BARE_ACROSS.map { x ->
+                    abs(at(x, y) - (at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) / AROUND)
+                }
+            }.average()
+    }
+
+    private fun lit(
         tier: DeviceTier,
         relief: PaperRelief?,
         spot: LampSpot,
-    ): Double =
+    ): Bitmap =
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
             val view = ComposeView(owner.get())
             owner.get().setContentView(view)
@@ -75,8 +105,7 @@ internal class EmptySheetTest {
                 MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
             )
             view.layout(EDGE, EDGE, WIDTH, HEIGHT)
-            val picture = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
-            (EDGE until WIDTH * HEIGHT).map { Color.green(picture.getPixel(it % WIDTH, it / WIDTH)) }.average()
+            Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
         }
 
     @Composable
@@ -100,5 +129,10 @@ internal class EmptySheetTest {
         const val HEIGHT = 300
         const val DARK = 0.7
         const val ALIKE = 8.0
+        val BARE_ACROSS = 24..216
+        val BARE_DOWN = 220..280
+        const val AROUND = 4.0
+        const val ONE = 1.0
+        const val AS_LIVELY = 0.25
     }
 }

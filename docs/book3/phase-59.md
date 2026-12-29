@@ -60,8 +60,8 @@ Done when:
 Depends on: P59.01, S01's `EpisodeTable`
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperSpec.kt`, `PaperChecks.kt`
-- `script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperSpecTest.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperRules.kt`, `PaperQuestions.kt`, `PaperChecks.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperRulesTest.kt`
 
 A pure function from `[[paper]]` records to table "papers" or problems. The writer's form is short: `file = "note-a"`, `[[paper.feature]]`,
 `[paper.machine]`, `[paper.light]`, `[[paper.layer]]`, `[paper.torn]`, `[paper.folds]`. Checks: the file exists (`BIND_PAPER_UNKNOWN`); the sheet has
@@ -74,7 +74,7 @@ internal object PaperSpec { fun read(blocks: List<BindingBlock>, files: Set<Asse
 ```
 
 Done when:
-- [JVM] PaperSpecTest: a good block of each kind gives the sheet; one test for each problem with its line; two strangers with nearly the same tear are refused
+- [JVM] PaperRulesTest: a good block of each kind gives the sheet; one test for each problem with its line; two strangers with nearly the same tear are refused
 
 ## P59.03 [U] :script:compiler: The ground of an answer is worked out, not written
 
@@ -315,7 +315,8 @@ Done when:
 Depends on: P59.09, P59.11, P59.13
 
 Files:
-- `surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt`, `LitSheet.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt`
+- `ui/phone/src/main/kotlin/studio/ui/phone/paper/LitSheet.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/paper/LightSurfaceTest.kt`
 
 The page and the lamp, nothing else. No hint that there is something to find beyond the question itself. What stands up out of the paper can be touched and
@@ -330,7 +331,8 @@ Done when:
 Depends on: P59.11, P59.13
 
 Files:
-- `surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt`, `HeldSheet.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt`
+- `ui/phone/src/main/kotlin/studio/ui/phone/paper/HeldSheet.kt`, `BackLamp.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt`
 
 A slider raises the lamp behind the page. The paper glows, and each layer comes at its own strength: a watermark early, a second ink later, a rubbed-out line last.
@@ -392,11 +394,14 @@ Done when:
 Depends on: P59.11, P59.15, P59.17, P59.18
 
 Files:
-- `apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt`, `PaperPictures.kt`
+- `apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt`, `PaperInHand.kt`
+- `app/src/main/kotlin/studio/app/book3/P59Wiring.kt` (its pictures and the tilt of the phone)
 - `apps/files/src/test/kotlin/studio/apps/files/paper/LiftedPaperTest.kt`
 
-Any paper in Files that can be lifted has one quiet action, "Lift". It is there on every paper of the episode, also on those with nothing in them, because a mark that
-appears only on the important ones would be a hint. Lifted, it takes the low lamp and the light behind. What is found can be saved like a line.
+Every page and every picture in Files has one quiet word at its foot, "Lift". It is there on every paper of the episode, also on those with nothing in them, because a word that
+appears only on the important ones would be a hint. Lifted, it takes the low lamp and the light behind, and lies under a lamp that shows nothing yet. What a player finds there is read
+out and stays in the player's own head: a mark has no line number, so the notebook cannot hold it. It is handed in where the story asks for it, on the table of P59.17 and P59.18.
+The reader itself belongs to S06: the word at the foot of its pages comes with docs/book3/hand/s07-files.patch, and so does LiftFromReaderTest.
 
 Done when:
 - [JVM] LiftedPaperTest: every paper offers the action, none says whether something is there; closing gives back the scroll position
@@ -408,11 +413,12 @@ Depends on: P59.14 to P59.22
 
 Files:
 - `script/model/src/main/kotlin/studio/script/model/words/P59Words.kt` (S11's slot, prefix `paper.`)
-- `surfaces/src/main/kotlin/studio/surfaces/coach/CoachedSurface.kt` (one gesture for each form)
-- `surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/coach/CoachedSurface.kt` (silent for paper: each table names its first touch itself)
+- `surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt`, `PaperWordsTest.kt`
 
 Done when:
-- [JVM] PaperReaderTest: each of the six forms is played to its right answer by semantics actions alone; every key exists in Hinglish, Hindi and English; no spoken line contains a verdict
+- [JVM] PaperReaderTest: each of the six forms is played to its right answer by semantics actions alone; every key exists in Hinglish, Hindi and English
+- [JVM] PaperWordsTest: no line of the tools contains a verdict, in none of the three languages, and the line of the first touch says what to do and never what is there
 
 ## P59.24 [U] titles: Somebody who did not build it uses it
 
@@ -420,6 +426,7 @@ Depends on: all before
 
 Files:
 - `docs/book3/phase-59-walk.md`
+- `engine/src/test/kotlin/studio/engine/paper/PapersBudgetTest.kt`
 
 One player's walk through the fixture from its first line to its last by somebody who built none of it, on the joined branch, through the real interface, once by hand and once by
 screen reader actions. What he did not understand without being told is a fault, not a remark. The made-up big episode is opened once with a table of 40 papers: a page opens in under 100 ms of our own work.

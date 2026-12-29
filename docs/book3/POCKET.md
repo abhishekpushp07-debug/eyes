@@ -23,7 +23,7 @@ Book 2 types with file or pocket), **Gives** (the types other crews may use, fro
     - [JVM] HandOverTest: three messages that came while the phone lay away are unread, in their order, at their minutes
 
 - `[U]` needs your best thinking, `[S]` is straightforward. At most four files a pocket.
-- Check kinds: `JVM`, `SHOT`, `SIM`, `BUILD`, `DOC`, `DEV` (a phone), `LIVE` (an account or server), `STORY` (the final story).
+- Check kinds: `JVM`, `SHOT`, `SIM`, `BUILD`, `TOOL` (a Python test, `test_*.py`), `DOC`, `DEV` (a phone), `LIVE` (an account or server), `STORY` (the final story).
 - At least one check of every pocket can fail for a real reason. "It compiles" is not a check.
 - Pocket 24 is the player's walk: somebody who did not build it uses the phase from end to end through the real interface.
   Pocket 25 is the gate and `docs/book3/phase-NN-report.md`, one page: what is there, measured numbers, what is open.

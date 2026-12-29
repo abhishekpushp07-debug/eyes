@@ -124,7 +124,7 @@ private val NEEDS: Map<String, Papers.Question.() -> Boolean> =
 private fun Papers.Question.both(part: (Papers.Sheet) -> Boolean): Boolean = others.any(part) && part(held)
 
 /** The revealed papers of one frame. */
-private class Desk(
+private class RevealedPapers(
     val pack: EpisodePack,
     private val files: List<FileDef>,
     private val records: Map<AssetId, PaperSheet>,
@@ -161,10 +161,10 @@ private class Desk(
     }
 }
 
-private fun TitleSession.desk(frame: SessionState): Desk? {
+private fun TitleSession.desk(frame: SessionState): RevealedPapers? {
     val pack = frame.view.pack ?: return null
     val records = PAPERS.of(pack) ?: return null
-    return revealedFiles(frame)?.let { Desk(pack, it.files, records) }
+    return revealedFiles(frame)?.let { RevealedPapers(pack, it.files, records) }
 }
 
 /** Among wrong pieces alone he could only be wrong. The question waits for its table until a right one has come. */

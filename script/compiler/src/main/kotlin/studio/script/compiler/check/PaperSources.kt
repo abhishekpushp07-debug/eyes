@@ -57,12 +57,8 @@ internal class PaperSources(
         packs.flatMap { pack ->
             pack.ops.mapIndexedNotNull { pc, op ->
                 if (op !is Op.Grant || op.pin != pin) return@mapIndexedNotNull null
-                Source(
-                    Fact.Held(pin),
-                    Fact.Passed(pack.header.episode, pc),
-                    pack.guard(pc),
-                    op.mode == GrantMode.MANUAL,
-                )
+                val place = Fact.Passed(pack.header.episode, pc)
+                Source(Fact.Held(pin), place, pack.guard(pc), lies = op.mode == GrantMode.MANUAL)
             }
         }
 
@@ -116,21 +112,17 @@ internal fun Grounds.takes(hand: Collection<Target>): Boolean {
     return empty == null && hand.all { paper -> legs.any { it.isHeldBy(paper) } }
 }
 
-private fun SetOf.isHeldBy(paper: Target): Boolean =
-    items.any { own ->
-        own == paper ||
-            (
-                own is Target.Message && paper is Target.Message && own.thread == paper.thread &&
-                    own.fragment in paper.fragment
-            )
-    }
+private fun SetOf.isHeldBy(paper: Target): Boolean = items.any { it == paper || it.isSaidIn(paper) }
+
+private fun Target.isSaidIn(paper: Target): Boolean =
+    this is Target.Message && paper is Target.Message && thread == paper.thread && fragment in paper.fragment
 
 /** A paper as the writer names it in his binding. */
 internal fun Target.written(): String =
     when (this) {
         is Target.Pin -> "pin($id)"
         is Target.File -> "file($id)"
-        is Target.Message -> "message($thread, \"${fragment}\")"
+        is Target.Message -> "message($thread, \"${fragment.split(' ').take(WORDS).joinToString(" ")}\")"
         else -> toString()
     }
 

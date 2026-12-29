@@ -2,6 +2,7 @@ package studio.ui.phone.paper
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.style.BaselineShift
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,6 +24,8 @@ internal class MachineTextTest {
         val pale = printed.spanStyles.filter { it.item.color != Color.Unspecified }
         assertEquals(listOf("e"), sunk.map { line.substring(it.start, it.end) }.distinct())
         assertEquals(listOf("a"), pale.map { line.substring(it.start, it.end) }.distinct())
+        assertEquals(setOf(BaselineShift(-1f / 12)), sunk.map { it.item.baselineShift }.toSet())
+        assertEquals(setOf(Color.Black.copy(alpha = 0.55f)), pale.map { it.item.color }.toSet())
         assertEquals(line.count { it == 'e' }, sunk.size)
         assertEquals(line.count { it == 'a' }, pale.size)
         assertEquals(sunk.map { TextRange(it.start, it.end) }, machine.places(TypeHabits.SINKS, line))

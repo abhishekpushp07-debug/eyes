@@ -70,6 +70,7 @@ abstract class LedgerCheckTask : DefaultTask() {
         val problems = sortedSetOf<String>()
         val definitions = indexes.files.map(::pockets).fold(emptyMap<String, Pocket>()) { all, book -> all + book }
         val rows = joinedRows(ledgers.files, problems)
+        unconfirmed(rows).forEach { logger.warn(it) }
         val results = if (evidence.get()) testEvidence(reports.files, root.get().asFile) else null
         for ((id, status) in rows) {
             val pocket = definitions[id]
@@ -77,10 +78,7 @@ abstract class LedgerCheckTask : DefaultTask() {
                 problems.add("$id is not in pockets.json")
                 continue
             }
-            val open = openKinds[status]
-            if (id.phase() > LAST_OF_BOOK_1 && open != null && open !in pocket.kinds) {
-                problems.add("$id is $status, but no check of it is [$open]")
-            }
+            problems += pocket.contradictions(id, status)
             if (status != "done") continue
             for (dependency in pocket.dependencies) {
                 val ground = rows[dependency] ?: "missing"
@@ -95,10 +93,11 @@ abstract class LedgerCheckTask : DefaultTask() {
 
 private const val LAST_OF_BOOK_1 = "25"
 private val firstMarks = setOf("done", "pending-device", "blocked", "waiting")
-private val laterMarks = firstMarks + setOf("pending-live", "pending-story", "pending-build")
+private val laterMarks = firstMarks + setOf("built", "pending-live", "pending-story", "pending-build")
 private val openKinds = mapOf("pending-device" to "DEV", "pending-live" to "LIVE", "pending-story" to "STORY")
 
-// What a done pocket may stand on: code that is written, whose open check lies outside this computer.
+// What a done pocket may stand on: code that is written, with something open that does not stop the next pocket.
+// built            its tests ran green, a second agent has to confirm them
 // pending-device   its tests ran, a phone has to confirm them
 // pending-live     its tests ran against the fake, an account or a server is missing
 // pending-story    the machine ran on a practice title, only the content is missing
@@ -113,21 +112,43 @@ private val crews =
             "64 s10, 65 s11, 66 s06, 67 s12, 68 s13, 69 s13, 70 s14, 71 s14, 72 s15, 73 s15, 74 s12, 75 s11"
     ).split(", ").associate { it.substringBefore(' ') to it.substringAfter(' ') }
 
+/** With more `built` pockets than this a crew stops building and checks: decision 16 of docs/book3/DECISIONS.md. */
+internal const val MOST_BUILT = 5
+
+internal fun unconfirmed(rows: Map<String, String>): List<String> =
+    rows.filterValues { it == "built" }.keys.mapNotNull { crews[it.phase()] }.groupingBy { it }.eachCount()
+        .filterValues { it > MOST_BUILT }
+        .map { (crew, built) -> "$crew.csv holds $built built, more than $MOST_BUILT: stop building and check" }
+
 private fun String.phase(): String = removePrefix("P").substringBefore('.')
 
 private data class Pocket(
-    val module: String,
+    val head: String,
+    // Where its tests may lie. Empty when the head names no module, as in `titles`: then they may lie anywhere.
+    val modules: Set<String>,
     val dependencies: List<String>,
     val tests: List<String>,
     val kinds: Set<Any?>,
 )
 
+/** What a row says and its order does not bear out. The orders of Book 1 are older than these two rules. */
+private fun Pocket.contradictions(id: String, status: String): List<String> {
+    if (id.phase() <= LAST_OF_BOOK_1) return emptyList()
+    val open = openKinds[status]
+    return buildList {
+        if (open != null && open !in kinds) add("$id is $status, but no check of it is [$open]")
+        if (status == "done" && "JVM" in kinds && tests.isEmpty()) {
+            add("$id is done, but its order names no test for [JVM]")
+        }
+    }
+}
+
 private fun Pocket.unproven(id: String, results: Map<String, List<Evidence>>): List<String> =
     tests.mapNotNull { test ->
-        val runs = results[test].orEmpty().filter { !module.startsWith(':') || it.module == module }
+        val runs = results[test].orEmpty().filter { modules.isEmpty() || it.module in modules }
         when {
             runs.any { it.failed } -> "$id: $test failed"
-            runs.none { it.ran } -> "$id: missing JUnit result for $test in $module"
+            runs.none { it.ran } -> "$id: missing JUnit result for $test in $head"
             else -> null
         }
     }
@@ -136,10 +157,26 @@ private fun pockets(index: File): Map<String, Pocket> {
     val entries = JsonSlurper().parse(index, "UTF-8") as List<*>
     return entries.associate { item ->
         val fields = item as Map<*, *>
-        fun strings(key: String) = (fields[key] as List<*>).map { it as String }
-        val kinds = (fields["checks"] as? List<*>).orEmpty().map { (it as Map<*, *>)["kind"] }.toSet()
-        fields["id"] as String to Pocket(fields["module"] as String, strings("deps"), strings("tests"), kinds)
+        fun list(key: String) = (fields[key] as? List<*>).orEmpty()
+        fun strings(key: String) = list(key).map { it as String }
+        val kinds = list("checks").map { (it as Map<*, *>)["kind"] }.toSet()
+        val head = fields["module"] as String
+        val modules = modules(head, strings("files"))
+        fields["id"] as String to Pocket(head, modules, strings("deps"), strings("tests"), kinds)
     }
+}
+
+/** A head may name several modules, `:engine :surfaces`. The files of the pocket name the rest. */
+private fun modules(head: String, files: List<String>): Set<String> {
+    val named = head.split(' ', ',').filter { it.startsWith(':') || it == "build-logic" }
+    if (named.isEmpty()) return emptySet()
+    return (named + files.filter { "/src/" in it }.map { it.substringBefore("/src/") }).map(::modulePath).toSet()
+}
+
+/** `:engine` for `:engine`, `:engine:` and `engine`, and one name for the build inside build-logic. */
+private fun modulePath(text: String): String {
+    val path = ":" + text.replace('/', ':').trim(':')
+    return if (path.startsWith(":build-logic")) ":build-logic" else path
 }
 
 private fun joinedRows(ledgers: Set<File>, problems: MutableSet<String>): Map<String, String> {
@@ -166,6 +203,7 @@ private fun ledgerRows(file: File): Map<String, String> {
         require(fields.size == columns.size) { "$id: expected six ledger fields" }
         val status = fields[1]
         val marks = if (id.phase() > LAST_OF_BOOK_1) laterMarks else firstMarks
+        require(status != "pending-check" || "built" !in marks) { "$id: pending-check is no mark, write built" }
         require(status in marks) { "$id: invalid ledger status" }
         require(fields[4].isNotBlank()) { "$id: checks may not be empty" }
         require(rows.put(id, status) == null) { "$id: duplicate ledger entry" }
@@ -215,7 +253,7 @@ private fun testEvidence(reports: Set<File>, root: File): Map<String, List<Evide
     val results = mutableMapOf<String, MutableList<Evidence>>()
     for (report in reports) {
         val path = report.relativeTo(root).invariantSeparatorsPath
-        val module = ":" + path.substringBefore("/build/test-results/").replace('/', ':')
+        val module = modulePath(path.substringBefore("/build/test-results/"))
         val document = builder.parse(report)
         val cases = document.getElementsByTagName("testcase")
         for (index in 0 until cases.length) {

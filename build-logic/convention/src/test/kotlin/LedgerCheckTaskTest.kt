@@ -38,7 +38,7 @@ class LedgerCheckTaskTest {
     @Test
     fun aDonePocketStandsOnEveryOpenMarkButNotOnBlockedWaitingOrMissing() {
         books()
-        for (mark in listOf("done", "pending-device", "pending-live", "pending-story", "pending-build")) {
+        for (mark in listOf("done", "built", "pending-device", "pending-live", "pending-story", "pending-build")) {
             assertEquals(mark, emptyList<String>(), problems("s02" to "P52.01,$mark", "s03" to "P53.01,done"))
         }
         for (mark in listOf("blocked", "waiting")) {
@@ -69,10 +69,72 @@ class LedgerCheckTaskTest {
     fun theFirstBookKeepsItsFourMarks() {
         books()
         assertEquals(emptyList<String>(), problems("ledger" to "P14.01,pending-device"))
-        for (mark in listOf("pending-live", "pending-story", "pending-build")) {
+        for (mark in listOf("built", "pending-live", "pending-story", "pending-build")) {
             assertThrows(mark, IllegalArgumentException::class.java) { problems("ledger" to "P14.01,$mark") }
         }
         assertThrows(IllegalArgumentException::class.java) { problems("s02" to "P52.01,finished") }
+    }
+
+    @Test
+    fun pendingCheckIsRefusedWithTheWordToWrite() {
+        books()
+        fun refusal(row: Pair<String, String>) =
+            assertThrows(IllegalArgumentException::class.java) { problems(row) }.message
+        assertEquals("P52.01: pending-check is no mark, write built", refusal("s02" to "P52.01,pending-check"))
+        assertEquals("P14.01: invalid ledger status", refusal("ledger" to "P14.01,pending-check"))
+    }
+
+    @Test
+    fun aCrewWithTooManyUnconfirmedPocketsIsWarnedAndNotRefused() {
+        fun built(phase: Int, count: Int) = (1..count).associate { "P$phase.0$it" to "built" }
+        val allowed = built(phase = 51, MOST_BUILT) + built(phase = 53, MOST_BUILT) + ("P51.06" to "done")
+        assertEquals(emptyList<String>(), unconfirmed(allowed))
+        // Phases 51 and 55 are one crew's.
+        val warning = "s01.csv holds 6 built, more than 5: stop building and check"
+        assertEquals(listOf(warning), unconfirmed(allowed + built(phase = 55, count = 1)))
+        val rows = built(phase = 52, MOST_BUILT + 1).keys
+        val index = rows.joinToString(",", "[", "]") { """{"id":"$it","module":"","deps":[],"tests":[]}""" }
+        val ledger = rows.joinToString("", HEADER) { "$it,built,,,ok,\n" }
+        task.indexes.from(temporary.newFile("one.json").apply { writeText(index) })
+        task.ledgers.from(temporary.newFile("s02.csv").apply { writeText(ledger) })
+        task.verify()
+    }
+
+    @Test
+    fun aDoneJvmCheckNeedsATestInItsOrder() {
+        val check = """"module":":engine","deps":[],"tests":[],"checks":[{"kind":"JVM","text":"runs"}]"""
+        val index = temporary.newFile("one.json")
+        index.writeText("""[{"id":"P14.01",$check},{"id":"P52.01",$check}]""")
+        task.indexes.from(index)
+        assertEquals(listOf("P52.01 is done, but its order names no test for [JVM]"), problems("s02" to "P52.01,done"))
+        assertEquals(emptyList<String>(), problems("s02" to "P52.01,built"))
+    }
+
+    @Test
+    fun aTestCountsInEveryModuleThatTheHeadOrTheFilesName() {
+        val file = "surfaces/src/main/kotlin/A.kt"
+        val index = temporary.newFile("one.json")
+        task.indexes.from(index)
+        fun found(head: String, folder: String): List<String> {
+            index.writeText(
+                """[{"id":"P14.01","module":"titles","deps":[],"tests":[]},
+                   {"id":"P52.01","module":"$head","deps":[],"files":["$file"],"tests":["PhoneTest"]}]""",
+            )
+            val report = temporary.root.resolve("$folder/build/test-results/test/TEST-PhoneTest.xml")
+            report.apply { parentFile.mkdirs() }.writeText("""<t><testcase classname="a.PhoneTest" name="b"/></t>""")
+            task.reports.setFrom(report)
+            return problems("s02" to "P52.01,done")
+        }
+        val two = listOf(":engine :sim" to "engine", ":engine, :sim" to "sim")
+        val one = listOf(":engine:" to "engine", ":engine" to "surfaces", "titles" to "kernel")
+        val build = listOf(":build-logic", "build-logic").map { it to "build-logic/convention" }
+        for ((head, folder) in two + one + build) {
+            assertEquals(head, emptyList<String>(), found(head, folder))
+        }
+        val missing = "P52.01: missing JUnit result for PhoneTest in"
+        for (head in listOf(":engine :sim", ":build-logic", "build-logic", "titles, :sim")) {
+            assertEquals(listOf("$missing $head"), found(head, "kernel"))
+        }
     }
 
     @Test

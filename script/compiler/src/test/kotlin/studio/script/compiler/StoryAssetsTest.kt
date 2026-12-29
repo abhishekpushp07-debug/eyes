@@ -1,0 +1,136 @@
+@file:UseSerializers(AnyFile::class)
+
+package studio.script.compiler
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.kernel.AssetId
+import studio.kernel.Outcome
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.script.compiler.bind.Binder
+import studio.script.compiler.bind.SeedBinding
+import studio.script.compiler.bind.StoryTables
+import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.emit.AssetManifest
+import studio.script.compiler.emit.Placeholders
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.resolve.SeasonAssembler
+import studio.script.model.ir.AssetRef
+import studio.script.model.story.Shows
+import studio.script.model.story.StoryTable
+import studio.testkit.Fixtures
+import java.nio.file.Path
+import kotlin.io.path.appendText
+import kotlin.io.path.createDirectories
+import kotlin.io.path.readLines
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+
+/** The module of the types keeps its own to itself. */
+internal object AnyFile : KSerializer<AssetId> {
+    override val descriptor = PrimitiveSerialDescriptor("studio.kernel.AssetId", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): AssetId = AssetId(decoder.decodeString())
+
+    override fun serialize(
+        encoder: Encoder,
+        value: AssetId,
+    ) = encoder.encodeString(value.value)
+}
+
+@Serializable
+internal data class Scenes(
+    val scene: List<Scene>,
+)
+
+@Serializable
+internal data class Scene(
+    @property:Shows("clip") val film: AssetId,
+    @property:Shows("image") val stills: List<AssetId> = emptyList(),
+    @property:Shows(Shows.PAPER) val about: AssetId? = null,
+)
+
+@Serializable
+internal data class Careless(
+    val scene: List<Unnamed>,
+)
+
+@Serializable
+internal data class Unnamed(
+    val wall: AssetId,
+)
+
+@Suppress("MagicNumber")
+internal class StoryAssetsTest {
+    @get:Rule val temporary = TemporaryFolder()
+
+    private val scenes = WriterTable(StoryTable("scenes", Scenes.serializer()))
+    private val frames = WriterTable(StoryTable("frames", Scenes.serializer()))
+    private val tables = StoryTables(listOf(scenes), listOf(frames))
+    private val rows = "\n[[scene]]\nfilm = \"door-cam\"\nstills = [\"yard\", \"yard\"]\nabout = \"receipt\"\n"
+
+    private fun title(): Path {
+        val root = temporary.newFolder().toPath()
+        val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+        check(mini.toFile().copyRecursively(root.toFile(), true))
+        return root
+    }
+
+    private fun resolve(
+        root: Path,
+        release: Boolean,
+    ): Outcome<List<AssetRef>> {
+        val source = assertNotNull(ManifestReader.read(root).getOrNull())
+        val assembled = SeasonAssembler.assemble(source, source.manifest.seasons.single())
+        val tree = Binder.bind(source, assembled, tables)
+        val season = checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)))
+        return Placeholders
+            .resolve(source, season, AssetManifest.collect(source, tables), release)
+            .map { packs -> packs.first().header.assetRefs }
+    }
+
+    @Test
+    fun aFileOnlyATableNamesGetsItsPlaceholderAndStopsARelease() {
+        val root = title()
+        val before = assertNotNull(resolve(root, false).getOrNull())
+        val file = root.resolve("seasons/s1/e1.bind.toml")
+        val start = file.readLines().size
+        file.appendText(rows)
+
+        val added = assertNotNull(resolve(root, false).getOrNull()) - before.toSet()
+        assertEquals(listOf("door-cam" to "clip", "yard" to "image"), added.map { it.id to it.kind })
+        assertEquals(listOf(true, true), added.map { it.placeholder })
+
+        val missing =
+            assertIs<Outcome.Err>(resolve(root, true)).problems.filter {
+                it.severity == Severity.ERROR && it.ref?.file?.endsWith("e1.bind.toml") == true
+            }
+        assertEquals(listOf(start + 3, start + 4), missing.map { it.ref?.line })
+        assertEquals(setOf(ProblemCode.ASSET_MISSING), missing.map { it.code }.toSet())
+    }
+
+    @Test
+    fun whatAnEpisodeOrTheTitleNamesIsUsed() {
+        val root = title()
+        root.resolve("seasons/s1/e1.bind.toml").appendText(rows)
+        root
+            .resolve("book")
+            .createDirectories()
+            .resolve("frames.toml")
+            .writeText("[[scene]]\nfilm = \"gate-cam\"\n")
+        val source = assertNotNull(ManifestReader.read(root).getOrNull())
+        val missing = AssetManifest.collect(source, tables).missing
+        assertEquals(setOf("door-cam", "yard", "gate-cam"), missing - AssetManifest.collect(source).missing)
+    }
+}

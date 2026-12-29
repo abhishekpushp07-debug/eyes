@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -15,6 +16,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
@@ -63,6 +65,12 @@ internal class SpokenScreen(private val screen: ComposeUiTest) {
     fun fingers(move: TouchInjectionScope.() -> Unit) {
         screen.onRoot().performTouchInput(move)
         advance(SETTLE)
+    }
+
+    /** Only here: what the player sees at this moment, for films. */
+    fun picture(name: String) {
+        val file = java.io.File("../build/desk/shots/films/$name.png").apply { parentFile.mkdirs() }
+        javax.imageio.ImageIO.write(screen.onRoot().captureToImage().toAwtImage(), "png", file)
     }
 
     fun pick(label: String) {

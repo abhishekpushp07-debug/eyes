@@ -1,6 +1,7 @@
 package studio.surfaces.coach
 
 import androidx.compose.runtime.Immutable
+import studio.script.model.LexKeys
 import java.util.Collections
 
 private const val LEFT = 0.27f
@@ -9,20 +10,36 @@ private const val MIDDLE = 0.5f
 private const val TOP = 0.17f
 private const val BOTTOM = 0.83f
 
-internal data class Finger(
+/** A place in a tool, in parts of its width and its height. */
+@Immutable
+public data class Finger(
     val x: Float,
     val y: Float,
 )
 
-internal enum class Gesture(
+/** A movement the coach shows once. [caption] is the lexicon key of the words that replace it under reduced motion. */
+@Immutable
+public data class Gesture(
     val from: Finger,
     val to: Finger,
+    val caption: String,
 ) {
-    DIVIDER(Finger(LEFT, MIDDLE), Finger(RIGHT, MIDDLE)),
-    RING(Finger(MIDDLE, MIDDLE), Finger(MIDDLE, MIDDLE)),
-    CHIP(Finger(LEFT, BOTTOM), Finger(RIGHT, MIDDLE)),
-    SEARCH(Finger(LEFT, TOP), Finger(MIDDLE, TOP)),
+    internal companion object {
+        val DIVIDER = Gesture(Finger(LEFT, MIDDLE), Finger(RIGHT, MIDDLE), LexKeys.GUIDE_DIVIDER)
+        val RING = Gesture(Finger(MIDDLE, MIDDLE), Finger(MIDDLE, MIDDLE), LexKeys.GUIDE_RING)
+        val CHIP = Gesture(Finger(LEFT, BOTTOM), Finger(RIGHT, MIDDLE), LexKeys.GUIDE_CHIP)
+        val SEARCH = Gesture(Finger(LEFT, TOP), Finger(MIDDLE, TOP), LexKeys.GUIDE_SEARCH)
+    }
 }
+
+/** The tools of Book 1 by kind. A phase of Book 3 names its own in its wiring file. */
+internal val firstGestures: Map<String, Gesture> =
+    mapOf(
+        "compare" to Gesture.DIVIDER,
+        "cross" to Gesture.CHIP,
+        "search" to Gesture.SEARCH,
+        "clock" to Gesture.RING,
+    )
 
 @Immutable
 internal sealed interface CoachHint {

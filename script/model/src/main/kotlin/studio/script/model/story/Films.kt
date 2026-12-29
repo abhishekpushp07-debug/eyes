@@ -15,6 +15,7 @@ import studio.script.model.ir.ImageRegion
 private const val FIRST_FRAME = 0
 private const val RECT = 4
 private const val LAST = 1
+private const val LONGEST_OPENING_MS = 120_000L
 
 /** Both sizes of a film have these frames and this shape. */
 @Serializable
@@ -127,11 +128,14 @@ public data class FilmDef(
     public fun faults(): List<String> = FilmFaults(this).all()
 }
 
-/** The table `films`: every film an episode carries. */
+/**
+ * The table `films`: every film an episode carries. [opening] plays once before the first message and ends in the phone.
+ */
 @Serializable
 public data class FilmTable(
     @Serializable(with = FrozenListSerializer::class)
     val films: List<FilmDef> = emptyList(),
+    val opening: AssetId? = null,
 ) {
     public operator fun get(id: AssetId): FilmDef? = films.firstOrNull { it.id == id }
 
@@ -139,7 +143,17 @@ public data class FilmTable(
 
     public fun faults(): List<String> =
         films.repeated { it.id }.map { "two films are called '$it'" } +
-            films.flatMap { film -> film.faults().map { "film '${film.id}': $it" } }
+            films.flatMap { film -> film.faults().map { "film '${film.id}': $it" } } +
+            opening?.let(::openingFaults).orEmpty()
+
+    private fun openingFaults(id: AssetId): List<String> {
+        val film = this[id] ?: return listOf("the opening film '$id' is not among the films")
+        val length = film.size.clock?.durationMs ?: return emptyList()
+        return listOfNotNull(
+            "the opening film runs longer than two minutes".takeIf { length > LONGEST_OPENING_MS },
+            "the opening film has no words for somebody who cannot see it".takeIf { film.words.seen.isEmpty() },
+        )
+    }
 
     public companion object {
         public const val NAME: String = "films"

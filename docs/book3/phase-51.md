@@ -24,7 +24,11 @@ Part one, pockets 1 to 10, is the compiler half of the foundation: each is joine
 
 ## P51.01 [U] :script:model :script:compiler: One type is the whole schema of a story table
 
-Files: `script/model/.../story/StoryTable.kt`, `StoryLine.kt`, `script/compiler/.../bind/StoryReader.kt`, `StoryTables.kt`, `StoryNames.kt`, `lower/StoryData.kt`, `ScriptLines.kt`
+Files:
+- `script/model/src/main/kotlin/studio/script/model/story/StoryLine.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryReader.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/StoryTablesTest.kt`
 
 A crew writes one `@Serializable` type and one line in a list. The compiler reads the TOML against that very type; the engine reads the same
 type back. No second description of the keys exists that could drift. Every fault is named at its own line with the nearest right word:
@@ -47,7 +51,11 @@ Done when:
 
 ## P51.02 [S] :script:compiler build-logic: `book/*.toml` and the new kinds of asset are accepted once
 
-Files: `read/TitleWalker.kt`, `read/ManifestReader.kt`, `emit/AssetManifest.kt`, `StudioTitlePackPlugin.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetLimits.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/BookRoadsTest.kt`
 
 `titles/<id>/book/<name>.toml` holds what belongs to the whole title. Assets of kind `clip`, `place` (at most 3 MB) and `bench` go the road of the
 others: named, sized, hashed, listed. The object limit stays. A broken or too large file is refused by name.
@@ -59,7 +67,10 @@ Done when:
 
 ## P51.03 [S] :script:compiler: One list of season checks
 
-Files: `check/SeasonCheck.kt`, `check/SeasonChecks.kt`, `CheckedSeason.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/SeasonRulesTest.kt`
 
 `SeasonInput` gives a check the title, the resolved season, the lowered episodes, their story rows with source lines and the title's books. One
 place per phase in the list, so that two crews never touch the same line. A check that breaks is a fault with its name, not a crash.
@@ -72,7 +83,10 @@ Done when:
 
 ## P51.04 [S] :script:compiler: Room in Lowering and TargetBinding, without changing a byte
 
-Files: `lower/Lowering.kt`, `lower/LoweringChoice.kt`, `bind/TargetBinding.kt`, `bind/TargetHeads.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/TargetBindingTest.kt`
 
 Pure splits. A new answer form is one entry in the list of heads and one small function.
 
@@ -82,7 +96,11 @@ Done when:
 
 ## P51.05 [U] :sim: A robot that new tools can teach
 
-Files: `sim/.../MoveSource.kt`, `VmMoves.kt`
+Files:
+- `sim/src/main/kotlin/studio/sim/MoveSource.kt`
+- `sim/src/main/kotlin/studio/sim/MoveSources.kt`
+- `sim/src/main/kotlin/studio/sim/VmMoves.kt`
+- `sim/src/test/kotlin/studio/sim/MoveSourcesTest.kt`
 
 `MoveSource` offers the moves of a new tool. With an empty list the robot plays every title exactly as before, draw for draw. A move that the engine
 refuses is a finding of the robot and never swallowed.
@@ -96,7 +114,11 @@ Done when:
 
 Depends on: P52.02
 
-Files: `bind/TargetHeads.kt`, `docs/bindings/targets.md`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/ReadingHeads.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/TimeHeads.kt`
+- `docs/bindings/targets.md`
+- `script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt`
 
 What the writer types for `Phrase`, `SetOf`, `Nothing`, `Details`, `Control`, `Moment`, `Stretch`, `RegionAt`, `Contact`, `Span`, `Detail`, `Clauses`, `Post` and
 `Comment`. Short words he would guess, one example each, and a message that shows the right form when he misses.
@@ -106,7 +128,11 @@ Done when:
 
 ## P51.07 [U] :script:compiler :script:cli: The writer's notes, typed, once
 
-Files: `sem/StoryNote.kt`, `sem/StoryNotes.kt`, `cli/LooseDraft.kt`, `docs/dsl-notes.md`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNotes.kt`
+- `script/cli/src/main/kotlin/studio/script/cli/LooseDraft.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/StoryNotesTest.kt`
 
 `PHONE AWAY SAME SEEN HOW LOCKED REAL TIME DRAFT FUSE IF NO ANSWER MEDIA HINT TICKS THEN` become values with a line. The loose check and the compiler use the one
 parser. An ordinary remark stays an ordinary remark; `PHNE:` gets "did you mean PHONE". Note text never reaches a pack.
@@ -118,7 +144,11 @@ Done when:
 
 ## P51.08 [S] :script:compiler: Speech stands in quotes, and a film has a clock
 
-Files: `sem/SayMode.kt`, `resolve/MediaTags.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/sem/SayMode.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/QuotedSpeechTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt`
 
 An answer wholly in double quotes is said; any other is done. `[video, 1.24]` is a film of 84 seconds; `[video, 1.75]` is refused.
 
@@ -127,7 +157,10 @@ Done when:
 
 ## P51.09 [S] titles: One made-up episode as large as the largest chapter
 
-Files: `tools/book3/make_big.py`, `titles/_fixtures/big/**`
+Files:
+- `tools/book3/make_big.py`
+- `titles/_fixtures/big/title.toml`
+- `script/compiler/src/test/kotlin/studio/script/compiler/BigFixtureTest.kt`
 
 About 400 messages, 222 conditional blocks, 14 changes of phone, papers, calls, every kind of question, one end. The same bytes every time.
 
@@ -138,7 +171,11 @@ Done when:
 
 Depends on: P51.01, P51.02, P51.03, P52.01
 
-Files: `bind/StoryBooks.kt`, `check/TableMaker.kt`, `emit/Emitter.kt`, `emit/Placeholders.kt`
+Files:
+- `script/model/src/main/kotlin/studio/script/model/story/Shows.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryAssets.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/StoryAssetsTest.kt`
 
 `book/<name>.toml` is read through its `StoryTable`; lines are written `e2 message(...)`. What a phase derives from the script and its rows (who has read
 what, who was told) is made here, after every episode has its ops and before the checks, and goes into `EpisodePack.tables` and `TitlePack.tables`. An
@@ -153,7 +190,9 @@ Done when:
 
 ## P51.11 [U] build :kernel :script:model :engine: Ground truth, and a door kept open
 
-Files: `docs/book3/ground.md`, `gradle/libs.versions.toml`, `tools/book3/second/**`
+Files:
+- `docs/book3/ground.md`
+- `tools/book3/second/run.sh`
 
 What Books 1 and 2 really built, counted from the ledger. Every library, Kotlin and Android against its current version, with what a move would bring and
 cost; what is worth it moves here, once. The three modules that would travel to another system are compiled for one (Kotlin/JS, sources
@@ -166,7 +205,11 @@ Done when:
 
 ## P51.12 [U] :script:compiler: What an episode asks for
 
-Files: `report/Need.kt`, `report/NeedsTable.kt`, `resources/abilities.tsv`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/Need.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt`
+- `script/compiler/src/main/resources/abilities.tsv`
+- `script/compiler/src/test/kotlin/studio/script/compiler/NeedsTableTest.kt`
 
 Every prompt, tool, event, picture, sound, film, phone, paper, note and table of an episode becomes a need with its line. A list in the resources says for each
 kind whether it is there, which phase brings it, or that nobody knows it. A beat that waits plays as plain text and says which phase it waits for.
@@ -182,7 +225,10 @@ Done when:
 
 ## P51.13 [U] :script:cli: One command takes the chapters and answers on one page
 
-Files: `cli/BookCommands.kt`, `cli/IntakeReport.kt`
+Files:
+- `script/cli/src/main/kotlin/studio/script/cli/BookCommands.kt`
+- `script/cli/src/main/kotlin/studio/script/cli/IntakeReport.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/IntakeTest.kt`
 
 `studioc story intake <folder>`: the loose check, the owner's own rules, the needs, the questions. The page starts with what to do, not with numbers: "3 lines I
 cannot read. 2 things nobody has built. The rest plays." Codes, lines and counts only; no sentence of a private draft is ever printed.
@@ -193,7 +239,11 @@ Done when:
 
 ## P51.14 [U] :script:compiler: Every road of an episode
 
-Files: `report/BranchMap.kt`, `report/FlagUse.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt`
+- `sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt`
 
 A road is one side of one conditional jump, the key the robot already records. The map knows for each: its condition as written, its lines, whether any earlier
 answer can open it, the flags it reads and sets. Beside it: flags that are set and never read, passages no road reaches, and where the ends are.
@@ -206,7 +256,11 @@ Done when:
 
 ## P51.15 [U] :script:compiler: The map as a page
 
-Files: `report/BranchPage.kt`, `cli/BookCommands.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt`
+- `script/compiler/src/main/resources/studio/branches.html`
+- `script/cli/src/main/kotlin/studio/script/cli/BranchesCommand.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/BranchPageTest.kt`
 
 `studioc branches <title>` writes one HTML file that opens anywhere, without network. The episode runs downwards like the story; a condition is a fork with the words
 that open it; closed roads and unread flags are marked; a click on a flag lights every place that sets or reads it. 222 forks stay readable.
@@ -217,7 +271,11 @@ Done when:
 
 ## P51.16 [U] :sim: The desk's engine: back, to a line, with a flag
 
-Files: `sim/.../DeskRun.kt`, `SimStudio.kt`
+Files:
+- `sim/src/main/kotlin/studio/sim/DeskRun.kt`
+- `sim/src/main/kotlin/studio/sim/RoadSearch.kt`
+- `sim/src/test/kotlin/studio/sim/DeskRunTest.kt`
+- `sim/src/test/kotlin/studio/sim/RoadSearchTest.kt`
 
 A run is its journal. Back takes away the last input. "To this line" searches the shortest road there from where the player stands, or says no road leads there. A
 forced flag starts the episode as if an earlier one had set it, and the run says so on its face for as long as it lasts.
@@ -230,7 +288,11 @@ Done when:
 
 ## P51.17 [U] :desk: The desk window
 
-Files: `desk/.../DeskWindow.kt`, `ScriptPane.kt`, `TalkPane.kt`, `Main.kt`
+Files:
+- `desk/src/main/kotlin/studio/desk/DeskWindow.kt`
+- `desk/src/main/kotlin/studio/desk/TalkPane.kt`
+- `desk/src/main/kotlin/studio/desk/Main.kt`
+- `desk/src/test/kotlin/studio/desk/DeskWindowTest.kt`
 
 Script on the left with the line that plays now, the talk in the middle as it will look on the phone, the answers below it, flags and pins on the right. Keys: up
 and down through what was played, a click on a line goes there, a click on a flag forces it. Swing from the JDK, no new library.
@@ -241,7 +303,11 @@ Done when:
 
 ## P51.18 [U] :desk :app: Go on playing on the phone
 
-Files: `desk/.../PhoneFile.kt`, `app/src/debug/.../DeskJournal.kt`
+Files:
+- `desk/src/main/kotlin/studio/desk/PhoneFile.kt`
+- `app/src/debug/kotlin/studio/app/DeskJournal.kt`
+- `desk/src/test/kotlin/studio/desk/PhoneFileTest.kt`
+- `app/src/test/kotlin/studio/app/DeskJournalTest.kt`
 
 The run is written as a save of the engine's own format and pushed over `adb`; a debug build picks it up, checks pack and hash and continues exactly there. A
 release build does not contain the door.
@@ -253,7 +319,9 @@ Done when:
 
 ## P51.19 [U] :script:compiler: A pen that changes only what you meant
 
-Files: `bind/BindingWriter.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingWriter.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterTest.kt`
 
 Writes one cell, one row or one inner block into a binding file as a person would have typed it, at the line where it belongs. Every other byte stays: comments,
 order, spaces, line ends. It never writes the file anew from data.
@@ -266,7 +334,9 @@ Done when:
 
 ## P51.20 [U] :script:compiler: What pointing means
 
-Files: `bind/PointedAt.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/PointedAt.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/PointedAtTest.kt`
 
 A rectangle or an outline on a photograph, a word in a paper, a span in a film, a line in the script become the cells a person would type: rounded, within the picture,
 with room around the finger, not over a neighbour, with the shortest words that find the line.
@@ -277,7 +347,11 @@ Done when:
 
 ## P51.21 [U] :desk: The binding editor
 
-Files: `desk/.../EditorWindow.kt`, `PicturePane.kt`, `PaperPane.kt`, `FilmStripPane.kt`
+Files:
+- `desk/src/main/kotlin/studio/desk/EditorWindow.kt`
+- `desk/src/main/kotlin/studio/desk/PicturePane.kt`
+- `desk/src/main/kotlin/studio/desk/PaperPane.kt`
+- `desk/src/test/kotlin/studio/desk/EditorWindowTest.kt`
 
 What still has no binding stands in a list. Choose one, point, see at once whether it compiles, undo. The clue is bound without a word of TOML being read.
 
@@ -287,7 +361,9 @@ Done when:
 
 ## P51.22 [U] :script:compiler: Fair play
 
-Files: `check/FairPlay.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/FairPlayTest.kt`
 
 On every road that reaches a question, the thing that answers it was on the phone before: the message delivered, the paper given, the pin granted, the picture
 sent. A pin offered as proof exists by then. The report names the question, the road and what is missing, in one sentence.
@@ -298,7 +374,9 @@ Done when:
 
 ## P51.23 [U] :script:compiler: Continuity
 
-Files: `check/Continuity.kt`
+Files:
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/Continuity.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/ContinuityTest.kt`
 
 Across episodes: a name spelled two ways, a day of the week that is not that date, a time told about an event that the event's own line contradicts, a person who
 writes from a phone he does not hold. Warnings, never errors: people in stories lie. A line can be marked as meant.
@@ -308,6 +386,10 @@ Done when:
 
 ## P51.24 [U] all: The writer's evening
 
+Files:
+- `desk/src/test/kotlin/studio/desk/WritersEveningTest.kt`
+- `docs/book3/phase-51-walk.md`
+
 Somebody who built none of it takes `big`: intake, needs, map, plays to a line, forces a flag, binds a photograph, a word and a moment, sees the checks, and writes down
 every second in which he had to think. What hurts is repaired here.
 
@@ -316,6 +398,10 @@ Done when:
 - [STORY] the same with a chapter of the final story and its writer
 
 ## P51.25 [S] all: The gate and the report
+
+Files:
+- `tools/book3/gate51.sh`
+- `docs/book3/phase-51-report.md`
 
 Done when:
 - [BUILD] the pure gate on this branch, before and after compared; the four lines of the exit gate with their numbers in `phase-51-report.md`

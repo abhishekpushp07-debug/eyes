@@ -42,6 +42,17 @@ internal class FoldPoseTest {
         assertEquals(PacketSlot(false, 2, 1), thirds.slot(poses.last(), PaperSize(210, 100)))
     }
 
+    /** The picture says the same millimetres as the words: a packet that is too tall stops at the bottom and stands out. */
+    @Test
+    fun aPushedPacketStandsOutByWhatIsTooMany() {
+        val packet = FoldPose(thirds.creases.toSet())
+        val pushed =
+            listOf(long, PaperSize(220, 90), small).map { envelope ->
+                FoldTable(thirds, FoldOpening("one", packet, pushed = true), envelope).pushed - FoldTable.AIR
+            }
+        assertEquals(listOf(99f, 88f, 0f), pushed)
+    }
+
     @Test
     fun theMiddleStaysOnTheTableAndTheRestTurnsOverIt() {
         val uneven = FoldedSheet(PaperSize(), PaperFolds(listOf(0.4, 0.55)))

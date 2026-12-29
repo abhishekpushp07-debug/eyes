@@ -72,7 +72,10 @@ internal class PaperTableTest {
         assertEquals(PaperSheet.Part.MACHINE, PaperSheet(machine = TypeHabits(sinks = "th")).fault())
         assertEquals(PaperSheet.Part.FOLDS, PaperSheet(folds = PaperFolds(listOf(0.6, 0.3))).fault())
         assertEquals(PaperSheet.Part.TORN, PaperSheet(torn = TornEdge(TornEdge.Side.TOP, listOf(0.1, 0.2))).fault())
-        val table = Json.parseToJsonElement("""{"first":{"envelope":true},"second":{"envelop":true},"third":7}""")
+        val table =
+            Json.parseToJsonElement(
+                """{"first":{"envelope":true},"second":{"envelop":true},"third":7,"fourth":{"machine":{"sinks":"th"}}}""",
+            )
         assertEquals(setOf(first), PaperTable.read(table.jsonObject).keys)
         assertEquals(emptyMap(), PaperTable.read(null))
     }

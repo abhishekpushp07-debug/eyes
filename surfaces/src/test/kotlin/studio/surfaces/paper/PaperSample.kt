@@ -185,7 +185,7 @@ internal object PaperSample {
         )
 
     @Composable
-    private fun picture(name: String): ImageBitmap? =
+    fun picture(name: String): ImageBitmap? =
         remember(name) {
             File("../titles/_fixtures/p59/assets/img/e1/$name.webp")
                 .takeIf(File::exists)
