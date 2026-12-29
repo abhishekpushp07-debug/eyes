@@ -8,6 +8,7 @@ import studio.ui.phone.shell.FloatDock.*
 internal class FloatingStream(bounds: IntSize, window: IntSize, tab: IntSize, minimumPx: Int) {
     /** Retain one token per opening, across page changes and controller replacement. */
     class Opening
+    class Host internal constructor(internal val opening: Opening?)
     enum class Scene { Phone, InHand, Away }
     data class Miniature(val stageKey: String, val liveMark: String, val newest: String?) {
         val maxLines = 2
@@ -53,23 +54,47 @@ internal class FloatingStream(bounds: IntSize, window: IntSize, tab: IntSize, mi
     var target: Target? = null
         private set
 
-    fun bind(shell: Shell) {
+    private val direct = Host(null)
+    private var owner: Host? = direct
+
+    /** A replacement keeps settled positions and the tuck but cancels any drag in progress. */
+    fun attach(opening: Opening): Host {
+        scope = null
+        target = null
+        if (tuckedBy !== opening) tuckedBy = null
+        return Host(opening).also { owner = it }
+    }
+
+    fun pause(sender: Host): Boolean {
+        if (sender !== owner) return false
+        owner = null
+        scope = null
+        target = null
+        return true
+    }
+
+    /** Direct binding is only for a single host. After attach, require its exact token. */
+    fun bind(shell: Shell, sender: Host = direct): Boolean {
+        if (sender !== owner) return false
         val live = shell.live
+        if (sender !== direct && live != null && live.opening !== sender.opening) return false
         if (live?.opening != tuckedBy) tuckedBy = null
         if (live == null || shell.locked || shell.pageOpen || !shell.enabled || shell.scene == Scene.Away) {
             scope = null
             target = null
-            return
+            if (live == null && sender !== direct) owner = null
+            return true
         }
         val next = Scope(live.opening, shell.scene, shell.occupied.toSet())
         val content = live.content
         if (scope == next) {
             // Never re-settle an in-flight pointer on a content refresh.
             checkNotNull(target).content = content
-            return
+            return true
         }
         scope = next
         place(next, content)
+        return true
     }
 
     private fun place(current: Scope, content: Miniature, swipe: Offset? = null) {

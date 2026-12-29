@@ -9,6 +9,13 @@ java -cp /tmp/dock.jar studio.ui.phone.FloatingStreamShotsTestKt
 ```
 
 Bind one shell sample per change. Use a stable Opening token for one live occurrence.
+Keep one FloatingStream for the measured shell. On a restored path call attach
+with that opening and pass its returned host to bind. Pause the current host on
+departure. A replacement cancels the drag and retains the last settled geometry.
+It retains a tuck only for the same opening. Recompute occupied regions on return.
+Use a fresh opening for each new path, even if the stream key repeats. For an
+attached host, a null live sample closes the occurrence. Hidden states while live
+keep the opening. Direct bind without a host works only before the first attach.
 Supply only committed beats. Set sceneShowsItem only for the exact item hosted by
 the visible scene. The shell maps a valid open request to its current route.
 This draft adapts the earlier synthetic dock and continuity probes. No app module

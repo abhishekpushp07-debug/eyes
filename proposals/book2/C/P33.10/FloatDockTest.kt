@@ -5,7 +5,47 @@ import studio.ui.phone.shell.FloatDock.*
 import studio.ui.phone.shell.FloatingStream
 import studio.ui.phone.shell.FloatingStream.*
 
+private fun restoredDock() {
+    val layer = FloatingStream(IntSize(320, 560), IntSize(100, 80), IntSize(24, 24), 48)
+    val opening = Opening()
+    val phone = Shell(Live(opening, "F", "L", listOf("A")))
+    val first = layer.attach(opening)
+    check(layer.bind(phone, first))
+    val old = checkNotNull(layer.target)
+    layer.drag(old, Offset(0, 480))
+    layer.release(old)
+    layer.drag(old, Offset(180, 140))
+    check(layer.pause(first) && layer.target == null && !layer.bind(phone, first))
+
+    val second = layer.attach(opening)
+    check(layer.bind(phone, second))
+    val window = checkNotNull(layer.target)
+    check(window.translation == Offset(0, 480) && layer.activate(old) == null)
+    layer.swipeOff(window)
+    val tab = checkNotNull(layer.target)
+    check(tab.surface == Surface.Tab && tab.translation == Offset(0, 512))
+    val third = layer.attach(opening)
+    val tray = phone.copy(occupied = listOf(IntRect(0, 480, 320, 560)))
+    check(layer.bind(tray, third) && !layer.pause(second) && !layer.bind(phone, second))
+    val moved = checkNotNull(layer.target)
+    check(moved.surface == Surface.Tab && moved.translation == Offset(0, 0))
+    check(layer.activate(tab) == null && layer.target === moved)
+    check(layer.activate(moved) == null && layer.target?.translation == Offset(0, 0))
+    layer.swipeOff(checkNotNull(layer.target))
+    val other = Opening()
+    val next = layer.attach(other)
+    check(!layer.bind(phone, next) && !layer.bind(phone) && layer.target == null)
+    val fresh = Shell(Live(other, "F", "L", emptyList()))
+    check(layer.bind(fresh, next) && layer.target?.surface == Surface.Window)
+    val target = checkNotNull(layer.target)
+    check(target.content.newest == null && layer.activate(target) === other)
+    check(!layer.bind(Shell(null), third) && layer.target === target)
+    check(layer.bind(Shell(null), next) && !layer.bind(fresh, next) && layer.target == null)
+    println("P33.10 restored dock, interrupted drag, moved tab, same-key successor and terminal close")
+}
+
 fun main() {
+    restoredDock()
     val bounds = IntSize(320, 560)
     val window = IntSize(100, 80)
     val dock = FloatDock(bounds, window)
