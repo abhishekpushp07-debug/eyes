@@ -279,7 +279,9 @@ for (const nested of [false, true]) {
   test(`two adapters using the ${source} cannot acknowledge deletion over a pending upload`, () => deletionRace(nested))
 }
 
-async function deletionRace(nested: boolean) {
+test("bound wrappers preserve their own adapter and invalidate a shared preview", () => deletionRace(false, true))
+
+async function deletionRace(nested: boolean, wrapped = false) {
   const live = new Map(rows.slice(0, 49))
   const writing = Promise.withResolvers<void>()
   const resume = Promise.withResolvers<void>()
@@ -295,7 +297,16 @@ async function deletionRace(nested: boolean) {
     }
   }
   const a = dailySnapshots(storage, async () => live)
-  const b = dailySnapshots(nested ? a.objects : storage, async () => [...live])
+  let removals = 0
+  const alias: Objects = {
+    storageScope: storage,
+    async put() { return assert.fail("wrong write adapter") },
+    async remove(keys) {
+      removals++
+      await storage.remove(keys)
+    }
+  }
+  const b = dailySnapshots(wrapped ? alias : nested ? a.objects : storage, async () => [...live])
   const erase = () => collect(new Request("https://collector.invalid/delete", {
     method: "POST", body: JSON.stringify({ ids: [id(49)] })
   }), b.objects)
@@ -308,11 +319,13 @@ async function deletionRace(nested: boolean) {
   resume.resolve()
   assert.equal((await upload).status, 204)
   assert.equal(early.status, 503)
+  assert.equal(removals, 0)
   assert.equal(during, null)
   const full = (await a.prepare(day))!
   const proof = () => ({ snapshot: full.snapshot, distinctAtLeast: 50, optionCount: 3 })
   assert.equal(full.choiceDocuments(proof)?.length, 1)
   assert.equal((await erase()).status, 204)
+  assert.equal(removals, wrapped ? 1 : 0)
   assert.equal(full.privateCounts(), null)
   assert.equal(full.choiceDocuments(proof), null)
   assert.equal(live.size, 49)

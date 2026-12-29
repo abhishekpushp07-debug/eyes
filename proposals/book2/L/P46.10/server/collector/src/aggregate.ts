@@ -101,7 +101,9 @@ type StoreSnapshot = {
 // Adapters on the same store must also share the collector's in-flight deletion guard.
 const writers = new WeakMap<Objects, ReturnType<typeof writer>>()
 
-function writer(storage: Objects) {
+const revisions = new WeakMap<object, ReturnType<typeof revisionState>>()
+
+function revisionState() {
   let revision = Symbol()
   let pending = 0
   async function mutate<T>(change: () => Promise<T>) {
@@ -113,11 +115,20 @@ function writer(storage: Objects) {
       pending--
     }
   }
+  return { mutate, version: () => pending ? null : revision }
+}
+
+function writer(storage: Objects) {
+  const storageScope = storage.storageScope ?? storage
+  const state = revisions.get(storageScope) ?? revisionState()
+  revisions.set(storageScope, state)
+  const { mutate, version } = state
   const objects: Objects = {
+    storageScope,
     put: (day, id, raw) => mutate(() => storage.put(day, id, raw)),
     remove: ids => mutate(() => storage.remove(ids))
   }
-  const shared = { objects, version: () => pending ? null : revision }
+  const shared = { objects, version }
   writers.set(storage, shared)
   writers.set(objects, shared)
   return shared

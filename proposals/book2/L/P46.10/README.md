@@ -92,3 +92,12 @@ The two-adapter fixture pauses at commit, deletes vote 50, then resumes. No
 new document is published. An aggregate already published before deletion is
 not recalled. This simulation supplies neither a real transactional backend
 nor protection against a late first delivery after deletion.
+
+Use the P46.09 handler with storageScope support. When two distinct adapters target
+one namespace, set storageScope on both to the same stable backing object. Pass all
+mutations through the returned objects. The local revision and in-flight operations
+are shared. Each adapter still performs its own writes. To check, suspend the 50th
+vote on one adapter. The other cannot prepare or confirm its deletion until the write
+settles. A successful retry through that second adapter must retire the first preview
+and suppress the remaining 49. Unbound aliases, raw storage mutations, late arrivals
+and separate processes remain outside this guard. Require atomic publication at storage.
