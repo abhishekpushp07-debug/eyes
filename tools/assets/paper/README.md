@@ -1,10 +1,11 @@
-# Pages written by hand, from numbers
+# Paper from numbers: a hand, and what it pressed into the next page
 
 `hand.py` writes a page of handwriting and the traits of that hand from one recipe, so the picture and the records cannot disagree.
 It needs Python 3.13, numpy, Pillow and skia-python. It uses no font and no network, and two runs give the same bytes.
 
 ```sh
 python3 tools/assets/paper/hand.py tools/assets/paper/p59.toml titles/_fixtures/p59/assets
+python3 tools/assets/paper/relief.py tools/assets/paper/p59.toml titles/_fixtures/p59/assets
 python3 -m unittest discover -s tools/assets/paper
 ```
 
@@ -33,3 +34,19 @@ A real scan takes the same road and needs no tool:
 5. Have somebody who does not know the answer tell the notes apart. If he cannot, the trait is not there.
 
 Only people who have agreed to it write for a title, and never their own signature.
+
+## What the page above left behind
+
+`relief.py` takes a `[[pressed]]` sheet and presses each `[[pressed.dent]]` into it: words, a hand, and the sides from which a low lamp shows
+them. It writes the sheet, `<sheet>-heights.webp` (512 px wide, kept bit for bit, at most 60 KB), three stills of at most 110 KB and the
+`[paper.light]` block. The stills are lit by `render/fx/.../relief/relief.agsl`, the very file the phone runs, so both roads agree.
+
+In the height picture lighter stands higher, and only differences count. Red, green and blue are the heights that a lamp on the left, above and
+on the right finds. Real grooves would show from every side a little; the channels make a side that is not named stay flat.
+
+Every dent is measured in the finished stills, and once more through the shader where a lamp begins to count as low (0.7 from the
+middle): light and shadow in its place must be 1.6 times as lively as the bare paper beside it from a named side, at most 1.2 times from
+any other. A dent that fails is refused with its id. If it hides, write larger, press harder (`weight`) or choose figures with curves: a
+straight stroke that points at the lamp disappears, on real paper too.
+
+A height picture of a real sheet is grey. It may be used as it is, and `sides` is then what the measurement finds.

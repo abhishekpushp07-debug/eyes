@@ -9,3 +9,8 @@ rights. No third-party licence applies.
 | `img/e1/note-a.webp` | Studio | `tools/assets/paper/hand.py`, hand "first" |
 | `img/e1/note-b.webp` | Studio | `tools/assets/paper/hand.py`, hand "second" |
 | `img/e1/note-c.webp` | Studio | `tools/assets/paper/hand.py`, hand "disguised" |
+| `img/e1/pad.webp` | Studio | `tools/assets/paper/relief.py`, hand "second" |
+| `img/e1/pad-heights.webp` | Studio | `tools/assets/paper/relief.py`, dents in hand "first" |
+| `img/e1/pad-left.webp` | Studio | `pad.webp` lit by the project's own shader |
+| `img/e1/pad-top.webp` | Studio | `pad.webp` lit by the project's own shader |
+| `img/e1/pad-right.webp` | Studio | `pad.webp` lit by the project's own shader |

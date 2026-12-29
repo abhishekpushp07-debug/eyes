@@ -95,3 +95,35 @@ lines = [
   "the signature. It is all in",
   "the day book, as always.",
 ]
+
+# A sheet from under the pad. What stood on the page above it is pressed into this one.
+[[pressed]]
+file = "img/e1/pad.webp"
+hand = "second"
+seed = 47
+height = 1500
+left = 110
+top = 250
+pitch = 124
+ruled = 124
+lines = ["Please ask at the counter."]
+
+[[pressed.dent]]
+id = "number"
+text = "No 3864"
+hand = "first"
+change = { size = 84, weight = 5.6, tight = 1.16 }
+seed = 5
+left = 190
+top = 650
+sides = ["left", "top", "right"]
+
+[[pressed.dent]]
+id = "time"
+text = "at 18:30"
+hand = "first"
+change = { size = 76, weight = 5.6, tight = 1.16 }
+seed = 6
+left = 420
+top = 930
+sides = ["left", "right"]
