@@ -1,6 +1,9 @@
-base a755c598f85d1b40082e64ed7d6f039e6e21d790 · head of the worker a272ef49c · git apply --3way after leaving out this line
+base b2a304ff757796ce406235585507c64384672882 · head of the worker 3bc4fcf8e · git apply --3way after leaving out this line
 # 16efad3f2 WIP: P55.07 one table of open needs, one rule that holds a release back (decision 96)
 # a272ef49c WIP: P51.22 a road without the answer stops a release, and too many flags are said as not checked (decision 99)
+# 0c41a33bb WIP: P55.07 a title that does not compile says why in the robot's tests
+# beb332944 Merge branch 'book3/s01' into s01-b
+# 3bc4fcf8e WIP: P55.07 formatted, on top of what the first full run mended
 diff --git a/docs/bindings/needs.md b/docs/bindings/needs.md
 index 807c9e3c3..82d3f3c4e 100644
 --- a/docs/bindings/needs.md
@@ -326,7 +329,7 @@ index e9603758b..c90902220 100644
          val reached = FlagId("@")
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
-index 591522257..e5241d509 100644
+index 591522257..c69295b69 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
 @@ -5,19 +5,26 @@ import studio.kernel.ProblemCode
@@ -358,7 +361,7 @@ index 591522257..e5241d509 100644
   */
  internal class WaitsFor(
      private val source: TitleSource,
-@@ -27,28 +34,89 @@ internal class WaitsFor(
+@@ -27,28 +34,91 @@ internal class WaitsFor(
      private class Asked(
          val placed: PlacedNeed,
          val rows: List<Int>,
@@ -392,7 +395,8 @@ index 591522257..e5241d509 100644
 +                val severity = if (rows[row].unsigned() == null) Severity.WARNING else held
 +                Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
 +            }
-+        return wrong + if (release) open.map { it.problem(". ", FOR_GOOD, held) } else once(open.filter { it.rows.isEmpty() })
++        return wrong +
++            if (release) open.map { it.problem(". ", FOR_GOOD, held) } else once(open.filter { it.rows.isEmpty() })
      }
  
 -    private fun asked(season: CheckedSeason): List<Asked> =
@@ -406,8 +410,9 @@ index 591522257..e5241d509 100644
 +        open.groupBy { it.placed.need.title }.values.map { places ->
 +            val more = places.size.dec()
 +            val here = if (more == 0) "" else ", at $more more ${if (more == 1) "place" else "places"} too"
-+            val quiet = if (places.first().placed.need.state == NeedState.Ready) "" else LATER
-+            places.first().problem("$here. Only a release waits for it. ", quiet, Severity.WARNING)
++            val first = places.first()
++            val quiet = if (first.placed.need.state == NeedState.Ready) "" else LATER
++            first.problem("$here. Only a release waits for it. ", quiet, Severity.WARNING)
 +        }
 +
 +    private fun asked(season: CheckedSeason): List<Asked> {
@@ -458,7 +463,7 @@ index 591522257..e5241d509 100644
  
      /** The line of the script a row speaks of. Null for a row of another season. */
      private fun CheckedSeason.lineOf(row: NeedBook.Row): SourceRef? {
-@@ -57,6 +125,11 @@ internal class WaitsFor(
+@@ -57,6 +127,11 @@ internal class WaitsFor(
          return pack?.sources?.refs?.getOrNull(at.pc)
      }
  
@@ -470,7 +475,7 @@ index 591522257..e5241d509 100644
      /** The first thing that is wrong with a row, with what to write instead. */
      private fun fault(
          row: Int,
-@@ -66,7 +139,7 @@ internal class WaitsFor(
+@@ -66,7 +141,7 @@ internal class WaitsFor(
          val first = mine.minOfOrNull { it.rows.first() }
          val met = rows[row].met
          val bound = mine.firstNotNullOfOrNull { it.placed.place.binding }
@@ -479,7 +484,7 @@ index 591522257..e5241d509 100644
          return when {
              mine.isEmpty() -> {
                  stray(row, asked)
-@@ -76,16 +149,20 @@ internal class WaitsFor(
+@@ -76,16 +151,20 @@ internal class WaitsFor(
                  "Line ${line(checkNotNull(first)).line} says already how this is met. Take one of the two out"
              }
  
@@ -503,7 +508,7 @@ index 591522257..e5241d509 100644
              }
  
              else -> {
-@@ -94,13 +171,22 @@ internal class WaitsFor(
+@@ -94,13 +173,22 @@ internal class WaitsFor(
          }
      }
  
@@ -527,7 +532,7 @@ index 591522257..e5241d509 100644
          if (known.any { it.plain() == what }) {
              val whole = rows[row].at == null
              return if (whole) "Every place has a row of its own. Take this one out" else ELSEWHERE
-@@ -109,28 +195,39 @@ internal class WaitsFor(
+@@ -109,28 +197,41 @@ internal class WaitsFor(
          return "The story asks for nothing of this name. ${near ?: "Copy the first column of the page of needs"}"
      }
  
@@ -554,7 +559,8 @@ index 591522257..e5241d509 100644
 +                NeedState.Ready -> ProblemCode.STORY_NEED_OPEN to "Nothing says yet how this plays$who"
 +            }
 +        val bind = if (need.state == NeedState.Ready) "Write its binding. " else ""
-+        return Problem(code, severity, "$waits: ${need.title}. It plays as plain text$here$bind$end".trim(), need.ref)
++        val message = "$waits: ${need.title}. It plays as plain text$here$bind$end"
++        return Problem(code, severity, message.trim(), need.ref)
      }
  
      private fun SourceRef.told() = "$file:$line"
@@ -575,7 +581,8 @@ index 591522257..e5241d509 100644
 +        const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
 +        const val LATER = "Quiet until then: met = \"later\" in book/needs.toml"
 +        const val NO_REASON = "Say in three words or more why this stays plain text: why = \"...\""
-+        const val NO_NAME = "Say who decided that this stays plain text, a part in the work or initials: by = \"writer\""
++        const val NO_NAME =
++            "Say who decided that this stays plain text, a part in the work or initials: by = \"writer\""
          const val ELSEWHERE = "That line does not ask for it. Name another line, or leave out at"
 +        const val NOTHING = "Say what this row is about: what = \"...\", a line of the script in at, or both"
      }
@@ -1004,3 +1011,36 @@ index 0c492894a..cbbe82704 100644
          @SerialName("text")
          TEXT,
      }
+diff --git a/sim/src/test/kotlin/studio/sim/EmittedTitle.kt b/sim/src/test/kotlin/studio/sim/EmittedTitle.kt
+index def9aaf6b..da7d365d5 100644
+--- a/sim/src/test/kotlin/studio/sim/EmittedTitle.kt
++++ b/sim/src/test/kotlin/studio/sim/EmittedTitle.kt
+@@ -1,5 +1,6 @@
+ package studio.sim
+ 
++import studio.kernel.Severity
+ import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.read.ManifestReader
+@@ -14,7 +15,8 @@ internal class EmittedTitle(
+     val inputs: CompiledInputs =
+         checkNotNull(ManifestReader.read(root).getOrNull()).let { source ->
+             val made = Emitter.emit(source, out)
+-            val read = CompiledInputs.read(assertNotNull(made.getOrNull(), "${made.problemsOrEmpty()}"))
++            val stops = made.problemsOrEmpty().filter { it.severity == Severity.ERROR }
++            val read = CompiledInputs.read(assertNotNull(made.getOrNull(), "$stops"))
+             assertNotNull(read.getOrNull(), "${read.problemsOrEmpty()}")
+         }
+ 
+diff --git a/sim/src/test/kotlin/studio/sim/PlainFormTest.kt b/sim/src/test/kotlin/studio/sim/PlainFormTest.kt
+index 29fd81167..46d245ea8 100644
+--- a/sim/src/test/kotlin/studio/sim/PlainFormTest.kt
++++ b/sim/src/test/kotlin/studio/sim/PlainFormTest.kt
+@@ -116,7 +116,6 @@ internal class PlainFormTest {
+             when (tool) {
+                 "film" -> { it -> "moment(hall, ${it.inc() * FRAMES})" }
+                 "leak" -> { it -> "contact(${PEOPLE[it]})" }
+-                "bench" -> { it -> "stretch(hall, ${it.inc() * FRAMES}, ${it.inc() * FRAMES + ONE})" }
+                 else -> return null
+             }
+         val options = lines.drop(at + ONE).takeWhile { it.startsWith("- [") }.map { it.substringAfter("] ") }

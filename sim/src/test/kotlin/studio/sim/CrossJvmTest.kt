@@ -29,8 +29,7 @@ internal class CrossJvmTest {
                 val pack = episodes[episode.dec()]
                 val carry = previous?.result?.carry ?: Carry()
                 val start = World.start(data.title, pack, carry)
-                // Built-in moves only: the digest stays the engine's when a phase teaches the robot something new.
-                VmRun(pack, data.title.manifest.vocab, emptyList()).play(start, policy, rng)
+                VmRun(pack, data.title.manifest.vocab).play(start, policy, rng)
             }
         val report = campaign.run(RUNS, SEED).report
         assertTrue(report.failures.isEmpty())
