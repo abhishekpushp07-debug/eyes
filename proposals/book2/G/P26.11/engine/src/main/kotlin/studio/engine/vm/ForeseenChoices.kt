@@ -1,5 +1,10 @@
 package studio.engine.vm
 
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.nio.ByteBuffer
+import java.nio.BufferUnderflowException
+
 import studio.engine.vm.ForeseenPlan.Chosen
 import studio.engine.vm.ForeseenPlan.State
 import studio.engine.world.World
@@ -9,15 +14,17 @@ import studio.script.model.ir.ForeseenIssue.Pick
 /** One segment of sends and choices, using the same pure VM transition for play and replay. */
 internal class ForeseenChoices(
     private val plan: ForeseenPlan,
+    private val publication: String? = null,
     private val send: (World) -> Step? = { null },
     private val apply: (World, Input.Choose) -> Step?,
 ) {
     companion object {
         /** The caller supplies a verified pack and the trusted issue from that lowering. */
-        fun bind(plan: ForeseenPlan, pack: EpisodePack): ForeseenChoices? {
+        fun bind(plan: ForeseenPlan, pack: EpisodePack, publication: String? = null): ForeseenChoices? {
             if (!plan.matches(pack.header.contentHash)) return null
             return ForeseenChoices(
                 plan,
+                publication,
                 { world -> Vm.apply(pack, world, Input.Send).getOrNull() },
                 { world, choice -> Vm.apply(pack, world, choice).getOrNull() },
             )
@@ -102,5 +109,76 @@ internal class ForeseenChoices(
             }
         }
         return frame
+    }
+
+    // The host pins the publication independently of the save. No key means memory-only play.
+    private fun header(): ByteArray? {
+        val key = publication?.takeIf { it.isNotBlank() } ?: return null
+        if (plan.contentHash.length > 256 || key.length > 256) return null
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use {
+            it.writeInt(0x46534A01)
+            it.writeUTF(plan.contentHash)
+            it.writeUTF(key)
+        }
+        return bytes.toByteArray()
+    }
+
+    fun save(frame: Frame): ByteArray? {
+        if (frame.binding !== binding) return null
+        val bytes = ByteArrayOutputStream()
+        val answers = frame.state.journal.iterator()
+        DataOutputStream(bytes).use { out ->
+            out.write(header() ?: return null)
+            out.writeInt(frame.journal.inputs.size)
+            for (input in frame.journal.inputs) {
+                when (input) {
+                    Input.Send -> out.writeByte(0)
+                    is Input.Choose -> {
+                        if (!answers.hasNext()) return null
+                        val entry = answers.next()
+                        if (entry.pick != Pick(input.interaction, input.option)) return null
+                        out.writeByte(if (entry is ForeseenPlan.Foreseen) 2 else 1)
+                        out.writeInt(input.interaction)
+                        out.writeInt(input.option)
+                        if (entry is ForeseenPlan.Foreseen) {
+                            out.writeInt(entry.cause.interaction)
+                            out.writeInt(entry.cause.option)
+                        }
+                    }
+                    else -> return null
+                }
+            }
+        }
+        return if (answers.hasNext()) null else bytes.toByteArray()
+    }
+
+    /** Recompute every cause with the pure reducer. Publish only after canonical byte equality. */
+    fun resume(initial: Step, saved: ByteArray): Frame? {
+        val expected = header() ?: return null
+        val source = ByteBuffer.wrap(saved)
+        var journal = Journal()
+        try {
+            for (byte in expected) if (source.get() != byte) return null
+            val count = source.int
+            if (count !in 0..source.remaining()) return null
+            repeat(count) {
+                val input = when (val tag = source.get().toInt()) {
+                    0 -> Input.Send
+                    1, 2 -> {
+                        val choice = Input.Choose(source.int, source.int)
+                        if (tag == 2) source.getLong() // Skip untrusted cause until canonical comparison.
+                        choice
+                    }
+                    else -> return null
+                }
+                journal = journal.append(input)
+            }
+            if (source.hasRemaining()) return null
+        } catch (_: BufferUnderflowException) {
+            return null
+        }
+        val restored = replay(initial, journal) ?: return null
+        return restored.takeIf { saved.contentEquals(save(it)) }
     }
 }

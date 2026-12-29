@@ -156,4 +156,45 @@ internal class ForeseenChoicesTest {
         assertEquals(listOf(action), prefix.journal.inputs)
         assertEquals(1, prefix.state.journal.size)
     }
+
+    @Test fun coldResumeRestoresSendsAndAutomaticCausesAcrossBindings() {
+        val writer = requireNotNull(ForeseenChoices.bind(plan, pack, "run-1"))
+        val reader = requireNotNull(ForeseenChoices.bind(ForeseenPlan(ForeseenIssue("fixture", links)), pack, "run-1"))
+        val prefix = requireNotNull(writer.choose(writer.open(first), action))
+        val restored = requireNotNull(reader.resume(first, requireNotNull(writer.save(prefix))))
+        val end = requireNotNull(reader.accept(restored, Input.Send))
+        val saved = requireNotNull(reader.save(end))
+        val replayed = requireNotNull(writer.resume(first, saved))
+        assertEquals(end.step.world.score, replayed.step.world.score)
+        assertEquals(end.step.block, replayed.step.block)
+        assertEquals(end.state.journal, replayed.state.journal)
+        assertEquals(2, replayed.state.journal.filterIsInstance<ForeseenPlan.Foreseen>().size)
+        assertArrayEquals(saved, writer.save(replayed))
+        assertNull(writer.save(end))
+        assertNull(mixed.save(mixed.open(first)))
+    }
+
+    @Test fun wrongPublicationAndPackFailBeforeAnyReducerCall() {
+        val writer = requireNotNull(ForeseenChoices.bind(plan, pack, "run-1"))
+        val saved = requireNotNull(writer.save(requireNotNull(writer.choose(writer.open(first), action))))
+        for ((hash, key) in listOf("fixture" to "run-2", "changed" to "run-1", "fixture" to " ")) {
+            val guard = EpisodePack(PackHeader(hash)) { _, _ -> error("unexpected dispatch") }
+            val reader = requireNotNull(ForeseenChoices.bind(ForeseenPlan(ForeseenIssue(hash, links)), guard, key))
+            assertNull(reader.resume(first, saved))
+        }
+    }
+
+    @Test fun rejectTornRecordsTrailingBytesAndForgedAutomaticCause() {
+        val writer = requireNotNull(ForeseenChoices.bind(plan, pack, "run-1"))
+        val prefix = requireNotNull(writer.choose(writer.open(first), action))
+        val saved = requireNotNull(writer.save(requireNotNull(writer.accept(prefix, Input.Send))))
+        for (size in saved.indices) assertNull(writer.resume(first, saved.copyOf(size)))
+        assertNull(writer.resume(first, saved + 0.toByte()))
+        val changed = saved.copyOf()
+        changed[changed.lastIndex] = 0 // actual second cause is option one
+        assertNull(writer.resume(first, changed))
+        val different = ForeseenPlan(ForeseenIssue("fixture", emptyList()))
+        val unlinked = requireNotNull(ForeseenChoices.bind(different, pack, "run-1"))
+        assertNull(unlinked.resume(first, saved))
+    }
 }

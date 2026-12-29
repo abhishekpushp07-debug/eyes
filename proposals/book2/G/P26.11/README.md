@@ -9,8 +9,8 @@ Before showing a prompt, ask the plan for an automatic entry. Feed it through th
 The VM supplies its actual current interaction and pure option reducer. Publish the new world and journal together
 only on success. Restore rebuilds a prefix from the initial state and checks the cursor at each entry.
 
-This draft uses in-memory snapshots and copies journal prefixes. The synthetic world equality and hash check
-does not exercise the engine hash. Pack verification, source parsing, durable journal encoding, full VM replay
+This draft copies journal prefixes. The synthetic world equality and hash check
+does not exercise the engine hash. Pack verification, source parsing, full VM replay
 and production performance remain open. No pack or journal tag is reserved.
 
 BASE is the technical checkout at 5318a2bce38e7d2a08aaed51390d89613e977155. The host test extracts
@@ -18,17 +18,31 @@ Block, Step, Send, Choose and the single-input Journal.append path. World, Emit 
 Use ForeseenChoices.bind(plan, pack) with the issue pinned to the verified pack. Call accept for sends or choices.
 Publish the returned frame with its emitted
 batch and visited indices once. During replay, suppress external delivery. The ordinary journal stores choice references and
-the in-memory plan records their causes. Replay verifies each implied reference against the same plan.
-A repeated automatic site in one batch fails closed. Page inputs, durable cause tags, full pack execution,
+the companion segment records their causes. Replay verifies each implied reference against the same plan.
+A repeated automatic site in one batch fails closed. Page inputs, full pack execution,
 real world hashes and release gates remain outside this check.
 
 The harness extracts the Vm.apply signature and substitutes a pure reducer for its body.
 A send can cross a saved boundary without losing the earlier answer. It stays in the VM journal only.
-The plan journal records choices and causes. Always restore mixed segments with ForeseenChoices.replay.
+The plan journal records choices and causes. Use replay only with a trusted in-memory journal.
 
 Bind once per live session after verifying the pack. A blank or mismatched contentHash refuses
 binding before VM dispatch. A frame belongs to that binding, even if another session uses
 the identical plan and pack. To resume on a new binding, validate the save against the trusted
 pack and issue first, then replay the journal from the correct initial step. A raw Journal
 does not identify its source. The JVM pack fixture models header.contentHash and the reducer.
-It cannot validate authenticity, saved provenance or the actual pack codec.
+It cannot validate authenticity or the actual pack codec.
+
+## Saved segments
+
+Pass a stable, nonblank publication identifier to bind for a verified lowering. Change it on
+every reissue, including identical rules. The pack hash and identifier each allow up to 256
+UTF-16 units. Without a key, play remains in memory. Store save(frame) atomically alongside
+the initial checkpoint. Call resume(initial, bytes) with the trusted original starting step.
+The private draft encoding carries a version, pack hash, publication key and a count of
+sends, manual picks and implied picks with causes. Resume checks the header before dispatch,
+then validates the rebuilt segment byte for byte, including every cause. Suppress external
+delivery during restore. Discard a null result without falling back to raw replay.
+This comparison cannot authenticate the save or detect a different valid playthrough.
+The host owns trusted key issuance, bounded save storage and atomicity. No production format
+tag has been allocated.
