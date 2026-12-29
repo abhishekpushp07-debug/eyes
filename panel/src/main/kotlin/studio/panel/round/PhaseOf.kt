@@ -100,6 +100,7 @@ public data class PhaseOf(
                 "clock" to Part.SEARCH,
                 "compare" to Part.PAPERS,
                 "cross" to Part.PAPERS,
+                "envelope" to Part.CASE,
                 "exhibit" to Part.HEARING,
                 "field" to Part.FIELD,
                 "film" to Part.CAMERAS,
