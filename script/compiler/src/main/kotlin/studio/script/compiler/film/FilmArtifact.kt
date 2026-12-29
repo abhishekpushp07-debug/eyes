@@ -12,7 +12,6 @@ import studio.script.compiler.bind.TargetBinding
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Moment
-import studio.script.model.ir.RegionAt
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
@@ -92,7 +91,7 @@ internal class FilmChoices(
     /** Of two takes the first gives the time. A moment or a stretch of the second alone is in nobody's hand. */
     private fun FilmArtifact.lost(option: List<Target>): Boolean {
         val times = option.filter { it is Moment || it is Stretch }
-        return kind == FILM && times.isNotEmpty() && times.none { it.clip() == ids.first() }
+        return kind == FILM && times.isNotEmpty() && times.none { it.clip()?.value == ids.first() }
     }
 
     private fun FilmArtifact.shows(target: Target): Boolean =
@@ -100,15 +99,7 @@ internal class FilmChoices(
             is Target.Hotspot -> kind == WALL && target.asset.value in ids
             is Target.Sequence -> target.items.all { it is Target.Hotspot && shows(it) }
             is SpanTarget -> kind == WALL && target.lane in ids
-            else -> target.clip() in films()
-        }
-
-    private fun Target.clip(): String? =
-        when (this) {
-            is Moment -> clip.value
-            is Stretch -> clip.value
-            is RegionAt -> clip.value
-            else -> null
+            else -> target.clip()?.value in films()
         }
 
     /** A question about a wall can want something in one of its films. */

@@ -1,6 +1,7 @@
 package studio.script.compiler.film
 
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.invalid
@@ -29,9 +30,7 @@ internal object Films {
         val shelf = FilmShelf(source.titleDir)
         val arrival = FilmArrival(this)
         val choices = tree.episodes.associate { it.number to it.bindings.overrides.choices }
-        return episodes
-            .filter { it.tables.of(FilmRows.TABLE) != null || it.tables.of(WallRows.TABLE) != null }
-            .map { MovingPictures(it, shelf, choices[it.pack.header.episode].orEmpty(), arrival) }
+        return episodes.map { MovingPictures(it, shelf, choices[it.pack.header.episode].orEmpty(), arrival) }
     }
 }
 
@@ -49,6 +48,7 @@ private class MovingPictures(
             ?.takeIf { it.value.film.isNotEmpty() }
             ?.let { FilmBinding(episode, it, shelf) }
     private val shown = films?.table ?: FilmTable()
+    private val rowless = RowlessFilms(episode, shelf)
     val walls =
         episode.tables
             .of(WallRows.TABLE)
@@ -70,7 +70,8 @@ private class MovingPictures(
             val ref = choices[line]?.block?.ref ?: line
             val soon = episode.opens(pc)?.let { opened -> arrival.fault(opened, episode, pc)?.to(opened.code) }
             val unfair = fair.of(options).map { (option, fault) -> "option '${option.label}': $fault" to fault.code }
-            (unfair + listOfNotNull(soon)).map { (told, code) -> invalid(ref, told, code) }
+            val frames = rowless.faults(options).map { it to ProblemCode.BIND_CLIP_INVALID }
+            (unfair + frames + listOfNotNull(soon)).map { (told, code) -> invalid(ref, told, code) }
         }
     }
 }
