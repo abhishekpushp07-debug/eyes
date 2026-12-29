@@ -18,6 +18,12 @@ import studio.ui.phone.speech.SpokenA11y.PlayVoice
 import studio.ui.phone.speech.SpokenA11y.Playback
 import studio.ui.phone.speech.SpokenA11y.ReadPolitely
 import studio.ui.phone.speech.SpokenA11y.Stop
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.suspendCoroutine
 
 class SpokenA11yTest {
     private val policy = SpokenA11y(readerOn = true, soundOn = true)
@@ -552,5 +558,141 @@ class SpokenOutputTest {
         inline.present(line)
         inline.present(line.copy(occurrence = 2, caption = "next"))
         assertEquals(listOf("caption", "next"), events)
+    }
+}
+
+class SpokenSurfaceTest {
+    private class Ui : AbstractCoroutineContextElement(ContinuationInterceptor), ContinuationInterceptor {
+        private val tasks = ArrayDeque<() -> Unit>()
+        override fun <T> interceptContinuation(continuation: Continuation<T>) = object : Continuation<T> {
+            override val context = continuation.context
+            override fun resumeWith(result: Result<T>) {
+                tasks.addLast { continuation.resumeWith(result) }
+            }
+        }
+
+        fun drain() {
+            while (tasks.isNotEmpty()) tasks.removeFirst()()
+        }
+    }
+
+    private val ui = Ui()
+    private val events = mutableListOf<String>()
+    private var held: String? = null
+    private var now = 0
+    private var deadline: Int? = null
+    private lateinit var returned: Continuation<Signal>
+    private lateinit var reader: (Signal) -> Unit
+    private lateinit var cut: () -> Unit
+
+    private fun surface(name: String, index: Int, marks: List<Int>) = SpokenOutput(
+        show = { events.add("$name show ${it.text}") },
+        readPolitely = { read, report ->
+            assertNull(held)
+            held = name
+            events.add("$name polite ${read.text}")
+            reader = report
+            SpokenOutput.Request { fade, silent ->
+                assertEquals(0, fade)
+                events.add("$name cancel")
+                cut = silent
+            }
+        },
+        speak = { _, report ->
+            val request = SpokenOutput.Request(status = {
+                assertEquals(name, held)
+                if (deadline?.let { now >= it } == true) {
+                    held = null
+                    Signal.CANCELLED
+                } else null
+            }) { fade, silent ->
+                assertEquals(name, held)
+                events.add("$name fade $fade")
+                deadline = now + fade
+                cut = silent
+            }
+            request.start(ui, report) {
+                assertNull(held)
+                held = name
+                deadline = null
+                events.add("$name play ${marks[index]}..${marks[index + 1]}")
+                suspendCoroutine { returned = it }
+            }
+        },
+    )
+
+    private val recorder = surface("rec", 1, listOf(0, 800, 1510))
+    private val call = surface("call", 0, listOf(10, 1290))
+    private val host = SpokenA11yHost(true, true, recorder)
+    private val first = Line(1, "Speaker A • One two", true)
+    private val second = Line(2, "Speaker B • Three", true, listOf("[tone]"))
+
+    @Test fun switchingDuringFadeProbesTheOldPlayerAndAnnouncesOnlyOnTheNewSurface() {
+        host.present(first)
+        ui.drain()
+        val old = returned
+        host.present(second, call)
+        host.present(second, recorder)
+        now = 29
+        host.reconcile()
+        assertEquals(listOf("rec show Speaker A • One two", "rec play 800..1510", "rec fade 30"), events)
+        now = 30
+        host.reconcile()
+        assertEquals(listOf("call show [tone]", "call polite [tone]"), events.drop(3))
+        old.resume(Signal.CANCELLED)
+        cut()
+        ui.drain()
+        assertEquals("call", held)
+        held = null
+        reader(Signal.FINISHED)
+        ui.drain()
+        assertEquals(listOf("call show Speaker B • Three", "call play 10..1290"), events.drop(5))
+        held = null
+        returned.resume(Signal.FINISHED)
+        ui.drain()
+        host.skip(2)
+        assertEquals(7, events.size)
+    }
+
+    @Test fun skippingBeforeTheUiStartsPlaybackCannotOpenOrCutThePlayer() {
+        host.present(first)
+        host.reconcile()
+        host.skip(1)
+        host.output(readerOn = true, soundOn = false)
+        host.present(second.copy(sounds = emptyList()), call)
+        ui.drain()
+        assertEquals(
+            listOf(
+                "rec show Speaker A • One two", "call show Speaker B • Three", "call polite Speaker B • Three",
+            ),
+            events,
+        )
+    }
+
+    @Test fun readerCancellationWaitsForSilenceAndDropsAnIntermediateSurface() {
+        host.present(first.copy(voiced = false))
+        val late = reader
+        host.present(second, call)
+        host.present(first.copy(occurrence = 3))
+        host.present(second, call)
+        ui.drain()
+        assertEquals("rec cancel", events.last())
+        held = null
+        cut()
+        ui.drain()
+        late(Signal.FINISHED)
+        assertEquals(listOf("rec show Speaker A • One two", "rec play 800..1510"), events.drop(3))
+        assertTrue(events.none { it.startsWith("call") })
+    }
+
+    @Test fun suspendedFailureWaitsForTheCutBeforeReadingTheWholeLine() {
+        host.present(second.copy(sounds = emptyList()), call)
+        ui.drain()
+        returned.resumeWithException(IllegalStateException("transport failed"))
+        ui.drain()
+        assertEquals("call fade 30", events.last())
+        held = null
+        cut()
+        assertEquals(listOf("call polite Speaker B • Three"), events.drop(3))
     }
 }

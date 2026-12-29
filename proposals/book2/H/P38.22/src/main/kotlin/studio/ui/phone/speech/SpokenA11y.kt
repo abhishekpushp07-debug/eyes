@@ -1,6 +1,9 @@
 package studio.ui.phone.speech
 
 import studio.ui.phone.speech.SpokenA11yHost.Signal
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.startCoroutine
 
 /** Apply commands in order on one UI thread. Stop must silence its target before the next command. */
 internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Boolean) {
@@ -108,11 +111,10 @@ internal class SpokenA11y(private var readerOn: Boolean, private var soundOn: Bo
  * UI-thread bridge. Call ended with the exact token only after speech ends or a cut has fallen silent.
  * A synchronous callback from emit may change what is wanted before the next command is sent.
  */
-internal class SpokenA11yHost private constructor(
+internal class SpokenA11yHost(
     readerOn: Boolean,
     soundOn: Boolean,
-    private val dispatch: SpokenA11yHost.(SpokenA11y.Command) -> Unit,
-    private val status: (SpokenA11y.Playback) -> Signal? = { null },
+    output: Output,
 ) {
     enum class Signal(val silent: Boolean) {
         FINISHED(true), CANCELLED(true), NOT_STARTED(true), FAILED(false), AUDIO_FOCUS_LOST(false)
@@ -128,27 +130,28 @@ internal class SpokenA11yHost private constructor(
     }
 
     constructor(readerOn: Boolean, soundOn: Boolean, emit: (SpokenA11y.Command) -> Unit) :
-        this(readerOn, soundOn, dispatch = { emit(it) })
+        this(readerOn, soundOn, object : Output {
+            override fun display(command: SpokenA11y.Display) = emit(command)
+            override fun start(token: SpokenA11y.Playback, report: (Signal) -> Unit) = emit(token)
+            override fun cut(token: SpokenA11y.Playback, silent: () -> Unit) = emit(SpokenA11y.Stop(token))
+        })
 
-    constructor(readerOn: Boolean, soundOn: Boolean, output: Output) :
-        this(readerOn, soundOn, dispatch = { command ->
-            when (command) {
-                is SpokenA11y.Display -> output.display(command)
-                is SpokenA11y.Playback -> output.start(command) { receive(command, it) }
-                is SpokenA11y.Stop -> output.cut(command.playback) { ended(command.playback) }
-            }
-        }, status = output::status)
-
+    private class Active(val token: SpokenA11y.Playback, val output: Output)
+    private val defaultOutput = output
+    private var surface = output
     private val policy = SpokenA11y(readerOn, soundOn)
     private val displays = ArrayDeque<SpokenA11y.Display>()
     private var wanted: SpokenA11y.Playback? = null
-    private var playing: SpokenA11y.Playback? = null
+    private var playing: Active? = null
     private var stopping = false
     private var draining = false
 
-    fun present(line: SpokenA11y.Line) {
+    // Share the host across surfaces. A replacement can arrive while the old surface is still fading.
+    fun present(line: SpokenA11y.Line, output: Output = defaultOutput) {
         val commands = policy.present(line)
-        if (commands.isNotEmpty()) displays.clear()
+        if (commands.isEmpty()) return
+        displays.clear()
+        surface = output
         apply(commands)
     }
 
@@ -167,7 +170,7 @@ internal class SpokenA11yHost private constructor(
     fun reconcile() = drain(checkStatus = true)
 
     private fun receive(token: SpokenA11y.Playback, signal: Signal) {
-        if (playing !== token) return
+        if (playing?.token !== token) return
         when (signal) {
             Signal.AUDIO_FOCUS_LOST, Signal.FAILED -> {
                 if (signal == Signal.FAILED || token is SpokenA11y.PlayVoice) apply(policy.unavailable(token))
@@ -196,23 +199,26 @@ internal class SpokenA11yHost private constructor(
         if (draining) return
         draining = true
         try {
-            val token = playing
-            if (checkStatus && token != null) status(token)?.let { receive(token, it) }
+            val active = playing
+            if (checkStatus && active != null) active.output.status(active.token)?.let { receive(active.token, it) }
             while (!stopping) {
                 val current = playing
                 val next = wanted
                 when {
                     current != null -> {
-                        if (current === next) return
+                        if (current.token === next) return
                         stopping = true
-                        dispatch(SpokenA11y.Stop(current))
+                        current.output.cut(current.token) { ended(current.token) }
                     }
-                    displays.isNotEmpty() -> dispatch(displays.removeFirst())
+                    displays.isNotEmpty() -> surface.display(displays.removeFirst())
                     next != null -> {
-                        playing = next
-                        dispatch(next)
+                        playing = Active(next, surface)
+                        surface.start(next) { receive(next, it) }
                     }
-                    else -> return
+                    else -> {
+                        surface = defaultOutput
+                        return
+                    }
                 }
             }
         } finally {
@@ -221,7 +227,7 @@ internal class SpokenA11yHost private constructor(
     }
 }
 
-/** Bind one host to one visual surface, its polite region and the shared spoken-line player. */
+/** Bind one visual surface, its polite region and the shared spoken-line player. */
 internal class SpokenOutput(
     private val show: (SpokenA11y.Display) -> Unit,
     private val readPolitely: (SpokenA11y.ReadPolitely, (Signal) -> Unit) -> Request?,
@@ -231,7 +237,28 @@ internal class SpokenOutput(
     class Request(
         val status: () -> Signal? = { null },
         val stop: (fadeMs: Int, silent: () -> Unit) -> Unit,
-    )
+    ) {
+        // A UI dispatcher can queue this start. A skip in that gap must prevent the player from opening at all.
+        fun start(ui: CoroutineContext, report: (Signal) -> Unit, play: suspend () -> Signal): Request {
+            var pending = true
+            var cancelled = false
+            val begin: suspend () -> Signal = {
+                pending = false
+                if (cancelled) Signal.NOT_STARTED else play()
+            }
+            begin.startCoroutine(Continuation(ui) { result ->
+                report(result.getOrElse { if (it is Exception) Signal.FAILED else throw it })
+            })
+            return Request(status = { if (pending) null else status() }) { fade, silent ->
+                if (pending) {
+                    cancelled = true
+                    silent()
+                } else {
+                    stop(fade, silent)
+                }
+            }
+        }
+    }
 
     private var active: SpokenA11y.Playback? = null
     private var request: Request? = null
