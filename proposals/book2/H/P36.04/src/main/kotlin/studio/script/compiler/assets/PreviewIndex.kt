@@ -9,6 +9,22 @@ internal object PreviewIndex {
 
     data class Entry(val width: Int, val height: Int, val preview: ByteArray)
 
+    // Bind independent image rows to final image ordinals before reading any pixels.
+    fun encodeInOrder(
+        parent: List<Pair<String, String>>,
+        images: List<Image>,
+        readPixels: (Image) -> IntArray,
+    ): ByteArray {
+        require(parent.size == images.size)
+        val byPath = images.associateByTo(mutableMapOf()) { it.path }
+        val ordered = parent.map { (path, digest) ->
+            val image = requireNotNull(byPath.remove(path)) { "Missing or repeated preview path" }
+            require(digest == image.sha256) { "Stale preview source" }
+            image
+        }
+        return encode(ordered, readPixels)
+    }
+
     // Compile from the same verified images as the provenance report, in parent index order.
     fun encode(images: List<Image>, readPixels: (Image) -> IntArray): ByteArray {
         val rows = images.toList()
@@ -28,9 +44,13 @@ internal object PreviewIndex {
     }
 
     // The count comes from the parent. Only the requested preview is copied.
-    fun read(bytes: ByteArray, count: Int, ordinal: Int): Entry? {
-        if (count.toLong() * RECORD != bytes.size.toLong() || ordinal !in 0 until count) return null
-        val row = ByteBuffer.wrap(bytes, ordinal * RECORD, RECORD)
+    fun read(bytes: ByteArray, count: Int, ordinal: Int): Entry? =
+        readBlock(bytes, 0, bytes.size, count, ordinal)
+
+    fun readBlock(bytes: ByteArray, offset: Int, length: Int, count: Int, ordinal: Int): Entry? {
+        if (offset < 0 || length < 0 || offset > bytes.size - length) return null
+        if (count.toLong() * RECORD != length.toLong() || ordinal !in 0 until count) return null
+        val row = ByteBuffer.wrap(bytes, offset + ordinal * RECORD, RECORD)
         val width = row.short.toInt()
         val height = row.short.toInt()
         if (width !in 1..2048 || height !in 1..2048) return null

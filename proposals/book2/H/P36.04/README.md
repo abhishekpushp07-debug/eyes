@@ -39,3 +39,10 @@ count and ordinal, so the column takes exactly 32 bytes per image. No pixel
 array is built on lookup. Reuse the parent index integrity and version checks
 before reading. A missing entry returns null for fallback. This measurement
 excludes outer pack framing. Pack wiring and end-to-end decode timing remain open.
+
+Use encodeInOrder with the verified parent image paths and measured hashes
+in final ordinal order. Resolve aliases first and retain the path to ordinal
+mapping in the parent. Never infer this order or count from the asset ID map.
+The image ledger may arrive in a different order. The caller owns digest
+validation and immutable inputs. Use readBlock with the verified offset and
+length of the column to read directly from a larger pack without copying it.

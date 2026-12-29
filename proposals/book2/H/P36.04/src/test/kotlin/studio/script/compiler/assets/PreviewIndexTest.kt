@@ -45,4 +45,35 @@ class PreviewIndexTest {
         }
         check(runCatching { PreviewIndex.encode(rows) { intArrayOf(255) } }.exceptionOrNull() is IllegalArgumentException)
     }
+
+    @Test fun bindPathAndDigestBeforeReadingPixels() {
+        val parent = rows.map { it.path to it.sha256 }
+        val visited = mutableListOf<String>()
+        val pixels = { image: Image ->
+            visited.add(image.path)
+            intArrayOf(-1, -1)
+        }
+        val badOrders = listOf(
+            parent.take(1), listOf(parent.last(), parent.last()),
+            parent.take(1) + ("a" to "1".repeat(64)), parent.take(1) + ("c" to first.sha256),
+        )
+        for (bad in badOrders) {
+            val failure = runCatching { PreviewIndex.encodeInOrder(bad, rows, pixels) }
+            check(failure.exceptionOrNull() is IllegalArgumentException && visited.isEmpty())
+        }
+        PreviewIndex.encodeInOrder(parent, rows.reversed(), pixels)
+        check(visited == listOf("z", "a"))
+    }
+
+    @Test fun readOnlyTheDeclaredSliceOfALargerPack() {
+        val column = PreviewIndex.encode(rows) { intArrayOf(-1, -1) }
+        val pack = ByteArray(7) + column + ByteArray(8)
+        check(PreviewIndex.readBlock(pack, 7, 64, 2, 1)?.width == 2)
+        for (offset in listOf(-1, 16, Int.MAX_VALUE)) {
+            check(PreviewIndex.readBlock(pack, offset, 64, 2, 0) == null)
+        }
+        for (length in listOf(-1, 63, 65, Int.MAX_VALUE)) {
+            check(PreviewIndex.readBlock(pack, 7, length, 2, 0) == null)
+        }
+    }
 }
