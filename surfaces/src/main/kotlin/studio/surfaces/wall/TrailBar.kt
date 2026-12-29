@@ -75,7 +75,8 @@ private fun Trail(
     val out = state.walk.now is Way.Out
     val walked = state.walk.trail.steps
     val steps = if (out && walked.lastOrNull()?.feed != state.front) listOf(TrailStep(state.front)) else walked
-    val scroll = rememberScrollState()
+    // Opens at its end. From then on it moves there with every step.
+    val scroll = rememberScrollState(Int.MAX_VALUE)
     LaunchedEffect(scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
     Row(
         modifier.horizontalScroll(scroll).say(Studio.lexicon.text(P54Words.TRAIL)),
