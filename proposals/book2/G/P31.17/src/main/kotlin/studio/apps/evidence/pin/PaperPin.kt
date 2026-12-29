@@ -4,34 +4,34 @@ package studio.apps.evidence.pin
  * One evidence board for a fixed card size and a snapshot of visible documents.
  * Replace the board on document, visibility, theme or size changes. Only shown pages belong here.
  */
-internal class PaperPin<Image : Any>(
+public class PaperPin<Image : Any>(
     files: List<Document>,
     pins: List<Pin>,
     private val size: Size,
     private val render: (pages: List<Miniature>, size: Size) -> Image?,
 ) {
-    data class Size(val width: Int, val height: Int) {
+    public data class Size(val width: Int, val height: Int) {
         init {
             require(width > 0 && height > 0)
         }
     }
 
-    data class Document(val id: String, val name: String, val template: String, val pages: List<Page>)
-    data class Page(val number: Int, val lines: List<Line>)
-    data class Line(val number: Int, val text: String, val face: String)
+    public data class Document(val id: String, val name: String, val template: String, val pages: List<Page>)
+    public data class Page(val number: Int, val lines: List<Line>)
+    public data class Line(val number: Int, val text: String, val face: String)
 
-    sealed interface Source { val file: String }
-    data class FileStart(override val file: String) : Source
+    public sealed interface Source { public val file: String }
+    public data class FileStart(override val file: String) : Source
     /** Page and document-wide line numbers are one-based. */
-    data class Target(override val file: String, val page: Int, val line: Int) : Source
-    enum class Origin { STORY, LINE, MARKED_WORDS }
-    data class Pin(val id: String, val sources: List<Source>, val origin: Origin = Origin.STORY)
-    data class Detail(val name: String, val target: Target)
-    data class Miniature(val file: String, val template: String, val page: Page)
+    public data class Target(override val file: String, val page: Int, val line: Int) : Source
+    public enum class Origin { STORY, LINE, MARKED_WORDS }
+    public data class Pin(val id: String, val sources: List<Source>, val origin: Origin = Origin.STORY)
+    public data class Detail(val name: String, val target: Target)
+    public data class Miniature(val file: String, val template: String, val page: Page)
 
-    sealed interface Card<out I> {
-        data class Pages<I>(val image: I, val stackSize: Int) : Card<I>
-        data class Quotation(val fileName: String, val line: Line) : Card<Nothing>
+    public sealed interface Card<out I> {
+        public data class Pages<I>(val image: I, val stackSize: Int) : Card<I>
+        public data class Quotation(val fileName: String, val line: Line) : Card<Nothing>
     }
 
     private data class Paper(
@@ -93,18 +93,18 @@ internal class PaperPin<Image : Any>(
     }
 
     /** Filter the picker's existing candidate order without adding any other known pin. */
-    fun papersOnly(candidates: List<String>): List<String> = candidates.filter { it in papers }
+    public fun papersOnly(candidates: List<String>): List<String> = candidates.filter { it in papers }
 
-    fun details(pin: String): List<Detail> = papers[pin]?.details.orEmpty()
+    public fun details(pin: String): List<Detail> = papers[pin]?.details.orEmpty()
 
-    fun open(pin: String, selection: Target, navigate: (Target) -> Unit): Boolean {
+    public fun open(pin: String, selection: Target, navigate: (Target) -> Unit): Boolean {
         val source = details(pin).find { it.target == selection } ?: return false
         navigate(source.target)
         return true
     }
 
     /** The serial board owner supplies a template renderer. A failed or reentrant render leaves no placeholder. */
-    fun card(pin: String): Card<Image>? {
+    public fun card(pin: String): Card<Image>? {
         val paper = papers[pin] ?: return null
         paper.quote?.let { return it }
         cache[pin]?.let { return it }
