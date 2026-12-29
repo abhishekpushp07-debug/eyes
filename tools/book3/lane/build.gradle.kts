@@ -16,9 +16,11 @@ val edges =
         ":script:compiler" to listOf("api :kernel", "api :script:model"),
         ":engine" to listOf("api :kernel", "api :script:model"),
         ":sim" to listOf("implementation :engine", "implementation :script:compiler"),
-        ":script:cli" to listOf("implementation :script:compiler", "implementation :sim", "implementation :engine"),
+        ":script:cli" to
+            listOf("implementation :script:compiler", "implementation :sim", "implementation :engine", "implementation :panel"),
         ":testkit" to listOf("api :kernel"),
-        ":panel" to listOf("api :kernel", "api :script:model"),
+        ":panel" to listOf("api :kernel", "api :script:model", "api :engine"),
+        ":platform" to listOf("api :kernel", "api :engine"),
     )
 val libraries =
     mapOf(
@@ -30,6 +32,7 @@ val libraries =
         ":testkit" to
             listOf("api junit", "api kotlin-test", "api coroutines-test", "api turbine", "implementation serialization-json"),
         ":panel" to listOf("implementation serialization-json"),
+        ":platform" to listOf("implementation coroutines-core", "testImplementation robolectric"),
     )
 val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
@@ -63,7 +66,81 @@ fun Project.kotlinModule() {
     }
 }
 
-subprojects { if (path != ":script") kotlinModule() }
+subprojects { if (path != ":script" && path != ":stage") kotlinModule() }
+
+// Android's own classes, from Maven Central. Compiled against them, tested with Robolectric. Not the Android build.
+val android = "org.robolectric:android-all:17-robolectric-16653203"
+project(":stage") {
+    pluginManager.apply("java-library")
+    layout.buildDirectory.set(out.resolve("stage"))
+    tasks.withType<JavaCompile>().configureEach { options.release = 17 }
+    dependencies.add("compileOnly", android)
+}
+
+/** `<manifest package="..."><application/></manifest>` in the binary form that Android's package reader wants. */
+fun compiledManifest(name: String): ByteArray {
+    fun chunk(size: Int, fill: java.nio.ByteBuffer.() -> Unit) =
+        java.nio.ByteBuffer.allocate(size).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply(fill).array()
+    val words = listOf("manifest", "package", name, "application")
+    val text = words.map { word -> chunk(word.length * 2 + 4) { putShort(word.length.toShort()); word.forEach(::putChar); putShort(0) } }
+    val textSize = (text.sumOf { it.size } + 3) / 4 * 4
+    val start = 28 + words.size * 4
+    val pool =
+        chunk(start + textSize) {
+            putInt(0x001C0001).putInt(start + textSize).putInt(words.size).putInt(0).putInt(0).putInt(start).putInt(0)
+            text.runningFold(0) { at, word -> at + word.size }.dropLast(1).forEach(::putInt)
+            text.forEach(::put)
+        }
+    fun open(word: Int, vararg attribute: Int) =
+        chunk(36 + attribute.size * 4) {
+            putInt(0x00100102).putInt(36 + attribute.size * 4).putInt(1).putInt(-1).putInt(-1).putInt(word)
+            putInt(0x00140014).putShort((attribute.size / 5).toShort()).putShort(0).putInt(0)
+            attribute.forEach(::putInt)
+        }
+    fun close(word: Int) = chunk(24) { putInt(0x00100103).putInt(24).putInt(1).putInt(-1).putInt(-1).putInt(word) }
+    val body = pool + open(0, -1, 1, 2, 0x03000008, 2) + open(3) + close(3) + close(0)
+    return chunk(8) { putInt(0x00080003).putInt(8 + body.size) } + body
+}
+
+project(":platform") {
+    dependencies.add("compileOnly", android)
+    dependencies.add("testImplementation", android)
+    dependencies.add("testRuntimeOnly", project(":stage"))
+    // What Android's plugin tells Robolectric: where the assets lie. `g.sh :script:cli:preparePackTestAssets` fills the folder.
+    val apk =
+        tasks.register<Zip>("stageApk") {
+            from(repo.resolve("script/cli/build/generated/testPackAssets")) { into("assets") }
+            val manifest = out.resolve("stage-manifest/AndroidManifest.xml")
+            from(manifest)
+            doFirst { manifest.apply { parentFile.mkdirs() }.writeBytes(compiledManifest("studio.platform.test")) }
+            destinationDirectory.set(out.resolve("stage-apk"))
+            archiveFileName.set("stage.apk")
+        }
+    val stage =
+        tasks.register("stageConfig") {
+            val folder = out.resolve("stage-config")
+            dependsOn(apk)
+            outputs.dir(folder)
+            val packed = out.resolve("stage-apk/stage.apk").absolutePath
+            doLast {
+                val manifest = folder.resolve("AndroidManifest.xml").apply { writeText("<manifest package=\"studio.platform.test\"/>") }
+                folder.resolve("com/android/tools").apply { mkdirs() }.resolve("test_config.properties").writeText(
+                    "android_merged_manifest=${manifest.absolutePath}\nandroid_resource_apk=$packed\nandroid_custom_package=studio.platform.test\n",
+                )
+            }
+        }
+    dependencies.add("testRuntimeOnly", files(stage))
+    configurations.all { exclude(group = "androidx.test"); exclude(group = "androidx.test.espresso") }
+    extensions.configure<KotlinJvmProjectExtension> {
+        explicitApi = org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode.Strict
+        sourceSets.getByName("test").kotlin.srcDir(projectDir.resolve("src/sharedTest/kotlin"))
+    }
+    tasks.withType<Test>().configureEach {
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+        inputs.files(apk)
+        jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED", "--add-opens=java.base/java.util=ALL-UNNAMED")
+    }
+}
 
 project(":rules") {
     dependencies.add("compileOnly", "io.gitlab.arturbosch.detekt:detekt-api:1.23.8")

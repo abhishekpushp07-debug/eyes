@@ -8,7 +8,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "lane"
 val repo = rootDir.resolve("../../..").canonicalFile
-for (path in listOf("kernel", "script:model", "script:compiler", "script:cli", "engine", "sim", "testkit", "panel")) {
+for (path in listOf("kernel", "script:model", "script:compiler", "script:cli", "engine", "sim", "testkit", "panel", "platform")) {
     val folder = repo.resolve(path.replace(':', '/'))
     if (!folder.isDirectory) continue
     include(":$path")
@@ -19,4 +19,6 @@ include(":script")
 project(":script").projectDir = repo.resolve("script")
 project(":script").buildFileName = "lane.gradle.kts"
 include(":rules")
-project(":rules").projectDir = rootDir.resolve("rules").apply { mkdirs() }
+project(":rules").projectDir = rootDir.resolve("build/rules").apply { mkdirs() }
+include(":stage")
+

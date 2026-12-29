@@ -6,16 +6,19 @@ set -u
 SDK=${STUDIO_SDK:-/opt/android-sdk}
 answers() { curl -sS -L -o /dev/null --max-time 40 "$1" 2>/dev/null; }      # any answer counts, even "not found"; a closed door does not
 
+if ! ls -d /usr/lib/jvm/*17* >/dev/null 2>&1; then
+  (apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk-headless unzip) >/tmp/machine-java.log 2>&1 \
+    || echo "machine: note: Java 17 could not be installed; see /tmp/machine-java.log"
+fi
+
 blocked=""
 for u in https://dl.google.com/android/repository/repository2-3.xml https://repo.maven.apache.org/maven2/ \
          https://plugins.gradle.org/m2/ https://services.gradle.org/versions/current; do
   answers "$u" || answers "$u" || blocked="$blocked $(echo "$u" | cut -d/ -f3)"
 done
-if [ -n "$blocked" ]; then echo "machine: BLOCKED$blocked"; exit 0; fi
-
-if ! ls -d /usr/lib/jvm/*17* >/dev/null 2>&1; then
-  (apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk-headless unzip) >/tmp/machine-java.log 2>&1 \
-    || echo "machine: note: Java 17 could not be installed; see /tmp/machine-java.log"
+if [ -n "$blocked" ]; then
+  echo "machine: the seven pure modules build all the same: tools/book3/g.sh leaves Android out until this computer has the SDK"
+  echo "machine: BLOCKED$blocked"; exit 0
 fi
 
 if [ ! -x $SDK/cmdline-tools/latest/bin/sdkmanager ]; then
