@@ -68,7 +68,8 @@ public class SaidOfEnding private constructor(
         val known = (parts + whole).map(String::trim).filter(String::isNotEmpty).sortedByDescending(String::length)
         val signs = guests.flatMap { listOf(it.door.code, it.door.mark) }
         val kind = signs.map { it.replace("0", "[0O]").replace("1", "[1IL]").replace("-", BETWEEN) }
-        val all = (known.map { Regex.escape(it.oneForm()) } + kind).joinToString("|", "(?<!$LETTER)(?:", ")(?!$LETTER)")
+        val names = known.map { Regex.escape(it.oneForm()) + POLITE }
+        val all = (names + kind).joinToString("|", "(?<!$LETTER)(?:", ")(?!$LETTER)")
         return Regex("$all|$NUMBER|$TIME", RegexOption.IGNORE_CASE)
     }
 
@@ -81,6 +82,9 @@ public class SaidOfEnding private constructor(
         private const val GAP = "[…]"
         private const val NAME = 3
         private const val LETTER = "[\\p{L}\\p{M}\\p{N}]"
+
+        /** Written in one word with the name: `Ashaji`. Whoever writes so of somebody means exactly him. */
+        private const val POLITE = "(?:-?(?:jee|ji|जी))?"
         private const val BETWEEN = "[ \\u00a0\\u2010-\\u2015-]{0,3}"
 
         /** Seven digits and more, as somebody writes a telephone number. */
