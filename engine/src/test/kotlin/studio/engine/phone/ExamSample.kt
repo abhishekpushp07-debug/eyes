@@ -108,12 +108,24 @@ internal object ExamSample {
     }
 
     /** The question at operation [ASK] waits in front of the lock when there is one. */
+    @Suppress("LongParameterList") // Each test names the one thing that is different in its story.
     fun episode(
         exam: Exam = Exam(spare, minutes = 40),
         lock: LockDef? = null,
         photos: PhotoTable? = null,
         fields: Map<String, Int> = mapOf("onTimeout" to 2),
+        art: List<AssetRef> = listOf(AssetRef(picture.id.value, "image", placeholder = true, op = 5)),
+        again: Boolean = false,
     ): EpisodePack {
+        val copy =
+            if (again) {
+                listOf(
+                    Op.Enter(OpContext.InThread(group.id)),
+                    Op.Say(kit, Body.Media("photo"), at(543)),
+                )
+            } else {
+                emptyList()
+            }
         val ops =
             listOf(
                 Op.Enter(OpContext.InThread(foreign.id)),
@@ -122,13 +134,15 @@ internal object ExamSample {
                 Op.Enter(OpContext.InThread(chat.id)),
                 Op.Say(nell, Body.Text("The shelf is empty"), at(541)),
                 Op.Say(nell, Body.Media("photo"), at(542)),
-                Op.Ask(0),
-                Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600)),
-                Op.Enter(OpContext.InThread(foreign.id)),
-                Op.Say(kit, Body.Text("Thank you"), at(601)),
-                Op.Ask(1),
-                Op.Lock("End", true),
-            )
+            ) + copy +
+                listOf(
+                    Op.Ask(0),
+                    Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600)),
+                    Op.Enter(OpContext.InThread(foreign.id)),
+                    Op.Say(kit, Body.Text("Thank you"), at(601)),
+                    Op.Ask(1),
+                    Op.Lock("End", true),
+                )
         val tables =
             mapOf(
                 PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)),
@@ -136,7 +150,7 @@ internal object ExamSample {
                 LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOfNotNull(lock))),
             ) + listOfNotNull(photos).associate { PhotoTable.TABLE.name to PhotoTable.TABLE.encode(it) }
         val header =
-            base.second.header.copy(assetRefs = listOf(AssetRef(picture.id.value, "image", placeholder = true, op = 5)))
+            base.second.header.copy(assetRefs = art)
         val direction = mapOf("choice.$ASK" to JsonObject(fields.mapValues { JsonPrimitive(it.value) }))
         return EpisodePack(header, ops, questions(), direction = direction).withTables(tables)
     }
@@ -192,11 +206,12 @@ internal object ExamSample {
     }
 
     /** The session's own index will know this for every operation. The sample asks for messages only. */
-    private fun SessionState.shown(operation: Int): Item? {
+    private fun SessionState.shown(operation: Int): Int? {
         val body = (view.pack?.ops?.getOrNull(operation) as? Op.Say)?.body ?: return null
         return view.raw.threads.keys
             .flatMap { view.items(OpContext.InThread(it)) }
             .firstOrNull { it is Item.Bubble && it.body === body }
+            ?.seq
     }
 
     const val ASK = 6

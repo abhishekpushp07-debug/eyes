@@ -14,6 +14,7 @@ import studio.engine.vm.Input
 import studio.script.model.ir.Target
 import studio.script.model.story.Exam
 import studio.script.model.story.LockDef
+import studio.script.model.story.LockPad
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,6 +50,20 @@ internal class LockViewTest {
             val view = assertNotNull(frame.lockView(frame.tried("0000")))
             assertFalse(ExamSample.RIGHT in view.tried)
             for (code in listOf(ExamSample.RIGHT, ExamSample.GUESS, "0000")) assertFalse(code in view.toString())
+        }
+    }
+
+    @Test
+    fun aPatternNeverSaysHowLongItIs() {
+        val drawn = lock.copy(pad = LockPad(LockPad.Kind.PATTERN, 7, emptyList()))
+        sample.open(sample.episode(lock = drawn)).use { time ->
+            val pad =
+                assertNotNull(
+                    time.director.state.value
+                        .lockView(emptyList()),
+                ).pad
+            assertEquals(LockPad.SHORTEST, pad.length)
+            assertTrue(pad.takes("1236547"))
         }
     }
 
