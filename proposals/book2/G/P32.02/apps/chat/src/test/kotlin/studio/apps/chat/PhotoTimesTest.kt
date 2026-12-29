@@ -70,4 +70,52 @@ internal class PhotoTimesTest {
         assertEquals(listOf("Sent", "Device"), onlyDevice.rows.map { it.label })
         assertEquals(listOf(Field.SENT, null), onlyDevice.rows.map { it.field })
     }
+
+    @Test fun closingThenReopeningTheSamePictureRetiresCapturedRowActions() {
+        val first = PhotoTimes(42, sent, words, Shutter(sent))
+        val queuedTap = first::select
+        val attempt = DetailsAnswer.Attempt()
+        val pending = requireNotNull(first.prepare(first.rows.first(), attempt))
+        first.dismiss()
+        val next = PhotoTimes(42, sent, words, Shutter(sent))
+        assertNull(queuedTap(first.rows.first()))
+        assertNull(queuedTap(first.rows.last()))
+        assertNull(pending(attempt))
+        assertNull(first.prepare(first.rows.first(), attempt))
+        assertEquals(Choice(42, Field.TAKEN), next.select(next.rows.first()))
+    }
+
+    @Test fun changingRowsAtAnIdenticalClockRetiresEvenAnEqualEarlierChoice() {
+        val panel = PhotoTimes(42, sent, words, Shutter(sent, "A"))
+        val (taken, shared, device) = panel.rows
+        val attempt = DetailsAnswer.Attempt()
+        val old = requireNotNull(panel.prepare(taken, attempt))
+        val other = requireNotNull(panel.prepare(shared, attempt))
+        val fresh = requireNotNull(panel.prepare(taken, attempt))
+        assertNull(panel.prepare(device, attempt))
+        assertNull(old(attempt))
+        assertNull(other(attempt))
+        assertEquals(Choice(42, Field.TAKEN), fresh(attempt))
+        assertNull(fresh(attempt))
+        assertEquals(Choice(42, Field.SENT), requireNotNull(panel.prepare(shared, attempt))(attempt))
+        assertEquals(0L, attempt.dispatches)
+    }
+
+    @Test fun aRetryOrAWholePanelActionCannotInheritAPendingTime() {
+        val panel = PhotoTimes(42, sent, words)
+        val attempt = DetailsAnswer.Attempt()
+        fun pick() = requireNotNull(panel.prepare(panel.rows.last(), attempt))
+        val old = pick()
+        assertNull(old(DetailsAnswer.Attempt()))
+        assertNull(old(attempt))
+        val missing = pick()
+        assertNull(missing(null))
+        val target = DetailsAnswer.Details(DetailsAnswer.Panel.Photo("p"))
+        for (accepted in listOf(false, true)) {
+            val pending = pick()
+            attempt.dispatch(target) { _, _ -> accepted }
+            assertNull(pending(attempt))
+        }
+        assertNull(panel.prepare(panel.rows.last(), attempt))
+    }
 }

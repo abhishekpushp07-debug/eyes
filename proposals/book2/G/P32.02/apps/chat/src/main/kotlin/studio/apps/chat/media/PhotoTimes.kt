@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import studio.apps.chat.answer.DetailsAnswer
 import studio.kernel.StoryInstant
 
 /** One opening of one revealed message. Reuse neither rows nor callbacks across openings. */
@@ -38,9 +39,30 @@ internal class PhotoTimes<M : Any>(
         if (device != null) add(Row(words.device, device))
     }
 
+    private var open = true
+    private var selected: Choice<M>? = null
+
+    fun dismiss() {
+        open = false
+        selected = null
+    }
+
     /** Resolve against the currently displayed panel, never translated text or a row number. */
     fun select(row: Row): Choice<M>? {
         val field = row.field ?: return null
-        return if (rows.any { it === row }) Choice(message, field) else null
+        if (!open || rows.none { it === row }) return null
+        return Choice(message, field).also { selected = it }
+    }
+
+    /** A delayed confirmation must still own the selection and the same live question attempt. */
+    fun prepare(row: Row, attempt: DetailsAnswer.Attempt): ((DetailsAnswer.Attempt?) -> Choice<M>?)? {
+        if (!attempt.available) return null
+        val choice = select(row) ?: return null
+        val issued = attempt.dispatches
+        return confirm@{ current ->
+            if (selected !== choice) return@confirm null
+            selected = null
+            choice.takeIf { current === attempt && attempt.available && issued == attempt.dispatches }
+        }
     }
 }
