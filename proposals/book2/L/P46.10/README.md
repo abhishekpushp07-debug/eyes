@@ -33,15 +33,19 @@ invalidates the earlier prepared day. A fresh read returns 49 private answers an
 no shares. Adding a different report restores identical counts. Replaying the old
 proof still yields no document.
 
-Construct `dailySnapshots(storage, list)` once. Pass its stable `objects` to every
-collector request. Use a complete, consistent list for each requested day. Any put
+Pass the same backing object to each `dailySnapshots(storage, list)` in one module.
+Use the returned `objects` for every collector request. Each adapter keeps its own
+listing function. They share a single writer and P46.09 in-flight guard. Run the
+`two adapters` test to pause an upload through A and delete its ID through B. B
+must return 503 until the upload settles. Retrying then removes the row and
+invalidates A's 50-vote preview. No IDs survive in the writer after operations end. Use a complete, consistent list for each requested day. Any put
 or removal invalidates all prepared days on entry, even if it fails. A deletion has
 no day. While any mutation is pending, or if the listing overlaps one, fails or is
 invalid, `prepare(day)` returns null. Retry from storage. A valid empty day replaces
 the previous day with zero rows. A prepared day's `privateCounts()` returns a copy.
 These guards cannot retract copies already handed off or protect a later external
 write. All storage mutations must finish before their promises settle, even on failure.
-Other adapters, restarts, deferred writes and distributed races remain outside this model.
+Distinct backing objects, direct writes, restarts, deferred writes and distributed races remain outside this model.
 
 ## Synthetic choice documents
 
@@ -70,7 +74,7 @@ still apply. No service, real report, deployment or acceptance is involved.
 ## Simulating an atomic publication
 
 Run the tests above with the pattern `publication|plain listing`. Treat
-`choiceDocuments` as a private preview. It can be stale across adapters.
+`choiceDocuments` as a private preview. It can be stale across workers.
 Only `prepared.publish(attest)` can request publication. Plain listings always
 return false from publish. A capable store returns `{ rows, publishIfCurrent }`
 from a consistent read. The method is bound to that read and day. In one storage

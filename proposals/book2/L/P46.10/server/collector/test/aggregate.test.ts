@@ -273,3 +273,43 @@ test("a plain listing may preview shares but cannot publish", async () => {
   const preview = await fixtureDay()
   assert.equal(await preview.publish(() => assert.fail("no atomic storage")), false)
 })
+
+test("two adapters on one store cannot acknowledge deletion over a pending upload", async () => {
+  const live = new Map(rows.slice(0, 49))
+  const writing = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  const storage: Objects = {
+    async put(d, key, raw) {
+      writing.resolve()
+      await resume.promise
+      live.set(d + "/" + key, raw)
+      return true
+    },
+    async remove(keys) {
+      for (const key of keys) live.delete(day + "/" + key)
+    }
+  }
+  const a = dailySnapshots(storage, async () => live)
+  const b = dailySnapshots(storage, async () => [...live])
+  const erase = () => collect(new Request("https://collector.invalid/delete", {
+    method: "POST", body: JSON.stringify({ ids: [id(49)] })
+  }), b.objects)
+  const upload = collect(new Request("https://collector.invalid/usage", {
+    method: "POST", body: rows[49][1]
+  }), a.objects)
+  await writing.promise
+  const early = await erase()
+  const during = await b.prepare(day)
+  resume.resolve()
+  assert.equal((await upload).status, 204)
+  assert.equal(early.status, 503)
+  assert.equal(during, null)
+  const full = (await a.prepare(day))!
+  const proof = () => ({ snapshot: full.snapshot, distinctAtLeast: 50, optionCount: 3 })
+  assert.equal(full.choiceDocuments(proof)?.length, 1)
+  assert.equal((await erase()).status, 204)
+  assert.equal(full.privateCounts(), null)
+  assert.equal(full.choiceDocuments(proof), null)
+  assert.equal(live.size, 49)
+  assert.equal((await a.prepare(day))!.choiceDocuments(() => assert.fail("49 votes")), null)
+})

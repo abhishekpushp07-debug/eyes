@@ -98,8 +98,10 @@ type StoreSnapshot = {
   publishIfCurrent(documents: NonNullable<ReturnType<typeof choiceDocument>>[]): Promise<boolean>
 }
 
-// One collector instance. A delete carries no day, so invalidate all snapshots before any mutation.
-export function dailySnapshots(storage: Objects, list: (day: number) => Promise<Rows | StoreSnapshot>) {
+// Adapters on the same store must also share the collector's in-flight deletion guard.
+const writers = new WeakMap<Objects, ReturnType<typeof writer>>()
+
+function writer(storage: Objects) {
   let revision = Symbol()
   let pending = 0
   async function mutate<T>(change: () => Promise<T>) {
@@ -115,30 +117,37 @@ export function dailySnapshots(storage: Objects, list: (day: number) => Promise<
     put: (day, id, raw) => mutate(() => storage.put(day, id, raw)),
     remove: ids => mutate(() => storage.remove(ids))
   }
+  const shared = { objects, version: () => pending ? null : revision }
+  writers.set(storage, shared)
+  return shared
+}
+
+export function dailySnapshots(storage: Objects, list: (day: number) => Promise<Rows | StoreSnapshot>) {
+  const { objects, version } = writers.get(storage) ?? writer(storage)
   async function prepare(day: number) {
-    if (pending || !uint(day)) return null
-    const start = revision
+    const start = version()
+    if (!start || !uint(day)) return null
     let totals: Episode[] | null
     let store: StoreSnapshot | undefined
     try {
       const listing = await list(day)
       if ("rows" in listing) store = listing
-      if (revision !== start) return null
+      if (version() !== start) return null
       totals = foldDay(day, "rows" in listing ? listing.rows : listing)
     } catch {
       return null
     }
-    if (!totals || revision !== start) return null
+    if (!totals || version() !== start) return null
     const snapshot = Symbol()
     const counts = totals
     function choiceDocuments(attest?: Attest) {
-      if (!attest || revision !== start) return null
+      if (!attest || version() !== start) return null
       const docs = counts.map(t => choiceDocument(t, snapshot, attest)).filter(d => d !== null)
-      return docs.length && revision === start ? docs : null
+      return docs.length && version() === start ? docs : null
     }
     return {
       snapshot,
-      privateCounts: () => revision === start ? structuredClone(counts) : null,
+      privateCounts: () => version() === start ? structuredClone(counts) : null,
       choiceDocuments,
       async publish(attest?: Attest) {
         if (!store) return false
