@@ -4,9 +4,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import studio.apps.chat.ChatRoute
+import studio.apps.chat.info.PersonPage.Host
 import studio.apps.chat.info.PersonPage.Named
 import studio.apps.chat.info.PersonPage.Person
-import studio.apps.chat.info.PersonPage.Route
 import studio.apps.chat.info.PersonPage.Thread
 import studio.apps.chat.info.PersonPage.Visible
 import studio.apps.chat.skin.SenderKind
@@ -72,9 +73,13 @@ class PersonNamingTest {
         val visible = Visible(cast, mapOf(source to thread.copy(app = host)), named = names)
         val current = assertNotNull(visible.page(before.contact) { it.masked })
         assertEquals("Now", current.heading)
-        val taps = mutableListOf<Route>()
-        current.open(before.rows.single(), taps::add)
-        current.open(current.rows.single(), taps::add)
-        assertEquals(listOf<Route>(Route.Conversation(host, source)), taps)
+        val taps = mutableListOf<Pair<AppId, ChatRoute>>()
+        val navigator = Host { app, route -> taps.add(app to route) }
+        val old = assertNotNull(navigator.show(before) { true })
+        val visit = assertNotNull(navigator.show(current) { true })
+        old.open(before.rows.single())
+        visit.open(before.rows.single())
+        visit.open(current.rows.single())
+        assertEquals(listOf<Pair<AppId, ChatRoute>>(host to ChatRoute.Thread(source)), taps)
     }
 }

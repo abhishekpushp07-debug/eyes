@@ -1,5 +1,6 @@
 package studio.apps.chat.info
 
+import studio.apps.chat.ChatRoute
 import studio.apps.chat.skin.SenderKind
 import studio.kernel.AppId
 import studio.kernel.ContactId
@@ -20,8 +21,34 @@ internal class PersonPage private constructor(val contact: ContactId, val headin
 
     class Row(val label: String, val route: Route)
 
-    fun open(row: Row, navigate: (Route) -> Unit) {
-        if (row in rows) navigate(row.route)
+    /** One per phone host. Install and revoke visits on the same UI thread as navigator.open. */
+    class Host(private val navigate: (AppId, ChatRoute) -> Unit) {
+        private var current: Visit? = null
+
+        fun show(page: PersonPage?, accepts: (Route) -> Boolean): Visit? {
+            current = page?.let { Visit(it, accepts) }
+            return current
+        }
+
+        inner class Visit internal constructor(private val page: PersonPage, private val accepts: (Route) -> Boolean) {
+            fun close() {
+                if (current === this) current = null
+            }
+
+            fun open(row: Row) {
+                if (current !== this || row !in page.rows) return
+                val route = row.route
+                val destination = when (route) {
+                    is Route.Conversation -> ChatRoute.Thread(route.thread)
+                    is Route.Media -> ChatRoute.Media(route.thread, route.seq.toLong())
+                    is Route.LogRow -> return // LOG_ROW is held.
+                }
+                // The host checks the full key, including the episode absent from ChatRoute.Media.
+                if (!accepts(route) || current !== this) return
+                close()
+                navigate(route.app, destination)
+            }
+        }
     }
 
     data class Person(val identity: Identity, val kind: SenderKind)
