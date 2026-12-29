@@ -1,0 +1,18 @@
+id = "broken-action"
+name = "The List"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A morning with a list. For the check of actions only."
+[[seasons]]
+id = "s1"
+name = "One"
+episodes = [{id="e1", number=1, file="e1.story", name="The List"}]
+
+[vocab]
+me = "ME"
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chat"

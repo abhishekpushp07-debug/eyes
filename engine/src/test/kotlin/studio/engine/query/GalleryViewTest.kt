@@ -18,6 +18,7 @@ import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.PictureFacts
 import studio.script.model.story.StoryLine
+import studio.testkit.Bench
 import kotlin.system.measureNanoTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -106,11 +107,13 @@ internal class GalleryViewTest {
     @Test
     fun aPictureThatCameTwiceIsOneWithTwoSendersAndTheFactsOfTheFirst() {
         val twice = listOf(5, 7).map { AssetRef("photo-one", "image", placeholder = true, op = it) }
-        val pack = sample.episode(photos = null, art = twice, again = true)
-        sample.open(pack).use { time ->
-            val picture = GalleryPictures(sample.contents(time.director.state.value), pack).view().pictures.single()
-            assertEquals(listOf(sample.chat.id, sample.group.id), picture.senders.map { it.thread })
-            assertEquals(sample.at(542), picture.cover.facts.sent)
+        for (photos in listOf(null, table(photo("photo-one")))) {
+            val pack = sample.episode(photos = photos, art = twice, again = true)
+            sample.open(pack).use { time ->
+                val picture = GalleryPictures(sample.contents(time.director.state.value), pack).view().pictures.single()
+                assertEquals(listOf(sample.chat.id, sample.group.id), picture.senders.map { it.thread })
+                assertEquals(sample.at(542), picture.cover.facts.sent)
+            }
         }
     }
 
@@ -199,11 +202,14 @@ internal class GalleryViewTest {
         assertEquals(PictureFacts(made = sample.at(10), sent = came), pack.pictureFacts(art.copy(id = "listed"), came))
     }
 
+    /** The first look of the evening is the one that he waits for, so the limit holds for it too, and each photo has its file. */
     @Test
     fun twoThousandPhotosAreReadyInTime() {
         val rows = Array(2_000) { photo("photo-$it", if (it % 3 == 0) "trip" else null, if (it % 7 == 0) 4 else null) }
         val made = rows.withIndex().associate { (index, row) -> row.asset.value to index % 500 }
-        val pack = sample.episode(photos = table(*rows, albums = listOf(trip), made = made))
+        val sent = AssetRef(sample.picture.id.value, "image", placeholder = true, op = 5)
+        val art = rows.map { AssetRef(it.asset.value, "image", placeholder = true) } + sent
+        val pack = sample.episode(photos = table(*rows, albums = listOf(trip), made = made), art = art)
         sample.open(pack).use { time ->
             val frame = time.director.state.value
 
@@ -218,13 +224,17 @@ internal class GalleryViewTest {
                             ?.size,
                     )
                 }
-            val runs =
-                List(5) {
-                    var size = 0
-                    spent { size = GalleryPictures(sample.contents(frame), pack).view().pictures.size }
-                        .also { assertEquals(2_001, size) }
-                }
-            System.out.appendLine("\n2,000 photos: table read once in $read ms, then in ms, the first one cold: $runs")
+            var size = 0
+
+            fun look() {
+                size = GalleryPictures(sample.contents(frame), pack).view().pictures.size
+            }
+            val first = Bench.ownMedianMs(warmup = 0, runs = 1, ::look)
+            val runs = List(5) { spent(::look).also { assertEquals(2_001, size) } }
+            System.out.appendLine(
+                "\n2,000 photos: table read once in $read ms, first look $first ms, then in ms: $runs",
+            )
+            assertTrue(first < 50, "$first")
             assertTrue(runs.sorted()[2] < 50, "$runs")
         }
     }

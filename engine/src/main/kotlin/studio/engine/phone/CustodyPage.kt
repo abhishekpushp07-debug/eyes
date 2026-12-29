@@ -14,6 +14,7 @@ import studio.kernel.AssetId
 import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.script.model.ir.FileContent
+import studio.script.model.ir.Phrase
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.ExamTable
@@ -99,8 +100,11 @@ private class CustodyNames(
                 else -> files[file]?.details?.name ?: sent[file]?.firstNotNullOfOrNull { it.caption }
             }
         val taken = file?.takeIf { kind == Line.Kind.PICTURE }?.let(::taken)
-        return Line(episode.raw.episode.episode, look.phone, look.at, kind, name, taken)
+        return Line(episode.raw.episode.episode, look.phone, look.at, kind, thing.opened(), name, taken)
     }
+
+    /** Of a wrong code only the lock. */
+    private fun Target.opened(): Target = (this as? Phrase)?.of ?: this
 
     private fun taken(picture: AssetId): StoryInstant? {
         val message = sent[picture]?.firstOrNull()

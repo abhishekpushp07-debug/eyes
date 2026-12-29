@@ -132,6 +132,7 @@ internal class SeasonRules(
                 // 64
                 // 65
                 SeasonCheck(::fieldProblems),
+                ActionCheck, // 66
                 // 67
                 SeasonCheck { TwoPlacesCheck(it).check() },
                 // 68

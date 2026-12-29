@@ -6,6 +6,7 @@ import studio.engine.perform
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Target
 import studio.script.model.story.Exam
@@ -112,6 +113,17 @@ internal class ExaminationTest {
             val earlier = sample.look(frame, sample.chat).copy(since = 1)
             val yesterday = sample.look(frame, sample.chat).copy(episode = 7)
             assertEquals(0, frame.examination(sample.title, listOf(earlier, yesterday))?.spent)
+        }
+    }
+
+    /** No row says since when a phone lies in his hand that he had when the evening began. The first minute of the evening does. */
+    @Test
+    fun aPhoneThatWasThereFromTheBeginningHasTheHourOfTheEvening() {
+        for ((written, minute) in listOf(StoryClock(525) to 525, null to 0)) {
+            sample.open(sample.episode().withFirstAuthoredTime(written)).use { time ->
+                val view = time.director.state.value.view
+                assertEquals(sample.at(minute), view.start(Phones.hands(view).first()))
+            }
         }
     }
 
