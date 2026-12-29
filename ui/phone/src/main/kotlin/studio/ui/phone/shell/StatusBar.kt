@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
 import studio.ui.kit.Studio
+import studio.ui.phone.examine.profileInHand
 import studio.ui.phone.plugin.ImageServices
 
 internal data class StatusProfile(
@@ -49,8 +50,8 @@ internal fun installedStatus(
     pull: ShadePull?,
     images: () -> ImageServices?,
 ) {
-    val phone = installation.title.manifest.phone
-    val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
+    val phone = installation.profileInHand()
+    val profile = remember(phone) { StatusProfile(phone.carrier, phone.battery, installation.start) }
     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
     val label = installation.title.lexicon["notice.notifications"] ?: "Notifications"
     statusBar(now, profile, style, pull?.openHandle(label, LocalAlertAccess.current) ?: Modifier) {
