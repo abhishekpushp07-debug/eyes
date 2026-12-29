@@ -34,8 +34,9 @@ fi
 
 api=$(grep -rhoE "compileSdk[A-Za-z]* *=? *\"?[0-9]{2}" --include=*.kts --include=*.toml --include=*.kt . 2>/dev/null | grep -oE "[0-9]{2}$" | sort -n | tail -1)
 api=${api:-37}
+minor=$(grep -hoE '^compileSdkMinor *= *"[0-9]+' gradle/libs.versions.toml 2>/dev/null | grep -oE "[0-9]+$")   # since 37 a platform is named with it
 yes 2>/dev/null | $SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK --licenses >/dev/null 2>&1
-$SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK "platform-tools" "platforms;android-$api" "build-tools;$api.0.0" >/tmp/machine-sdk.log 2>&1 \
+$SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK "platform-tools" "platforms;android-$api.${minor:-2}" "build-tools;$api.0.0" >/tmp/machine-sdk.log 2>&1 \
   || echo "machine: note: the build itself will fetch what is missing for Android $api"
 
 if [ -f settings.gradle.kts ] && ! grep -qs "^sdk.dir=" local.properties; then
