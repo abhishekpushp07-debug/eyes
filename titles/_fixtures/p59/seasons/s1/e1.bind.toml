@@ -1,0 +1,489 @@
+[[choice]]
+at = "HAND"
+present = "tool"
+resolve = "commit"
+tool = "compare"
+form = "hand"
+earlier = "note-a"
+later = "note-c"
+[[choice.option]]
+at = "One person"
+targets = ["same(note-a, note-c, 3)"]
+[[choice.option]]
+at = "Two people"
+targets = ["apart(note-a, note-c, 2)"]
+
+[[choice]]
+at = "MACHINE"
+present = "tool"
+resolve = "commit"
+tool = "compare"
+form = "machine"
+earlier = "slip"
+later = "claim"
+[[choice.option]]
+at = "Two machines"
+targets = ["apart(slip, claim, 3)"]
+[[choice.option]]
+at = "One machine"
+targets = ["same(slip, claim, 2)"]
+
+[[choice]]
+at = "LIGHT"
+present = "tool"
+resolve = "commit"
+tool = "compare"
+form = "light"
+earlier = "pad"
+[[choice.option]]
+at = "A parcel number"
+targets = ["paper(pad, number)"]
+[[choice.option]]
+at = "A time"
+targets = ["paper(pad, time)"]
+
+[[choice]]
+at = "LAYERS"
+present = "tool"
+resolve = "commit"
+tool = "compare"
+form = "layers"
+earlier = "day-list"
+[[choice.option]]
+at = "The note"
+targets = ["paper(day-list, back)"]
+[[choice.option]]
+at = "A water mark"
+targets = ["paper(day-list, mill)"]
+
+[[choice]]
+at = "FIT"
+present = "tool"
+resolve = "commit"
+tool = "compare"
+form = "fit"
+earlier = "night-page"
+[[choice.option]]
+at = "The lower piece"
+targets = ["file(lower-piece)"]
+[[choice.option]]
+at = "The other strip"
+targets = ["file(other-strip)"]
+
+[[choice]]
+at = "BARS"
+present = "tool"
+resolve = "commit"
+tool = "compare"
+form = "bars"
+earlier = "night-book"
+[[choice.claim]]
+id = "wren"
+from = 'text("Wren")'
+[[choice.claim]]
+id = "marlow"
+from = 'text("Marlow")'
+[[choice.option]]
+at = "Wren"
+targets = ["against(wren, paper(night-book, bar-1))"]
+[[choice.option]]
+at = "Marlow"
+targets = ["against(marlow, paper(night-book, bar-1))"]
+
+[[choice]]
+at = "What do you put on the counter?"
+resolve = "commit"
+
+[[doc]]
+id = "slip"
+template = "typewritten"
+pages = ["Parcel office. Shelf slip.\nOne grey parcel. It has the number 3864.\nKeep it on the shelf. Sign when it leaves."]
+
+[[doc]]
+id = "claim"
+template = "typewritten"
+pages = ["To the parcel office. I miss a grey parcel.\nIt has the number 3864. It was not here at eight.\nPlease look for it. Please write to me."]
+
+[[doc]]
+id = "day-list"
+template = "typewritten"
+pages = ["Day list.\n3862 signed.\n3863 signed.\n3864"]
+
+[[doc]]
+id = "night-page"
+template = "plain"
+pages = ["Night page.\nTwo parcels in. One parcel out."]
+
+[[doc]]
+id = "lower-piece"
+template = "plain"
+pages = ["Taken by hand, half past six."]
+
+[[doc]]
+id = "other-strip"
+template = "plain"
+pages = ["Bread, milk, stamps."]
+
+[[doc]]
+id = "night-book"
+template = "plain"
+pages = ["No 3864 was handed to ████ at the back door."]
+
+[papers.note-a]
+
+[[papers.note-a.features]]
+id = "tail"
+name = "Tail of the g and the y"
+look = "It swings into a loop and comes back up through the line."
+value = "deep=1.25 wide=0.62 loop=true"
+places = [
+  { x = 0.1596, y = 0.1463, width = 0.0509, height = 0.1044 },
+  { x = 0.2318, y = 0.1452, width = 0.0478, height = 0.1052 },
+  { x = 0.6722, y = 0.1475, width = 0.0530, height = 0.1097 },
+  { x = 0.2971, y = 0.2849, width = 0.0543, height = 0.1141 },
+  { x = 0.5017, y = 0.2828, width = 0.0545, height = 0.1075 },
+  { x = 0.4389, y = 0.4266, width = 0.0535, height = 0.1092 },
+  { x = 0.4426, y = 0.5574, width = 0.0529, height = 0.1099 },
+  { x = 0.6783, y = 0.5582, width = 0.0546, height = 0.1138 },
+  { x = 0.1516, y = 0.6976, width = 0.0524, height = 0.1068 },
+  { x = 0.3783, y = 0.6946, width = 0.0532, height = 0.1144 },
+  { x = 0.6698, y = 0.7004, width = 0.0494, height = 0.1052 },
+  { x = 0.3296, y = 0.8345, width = 0.0483, height = 0.1039 },
+  { x = 0.7117, y = 0.8387, width = 0.0523, height = 0.1081 },
+]
+
+[[papers.note-a.features]]
+id = "cross-stroke"
+name = "Cross-stroke of the t"
+look = "It sits close to the top of its stem and climbs away to the right."
+value = "at=0.92 long=1.0 rise=0.24 shift=0.34"
+places = [
+  { x = 0.6148, y = 0.1145, width = 0.0517, height = 0.0869 },
+  { x = 0.7505, y = 0.1163, width = 0.0514, height = 0.0862 },
+  { x = 0.1440, y = 0.2530, width = 0.0515, height = 0.0867 },
+  { x = 0.7395, y = 0.2518, width = 0.0494, height = 0.0877 },
+  { x = 0.2038, y = 0.3954, width = 0.0479, height = 0.0844 },
+  { x = 0.2406, y = 0.3928, width = 0.0501, height = 0.0876 },
+  { x = 0.3905, y = 0.3917, width = 0.0522, height = 0.0904 },
+  { x = 0.5056, y = 0.3883, width = 0.0517, height = 0.0936 },
+  { x = 0.7073, y = 0.3877, width = 0.0524, height = 0.0903 },
+  { x = 0.2014, y = 0.5232, width = 0.0514, height = 0.0961 },
+  { x = 0.3137, y = 0.5240, width = 0.0528, height = 0.0924 },
+  { x = 0.5935, y = 0.5231, width = 0.0538, height = 0.0909 },
+  { x = 0.6284, y = 0.5247, width = 0.0506, height = 0.0903 },
+  { x = 0.7472, y = 0.5260, width = 0.0492, height = 0.0909 },
+  { x = 0.2596, y = 0.6646, width = 0.0531, height = 0.0899 },
+  { x = 0.5797, y = 0.6631, width = 0.0505, height = 0.0874 },
+  { x = 0.2546, y = 0.8027, width = 0.0508, height = 0.0868 },
+  { x = 0.5814, y = 0.8067, width = 0.0494, height = 0.0860 },
+  { x = 0.7088, y = 0.8100, width = 0.0518, height = 0.0849 },
+]
+
+[[papers.note-a.features]]
+id = "dot"
+name = "Dot of the i"
+look = "It is a short dash, thrown out to the right."
+value = "right=0.2 up=-0.1 long=0.32"
+places = [
+  { x = 0.6717, y = 0.1247, width = 0.0408, height = 0.0784 },
+  { x = 0.5008, y = 0.2636, width = 0.0404, height = 0.0765 },
+  { x = 0.7856, y = 0.2594, width = 0.0420, height = 0.0810 },
+  { x = 0.3487, y = 0.3984, width = 0.0441, height = 0.0826 },
+  { x = 0.5563, y = 0.5386, width = 0.0409, height = 0.0744 },
+  { x = 0.1506, y = 0.6791, width = 0.0383, height = 0.0759 },
+]
+
+[[papers.note-a.features]]
+id = "lean"
+name = "Lean of the tall letters"
+look = "They lean to the right."
+value = "slant=17"
+places = [
+  { x = 0.0995, y = 0.0996, width = 0.0452, height = 0.1055 },
+  { x = 0.4134, y = 0.0915, width = 0.0346, height = 0.1076 },
+  { x = 0.7160, y = 0.1014, width = 0.0394, height = 0.1000 },
+  { x = 0.0765, y = 0.2437, width = 0.0414, height = 0.0975 },
+  { x = 0.2322, y = 0.2401, width = 0.0378, height = 0.1050 },
+  { x = 0.2796, y = 0.2387, width = 0.0457, height = 0.1041 },
+  { x = 0.3589, y = 0.2429, width = 0.0432, height = 0.1012 },
+  { x = 0.4216, y = 0.2495, width = 0.0425, height = 0.0914 },
+  { x = 0.5990, y = 0.2404, width = 0.0423, height = 0.0977 },
+  { x = 0.7508, y = 0.2425, width = 0.0416, height = 0.0982 },
+  { x = 0.2572, y = 0.3790, width = 0.0390, height = 0.1010 },
+  { x = 0.3215, y = 0.3819, width = 0.0404, height = 0.0983 },
+  { x = 0.4229, y = 0.3803, width = 0.0424, height = 0.0998 },
+  { x = 0.5209, y = 0.3752, width = 0.0399, height = 0.1071 },
+  { x = 0.1470, y = 0.5162, width = 0.0478, height = 0.1023 },
+  { x = 0.2421, y = 0.5268, width = 0.0275, height = 0.0890 },
+  { x = 0.2577, y = 0.5129, width = 0.0436, height = 0.1023 },
+  { x = 0.3265, y = 0.5117, width = 0.0409, height = 0.1021 },
+  { x = 0.3951, y = 0.5181, width = 0.0450, height = 0.0961 },
+  { x = 0.5232, y = 0.5071, width = 0.0417, height = 0.1062 },
+  { x = 0.3614, y = 0.6509, width = 0.0426, height = 0.1045 },
+  { x = 0.6174, y = 0.6518, width = 0.0439, height = 0.1016 },
+  { x = 0.1032, y = 0.7927, width = 0.0423, height = 0.0984 },
+  { x = 0.1758, y = 0.7989, width = 0.0327, height = 0.0896 },
+  { x = 0.5128, y = 0.7849, width = 0.0407, height = 0.1098 },
+]
+
+[[papers.note-a.features]]
+id = "joins"
+name = "Joins between the letters"
+look = "One line runs through the whole word."
+value = "joined"
+places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
+
+[papers.note-b]
+
+[[papers.note-b.features]]
+id = "tail"
+name = "Tail of the g and the y"
+look = "It runs down and stops in a short hook."
+value = "deep=0.85 wide=0.42 loop=false"
+places = [
+  { x = 0.1912, y = 0.1439, width = 0.0358, height = 0.0864 },
+  { x = 0.3869, y = 0.2798, width = 0.0396, height = 0.0963 },
+  { x = 0.6726, y = 0.2803, width = 0.0344, height = 0.0854 },
+  { x = 0.3560, y = 0.4172, width = 0.0414, height = 0.0861 },
+  { x = 0.7082, y = 0.4129, width = 0.0353, height = 0.0947 },
+  { x = 0.3181, y = 0.5585, width = 0.0341, height = 0.0837 },
+  { x = 0.7083, y = 0.5583, width = 0.0307, height = 0.0832 },
+  { x = 0.1154, y = 0.6939, width = 0.0396, height = 0.0880 },
+  { x = 0.3091, y = 0.6898, width = 0.0332, height = 0.0927 },
+  { x = 0.4224, y = 0.6924, width = 0.0376, height = 0.0880 },
+  { x = 0.5002, y = 0.6913, width = 0.0350, height = 0.0855 },
+  { x = 0.6483, y = 0.6918, width = 0.0280, height = 0.0860 },
+  { x = 0.5969, y = 0.8370, width = 0.0363, height = 0.0866 },
+]
+
+[[papers.note-b.features]]
+id = "cross-stroke"
+name = "Cross-stroke of the t"
+look = "It sits low on its stem and lies level."
+value = "at=0.6 long=0.66 rise=0.0 shift=0.02"
+places = [
+  { x = 0.1503, y = 0.1289, width = 0.0300, height = 0.0708 },
+  { x = 0.5190, y = 0.1262, width = 0.0322, height = 0.0754 },
+  { x = 0.5609, y = 0.1258, width = 0.0345, height = 0.0769 },
+  { x = 0.0746, y = 0.2518, width = 0.0329, height = 0.0839 },
+  { x = 0.2274, y = 0.2623, width = 0.0310, height = 0.0793 },
+  { x = 0.5700, y = 0.2627, width = 0.0326, height = 0.0732 },
+  { x = 0.4432, y = 0.3967, width = 0.0333, height = 0.0777 },
+  { x = 0.5515, y = 0.3977, width = 0.0336, height = 0.0800 },
+  { x = 0.6226, y = 0.3913, width = 0.0354, height = 0.0834 },
+  { x = 0.7622, y = 0.4043, width = 0.0317, height = 0.0684 },
+  { x = 0.1444, y = 0.5353, width = 0.0309, height = 0.0770 },
+  { x = 0.1873, y = 0.5324, width = 0.0327, height = 0.0811 },
+  { x = 0.4059, y = 0.5336, width = 0.0311, height = 0.0805 },
+  { x = 0.1627, y = 0.6745, width = 0.0303, height = 0.0768 },
+  { x = 0.3566, y = 0.6733, width = 0.0337, height = 0.0731 },
+  { x = 0.5450, y = 0.6698, width = 0.0352, height = 0.0764 },
+  { x = 0.7024, y = 0.6678, width = 0.0358, height = 0.0795 },
+  { x = 0.2064, y = 0.8084, width = 0.0338, height = 0.0740 },
+  { x = 0.3066, y = 0.8106, width = 0.0350, height = 0.0771 },
+  { x = 0.5179, y = 0.8112, width = 0.0324, height = 0.0781 },
+]
+
+[[papers.note-b.features]]
+id = "dot"
+name = "Dot of the i"
+look = "It is a round point straight above the stem."
+value = "right=0.0 up=-0.06 long=0.05"
+places = [
+  { x = 0.3311, y = 0.1329, width = 0.0155, height = 0.0646 },
+  { x = 0.1224, y = 0.2662, width = 0.0143, height = 0.0705 },
+  { x = 0.4333, y = 0.4065, width = 0.0199, height = 0.0671 },
+  { x = 0.6981, y = 0.3958, width = 0.0199, height = 0.0764 },
+  { x = 0.3121, y = 0.5348, width = 0.0152, height = 0.0788 },
+  { x = 0.5226, y = 0.5450, width = 0.0166, height = 0.0684 },
+  { x = 0.6165, y = 0.5337, width = 0.0154, height = 0.0747 },
+  { x = 0.6745, y = 0.5344, width = 0.0155, height = 0.0762 },
+  { x = 0.3001, y = 0.6750, width = 0.0168, height = 0.0712 },
+  { x = 0.1542, y = 0.8160, width = 0.0169, height = 0.0678 },
+]
+
+[[papers.note-b.features]]
+id = "lean"
+name = "Lean of the tall letters"
+look = "They stand upright."
+value = "slant=1"
+places = [
+  { x = 0.3194, y = 0.1125, width = 0.0189, height = 0.0868 },
+  { x = 0.4409, y = 0.1069, width = 0.0346, height = 0.0912 },
+  { x = 0.5877, y = 0.1216, width = 0.0296, height = 0.0806 },
+  { x = 0.7948, y = 0.1171, width = 0.0143, height = 0.0877 },
+  { x = 0.4650, y = 0.2503, width = 0.0316, height = 0.0851 },
+  { x = 0.5193, y = 0.2390, width = 0.0159, height = 0.0918 },
+  { x = 0.6238, y = 0.2488, width = 0.0329, height = 0.0882 },
+  { x = 0.1050, y = 0.3925, width = 0.0295, height = 0.0824 },
+  { x = 0.1803, y = 0.3938, width = 0.0315, height = 0.0829 },
+  { x = 0.4908, y = 0.3888, width = 0.0145, height = 0.0863 },
+  { x = 0.7384, y = 0.3845, width = 0.0309, height = 0.0913 },
+  { x = 0.0897, y = 0.5247, width = 0.0329, height = 0.0887 },
+  { x = 0.2077, y = 0.5287, width = 0.0331, height = 0.0865 },
+  { x = 0.1889, y = 0.6633, width = 0.0308, height = 0.0879 },
+  { x = 0.2642, y = 0.6589, width = 0.0346, height = 0.0881 },
+  { x = 0.4745, y = 0.6530, width = 0.0373, height = 0.0918 },
+  { x = 0.5707, y = 0.6619, width = 0.0311, height = 0.0885 },
+  { x = 0.1670, y = 0.8022, width = 0.0152, height = 0.0844 },
+  { x = 0.1773, y = 0.7937, width = 0.0142, height = 0.0933 },
+  { x = 0.2604, y = 0.7983, width = 0.0146, height = 0.0862 },
+  { x = 0.2759, y = 0.7940, width = 0.0159, height = 0.0919 },
+  { x = 0.3250, y = 0.8071, width = 0.0338, height = 0.0826 },
+  { x = 0.4065, y = 0.8103, width = 0.0304, height = 0.0777 },
+  { x = 0.6782, y = 0.7990, width = 0.0130, height = 0.0891 },
+]
+
+[papers.note-c]
+
+[[papers.note-c.features]]
+id = "tail"
+name = "Tail of the g and the y"
+look = "It swings into a loop and comes back up through the line."
+value = "deep=1.25 wide=0.62 loop=true"
+places = [
+  { x = 0.3914, y = 0.1470, width = 0.0421, height = 0.1088 },
+  { x = 0.7745, y = 0.1408, width = 0.0443, height = 0.1154 },
+  { x = 0.2002, y = 0.2811, width = 0.0453, height = 0.1066 },
+  { x = 0.2820, y = 0.2791, width = 0.0486, height = 0.1132 },
+  { x = 0.7725, y = 0.2793, width = 0.0479, height = 0.1148 },
+  { x = 0.1365, y = 0.4180, width = 0.0482, height = 0.1165 },
+  { x = 0.8916, y = 0.4139, width = 0.0469, height = 0.1188 },
+  { x = 0.3431, y = 0.5511, width = 0.0461, height = 0.1136 },
+  { x = 0.7154, y = 0.5590, width = 0.0454, height = 0.1171 },
+  { x = 0.2325, y = 0.6934, width = 0.0461, height = 0.1134 },
+  { x = 0.2757, y = 0.8309, width = 0.0492, height = 0.1159 },
+  { x = 0.7319, y = 0.8307, width = 0.0524, height = 0.1232 },
+]
+
+[[papers.note-c.features]]
+id = "cross-stroke"
+name = "Cross-stroke of the t"
+look = "It sits close to the top of its stem and climbs away to the right."
+value = "at=0.92 long=1.0 rise=0.24 shift=0.34"
+places = [
+  { x = 0.2523, y = 0.1138, width = 0.0449, height = 0.0916 },
+  { x = 0.4479, y = 0.1129, width = 0.0420, height = 0.0894 },
+  { x = 0.6842, y = 0.1143, width = 0.0434, height = 0.0881 },
+  { x = 0.6004, y = 0.2542, width = 0.0405, height = 0.0833 },
+  { x = 0.6476, y = 0.2515, width = 0.0441, height = 0.0872 },
+  { x = 0.4553, y = 0.3856, width = 0.0411, height = 0.0892 },
+  { x = 0.7736, y = 0.3862, width = 0.0433, height = 0.0903 },
+  { x = 0.4491, y = 0.5313, width = 0.0433, height = 0.0853 },
+  { x = 0.9057, y = 0.5303, width = 0.0452, height = 0.0906 },
+  { x = 0.0781, y = 0.6658, width = 0.0415, height = 0.0846 },
+  { x = 0.3387, y = 0.6636, width = 0.0434, height = 0.0909 },
+  { x = 0.5077, y = 0.6676, width = 0.0452, height = 0.0920 },
+  { x = 0.0858, y = 0.8022, width = 0.0420, height = 0.0913 },
+]
+
+[[papers.note-c.features]]
+id = "dot"
+name = "Dot of the i"
+look = "It is a short dash, thrown out to the right."
+value = "right=0.2 up=-0.1 long=0.32"
+places = [
+  { x = 0.3311, y = 0.1260, width = 0.0354, height = 0.0788 },
+  { x = 0.8422, y = 0.1224, width = 0.0358, height = 0.0807 },
+  { x = 0.1147, y = 0.4019, width = 0.0343, height = 0.0792 },
+  { x = 0.8350, y = 0.3990, width = 0.0334, height = 0.0770 },
+  { x = 0.0831, y = 0.5360, width = 0.0324, height = 0.0792 },
+  { x = 0.2097, y = 0.5356, width = 0.0344, height = 0.0796 },
+  { x = 0.2866, y = 0.5379, width = 0.0316, height = 0.0783 },
+  { x = 0.6538, y = 0.5385, width = 0.0327, height = 0.0789 },
+  { x = 0.2135, y = 0.6732, width = 0.0304, height = 0.0774 },
+  { x = 0.5624, y = 0.6814, width = 0.0334, height = 0.0788 },
+  { x = 0.7545, y = 0.6770, width = 0.0306, height = 0.0811 },
+]
+
+[[papers.note-c.features]]
+id = "lean"
+name = "Lean of the tall letters"
+look = "They lean to the left."
+value = "slant=-13"
+places = [
+  { x = 0.4742, y = 0.1088, width = 0.0462, height = 0.0972 },
+  { x = 0.5647, y = 0.0986, width = 0.0506, height = 0.1012 },
+  { x = 0.1055, y = 0.2319, width = 0.0546, height = 0.1056 },
+  { x = 0.4763, y = 0.2367, width = 0.0396, height = 0.1028 },
+  { x = 0.5303, y = 0.2364, width = 0.0353, height = 0.1035 },
+  { x = 0.7024, y = 0.2386, width = 0.0461, height = 0.1008 },
+  { x = 0.2304, y = 0.3766, width = 0.0491, height = 0.0966 },
+  { x = 0.3703, y = 0.3760, width = 0.0464, height = 0.0972 },
+  { x = 0.6235, y = 0.3805, width = 0.0469, height = 0.0936 },
+  { x = 0.7979, y = 0.3787, width = 0.0501, height = 0.0988 },
+  { x = 0.8104, y = 0.5178, width = 0.0422, height = 0.1024 },
+  { x = 0.1007, y = 0.6560, width = 0.0464, height = 0.0962 },
+  { x = 0.6754, y = 0.6585, width = 0.0369, height = 0.1016 },
+  { x = 0.6993, y = 0.6577, width = 0.0370, height = 0.0993 },
+  { x = 0.1064, y = 0.7881, width = 0.0523, height = 0.1028 },
+  { x = 0.2038, y = 0.7878, width = 0.0485, height = 0.1031 },
+  { x = 0.3354, y = 0.7916, width = 0.0418, height = 0.0990 },
+  { x = 0.6267, y = 0.7873, width = 0.0378, height = 0.1046 },
+]
+
+[[papers.note-c.features]]
+id = "joins"
+name = "Joins between the letters"
+look = "The pen is lifted after every letter."
+value = "apart"
+places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
+
+[papers.pad]
+
+[papers.pad.relief]
+map = "pad-heights"
+left = "pad-left"
+top = "pad-top"
+right = "pad-right"
+
+[[papers.pad.relief.dents]]
+id = "number"
+text = "No 3864"
+place = { x = 0.1475, y = 0.2987, width = 0.5258, height = 0.1500 }
+sides = ["left", "top", "right"]
+
+[[papers.pad.relief.dents]]
+id = "time"
+text = "at 18:30"
+place = { x = 0.3467, y = 0.5213, width = 0.4583, height = 0.1147 }
+sides = ["left", "right"]
+
+[papers.slip.machine]
+sinks = "e"
+margin = 14
+numbers = "1)"
+
+[papers.claim.machine]
+afterStop = 2
+worn = "r"
+numbers = "1)"
+
+[[papers.day-list.layers.layers]]
+id = "back"
+kind = "back"
+picture = "note-c"
+text = "Do not ring the depot again."
+place = { x = 0.10, y = 0.10, width = 0.78, height = 0.14 }
+from = 40
+clear = 80
+[[papers.day-list.layers.layers]]
+id = "mill"
+kind = "watermark"
+picture = "pad-heights"
+text = "A water mark: a mill wheel."
+place = { x = 0.35, y = 0.60, width = 0.30, height = 0.20 }
+from = 20
+clear = 60
+
+[papers.night-page]
+size = { width = 148, height = 120 }
+torn = { side = "bottom", teeth = [0.0, 0.016, -0.0011, 0.0398, 0.0056, 0.0445, 0.0205, 0.0305, 0.0349, 0.0085, 0.0371, -0.0083, 0.0209, -0.0136, -0.0085, -0.0105, -0.0368, -0.008, -0.0492, -0.0128, -0.0399, -0.0228, -0.0154, -0.0286, 0.0101, -0.021, 0.0241, 0.0015, 0.0237, 0.0294, 0.0155, 0.0479, 0.0097] }
+
+[papers.lower-piece]
+size = { width = 148, height = 90 }
+torn = { side = "top", teeth = [0.0, 0.016, -0.0011, 0.0398, 0.0056, 0.0445, 0.0205, 0.0305, 0.0349, 0.0085, 0.0371, -0.0083, 0.0209, -0.0136, -0.0085, -0.0105, -0.0368, -0.008, -0.0492, -0.0128, -0.0399, -0.0228, -0.0154, -0.0286, 0.0101, -0.021, 0.0241, 0.0015, 0.0237, 0.0294, 0.0155, 0.0479, 0.0097] }
+
+[papers.other-strip]
+size = { width = 148, height = 80 }
+torn = { side = "top", teeth = [0.0, -0.0046, 0.0297, -0.003, 0.0373, 0.0184, 0.0238, 0.0434, 0.0106, 0.0482, 0.0144, 0.0271, 0.0284, -0.0011, 0.03, -0.0131, 0.0077, -0.0063, -0.025, 0.0002, -0.0424, -0.0113, -0.0341, -0.0353, -0.0151, -0.0485, -0.0079, -0.035, -0.0175, -0.0046, -0.0257, 0.0175, -0.0131] }
