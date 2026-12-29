@@ -152,6 +152,9 @@ internal class Window(
     /** The last stretch in which he could look, up to now. */
     val latest: IntRange? get() = looks.lastOrNull()
 
+    /** He could look, and scroll up as far as he liked. */
+    val scrolls: Boolean get() = rule.past && looks.isNotEmpty()
+
     fun openAt(moment: Int): Boolean = moment < until && looks.any { moment in it }
 
     /**
@@ -164,7 +167,7 @@ internal class Window(
     }
 }
 
-private val Item.deleted: Boolean
+internal val Item.deleted: Boolean
     get() = this is Item.Deleted || (this is Item.Pill && event.kind == "msg.deleted")
 
 private const val OPENED = "watch.opened"
