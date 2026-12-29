@@ -48,6 +48,13 @@ internal class RecordPageShotsTest {
         everyWay("record-held") { page(lines.take(HELD), HELD_LINE) }
     }
 
+    /** Somebody whose name he does not know puts in a paper. It must not look as if the chair had done it. */
+    @Test
+    fun aPaperOfSomebodyWithoutAName() {
+        val rows = listOf(lines.first().copy(time = ""), RecordRow(ONE + ONE, "", "Weighbridge ticket", stamp = "T-1"))
+        Shot.matrix("record-unnamed", scales = scales, devices = listOf(ShotConfig.PhoneSmall)) { page(rows) }
+    }
+
     @Test
     fun hindi() {
         Shot.matrix(

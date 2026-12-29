@@ -22,6 +22,7 @@ import studio.engine.sitting.SittingReader
 import studio.engine.sitting.SittingView
 import studio.engine.sitting.Tender
 import studio.engine.sitting.tender
+import studio.kernel.ContactId
 import studio.kernel.Lexicon
 import studio.script.model.Cast
 import studio.script.model.ir.PinDef
@@ -73,7 +74,7 @@ public class HearingPlugin(
                 fetch = here::fetch,
             )
         val shown = here.before ?: view
-        hearing(remember(shown) { shown.sheet(cast) }, remember(shown) { shown.plan(cast) }, here.state, acts)
+        hearing(remember(shown) { shown.sheet(cast) }, remember(shown) { shown.plan() }, here.state, acts)
     }
 
     @Composable
@@ -112,7 +113,7 @@ public class HearingPlugin(
                 if (hurried) turn.around.senses.land() else quiet(turn.view, turn.around)
             }
             answer?.let(turn.host::submit)
-            state.answered(tender, turn.around.lexicon, cast)
+            state.answered(tender, turn.around.lexicon, turn.view.called)
             if (tender == Tender.Unmoved) turn.around.missed(session.state.value)
         }
     }
@@ -218,18 +219,35 @@ internal class HearingPlace(
 internal fun HearingState.answered(
     tender: Tender,
     lexicon: Lexicon,
-    cast: Cast,
+    called: Map<ContactId, String>,
 ) {
     if (tender == Tender.Late) return
     word =
         when (tender) {
-            is Tender.OutOfTurn -> lexicon.text(TURN, "name" to cast.nameOf(tender.floor))
-            is Tender.Refused -> lexicon.text(ALONE)
-            else -> null
+            is Tender.OutOfTurn -> {
+                called[tender.floor].let {
+                    if (it ==
+                        null
+                    ) {
+                        lexicon.text(NOT_HIS)
+                    } else {
+                        lexicon.text(TURN, "name" to it)
+                    }
+                }
+            }
+
+            is Tender.Refused -> {
+                lexicon.text(ALONE)
+            }
+
+            else -> {
+                null
+            }
         }
     if (tender == Tender.Sent) release()
     table.putBack()
 }
 
 private const val TURN = "hearing.bench.turn"
+private const val NOT_HIS = "hearing.room.turn.unnamed"
 private const val ALONE = "hearing.bench.alone"

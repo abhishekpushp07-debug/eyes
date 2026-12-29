@@ -102,11 +102,11 @@ private fun pageLife(
     }
 }
 
-/** The last word of a sitting is nobody's: it stands without a label. */
+/** A new speaker begins a new paragraph. So does whoever has no name yet, and the last word of a sitting, which is nobody's: without a label. */
 private fun RecordSheet.opens(at: Int): Boolean {
     val row = rows[at]
     val before = rows.getOrNull(at - ONE)
-    return row.time.isNotEmpty() || (row.who.isNotEmpty() && row.who != before?.who)
+    return row.time.isNotEmpty() || row.who != before?.who.orEmpty()
 }
 
 @Composable

@@ -108,14 +108,16 @@ internal class TableTest {
     fun theBenchSaysWhoseTurnItIsAndHeKeepsHisPaper() =
         HearingSession(talk).use { hearing ->
             val state = HearingState(talk.size).apply { table.has(papers) }
-            val (sheet, plan) = hearing.view.run { sheet(hearing.cast) to plan(hearing.cast) }
+            val (sheet, plan) = hearing.view.run { sheet(hearing.cast) to plan() }
             spokenScreen({ hearingDesk { hearing(sheet, plan, state, HearingActs({ _, _, _ -> }, {})) } }) {
                 state.table.pull(papers.first().id)
-                state.answered(Tender.Late, HearingWords.ENGLISH.lexicon, hearing.cast)
+                state.answered(Tender.Late, HearingWords.ENGLISH.lexicon, hearing.view.called)
                 assertEquals(papers.first(), state.table.reading)
-                state.answered(Tender.OutOfTurn(theo), HearingWords.ENGLISH.lexicon, hearing.cast)
+                state.answered(Tender.OutOfTurn(theo), HearingWords.ENGLISH.lexicon, hearing.view.called)
                 assertNull(state.table.reading)
                 assertNotNull(nodes().firstOrNull { it.label == "It is Theo's turn." })
+                state.answered(Tender.OutOfTurn(theo), HearingWords.ENGLISH.lexicon, emptyMap())
+                assertNotNull(nodes().firstOrNull { it.label == "It is somebody else's turn." })
             }
         }
 
@@ -138,7 +140,7 @@ internal class TableTest {
                 HearingSession(
                     talk,
                     listOf(question),
-                ).use { Triple(it.view.move, it.view.sheet(it.cast), it.view.plan(it.cast)) }
+                ).use { Triple(it.view.move, it.view.sheet(it.cast), it.view.plan()) }
             }
         val (window, none) = views
         assertNotNull(window.first)
