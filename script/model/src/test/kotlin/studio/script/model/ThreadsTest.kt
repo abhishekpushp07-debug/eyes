@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 internal class ThreadsTest {
     @Test
-    fun sixThreadKindsUseTheTitlesWords() {
+    fun everyThreadKindUsesTheTitlesWords() {
         val rows = File("src/test/fixtures/thread-names.tsv").readLines()
         assertEquals(ThreadKind.entries.size, rows.size)
         val vocab = Vocab(appNames = setOf("Files"))

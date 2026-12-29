@@ -19,7 +19,7 @@ internal fun World.proofAnchor(anchor: Anchor?): ProofAnchor? {
     if (line != null) return ProofAnchor(query.thread, line.seq, line.from)
     val sender =
         when (cast.threads.firstOrNull { it.id == query.thread }?.kind) {
-            ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER -> {
+            ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER, ThreadKind.CALL -> {
                 threads[query.thread]?.members?.singleOrNull { it != player }
             }
 

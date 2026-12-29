@@ -44,7 +44,7 @@ internal class ThreadKinds(
                 row.copy(label = row.label.copy(title = archiveTitle(row.label.title)), unread = NONE, receipt = null)
             }
 
-            ThreadKind.SMS, ThreadKind.CHAT, ThreadKind.APP -> {
+            ThreadKind.SMS, ThreadKind.CHAT, ThreadKind.APP, ThreadKind.CALL -> {
                 row
             }
         }
