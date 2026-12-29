@@ -22,7 +22,6 @@ yard-layers.bench.json
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
-from itertools import product
 import json
 import os
 from pathlib import Path
@@ -55,9 +54,16 @@ SHADES = (15, 7, 3)  # steps from clear to full: the finest that keeps a picture
 HEAVY = 300_000
 
 LEAK = -40  # dB, the loudest trace of the voice another layer may carry
+HEAR = 16_000  # samples a second, enough for a voice
+WORD, WHOLE = 6144, 8192  # samples: 384 ms of the voice, looked for in 512 ms of another channel
+EARLY, LATE = 160, 800  # samples: a trace comes up to 10 ms before the voice and up to 50 ms after it
+# How far a trace stands out of chance. Two synthetic voices came to 12.1 at most in 412 honest recordings, nine words
+# of 0.3 s in ten to 11 or more. In between it has to stand out more than the voice of any other moment in its place.
+SURE, SURER, SUREST = 7, 1.6, 14
 SLOW = 3000  # samples a second, enough for a hum
 STEP = SLOW // 200  # 5 ms
 SPAN = 32  # steps, 160 ms: eight turns of the mains, so that its harmonics do not disturb each other
+CALM = 101  # steps, half a second: what lies over the hum for less than half of it is not heard
 JUMP = .12  # 0 for a hum that runs on, 1 for a quarter turn, 2 for a half
 NEAR = .040  # seconds
 ALIKE = 4  # dB between the same line of one room in two recordings
@@ -151,26 +157,44 @@ def ear(hz):
     return 21.4 * np.log10(1 + .00437 * np.asarray(hz, float))
 
 
+def windows(sound):
+    padded = np.pad(slower(sound.astype(np.float32), RATE // HEAR), (WORD, WHOLE))
+    return np.lib.stride_tricks.sliding_window_view(padded, WHOLE)[::WORD // 4]
+
+
 def trace(voice, other):
-    """How loud the voice is inside another channel, in dB of the voice."""
-    size = 2048
-    zone = np.flatnonzero(np.diff(ear(np.fft.rfftfreq(size, 1 / RATE)).astype(int), prepend=-1))
-    ours, both = np.zeros((2, len(zone)), complex)
-    for a, b in zip(frames(voice, size, size), frames(other, size, size)):
-        quiet = 1 / (np.add.reduceat(np.abs(b) ** 2, zone, 1) + 1e-11)  # a trace counts where the layer cannot hide it
-        ours += (np.add.reduceat(np.abs(a) ** 2, zone, 1) * quiet).sum(0)
-        both += (np.add.reduceat(a.conj() * b, zone, 1) * quiet).sum(0)
-    share = (np.abs(both) ** 2 / (ours.real + 1e-20)).sum() / (ours.real.sum() + 1e-20)
-    return 10 * np.log10(share + 1e-12)
+    """The voice inside another channel: its level in dB on the whole, and (level, how sure, second) of each word."""
+    side = (WHOLE - WORD - EARLY - LATE) // 2
+    first, lags = side + EARLY, np.arange(-EARLY, LATE)
+    word = np.pad(np.sin(np.pi * np.arange(WORD) / WORD), (first, side + LATE)).astype(np.float32)
+    wide = np.interp(np.arange(WHOLE), (0, side, WHOLE - side, WHOLE), (0, 1, 1, 0)).astype(np.float32)
+    ours, others = windows(voice), windows(other)
+    usual, words, met, own = np.square(voice, dtype=np.float32).mean() + 1e-9, [], 0, 0
+    for i in range(0, len(ours), 256):
+        part = ours[i:i + 256]
+        a, b, all_ = (np.fft.rfft(x) for x in (part * word, others[i:i + 256] * wide, part * wide))
+        # Weighed so that the other channel is equally loud at every pitch: a trace counts where it cannot be hidden.
+        sums = np.cumsum(np.pad(np.abs(b) ** 2, ((0, 0), (5, 4)), "edge"), 1, dtype=float)
+        weight = ((sums[:, 9:] - sums[:, :-9]) / 9 + WHOLE / 12) ** -.5
+        share = 2 / WHOLE * (a.conj() * all_ * weight ** 2).real.sum(1).clip(1e-6)
+        a, b = a * weight, b * weight
+        alike = np.fft.irfft(a.conj() * b)[:, lags]
+        squares = (np.fft.rfft(np.fft.irfft(x) ** 2) for x in (a, b))
+        chance = np.fft.irfft(next(squares).conj() * next(squares))[:, lags]
+        sure = np.abs(alike) / np.sqrt(chance.clip(0) + 1e-9)
+        best = np.arange(len(part)), sure.argmax(1)
+        soft = np.sqrt(np.minimum(1, np.square(part[:, first:first + WORD]).mean(1) / usual))
+        at = (np.arange(i, i + len(part)) * (WORD // 4) + first - WORD // 2) / HEAR
+        words += zip(20 * np.log10(np.abs(alike[best]) / share * soft + 1e-9), sure[best], at)
+        met, own = met + alike.sum(0), own + share.sum()
+    return 20 * np.log10(np.abs(met).max() / own + 1e-9), words
 
 
 def lines(hum):
-    """The steady tones of a room: [(Hz, dB)], the strongest first."""
+    """The steady tones of a room: [(Hz, dB)], the strongest first. The quiet quarter of the time tells: no bell."""
     size = min(2 * SLOW, len(hum))
-    power, count = 0, 0
-    for part in frames(hum, size, SLOW // 2):
-        power, count = power + (np.abs(part) ** 2).sum(0), count + len(part)
-    level, hz = 10 * np.log10(power / count + 1e-14), SLOW / size
+    power = np.concatenate([np.abs(part) ** 2 for part in frames(hum, size, SLOW // 2)])
+    level, hz = 10 * np.log10(np.quantile(power, .25, 0) + 1e-14), SLOW / size
     found, reach = [], int(12 / hz)
     for i in range(int(LOWEST / hz), int(1000 / hz)):
         if level[i] == level[i - 2:i + 3].max() and level[i] > np.median(level[max(0, i - reach):i + reach]) + 15:
@@ -180,43 +204,60 @@ def lines(hum):
     return [line for line in found[:8] if line[1] > found[0][1] - 24]
 
 
+def running(what, values, size):
+    """The mean or the median of so many values around each."""
+    return what(np.lib.stride_tricks.sliding_window_view(np.pad(values, (size // 2, (size - 1) // 2), "edge"), size), 1)
+
+
+def steady(hum, hz):
+    """One tone at each step, as it is and without what passes over it, and how loud it is as a rule."""
+    n = len(hum) // STEP
+    turned = hum[:n * STEP] * np.exp(-2j * np.pi * hz / SLOW * np.arange(n * STEP))
+    short = running(np.mean, turned.reshape(n, STEP).mean(1), 8)
+    calm = running(np.median, short.real, CALM) + 1j * running(np.median, short.imag, CALM)
+    return short, calm, np.median(np.abs(calm)) + 1e-9
+
+
+def jumps(short, calm, usual):
+    """How far a tone jumps at each step, and how far it can be trusted there: 1, less under something louder."""
+    louder = np.minimum(np.abs(short - calm), 3 * usual) ** 2 + np.maximum(np.abs(calm) - usual, 0) ** 2
+    trust = 1 / (1 + 10 * running(np.mean, louder, 2 * SPAN) / usual ** 2)
+    mean = np.convolve(calm, np.ones(SPAN) / SPAN, "valid")
+    before, after = mean[:-SPAN], mean[SPAN:]
+    far = np.abs(after - before) ** 2 / (np.abs(after) ** 2 + np.abs(before) ** 2 + usual ** 2 / 100)
+    return far, trust[SPAN:SPAN + len(far)]
+
+
 def breaks(hum, tones):
     """Seconds at which the steady tones of a room do not run on."""
     n = len(hum) // STEP
     if n <= 2 * SPAN or not tones:
         return []
-    jump, time = np.zeros(n - 2 * SPAN + 1), np.arange(n * STEP) / SLOW
     weight = np.array([10 ** (level / 20) for _, level in tones])
+    all_, sure, trusted = np.zeros((3, n - 2 * SPAN + 1))
     for (hz, _), part in zip(tones, weight / weight.sum()):
-        turned = (hum[:n * STEP] * np.exp(-2j * np.pi * hz * time)).reshape(n, STEP).sum(1)
-        whole = np.concatenate([[0], np.cumsum(turned)])
-        mean = whole[SPAN:] - whole[:-SPAN]
-        before, after = mean[:-SPAN], mean[SPAN:]
-        drift = np.exp(-1j * np.angle(np.sum(after * before.conj() / (np.abs(after * before) + 1e-12))))
-        jump += np.abs(after * drift - before) ** 2 / (np.abs(after) ** 2 + np.abs(before) ** 2 + 1e-12) * part
-    found = []
-    while jump.max() >= JUMP:
-        i = int(jump.argmax())
+        far, trust = jumps(*steady(hum, hz))
+        all_, sure, trusted = all_ + far * part, sure + far * trust * part, trusted + trust * part
+    sure, found = sure / np.maximum(trusted, .4), []
+    while sure.max() >= JUMP:
+        i = max(0, int(sure.argmax()) - SPAN // 2)
+        i += int(all_[i:i + SPAN].argmax())  # the trust has holes of its own: it tells whether, not where
         found.append((i + SPAN) * STEP / SLOW)
-        jump[max(0, i - SPAN):i + SPAN] = 0
+        sure[max(0, i - 3 * SPAN // 2):i + 3 * SPAN // 2] = 0
     return sorted(found)
 
 
 def unlike(one, two):
-    """Why two rooms are not the same, or nothing."""
-    if not one or not two:
+    """Why the hum of two rooms is not the same, or nothing."""
+    tones = lines(one), lines(two)
+    if not all(tones):
         return "one of them has no hum to compare"
-    gaps = []
-    for mine, other in ((one, two), (two, one)):
-        for hz, level in mine:
-            near = [line[1] for line in other if abs(line[0] - hz) < max(.5, hz / 100)]
-            if near:
-                gaps.append((hz, level - near[0] if mine is one else near[0] - level))
-            elif level > mine[0][1] - 20:
-                return f"only one of them has a tone at {hz:.1f} Hz"
-    louder = np.median([gap for _, gap in gaps])  # one recorder stood closer, or was turned up
-    hz, gap = max(gaps, key=lambda line: abs(line[1] - louder))
-    return f"the tone at {hz:.1f} Hz is {abs(gap - louder):.1f} dB off" if abs(gap - louder) > ALIKE else None
+    pitches = [hz for found in tones for hz, level in found if level > found[0][1] - 20]
+    gaps = [20 * np.log10(steady(one, hz)[2] / steady(two, hz)[2]) for hz in pitches]
+    gaps = np.abs(gaps - np.median(gaps))  # one recorder stood closer, or was turned up
+    if gaps.max() > ALIKE:
+        return f"the tone at {pitches[gaps.argmax()]:.1f} Hz is {gaps.max():.1f} dB off"
+    return None
 
 
 def wave(sides, loudest):
@@ -278,17 +319,30 @@ def paint(mask, target):
     raise Refused(f"{target.name}: its picture is over {HEAVY} bytes; the layer is one long noise")
 
 
-def apart(given, heard, used):
-    """Refuse a layer that carries the voice. Gives back the traces in dB."""
-    # Opus keeps the loudness of a faint trace but not its phase, so the input is measured as well as the output.
+def leak(voice, other):
+    """The voice inside another channel, in dB on the whole, and (level, second) of a word above LEAK, if one is."""
+    whole, words = trace(voice, other)
+    words = [word for word in words if word[0] > LEAK and word[1] > SURE]
+    limit = SUREST
+    if words and max(sure for _, sure, _ in words) <= SUREST:
+        parts = int(np.clip(120 * RATE / len(voice), 2, 12)) + 1  # two minutes of other moments
+        moved = (trace(np.roll(voice, len(voice) * part // parts), other)[1] for part in range(1, parts))
+        limit = SURER * max((sure for more in moved for level, sure, _ in more if level > LEAK), default=0)
+    return whole, max(((level, at) for level, sure, at in words if sure > limit), default=None)
+
+
+def apart(whole, used):
+    """Refuse a layer that carries the voice, be it one word. Gives back the traces on the whole in dB."""
+    # Measured before the encoder: Opus keeps the loudness of a faint trace but not its phase, and hides it from us.
+    pairs = [(layer, whole[:, side], whole[:, place]) for layer in used if layer != "voice"
+             for side in sorted(set(used.get("voice", ()))) for place in sorted(set(used[layer]))]
     traces = {}
-    for layer in [layer for layer in used if layer != "voice"]:
-        for side, place, sound in product(sorted(set(used.get("voice", ()))), sorted(set(used[layer])), (given, heard)):
-            voice, other = sound[:, side], sound[:, place]
-            level = trace(voice, other)
+    with ThreadPoolExecutor() as pool:
+        for (layer, *_), (level, word) in zip(pairs, pool.map(lambda pair: leak(*pair[1:]), pairs)):
+            if word:
+                raise Refused(f"{layer}: at {word[1]:.1f} s the voice is in it at {word[0]:.0f} dB, at most {LEAK} dB "
+                              "is allowed")
             traces[layer] = max(level, traces.get(layer, level))
-            if level > LEAK and level > 6 + max(trace(voice[:-late], other[late:]) for late in (RATE // 3, RATE // 2)):
-                raise Refused(f"{layer}: the voice is in it at {level:.1f} dB, at most {LEAK} dB is allowed")
     return traces
 
 
@@ -305,7 +359,7 @@ def claims(room, cuts, others):
         heard = read(other)
         if heard.shape[1] == CHANNELS:
             heard = heard[:, PLACES["room"][:1]]
-        if why := unlike(tones, lines(slower(heard.mean(1), RATE // SLOW))):
+        if why := unlike(hum, slower(heard.mean(1), RATE // SLOW)):
             raise Refused(f"--same-room {other}: {why}")
     return tones, found
 
@@ -320,16 +374,15 @@ def export(paths, out, cuts=(), others=()):
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", out.name):
         raise Refused(f"{out.name}: an asset is named in lower case, digits and -")
     whole, used = gather(paths)
-    plain = together(whole, used)
+    plain, traces = together(whole, used), apart(whole, used)
     with tempfile.TemporaryDirectory(dir=out.parent) as folder:
         sound, note = Path(folder) / f"{out.name}-layers.ogg", Path(folder) / f"{out.name}.ogg"
-        encode(plain, note)
-        heard = encode(whole, sound)
+        with ThreadPoolExecutor() as pool:
+            _, heard = pool.map(encode, (plain, whole), (note, sound))
         for layer, places in used.items():
             meant = whole[:, places].astype(np.float32)
             if ((heard[:, places] - meant) ** 2).mean() > (meant ** 2).mean() / 4:
                 raise Refused(f"{layer}: the encoder did not put it on the channels {places}")
-        traces = apart(whole, heard, used)
         tones, found = claims(heard[:, PLACES["room"][0]], cuts, others)
         loudest = peaks(heard)
         with ThreadPoolExecutor() as pool:
