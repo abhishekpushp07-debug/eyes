@@ -5,3 +5,10 @@ P69.08,built,a9263026b,2026-12-29,JVM SameStoryTest 4 (200 walks and 200 saves),
 P69.01,built,2339c9019,2026-12-29,JVM EpisodeMediaTest 4,second reader open
 P69.02,built,2339c9019,2026-12-29,JVM MediaGateTest (table of the document),in the commit of P69.01; numbers of films move to their owner when Book 2 is joined
 P69.03,built,2339c9019,2026-12-29,JVM MediaGateTest 6,in the commit of P69.01; the command `studioc media` waits for S01
+P69.06,built,061b4b3fd,2026-12-29,JVM SecondLookTest 4,second reader open; named from main code with P69.16
+P69.07,built,1d481c3c8,2026-12-29,JVM SecondYesTest 5,second reader open; its line in Emitter comes with P69.16
+P68.02,done,a1cfdf050,2026-12-29,BUILD test_house 5,confirmed by the lead who did not build it
+P68.03,done,280fb1211,2026-12-29,BUILD test_storeroom 4 (room builds in 0.8 s; three facts by numbers),confirmed by the lead; seen rendered from above and from stand A
+P68.09,done,30c248183,2026-12-29,JVM PlacesTableTest 3 PlaceRefTest 4,confirmed by the lead; reads the tables through StoryTables.kt until S02
+P68.10,built,242f47765,2026-12-29,JVM PlaceBindingTest 7,confirmed by the lead; the one line in Binder waits for S01
+P68.12,done,30f71a2d4,2026-12-29,JVM PlacesTest 8,confirmed by the lead; a tape target becomes SetOf when S02 is joined
