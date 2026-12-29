@@ -121,6 +121,41 @@ class ClipFaultsTest {
         }
     }
 
+    @Test fun failedAcquisitionRetiresDecoderReportsBeforeFreshAdmission() {
+        for (available in listOf(true, false)) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val p = f.open()
+            p.attach(Surface())
+            p.seekTo(27)
+            images.unreadable = { f.attempts.isNotEmpty() }
+            assertFailsWith<IllegalArgumentException> { p.play() }
+            val late = p.captureFaults()
+            late(ClipFault.DECODER_ERROR)
+            assertFailsWith<IllegalArgumentException> { f.lease.pressure() }
+            late(ClipFault.NO_DECODER)
+            assertEquals(ClipSize.LARGE, p.size)
+            assertTrue(!f.voice && !f.screen && f.diagnostics.isEmpty())
+            assertEquals(-1, f.releasedAt)
+
+            images.unreadable = { false }
+            assertEquals(4608L, f.lease.bytes())
+            f.free = available
+            f.now += 60_000
+            p.play()
+            late(ClipFault.DECODER_ERROR)
+            assertEquals(2, f.attempts.size)
+            assertEquals(27, f.releasedAt)
+            assertEquals(available, f.voice)
+            assertTrue(f.screen)
+            f.now += 500
+            assertEquals(ClipPicture(39, if (available) 39 else 48, "key.39"), p.picture())
+            assertEquals(if (available) emptyList() else listOf(ClipFault.NO_DECODER), f.diagnostics)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
     @Test fun failedBackgroundRefundRetiresCallbacksBeforeAndAfterResume() {
         for (available in listOf(true, false)) {
             val images = Pictures()

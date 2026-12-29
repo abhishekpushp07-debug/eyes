@@ -35,6 +35,10 @@ An immediate observer may see a temporary Paused while the fake restarts the clo
 after a live seek. Use the frame presented after the serialized command for evidence.
 Replay needs fresh decoder admission and current voice focus. Admission failure starts
 the strip at zero. Denied focus returns the decoder and waits for another play request.
+If a pool read fails after the host grants a decoder, ignore queued decoder reports
+from that attempt immediately. Once accounting recovers, retry with a new decoder
+at the saved frame. Only a refusal selects the strip in this path. The test checks
+the replacement and the silent fallback at frame 39 with the same words key.
 Focus loss alone during playback keeps the decoder. A surface loss still applies across reacquisition.
 Damage and model disable still apply to the whole active visit. Reopening the same clip
 retires all old sources. Separate routine detach from actual
