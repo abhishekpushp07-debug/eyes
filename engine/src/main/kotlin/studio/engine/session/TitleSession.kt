@@ -18,6 +18,7 @@ import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
 import studio.engine.files.editRow
+import studio.engine.phone.Phones
 import studio.engine.query.NotebookPage
 import studio.engine.query.editInfoPin
 import studio.engine.query.infoBookmarks
@@ -178,21 +179,25 @@ public class TitleSession(
     public val state: StateFlow<SessionState> get() = actor.state
     public val cues: Flow<Cue> get() = actor.cues
 
-    /** Restrict selectors to authored indicators. An app cannot probe arbitrary story flags. */
-    public fun indicator(index: Int): Flow<Boolean> {
-        val definition =
-            title.manifest.phone.indicators
-                .getOrNull(index) ?: return kotlinx.coroutines.flow.flowOf(false)
-        return state.indicator(definition)
-    }
+    /** Restrict selectors to authored indicators of the phone in hand. An app cannot probe arbitrary story flags. */
+    public fun indicator(index: Int): Flow<Boolean> =
+        state.visibleWhen {
+            Phones
+                .profile(title, it)
+                .indicators
+                .getOrNull(index)
+                ?.condition
+        }
 
     /** Expose only a declared widget's visibility at the current reveal boundary. */
-    public fun widgetVisible(index: Int): Flow<Boolean> {
-        val definition =
-            title.manifest.phone.widgets
-                .getOrNull(index) ?: return kotlinx.coroutines.flow.flowOf(false)
-        return state.visibleWhen(definition.condition)
-    }
+    public fun widgetVisible(index: Int): Flow<Boolean> =
+        state.visibleWhen {
+            Phones
+                .profile(title, it)
+                .widgets
+                .getOrNull(index)
+                ?.condition
+        }
 
     /** One debug observer per reader. An older registration cannot detach a replacement. */
     public fun observeHurryAttempts(listener: () -> Unit): AutoCloseable {

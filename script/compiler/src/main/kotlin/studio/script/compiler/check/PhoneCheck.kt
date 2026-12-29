@@ -24,7 +24,7 @@ internal object PhoneCheck : SeasonCheck {
             val pack = lowered.getValue(episode.number)
             strangers(input, scene) + beginning(scene) + nothing(scene) + AwayCheck.check(input, scene) +
                 chats.check(scene) + PhoneOwner.check(input, scene, pack) + PhoneReach.check(scene, pack)
-        }
+        } + PhoneLooks.check(input, phones)
     }
 
     /** With a file of phones, everybody named in a note has one there or is a guest on one. */

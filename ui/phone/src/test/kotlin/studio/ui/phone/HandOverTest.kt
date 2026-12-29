@@ -23,8 +23,8 @@ import studio.kernel.StoryInstant
 import studio.ui.phone.phone.HandOver
 import studio.ui.phone.phone.HandOverMoment
 import studio.ui.phone.phone.HandOverPlay
-import studio.ui.phone.phone.PhoneLook
 import studio.ui.phone.phone.PhoneTurn
+import studio.ui.phone.shell.PhoneLook
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 

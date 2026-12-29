@@ -7,9 +7,9 @@ import studio.ui.phone.phone.HandOverFrame
 import studio.ui.phone.phone.HandOverMoment
 import studio.ui.phone.phone.HandOverPart
 import studio.ui.phone.phone.HandOverState
-import studio.ui.phone.phone.PhoneLook
 import studio.ui.phone.phone.PhoneTurn
 import studio.ui.phone.phone.handOverMs
+import studio.ui.phone.shell.PhoneLook
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

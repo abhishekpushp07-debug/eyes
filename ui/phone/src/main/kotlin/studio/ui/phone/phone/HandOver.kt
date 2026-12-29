@@ -36,12 +36,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import studio.ui.kit.Studio
 import studio.ui.kit.layout.fromEdges
 import studio.ui.kit.layout.toEdges
 import studio.ui.phone.lock.LOCK_TOP
 import studio.ui.phone.lock.blockEndingTouches
 import studio.ui.phone.lock.darkness
+import studio.ui.phone.shell.PhoneLook
 import kotlin.math.roundToInt
 
 private const val WHOLE = 1f
@@ -73,7 +73,7 @@ internal class HandOverPlay(
 ) {
     var state by mutableStateOf(HandOverState(first))
     val moving by derivedStateOf { state.moving }
-    val oldCase by derivedStateOf { state.from?.look?.case ?: Color.Black }
+    val old by derivedStateOf { state.from?.look ?: PhoneLook(Color.Black) }
     val frame by derivedStateOf { HandOverFrame(state.atMs) }
     val place = ClockPlace()
     private var changes = NONE
@@ -144,7 +144,6 @@ internal fun handOverPicture(
 
 @Composable
 private fun laidDown(play: HandOverPlay) {
-    val glow = Studio.colors.surface0
     Box(
         Modifier
             .toEdges()
@@ -157,7 +156,7 @@ private fun laidDown(play: HandOverPlay) {
             }.drawBehind {
                 val away = play.frame[HandOverPart.AWAY]
                 val light = HandOverTokens.AFTERGLOW * (WHOLE - play.frame[HandOverPart.ASLEEP])
-                body(play.oldCase, HandOverTokens.corner * away, lerp(Color.Black, glow, light))
+                body(play.old.case, HandOverTokens.corner * away, lerp(Color.Black, play.old.glow, light))
             },
     )
 }
@@ -183,8 +182,10 @@ private fun raised(
                 fall(WHOLE - play.frame[HandOverPart.RISEN], side = WHOLE)
             }.drawWithContent {
                 val seen = play.frame[HandOverPart.RISEN] > NOTHING
-                if (play.moving && seen) body(play.state.turn.look.case, HandOverTokens.corner * away(), Color.Black)
+                val look = play.state.turn.look
+                if (play.moving && seen) body(look.case, HandOverTokens.corner * away(), Color.Black)
                 if (seen) drawContent()
+                if (seen && look.edge) edge(look.case, play.frame[HandOverPart.NEAR])
             }.then(glass),
     ) {
         Box(Modifier.fromEdges().fillMaxSize().onGloballyPositioned(play.place::page)) { page() }

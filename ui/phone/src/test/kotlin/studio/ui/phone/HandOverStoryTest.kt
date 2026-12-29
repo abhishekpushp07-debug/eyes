@@ -222,12 +222,6 @@ internal class HandOverStoryTest {
         assertTrue(click.action?.invoke() == true)
     }
 
-    private fun SemanticsNode.says(words: String): Boolean {
-        val spoken = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-        val shown = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
-        return (spoken + shown).any { words in it }
-    }
-
     private object Handle : PlaybackServices {
         override fun close() = Unit
     }

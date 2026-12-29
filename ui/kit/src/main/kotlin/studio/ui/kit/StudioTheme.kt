@@ -89,11 +89,7 @@ public fun StudioTheme(
     reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colors =
-        remember(profile, dark) {
-            val base = if (dark) ColorTokens.Dark else ColorTokens.Light
-            if (profile == null) base else base.withOverrides(profile.tokens).value
-        }
+    val colors = remember(profile, dark) { profile.colors(dark) }
     // Keep the platform's own density and font scaling. Apply only the in-app preference here.
     val type = remember(textScale) { TypeTokens.atScale(textScale) }
     val motion = if (reduceMotion) MotionTokens.Reduced else MotionTokens.Default
@@ -113,4 +109,24 @@ public fun StudioTheme(
     ) {
         Box(press.observer, propagateMinConstraints = true) { content() }
     }
+}
+
+/** Another phone within the theme of the title: colours of its own. Text size, motion and touch stay the player's. */
+@Composable
+public fun PhoneTheme(
+    profile: PhoneProfile,
+    content: @Composable () -> Unit,
+) {
+    val colors = remember(profile) { profile.colors(profile.dark) }
+    CompositionLocalProvider(
+        LocalColors provides colors,
+        LocalDark provides profile.dark,
+        LocalProfile provides profile,
+        content = content,
+    )
+}
+
+private fun PhoneProfile?.colors(dark: Boolean): ColorTokens {
+    val base = if (dark) ColorTokens.Dark else ColorTokens.Light
+    return if (this == null) base else base.withOverrides(tokens).value
 }

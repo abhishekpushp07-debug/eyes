@@ -16,15 +16,16 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.StoryInstant
+import studio.script.model.PhoneProfile
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.lock.LockStyle
 import studio.ui.phone.lock.lockSurface
 import studio.ui.phone.phone.HandOverPlay
 import studio.ui.phone.phone.HandOverState
-import studio.ui.phone.phone.PhoneLook
 import studio.ui.phone.phone.PhoneTurn
 import studio.ui.phone.phone.handOverPicture
+import studio.ui.phone.shell.PhoneLook
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 
@@ -56,8 +57,10 @@ internal class HandOverShotsTest {
         places: List<Long>,
         total: Long = WHOLE,
     ) {
-        val old = PhoneTurn(0, PhoneLook(Color(0xFF2F6F8F)), StoryInstant(TEN))
-        val other = PhoneTurn(40, PhoneLook(Color(0xFFC96F4A)), StoryInstant(TEN - HOUR))
+        val phone = arrivalTitle.manifest.withPhone(PhoneProfile(dark = config.dark))
+        val title = arrivalTitle.copy(manifest = phone)
+        val old = PhoneTurn(0, PhoneLook(Color(0xFF2F6F8F), title), StoryInstant(TEN))
+        val other = PhoneTurn(40, PhoneLook(Color(0xFFC96F4A), title), StoryInstant(TEN - HOUR))
         for (at in places) {
             val play = HandOverPlay(old)
             play.state = HandOverState(other, old, total, at)

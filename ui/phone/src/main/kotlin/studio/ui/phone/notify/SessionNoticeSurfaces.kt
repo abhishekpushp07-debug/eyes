@@ -27,6 +27,7 @@ import studio.ui.phone.lock.Unlock
 import studio.ui.phone.lock.coldOpenSurface
 import studio.ui.phone.lock.lockSurface
 import studio.ui.phone.lock.recapSurface
+import studio.ui.phone.shell.LocalPhoneTitle
 
 private const val START = 0L
 private const val OPAQUE = 1f
@@ -241,7 +242,8 @@ private fun withLockWidgets(
     content: @Composable () -> Unit,
 ) {
     key(notices) {
-        val rows = notices.widgets
+        val phone = LocalPhoneTitle.current
+        val rows = remember(phone) { notices.widgets(phone) }
         if (rows == null) {
             content()
         } else {

@@ -129,6 +129,13 @@ internal fun ComposeView.shellNodes(unmerged: Boolean = false): List<SemanticsNo
     return nodes
 }
 
+/** Words that a node shows or has read out. */
+internal fun SemanticsNode.says(words: String): Boolean {
+    val spoken = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    val shown = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    return (spoken + shown).any { words in it }
+}
+
 internal fun ComposeView.shellText(): List<String> =
     shellNodes().flatMap { node ->
         node.config

@@ -54,7 +54,7 @@ internal data class NoticeControls(
 @Stable
 internal class SessionNotices(
     private val session: TitleSession,
-    title: TitlePack,
+    private val title: TitlePack,
     private val clock: WallClock,
     scope: CoroutineScope,
 ) {
@@ -62,8 +62,11 @@ internal class SessionNotices(
     private val pendingBurstDismissals = mutableSetOf<Pair<Long, Int>>()
     private val frames = MutableStateFlow(NoticeFrame(session.state.value.playback))
     val state: StateFlow<NoticeFrame> = frames.asStateFlow()
-    val widgets = session.widgetLines(title, state)
     val projections = NoticeProjections(state.map { it.center })
+
+    /** Lines of the lock screen as [phone] has them, or the title where it is one phone. */
+    fun widgets(phone: TitlePack?): Flow<List<String>>? = session.widgetLines(phone ?: title, state)
+
     private val arrivals = ArrivalCues(title)
     private val cues =
         merge(

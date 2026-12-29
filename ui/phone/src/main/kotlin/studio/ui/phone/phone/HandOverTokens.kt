@@ -56,6 +56,7 @@ internal object HandOverTokens {
     val bezel = 5.dp
     val case = 15.dp
     val line = 1.dp
+    val edge = 3.dp
     val keyHeight = 64.dp
     val keyDepth = 3.dp
     const val KEY_TOP = 0.24f
