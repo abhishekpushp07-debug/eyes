@@ -23,14 +23,17 @@ internal class PanelPapers(
 /**
  * The page the writer reads in the evening. The first sentence says where most were lost. Then come the ten worst lines,
  * the roads of those who agreed to show theirs, and the script itself, with its quiet stretches folded away.
+ *
+ * No name and no mark stands on it, because it goes to the writer. A road has the number of a door, and only
+ * `studioc panel list` and `studioc panel trace` say whose door that is.
  */
 internal class PanelPage(
     private val papers: PanelPapers,
 ) {
     private val lines = PageLines(papers.sheets)
     private val report = PanelReport.of(papers.files, lines::placed)
-    private val names = papers.book.guests.associate { it.door.mark to it.name }
-    private val roads = report.roads.map { PageRoad(names[it.mark.shown] ?: it.mark.shown, it.records, lines) }
+    private val doors = papers.book.guests.associate { it.door.mark to "player ${it.door.number}" }
+    private val roads = report.roads.map { PageRoad(doors[it.mark.shown] ?: STRANGER, it.records, lines) }
     private val words = report.words.groupBy({ lines.placed(it.at) }, { it.text })
     private val replies = papers.replies.associateBy { lines.placed(it.at) }
     private val troubled = report.lines.filterValues { it != null && it.troubled() }.keys
@@ -89,7 +92,7 @@ internal class PanelPage(
                 road.steps.joinToString(
                     "",
                 ) { "<li><p class=soft>${it.told.safe()}</p>${lines.link(it.at)}</li>" }
-            "<section><h2>The road of ${road.name.safe()}</h2><ol class=road>$steps</ol></section>"
+            "<section><h2>The road of ${road.who.safe()}</h2><ol class=road>$steps</ol></section>"
         }
 
     private fun episodes(): String {
@@ -172,7 +175,10 @@ internal class PanelPage(
 
     private fun beside(at: PanelLine): String {
         val counts = report.lines[at]?.let { lines.sentences(at).of(it) }.orEmpty()
-        val seen = roads.flatMap { road -> road.steps.filter { it.at == at }.map { "${road.name}: ${it.told}" } }
+        val seen =
+            roads.flatMap { road ->
+                road.steps.filter { it.at == at }.map { "${road.who.replaceFirstChar(Char::uppercase)}: ${it.told}" }
+            }
         val notes = (counts + seen).joinToString("") { "<li>${it.safe()}</li>" }
         val remarks = words[at].orEmpty().joinToString("") { "<blockquote><bdi>${it.safe()}</bdi></blockquote>" }
         return "${bar(at)}<ul>$notes</ul>$remarks${answer(at)}"
@@ -206,6 +212,7 @@ internal class PanelPage(
         const val NONE = 0
         const val ONE = 1
         const val TEN = 10
+        const val STRANGER = "somebody who is not in the book"
     }
 }
 
