@@ -13,6 +13,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.EventGrammar
 import studio.script.model.Cast
 import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
 import studio.script.model.TitleManifest
 import studio.script.model.groupContact
 
@@ -33,8 +34,16 @@ public object ContextResolver {
         episode: EpisodeAst,
         manifest: TitleManifest,
         cast: Cast,
+    ): Checked<Map<SourceRef, Context>> = resolve(episode, manifest, cast) { null }
+
+    /** [within] names the conversations of the phone in the hand at a line, and is null for a title on one phone. */
+    internal fun resolve(
+        episode: EpisodeAst,
+        manifest: TitleManifest,
+        cast: Cast,
+        within: (Int) -> Set<ThreadId>?,
     ): Checked<Map<SourceRef, Context>> {
-        val cursor = ContextCursor(manifest, cast)
+        val cursor = ContextCursor(manifest, cast, within)
         val contexts =
             buildMap {
                 for (item in episode.items) put(item.ref, cursor.assign(item))
@@ -47,8 +56,10 @@ public object ContextResolver {
 private class ContextCursor(
     private val manifest: TitleManifest,
     private val cast: Cast,
+    private val within: (Int) -> Set<ThreadId>?,
 ) {
     val warnings = mutableListOf<Problem>()
+    private var phone: Set<ThreadId>? = null
     private var current: Context = Context.InScene
     private var inside = false
     private var inherited = false
@@ -67,6 +78,7 @@ private class ContextCursor(
             .map { it.kind to Regex(it.pattern) }
 
     fun assign(item: Item): Context {
+        turn(within(item.ref.line))
         when (item) {
             is Item.BranchOpen -> inside = true
             is Item.BranchClose -> closeBranch()
@@ -77,6 +89,17 @@ private class ContextCursor(
         }
         return current
     }
+
+    /** Nothing that was open on one phone is open on the next. */
+    private fun turn(to: Set<ThreadId>?) {
+        if (to == phone) return
+        phone = to
+        current = Context.InScene
+        inherited = false
+        inferredFrom = null
+    }
+
+    private fun ThreadDef.isHere(): Boolean = phone?.contains(id) != false
 
     private fun closeBranch() {
         inside = false
@@ -103,7 +126,7 @@ private class ContextCursor(
         if (current != Context.InScene && current != dayPage) return
 
         val sender = SpeakerResolver.speaker(item.who, manifest, cast)
-        val thread = directChats.singleOrNull { sender != player && sender in it.members }
+        val thread = directChats.singleOrNull { sender != player && sender in it.members && it.isHere() }
         if (thread == null) {
             warn(item.ref, "Use an explicit thread heading. This sender has no unique one-to-one chat.")
         } else {
@@ -137,7 +160,7 @@ private class ContextCursor(
         val event = grammar.classify(item.text)
         if (event.kind.startsWith("group.")) checkNames(event.fields, item.ref)
         val name = event.fields["thread"] ?: return current
-        val thread = cast.thread(name) ?: cast.threads.singleOrNull { it.title == name }
+        val thread = cast.thread(name) ?: cast.threads.singleOrNull { it.title == name && it.isHere() }
         return thread?.let { Context.InThread(it.id) } ?: current
     }
 

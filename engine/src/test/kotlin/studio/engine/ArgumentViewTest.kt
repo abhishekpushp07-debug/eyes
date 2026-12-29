@@ -15,8 +15,10 @@ import studio.engine.world.Item
 import studio.kernel.PinId
 import studio.script.model.ir.Body
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.Details
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Phrase
 import studio.script.model.ir.Target
 import studio.testkit.EngineDriver
 import kotlin.test.Test
@@ -63,6 +65,11 @@ internal class ArgumentViewTest {
             fun attach(item: Target) =
                 director.submitAnswer(frame, Input.Submit(prompt.index, Target.Against(claim, item)), misses::add)
 
+            val absent = listOf(Target.Pin(PinId("absent")), Target.Message(thread.id, "Nobody has said this"))
+            for (thing in absent) {
+                assertFalse(attach(Details(thing)), "$thing")
+                assertFalse(attach(Phrase(thing, "said")), "$thing")
+            }
             assertFalse(attach(Target.Pin(PinId("absent"))))
             assertTrue(misses.isEmpty())
             assertTrue(attach(message))
