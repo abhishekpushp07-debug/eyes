@@ -1,0 +1,34 @@
+package studio.engine.vm
+
+import studio.kernel.ContactId
+import studio.kernel.ThreadId
+import studio.script.model.ir.*
+
+class ThreadState(val members: Set<ContactId>)
+data class Cursor(val frame: Int? = 0) {
+    fun advance(pack: Unit) = Cursor(frame?.plus(1))
+}
+data class World(
+    val context: OpContext,
+    val threads: Map<ThreadId, ThreadState>,
+    val player: ContactId,
+    val cursor: Cursor = Cursor(),
+    val rows: List<Pair<OpContext, Item>> = emptyList(),
+) {
+    val clock = null
+    val nextSeq get() = rows.size
+    fun append(value: Item, next: Cursor) = copy(cursor = next, rows = rows + (context to value))
+}
+class MediaOrigin
+data class Item(val op: Op.Say, val seq: Int)
+fun Op.Say.message(seq: Int, clock: Nothing?) = Item(this, seq)
+object Emit {
+    data class ItemAdded(val context: OpContext, val value: Item, val origin: Int?, val media: MediaOrigin?)
+}
+class Execution(var world: World, val publish: Boolean = true) {
+    var failed = false
+    fun contentFault() { failed = true }
+    val pack = Unit
+    val origin = null
+    val emits = mutableListOf<Emit.ItemAdded>()
+    fun mediaOrigin(op: Op.Say): MediaOrigin? = null

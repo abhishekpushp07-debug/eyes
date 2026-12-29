@@ -1,0 +1,12 @@
+--- a/script/model/src/main/kotlin/studio/script/model/ir/Op.kt
++++ b/script/model/src/main/kotlin/studio/script/model/ir/Op.kt
+@@ -181,6 +181,9 @@
+     @IntroducedAt("1.2")
+     @EncodeDefault(EncodeDefault.Mode.NEVER)
+     val lockKeeps: Boolean = false,
++    @IntroducedAt("1.3")
++    @EncodeDefault(EncodeDefault.Mode.NEVER)
++    val deliverTo: ThreadId? = null,
+ )
+ 
+ @Serializable public enum class GrantMode { AUTO, MANUAL }

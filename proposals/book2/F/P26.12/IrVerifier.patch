@@ -1,0 +1,11 @@
+--- a/script/model/src/main/kotlin/studio/script/model/ir/IrVerifier.kt
++++ b/script/model/src/main/kotlin/studio/script/model/ir/IrVerifier.kt
+@@ -37,6 +37,8 @@
+             invariant("grant", validGrants(pack, pins) && pins.size == pack.pins.size)
+             invariant("option-pin", options.all { pins.containsAll(it.pins) && it.targets.knownPins(pins) })
+             invariant("outcome-op", outcomes.all(::allowed))
++            invariant("delivery-scope", ops.none { it is Op.Say && it.meta.deliverTo != null })
++            invariant("delivery-body", outcomes.none { it is Op.Say && it.meta.deliverTo != null && it.body !is Body.Text })
+             invariant("ending-lock", ending(ops))
+             invariant("say-sender", (ops + outcomes).filterIsInstance<Op.Say>().all { it.from in speakers })
+             invariant("enter-first", entered(ops))

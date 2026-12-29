@@ -17,9 +17,8 @@ import studio.script.compiler.resolve.Context
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.bind.DeliverBinding
 import studio.script.model.*
-import studio.script.model.ir.Body
-import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
+import studio.script.model.ir.*
+import studio.engine.vm.*
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.DeliverBinding.Step
@@ -106,13 +105,13 @@ class DeliveryRoutesTest {
     private val beats = Beats(TitleManifest(), cast)
     private val context = Context.InThread(origin)
     private fun say(id: ContactId, text: String) = Op.Say(id, Body.Text(text))
-    private fun enter(id: ThreadId) = Op.Enter(OpContext.InThread(id))
+    private fun routed(text: String) = Op.Say(peer, Body.Text(text), meta = SayMeta(deliverTo = inbox))
 
     @Test fun matchedTablesLowerOnlyTheSelectedReplyAndRestoreItsOrigin() {
         val routes = read().getOrNull()!!
         fun lower(i: Int) = Outcomes().lowerReply(beats, first.options[i], context, me, "Tap", routes)
         assertEquals(
-            listOf(say(me, "Tap"), enter(inbox), say(peer, "  first · Green  "), enter(origin),
+            listOf(say(me, "Tap"), routed("  first · Green  "),
                 Op.Narrate(listOf("Local"))),
             lower(1),
         )
@@ -134,7 +133,7 @@ class DeliveryRoutesTest {
     @Test fun redirectedSpeechCannotStealLocalContinuationsOrTurnItsTailIntoAnEvent() {
         val raw = """Local: "one" · "two" · Peer: "  x · y  " typing · "three" · Local: "four" · "five" """
         assertEquals(
-            listOf(say(local, "one"), say(local, "two"), enter(inbox), say(peer, "  x · y  "), enter(origin),
+            listOf(say(local, "one"), say(local, "two"), routed("  x · y  "),
                 Op.Narrate(listOf("typing")), Op.Narrate(listOf("\"three\"")), say(local, "four"), say(local, "five")),
             lowerThird(raw),
         )
@@ -142,7 +141,7 @@ class DeliveryRoutesTest {
 
     @Test fun lastBeatRestoresBeforeDelay() {
         assertEquals(
-            listOf(Op.Narrate(listOf("A")), Op.Narrate(listOf("B")), enter(inbox), say(peer, "x"), enter(origin),
+            listOf(Op.Narrate(listOf("A")), Op.Narrate(listOf("B")), routed("x"),
                 Op.Hold(2), Op.Narrate(listOf("pause"))),
             lowerThird("""A · B · Peer: "x" pause"""),
         )
@@ -151,5 +150,56 @@ class DeliveryRoutesTest {
     @Test fun sameThreadKeepsBareSpeechAndAvoidsRedundantEnters() {
         val raw = """A · B · Local: "x" · "y" """
         assertEquals(Outcomes().lower(beats.split(raw, context), me, null), lowerThird(raw, origin))
+    }
+
+    private val home = OpContext.InThread(origin)
+    private val away = OpContext.InThread(inbox)
+    private val start = World(home, mapOf(inbox to ThreadState(setOf(peer))), me)
+
+    @Test fun verifierAcceptsDeliveryAndStillRejectsNestedContextChanges() {
+        fun verify(reply: List<Op>, extra: List<Op> = emptyList()): List<String> {
+            val option = OptionDef("A", outcome = reply)
+            val ask = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "?", null, listOf(option))
+            val ops = listOf(Op.Enter(home)) + extra + listOf(Op.Ask(0), Op.Lock("End", true))
+            return IrVerifier.verify(EpisodePack(ops, listOf(ask)), cast).map { it.message }
+        }
+        val reply = lowerThird("""A · B · Peer: "x" """)
+        assertEquals(emptyList(), verify(reply))
+        assertEquals(listOf("delivery-scope"), verify(reply, listOf(routed("x"))))
+        val media = routed("x").copy(body = Body.Media("image"))
+        assertEquals(listOf("delivery-body"), verify(listOf(media)))
+        assertEquals(listOf("outcome-op"), verify(listOf(Op.Enter(away), say(peer, "x"), Op.Enter(home))))
+    }
+
+    @Test fun liveAndReplayAppendOnceWithoutMovingTheForeground() {
+        val route = lowerThird("""A · B · Peer: "  x  " """).last() as Op.Say
+        val live = Execution(start)
+        val replay = Execution(start, publish = false)
+        for (vm in listOf(live, replay)) {
+            vm.bubble(route, consume = true)
+            assertEquals(home, vm.world.context)
+            vm.bubble(say(local, "next"), consume = true)
+            assertEquals(2, vm.world.cursor.frame)
+            assertEquals(listOf(away to studio.engine.vm.Item(say(peer, "  x  "), 0), home to studio.engine.vm.Item(say(local, "next"), 1)), vm.world.rows)
+        }
+        assertEquals(live.world, replay.world)
+        assertTrue(replay.emits.isEmpty())
+        assertEquals(listOf(away, home), live.emits.map { it.context })
+    }
+
+    @Test fun invalidDestinationCannotFallThroughToTheVisibleConversation() {
+        fun rejected(world: World, op: Op.Say, consume: Boolean = true) {
+            val vm = Execution(world)
+            vm.bubble(op, consume)
+            assertTrue(vm.failed)
+            assertEquals(world, vm.world)
+            assertTrue(vm.emits.isEmpty())
+        }
+        val message = routed("x")
+        rejected(start.copy(threads = emptyMap()), message)
+        rejected(start.copy(cursor = Cursor(null)), message)
+        rejected(start.copy(threads = mapOf(inbox to ThreadState(setOf(local)))), message)
+        rejected(start.copy(player = peer), message)
+        rejected(start, message, consume = false)
     }
 }

@@ -10,6 +10,7 @@ import studio.script.compiler.sem.Segment
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SayMeta
 
 /** Consume routes validated against this episode after resolving the choice context. */
 internal fun Outcomes.lowerReply(
@@ -32,9 +33,8 @@ internal fun Outcomes.lowerReply(
                 addAll(lower(parts, player, null))
             } else {
                 val target = OpContext.InThread(incoming.thread)
-                if (target != origin) add(Op.Enter(target))
-                add(Op.Say(incoming.speaker, Body.Text(incoming.text)))
-                if (target != origin) add(Op.Enter(origin))
+                val destination = incoming.thread.takeUnless { target == origin }
+                add(Op.Say(incoming.speaker, Body.Text(incoming.text), meta = SayMeta(deliverTo = destination)))
                 // A trailing clause stays narration even when it resembles an event.
                 val tail = route.getOrNull(1) as? Step.Here
                 if (tail != null) addAll(lower(listOf(Segment("narration", tail.source)), player, null))

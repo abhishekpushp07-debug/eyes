@@ -50,6 +50,18 @@ The combined check now compiles the patched Beats, the original Outcomes,
 the route consumer and IR. It applies the Lowering call-site patch without
 building the full episode compiler. Test-only cast, thread contexts, event
 grammar, delay hints and season fixtures stand in for external inputs.
-The expected sequence for a foreign reply is Enter(target), Say, Enter(origin)
-before any tail. Speaker inference runs in the original context throughout.
-No notice display, director focus, pack validation or chapter check is implied.
+
+Use Op.patch, IrVerifier.patch and Execution.patch together on the technical reference in a
+temporary tree. The shared IR verifier rejects Enter inside option outcomes.
+A foreign text reply now carries a destination on SayMeta. Execution checks
+the current member and outcome frame, appends in the destination, consumes one
+instruction and restores the actual foreground before the next operation.
+The emitted item identifies the destination. No ContextEntered is emitted.
+The delivery directive is stripped from the stored message.
+
+The combined command above runs the patched IR verifier on a small pack
+fixture, rejecting nested Enter, main-stream routing and routed media. It extracts item and bubble
+from the patched Execution with a synthetic world, cursor and emission sink.
+The 1.3 field is a proposal only. Keep routing disabled until wire version,
+serialization, real history batching, director notices, full replay and
+chapter checks pass. Older consumers must never read a routed pack.

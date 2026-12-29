@@ -1,0 +1,26 @@
+--- a/engine/src/main/kotlin/studio/engine/vm/Execution.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Execution.kt
+@@ -52,6 +52,23 @@
+         op: Op.Say,
+         consume: Boolean = false,
+     ) {
++        val target = op.meta.deliverTo
++        if (target != null) {
++            val members = world.threads[target]?.members
++            if (!consume || world.cursor.frame == null || op.body !is Body.Text ||
++                op.from == world.player || members == null || op.from !in members
++            ) return contentFault()
++            val previous = world.context
++            val local = op.copy(meta = op.meta.copy(deliverTo = null))
++            val next = world.cursor.advance(pack)
++            world = world.copy(context = studio.script.model.ir.OpContext.InThread(target))
++            try {
++                item(local.message(world.nextSeq, world.clock), next = next)
++            } finally {
++                world = world.copy(context = previous)
++            }
++            return
++        }
+         val message = op.message(world.nextSeq, world.clock)
+         val next = if (consume) world.cursor.advance(pack) else world.cursor
+         item(message, if (publish) mediaOrigin(op) else null, next)
