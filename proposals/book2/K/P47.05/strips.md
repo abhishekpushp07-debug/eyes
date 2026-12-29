@@ -24,7 +24,9 @@ Use a single serialized owner. Wrap every complete `drawThumbnail` call in
 Invalidation must be synchronous. It discards retained pixels and marks stale work.
 The full charge remains pinned through every outstanding draw, including cancellation
 until terminal return. Further draws are refused during and after retirement.
-If invalidation throws, the charge remains and the owner must retry. After
+If invalidation throws, the strip stays closed and charged. Retry `retire` with
+an invalidator that can safely finish a partial cleanup. A pending draw may end
+before or after this retry. Neither step alone releases the allowance. After
 invalidation and the last draw, the strip samples all registered pools before
 returning its allowance. This preserves the peak and any pending fallback
 without trimming or consuming the foreground action. If sampling fails,
@@ -45,13 +47,19 @@ bash K/P47.05/strips.sh lib build-strips "$views"
 bash K/P47.05/strips.sh lib build-shared "$views" K
 ```
 
-Both runs compile the H source next to its synthetic caller and run 35 memory
-tests plus the suspended H strip test. The fourth argument adds the P48.03
+Both runs compile the H source next to its synthetic caller and run 36 memory
+tests plus two strip tests. The fourth argument adds the P48.03
 fake timeline, P48.04 decoder and its regressions, plus five shared
 tests with temporary Surface and AssetId doubles. These exercise pressure on
 all four modeled tiers and the last byte on Lite. A cancelled asynchronous job
 holds its charge through cleanup while a retiring strip holds 32 bytes until
 its pending draw returns. Decoder release leaves 512 visible bytes until close.
+
+The retirement regression fills Lite with a 32-byte strip and a growing reservation.
+Cancel invalidation with a draw suspended, cancel the other reservation and apply
+critical pressure. A new draw must return false. Finishing the old draw and retrying
+invalidation in either order frees exactly 32 bytes. Releasing the reservation
+must leave its replacement strip intact.
 
 If the picture trim throws during critical pressure, a second failing attempt
 blocks a new strip. Once repaired, the next reservation first retries the trim

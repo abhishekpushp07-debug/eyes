@@ -1,8 +1,10 @@
 package studio.platform
 
+import java.util.concurrent.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -402,6 +404,47 @@ class MemoryBudgetTest {
         val action = budget.check()
         assertTrue(action.requestStills && action.dropBackdrops)
         assertEquals(0L, action.overHardByBytes)
+    }
+
+    @Test fun cancelledGrowthKeepsTheCauseAndBothChargesWhenSamplingAlsoFails() {
+        for (tier in DeviceTier.entries) {
+            val budget = MemoryBudget(tier)
+            val visible = budget.hardBytes - 12L
+            val pages = Fake("drawn-pages", visible, visible)
+            val pictures = Fake("decoded-pictures", 0L)
+            budget.register(pages)
+            budget.register(pictures)
+            val pending = requireNotNull(budget.tryReserve(pictures, 4L))
+            assertTrue(pending.tryGrow(5L))
+            val cancelled = CancellationException()
+            val failure = runCatching {
+                budget.tryGrow(pictures, 3L) {
+                    pictures.size = 3L
+                    pictures.visible = 3L
+                    pages.readsBeforeFailure = 0
+                    throw cancelled
+                }
+            }.exceptionOrNull()
+            assertSame(cancelled, failure)
+            assertEquals("Meter unavailable", cancelled.suppressed.single().message)
+            pending.cancel()
+            assertThrows(IllegalStateException::class.java) { budget.onPressure(PressureLevel.CRITICAL) }
+            pages.readsBeforeFailure = null
+            assertFalse(pending.tryGrow(1L))
+            assertFalse(pending.retain(1L))
+            assertNull(budget.tryReserve(pictures, 1L))
+            assertEquals(9L, pending.bytes)
+            assertEquals(budget.hardBytes, budget.check().remainingBytes)
+            budget.sampleBeforeRefund()
+            pictures.visible = 0L
+            pictures.size = 0L
+            assertNull(budget.tryReserve(pictures, 4L))
+            val next = requireNotNull(budget.tryReserve(pictures, 3L))
+            repeat(2) { pending.release() }
+            assertEquals(visible + 3L, budget.check().remainingBytes)
+            next.release()
+            assertEquals(visible, budget.check().remainingBytes)
+        }
     }
 
     @Test fun saturatedAggregateCannotHideARequiredReclaim() {

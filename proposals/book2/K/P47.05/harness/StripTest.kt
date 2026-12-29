@@ -16,6 +16,55 @@ import studio.platform.memory.ThumbnailPool
 import studio.render.scene3d.api.ViewPose
 
 class StripTest {
+    @Test fun failedInvalidationRefusesNewDrawsAndWaitsForRetryAndTerminalReturn() {
+        for (retryFirst in listOf(false, true)) {
+            val budget = MemoryBudget(DeviceTier.Lite)
+            val pictures = object : Pool {
+                override val name = "decoded-pictures"
+                override fun bytes() = 0L
+                override fun trim(toBytes: Long) = Unit
+            }
+            val pool = ThumbnailPool(budget, pictures)
+            budget.register(pool)
+            val strip = requireNotNull(pool.reserve(32L))
+            val pin = requireNotNull(budget.tryReserve(pool, budget.hardBytes - 40L))
+            assertTrue(pin.tryGrow(8L))
+            lateinit var pending: Continuation<Boolean>
+            var old: Result<Boolean>? = null
+            val active: suspend () -> Boolean = { strip.draw { suspendCoroutine { pending = it } } }
+            active.startCoroutine(Continuation(EmptyCoroutineContext) { old = it })
+            assertThrows(CancellationException::class.java) {
+                strip.retire { throw CancellationException() }
+            }
+            pin.cancel()
+            budget.onPressure(PressureLevel.CRITICAL)
+            fun assertClosed() {
+                var late: Result<Boolean>? = null
+                val draw: suspend () -> Boolean = { strip.draw { true } }
+                draw.startCoroutine(Continuation(EmptyCoroutineContext) { late = it })
+                assertEquals(false, late?.getOrThrow())
+            }
+            assertClosed()
+            fun retry() = strip.retire { strip.retire { error("Nested retirement") } }
+            fun finish() = pending.resumeWithException(CancellationException())
+            if (retryFirst) retry() else finish()
+            assertClosed()
+            assertNull(pool.reserve(1L))
+            assertEquals(budget.hardBytes, budget.check().remainingBytes)
+            if (retryFirst) finish() else retry()
+            assertTrue(old?.exceptionOrNull() is CancellationException)
+            assertClosed()
+            assertEquals(0L, pool.reservedBytes)
+            assertNull(pool.reserve(33L))
+            val next = requireNotNull(pool.reserve(32L))
+            strip.retire { error("Stale invalidation") }
+            pin.release()
+            assertEquals(32L, budget.check().remainingBytes)
+            next.retire {}
+            assertEquals(0L, budget.check().remainingBytes)
+        }
+    }
+
     @Test fun twoStripsShareOneCeilingAcrossPressureRetirementAndTerminalCompletion() {
         for (cancelled in listOf(false, true)) {
             val budget = MemoryBudget(DeviceTier.Lite)

@@ -1,7 +1,7 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The 35 memory tests cover pressure, asynchronous
-reservations and strip refunds. The strip harness adds one JVM test and its optional shared run adds five more
+Isolated Kotlin/JVM draft for `:platform`. The 36 memory tests cover pressure, asynchronous
+reservations and strip refunds. The strip harness adds two JVM tests and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
 
 | Tier | Soft MiB | Hard MiB |
@@ -17,7 +17,11 @@ These provisional limits cover registered pools only. Shares in eviction order a
 critical 0%, subject to pins. Each owner aggregates caches of one kind and protects visible items.
 
 Use one serialized owner. For synchronous growth, call `tryGrow` before allocation and charge
-the pool inside its callback. The existing `ThumbnailPool` uses this route to count strip
+the pool inside its callback. A cancelled or failed callback still triggers sampling.
+If the reading also fails, the callback exception stays primary and carries the distinct
+reading error as a suppressed exception. Keep any allocated bytes reported until cleanup.
+A separate asynchronous pin remains charged through its own terminal release.
+The existing `ThumbnailPool` uses this route to count strip
 allowances until the last draw returns. It samples the registered pools before refunding the
 allowance. The foreground check still owns trimming and the fallback decision.
 If a decoder owns the combined picture pool, use

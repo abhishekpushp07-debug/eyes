@@ -81,11 +81,15 @@ public class MemoryBudget(tier: DeviceTier) {
     public fun tryGrow(pool: Pool, additionalBytes: Long, grow: () -> Unit): Boolean =
         admit(pool, additionalBytes) { account ->
             val before = account.bytes()
+            val growth = runCatching(grow)
             try {
-                grow()
-            } finally {
                 sample()
+            } catch (failure: Throwable) {
+                // A failed reading must not replace cancellation or another allocation failure.
+                val cause = growth.exceptionOrNull() ?: throw failure
+                if (failure !== cause) cause.addSuppressed(failure)
             }
+            growth.getOrThrow()
             check(account.bytes() - before <= additionalBytes) { "Growth exceeded declared bytes" }
         }
 

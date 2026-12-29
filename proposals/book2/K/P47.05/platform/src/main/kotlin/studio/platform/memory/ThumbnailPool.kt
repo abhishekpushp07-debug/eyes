@@ -61,7 +61,7 @@ public class ThumbnailPool(private val budget: MemoryBudget, private val picture
         public fun retire(invalidate: () -> Unit)
     }
 
-    private enum class State { OPEN, INVALIDATING, RETIRED, REFUNDED }
+    private enum class State { OPEN, INVALIDATING, RETRY, RETIRED, REFUNDED }
 
     private inner class Reservation(override val payloadBytes: Long) : Strip {
         private var state = State.OPEN
@@ -85,13 +85,13 @@ public class ThumbnailPool(private val budget: MemoryBudget, private val picture
 
         /** First invalidate the collection. Even a cancelled capture stays charged until draw returns. */
         override fun retire(invalidate: () -> Unit) {
-            if (state == State.OPEN) {
+            if (state == State.OPEN || state == State.RETRY) {
                 state = State.INVALIDATING
                 try {
                     invalidate()
                     state = State.RETIRED
                 } catch (failure: Throwable) {
-                    state = State.OPEN
+                    state = State.RETRY
                     throw failure
                 }
             }
