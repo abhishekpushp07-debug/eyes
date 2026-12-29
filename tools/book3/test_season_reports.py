@@ -10,7 +10,7 @@ from unittest.mock import patch
 import season_reports as reports
 
 CLIP = {"kind": "clip", "id": "cart", "episode": 2, "what": "no_plain_form"}
-CLEAN = {"title": "p75", "hash": "abc", "seen": 214, "faults": [], "numbers": {"episode_bytes_1": 5242880}}
+CLEAN = {"title": "p75", "hash": "abc", "seen": 214, "faults": [], "numbers": {"episode_bytes_1": 5242880, "stuck": 0}}
 
 
 def judged(name="media", **change):
