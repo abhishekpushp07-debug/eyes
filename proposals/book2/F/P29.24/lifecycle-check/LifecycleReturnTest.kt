@@ -19,15 +19,20 @@ import studio.engine.session.SaveHealth
 import studio.engine.session.committed
 import studio.engine.vm.Input
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.ui.phone.lock.AccessibleTimedReturn
 import studio.ui.phone.lock.MemoryA11y.Button
 import studio.ui.phone.lock.MemoryA11y.Labels
+import studio.ui.phone.lock.MemoryA11y.Return
 import studio.ui.phone.lock.MidEpisodeReturn.Closed
+import studio.ui.phone.lock.MidEpisodeReturn.Page
 import studio.ui.phone.lock.MidEpisodeReturn.Question
 import studio.ui.phone.lock.MidEpisodeReturn.Saved
 import studio.ui.phone.lock.MidEpisodeReturn.Windows
 import studio.ui.phone.shell.DirectorState
+import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.SessionState
+import studio.ui.phone.shell.pageReturn
 
 /** The return presenter owns the warning. All playback generations claim one serial store and slot. */
 internal class LifecycleReturnTest {
@@ -294,6 +299,125 @@ internal class LifecycleReturnTest {
         assertTrue(host.actions.letTimePass.invoke())
         assertEquals(close to Input.Timeout(0), host.inputs.single())
         assertEquals(1, host.exits)
+    }
+
+    @Test fun providerReplacementDuringRouteReadCannotOpenTheExistingPage() {
+        val shell = ShellReturnTest().Visit()
+        val host = shell.host
+        val stack = shell.stack
+        var cues = 0
+        shell.phone.wakeAndCue(stack) { cues++ }
+        assertTrue(shell.phone.choose(stack, 1))
+        assertTrue(shell.update())
+        val provider = MountedReplies()
+        assertNotNull(provider.mount(host))
+        val oldActions = host.actions
+        val oldTray = assertNotNull(provider.tray())
+        val playback = provider.playback
+        val previous = playback.deadline.value
+        val run = assertNotNull(host.owner.run)
+        val receipt = host.current
+        val resumed = provider.access.current
+        val target = shell.controller.state.current
+        val late = host.view.PhoneReturn({
+            val page = shell.controller.state.current
+            assertTrue(playback.holdReplies(previous, provider.initial, host.view.strip, run, resumed))
+            page
+        }) { error("withdrawn provider published") }
+        late.opened(target) { resumed() && playback.deadline.value === previous }
+        assertFalse(late.afterNavigation())
+        assertTrue(resumed())
+        assertSame(target, shell.controller.state.current)
+        assertSame(run, host.owner.run)
+        assertSame(receipt, host.current)
+        val held = playback.deadline.value
+        late.opened(target) { true }
+        assertFalse(late.afterNavigation())
+        assertNull(provider.mount(host))
+        assertNull(provider.tray())
+        assertFalse(oldTray.pick(1, host.now))
+        assertFalse(oldActions.letTimePass.invoke())
+        assertSame(held, playback.deadline.value)
+        val fresh = host.view.PhoneReturn({ shell.controller.state.current }) { assertNotNull(provider.mount(host)) }
+        fresh.opened(target) { resumed() && playback.deadline.value === held }
+        assertTrue(fresh.afterNavigation())
+        assertFalse(late.afterNavigation())
+        assertTrue(host.actions.options[1].invoke())
+        assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+        assertEquals(1, host.exits)
+        assertEquals(listOf("Closes at 08:15"), host.heard)
+        shell.phone.wakeAndCue(stack) { cues++ }
+        assertEquals(1, cues)
+    }
+
+    @Test fun withdrawingTheSelectedPageDuringRouteReadRequiresAFreshRecapBeforeTheWarning() {
+        for (move in listOf(true, false)) {
+            val shell = ShellReturnTest().Visit()
+            val stack = shell.stack
+            var cues = 0
+            shell.phone.wakeAndCue(stack) { cues++ }
+            assertTrue(shell.phone.choose(stack, 1))
+            assertTrue(shell.update())
+            shell.host.lifecycle(0, DeadlinePause.APP)
+            val host = shell.host.replace()
+            val receipt = host.current
+            val provider = MountedReplies()
+            val controller = shell.controller
+            val target = controller.state.current
+            val saved = Saved(page = Page(emptyList(), emptyList()))
+            fun recap(): Return {
+                val visit = provider.access.pageReturn { controller }
+                val page = Return(saved, labels, { error("no scene") }, visit) { host.now }
+                val speech = assertNotNull(page.takeSpeech())
+                assertEquals(listOf(labels.page), speech.parts)
+                assertTrue(page.finish(speech, true))
+                assertTrue(page.perform(assertNotNull(page.button)))
+                assertNotNull(page.playing)
+                return page
+            }
+            val old = recap()
+            val selected = assertNotNull(old.playing)
+            var warnings = 0
+            val stale = host.view.PhoneReturn({
+                if (move) {
+                    controller.dispatch(PhoneAction.Push(ThreadId("other")))
+                    controller.back()
+                } else {
+                    assertEquals(saved, old.suspendPlay())
+                }
+                controller.state.current
+            }) { warnings++ }
+            stale.opened(target) { old.playing === selected }
+            assertFalse(stale.afterNavigation())
+            assertSame(target, controller.state.current)
+            assertTrue(provider.access.current())
+            assertNull(old.playing)
+            assertFalse(stale.afterNavigation())
+            assertEquals(0, warnings)
+            assertSame(receipt, host.current)
+            assertNull(host.owner.run)
+            assertNull(provider.mount(host))
+            val current = recap()
+            val playing = assertNotNull(current.playing)
+            lateinit var gate: AccessibleTimedReturn<Any>
+            val fresh = host.view.PhoneReturn({ controller.state.current }) {
+                warnings++
+                gate = provider.warning(host)
+            }
+            fresh.opened(target) { current.playing === playing }
+            assertTrue(fresh.afterNavigation())
+            assertFalse(fresh.afterNavigation())
+            assertFalse(stale.afterNavigation())
+            assertNull(host.owner.run)
+            assertTrue(gate.perform(gate.continueButton()))
+            assertNotNull(provider.mount(host))
+            assertTrue(host.heard.isEmpty())
+            assertTrue(host.actions.letTimePass.invoke())
+            assertEquals(close to Input.Timeout(0), shell.host.inputs.single())
+            assertEquals(1, warnings)
+            shell.phone.wakeAndCue(stack) { cues++ }
+            assertEquals(1, cues)
+        }
     }
 
     @Test fun relockDuringAPendingSaveCannotSpendTheOldFrameOrRepeatTheReturnCue() {

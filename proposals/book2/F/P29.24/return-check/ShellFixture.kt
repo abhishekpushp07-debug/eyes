@@ -12,7 +12,10 @@ internal fun <T> List<T>.adding(value: T) = this + value
 internal fun <T> List<T>.removingAt(index: Int) = toMutableList().apply { removeAt(index) }
 internal fun <T> List<T>.toPersistentList() = toList()
 internal fun <T> mutableStateOf(value: T) = Delegates.observable(value) { _, _, _ -> }
-internal fun <T> derivedStateOf(read: () -> T) = read
+internal class DerivedState<T>(private val read: () -> T) {
+    val value get() = read()
+}
+internal fun <T> derivedStateOf(read: () -> T) = DerivedState(read)
 internal class HistoryPlace {
     val beforeFocus: ((ThreadId?) -> Unit)? = null
 }

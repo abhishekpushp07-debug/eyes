@@ -33,6 +33,15 @@ open it. For a silent return, pass the restored route and keep the existing stac
 `afterNavigation()` once the navigation call returns and after each subsequent shell update.
 A selection can precede unlock, and the director may still hold a scene.
 
+When a mounted provider or ordinary recap already owns the destination, pass its identity
+check as the second argument to `opened`. Capture the original owner once. The callback must
+stay false once that owner is withdrawn, even when the same app and thread become visible again.
+For an ordinary page, create the recap with `ResumeAccess.pageReturn` and compare its current
+`playing` presenter with the captured presenter by identity. Call `suspendPlay` on explicit
+withdrawal. Read the owner before and after reading the route, since a synchronous navigation
+callback can change the page visit. A fresh visit needs a new binding.PhoneReturn and recap.
+Only that recap can hand off to the timed warning. The shell keeps the original cue.
+
 Read `visibleRoute` synchronously from that playback’s committed shell state. Return null for a
 locked page, active scene, modal or inactive playback. On the first exact match, `publish`
 captures a fresh projection for the current page. Use the header for the question’s own thread
@@ -113,8 +122,8 @@ an unused placeholder. The test counts the combined request and checks the resol
 and haptic. Live actor collection, Android state observation and device output remain open.
 
 For the lifecycle check add GNU patch and the cached coroutines-core-jvm 1.11.0 jar.
-Set `A_ROOT` to the separate `proposals/book2/A` directory at A39
-`5886de4d48c71a9c85e97d02e3d1a1e9ab6533b0`. Include the P29.12 `--provider` harness.
+Set `A_ROOT` to the separate `proposals/book2/A` directory at A41
+`9a74568b2ff23e0d03d9e7d64e466b295913540a`. Include the P29.12 `--provider` harness.
 Run
 `bash proposals/book2/F/P29.24/check.sh --lifecycle` from the repository root.
 It includes both earlier suites and adds the phone's P35.05, P35.15 and P35.23 presenters
@@ -134,7 +143,12 @@ acknowledgement cannot publish the step. After the current acknowledgement, rest
 same slot at half time and complete a fresh warning. Only the current header can choose zero.
 The first later reminder occurs at the last fifth. The shell requests one combined cue in total.
 
-The lifecycle check uses the pinned ResumeAccess body with A39 lifecycle substitutes. P29.12
+In the page withdrawal test, push a child and immediately go back, or suspend the ordinary
+presenter without leaving the thread. The old selection cannot release the warning. After
+a fresh recap, complete one timed warning and let time pass. The saved reply is one Timeout.
+A separate test withdraws the playback provider while the shell still shows the same route.
+
+The lifecycle check uses the pinned ResumeAccess body with A41 lifecycle substitutes. P29.12
 supplies patched playback, selection and mailbox sources. The command reader and save callback
 run on a reduced actor. The shell and session frames are synthetic. Semantic decisions use the
 serial test host's synchronous guard. The tray uses the mailbox. No disk IO, production actor

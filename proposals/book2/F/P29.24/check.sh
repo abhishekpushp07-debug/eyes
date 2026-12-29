@@ -72,6 +72,7 @@ if [[ ${1:-} == --lifecycle ]]; then
         "$a"/P35.15/src/main/kotlin/studio/ui/phone/lock/MidEpisodeReturn.kt
         "$a"/P35.15/resume/src/main/kotlin/studio/ui/phone/lock/TimedReturn.kt
         "$a"/P35.23/src/main/kotlin/studio/ui/phone/lock/MemoryA11y.kt
+        "$a"/P35.23/deadline/src/main/kotlin/studio/ui/phone/shell/ReturnAccess.kt
         "$a"/P35.23/timed/src/main/kotlin/studio/ui/phone/lock/AccessibleTimedReturn.kt
         "$here/lifecycle-check"
     )
