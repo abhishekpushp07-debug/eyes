@@ -254,7 +254,7 @@ Files:
 
 Every heading `@ Name` under a phone becomes the conversation of that phone. The phone's owner becomes `ME` there and leaves the list of the others.
 Each change becomes one silent row with phone, holder and minute. A change inside an `% IF` ends with it: the phone from before is back in the hand, so all roads into a line carry the
-same phone. `STORY_PHONE_UNSURE` says that a line has no phone yet, or that a chat does not belong on the one in the hand. Who may hold a phone that is not his stands in `guests` (P52.09), so the note stays short.
+same phone. `STORY_PHONE_UNSURE` says that a line has no phone yet, or that a chat does not belong on the one in the hand. Who has no phone and holds one that is not theirs stands in `guests` (P52.09); everybody else is named in the note, `# PHONE: Kit, held by Ash, from 10:10`.
 
 Contract:
 ```kotlin

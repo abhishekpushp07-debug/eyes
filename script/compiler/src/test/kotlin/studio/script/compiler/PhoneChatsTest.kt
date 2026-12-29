@@ -3,6 +3,7 @@ package studio.script.compiler
 import org.junit.Rule
 import org.junit.Test
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.compiler.PhoneRig.Companion.MORNING
 import studio.script.compiler.PhoneRig.Companion.REPLY
 import studio.script.model.ir.EpisodePack
@@ -76,6 +77,18 @@ internal class PhoneChatsTest {
             mapOf("ash-nana" to "chat", "ash-sms-nana" to "messages"),
             title.cast.threads.associate { it.id.value to it.host.value },
         )
+    }
+
+    /** An app is on every phone. Its heading is declared once in cast.toml, as in a title on one phone. */
+    @Test
+    fun anAppIsDeclaredForEveryPhone() {
+        val hour = "$MORNING@ Files\n$REPLY# PHONE: Kit, from 09:05\n@ Files\n${REPLY.replace("SEEN", "TWICE")}$end"
+
+        fun undeclared(vararg chats: String) =
+            rig.problems(hour, cast = cast(*chats)).filter { it.code == ProblemCode.SEMANTIC_THREAD_UNDECLARED }
+        val said = undeclared().single()
+        assertEquals(Severity.WARNING to 5, said.severity to said.ref?.line)
+        assertEquals(emptyList(), undeclared(chat("files", "Files", "APP", "'self'")))
     }
 
     /** The id of a phone is one word, so two people can come to the same one. */

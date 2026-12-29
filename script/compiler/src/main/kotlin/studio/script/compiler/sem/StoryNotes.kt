@@ -115,7 +115,7 @@ private class NotePlacer(
         val message =
             when (note) {
                 is StoryNote.Phone -> {
-                    unknown(note.who)
+                    unknown(note.who, phones) ?: note.holder?.let { unknown(it) }
                 }
 
                 is StoryNote.Same -> {
@@ -137,8 +137,11 @@ private class NotePlacer(
         message?.let { problems.add(noteProblem(it, note.ref)) }
     }
 
-    private fun unknown(who: String): String? {
-        if (cast.resolve(who) != null || who in phones) return null
+    private fun unknown(
+        who: String,
+        others: Collection<String> = emptyList(),
+    ): String? {
+        if (cast.resolve(who) != null || who in others) return null
         val near = nearestKey(who, cast.contacts.flatMap { it.aliases + it.name })
         return "Nobody in the cast is called '$who'. Did you mean '$near'?"
     }

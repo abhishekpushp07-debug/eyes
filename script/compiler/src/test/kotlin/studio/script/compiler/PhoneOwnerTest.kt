@@ -106,6 +106,47 @@ internal class PhoneOwnerTest {
         assertContains(fault.message, "Write ME")
     }
 
+    /** Somebody with a phone of his own takes another one: the phone and its chats stay those of the owner. */
+    @Test
+    fun aPhoneIsHeldBySomebodyElse() {
+        val seized = "$MORNING# PHONE: Kit, held by Ash, from 09:10\n@ Nana\n09:11 ME: Who is this?\n$end"
+        val (title, pack) = rig.played(seized)
+        assertEquals(listOf("ash-kit", "kit-nana"), title.cast.threads.map { it.id.value })
+        val turn = pack.ops.filterIsInstance<Op.Sys>().single { it.event.kind == StoryEvents.HANDOVER }
+        assertEquals(mapOf("phone" to "kit", "holder" to "ash"), turn.event.fields)
+
+        fun fault(note: String) =
+            rig.errors(seized.replace("Kit, held by Ash", note)).first().let {
+                it.message to
+                    it.ref?.line
+            }
+        val line = 5
+        assertEquals("Nobody in the cast is called 'Ahs'. Did you mean 'Ash'?" to line, fault("Kit, held by Ahs"))
+        assertContains(fault("Kit, held by ").first, "Write it as")
+        assertContains(fault("Kit, held by ME").first, "ME is whoever holds the phone")
+        val late = seized.replace("Kit, held by Ash, from 09:10", "Kit, from 09:10, held by Ash")
+        assertContains(rig.errors(late).first().message, "held by")
+        assertEquals(listOf(7), rig.errors(seized.replace("ME: Who", "Ash: Who")).map { it.ref?.line })
+    }
+
+    /** A guest has no phone of his own, so his name can mean only one. */
+    @Test
+    fun aGuestIsOnOnePhone() {
+        val ash = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\nguests = [\"nana\"]\n"
+        val kit = "[[phone]]\nid = \"kit\"\nowner = \"kit\"\nguests = [\"joe\", \"%s\"]\n"
+
+        fun faults(guest: String) =
+            rig.errors(MORNING + end, ash + kit.format(guest), cast = FIVE).map {
+                it.message to
+                    it.ref?.line
+            }
+        assertEquals(emptyList(), faults("ann"))
+        val (owner, line) = faults("ash").single()
+        assertEquals(8, line)
+        assertContains(owner, "'# PHONE: kit, held by ash'")
+        assertContains(faults("nana").single().first, "'# PHONE: kit, held by nana'")
+    }
+
     @Test
     fun aPhoneCanBeNamedByItsIdAndBelongsToItsOwner() {
         val phones = "[[phone]]\nid = \"red\"\nowner = \"ash\"\n[[phone]]\nid = \"old\"\nowner = \"ash\"\n"
@@ -138,5 +179,20 @@ internal class PhoneOwnerTest {
         val fault = faults.first { it.code == ProblemCode.BIND_PHONE_INVALID }
         assertEquals(2, fault.ref?.line)
         assertContains(fault.message, "contact beside ME")
+    }
+
+    private companion object {
+        val FIVE =
+            """
+            contacts = [
+                { id = 'self', name = 'ME', kind = 'ME' },
+                { id = 'ash', name = 'Ash' },
+                { id = 'kit', name = 'Kit' },
+                { id = 'nana', name = 'Nana' },
+                { id = 'joe', name = 'Joe' },
+                { id = 'ann', name = 'Ann' },
+            ]
+            threads = []
+            """
     }
 }

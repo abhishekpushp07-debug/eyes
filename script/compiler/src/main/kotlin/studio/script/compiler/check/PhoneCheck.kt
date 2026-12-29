@@ -36,19 +36,24 @@ internal object PhoneCheck : SeasonCheck {
         scene: PhoneScene,
     ): List<Problem> =
         scene.notes.mapNotNull { note ->
-            val device = scene.phones.turn(note)?.device
-            val owner =
+            val turn = scene.phones.turn(note)
+            val player =
                 input.source.written.contacts
-                    .find { it.id == device?.owner }
+                    .find { it.kind == ContactKind.ME }
+                    ?.id
             val known = scene.phones.names
             val message =
                 when {
-                    device == null -> {
+                    turn == null -> {
                         "'${note.who}' has no phone in book/phones.toml: ${known.joinToString()}."
                     }
 
-                    owner?.kind == ContactKind.ME && known.size > ALONE -> {
+                    turn.device.owner == player && known.size > ALONE -> {
                         "ME is whoever holds the phone. Give '${note.who}' a contact beside ME in cast.toml."
+                    }
+
+                    turn.device.owner != player && turn.holder == player -> {
+                        "ME is whoever holds the phone. Say which person of the cast that is."
                     }
 
                     else -> {

@@ -10,6 +10,8 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 **Whose phone**
 - Every line stands below a `# PHONE:` note, so the first note comes before the first line of the episode.
 - `# PHONE: Asha` takes a name of the cast. `# PHONE: old` takes the `id` of a phone in this file, for somebody who has two.
+- `# PHONE: Asha, held by Ravi, from 09:00` puts Asha's phone into Ravi's hand: taken away, found or lent. The chats, names and look stay
+  Asha's, and Ravi speaks as `ME` there. He needs no line in the file for it, and his own phone stays his own.
 - Inside an `% IF` the note ends with it, and the phone from before is back in the hand. Under every note something has to happen.
 
 **Who speaks**
@@ -25,6 +27,7 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 - `members` of a group names everybody who is in it, the owners of the phones too: `members = ["asha", "ravi", "nana"]`. Each phone leaves
   its owner out by itself. Who is not named has to be brought in before the first message: `* Ravi added Nana`.
 - Notes that somebody writes to oneself need a line in `cast.toml`, with `members = ["self"]`. Else a chat with nobody but the owner is refused.
+- An app such as `@ Files` lies on every phone and is declared once in `cast.toml`, with `kind = "APP"`.
 - After `# AWAY END` the last heading goes on. After a new note, and after the `% END` of an `% IF` with a note, write the heading again;
   a question without one is refused.
 - A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that
@@ -81,7 +84,7 @@ skin = "KEYPAD"
 |---|---|---|
 | `phone` | `id` | One word without a hyphen. Conversations of this phone begin with it. |
 | `phone` | `owner` | Whose phone it is, a contact. Of two with one owner, the name means the first and the `id` either. |
-| `phone` | `guests` | Contacts without a phone in this file. Named in a `# PHONE` note, they hold this one. |
+| `phone` | `guests` | Contacts without a phone in this file. Named in a `# PHONE` note, they hold this one, so each stands on one phone only. |
 | `phone` | `skin` | `TOUCH`, or `KEYPAD` for a phone with keys and a plain list of messages. |
 | `phone` | `profile` | How the phone looks: the keys of `phone.profile`. Without it, it looks as `title.toml` says, whose limits hold here too. |
 | `phone` | `names` | How this phone has saved its contacts, where it differs from `cast.toml`. |
