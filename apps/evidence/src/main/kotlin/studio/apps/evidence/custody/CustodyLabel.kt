@@ -131,7 +131,7 @@ private fun hand(
             .padding(vertical = Studio.dimens.space4)
             .clearAndSetSemantics { contentDescription = spoken },
         Arrangement.spacedBy(Studio.dimens.space12),
-        Alignment.CenterVertically,
+        Alignment.Top,
     ) {
         Column(Modifier.widthIn(min = stamp)) {
             BasicText(line.at.clock.format(), style = if (held) pen.copy(fontWeight = FontWeight.Bold) else pen)
