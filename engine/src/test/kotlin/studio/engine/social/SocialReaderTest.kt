@@ -12,6 +12,7 @@ import studio.engine.world.PlayerPin
 import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.kernel.PhoneId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -34,11 +35,15 @@ import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Comment
+import studio.script.model.story.Device
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.PhonesTable
 import studio.script.model.story.Post
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
+import studio.script.model.story.StoryEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -79,8 +84,9 @@ internal class SocialReaderTest {
         pack: EpisodePack,
         revealed: Int? = null,
         vararg kept: PlayerPin,
+        title: TitlePack = villageTitle,
     ): RevealedWorld {
-        val step = CheckedVm.run(pack, World.start(villageTitle, pack))
+        val step = CheckedVm.run(pack, World.start(title, pack))
         val world = step.world.copy(inventory = Inventory(playerPins = persistentSetOf(*kept)))
         val rows = StoryRows.Builder().record(step).build()
         return RevealedWorld(world, revealed ?: world.seq, pack, rows)
@@ -134,6 +140,44 @@ internal class SocialReaderTest {
                 .single()
                 .line.kept,
         )
+    }
+
+    /** Two phones with one page each. Neither shows what was posted to the other, tonight or in the episode before. */
+    @Test
+    fun aFeedHasThePagesOfThePhoneInHand() {
+        val (ann, bo) = listOf(PhoneId("ann") to pond, PhoneId("bo") to lake)
+        val devices = listOf(ann, bo).map { (phone, page) -> Device(phone, ContactId(phone.value), listOf(page)) }
+        val title =
+            villageTitle.copy(
+                tables =
+                    mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
+            )
+        val turns = PhoneTurns.TABLE.encode(PhoneTurns(ann.first, me.id))
+        val change = SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "bo", "holder" to "bo"))
+        val (early, late) =
+            listOf(1, 2).map { episode ->
+                val ops =
+                    listOf(
+                        Op.Enter(OpContext.InThread(pond)),
+                        say("Ann $episode", day(episode, 20)),
+                        Op.Sys(change, day(episode, 21)),
+                        Op.Enter(OpContext.InThread(lake)),
+                        say("Bo $episode", day(episode, 22), studio.engine.social.bo),
+                        Op.Lock("End", true),
+                    )
+                pack(episode, ops).withTables(mapOf(PhoneTurns.TABLE.name to turns))
+            }
+        val past = Social.Past(listOf(played(early, title = title)))
+        val said =
+            listOf(
+                listOf("Ann 1", "Last winter"),
+                listOf("Ann 2", "Ann 1", "Last winter"),
+                listOf("Bo 1"),
+                listOf("Bo 2", "Bo 1"),
+            )
+        for ((revealed, words) in said.withIndex()) {
+            assertEquals(words, Social.feed(frame(played(late, revealed, title = title)), square, past).said())
+        }
     }
 
     @Test

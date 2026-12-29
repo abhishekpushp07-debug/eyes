@@ -15,7 +15,7 @@ for m in "$@"; do
     d=$out/$m/$part; f=$out/$m/main; mkdir -p $d
     cp=$(find $out -maxdepth 5 -type d -name main | grep -v "^$d$" | paste -sd:):$L
     java -Xmx1500m -cp "$K" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Xplugin=$P -Xfriend-paths=$f -module-name $(basename $m) \
-      -cp "$cp" -d $d $m/src/$part/kotlin 2>&1 | grep -E "error:|^exception" | sed "s#$PWD/##" | head -20 | grep . && code=1
+      -cp "$cp" -d $d $m/src/$part/kotlin 2>&1 | grep -iE "error:|^exception" | sed "s#$PWD/##" | head -20 | grep . && code=1
   done
 done
 echo "kc: exit $code"; exit $code

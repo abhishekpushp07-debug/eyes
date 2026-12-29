@@ -9,6 +9,7 @@ import studio.engine.director.EpisodeEnding
 import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
 import studio.engine.director.Recap
+import studio.engine.director.RevealedWorld
 import studio.engine.director.attention
 import studio.engine.director.banners
 import studio.engine.director.displayedLockIndex
@@ -16,6 +17,8 @@ import studio.engine.director.draft
 import studio.engine.director.notice
 import studio.engine.director.silent
 import studio.engine.files.FileTimeline
+import studio.engine.phone.holds
+import studio.engine.phone.takingUp
 import studio.engine.save.SaveFile
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
@@ -214,12 +217,15 @@ internal fun SessionState.restoring(
     val view = file.current?.let { file.view.withoutPendingDismissals(it.director.revealed) } ?: file.view
     val draft = view.draft?.let { restoredDraft(boot, it) }
     val saved = boot.point
+    val through = saved?.revealed ?: INITIAL
+    val closed = RevealedWorld(this.view.raw, minOf(through, this.view.revealed), this.view.pack)
+    val player = if (draft == view.draft) view else view.copy(player = view.player.copy(draft = draft))
     val notified = saved?.notices?.maxOfOrNull { it.seq ?: INITIAL } ?: INITIAL
     return copy(
         readThrough = file.view.readThrough,
-        viewState = if (draft == view.draft) view else view.copy(player = view.player.copy(draft = draft)),
+        viewState = player.takingUp(closed, this.view),
         notice = boot.notice,
-        restoredThrough = maxOf(saved?.revealed ?: INITIAL, notified),
+        restoredThrough = maxOf(through, notified),
         restoredRecap = restoredRecap,
         committedInputs =
             file.current
@@ -253,13 +259,14 @@ internal fun Restored.recap(
     if (saved.ended || saved.ending != null) return null
     val save = file ?: return null
     val now = clock.epochMs()
+    val view = RevealedWorld(step.world, through, pack)
     if (through <= INITIAL || !save.returningAfterBreak(now)) return null
     val earlier =
         step.world
             .noticeEvents(through)
             .asReversed()
             .asSequence()
-            .filter { it.item.seq > INITIAL }
+            .filter { it.item.seq > INITIAL && view.holds(it.context, it.item.seq) }
             .flatMap { event -> event.recapNotices(title) }
             .filterNot {
                 it.context == OpContext.InScene ||

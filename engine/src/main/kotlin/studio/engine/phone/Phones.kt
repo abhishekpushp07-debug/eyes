@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.engine.social.Social
+import studio.engine.world.Ctx
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
@@ -105,6 +106,29 @@ public object Phones {
 
     /** What lay on the phone in hand when it was taken up. Empty when nothing came, and for a title that is one phone. */
     public fun meanwhile(frame: SessionState): Meanwhile = frame.meanwhile(inHand(frame)?.since ?: NO_ROW)
+
+    /**
+     * Whether a place lies on the phone in hand, or with [seq] what came there. Always for a title that is one phone.
+     * The lists, counts and notices of the engine have asked already.
+     */
+    public fun holds(
+        frame: SessionState,
+        place: Ctx,
+        seq: Int = frame.view.revealed,
+    ): Boolean = frame.view.holds(place, seq)
+
+    /**
+     * For a phone that is not in hand it is what was unread when the player laid it down, never what came since. No
+     * screen may ask for one: a number on a phone that lies elsewhere says that something waits there. It is meant for
+     * tests and for the writer's own tools.
+     */
+    public fun unread(
+        frame: SessionState,
+        phone: PhoneId,
+    ): Int = frame.unreadOn(phone)
+
+    /** What the clock of the phone in hand shows. Rows that came to a phone while it lay away never set it. */
+    public fun clock(frame: SessionState): StoryInstant? = frame.view.storyClock
 
     private const val NO_ROW = 0
 }

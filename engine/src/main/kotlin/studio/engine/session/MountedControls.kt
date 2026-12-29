@@ -6,6 +6,7 @@ import studio.engine.files.SessionFileIndex
 import studio.engine.paper.withWriting
 import studio.engine.phone.Examination
 import studio.engine.phone.examTimeout
+import studio.engine.phone.holds
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
 import studio.engine.query.proofChoices
@@ -60,11 +61,16 @@ internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
 }
 
 internal fun SessionState.withRoute(intent: Intent.Route): ViewState =
-    if (intent.playback == playback && status == SessionStatus.PLAYING) {
+    if (intent.playback == playback && status == SessionStatus.PLAYING && reaches(intent)) {
         viewState.copy(route = intent.route, openThread = intent.thread)
     } else {
         viewState
     }
+
+/** A late word from the page of the phone that was just laid down must not open it on the next one. */
+private fun SessionState.reaches(intent: Intent.Route): Boolean =
+    view.raw.hands.isEmpty() ||
+        (!director.locked && intent.thread?.let { view.holds(OpContext.InThread(it)) } != false)
 
 /** Merge just this thread's position into the latest route, read marks and search history. */
 internal fun SessionState.withScroll(

@@ -25,6 +25,9 @@ internal class EarlierMessages private constructor(
         return rows.getOrNull(rows.binarySearchBy(location.seq) { it.seq.toLong() })
     }
 
+    fun only(on: (ThreadId) -> Boolean): EarlierMessages =
+        if (threads.keys.all(on)) this else EarlierMessages(threads.filterKeys(on), edits)
+
     fun times(): Sequence<StoryInstant> =
         threads.values
             .asSequence()

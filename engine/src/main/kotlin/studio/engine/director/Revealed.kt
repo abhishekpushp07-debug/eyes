@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import studio.engine.edit.changedThreads
+import studio.engine.phone.inHand
 import studio.engine.query.DayBreaks
 import studio.engine.query.InteractionView
 import studio.engine.query.collectIncomingMessages
@@ -156,7 +157,9 @@ public class RevealedWorld internal constructor(
 
     public val ended: Boolean get() = revealed == raw.seq && raw.status == Status.ENDED
 
+    /** On every phone. Only what the player may see is [incomingInHand]. */
     internal val incoming by lazy { collectIncomingMessages() }
+    internal val incomingInHand by lazy { inHand(incoming) }
 
     internal val changed by lazy { changedThreads() }
 

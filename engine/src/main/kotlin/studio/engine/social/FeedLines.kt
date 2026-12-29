@@ -1,6 +1,7 @@
 package studio.engine.social
 
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.holds
 import studio.engine.session.SessionState
 import studio.engine.world.PlayerPin
 import studio.kernel.AppId
@@ -20,7 +21,10 @@ internal fun SessionState.feedSource(
     val views = past.episodes + view
     val packs = views.mapNotNull { it.pack }
     // Every episode begins with the seeds of the title. They are the same rows, so only the running one brings them.
-    val lines = views.flatMap { it.lines(app, from = if (it === view) Int.MIN_VALUE else FIRST_LIVE) }
+    val lines =
+        views
+            .flatMap { it.lines(app, from = if (it === view) Int.MIN_VALUE else FIRST_LIVE) }
+            .filter { view.holds(OpContext.InThread(it.place.thread)) }
     return FeedSource(
         lines =
             lines

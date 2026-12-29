@@ -1,21 +1,34 @@
 package studio.engine.vm
 
 import studio.engine.MAX_OPS_PER_INPUT
+import studio.engine.director.RevealedWorld
+import studio.engine.phone.holds
 import studio.engine.world.current
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.story.PhoneTurns
+import studio.script.model.story.StoryEvents
 
 internal fun Execution.waitsForSend(op: Op): Boolean =
     op is Op.Say && op.from == world.player && !op.meta.dated && !op.meta.sendsItself &&
-        world.cursor.frame == null && away == null
+        world.cursor.frame == null && !unseen
 
 internal fun EpisodePack.away(operation: Int): PhoneTurns.Away? = PhoneTurns.TABLE.of(this)?.away(operation)
 
 /** The block that the next line belongs to when it came, or was sent, while the phone lay away. */
 internal val Execution.away: PhoneTurns.Away?
     get() = if (world.cursor.frame == null) pack.away(world.cursor.pc) else null
+
+/** Nobody could open the conversation of the next line, so nothing may wait for him there. A change of phone is no line. */
+internal val Execution.elsewhere: Boolean
+    get() {
+        if (world.phones.isEmpty()) return false
+        val event = (pack.ops.getOrNull(world.cursor.pc) as? Op.Sys)?.event
+        return event?.kind != StoryEvents.HANDOVER && !RevealedWorld(world, world.seq, pack).holds(world.context)
+    }
+
+internal val Execution.unseen: Boolean get() = away != null || elsewhere
 
 /** For a row without a time of its own. In what came meanwhile it is the last one written there, not the story's. */
 internal val Execution.minute: StoryInstant?

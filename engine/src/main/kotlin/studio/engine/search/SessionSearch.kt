@@ -5,6 +5,8 @@ import studio.engine.director.RevealedWorld
 import studio.engine.edit.lastWords
 import studio.engine.edit.strayEdits
 import studio.engine.files.RevealedFiles
+import studio.engine.phone.Phones
+import studio.engine.phone.rowsInHand
 import studio.engine.query.InteractionView
 import studio.engine.query.incomingMessages
 import studio.engine.query.lasting
@@ -14,6 +16,7 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -47,6 +50,9 @@ internal class SessionSearch(
     private var snapshot: Snapshot? = null
     private var earlier: EarlierMessages? = null
 
+    /** The part of [earlier] that lies on one phone, made once for each time a phone is taken up. */
+    private var onPhone: Pair<PhoneId?, EarlierMessages>? = null
+
     /** Disk replay runs outside the phone search lock. Closing or replacing playback discards the result. */
     suspend fun readEarlier(frame: SessionState): EarlierMessages? =
         if (frame.open()) EarlierMessages.read(session, frame, ordinary) else null
@@ -54,6 +60,7 @@ internal class SessionSearch(
     fun includeEarlier(messages: EarlierMessages) {
         if (hasEarlier()) return
         earlier = messages
+        onPhone = null
         snapshot = null
     }
 
@@ -61,7 +68,7 @@ internal class SessionSearch(
 
     /** Capture the eligible view while locked. Only the caller on the search dispatcher walks these rows. */
     fun times(frame: SessionState): Sequence<StoryInstant>? {
-        val history = earlier ?: return null
+        val history = earlierOn(frame) ?: return null
         val scope = files() ?: return null
         if (session.state.value !== frame || !frame.open()) return null
         return sequence {
@@ -72,6 +79,13 @@ internal class SessionSearch(
                 }
             }
         }
+    }
+
+    private fun earlierOn(frame: SessionState): EarlierMessages? {
+        val all = earlier ?: return null
+        val phone = Phones.inHand(frame)?.phone
+        onPhone?.let { (known, part) -> if (known == phone) return part }
+        return all.only { Phones.holds(frame, OpContext.InThread(it)) }.also { onPhone = phone to it }
     }
 
     /** An edit of today can change what was said in an earlier episode. Then the old rows are read again. */
@@ -96,9 +110,10 @@ internal class SessionSearch(
         if (!state.open()) return clear()
         val rows = scope.chatRows(state)
         for (context in otherContexts) {
-            if (context !is OpContext.InThread) rows[context] = state.view.items(context)
+            if (context !is OpContext.InThread) rows[context] = state.view.rowsInHand(context)
         }
-        val base = snapshot?.search ?: RevealedSearch.empty(earlier)
+        val past = earlierOn(state)
+        val base = snapshot?.search?.takeIf { it.earlier === past } ?: RevealedSearch.empty(past)
         val transcripts = session.shownTranscripts.snapshot(state)
         val updated = base.update(rows, displayed + transcripts.values, state.view.lastWords)
         if (files() !== scope || session.state.value !== state) return clear()

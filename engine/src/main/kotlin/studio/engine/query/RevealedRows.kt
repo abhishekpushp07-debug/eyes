@@ -9,6 +9,7 @@ import studio.engine.director.Typing
 import studio.engine.director.canShowTyping
 import studio.engine.director.passive
 import studio.engine.edit.worded
+import studio.engine.phone.conversationsInHand
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.AssetId
@@ -56,7 +57,7 @@ internal fun RevealedWorld.threadRows(
     val contacts = raw.cast.contacts.associateBy { it.id }
     val typing = state.visibleTyping
     val selections =
-        raw.cast.threads.mapNotNull { thread ->
+        conversationsInHand.mapNotNull { thread ->
             val notice = state.waitingIn(thread.id)?.takeIf { thread.kind.acceptsNotices() }
             if (thread.kind == ThreadKind.CALL || (thread.id !in raw.threads && notice == null)) return@mapNotNull null
             val context = OpContext.InThread(thread.id)

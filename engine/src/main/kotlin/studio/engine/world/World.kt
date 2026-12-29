@@ -11,11 +11,13 @@ import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.engine.phone.Phones
+import studio.engine.phone.conversations
 import studio.engine.save.SavedSeasonId
 import studio.engine.save.SavedTitleId
 import studio.kernel.ContactId
 import studio.kernel.FlagId
 import studio.kernel.MeterId
+import studio.kernel.PhoneId
 import studio.kernel.PlaceId
 import studio.kernel.ProblemCode
 import studio.kernel.Rng
@@ -87,6 +89,8 @@ public data class World internal constructor(
     val seq: Int = 0,
     val pending: Pending = Pending(),
     internal val pages: PersistentMap<Int, PageResult> = persistentMapOf(),
+    /** On which phone each conversation lies. Empty for a title that is one phone. */
+    internal val phones: PersistentMap<ThreadId, PhoneId> = persistentMapOf(),
     /** The changes of phone delivered so far, each one also a row of the story. */
     internal val hands: PersistentList<Phones.Hand> = persistentListOf(),
     /** The rows that came while their phone lay away. They keep their own minutes and never move the clock. */
@@ -158,6 +162,7 @@ public data class World internal constructor(
                 cards = carry.cards,
                 counters = carry.counters,
                 rng = Rng(seed),
+                phones = title.conversations(),
             )
         }
 

@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
 import studio.engine.files.RevealedFiles
+import studio.engine.phone.conversationsInHand
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -117,7 +118,7 @@ private fun SessionState.evidence(
 
 /** A call is a source only by the words that somebody kept. */
 private fun RevealedWorld.sources(): List<Pair<ThreadDef, List<Item>>> =
-    raw.cast.threads
+    conversationsInHand
         .filter { it.kind != ThreadKind.ARCHIVE }
         .map { it to lasting(it.id) }
         .filter { (thread, rows) -> thread.kind != ThreadKind.CALL || rows.any { it is Item.Bubble } }

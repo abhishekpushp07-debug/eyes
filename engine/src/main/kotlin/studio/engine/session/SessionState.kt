@@ -9,6 +9,9 @@ import studio.engine.director.DirectorState
 import studio.engine.director.ItemsPrefix
 import studio.engine.director.Recap
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.holds
+import studio.engine.phone.inHand
+import studio.engine.phone.takingUp
 import studio.engine.query.InteractionView
 import studio.engine.query.visibleArrival
 import studio.engine.vm.choiceDirection
@@ -66,7 +69,7 @@ public data class SessionState(
             if (view.revealed != director.revealed) return null
             val question = interaction ?: return null
             val waiting = director.mode == DirectorMode.WAITING_FOCUS && question.index in view.raw.pending.optional
-            return question.context.takeIf { waiting || director.mode == DirectorMode.IDLE }
+            return question.context.takeIf { (waiting || director.mode == DirectorMode.IDLE) && view.holds(it) }
         }
 
     /** A bound tool may replace its generic miss message only while the player can see its question. */
@@ -112,16 +115,17 @@ public data class SessionState(
 internal const val INITIAL = 0
 
 internal fun SessionState.advance(
-    screen: DirectorState,
+    played: DirectorState,
     visible: RevealedWorld,
     restart: Boolean,
     accepted: Boolean,
 ): SessionState {
-    if (status == SessionStatus.FAULTED && !restart) return copy(director = screen)
+    if (status == SessionStatus.FAULTED && !restart) return copy(director = view.inHand(played))
+    val screen = visible.inHand(played)
     // An equal frame keeps the projections that readers have already made from it.
     val view = this.view.takeIf { it.raw === visible.raw && it.revealed == visible.revealed } ?: visible
     val status = view.raw.status(screen)
-    val activeView = viewState.after(view.raw, restart)
+    val activeView = if (restart) viewState.starting(view.raw.episode) else viewState.following(this.view, view)
     return copy(
         view = view,
         director = screen,
@@ -136,15 +140,14 @@ internal fun SessionState.advance(
     )
 }
 
-private fun ViewState.after(
-    visible: World,
-    restart: Boolean,
-): ViewState =
-    when {
-        restart -> starting(visible.episode)
-        draft?.page?.let { it in visible.pages } == true -> copy(player = player.copy(draft = null))
-        else -> this
-    }
+private fun ViewState.following(
+    before: RevealedWorld,
+    after: RevealedWorld,
+): ViewState {
+    val signed = draft?.page?.let { it in after.raw.pages } == true
+    val view = if (signed) copy(player = player.copy(draft = null)) else this
+    return view.takingUp(before, after)
+}
 
 private fun World.status(screen: DirectorState): SessionStatus =
     when {

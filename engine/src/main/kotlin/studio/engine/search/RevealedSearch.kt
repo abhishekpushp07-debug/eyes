@@ -21,7 +21,7 @@ internal class RevealedSearch private constructor(
     private val rows: VisibleRows,
     private val messages: SearchIndex<Ctx>,
     private val searchable: SearchIndex<Ctx>,
-    private val earlier: EarlierMessages?,
+    val earlier: EarlierMessages?,
     private val words: Map<Ctx, Map<Int, String?>> = emptyMap(),
 ) {
     /**

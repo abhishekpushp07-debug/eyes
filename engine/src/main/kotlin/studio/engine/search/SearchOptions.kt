@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
+import studio.engine.phone.holds
 import studio.engine.query.OptionView
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -87,7 +88,8 @@ private fun SessionState.messageAnswer(
 ): Input.Submit? {
     val option = definition.options[position]
     for (target in option.targets.filterIsInstance<Target.Message>()) {
-        for (row in view.items(OpContext.InThread(target.thread))) {
+        val chat = OpContext.InThread(target.thread)
+        for (row in view.items(chat).takeIf { view.holds(chat) }.orEmpty()) {
             if (row !is Item.Bubble) continue
             val selection = view.raw.selection(target, row.seq) ?: continue
             if (definition.matchingOption(selection) == position) {
