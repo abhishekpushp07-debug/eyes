@@ -25,7 +25,11 @@ public fun interface WayFace {
     )
 }
 
-/** What the player is about to say, and every way he can say it. One tap sends it, Back keeps the words where they are. */
+/**
+ * What the player is about to say, and every way he can say it. One tap sends it, Back keeps the words where they are.
+ * The [fallback] is for a question that names no way at all: its answers are an ordinary list, and the card shows it. With
+ * ways but without words the card would be empty. No player meets that, because the compiler refuses such an episode.
+ */
 public class ChannelPlugin(
     private val session: TitleSession,
     private val title: TitlePack,
