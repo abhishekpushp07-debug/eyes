@@ -123,9 +123,6 @@ internal object PaperSample {
         Papers.Question("bars", sheet("slip", "रसीद", page), words = names.map { (id, name) -> ClaimId(id) to name })
     }
 
-    /** Ink over a name that nobody offers. */
-    val sealed: Papers.Question by lazy { Papers.Question("bars", sheet("receipt", "Receipt", receipt)) }
-
     val machines: Papers.Question by lazy {
         machines(TypeHabits(14, 150, 2, "e", "t", "1."), TypeHabits(9, 150, 2, "e", null, "1)"))
     }
