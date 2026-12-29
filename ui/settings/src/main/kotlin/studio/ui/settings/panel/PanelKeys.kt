@@ -2,12 +2,17 @@ package studio.ui.settings.panel
 
 import studio.panel.AfterAnswer
 import studio.panel.AfterQuestion
+import studio.panel.Away
 import studio.panel.LostWhy
 import studio.script.model.words.P57AfterWords
+import studio.script.model.words.P57PageWords
 import studio.script.model.words.P57Words
 
 /** Which words belong to what was written down. */
 internal object PanelKeys {
+    /** What is said last, when he has left. */
+    val gone = listOf(P57PageWords.GONE_WHAT, P57PageWords.GONE_STAYS)
+
     fun of(why: LostWhy): String =
         when (why) {
             LostWhy.WHO -> P57Words.LOST_WHO
@@ -48,4 +53,6 @@ internal object PanelKeys {
             AfterAnswer.NOTHING -> P57AfterWords.AFTER_NOTHING
             AfterAnswer.WROTE -> P57AfterWords.AFTER_WROTE
         }
+
+    fun of(away: Away): String = if (away == Away.DAY) P57PageWords.ROW_STOP_DAY else P57PageWords.ROW_STOP_LONGER
 }

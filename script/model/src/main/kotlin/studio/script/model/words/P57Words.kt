@@ -128,5 +128,6 @@ public object P57Words {
                     "This code belongs to another build. Use the one from the newest message.",
                 ),
             *P57AfterWords.lines,
+            *P57PageWords.lines,
         )
 }
