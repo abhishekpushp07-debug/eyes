@@ -31,6 +31,9 @@ public data class AssetFile(
     val sha256: String,
     val facts: AssetFacts,
 ) {
+    /** The large size of a film. It is never installed with the game. */
+    internal val large: Boolean get() = kind == "clip" && path.endsWith(".large.mp4")
+
     public val id: String get() = path.substringAfterLast('/').substringBeforeLast('.')
 
     public fun matches(name: String): Boolean = name == id || name == path || name == path.substringAfterLast('/')
@@ -75,11 +78,28 @@ public data class AssetManifest(
                 }
                 fileLimits(file, files, problems)
             }
-            seasonLimit(source, files)?.let(problems::add)
+            problems.addAll(installedLimits(source, files) + strays(dir))
             return AssetManifest(files, missing, problems)
         }
     }
 }
+
+private fun strays(dir: Path): List<Problem> =
+    TitleWalker.strays(dir).map { file ->
+        val home = homes[file.extension.lowercase()]?.let { "Such a file lies at $it" } ?: "docs/assets.md has the list"
+        val message = "Nothing in the game can find this file: its folder, name or ending is wrong. $home"
+        val ref = SourceRef(dir.relativize(file).invariantSeparatorsPathString, FIRST)
+        Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, message, ref)
+    }
+
+private val homes =
+    mapOf(
+        "webp" to "assets/img/e<N>/<name>.webp",
+        "ogg" to "assets/audio/voice/e<N>/<name>.ogg",
+        "mp4" to "assets/clip/e<N>/<name>.mp4",
+        "glb" to "assets/model/<name>.glb or assets/place/<name>.glb",
+        "toml" to "book/<name>.toml",
+    )
 
 private fun collectFiles(
     dir: Path,

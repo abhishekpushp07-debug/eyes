@@ -65,8 +65,11 @@ internal fun makePack(
             ast.logline,
             engineApi = manifest.engineApi,
         )
+    // With the later papers in it, every new chapter would also restart the saves of this one.
     val entries =
-        pins.pins.values
+        pins
+            .upTo(ast.number)
+            .values
             .map { PinDef(it.pin.id, it.pin.title, it.pin.description) }
     val pack =
         EpisodePack(

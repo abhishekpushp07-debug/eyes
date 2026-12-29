@@ -15,6 +15,7 @@ public data class OptionBinding(
     val say: String?,
     val targets: List<String>,
     val glyph: ActionGlyph? = null,
+    internal val ref: SourceRef? = null,
 )
 
 @Suppress("LongParameterList")
@@ -131,7 +132,7 @@ public data class InteractionBinding(
             if (mark != null && glyph == null) {
                 return Outcome.Err(listOf(invalid(child.ref, "Unknown action glyph")))
             }
-            return Outcome.Ok(OptionBinding(raw != null, say, child.strings("targets"), glyph))
+            return Outcome.Ok(OptionBinding(raw != null, say, child.strings("targets"), glyph, child.ref))
         }
     }
 }
