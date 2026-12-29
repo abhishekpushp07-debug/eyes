@@ -105,12 +105,14 @@ internal class ClockBinding(
         if (entry.link.key != kind) return null
         val doc = documents.singleOrNull { it.kind == kind && it.id == entry.link.value } ?: return null
         if (kind == "doc") return document(asset, doc.block)
+        var last = StoryInstant(entry.details.date, StoryClock(MIDNIGHT))
         val times =
             doc.block.children("rows").map { row ->
                 val time = StoryClock.parse(row["time"].orEmpty()).getOrNull() ?: return null
-                StoryInstant(entry.details.date, time)
+                last = last.next(time)
+                last
             }
-        return ClockArtifact("log($id)", times) { target ->
+        return ClockArtifact("log($id)", times, times.zipWithNext()) { target ->
             target is LogRowTarget && target.file == asset && target.number in FIRST..times.size
         }
     }
@@ -129,6 +131,7 @@ internal class ClockBinding(
 
     private companion object {
         const val FIRST = 1
+        const val MIDNIGHT = 0
         const val CLOCK = "clock"
         val REFERENCE = Regex("""(info|pins|log|doc)\(([^()]+)\)""")
     }
@@ -137,11 +140,16 @@ internal class ClockBinding(
 private class ClockArtifact(
     val reference: String,
     private val timestamps: List<StoryInstant> = emptyList(),
+    private val neighbours: List<Pair<StoryInstant, StoryInstant>> = emptyList(),
     private val acceptsRow: (Target) -> Boolean,
 ) {
-    /** Only a span shorter than a day has unambiguous minute-of-day endpoints in Target.Time. */
+    /**
+     * Only a span shorter than a day has unambiguous minute-of-day endpoints in Target.Time. On a longer page two lines
+     * under each other still have one meaning, because less than a day lies between them. Only a register has lines.
+     */
     fun contains(target: Target): Boolean {
         if (target !is Target.Time) return acceptsRow(target)
+        if (neighbours.any { (a, b) -> a < b && a.clock == target.from && b.clock == target.to }) return true
         val first = timestamps.minOrNull() ?: return false
         val last = timestamps.maxOrNull() ?: return false
         if (last - first >= DAY) return false
@@ -149,8 +157,10 @@ private class ClockArtifact(
         val to = timestamps.firstOrNull { it.clock == target.to } ?: return false
         return from < to
     }
-
-    private companion object {
-        const val DAY = 1_440L
-    }
 }
+
+private const val DAY = 1_440L
+
+/** The first time a clock shows [clock] from here on, this minute included. A page is written downwards. */
+private fun StoryInstant.next(clock: StoryClock): StoryInstant =
+    StoryInstant(date, clock).let { if (it < this) it + DAY else it }
