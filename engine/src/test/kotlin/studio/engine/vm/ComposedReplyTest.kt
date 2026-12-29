@@ -1,9 +1,9 @@
 package studio.engine.vm
 
-import studio.engine.EngineFixture
 import studio.engine.paper.Desk
-import studio.engine.save.CurrentEpisode
-import studio.engine.session.ReplayCodes
+import studio.engine.paper.Desk.kept
+import studio.engine.paper.Desk.page
+import studio.engine.paper.Desk.play
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.script.model.ir.Body
@@ -17,7 +17,6 @@ import studio.script.model.story.Clause
 import studio.script.model.story.Statement
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 internal class ComposedReplyTest {
     private val words = listOf(Clause("not", "Not"), Clause("her", "her"), Clause("today", "today"))
@@ -35,19 +34,6 @@ internal class ComposedReplyTest {
 
     private val answered =
         Desk.episode(reply, listOf(anything("Not her.", mine("Not her."), mine("Ask me tomorrow."), picked = "not")))
-
-    private fun EngineFixture.play(vararg inputs: Input): Pair<World, Journal> {
-        var world = Vm.run(second, World.start(first, second)).world
-        var journal = Journal()
-        for (input in inputs) {
-            val step = assertNotNull(Vm.apply(second, world, input).getOrNull(), "$input")
-            journal = journal.append(input, world, step)
-            world = step.world
-        }
-        return world to journal
-    }
-
-    private fun page(vararg picked: String) = Input.Submit(ASK, ClauseTarget(picked.toList()))
 
     /** Without the old messages of the practice title. */
     private fun World.texts() =
@@ -72,10 +58,7 @@ internal class ComposedReplyTest {
     @Test
     fun aRestoredAndAFinishedEpisodeSayTheSame() {
         val (world, journal) = answered.play(page("her", "today"))
-        val result = assertNotNull(world.result)
-        val current = CurrentEpisode(world.episode, "", "", journal = journal)
-        val codes = ReplayCodes(answered.first, answered.second, result).record(current)
-        val again = ReplayCodes(answered.first, answered.second, result.copy(replay = codes)).journal()
+        val again = answered.kept(world to journal)
         assertEquals(world, answered.play(*journal.inputs.toTypedArray()).first)
         assertEquals(world.texts(), answered.play(*again.inputs.toTypedArray()).first.texts())
         assertEquals("her today.", world.texts()[SECOND])
@@ -110,15 +93,7 @@ internal class ComposedReplyTest {
                 rows.first { it.seq >= given.seq }.words()
             },
         )
-        val result = assertNotNull(world.result)
-        val codes =
-            ReplayCodes(
-                desk.first,
-                desk.second,
-                result,
-            ).record(CurrentEpisode(world.episode, "", "", journal = journal))
-        val again = ReplayCodes(desk.first, desk.second, result.copy(replay = codes)).journal()
-        assertEquals<List<Input>>(route, again.inputs)
+        assertEquals<List<Input>>(route, desk.kept(world to journal).inputs)
     }
 
     private fun Item.words() = ((this as? Item.Bubble)?.body as? Body.Text)?.text

@@ -2,7 +2,14 @@ package studio.engine.paper
 
 import studio.engine.EngineFixture
 import studio.engine.sample
+import studio.engine.save.CurrentEpisode
+import studio.engine.session.ReplayCodes
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.Vm
+import studio.engine.world.World
 import studio.kernel.AssetId
+import studio.kernel.StoryInstant
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
@@ -19,6 +26,7 @@ import studio.script.model.story.Clause
 import studio.script.model.story.ClauseRule
 import studio.script.model.story.Clauses
 import studio.script.model.story.Statement
+import kotlin.test.assertNotNull
 
 /** An officer, a form and one question: a page without the deed is pushed back. */
 internal object Desk {
@@ -44,9 +52,12 @@ internal object Desk {
             pen = true,
         )
 
-    fun says(words: String) = Op.Say(officer, Body.Text(words))
+    fun says(
+        words: String,
+        at: StoryInstant? = null,
+    ) = Op.Say(officer, Body.Text(words), at)
 
-    private fun page(
+    private fun target(
         vararg picked: String,
         terms: ClauseTerms = ClauseTerms(),
     ) = listOf(ClauseTarget(picked.toList(), terms))
@@ -55,13 +66,13 @@ internal object Desk {
         listOf(
             OptionDef(
                 "With the deed",
-                targets = page("tuesday", "opened", terms = ClauseTerms(needs = listOf(listOf("opened")))),
+                targets = target("tuesday", "opened", terms = ClauseTerms(needs = listOf(listOf("opened")))),
                 outcome = listOf(says("Thank you.")),
             ),
             OptionDef(
                 "Without it",
                 result = ChoiceResult.WRONG,
-                targets = page("tuesday"),
+                targets = target("tuesday"),
                 outcome = listOf(says("And what did you do?")),
             ),
         )
@@ -69,11 +80,34 @@ internal object Desk {
     fun episode(
         statement: Statement = form,
         options: List<OptionDef> = answers,
+        at: StoryInstant? = null,
     ): EngineFixture {
         val (title, pack) = sample()
         val ask = InteractionDef(Presentation.TOOL, "statement", Resolution.RETRY, "Write it down.", null, options)
-        val ops = listOf(Op.Enter(room), says("Sit down."), Op.Ask(ASK), says("You may go."), Op.Lock("End", true))
+        val ops = listOf(Op.Enter(room), says("Sit down.", at), Op.Ask(ASK), says("You may go."), Op.Lock("End", true))
         val tables = mapOf(Clauses.TABLE.name to Clauses.TABLE.encode(mapOf("first" to statement)))
         return title to EpisodePack(pack.header, ops, listOf(ask), tables = tables)
     }
+
+    /** The machine alone, without anybody who reveals. */
+    fun EngineFixture.play(vararg inputs: Input): Pair<World, Journal> {
+        var world = Vm.run(second, World.start(first, second)).world
+        var journal = Journal()
+        for (input in inputs) {
+            val step = assertNotNull(Vm.apply(second, world, input).getOrNull(), "$input")
+            journal = journal.append(input, world, step)
+            world = step.world
+        }
+        return world to journal
+    }
+
+    /** What is left of a finished episode: the codes of its result, read again. */
+    fun EngineFixture.kept(played: Pair<World, Journal>): Journal {
+        val (world, journal) = played
+        val result = assertNotNull(world.result)
+        val codes = ReplayCodes(first, second, result).record(CurrentEpisode(world.episode, "", "", journal = journal))
+        return ReplayCodes(first, second, result.copy(replay = codes)).journal()
+    }
+
+    fun page(vararg picked: String) = Input.Submit(ASK, ClauseTarget(picked.toList()))
 }

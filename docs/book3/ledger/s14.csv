@@ -11,3 +11,5 @@ P70.09,built,1173834be,2026-12-29,JVM ChainTargetsTest 6 green in the run of its
 P70.10,built,89639490b,2026-12-29,built by B,wants a second agent; moves to S01's SeasonCheck
 P70.11,built,08983aba8,2026-12-29,titles/_fixtures/p70 parses,compiles as a title when the sittings row is in
 P70.13,pending-build,494027731,2026-12-29,"9 tests and 28 pictures green in look.sh; the real Android build is being run now",one drawing lane is not the real build
+P71.03,built,d2b53468e,2026-12-29,"JVM ComposedReplyTest 4 green on top of S02's save format 3; engine 744, sim 106, compiler 389 in one run, only PackBudgetTest red under load",S02 allowed us to carry it; one of S02's crew reads it
+P71.04,built,HEAD,2026-12-29,"JVM SignedStatementsTest 6 green",History needs no change: S02's pastEpisodes gives each finished episode at its end

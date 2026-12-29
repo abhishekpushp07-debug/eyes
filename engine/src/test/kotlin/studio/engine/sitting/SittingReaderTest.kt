@@ -42,7 +42,7 @@ internal class SittingReaderTest {
         )
     private val degrees =
         listOf(
-            Sitting.Degree("late", "Turned by a later answer.", flag(AFTER)),
+            Sitting.Degree("late", "Turned by a later reply.", flag(AFTER)),
             Sitting.Degree("won", "The paper is struck.", flag(SHOWN)),
             Sitting.Degree("lost", "The paper stands."),
         )
@@ -141,7 +141,7 @@ internal class SittingReaderTest {
         assertNull(room.view(row("On the steps")))
         assertEquals("second", room.view(row("Rise again"))?.id)
         val lines = assertNotNull(room.view()).record.lines
-        assertEquals(listOf("Next.", "Turned by a later answer."), lines.map { it.text })
+        assertEquals(listOf("Next.", "Turned by a later reply."), lines.map { it.text })
     }
 
     @Test
