@@ -13,9 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorState
-import studio.engine.director.SpanState
 import studio.engine.director.TimePolicy
 import studio.kernel.StoryInstant
 import studio.script.model.Words
@@ -61,7 +59,7 @@ internal class FuseShotsTest {
     fun minuteRing() {
         val at = StoryInstant(1_265)
         // Two thirds of the third of five minutes.
-        val stretch = SpanState(120_000, 56_000, at + 5, at)
+        val stretch = TimePolicy.Span(120_000, 56_000, at + 5, at)
         shot("minute-ring", 20_000, stretch = stretch)
         shot("minute-ring", 20_000, ShotConfig.PhoneTall, stretch = stretch)
     }
@@ -71,9 +69,9 @@ internal class FuseShotsTest {
         leftMs: Long,
         config: ShotConfig = ShotConfig.PhoneTall.copy(dark = true),
         policy: TimePolicy = TimePolicy.Standard,
-        stretch: SpanState? = null,
+        stretch: TimePolicy.Span? = null,
     ) {
-        val state = DirectorState(timePolicy = policy, deadline = DeadlineState(1, 20_000, leftMs, null))
+        val state = DirectorState(timePolicy = policy, deadline = TimePolicy.Deadline(1, 20_000, leftMs, null))
         Shot.capture(name, config) {
             StudioTheme(dark = config.dark) {
                 CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), LocalStretch provides stretch) {

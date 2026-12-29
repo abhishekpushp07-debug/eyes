@@ -19,7 +19,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorState
 import studio.engine.director.TimePolicy
 import studio.script.model.words.P64Words
@@ -45,14 +44,14 @@ private val ticks = intArrayOf(60, 45, 30, 20, 10, 5, 4, 3, 2, 1)
 private const val LATE_MS = 250L
 
 /** The question that runs out by itself. Null under [TimePolicy.Untimed], where [passable] takes its place. */
-public val DirectorState.burning: DeadlineState? get() = deadline.takeUnless { timePolicy == TimePolicy.Untimed }
+public val DirectorState.burning: TimePolicy.Deadline? get() = deadline.takeUnless { timePolicy == TimePolicy.Untimed }
 
 /** The question that only the player lets pass. */
-public val DirectorState.passable: DeadlineState? get() = deadline.takeIf { timePolicy == TimePolicy.Untimed }
+public val DirectorState.passable: TimePolicy.Deadline? get() = deadline.takeIf { timePolicy == TimePolicy.Untimed }
 
 /** The part of the time that is left, from one to zero. Read it only in the draw phase, and no drain composes anything. */
 @Composable
-public fun rememberFuse(deadline: DeadlineState): () -> Float {
+public fun rememberFuse(deadline: TimePolicy.Deadline): () -> Float {
     val steps = if (Studio.reduceMotion) TENTHS else HAIRS
     val left = rememberStepsLeft(deadline.run { Burning(totalMs, remainingMs, untilMs) }, steps)
     return remember(left, steps) { { left.intValue / steps.toFloat() } }
@@ -61,7 +60,7 @@ public fun rememberFuse(deadline: DeadlineState): () -> Float {
 /** The time of a question as a line that drains. In the last fifth it is red, thicker, and carries a bead at its end. */
 @Composable
 public fun FuseLine(
-    deadline: DeadlineState?,
+    deadline: TimePolicy.Deadline?,
     modifier: Modifier = Modifier,
 ) {
     deadline ?: return
@@ -87,7 +86,7 @@ public fun FuseLine(
 
 /** He feels the last minute. A tick that comes late, after the app was away, says nothing. */
 @Composable
-private fun fuseTouch(deadline: DeadlineState) {
+private fun fuseTouch(deadline: TimePolicy.Deadline) {
     val end = deadline.untilMs ?: return
     val now = LocalMonotonicMs.current
     val tick = Studio.haptics.tick
@@ -111,7 +110,7 @@ private fun fuseTouch(deadline: DeadlineState) {
  */
 @Composable
 public fun LetItPass(
-    question: DeadlineState?,
+    question: TimePolicy.Deadline?,
     pass: (taken: (Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {

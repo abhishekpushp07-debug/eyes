@@ -23,9 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorState
-import studio.engine.director.SpanState
 import studio.engine.director.TimePolicy
 import studio.kernel.StoryInstant
 import studio.script.model.Words
@@ -68,7 +66,7 @@ internal class FuseTest {
     private fun runs(
         totalMs: Long,
         leftMs: Long = totalMs,
-    ) = DeadlineState(1, totalMs, leftMs, null, now() + leftMs)
+    ) = TimePolicy.Deadline(1, totalMs, leftMs, null, now() + leftMs)
 
     @Test
     fun aFullDrainComposesNothing() {
@@ -108,7 +106,7 @@ internal class FuseTest {
             left = question.value.run { rememberStepsLeft(Burning(totalMs, remainingMs, untilMs), 1_000) }
         }) {
             frames.advance(5_000)
-            question.value = DeadlineState(1, 20_000, 15_000, null)
+            question.value = TimePolicy.Deadline(1, 20_000, 15_000, null)
             frames.advance(60_000)
             assertNear(0.75f, drawn.last())
             question.value = runs(20_000, 15_000)
@@ -149,7 +147,7 @@ internal class FuseTest {
             frames.advance(10_000)
             assertEquals(3, ticks.size)
             ticks.clear()
-            question.value = DeadlineState(1, 20_000, 4_000, null)
+            question.value = TimePolicy.Deadline(1, 20_000, 4_000, null)
             frames.advance(10_000)
             assertEquals(emptyList(), ticks)
         }
@@ -157,10 +155,10 @@ internal class FuseTest {
 
     @Test
     fun theLastFifthHasASignBesidesItsColour() {
-        val question = mutableStateOf(DeadlineState(1, 20_000, 4_100, null))
+        val question = mutableStateOf(TimePolicy.Deadline(1, 20_000, 4_100, null))
         show({ FuseLine(question.value) }) { view ->
             val before = view.rows(view.pixels())
-            question.value = DeadlineState(1, 20_000, 4_000, null)
+            question.value = TimePolicy.Deadline(1, 20_000, 4_000, null)
             frames.advance(100)
             val after = view.rows(view.pixels())
             assertTrue(before <= 2 && after >= 6, "$before and $after")
@@ -170,7 +168,7 @@ internal class FuseTest {
     @Test
     fun theRingGoesRoundOnceInAStoryMinute() {
         // Five minutes in two: a round takes 24 seconds.
-        val span = SpanState(120_000, 120_000, StoryInstant(1_270), StoryInstant(1_265), now() + 120_000)
+        val span = TimePolicy.Span(120_000, 120_000, StoryInstant(1_270), StoryInstant(1_265), now() + 120_000)
         show({ MinuteRing(span) { Spacer(Modifier.padding(8.dp).size(60.dp, 20.dp)) } }) { view ->
             val drawn =
                 List(8) {
@@ -186,7 +184,7 @@ internal class FuseTest {
 
     @Test
     fun letItPassSendsOneInput() {
-        val question = DeadlineState(1, 20_000, 20_000, null)
+        val question = TimePolicy.Deadline(1, 20_000, 20_000, null)
         val answers = mutableListOf<(Boolean) -> Unit>()
         show({ LetItPass(question, answers::add) }) { view ->
             frames.advance(100)
@@ -209,7 +207,7 @@ internal class FuseTest {
     @Test
     fun aClockRunsOrThePlayerEndsItNeverBoth() {
         val question = runs(20_000)
-        val span = SpanState(120_000, 120_000, StoryInstant(1_270), StoryInstant(1_265), now() + 120_000)
+        val span = TimePolicy.Span(120_000, 120_000, StoryInstant(1_270), StoryInstant(1_265), now() + 120_000)
         for (policy in TimePolicy.entries) {
             val state = DirectorState(timePolicy = policy, deadline = question, span = span)
             val timed = policy != TimePolicy.Untimed
@@ -246,7 +244,7 @@ internal class FuseTest {
     }
 
     @Composable
-    private fun line(question: DeadlineState) {
+    private fun line(question: TimePolicy.Deadline) {
         val left = rememberFuse(question)
         Spacer(counted().then(Modifier.drawBehind { drawn += left() }))
     }
