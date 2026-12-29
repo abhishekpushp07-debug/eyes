@@ -1,7 +1,7 @@
 # P45.17 · Purchase interface boundaries
 
 Use Bash and JDK 21. From the directory containing the L pockets, set D to the absolute path
-of D38 P39.02, J to J47 proposals/book2/J and
+of D44 P39.02, J to J50 proposals/book2/J and
 JARS to the existing Kotlin 2.5.0 compiler, coroutines 1.11.0, JUnit 4.13.2 and Hamcrest jars.
 Use P45.04 with `FakeStore.forSession`.
 
@@ -9,12 +9,12 @@ Use P45.04 with `FakeStore.forSession`.
 bash P45.17/check.sh
 ```
 
-Seventeen isolated JUnit checks join the draft offer, progress, coordinator, disk ownership,
+Nineteen isolated JUnit checks join the draft offer, progress, coordinator, disk ownership,
 restore, access, revocation and delivery models. The suite uses one synthetic account, one
 pass, two neutral units and an exact fixture match for proof verification. The first unit
 is preinstalled. Only the second can be fetched. It has one four-byte file. The test marks
 its exact version verified after the scripted verification event, rescan and consumption.
-When ownership covers the unit, the aggregated access answer must also match J47's whole
+When ownership covers the unit, the aggregated access answer must also match J50's whole
 chapter answer. No transport status or byte count can replace that local marker.
 
 A fresh host supplies the stored product to P45.09 before startup. The row itself
@@ -34,6 +34,15 @@ to the original offer. Three additional checks exercise the live host.
   The retired handle cannot query, clear or replace the marker. Only the second
   fake payment can settle.
 
+Two checks inject marker I/O failures on that writer. Interrupt a cancellation
+before or just after deletion. The host keeps the waiting row and refuses a new
+offer while the clear is unconfirmed. Delayed callbacks cannot release the row.
+Once the same cancellation retries the clear successfully, the offer can reopen
+even if the following ownership query fails. The second check writes Pending and
+then throws. A cancellation cannot claim the surviving marker. An empty refresh
+on a new host leaves the row quiet. The exact fake payment still settles, fetching
+the unit once and acknowledging once without another press.
+
 Four more checks exercise replacement and cancellation. To reproduce the stale row,
 buy pending, reopen, revoke the fake payment, call only P45.09's `cancelPending`
 with the opening row, then reopen again. The row had returned to Offer but the
@@ -47,7 +56,8 @@ cancel anything. Separately, replacing the host during Launching leaves the
 scripted outcome untouched because each host uses its own P45.04 binding.
 
 The fake alone provides this cancellation authority. No coordinator handle crosses
-recreation. Real cancellation after restart, marker recovery across interrupted
+recreation. The unfinished clear is known only on the live host. Real cancellation
+after restart, marker recovery across interrupted
 writes, payment identity and expiry remain open.
 
 A second install has separate storage and no progress. The refund cases first assert
@@ -56,7 +66,7 @@ then exercises P45.11 explicitly. Production reconciliation and atomic publicati
 open. A failed query alone never authorizes removal. Never use the test's constant account
 or file assumptions in a real session.
 
-This compiles as a single test module to access J47's internal fake. The markers are local
+This compiles as a single test module to access J50's internal fake. The markers are local
 completion ordinals only. The surface assertion checks a model call and sheet visibility.
 Keep the real module graph, coordinator lifecycle, cryptographic verification, engine
 selection, delivery channel, P45.16, P44.20, actual saves, twin world hashes, Compose

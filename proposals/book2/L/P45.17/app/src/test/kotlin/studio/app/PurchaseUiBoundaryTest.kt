@@ -1,5 +1,6 @@
 package studio.app
 
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
@@ -75,6 +76,9 @@ class PurchaseUiBoundaryTest {
             }
         }
         private val pending = dir.resolve("pending")
+        private var clearUnconfirmed = false
+        var beforeMarker = {}
+        var afterMarker = {}
         val line = BuyProgress(pass, "waiting", restoredPending =
             if (Files.exists(pending)) ProductId(Files.readString(pending)) else null) { it.name }
         private val restored = line.row.takeIf { it.action == Action.None }
@@ -129,7 +133,11 @@ class PurchaseUiBoundaryTest {
             current = binding::current,
             pending = { product, waiting ->
                 check(product == pass)
+                clearUnconfirmed = !waiting
+                beforeMarker()
                 if (waiting) Files.writeString(pending, product.value) else Files.deleteIfExists(pending)
+                afterMarker()
+                clearUnconfirmed = false
             },
             publish = line::ownership,
         )
@@ -213,6 +221,8 @@ class PurchaseUiBoundaryTest {
             suspend fun deliver(state: BuyState): StoreResult<Entitlements> {
                 val reply = coordinator.update(handle, state)
                 if (!binding.current()) return Failure(StoreFailure.Rejected)
+                // Deletion can throw after taking effect. An earlier ambiguous write can also survive cancellation.
+                if (clearUnconfirmed || state == BuyState.Cancelled && waiting()) return reply
                 // A failed ownership query is not a failed press or a cancellation.
                 val event = if (state is BuyState.Purchased && reply is Failure && !waiting())
                     BuyState.Failed(reply.reason) else state
@@ -346,6 +356,64 @@ class PurchaseUiBoundaryTest {
         check(!host.waiting() && host.line.row == BuyProgress.Row(Action.Offer))
         check(host.offer().buyEnabled && presses == 1)
         host.locked()
+    }
+
+    @Test fun failedCancellationDoesNotReopenBuyBeforeTheClearSucceeds() = runBlocking {
+        for (deleted in listOf(false, true)) {
+            val dir = files.newFolder().toPath()
+            val host = Host(dir)
+            host.start()
+            host.enter(free)
+            host.finish()
+            check(host.buy(BuyState.Pending) is Value)
+            val quiet = host.line.row
+            val queries = ownershipQueries
+            val launches = presses
+            store.revoke(pass)
+            if (deleted) host.afterMarker = { throw IOException() } else host.beforeMarker = { throw IOException() }
+            check(host.callback(BuyState.Cancelled) == Failure(StoreFailure.Error))
+            check(host.waiting() == !deleted)
+            check(host.line.row === quiet && host.pressPassRow() == null) { "Buy reopened after failed cancellation" }
+            host.beforeMarker = {}
+            host.afterMarker = {}
+            for (late in listOf(BuyState.Pending, BuyState.Failed(StoreFailure.Error), paid)) {
+                check(host.callback(late) == Failure(StoreFailure.Rejected))
+                check(host.line.row === quiet && host.pressPassRow() == null)
+            }
+            check(ownershipQueries == queries && presses == launches)
+            host.locked()
+            ownershipFailure = StoreFailure.Unavailable
+            check(host.callback(BuyState.Cancelled) == Failure(StoreFailure.Unavailable))
+            check(!host.waiting() && host.line.row == BuyProgress.Row(Action.Offer))
+            check(host.callback(BuyState.Cancelled) == Failure(StoreFailure.Rejected))
+            check(ownershipQueries == queries + 1)
+            val reopened = Host(dir)
+            reopened.start()
+            check(!reopened.waiting() && reopened.offer().buyEnabled && presses == launches)
+            reopened.locked()
+            ownershipFailure = null
+        }
+    }
+
+    @Test fun ambiguousPendingWriteStaysQuietThroughCancellationAndRestart() = runBlocking {
+        val host = first()
+        host.afterMarker = { throw IOException() }
+        check(host.buy(BuyState.Pending) == Failure(StoreFailure.Error))
+        val payment = checkNotNull(store.pendingAttempt(pass))
+        val quiet = host.line.row
+        check(host.waiting() && quiet == BuyProgress.Row(Action.None, "waiting"))
+        host.afterMarker = {}
+        check(host.callback(BuyState.Cancelled) is Value)
+        check(host.waiting() && host.line.row === quiet && host.pressPassRow() == null)
+        host.locked()
+        val reopened = Host(files.root.toPath())
+        reopened.start()
+        check(reopened.waiting() && reopened.line.row == quiet && reopened.pressPassRow() == null)
+        reopened.locked()
+        check(store.settle(payment, paid))
+        repeat(2) { check(reopened.refresh() is Value) }
+        check(!reopened.waiting() && reopened.row() == EpisodeAccess.Ready && reopened.fetches == 1)
+        check(presses == 1 && acknowledgements == 1 && store.acknowledgements == setOf(paid.token))
     }
 
     @Test fun cancelledAttemptCannotAffectAnotherPress() = runBlocking {
