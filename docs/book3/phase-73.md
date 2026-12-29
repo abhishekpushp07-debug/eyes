@@ -217,7 +217,7 @@ Done when:
 
 ## P73.12 [S] :script:compiler: Everybody who made it
 
-Depends on: S01's binding files. Builder: A.
+Depends on: S01's binding files. Builder: lead (A checks).
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt`
