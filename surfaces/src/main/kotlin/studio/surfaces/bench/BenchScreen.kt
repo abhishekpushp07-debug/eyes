@@ -21,11 +21,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.bench.Bench
 import studio.kernel.AssetId
-import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundHour
+import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -52,35 +56,40 @@ public class BenchPhone(
     internal val words: @Composable () -> BenchWords,
 )
 
-/** What stays while the episode is played: every recording as it was left. */
+/** What stays while the episode is played: every recording as it was left, and what was shown and asked. */
 @Stable
 internal class BenchMemory {
     private val desks = mutableMapOf<AssetId, BenchDesk>()
+    private val forms = mutableMapOf<Int, Bench.Form>()
+    private var shown = SoundTable(emptyList(), emptyList())
 
-    /** [shown] is asked only for a recording that was never on the bench. What was shown once stays shown. */
-    fun desk(
-        note: AssetId,
-        shown: () -> List<SoundBench>,
-    ): BenchDesk? = desks[note] ?: shown().firstOrNull { it.note == note }?.let(::BenchDesk)?.also { desks[note] = it }
+    /** A locked or paused phone shows nothing new and takes nothing away. */
+    fun shown(now: SoundTable?): SoundTable = (now ?: shown).also { shown = it }
+
+    fun desk(note: AssetId): BenchDesk? =
+        desks[note] ?: shown.benches
+            .firstOrNull { it.note == note }
+            ?.let(::BenchDesk)
+            ?.also { desks[note] = it }
+
+    /** A question keeps its kind of answer, whatever the frame says while it is on its way. */
+    fun form(
+        question: Int,
+        now: Bench.Form?,
+    ): Bench.Form? = forms[question] ?: now?.also { forms[question] = it }
 }
-
-/** What a question adds to the bench: something [over] the strip, a [rail] below the map as wide as it, and the [bar] that answers. */
-@Immutable
-internal class BenchForm(
-    val over: @Composable () -> Unit = {},
-    val rail: @Composable () -> Unit = {},
-    val bar: @Composable () -> Unit,
-)
 
 /**
  * The bench: the recording above, what sounds in it below, and everything a thumb moves at the bottom, where it never shifts.
- * The question itself stands in the bar of the phone.
+ * The question itself stands in the bar of the phone, and [bar] answers it. Known [hours] can be laid on any recording at any
+ * time: a player may date one that nobody asks about.
  */
 @Composable
 internal fun benchScreen(
     desk: BenchDesk,
     phone: BenchPhone,
-    form: BenchForm,
+    hours: PersistentList<SoundHour>,
+    bar: @Composable () -> Unit,
 ) {
     val sounds = phone.sounds()
     DisposableEffect(desk, sounds) {
@@ -103,18 +112,19 @@ internal fun benchScreen(
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         recording(Modifier.weight(WHOLE), {
             strip(scene, desk.reel, hands, Modifier.fillMaxSize()) { desk.mark }
-            form.over()
+            laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
         }) { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) }
         Row(side.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             playKey(desk)
             Column(Modifier.weight(WHOLE)) {
                 stripMap(scene, desk.reel, hands) { desk.mark }
-                form.rail()
+                if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs)
             }
             wordsSwitch(reasons, { words.ask(!reasons.shown) })
         }
+        hourRail(hours, desk.clock, desk::lay, Modifier.padding(top = Studio.dimens.space8))
         faders(kinds, hands, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
-        Column(side.padding(bottom = Studio.dimens.space12)) { form.bar() }
+        Column(side.padding(bottom = Studio.dimens.space12)) { bar() }
     }
 }
 
@@ -173,4 +183,12 @@ private fun playKey(desk: BenchDesk) {
     }
 }
 
-private const val LEAST = 112
+/** The running time stands above the picture, and nothing is laid on it. */
+@Composable
+private fun figuresHigh() =
+    with(LocalDensity.current) {
+        Studio.type.label.lineHeight
+            .toDp()
+    }
+
+private const val LEAST = 64

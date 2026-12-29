@@ -42,6 +42,7 @@ internal class BenchShotsTest {
             "words-two-sides",
             "hours-laid",
             "bench-pin",
+            "bench-began",
             "rooms-different",
         )) {
             capture(name, small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))

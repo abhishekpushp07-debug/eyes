@@ -1,6 +1,6 @@
 package studio.surfaces.bench
 
-import studio.engine.bench.Mix
+import studio.engine.bench.Bench.Mix
 import studio.kernel.AssetId
 import studio.script.model.Words
 import studio.script.model.story.LayerKind
