@@ -2,15 +2,17 @@ package studio.engine.phone
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.SaveRig
 import studio.engine.SessionClock
+import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.followNotices
 import studio.engine.perform
 import studio.engine.sample
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.engine.sessionClock
-import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
@@ -64,6 +66,7 @@ internal object ExamSample {
     val foreign = Target.Thread(ThreadId("unknown"))
     const val RIGHT = "2580"
     const val GUESS = "1111"
+    const val OTHER_GUESS = "3333"
     private val base = sample()
     private val ash = ContactId("ash")
     private val nell = ContactId("nell")
@@ -160,7 +163,11 @@ internal object ExamSample {
         val reasons =
             listOf(
                 OptionDef("Down the middle", targets = listOf(Target.Text(RIGHT))),
-                OptionDef("Four times one", result = ChoiceResult.WRONG, targets = listOf(Target.Text(GUESS))),
+                OptionDef(
+                    "Four times one",
+                    result = ChoiceResult.WRONG,
+                    targets = listOf(GUESS, OTHER_GUESS).map(Target::Text),
+                ),
                 OptionDef("Give it back", result = ChoiceResult.WRONG),
             )
         val last = listOf(OptionDef("Yes"), OptionDef("No"))
@@ -188,7 +195,7 @@ internal object ExamSample {
         (title to episode).sessionClock().also {
             it.perform(Intent.SetPace(Pace.INSTANT))
             it.perform(Intent.Unlock())
-            it.followNotices()
+            it.goOn()
         }
 
     fun contents(
@@ -208,3 +215,30 @@ internal object ExamSample {
 
     const val ASK = 6
 }
+
+/** Follows the story and takes up every phone that is laid before the player, until a question waits or the episode ends. */
+internal fun SessionClock.goOn() {
+    repeat(PHONES) {
+        followNotices()
+        if (!director.state.value.director.locked) return
+        perform(Intent.Unlock())
+    }
+    followNotices()
+}
+
+/** The same with a save under it. */
+internal fun SaveRig.goOn(session: TitleSession) {
+    repeat(PHONES) {
+        session.intent(Intent.Unlock())
+        time.advance(A_WHILE)
+        while (session.state.value.director.mode == DirectorMode.WAITING_FOCUS) {
+            val screen = session.state.value.director
+            val next = screen.notices.last()
+            session.intent(if (screen.locked) Intent.Unlock(next) else Intent.Focus(next.context))
+            time.advance(A_WHILE)
+        }
+    }
+}
+
+private const val PHONES = 3
+private const val A_WHILE = 60_000L

@@ -3,7 +3,6 @@ package studio.engine.phone
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
-import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.perform
 import studio.engine.query.lockView
@@ -83,14 +82,29 @@ internal class ExamSessionTest {
         for (way in listOf(Input.Submit(LOCK, Target.Text(ExamSample.GUESS)), Input.Choose(LOCK, GUESSED))) {
             sample.open(sample.episode(lock = sample.lock())).use { time ->
                 val session = time.director
+                val before = session.journal.inputs.size
                 session.playFrom(session.state.value, way) { taken, _ -> assertTrue(taken) }
                 time.advanceUntilIdle()
                 val tried =
                     session.state.value.looks
                         .map { it.target.triedAt(sample.lock()) }
                 assertEquals(listOf<String?>(ExamSample.GUESS), tried, "$way")
-                assertEquals(1, session.journal.inputs.count { it == way })
+                assertEquals(before + 1, session.journal.inputs.size)
             }
+        }
+    }
+
+    /** One mistake, two spellings of it: the reason in the list is the same that he has typed already. */
+    @Test
+    fun whoeverHasTypedACodeDoesNotPayForItsReasonAgain() {
+        sample.open(sample.episode(lock = sample.lock())).use { time ->
+            val session = time.director
+            time.perform(Intent.Look(session.state.value.playback, Target.Text(ExamSample.OTHER_GUESS)))
+            val left = session.exam()?.left
+            session.playFrom(session.state.value, Input.Choose(LOCK, GUESSED)) { taken, _ -> assertTrue(taken) }
+            time.advanceUntilIdle()
+            assertEquals(1, session.state.value.looks.size)
+            assertEquals(left, session.exam()?.left)
         }
     }
 
@@ -130,20 +144,12 @@ internal class ExamSessionTest {
     private fun SaveRig.atTheLock(): TitleSession =
         open().also { session ->
             session.intent(Intent.SetPace(Pace.INSTANT))
-            session.intent(Intent.Unlock())
-            time.advance(A_WHILE)
-            while (session.state.value.director.mode == DirectorMode.WAITING_FOCUS) {
-                val screen = session.state.value.director
-                val next = screen.notices.last()
-                session.intent(if (screen.locked) Intent.Unlock(next) else Intent.Focus(next.context))
-                time.advance(A_WHILE)
-            }
+            goOn(session)
         }
 
     private fun minute(entry: LookEntry) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
 
     private companion object {
-        const val A_WHILE = 60_000L
         const val LOCK = 0
         const val GUESSED = 1
     }

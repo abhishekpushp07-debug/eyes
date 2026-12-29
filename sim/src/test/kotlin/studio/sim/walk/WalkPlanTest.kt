@@ -2,10 +2,13 @@ package studio.sim.walk
 
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
+import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
 import studio.engine.world.World
+import studio.kernel.ThreadId
+import studio.script.model.ir.Target
 import studio.sim.LocalSimulation
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -37,6 +40,15 @@ internal class WalkPlanTest {
             assertEquals(told.sorted(), told)
         }
         assertTrue(season(Road.WrongFirst).sumOf { it.beats.size } > season(Road.Best).sumOf { it.beats.size })
+    }
+
+    @Test
+    fun `no road holds a wrong thing that only the screen would know of`() {
+        val misses =
+            roads.flatMap(::season).flatMap { it.beats }.filter { beat ->
+                (beat.input as? Input.Submit)?.target == Target.Message(ThreadId("unknown"), "")
+            }
+        assertEquals(emptyList(), misses)
     }
 
     private fun season(road: Road): List<WalkPlan> {

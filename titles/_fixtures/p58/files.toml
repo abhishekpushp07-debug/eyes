@@ -1,0 +1,57 @@
+# Everything of the found phone appears when its screen has lit up.
+[[folder]]
+id = "papers"
+name = "Papers"
+[[folder]]
+id = "shed"
+name = "Shed"
+
+[[file]]
+id = "cars"
+folder = "papers"
+name = "Shared car, 9 May"
+kind = "log"
+date = "9 May 2031"
+log = "cars"
+visibleFrom = { episode = 1, anchor = 'message(found-rosa, "The van is yours")' }
+[[file]]
+id = "charge"
+folder = "papers"
+name = "Battery, 9 May"
+kind = "log"
+date = "9 May 2031"
+log = "charge"
+visibleFrom = { episode = 1, anchor = 'message(found-rosa, "The van is yours")' }
+[[file]]
+id = "hire"
+folder = "papers"
+name = "Hire note"
+kind = "document"
+date = "2 May 2031"
+doc = "hire"
+visibleFrom = { episode = 1, anchor = 'message(found-rosa, "The van is yours")' }
+[[file]]
+id = "year"
+folder = "papers"
+name = "Garden Beds, last year"
+kind = "old-chat"
+date = "31 Dec 2030"
+thread = "found-year"
+visibleFrom = { episode = 1, anchor = 'message(found-rosa, "The van is yours")' }
+
+[[file]]
+id = "keys"
+folder = "shed"
+name = "Who has a key"
+kind = "document"
+date = "3 May 2031"
+doc = "keys"
+visibleFrom = { episode = 1, anchor = 'message(found-rosa, "The van is yours")' }
+[[file]]
+id = "lease"
+folder = "shed"
+name = "Lease of the shed"
+kind = "document"
+date = "14 Jul 2030"
+doc = "lease"
+visibleFrom = { episode = 1, anchor = 'message(found-rosa, "The van is yours")' }

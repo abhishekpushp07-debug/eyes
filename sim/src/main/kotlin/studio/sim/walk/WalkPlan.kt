@@ -10,9 +10,12 @@ import studio.kernel.Rng
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.sim.FirstRight
+import studio.sim.Move
+import studio.sim.MoveKind
 import studio.sim.OptionKey
 import studio.sim.Policy
 import studio.sim.Random
+import studio.sim.RunTrace
 import studio.sim.Stop
 import studio.sim.VmRun
 import studio.sim.WrongFirst
@@ -75,11 +78,7 @@ public class WalkPlan internal constructor(
             before: Carry = Carry(),
         ): WalkPlan {
             val stands = mutableListOf<Stand>()
-            val play = VmRun(episode, title.manifest.vocab) { stands.add(it.stand()) }
-            val run = play.play(World.start(title, episode, before), road.policy(), Rng(road.seed()))
-            check(run.stop == Stop.ENDED) {
-                "Episode ${episode.header.episode} on $road stops at input ${run.journal.size}: ${run.stop}"
-            }
+            val run = road.play(title, episode, before) { stands.add(it.stand()) }
             val beats = run.journal.zip(stands.drop(OPENING), ::Beat).toPersistentList()
             val after = checkNotNull(run.world.result).carry
             return WalkPlan(title, episode, road, before, stands.first(), beats, after, run.picks.keys)
@@ -91,12 +90,33 @@ public class WalkPlan internal constructor(
 
 public fun Step.stand(): Stand = Stand(world.seq, WorldHash.of(world))
 
-private fun Road.policy(): Policy<Input> =
-    when (this) {
-        Road.Best -> FirstRight()
-        Road.WrongFirst -> WrongFirst()
-        is Road.Seeded -> Random()
+/** Fails when the road does not reach an end, and says where. */
+internal fun Road.play(
+    title: TitlePack,
+    episode: EpisodePack,
+    before: Carry,
+    observe: (Step) -> Unit = {},
+): RunTrace<World, Input> {
+    val play = VmRun(episode, title.manifest.vocab, observe)
+    val run = play.play(World.start(title, episode, before), policy(), Rng(seed()))
+    check(run.stop == Stop.ENDED) {
+        "Episode ${episode.header.episode} on $this stops at input ${run.journal.size}: ${run.stop}"
     }
+    return run
+}
+
+private fun Road.policy(): Policy<Input> {
+    val player: Policy<Input> =
+        when (this) {
+            Road.Best -> FirstRight()
+            Road.WrongFirst -> WrongFirst()
+            is Road.Seeded -> Random()
+        }
+    return Policy { moves, history, rng -> player.choose(moves.filterNot { it.isMiss }, history, rng) }
+}
+
+/** A wrong thing that no option names is counted by the tool on the screen. The engine never hears of it. */
+private val Move<Input>.isMiss: Boolean get() = kind == MoveKind.TARGET && key == null
 
 private fun Road.seed(): Long = if (this is Road.Seeded) seed else FIXED_SEED
 

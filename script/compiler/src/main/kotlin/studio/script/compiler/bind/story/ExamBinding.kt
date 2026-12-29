@@ -1,6 +1,8 @@
 package studio.script.compiler.bind.story
 
 import studio.kernel.ContactId
+import studio.kernel.FlagExpr
+import studio.kernel.FlagId
 import studio.kernel.PhoneId
 import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
@@ -8,6 +10,7 @@ import studio.script.compiler.resolve.Turn
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
@@ -98,8 +101,28 @@ internal class PhoneStory(
     ): Boolean =
         from < to &&
             ops.withIndex().none { (pc, op) ->
-                op is Op.JumpUnless && from in pc.inc() until op.to && to !in pc.inc() until op.to
+                op is Op.JumpUnless && from in op.road(pc) && to !in op.road(pc) && !op.expr.again(pc, to)
             }
+
+    /** The way to [to] asks for the same flags once more. A flag stays, so all were set before line [since] already. */
+    private fun FlagExpr.again(
+        since: Int,
+        to: Int,
+    ): Boolean =
+        ops.withIndex().any { (pc, op) ->
+            op is Op.JumpUnless && to in op.road(pc) && op.expr.terms.containsAll(terms) &&
+                terms.none { !it.negated && it.flag in set(since, pc) }
+        }
+
+    private fun set(
+        from: Int,
+        to: Int,
+    ): Set<FlagId> =
+        questions
+            .filter { it.pc < to && (it.pc > from || it.def.resolve == Resolution.OPTIONAL) }
+            .flatMapTo(mutableSetOf()) { question -> question.def.options.flatMap { it.flags } }
+
+    private fun Op.JumpUnless.road(pc: Int): IntRange = pc.inc() until to
 
     private fun first(): Hand? = turn?.let { Hand(it.device.id, it.holder, BEFORE) }
 

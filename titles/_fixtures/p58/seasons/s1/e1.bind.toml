@@ -1,0 +1,171 @@
+# The picture. Its file says two hours before, whatever the message says.
+[[art]]
+at = 'message(mine-nell, "This is from just now")'
+assets = ["gate"]
+alt = "A green gate in low sun."
+[[photo]]
+asset = "gate"
+phone = "mine"
+at = 'message(mine-nell, "This is from just now")'
+made = "9 May 2031, 08.02"
+device = "Rear camera"
+place = "Mill Lane"
+[[choice]]
+at = "FIND · When was this picture made?"
+[[choice.option]]
+at = "Two hours ago"
+targets = ['detail(gate, made)']
+[[choice.option]]
+at = "Just now"
+targets = ['detail(gate, sent)']
+
+# The bag. What lies in the phone takes twice the time that there is.
+[[exam]]
+phone = "found"
+minutes = 16
+note = "Bag 4, store room, shelf by the window"
+custodian = "nell"
+
+[[lock]]
+id = "glass"
+pad = { kind = "digits", length = 4, marks = [0, 1, 4, 7] }
+minutes = 4
+before = { phone = "found" }
+at = "UNLOCK · What opens the phone?"
+clues = ['message(mine-nell, "He moved into")']
+[[choice]]
+at = "UNLOCK · What opens the phone?"
+[[choice.option]]
+at = "The day he moved in"
+targets = ['text("1407")']
+[[choice.option]]
+at = "Four times the same key"
+targets = ['text("1111")']
+[[choice.option]]
+at = "Put it back"
+onTimeout = true
+
+[[choice]]
+at = "FIND · Where was the van at eight?"
+[[choice.option]]
+at = "In the yard"
+targets = ['row(cars, 2)']
+[[choice.option]]
+at = "On the road"
+targets = ['row(cars, 3)']
+[[choice.option]]
+at = "Leave the papers"
+onTimeout = true
+
+[[lock]]
+id = "shed"
+pad = { kind = "pattern", length = 5 }
+minutes = 4
+before = { folder = "shed" }
+at = "UNLOCK · What opens the folder?"
+clues = ['message(found-rosa, "Then draw")', 'hotspot(shed-door, letter)']
+[[choice]]
+at = "UNLOCK · What opens the folder?"
+[[choice.option]]
+at = "The letter on the shed"
+targets = ['text("14789")']
+[[choice.option]]
+at = "The first letter of his name"
+targets = ['text("14753")']
+[[choice.option]]
+at = "Leave the folder"
+onTimeout = true
+
+[[choice]]
+at = "FIND · Who else has a key?"
+[[choice.option]]
+at = "Lorne has"
+targets = ['line(keys, 2)']
+[[choice.option]]
+at = "Nobody"
+targets = ['line(keys, 1)']
+[[choice.option]]
+at = "Leave the folder"
+onTimeout = true
+
+# What lies on the found phone.
+[[art]]
+at = 'message(found-rosa, "I painted a letter")'
+assets = ["shed-door"]
+alt = "A shed door with a large L in white paint."
+[[art.regions]]
+id = "letter"
+shape = "rect"
+coords = [0.35, 0.25, 0.30, 0.45]
+altLabel = "The letter L"
+
+[[album]]
+id = "yard"
+name = "Yard"
+phone = "found"
+[[photo]]
+asset = "yard-morning"
+phone = "found"
+album = "yard"
+made = "8 May 2031, 07.10"
+device = "Rear camera"
+place = "Mill Lane"
+[[photo]]
+asset = "yard-van"
+phone = "found"
+album = "yard"
+made = "8 May 2031, 07.12"
+device = "Rear camera"
+place = "Mill Lane"
+[[photo]]
+asset = "yard-table"
+phone = "found"
+album = "yard"
+[[photo]]
+asset = "bed-six-a"
+phone = "found"
+burst = "bed"
+made = "6 May 2031, 18.30"
+[[photo]]
+asset = "bed-six-b"
+phone = "found"
+burst = "bed"
+made = "6 May 2031, 18.30"
+[[photo]]
+asset = "bus-times"
+phone = "found"
+kind = "screenshot"
+made = "7 May 2031, 21.15"
+deleted = "8 May 2031, 06.40"
+
+[[log]]
+id = "cars"
+kind = "cars"
+columns = ["Place"]
+rows = [
+  {time="07:31", text="Engine off", cells=["Yard"]},
+  {time="08:00", text="Doors locked", cells=["Yard"]},
+  {time="09:20", text="Engine on", cells=["Mill Lane"]},
+  {time="09:48", text="Engine off", cells=["Depot"]},
+]
+[[log]]
+id = "charge"
+kind = "battery"
+columns = ["Charge"]
+rows = [
+  {time="06:10", text="On the cable", cells=["32 %"]},
+  {time="07:50", text="Off the cable", cells=["96 %"]},
+  {time="09:55", text="In use", cells=["58 %"]},
+]
+[[doc]]
+id = "hire"
+template = "typed"
+pages = ["Van 3, by the hour.\nReturn it with a full tank."]
+[[doc]]
+id = "keys"
+template = "typed"
+pages = ["One key: Kit.\nSecond key: Lorne.\nThe third one is lost."]
+[[doc]]
+id = "lease"
+template = "typed"
+pages = ["The shed behind the yard house.\nFrom 14 July, year by year."]

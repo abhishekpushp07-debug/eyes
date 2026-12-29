@@ -48,14 +48,19 @@ picture of each stop, how long it takes a player, what could not be found or pre
 
 Files: `sim/src/main/kotlin/studio/sim/walk/WalkPlan.kt`, its test
 
-One episode on one road, from any title, season, episode and carry: the start and a list of beats. A beat is the input, the rows revealed and the
-hash of the world after it. Made by a `Policy`, never by hand, and the same for the same seed. The next episode starts from the carry of the last.
+One episode on one road, from any title, season, episode and carry: the start and a list of beats. A beat is the input and where the story stands after
+it: the rows told and the hash of the world. Made by a `Policy`, never by hand, and the same for the same seed. The next episode starts from the carry of the last.
 
 ```kotlin
-public data class Beat(val input: Input, val revealed: Int, val hash: String)
-public class WalkPlan(val road: Road, val pack: EpisodePack, val beats: List<Beat>, val carry: Carry)
-public sealed interface Road { data object Best; data object WrongFirst; data class Seeded(val seed: Long); data class Through(val ending: String); data class Taking(val options: Set<OptionKey>) }
+public data class Stand(val told: Int, val hash: String)
+public data class Beat(val input: Input, val after: Stand)
+public class WalkPlan(val title: TitlePack, val pack: EpisodePack, val road: Road, val before: Carry, val opening: Stand, val beats: List<Beat>, val after: Carry)
+public sealed interface Road { data object Best; data object WrongFirst; data class Seeded(val seed: Long) }
 ```
+
+- There is no road through a named ending or a named answer: a cover (P66.02) finds a seed for each, and a seed is shorter to write down and to play again.
+- A wrong thing that no option names is no beat. The tool on the screen counts it, and the engine never hears of it.
+- One answer can be handed in as its number, as the thing itself or from the list. The inputs differ then and the stands do not, so a walk compares stands.
 
 Done when:
 - [SIM] every episode of the practice title gives equal plans twice; a plan replayed through `Replayer` ends in its last hash
@@ -66,6 +71,18 @@ Files: `sim/src/main/kotlin/studio/sim/walk/WalkRoads.kt`, its test
 
 From robot runs: choose roads one after the other, each time the one that takes most of what is still untaken: options, tools, pages, endings, passages.
 Report what no run ever took, by row, never by its text.
+
+```kotlin
+public object WalkRoads { fun of(title: TitlePack, pack: EpisodePack, before: Carry = Carry(), runs: Int = 400): Cover }
+public class Cover(val roads: List<Road>, val untaken: List<Place>)
+public sealed interface Place { data class Passage(val op: Int); data class Answer(val op: Int, val option: Int); data class Ending(val row: Int) }
+```
+
+- The players are the best, the one who is wrong first, and `runs` random ones. When one of them gets stuck there is no cover, but a sentence with his road.
+- A tool and a page are taken with the instruction that asks for them. An ending counts here when it can be decided on this evening alone; with an epilogue
+  its scenes are passages of that episode. What hangs on an earlier evening is P66.19's.
+- `untaken` is what the chosen roads leave out: usually what nobody could reach, and with twelve roads perhaps what found no room. What follows
+  a missing instruction is missing for the same reason and is not named again.
 
 Done when:
 - [SIM] the cover of each fixture takes every option that any of 400 runs took; an option nobody can reach is named; at most twelve roads an episode
