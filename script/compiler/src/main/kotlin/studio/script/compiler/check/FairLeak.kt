@@ -1,7 +1,6 @@
 package studio.script.compiler.check
 
 import studio.kernel.ContactId
-import studio.kernel.Fold
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
@@ -12,6 +11,7 @@ import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 import studio.script.model.story.Leak
 import studio.script.model.story.LedgerBook
 import studio.script.model.story.sharedWords
@@ -118,7 +118,7 @@ internal class FairLeak(
         targets.any { target ->
             when (target) {
                 is ContactTarget -> target.id in readers(copy)
-                is Target.Message -> target.thread == copy.thread && target.fragment == Fold.normalize(copy.text)
+                is Target.Message -> target.thread == copy.thread && target.fragment == copy.text.asItStands()
                 else -> false
             }
         }
