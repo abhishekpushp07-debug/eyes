@@ -34,10 +34,12 @@ internal sealed interface SenderLoad {
         val thread: String?,
     ) : SenderLoad
 
-    class Ready(private val services: Map<String, String>) : SenderLoad {
+    class Ready(private val threads: Map<String, String?>) : SenderLoad {
+        operator fun contains(thread: String): Boolean = thread in threads
+
         /** A null result leaves the ordinary thread skin and all existing actions untouched. */
-        fun service(thread: String, noReplies: () -> String): ServiceSender? {
-            val name = services[thread] ?: return null
+        inline fun service(thread: String, noReplies: () -> String): ServiceSender? {
+            val name = threads[thread] ?: return null
             return ServiceSender(name, noReplies())
         }
     }
@@ -46,6 +48,9 @@ internal sealed interface SenderLoad {
 private fun isServiceName(value: String): Boolean =
     value.isNotEmpty() && value.codePoints().allMatch(Character::isLetterOrDigit)
 
+private fun isNotice(value: String): Boolean =
+    value.isNotBlank() && value.none { it in "\n\r\u000B\u000C\u0085\u2028\u2029" }
+
 /** A service has no contact route or avatar reference, even when history is empty. */
 internal class ServiceSender(
     val name: String,
@@ -53,7 +58,7 @@ internal class ServiceSender(
 ) {
     init {
         require(isServiceName(name))
-        require(notice.isNotBlank() && notice.none { it in "\n\r\u0085\u2028\u2029" })
+        require(isNotice(notice))
     }
 
     enum class Action { COMPOSE, CALL, CONTACT_PAGE }
@@ -64,7 +69,38 @@ internal class ServiceSender(
     val actions: Set<Action> = emptySet()
 }
 
-/** Validate both kinds of history before exposing any thread. Retain only service names. */
+/** One per conversation surface. Rebinding also revokes any callbacks retained by a recycled view. */
+internal class SenderHost {
+    private var current: Any? = null
+
+    class Binding(
+        val service: ServiceSender?,
+        private val actions: Map<ServiceSender.Action, () -> Unit>,
+    ) {
+        operator fun get(action: ServiceSender.Action): (() -> Unit)? = actions[action]
+    }
+
+    fun bind(
+        senders: SenderLoad.Ready,
+        thread: String,
+        actions: Map<ServiceSender.Action, () -> Unit>,
+        noReplies: () -> String?,
+    ): Binding? {
+        val visit = Any()
+        current = visit
+        if (thread !in senders) return null
+        val service = senders.service(thread) { noReplies()?.takeIf(::isNotice) ?: return null }
+        if (current !== visit) return null
+        if (service != null) return Binding(service, emptyMap())
+        return Binding(null, actions.mapValues { (_, perform) -> { if (current === visit) perform() } })
+    }
+
+    fun clear() {
+        current = null
+    }
+}
+
+/** Validate both kinds of history before exposing any thread. Keep the thread IDs and service names. */
 internal fun loadSenders(
     contacts: Iterable<Sender>,
     threads: Iterable<SenderThread>,
@@ -82,14 +118,15 @@ internal fun loadSenders(
     }
 
     val conversations = mutableMapOf<String, SenderThread>()
-    val services = mutableMapOf<String, String>()
+    val serviceNames = mutableMapOf<String, String?>()
     for (thread in threads) {
         if (thread.id.isBlank() || conversations.put(thread.id, thread) != null) {
             return SenderLoad.Rejected(SenderIssue.INVALID_THREAD, null, thread.id)
         }
+        serviceNames[thread.id] = null
         val peer = thread.directPeer ?: continue
         val sender = cast[peer] ?: return SenderLoad.Rejected(SenderIssue.INVALID_CONTACT, peer, thread.id)
-        if (sender.kind == SenderKind.SERVICE) services[thread.id] = sender.name
+        if (sender.kind == SenderKind.SERVICE) serviceNames[thread.id] = sender.name
     }
 
     for (history in listOf(seeds, scripted)) {
@@ -103,5 +140,5 @@ internal fun loadSenders(
             if (room.directPeer != speaker) return SenderLoad.Rejected(SenderIssue.INVALID_THREAD, speaker, thread)
         }
     }
-    return SenderLoad.Ready(services)
+    return SenderLoad.Ready(serviceNames)
 }

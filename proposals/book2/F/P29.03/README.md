@@ -2,6 +2,8 @@
 
 P29.03 is an isolated Kotlin draft. Service classification comes from declared cast entries and direct peers. A seeded service conversation has a generic glyph and a localized single-line notice. It exposes no composer, call action or contact page. The loader checks seeds and script events for a service speaking into a group. Ordinary senders retain the host's existing behavior.
 
+Bind the current thread through one `SenderHost` per conversation surface. Use its returned actions for compose, call and contact taps. A service binding carries the notice and glyph with all three actions absent. An undeclared thread or a missing or multiline service notice returns no binding, so clear the view. Rebinding or calling `clear()` on disposal revokes earlier actions.
+
 SenderKind is a projection. The real cast loader, the existing player identity, thread and navigation adapters, localized notice and Android list screenshot remain to be integrated and checked.
 
 ## Reproduce the isolated JVM check

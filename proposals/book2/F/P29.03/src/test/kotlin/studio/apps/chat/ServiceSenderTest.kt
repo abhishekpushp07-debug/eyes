@@ -7,6 +7,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.apps.chat.skin.Sender
+import studio.apps.chat.skin.SenderHost
 import studio.apps.chat.skin.SenderIssue
 import studio.apps.chat.skin.SenderKind
 import studio.apps.chat.skin.SenderLoad
@@ -39,6 +40,53 @@ internal class ServiceSenderTest {
         assertFalse(ServiceSender.Action.COMPOSE in model.actions)
         assertFalse(ServiceSender.Action.CALL in model.actions)
         assertFalse(ServiceSender.Action.CONTACT_PAGE in model.actions)
+    }
+
+    @Test
+    fun rebindingRevokesOldActionsEvenWhenReturningToTheSamePerson() {
+        val ready = loadSenders(contacts, threads, listOf(Speech("inbox", "a")), emptyList()) as SenderLoad.Ready
+        val host = SenderHost()
+        val hits = mutableListOf<ServiceSender.Action>()
+        val offered = ServiceSender.Action.entries.associateWith { action -> { hits += action } }
+        val person = checkNotNull(host.bind(ready, "direct", offered) { error("unnecessary lookup") })
+        val saved = offered.keys.map { checkNotNull(person[it]) }
+        val inbox = checkNotNull(host.bind(ready, "inbox", offered) { "fixture" })
+        assertEquals("fixture", inbox.service?.notice)
+        for (action in offered.keys) assertNull(inbox[action])
+        saved.forEach { it() }
+        val call = ServiceSender.Action.CALL
+        val back = checkNotNull(host.bind(ready, "direct", mapOf(call to offered.getValue(call))) { null })
+        saved.forEach { it() }
+        assertNull(back[ServiceSender.Action.COMPOSE])
+        val invoke = checkNotNull(back[call])
+        invoke()
+        host.clear()
+        invoke()
+        assertEquals(listOf(call), hits)
+    }
+
+    @Test
+    fun missingOrInvalidNoticeNeverRestoresTheComposerOrAnEarlierBinding() {
+        val ready = loadSenders(contacts, threads, emptyList(), emptyList()) as SenderLoad.Ready
+        val host = SenderHost()
+        val compose = ServiceSender.Action.COMPOSE
+        val offered = mapOf(compose to { error("stale composer") })
+        for (notice in listOf(null, "", "a\nb", "a\u000Bb", "a\u000Cb")) {
+            val saved = checkNotNull(host.bind(ready, "direct", offered) { null }?.get(compose))
+            assertNull(host.bind(ready, "inbox", offered) { notice })
+            saved()
+        }
+    }
+
+    @Test
+    fun staleThreadIdCannotAcquireOrdinaryActions() {
+        val ready = loadSenders(contacts, threads, emptyList(), emptyList()) as SenderLoad.Ready
+        val host = SenderHost()
+        val call = ServiceSender.Action.CALL
+        val offered = mapOf(call to { error("stale call") })
+        val saved = checkNotNull(host.bind(ready, "direct", offered) { null }?.get(call))
+        assertNull(host.bind(ready, "missing", offered) { error("unnecessary lookup") })
+        saved()
     }
 
     @Test
