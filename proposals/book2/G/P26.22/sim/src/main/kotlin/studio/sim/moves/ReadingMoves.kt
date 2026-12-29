@@ -1,6 +1,10 @@
 package studio.sim.moves
 
+import studio.engine.vm.Block
 import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.ChoiceResult
 import studio.sim.Move
 import studio.sim.MoveKind
@@ -25,6 +29,38 @@ internal object ReadingMoves {
     ) {
         val inputs get() = moves.map { it.input }
         val probes get() = moves.count { it.key == null }
+    }
+
+    /** Materialize only selectable rows from this step. Duplicate identities cannot be disambiguated by Submit. */
+    data class Visible(
+        val lines: List<Pair<Target, String>>,
+        val chips: List<Target>,
+        val capacity: Int,
+        val panels: List<Target>,
+    )
+
+    private fun List<Target>.uniqueRows(): List<Target> =
+        groupingBy { it }.eachCount().filterValues { it == 1 }.keys.toList()
+
+    /** Run miss probes on the same immutable fork. No history or option credit is committed here. */
+    fun inspect(pack: EpisodePack, step: Step, seed: Rng, visible: (Step) -> Visible?): Batch? {
+        val index = (step.block as? Block.NeedsChoice)?.interaction ?: return null
+        val pending = step.world.pending
+        if (pending.interaction != index) return null
+        val question = pack.interactions.getOrNull(index) ?: return null
+        val rows = visible(step) ?: return null
+        if (rows.capacity < 0) return null
+        val lines = rows.lines.groupBy { it.first }.filterValues { it.size == 1 }.mapValues { it.value.single().second }
+        val tried = pending.attempt(index).tried
+        val batch = collect(index, question, tried, lines, rows.chips.uniqueRows(), rows.capacity,
+            rows.panels.uniqueRows(), seed)
+        for (move in batch.moves) {
+            if (move.key != null) continue
+            val next = Vm.apply(pack, step.world, move.input).getOrNull() ?: return null
+            if (next.block != step.block || next.world.pending.interaction != index ||
+                next.world.pending.attempt(index).tried != tried) return null
+        }
+        return batch
     }
 
     fun collect(

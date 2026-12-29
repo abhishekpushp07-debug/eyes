@@ -26,3 +26,14 @@ ambiguous. Treat that as a binding error. Never transfer this metadata into the 
 
 The host uses pinned SessionTypes and policies. Live eligibility, VM miss retention,
 the original mini and campaign completion remain open. Keep P26.05, P26.21, P11.02 and SIM open.
+
+Use ReadingMoves.inspect with the current pack and Step before invoking a policy. The callback
+must take its visible rows from that same step. Only unique identities survive. The cursor and
+tried options come from the VM. Every unbound submission runs on a discarded fork of that world.
+A null result indicates no valid batch. Record it separately, never as successful coverage.
+A fault, closed or switched prompt, or a newly tried option on a miss invalidates the batch.
+
+The same command extracts Block, Step and the Vm.apply signature from the technical reference.
+The fixture supplies host lists, a reduced world and a controllable reducer. It verifies
+that the adapter detects an illegal transition. Real disclosure, VM behavior and campaign
+completion still require integration evidence.
