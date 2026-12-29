@@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
+import studio.script.compiler.paper.PaperRules
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.story.StoryTable
@@ -90,6 +91,7 @@ internal class SeasonRules(
                 // 57
                 // 58
                 // 59
+                PaperRules,
                 // 61
                 // 62
                 // 63
