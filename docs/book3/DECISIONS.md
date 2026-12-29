@@ -209,3 +209,11 @@ and we would not fit).
     the three reports it waits for. S11: the engine's commit stands in every report and form, and "seen" is compared with the number of files in `index.json`. As P75.02 of `phase-75.md` says:
     S04 writes `missing.json` (`studioc missing --json`), S13 `media.json`, S15 `endings.json`; each puts it as a done-when into an order of its own. Beside that three new lines wait for people: three first-time players, a reader for each language, memory and battery over the season.
 76. A live room stands still while the app is in the background, on purpose: whoever is called away loses nothing.
+
+Fifteenth round, 29 December, 09:25 UTC.
+
+77. S09 puts its four lines for a message set for later (P63.27) into `StoryTables.kt` and `Lowering.kt` itself, at its next join; S01 is told and says no only with a reason. One test compiles
+    a small title with such a message from the text to the pack, and one shows that every other title comes out byte for byte as before.
+78. `watch` and `ledger` as picture tables (S03, 0d3497c15): right, on the condition of 68. `VisibleToolOptions.visibleInput` lets an answer to `leak` through only if `frame.leak()` holds it, and that
+    reads the ledger. So a mended row restarts nobody any more, but an answer already given may be refused on replay until S02's next journal is joined. S03 adds the test: answer given, row
+    changed, save opened, the answer stands; the same for the way chosen under `channel`. No update with a changed row goes out before that.
