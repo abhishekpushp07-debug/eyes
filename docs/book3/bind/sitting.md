@@ -57,7 +57,7 @@ P04 = "nell"                                       # this paper speaks with her 
 | `sitting.move.answer` | `option`, `by`, `item` | option start, cast id, target | required |
 | `sitting.degree` | `id`, `words` | words | required |
 | `sitting.degree` | `when` | flags as in `% IF` | absent |
-| `sitting.voices` | a pin or a file | cast id, pin or file | empty |
+| `sitting.voices` | a pin, a file or an unknown number | cast id, pin or file | empty |
 
 - What the player sees of a question comes from `[[choice]]` as always: `targets`, `deadline`, `until`, `route`. A move gives it its tool, unless the
   prompt's keyword or `tool` already chose one.
@@ -65,3 +65,24 @@ P04 = "nell"                                       # this paper speaks with her 
 - How the script calls a seated person comes from the cast: the name and every alias. In a room `Name: "words"` is speech.
 - A window needs something of the player's between its question and its `until`: a question that waits, or a line of his own. The story runs on
   until it meets one, so a window without it opens and shuts in the same breath.
+
+## `chain(..)`: any two of these
+
+```toml
+[[choice]]
+at = "What carries it?"
+[[choice.claim]]
+id = "shut"
+from = 'message(nell, "I closed")'
+[[choice.option]]
+at = "Her paper and his word"
+targets = ['chain(shut, 2, pin(P01), line(register, 4), message(kit, "I was"))']
+```
+
+Any two of these that are not one voice carry the claim, in any order. The number is the number of voices, `2` or more. At most 60 ways fit in one
+chain, so eight proofs make every group of three and nine do not. The same proofs may not stand in two options.
+
+- **A message** speaks with its sender. **A pin** speaks with the message it was cut from, else as `[sitting.voices]` says, else for itself.
+  **A line, a row and a file** speak as `[sitting.voices]` says, else with their paper. Two lines of one paper are one voice.
+- **An unknown number** is a voice of its own until the player knows better. `caller = "P07"` and `P07 = "nell"` say: whoever holds P07 knows that
+  the number is Nell's.

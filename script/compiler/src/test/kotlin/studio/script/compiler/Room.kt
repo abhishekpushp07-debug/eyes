@@ -90,6 +90,20 @@ internal class Room(
             kind = "CHAT"
             host = "chat"
             members = ["ash", "nell"]
+            [[threads]]
+            id = "caller-line"
+            written = "+44 001"
+            title = "+44 001"
+            kind = "CHAT"
+            host = "chat"
+            members = ["ash", "caller"]
+            [[threads]]
+            id = "hidden"
+            written = "Number withheld"
+            title = "Number withheld"
+            kind = "UNKNOWN_NUMBER"
+            host = "chat"
+            members = ["ash", "kit"]
             """.trimIndent()
 
         fun of(
