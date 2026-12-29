@@ -25,6 +25,7 @@ import studio.apps.chat.thread.HeaderActions
 import studio.apps.chat.thread.HeaderState
 import studio.apps.chat.thread.HeaderWords
 import studio.apps.chat.thread.LocalSign
+import studio.apps.chat.thread.ShownSign
 import studio.apps.chat.thread.threadHeader
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -36,12 +37,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+private const val AGAIN = "online, and online again"
+
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class SignLabelShotsTest {
-    private val words = HeaderWords("online", { "last seen $it" }, { it.joinToString() }, { a, b -> "$a $b" })
+    private val words = HeaderWords("online", { "last seen $it" }, { it.joinToString() }, { a, b -> "$a $b" }, AGAIN)
     private val actions = HeaderActions("Back", {}, {}, "Call unavailable", "Video unavailable")
     private val label = sampleRow(1).label.copy(title = "Tove Lindqvist-Aaltonen")
     private val here = HeaderState(label, online = true)
@@ -53,7 +56,7 @@ internal class SignLabelShotsTest {
         signed: Boolean,
         dark: Boolean = false,
     ) {
-        CompositionLocalProvider(LocalSign provides mutableStateOf(signed)) {
+        CompositionLocalProvider(LocalSign provides ShownSign(signed, signed)) {
             actions.threadHeader(mutableStateOf(state), sampleStyle(dark), words, null) {
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(Icons.More, "More") }
             }
@@ -81,7 +84,8 @@ internal class SignLabelShotsTest {
     @Test
     fun theHeadingAndTheAnnouncementSayTheSameAsTheScreen() {
         assertSpoken(here, signed = false, "online", "")
-        assertSpoken(here, signed = true, "online, online", "online, online")
+        assertSpoken(here, signed = true, AGAIN, AGAIN)
+        assertSpoken(here.copy(typing = true), signed = true, "typing…, online", AGAIN)
         assertSpoken(away, signed = false, "last seen 18.24", "")
         assertSpoken(away, signed = true, "online", "online")
     }
@@ -129,7 +133,7 @@ internal class SignLabelShotsTest {
         val signed = mutableStateOf(false)
         val content: @Composable () -> Unit = {
             StudioTheme {
-                CompositionLocalProvider(LocalSign provides signed) {
+                CompositionLocalProvider(LocalSign provides ShownSign(signed.value)) {
                     threadHeader(mutableStateOf(here), sampleStyle(), words, actions)
                 }
             }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
+import studio.engine.session.SessionNotice
 import studio.engine.session.SessionState
 import studio.script.model.seal.BuildMark
 import java.io.File
@@ -28,11 +29,16 @@ public class PanelDesk(
     private val notes = File(drawer, "words.jsonl")
     private val pause = File(drawer, "pause.json")
     private val seen = File(drawer, "replies.jsonl")
+    private val fallen = File(drawer, "fell")
     private val current = MutableStateFlow(load(mark))
     private val shown = MutableStateFlow<PanelLine?>(null)
     private var watch = watch()
     private var gone = false
     private var look: List<Any?> = emptyList()
+    private var noticed: SessionNotice? = null
+
+    /** What broke, until there is a line again at which it can be written down. */
+    private var broken: List<BrokenHow> = listOf(BrokenHow.FELL).filter { fallen.isFile }
 
     /** All that is known about him, words that are not ticked included. */
     public val page: StateFlow<PanelFile> = current.asStateFlow()
@@ -64,7 +70,28 @@ public class PanelDesk(
         if (next != look) shown.value = place.of(state)
         look = next
         watch.see(state)
+        if (state.notice != noticed) broken = broken + listOfNotNull(state.notice?.how())
+        noticed = state.notice
+        shown.value?.let(::broke)
     }
+
+    /** The app fell over the last time. Only the next look at the story can say where that was. */
+    public fun fell() {
+        if (counts && !gone) attempt { fallen.replace("") }
+    }
+
+    private fun broke(at: PanelLine) {
+        if (broken.isEmpty()) return
+        for (how in broken) write(PanelRecord.Broken(at, now().day, how))
+        broken = emptyList()
+        fallen.delete()
+    }
+
+    private fun SessionNotice.how() =
+        when (this) {
+            SessionNotice.EPISODE_RESTARTED_BY_UPDATE -> BrokenHow.RESTARTED
+            SessionNotice.RESTORED_FROM_BACKUP -> BrokenHow.BACKUP
+        }
 
     public fun hear(cue: String): Unit = watch.hear(cue)
 
@@ -130,6 +157,7 @@ public class PanelDesk(
         current.value = empty
         watch = watch()
         pause.delete()
+        fallen.delete()
         attempt { file.replace(empty.copy(words = emptyList()).text()) }
     }
 
@@ -182,7 +210,8 @@ public class PanelDesk(
             null
         }
 
-    private fun PanelReply.key() = "${at.season}/${at.episode}/${at.line}/${at.edition}"
+    /** Another sentence at the same line is another reply. */
+    private fun PanelReply.key() = "${at.season}/${at.episode}/${at.line}/${at.edition}/${text.hashCode()}"
 
     private companion object {
         const val NONE = 0

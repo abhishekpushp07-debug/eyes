@@ -36,7 +36,7 @@ private fun Playback.perform(
     fixed = true
     val phase = beat.ghost.phase
     val moving = phase != DraftPhase.REST
-    val duration = pacing.scale(beat.durationMs, current.pace, typing = moving)
+    val duration = pacing.scale(beat.durationMs, rhythm, typing = moving)
     val visible =
         when (phase) {
             DraftPhase.TYPE -> index

@@ -1,6 +1,6 @@
 package studio.surfaces.bench
 
-import studio.engine.bench.Mix
+import studio.engine.bench.Bench.Mix
 import studio.kernel.AssetId
 import studio.script.model.Words
 import studio.script.model.story.LayerKind
@@ -35,11 +35,36 @@ internal class WrittenSoundTest {
         ).also { check(it.valid()) }
 
     @Test
-    fun eachOfTheFourReasonsIsEnough() {
+    fun eachReasonIsEnough() {
         assertFalse(WordReasons().shown)
-        val given = listOf(WordReasons(titleSilent = true), WordReasons(phoneSilent = true), WordReasons(reader = true))
+        val given =
+            listOf(
+                WordReasons(titleSilent = true),
+                WordReasons(broken = true),
+                WordReasons(phone = PhoneSays(silent = true)),
+                WordReasons(phone = PhoneSays(reader = true)),
+            )
         for (reason in given) assertTrue(reason.shown && !reason.free, "$reason leaves no choice, so it offers none")
-        assertTrue(WordReasons(asked = true).let { it.shown && it.free })
+        for (reason in listOf(
+            WordReasons(asked = true),
+            WordReasons(phone = PhoneSays(captions = true)),
+            WordReasons(readsNotes = true),
+        )) {
+            assertTrue(reason.shown && reason.free, "$reason")
+        }
+    }
+
+    @Test
+    fun whoSendsTheWordsAwayIsRidOfThemUnlessNothingElseIsLeft() {
+        assertFalse(WordReasons(phone = PhoneSays(captions = true), readsNotes = true, asked = false).shown)
+        for (reason in listOf(
+            WordReasons(titleSilent = true),
+            WordReasons(broken = true),
+            WordReasons(phone = PhoneSays(silent = true)),
+            WordReasons(phone = PhoneSays(reader = true)),
+        )) {
+            assertTrue(reason.copy(asked = false).shown, "$reason")
+        }
     }
 
     @Test
@@ -101,6 +126,15 @@ internal class WrittenSoundTest {
         val next = SoundMark("next", 3_150L, 5_000L, "Steps", 3)
         val more = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, bench.marks + next)
         assertEquals(listOf(all, next), more.page(3_200L, true, Mix(voice = 0, room = 0)).plain)
+    }
+
+    @Test
+    fun ofTwoShortSoundsInOnePlaceTheLaterOneIsRead() {
+        val click = SoundMark("click", 3_110L, 3_150L, "A click", 3)
+        for (marks in listOf(listOf(all, knock, click), listOf(all, click, knock))) {
+            val two = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, marks)
+            assertEquals(listOf(all, click), two.page(3_200L, true, Mix(voice = 0, room = 0)).plain)
+        }
     }
 
     private companion object {

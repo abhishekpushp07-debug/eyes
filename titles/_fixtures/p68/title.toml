@@ -1,0 +1,34 @@
+id = "p68"
+name = "The Crate"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A crate, a hatch and a tape."
+[[seasons]]
+id = "s1"
+name = "One Room"
+episodes = [{id="e1", number=1, file="e1.story", name="The Crate"}]
+
+[vocab]
+me = "ME"
+tools = { LOOK="place" }
+replyPrompts = ["Reply"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chat"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Pins"
+
+[[meters]]
+id = "trust"
+up = "M+"
+down = "M-"
+start = 0
+min = -2
+max = 2
+[phone]
+owner = "Ash"

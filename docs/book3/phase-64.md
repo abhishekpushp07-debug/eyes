@@ -46,7 +46,7 @@ Builders: **W1** clocks, **W2** the call in script and engine, **W3** everything
 
 Depends on: nothing. Builder L.
 
-Files: `engine/.../director/TimePolicy.kt`, `engine/.../session/CallSelector.kt`, `script/model/.../story/CallScript.kt`, `script/model/.../ir/RealtimeSpan.kt`
+Files: `engine/src/main/kotlin/studio/engine/director/TimePolicy.kt`, `script/model/src/main/kotlin/studio/script/model/story/CallScript.kt`, `engine/src/test/kotlin/studio/engine/CountdownTest.kt`, `script/model/src/test/kotlin/studio/script/model/CallScriptTest.kt`
 
 The shapes of the sealed Book 2 contracts, plus the exact arithmetic of a countdown in thirds of a millisecond.
 
@@ -58,7 +58,7 @@ Done when:
 
 Depends on: P64.01. Builder W1.
 
-Files: `engine/.../director/ClockTrack.kt`, `Playback.kt`, `RevealLoop.kt`, `engine/src/test/.../DeadlineTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/director/ClockTrack.kt`, `engine/src/main/kotlin/studio/engine/session/SessionClock.kt`, `engine/src/test/kotlin/studio/engine/DeadlineTest.kt`, `engine/src/test/kotlin/studio/engine/DeadlineLoopTest.kt`
 
 A blocking question with `choice.<pc>.deadline` starts its countdown when the player can answer it: focused, unlocked, idle. A clock he has not seen cannot beat
 him. The director publishes `DeadlineState` at the start and again only on pause, resume and a change of policy. When it is spent it calls `expire(interaction)`
@@ -78,7 +78,7 @@ Done when:
 
 Depends on: P64.02. Builder W1.
 
-Files: `engine/.../director/SpanRun.kt`, `Playback.kt`, `Focus.kt`, `engine/src/test/.../SpanRunTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/director/SpanRun.kt`, `engine/src/test/kotlin/studio/engine/SpanRunTest.kt`, `engine/src/test/kotlin/studio/engine/SpanEdgeTest.kt`
 
 When the item of a `RealtimeSpan` is reached the phone keeps real time: a story minute lasts `cap / minutes`. A timed item appears at its moment. Typing,
 gaps and speech before it are cut to fit and never push it. An untimed item follows the one before it after the short gap. An item that is already late comes at
@@ -93,7 +93,7 @@ Done when:
 
 Depends on: P64.02, P64.03, S02's save format 3. Builder W1.
 
-Files: `engine/.../director/DirectorSnapshot.kt`, `engine/.../session/SessionClock.kt`, `engine/src/test/.../TimePolicyTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt`, `engine/src/test/kotlin/studio/engine/TimePolicyTest.kt`
 
 What is left of a deadline and of a stretch is saved and comes back within a millisecond of what the player saw. `TitleSession.setTimePolicy` works at any
 moment. `TitleSession.letPass(frame)` issues the same `Input.Timeout` and works only under Untimed, only for the question on the screen.
@@ -112,7 +112,7 @@ Done when:
 
 Depends on: P64.01, S01's split of `BindingFile`. Builder W1.
 
-Files: `script/compiler/.../bind/ClockBinding.kt`, `script/model/.../PacingProfile.kt`, `script/compiler/src/test/.../ClockBindingTest.kt`, `docs/bindings.md`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockBinding.kt`, `script/model/src/main/kotlin/studio/script/model/PacingProfile.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ClockBindingTest.kt`, `docs/bindings.md`
 
 `choice.deadline` is seconds, as today, or a story time (`"06:00"`): then the compiler turns the minutes left into seconds with the title's curve inside its range (25 to 90)
 unless `seconds` says otherwise. `stage.realtime = { until = "21:15", cap = 120 }` opens a stretch, `cap` absent means the player's pace. Title values with their defaults:
@@ -126,7 +126,7 @@ Done when:
 
 Depends on: P64.04, P64.05, P64.24's title. Builder W1.
 
-Files: `sim/.../WaitPolicy.kt`, `sim/src/test/.../WaitPolicyTest.kt`
+Files: `sim/src/main/kotlin/studio/sim/WaitPolicy.kt`, `sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt`
 
 At a question with a deadline the robot sometimes does nothing, with a seeded chance. Coverage counts a timeout as an outcome and names a deadline whose timeout was never taken.
 
@@ -137,7 +137,7 @@ Done when:
 
 Depends on: P64.01. Builder W2.
 
-Files: `script/compiler/.../sem/DefaultGrammar.kt`, `script/compiler/.../resolve/CallResolver.kt`, `ThreadResolver.kt`, `script/compiler/src/test/.../CallResolverTest.kt`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/CallResolverTest.kt`
 
 New event `call.incoming`: `Incoming voice call · <who>` and `Incoming video call · <who>`. `@ CALL · <who>` is a thread of kind CALL whose one member is that contact, hosted by the
 title's app of kind `calls`, or by the phone itself (`calls`) when it declares none. Problems, each with its line: a call that never ends, a second call while one is open, a call with nobody
@@ -150,7 +150,7 @@ Done when:
 
 Depends on: P64.07. Builder W2.
 
-Files: `engine/.../director/CallTrack.kt`, `Playback.kt`, `RestorePlayback.kt`, `engine/src/test/.../CallTrackTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/director/CallTrack.kt`, `engine/src/main/kotlin/studio/engine/director/CallBook.kt`, `engine/src/test/kotlin/studio/engine/CallTrackTest.kt`
 
 `DirectorState.call` follows the revealed events: Idle, Dialing, Ringing, Connected, Ended, on the pattern of `PresenceTrack`, rebuilt by the same replay after a restore. `elapsedMs` maps the spoken
 lines onto the written length, so that the clock on the screen lands on 0:52 when she hangs up. A missed call never rings. An end without a call changes nothing.
@@ -162,7 +162,7 @@ Done when:
 
 Depends on: P64.03, P64.08. Builder W2.
 
-Files: `engine/.../director/CallPlayback.kt`, `script/model/.../SpeechProfile.kt`, `Focus.kt`, `engine/src/test/.../CallPlaybackTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/director/CallPlayback.kt`, `script/model/src/main/kotlin/studio/script/model/SpeechProfile.kt`, `engine/src/test/kotlin/studio/engine/CallPlaybackTest.kt`, `script/model/src/test/kotlin/studio/script/model/SpeechProfileTest.kt`
 
 The ring comes over whatever is open and never waits for the caller's chat. It lasts at least two cycles of three seconds and is not hurried. When a spoken line follows, it rings until the player takes
 the call; after six cycles it rests in the status bar, and the story goes on waiting. A line lasts as long as it is spoken (`SpeechProfile`, 150 words a minute, a breath at a full stop, half a second
@@ -179,9 +179,9 @@ Done when:
 
 ## P64.10 [S] :engine: What a call leaves behind
 
-Depends on: P64.08, S02's story index. Builder W2.
+Depends on: P64.08, S02's story index. Builder W3.
 
-Files: `engine/.../query/CallLog.kt`, `engine/.../search/SessionSearch.kt`, `engine/src/test/.../CallLogTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/query/CallLog.kt`, `engine/src/main/kotlin/studio/engine/query/CallRoles.kt`, `engine/src/test/kotlin/studio/engine/CallLogTest.kt`
 
 `callLog(state)`: every call of the season in story order, with direction, person, minute, length, and whether it was missed or kept; missed ones not yet seen. The words of a call are in no search result, no
 quotable message and no chat row, unless it is kept. Then all three find them, under the call.
@@ -193,7 +193,7 @@ Done when:
 
 Depends on: P64.07, P64.05. Builder W2.
 
-Files: `script/compiler/.../bind/CallBinding.kt`, `script/compiler/src/test/.../CallBindingTest.kt`, `docs/bindings.md`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt`, `docs/bindings.md`
 
 `choice.ring = 6` (cycles) and `choice.option.call = "answer" | "decline" | "message" | "ringout"`. A ring sets the deadline (cycles times three seconds) and makes the `ringout` option its timeout. Each option has one role, no role
 twice, `message` only where the label is sent as text, `ringout` only with a ring. `stage.hand = "call"` only on a dialling event, for a call the title can place. The same choice without a phone layer is an ordinary sheet.
@@ -205,7 +205,7 @@ Done when:
 
 Depends on: P64.09, P64.11, `:apps:calls`. Builder W3.
 
-Files: `apps/calls/.../IncomingCall.kt`, `apps/calls/.../CallsPlugin.kt`, tests and shots
+Files: `apps/calls/src/main/kotlin/studio/apps/calls/IncomingCall.kt`, `apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/IncomingCallTest.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/IncomingCallShotsTest.kt`
 
 A quiet dark screen of our own: the name large, one line "voice call", the picture breathing with the ring in the draw phase. One control travels: up answers, down declines; a tap on either end does the same, for a hand that
 cannot slide. What the story does not offer is drawn and gives a small shake. `message` opens the lines the writer wrote and nothing else. Three dots fill while the ring runs out; no number counts down. Back does not refuse the call: it
@@ -219,20 +219,22 @@ Done when:
 
 Depends on: P64.12. Builder W3.
 
-Files: `apps/calls/.../OpenCall.kt`, `apps/calls/.../Captions.kt`, tests and shots
+Files: `apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt`, `apps/calls/src/main/kotlin/studio/apps/calls/Captions.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/OpenCallTest.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/OpenCallShotsTest.kt`
 
-Dialling, connected, ended, lapse: one screen that changes, not four. Her words appear at the size of a voice and stay for two lines. When it is the player's turn her picture settles, a slow breath, and his line stands at the bottom: "tap to
+Dialling, connected, ended, lapse: one screen that changes, not four. Her words appear at the size of a voice and stay for two lines. While the call stands her earlier words can be pulled down over the picture and read again, and they go when the call goes; under Extended a line
+stays three times as long, under Untimed it stays until a tap. When it is the player's turn her picture settles, a slow breath, and his line stands at the bottom: "tap to
 say". Mute, keypad and speaker are furniture. The clock runs between the two times the engine gives. After the end the length stays, and the screen lets go.
 
 Done when:
 - [JVM] OpenCallTest: a caption per line, polite and once for a screen reader; saying a line sends one input; the timer recomposes nothing; a lapse shows at least ten times and lands on the written length
+- [JVM] OpenCallTest: a line that has gone is read again while the call stands and is nowhere after it; three times as long under Extended; under Untimed nothing goes without a tap
 - [SHOT] calling, her turn, my turn, a choice over the call, ended, lapse; font 1.5 on 360 dp
 
 ## P64.14 [U] :ui:phone: A call over everything, and the way back
 
 Depends on: P64.12, S02 for `StoryPhone`. Builder W3.
 
-Files: `ui/phone/.../call/CallLayer.kt`, `ui/phone/.../call/CallChip.kt`, `ui/phone/src/test/.../CallLayerTest.kt`
+Files: `ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt`, `ui/phone/src/main/kotlin/studio/ui/phone/call/CallChip.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/CallLayerTest.kt`
 
 A layer above apps, tools and lock screen, below system dialogs. The player may leave a call: it goes on ringing or waiting in the chip, never speaking to nobody. A tap returns. A banner falls over a call as over any app. When the call is over he is
 where he was.
@@ -242,40 +244,40 @@ Done when:
 
 ## P64.15 [S] :ui:phone: The clock you can see
 
-Depends on: P64.02, P64.03. Builder W1.
+Depends on: P64.02, P64.03. Builder W1 (the line and the ring), L (the first countdown).
 
-Files: `ui/phone/.../clock/Fuse.kt`, `ui/phone/.../clock/MinuteRing.kt`, tests and shots
+Files: `ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt` with the ring, the three choices and the first countdown beside it, `app/src/main/kotlin/studio/app/book3/PlayerClock.kt` (the line in the settings), `ui/phone/src/test/kotlin/studio/ui/phone/FuseTest.kt`, `ui/phone/src/test/kotlin/studio/ui/phone/FirstCountdownTest.kt`
 
 For everybody who shows a countdown (63, 65, 70, 71): `rememberFuse(deadline)` returns a fraction that is read only in the draw phase; `FuseLine` drains over it, takes the alert colour in the last fifth and a mark that is not colour. `MinuteRing` runs around the status clock
 once a story minute. Under Untimed there is no line, and `LetItPass` stands as the last option in the writer's order. No digits, nothing flashes. Ten ticks in the last minute, five in the last five seconds, by touch.
+With a screen reader or switch control on, a title begins under Untimed and says so in one line with the way back; everybody else meets the three choices beside the
+first countdown of a title, before it runs, and again in the settings.
 
 Done when:
 - [JVM] FuseTest: a full drain recomposes nothing; it stops with the app; reduced motion steps in tenths; `LetItPass` sends one input
+- [JVM] FirstCountdownTest: a screen reader begins Untimed and is told so once; without one the three choices stand before the first countdown runs, once for a title; the settings change it later
 - [SHOT] full, half, last fifth, untimed, minute ring
 
-## P64.16 [S] :media: The ring, and one voice at a time
+## P64.16 [S] :apps:calls: The ring, and one voice at a time
 
-Depends on: P64.09. Builder W3.
+Depends on: P64.08, S04's `TitleSound.lease`. Builder L.
 
-Files: `media/.../call/VoicePath.kt`, `media/.../call/CallAudio.kt`, tests
+Files: `apps/calls/src/main/kotlin/studio/apps/calls/sound/CallTone.kt`, `apps/calls/src/main/kotlin/studio/apps/calls/sound/CallSound.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/sound/CallToneTest.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/sound/CallSoundTest.kt`
 
-Ringtone and vibration together with the picture of the ring, ringback for a call that goes out, a soft click for each end. `VoicePath` gives the voice bus to one owner: a call, a recording, a voice note, a film. A real call, a lost focus or a hidden app
-stops the sound and the story, and the ring begins again at the start of a cycle.
-
-Contract:
-```kotlin
-class VoicePath { fun acquire(owner: VoiceOwner): Boolean ; fun release(owner: VoiceOwner) ; val current: StateFlow<VoiceOwner?> }
-```
+Two tones of our own and one beat: twice, then quiet, three seconds. The sound keeps the beat and the picture breathes with it. The ring is felt as well; the other end is only heard. A silent phone stays silent, one that vibrates is
+only felt, and it is asked at each ring. A small click when the line opens and when it closes. One voice at a time is S04's lease, so nothing here owns the voice a second time: the call holds it from the ring to the end, and a note
+that was speaking stops. When a real call takes the sound away the story call is on hold: the room says so, the story stands, a tap goes on.
 
 Done when:
-- [JVM] CallAudioTest with the fake engine: starts and stops with the state; a voice note cannot talk over a call; nothing sounds in the background
+- [JVM] CallToneTest: the beat, a new round after a break, the ringer is asked at each ring, the clicks
+- [JVM] CallSoundTest: starts and stops with the call; nothing sounds behind another app; a phone that vibrates is felt and not heard
 - [DEV] `tools/device/call-interrupt.md` played with a real incoming call
 
 ## P64.17 [S] :apps:calls: The phone app
 
 Depends on: P64.10, P64.14. Builder W3.
 
-Files: `apps/calls/.../CallLogScreen.kt`, `apps/calls/.../PersonCalls.kt`, `apps/chat/.../CallEntry.kt`, tests and shots
+Files: `apps/calls/src/main/kotlin/studio/apps/calls/CallLogScreen.kt`, `apps/calls/src/main/kotlin/studio/apps/calls/PersonCalls.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/CallLogScreenTest.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/CallLogShotsTest.kt`
 
 Recents and people, for a title that has an app of kind `calls`. Missed calls by a glyph and a word, not by colour alone. The button in a conversation's header places the call the story waits for. When it waits for none the phone rings unanswered for three cycles,
 says "no answer", and the engine is never told; after three tries it says so at once.
@@ -286,33 +288,36 @@ Done when:
 
 ## P64.18 [U] :script:compiler: A face for a call
 
-Depends on: P64.07, S01's `clip` asset kind. Builder W2.
+Depends on: P64.07, P64.19, S01's `clip` asset kind. Builder W2.
 
-Files: `script/compiler/.../bind/VideoCallBinding.kt`, `script/compiler/src/test/.../VideoCallBindingTest.kt`, `docs/bindings.md`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/VideoCallBindingTest.kt`
 
-`[[call]] at = ...` with `still`, `kept` and `[[call.piece]] at, clip, loop`. The compiler checks that every piece stands inside its call, that a line has at most one, that every point where the player thinks has a loop in front of it, that a filmed call has a still, and that
-every speaker who is filmed has the owner's yes in the cast file. It lists the seconds of film per road.
+`[[call]] at = ...` with `still`, `kept` and `[[call.piece]] at, clip, loop`. A looping piece is the face that waits: one at the beginning is enough for a whole call, another one changes her mood from there on. A spoken piece
+carries her lines up to the next piece, a fork or his turn, and falls back to the face by itself. The compiler writes the length of each clip (`ms`) beside it. It checks that every piece stands inside its call, that a line has at
+most one, that a face stands in front of every point where the player thinks, that no fork lies inside a piece, that a filmed call has a still, and that every speaker who is filmed has the owner's yes in the cast file. It lists the
+seconds of film per road.
 
 Done when:
 - [JVM] VideoCallBindingTest: each refusal with its code; the call without its pictures has the same ops, interactions and structure hash
 
-## P64.19 [U] :apps:calls: Joined at the choice
+## P64.19 [U] :script:model: :engine: :apps:calls: Joined at the choice
 
-Depends on: P64.18, S04's `ClipSequence`. Builder L.
+Depends on: P64.01, S04's `ClipSequence`. Builder L.
 
-Files: `apps/calls/.../video/CallReel.kt`, `apps/calls/src/test/.../CallReelTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/director/FilmTrack.kt`, `script/model/src/test/kotlin/studio/script/model/CallReelTest.kt`, `engine/src/test/kotlin/studio/engine/FilmTrackTest.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/video/CallFilmTest.kt`
 
-A pure plan: which piece shows now, which loop waits, which pieces may come next, so that the next one is ready before the thumb falls. A loop is left only at its own joint, at most 400 ms after the choice, and the voice begins with the picture. A piece that is missing, late or broken is the still,
-and the call goes on.
+The film never chases the story. The director knows how long a pass of the waiting face is, and lets the player's own line last until the pass that ends closest to it: she listens while he speaks, and answers on the frame where the face ends.
+Her captions share the length of their piece, with the camera on or off, so that both forms take the same time. Whoever hurries gets a cut, and only then. A clip that is missing or broken is the still, and the next good one brings the film back.
 
 Done when:
-- [JVM] CallReelTest with the fake engine: over every road of `p64` the frame after each cut is frame 0 of the next piece; two decoders are never asked for without a permit; a failed clip falls back to the still in the same frame
+- [JVM] CallReelTest: the next pieces on each road, the lines of a piece; FilmTrackTest: every joint of a long call is hit, a new mood waits until she has spoken, no film changes no wait
+- [JVM] CallFilmTest with S04's fake engine: over every road the frame after a joint is frame 0 of the next piece, on one and the same surface; a missing and a broken clip
 
 ## P64.20 [U] :apps:calls: The face
 
 Depends on: P64.13, P64.19. Builder W3.
 
-Files: `apps/calls/.../video/FilmedCall.kt`, `apps/calls/.../video/OwnTile.kt`, tests and shots
+Files: `apps/calls/src/main/kotlin/studio/apps/calls/video/FilmedCall.kt`, `apps/calls/src/main/kotlin/studio/apps/calls/video/OwnTile.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/video/FilmedCallTest.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/video/FilmedCallShotsTest.kt`
 
 The same call screen with her face behind it, captions always on a ground that carries them. The player's own picture is a dark tile that he can put into any corner: he is not shown. "Camera off" is one button, before and during the call, and remembered for the title. Small phones, a full budget
 and "no video" start with it off, and nobody is told that he misses something.
@@ -325,7 +330,7 @@ Done when:
 
 Depends on: P64.20, P64.13. Builder L.
 
-Files: `apps/calls/.../ShowThing.kt`, `apps/calls/src/test/.../ShowThingTest.kt`
+Files: `apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt`, `apps/calls/src/test/kotlin/studio/apps/calls/ShowThingTest.kt`
 
 A question answered with a pin, asked inside a call. The pins stand below, one is lifted into the player's own tile, and letting go shows it to her: `Input.Present`, as in a chat. A voice call says "describe it" and does the same. Tap, tap works as well as the drag.
 
@@ -336,7 +341,7 @@ Done when:
 
 Depends on: P64.03, P64.15, S09's `StreamDef`. Builder W1.
 
-Files: `apps/social/.../live/LiveRoom.kt`, `apps/social/src/test/.../LiveRoomTest.kt`
+Files: `apps/social/src/main/kotlin/studio/apps/social/live/LiveRoom.kt`, `apps/social/src/test/kotlin/studio/apps/social/LiveRoomTest.kt`
 
 A clip runs against the stretch: its frame is a function of the time left, so that coming back shows where the room is now, not where he left it. Comments and the number of viewers come from script beats alone. There is no pause. It ends at its minute, whichever app is in front. Without video: a still, the captions and the comments.
 
@@ -348,7 +353,7 @@ Done when:
 
 Depends on: P64.10, P64.20, S04's player. Builder L.
 
-Files: `apps/calls/.../KeptCall.kt`, tests and shots
+Files: `apps/calls/src/main/kotlin/studio/apps/calls/KeptCall.kt`, `KeptWords.kt` and `KeptCallScreen.kt` beside it, `apps/calls/src/test/kotlin/studio/apps/calls/KeptCallTest.kt`
 
 A kept call opens from the log and from its pin: her words with their times, the film with the tools of 54 when there is one. A line or a frame can be pinned and shown.
 
@@ -359,7 +364,7 @@ Done when:
 
 Depends on: each form's own pocket. Builder W2 for the title, L for the walk.
 
-Files: `titles/_fixtures/p64/**`, `app/src/test/.../P64WalkTest.kt`
+Files: `titles/_fixtures/p64/**`, `app/src/test/kotlin/studio/app/P64WalkTest.kt`
 
 A small made-up title that grows with each pocket and holds every form once. The walk is made by somebody who built none of its screens: by hand, by semantics alone, with the camera off, with time that waits, at font 1.5, with a restore in the middle of each call.
 

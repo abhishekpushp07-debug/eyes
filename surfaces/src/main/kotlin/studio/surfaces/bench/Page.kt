@@ -1,7 +1,7 @@
 package studio.surfaces.bench
 
-import studio.engine.bench.Clarity
-import studio.engine.bench.Mix
+import studio.engine.bench.Bench.Clarity
+import studio.engine.bench.Bench.Mix
 import studio.engine.bench.clarity
 import studio.kernel.Lexicon
 import studio.script.model.story.LayerKind
@@ -81,20 +81,30 @@ internal fun Lexicon.spokenPlace(ms: Long): String {
 
 private const val MINUTE_MS = 60_000L
 
-/** Why the sounds stand there in words. One reason is enough, and nobody is asked for his. */
+/**
+ * Why the sounds stand there in words. One reason is enough, and nobody is asked for it. Who hears nothing or listens to a
+ * reader cannot do without them. Captions and a note that was read only say that somebody may want them, so there the player's
+ * own word counts, once it is [asked] for or sent away.
+ */
 internal data class WordReasons(
     val titleSilent: Boolean = false,
-    val phoneSilent: Boolean = false,
-    val reader: Boolean = false,
-    val asked: Boolean = false,
+    val broken: Boolean = false,
+    val phone: PhoneSays = PhoneSays(),
+    val readsNotes: Boolean = false,
+    val asked: Boolean? = null,
 ) {
-    val shown: Boolean get() = !free || asked
+    val shown: Boolean get() = !free || asked ?: (phone.captions || readsNotes)
 
     /** The player has a choice only where a press changes something. */
-    val free: Boolean get() = !titleSilent && !phoneSilent && !reader
+    val free: Boolean get() = !unheard && !phone.reader
+
+    /** Not a sound reaches this player: the voices are off, the phone is mute, or it cannot play the recording at all. */
+    val unheard: Boolean get() = titleSilent || broken || phone.silent
 }
 
-/** What stays as it was while the title is open. */
-internal class BenchMemory {
-    var wordsAsked: Boolean = false
-}
+/** What the settings of the phone tell about its owner. */
+internal data class PhoneSays(
+    val silent: Boolean = false,
+    val reader: Boolean = false,
+    val captions: Boolean = false,
+)

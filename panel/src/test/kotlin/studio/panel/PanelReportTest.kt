@@ -29,6 +29,8 @@ private const val EDITION = 7
 private const val LAST_LINE = 56
 private const val TODAY = 30
 private const val ASKED = 1
+private const val LONG_AGO = "16 left 6"
+private const val YESTERDAY_IT_WAS_TOO_EARLY = "17 left 6"
 
 class PanelReportTest {
     private val random = Random(EDITION.toLong())
@@ -129,6 +131,30 @@ class PanelReportTest {
         assertEquals(report(files).byLine(), report(files + early + files).byLine())
         val alone = report(List(GroupCounts.SMALLEST) { files.first() })
         assertNull(alone.lines.values.single())
+    }
+
+    @Test
+    fun fourteenDaysWithoutASignAreForGoodAndThirteenAreNot() {
+        val gone = report(List(GroupCounts.SMALLEST) { player(LONG_AGO) })
+        assertEquals(listOf("5: {SILENT=5, ANY=5}"), gone.byLine().values.toList())
+        assertEquals(emptyMap(), report(List(GroupCounts.SMALLEST) { player(YESTERDAY_IT_WAS_TOO_EARLY) }).lines)
+    }
+
+    /** The writer changed the episode in between. Line 18 is then another line, and nobody who read the old one stands under it. */
+    @Test
+    fun theSameLineOfAnotherEditionIsAnotherLine() {
+        val before = List(GroupCounts.SMALLEST) { player("20 left 40") }
+        val changed = record("20 miss 18 1").at.copy(edition = EDITION.inc())
+        val after = List(ASKED) { player(LONG_AGO).copy(records = listOf(PanelRecord.Lost(changed, PanelDay(TODAY)))) }
+        assertNull(report(before + after).lines.getValue(changed))
+    }
+
+    /** An ending may stand in the middle of a script. Whoever got there is through, the lines behind it as well. */
+    @Test
+    fun whoeverFinishedHasPassedEveryLine() {
+        val stopped = List(GroupCounts.SMALLEST) { player("1 stop 40 day, 2 finished 56") }
+        val report = report(stopped + player("2 finished 30"))
+        assertEquals(listOf("6: {ANY=5, DAY=5}"), report.byLine().values.toList())
     }
 
     @Test
