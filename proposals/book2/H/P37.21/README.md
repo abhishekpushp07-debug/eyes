@@ -1,7 +1,7 @@
 # Objects through the interface
 
 P37.21 is a synthetic JVM draft for `:app`. ObjectsUiTest runs three questions
-in five modes for 15 cases. Compile the internal drafts together for this check only.
+in seven modes for 21 cases. Compile the internal drafts together for this check only.
 
 The test host drags the P37.06 handle to 90° azimuth and 8° elevation, saves
 the pose and reloads it into a fresh strip. The lower object starts with a
@@ -21,6 +21,14 @@ runs vary the shared byte count. A peak of 109,999,999 bytes admits both
 32-byte slots and 8 bytes of staging. At 110,000,000 bytes the second load
 is denied and the first slot is released before the next frame. Require
 zero loads on a stills-only open and both slots back at baseline on close.
+
+Two more modes start at the last admissible peak. With both slots live and
+the taps queued, raise shared usage by 8 or 9 bytes. Staging is gone, so the
+first case stays live at 109,999,999 bytes. In the second, the pair detects
+110,000,000 bytes on the next draw and releases both slots. The host switches
+the wipe to stills before dispatch. Require the first hit to answer before
+its repeat, with no reload when shared usage returns to baseline. These are
+synthetic counters. They exercise recovery after a breach, not peak prevention.
 
 Real controls, app input delivery and fault callbacks, frame timing, mini title,
 engine hashes and full accounting remain open. Preserve CAST-01, level zero,

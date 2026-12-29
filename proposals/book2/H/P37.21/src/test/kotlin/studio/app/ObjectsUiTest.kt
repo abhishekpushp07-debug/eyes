@@ -19,7 +19,7 @@ import studio.render.scene3d.host.ThermalGuard
 /** Synthetic JVM rehearsal. The test host supplies navigation, touch coordinates and frame boundaries. */
 @RunWith(Parameterized::class)
 class ObjectsUiTest(private val question: Question, private val mode: Mode) {
-    enum class Mode { LIVE, STILLS, FAULT, LAST_BYTE, DENIED }
+    enum class Mode { LIVE, STILLS, FAULT, LAST_BYTE, DENIED, GROW_TO_LIMIT, GROW_OVER_LIMIT }
     enum class Question(internal val side: Side, val x: Int, val answer: Pair<String, String>) {
         STATE(Side.Upper, 20, "a" to "h1"),
         LIGHT(Side.Upper, 50, "a" to "h2"),
@@ -37,8 +37,8 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
     private val kept = flat.copy(lightAzimuth = 90f, lightElevation = 8f)
     private val admitted = mode != Mode.STILLS && mode != Mode.DENIED
     // The peak includes the first slot, the second slot and its staging buffer.
-    private val shared = when (mode) {
-        Mode.LAST_BYTE -> 109_999_999L - 72
+    private var shared = when (mode) {
+        Mode.LAST_BYTE, Mode.GROW_TO_LIMIT, Mode.GROW_OVER_LIMIT -> 109_999_999L - 72
         Mode.DENIED -> 110_000_000L - 72
         else -> 0L
     }
@@ -189,13 +189,16 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
 
     private fun drawAndDispatch() {
         val frames = pair.frames(100.0)
+        // The pair can retire its own rig during a refresh. Retire the wipe before picking either layer.
+        if (frames.none { it.live }) upper.useStills()
         val frame = checkNotNull(upper.frame())
-        val live = admitted && mode != Mode.FAULT
+        val live = admitted && mode != Mode.FAULT && mode != Mode.GROW_OVER_LIMIT
         assertEquals(List(2) { live }, frames.map { it.live })
         assertEquals(live, frame.shown.still == null)
+        val bytes = if (live) 32L else 0L
+        assertEquals(ObjectPair.Usage(shared, bytes, bytes), slots.measure())
         if (!live) {
             assertEquals(listOf("a-side", "b-side"), frames.map { it.still })
-            assertEquals(ObjectPair.Usage(shared, 0, 0), slots.measure())
         }
         if (question == Question.STATE) {
             assertEquals(0.5f, frame.fraction, 0f)
@@ -207,6 +210,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             }
         }
         fun submit(asset: String, id: String) {
+            assertEquals(1, pending.size) // The first hit must succeed before its repeat.
             answers.add(asset to id)
         }
         while (pending.isNotEmpty()) {
@@ -224,7 +228,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
     }
 
     @Test fun queuedTapSurvivesTheNextSafeFrame() {
-        val baseline = slots.measure()
+        val baseline = checkNotNull(slots.measure())
         prepare()
         try {
             open()
@@ -236,14 +240,29 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             // At the divider, x=50 must miss on the old layer even though it hits h2 on the new one.
             pending.add(Tap(question.side, if (question == Question.STATE) 50 else 0))
             repeat(2) { pending.add(Tap(question.side, question.x)) }
-            if (mode == Mode.FAULT) fault()
+            when (mode) {
+                Mode.FAULT -> fault()
+                Mode.GROW_TO_LIMIT, Mode.GROW_OVER_LIMIT -> {
+                    // The 8-byte staging buffer has gone. Only the two retained slots still count.
+                    shared += if (mode == Mode.GROW_TO_LIMIT) 8L else 9L
+                    assertEquals(ObjectPair.Usage(shared, 32, 32), slots.measure())
+                }
+                else -> Unit
+            }
             assertTrue(answers.isEmpty())
             drawAndDispatch()
             assertEquals(listOf(question.answer), answers)
             assertTrue(pending.isEmpty())
-            assertEquals(before.map { it.pose }, pair.frames(100.0).map { it.pose })
+            shared = baseline.shared
+            val recovered = pair.frames(100.0)
+            assertEquals(before.map { it.pose }, recovered.map { it.pose })
             upper.release(commit = true)
             assertEquals("s1", upper.frame()!!.shown.pose.state)
+            if (mode == Mode.GROW_OVER_LIMIT) {
+                assertEquals(listOf("a-side", "b-side"), recovered.map { it.still })
+                assertEquals("a-side", upper.frame()!!.shown.still)
+                assertEquals(baseline, slots.measure())
+            }
         } finally {
             upper.close()
             guard.close()
