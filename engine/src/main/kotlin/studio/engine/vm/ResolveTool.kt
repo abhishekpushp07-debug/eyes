@@ -16,6 +16,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 import studio.script.model.ir.parts
 import studio.script.model.ir.withParts
 

@@ -3,6 +3,7 @@ package studio.engine.vm
 import studio.kernel.Fold
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 
 /** The thing that a number stands for. Null when the script no longer has it. */
 public fun InteractionDef.declared(number: Target.Pick): Target? {
