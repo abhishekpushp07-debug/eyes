@@ -11,6 +11,7 @@ import studio.platform.memory.MemoryBudget
 import studio.platform.memory.Pool
 import studio.platform.memory.PoolKind
 import studio.platform.memory.PressureLevel
+import studio.platform.memory.ThumbnailPool
 
 class MemoryBudgetTest {
     private val mib = 1024L * 1024
@@ -374,6 +375,27 @@ class MemoryBudgetTest {
         assertEquals(peer.bytes + pin.bytes, budget.check().remainingBytes)
         peer.release()
         pin.release()
+    }
+
+    @Test fun stripRefusesOwnersThatOmitOrDuplicateItsChargeWithoutLeakingBytes() {
+        for (copies in listOf(0, 2)) {
+            val budget = MemoryBudget(DeviceTier.Lite)
+            val pictures = Fake("decoded-pictures", 0L)
+            val strips = ThumbnailPool(budget, pictures)
+            val owner = object : Pool {
+                override val name = pictures.name
+                override fun bytes() = strips.bytes() * copies
+                override fun trim(toBytes: Long) = Unit
+            }
+            budget.register(owner)
+            val pin = requireNotNull(budget.tryReserve(owner, 7L))
+            assertThrows(IllegalArgumentException::class.java) { strips.reserve(3L, owner) }
+            assertThrows(IllegalArgumentException::class.java) { strips.reserve(3L, pictures) }
+            assertEquals(0L, strips.reservedBytes)
+            assertEquals(7L, budget.check().remainingBytes)
+            assertEquals(7L, budget.peakBytes)
+            pin.release()
+        }
     }
 
     @Test fun invalidOrNestedReservationChangesLeaveExistingHoldsIntact() {

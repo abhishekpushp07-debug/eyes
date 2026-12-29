@@ -1,7 +1,8 @@
 # P47.05 · Memory with a ceiling
 
-Isolated Kotlin/JVM draft for `:platform`. The 20 memory tests include six for asynchronous
-reservations. The separate strip harness adds one JVM test.
+Isolated Kotlin/JVM draft for `:platform`. The 21 memory tests cover pressure and asynchronous
+reservations. The strip harness adds one JVM test and its optional shared run adds two more
+plus the seven P48.04 decoder regressions. See [strips.md](strips.md) for both commands.
 
 | Tier | Soft MiB | Hard MiB |
 | --- | ---: | ---: |
@@ -17,7 +18,9 @@ critical 0%, subject to pins. Each owner aggregates caches of one kind and prote
 
 Use one serialized owner. For synchronous growth, call `tryGrow` before allocation and charge
 the pool inside its callback. The existing `ThumbnailPool` uses this route to count strip
-allowances until the last draw returns. Keep those charges separate from `tryReserve`.
+allowances until the last draw returns. If a decoder owns the combined picture pool, use
+`strips.reserve(payloadBytes, owner)` and `budget.tryReserve(owner, bytes)` for **distinct**
+allocations. The registered decoder includes the strip pool, never the asynchronous charge.
 Each increase needs fresh admission. A refusal can still evict offscreen items.
 Run `check()` after a change or pressure event. Over soft, trim shares and reclaim spare bytes in
 the same order. A sampled hard crossing requests backdrop removal and stills at the next safe

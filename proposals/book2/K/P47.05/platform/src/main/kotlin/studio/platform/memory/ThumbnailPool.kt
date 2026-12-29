@@ -1,7 +1,7 @@
 package studio.platform.memory
 
 /**
- * Register this once instead of [pictures]. Charge regular picture growth to this same pool.
+ * Register this or its enclosing picture owner once. Charge all growth to that same owner.
  * Reserve a strip's full pixel allowance before constructing it, including its one pending capture.
  * All calls and continuations use the serialized budget owner.
  */
@@ -26,11 +26,25 @@ public class ThumbnailPool(private val budget: MemoryBudget, private val picture
         if (pictures.bytes() > target) pictures.trim(target)
     }
 
-    /** A refusal keeps the strip on stills. */
-    public fun reserve(payloadBytes: Long): Strip? {
+    /** Use when this pool is registered directly. A refusal keeps the strip on stills. */
+    public fun reserve(payloadBytes: Long): Strip? = reserve(payloadBytes, this)
+
+    /** A decoder can own the registered pool if it includes this pool's bytes exactly once. */
+    public fun reserve(payloadBytes: Long, owner: Pool): Strip? {
         require(payloadBytes > 0)
+        require(owner.name == name)
         val strip = Reservation(payloadBytes)
-        return if (budget.tryGrow(this, payloadBytes) { reservedBytes += payloadBytes }) strip else null
+        val admitted = budget.tryGrow(owner, payloadBytes) {
+            val before = owner.bytes()
+            reservedBytes += payloadBytes
+            try {
+                require(owner.bytes() - before == payloadBytes) { "Strip missing or counted twice" }
+            } catch (failure: Throwable) {
+                reservedBytes -= payloadBytes
+                throw failure
+            }
+        }
+        return if (admitted) strip else null
     }
 
     public interface Strip {
