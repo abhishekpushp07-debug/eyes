@@ -75,11 +75,12 @@ internal class LedgerTest {
     @Test
     fun noHourWithoutAHandAndNoLieTravels() {
         val told = Told(FactId("door"), porter, "a", 4, 1, FlagExpr(emptyList()), clerk, ThreadId("hall"), "laptop")
-        val table = LedgerTable(listOf(told), listOf(Label(PinId("P02"), AssetId("bag"))))
+        val leak = LeakRow(at = 9, FactId("door"), listOf(7, 8))
+        val table = LedgerTable(listOf(told), listOf(Label(PinId("P02"), AssetId("bag"))), listOf(leak))
         val keys = Regex("\"([a-z]+)\":").findAll(table.text()).map { it.groupValues[1] }.toSet()
         val message = setOf("at", "by", "fact", "given", "on", "option", "to", "watch", "wording")
-        assertEquals(message + setOf("told", "labels", "pin", "file"), keys)
-        assertEquals("""{"labels":[],"told":[]}""", LedgerTable().text())
+        assertEquals(message + setOf("told", "labels", "pin", "file", "leaks", "came"), keys)
+        assertEquals("""{"labels":[],"leaks":[],"told":[]}""", LedgerTable().text())
     }
 
     private fun LedgerTable.text() = CanonicalJson.encode(LedgerTable.serializer(), this).decodeToString()

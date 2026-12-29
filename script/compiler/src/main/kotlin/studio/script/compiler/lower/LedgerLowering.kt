@@ -16,7 +16,7 @@ import studio.script.model.story.Told
 internal class LedgerLowering(
     private val lines: LedgerLines,
 ) {
-    private val talk = lines.readable.talk
+    private val talk = lines.talk
     private val roads =
         lines.told.flatMap { telling -> lines.readable.roads(telling.speech).map { road -> telling to road } }
 
@@ -59,7 +59,7 @@ internal class LedgerLowering(
 
     private fun question(road: Road): InteractionDef? = talk.step(op(road)).question
 
-    /** The flags that the answer itself sets. In its own episode the row names the answer. */
+    /** The flags that the answer itself sets. In its own episode the row names the option. */
     private fun own(road: Road): Set<FlagExpr.Term> =
         road.option
             ?.let { question(road)?.sets(it) }

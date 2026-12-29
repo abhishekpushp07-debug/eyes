@@ -35,7 +35,7 @@ internal class LedgerLines(
 ) {
     val readable: Readable = WatchBooks.readable(input)
     val problems = mutableListOf<Problem>()
-    private val talk = readable.talk
+    val talk: Talk = readable.talk
 
     val told: List<Telling> =
         rows("told", book.value.told, Fact::told).flatMap { (path, row) ->
@@ -61,12 +61,14 @@ internal class LedgerLines(
         by: Moment,
     ): Reach {
         val player = setOfNotNull(talk.player)
-        val lines = shown.filter { it.season == input.tree.season.id }
+        val lines = shown.filter(::isHere)
         val words = lines.map { Speech(ref(it), Moment(op(it)), null, null, player, emptyList()) }
         return player.map { readable.reaches(words, it, by) }.firstOrNull() ?: Reach.Yes
     }
 
     fun at(path: String): SourceRef = book.at(path)
+
+    fun isHere(line: StoryLine): Boolean = line.season == input.tree.season.id
 
     /** A line that stands with its fact and a row that stands for itself are the same thing. */
     private fun rows(
@@ -79,7 +81,7 @@ internal class LedgerLines(
                 lines(fact).mapIndexed { line, at -> "fact[$index].$name[$line]" to Witness(fact.id, at) }
             }
         val all = short + written.mapIndexed { index, row -> "$name[$index]" to row }
-        return all.filter { (_, row) -> row.at.season == input.tree.season.id }
+        return all.filter { (_, row) -> isHere(row.at) }
     }
 
     /** Null when the row does not say which answer it means. */
@@ -108,7 +110,7 @@ internal class LedgerLines(
     }
 
     /** What the player says with an answer counts, not what comes back. */
-    private fun words(at: Moment): List<Speech> {
+    fun words(at: Moment): List<Speech> {
         val all = talk.speeches.filter { it.at?.op == at.op && it.at.option == at.option }
         return if (at.option == null) all else all.filter { it.from == talk.player }.ifEmpty { all }
     }
@@ -118,7 +120,7 @@ internal class LedgerLines(
         at: Moment,
     ) = Speech(ref(row.at), at, null, null, row.who.toSet(), emptyList())
 
-    private fun op(line: StoryLine): Int =
+    fun op(line: StoryLine): Int =
         talk.chapters
             .first { it.number == line.episode }
             .ops.first + line.pc

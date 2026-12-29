@@ -75,16 +75,6 @@ internal class LedgersTest {
     }
 
     @Test
-    fun theScriptCanSayThatSomebodyFoundItOut() {
-        val pill = pill(LedgerTable.FACT_LEARNED, "fact" to "hour", "who" to "Rask", "wording" to "ten")
-        val story = WatchStory(emptyList(), listOf(inThread(ONA_CHAT), say(ONA, "One"), pill, say(ONA, "Two")))
-        val table = LedgerTable()
-        assertEquals(listOf(emptyList(), emptyList(), listOf(2), listOf(2)), story.knows(table, RASK))
-        assertEquals(Knows(hour, "ten", 2, null, null, null), story.ledger(table).known(RASK).single())
-        assertEquals(emptyList(), story.ledger(table).known(ONA))
-    }
-
-    @Test
     fun myOwnVersionsComeOnceEachInTheOrderInWhichISentThem() {
         val ops =
             listOf(

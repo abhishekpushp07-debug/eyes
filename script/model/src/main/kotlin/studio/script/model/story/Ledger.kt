@@ -67,6 +67,15 @@ public data class Label(
     val file: AssetId,
 )
 
+/** At the question [at] the player asks whose copy of a sentence came back. Only one of [came] is played in each world. */
+@Serializable
+public data class LeakRow(
+    val at: Int,
+    val fact: FactId,
+    /** The ops that brought it. */
+    val came: List<Int>,
+)
+
 /**
  * Who had a thing, or who had an eye on it, from when to when. [until] is null while he still has it. This is the truth
  * behind a paper, so it stays with the compiler and its checks: a pack holds the paper and never this.
@@ -116,17 +125,17 @@ public data class LedgerTable private constructor(
     val told: List<Told>,
     @Serializable(with = FrozenListSerializer::class)
     val labels: List<Label>,
+    @Serializable(with = FrozenListSerializer::class)
+    val leaks: List<LeakRow>,
 ) {
     public constructor(
         told: Collection<Told> = emptyList(),
         labels: Collection<Label> = emptyList(),
-    ) : this(told.frozenList(), labels.frozenList())
+        leaks: Collection<LeakRow> = emptyList(),
+    ) : this(told.frozenList(), labels.frozenList(), leaks.frozenList())
 
     public companion object {
         public const val NAME: String = "ledger"
         public val TABLE: StoryTable<LedgerTable> = StoryTable(NAME, serializer())
-
-        /** A line of the script by which somebody learns a fact without a message: fields `fact`, `who`, `wording`. */
-        public const val FACT_LEARNED: String = "fact.learned"
     }
 }

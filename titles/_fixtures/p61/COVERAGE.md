@@ -20,5 +20,3 @@ Phase 61's own title: three short episodes, one feeling each. Every word in it w
 - `LOST` costs the brother his papers until Friday.
 - The gate book is one page in both worlds. Which line of it lies is written in `book/ledger.toml` (`forged`, `given`).
 - In every world the player learns before episode 3 which phone stands in the window, so the lie can be aimed.
-
-The question about the words is a plain list until the kind `leak` compiles; its binding then goes into `e1.bind.toml`.
