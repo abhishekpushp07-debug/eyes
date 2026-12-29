@@ -78,6 +78,8 @@ road that leads to it. On each one the player must be able to give one right ans
 - A thing counts while it is up. In the minute in which a story ends it is gone. A question that may stay open must find it up until it closes.
 - A pin counts when the story gives it by itself, or while what it shows is still up, for then the player can keep it that very moment. A pin with
   `grant = "manual"` that he left lying is gone together with its story.
+- When a message gets other words, whoever keeps it from then on holds the new ones. A pin of the first words is his only if he kept it before,
+  or if the story gave it to him. A picture out of a clip is not touched by that.
 - One right answer is enough. A second one from a chat or a paper keeps the question open for somebody who missed the story.
 - What a player keeps of his own accord never counts, for nobody can promise that he does.
 

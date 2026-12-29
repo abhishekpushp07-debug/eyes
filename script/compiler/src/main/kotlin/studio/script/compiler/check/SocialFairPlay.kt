@@ -18,8 +18,9 @@ import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 
 /**
- * A story burns down and a post can be deleted, so an answer can be gone. Whoever missed it must still be able to go on: on every road
- * to a question one right answer is there to be given. What a player may have kept does not count. What the story pinned for him does.
+ * A story burns down, a post can be deleted or get other words, so an answer can be gone. Whoever missed it must still
+ * be able to go on: on every road to a question one right answer is there to be given. What a player may have kept does
+ * not count. What the story pinned for him does.
  */
 internal object SocialFairPlay : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
@@ -148,6 +149,7 @@ private class FeedQuestion(
 
     private companion object {
         const val ADVICE =
-            "Let it stay longer, ask earlier, or pin it for the player with a + line on every road that leads here"
+            "Let it stay longer as it is, ask earlier, or pin it for the player with a + line " +
+                "on every road that leads here"
     }
 }
