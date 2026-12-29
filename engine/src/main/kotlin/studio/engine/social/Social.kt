@@ -73,12 +73,12 @@ public object Social {
         line: Line,
     ): Input? = frame.touchKeep(line.keep)
 
-    /** The same touch for one picture of the clip that [line] brought. */
+    /** The same touch for one [picture] of the clip of [post]. The clip is that of the post, whoever asks. */
     public fun keep(
         frame: SessionState,
-        line: Line,
-        moment: Moment,
-    ): Input? = frame.touchKeep(line.place.copy(part = moment))
+        post: PostView,
+        picture: Int,
+    ): Input? = post.reel?.let { frame.touchKeep(post.line.place.copy(part = Moment(it.clip, picture))) }
 
     /** The pictures the player kept out of the clip of [line], by the number of their frame. */
     public fun frames(
