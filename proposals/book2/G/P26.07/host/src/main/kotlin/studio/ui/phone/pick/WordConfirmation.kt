@@ -6,32 +6,32 @@ import studio.script.model.ir.Phrase
 import studio.script.model.ir.Target
 
 /** One UI-thread writer. Its lifetime extends past any individual picker, press or screen. */
-internal class WordConfirmation(
+public class WordConfirmation(
     private val current: () -> Source?,
     private val dispatch: (Child, Attempt, Phrase) -> Unit,
 ) {
-    class Attempt(val playback: Long, val question: Int) {
-        var committed = false
+    public class Attempt(val playback: Long, val question: Int) {
+        public var committed: Boolean = false
             private set
 
-        fun retire() {
+        internal fun retire() {
             committed = true
         }
     }
 
     /** Retain across redraws. Replace on any new attempt, item occurrence or publication. */
-    class Source(val attempt: Attempt, val item: Target, val text: String)
+    public class Source(val attempt: Attempt, val item: Target, val text: String)
 
-    class Child(val attempt: Attempt)
+    public class Child(val attempt: Attempt)
 
     private var active: Selection? = null
     private var dispatching = false
     private var result: Boolean? = null
-    var outstanding: Child? = null
+    public var outstanding: Child? = null
         private set
 
     /** The measured layout supplies every word's inclusive UTF-16 offsets in reading order. */
-    fun open(source: Source, offsets: List<IntRange>): Selection? {
+    public fun open(source: Source, offsets: List<IntRange>): Selection? {
         if (outstanding != null || dispatching || source.attempt.committed) return null
         val previous = active
         if (current() !== source || active !== previous || outstanding != null) return null
@@ -57,14 +57,14 @@ internal class WordConfirmation(
         return selection.takeIf { it.live() }
     }
 
-    fun dismiss() {
+    public fun dismiss() {
         active = null
     }
 
-    inner class Selection(private val source: Source, private val spans: List<IntRange>) {
-        val state = WordPickerState(spans.map { source.text.substring(it) })
+    public inner class Selection internal constructor(private val source: Source, private val spans: List<IntRange>) {
+        public val state: WordPickerState = WordPickerState(spans.map { source.text.substring(it) })
 
-        internal fun live(): Boolean {
+        public fun live(): Boolean {
             if (active !== this) return false
             val eligible = current() === source && !source.attempt.committed
             if (active !== this) return false
@@ -72,24 +72,24 @@ internal class WordConfirmation(
             return eligible
         }
 
-        fun preview(): Preview? {
+        public fun preview(): Preview? {
             val marked = state.range ?: return null
             if (!live() || state.range !== marked) return null
             return Preview(marked)
         }
 
         /** Even reselecting the very same word creates a different range instance. */
-        inner class Preview(private val marked: IntRange) {
-            val text: String?
+        public inner class Preview internal constructor(private val marked: IntRange) {
+            public val text: String?
                 get() {
                     if (state.range !== marked || !live() || state.range !== marked) return null
                     return source.text.substring(spans[marked.first].first, spans[marked.last].last + 1)
                 }
 
-            fun press(): Boolean = press { true }
+            public fun press(): Boolean = press { true }
 
             /** Read the host's local mount after the final authority callback, without invoking it again. */
-            fun press(mounted: () -> Boolean): Boolean {
+            public fun press(mounted: () -> Boolean): Boolean {
                 val words = text ?: return false
                 if (!mounted() || active !== this@Selection || state.range !== marked || source.attempt.committed) {
                     return false
@@ -109,14 +109,14 @@ internal class WordConfirmation(
         }
     }
 
-    fun terminal(child: Child, committed: Boolean): Boolean {
+    public fun terminal(child: Child, committed: Boolean): Boolean {
         if (child !== outstanding || result != null) return false
         if (committed) child.attempt.retire()
         result = committed
         return true
     }
 
-    fun acknowledge(child: Child, committed: Boolean): Boolean {
+    public fun acknowledge(child: Child, committed: Boolean): Boolean {
         if (child !== outstanding || result != committed) return false
         outstanding = null
         result = null

@@ -15,6 +15,10 @@ P12.16, P17.18, P21.06 and P25.25, owner GO, approved P26.01 book2-start remain 
 Run `bash check.sh LIB BASE CORE` here to include the optional host. BASE is the technical reference
 at 5318a2bce38e7d2a08aaed51390d89613e977155 and CORE is kotlinx-serialization-core-jvm 1.10.0.
 The JVM check includes the sibling P26.05 Phrase and the reference Target, LogRowTarget and Fold.
+Tests compile as a separate Kotlin consumer without friend access. This checks the public
+WordConfirmation API, including Selection.live() before the first edit. Only the writer
+creates selections and their previews. The model subset and picker share the producer jar
+here. The P31.15 check also separates the model, phone and document code.
 
 Use one WordConfirmation on the UI thread through all openings and outstanding submissions.
 Create a fresh Attempt for every retry and one Source per displayed occurrence. Keep it across

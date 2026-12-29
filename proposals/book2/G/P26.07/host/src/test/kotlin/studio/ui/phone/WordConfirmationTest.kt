@@ -33,6 +33,20 @@ internal class WordConfirmationTest {
 
     private fun WordConfirmation.pick() = checkNotNull(open(source, offsets)).also { it.state.tap(0) }
 
+    @Test fun aConsumerCanCheckTheExactOpeningBeforeAnyWordsAreSelected() {
+        val first = checkNotNull(owner.open(source, offsets))
+        assertTrue(first.live())
+        assertNull(first.preview())
+        val replacement = checkNotNull(owner.open(source, offsets))
+        assertFalse(first.live())
+        assertTrue(replacement.live())
+        current = null
+        assertFalse(replacement.live())
+        current = source
+        assertFalse(replacement.live())
+        assertTrue(sent.isEmpty())
+    }
+
     @Test fun threeKindsKeepOriginalItemAndExactSpellingAcrossLines() {
         for (item in listOf(line, LogRowTarget(line.file, 2), Target.Message(ThreadId("room"), "a b a"))) {
             val prior = sent.size
