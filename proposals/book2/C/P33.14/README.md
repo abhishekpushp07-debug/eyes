@@ -41,12 +41,22 @@ means timeout. The synthetic probe uses the P33.04 director with a rate edit
 and checks six receipt paths across immediate and paused replacements.
 
 The standalone test uses synthetic targets and drives confirmation at 400 ms.
-For the linked JVM test point G at the verified G proposal tree at dea74ad
-and CORE at the existing kotlinx serialization core jar. Compile the sources
-together so the test can see the internal scanner and answer control.
+For the linked JVM test use Bash, G at the G proposal tree at 9b9dd4c,
+BASE at the technical reference 5318a2b and CORE at the existing kotlinx
+serialization core jar. Compile together for the internal controls and sealed targets.
 
-```sh
-kotlinc -classpath "$CORE" ../P33.04/RealtimeRun.kt PaperAnswer.kt PaperScanTest.kt \
+The host binding in host/PaperTargets.kt maps script targets through openPaper.
+Supply the selected directory file and its current Document instance to
+page.answerScan independently of the visible scan. Rebind on a document
+revision. A different file or a stale transcript has no answer action.
+
+```bash
+model="$BASE/script/model/src/main/kotlin/studio/script/model"
+kotlinc -classpath "$CORE" ../P33.04/RealtimeRun.kt PaperAnswer.kt host/PaperTargets.kt PaperScanTest.kt \
+  "$BASE"/kernel/src/main/kotlin/studio/kernel/{FlagExpr,Fold,Ids,Outcome,Problem,SourceRef,StoryTime}.kt \
+  "$model"/{FrozenCollections,IdSerializers}.kt \
+  "$model"/ir/{ArgumentTargets,Body,Interaction,IrSerializers,LogRowTarget,Op,Target}.kt \
+  "$G"/P26.05/script/model/src/main/kotlin/studio/script/model/ir/ReadingTargets.kt \
   "$G"/P31.02/src/main/kotlin/studio/script/model/ir/Document.kt \
   "$G"/P31.05/src/main/kotlin/studio/apps/files/doc/DocTemplates.kt \
   "$G"/P31.07/src/main/kotlin/studio/apps/files/scan/*.kt \
@@ -55,10 +65,14 @@ kotlinc -classpath "$CORE" ../P33.04/RealtimeRun.kt PaperAnswer.kt PaperScanTest
 java -cp "/tmp/paper-scan.jar:$CORE" studio.surfaces.PaperScanTestKt
 ```
 
-The linked test taps a miss and row three on page two through ScanPage.
-It replaces the controller with a row or a close prompt pending, both
-immediately and after a pause. Each path exercises FinalAnswer with a
+The linked test maps the scan's original line number to Target.Line using
+the directory AssetId. The document block ID is separate. A LogRowTarget
+with the same number is a miss. It replaces the controller immediately
+and after a pause with line three or a close prompt for P26.05 Nothing
+pending. Each path exercises FinalAnswer with a
 399/400 ms hold and with the two-press screen-reader mode. It checks the
-old actions cannot submit and the selected host consumes exactly one receipt.
-The close option is a neutral sentinel. The mini title, P26.05 targets,
-tool policy, lexicon, module integration and Android lifecycle remain open.
+wrong file, equal replacement document, direct Nothing taps, a file target
+and stale actions cannot submit or change the bar. The selected host consumes
+exactly one receipt.
+The mini title, tool policy, lexicon, module integration and Android
+lifecycle remain open.

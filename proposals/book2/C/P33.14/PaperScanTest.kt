@@ -5,41 +5,40 @@ import studio.engine.director.RealtimeRun
 import studio.engine.director.RealtimeRun.Decision
 import studio.engine.director.RealtimeRun.Rate
 import studio.engine.director.StoryInstant
+import studio.kernel.AssetId
 import studio.script.model.ir.DocMeta
 import studio.script.model.ir.Document
+import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Nothing as NoAnswer
 import studio.script.model.ir.Page
 import studio.script.model.ir.Row
+import studio.script.model.ir.Target as Answer
 import studio.surfaces.answer.FinalAnswer
-import studio.surfaces.answer.PaperAnswer
+import studio.surfaces.answer.answerScan
+import studio.surfaces.answer.openPaper
 
-private fun scan(actions: PaperAnswer<LineTarget>.Page): ScanPage {
+fun main() {
     val first = Page(listOf(Row(listOf("A"))))
     val next = Page(listOf(Row(listOf("B")), Row(listOf("C"))))
     val doc = Document("d", "register", listOf(first, next), DocMeta())
     val regions = listOf(Region(0.0, 0.0, 1.0, 0.5), Region(0.0, 0.5, 1.0, 1.0))
-    return ScanPage(ScanLines(doc, 2, regions), "image", false, object : LineActions {
-        override fun available(target: LineTarget) = setOf(LineAction.ANSWER)
-        override fun dispatch(target: LineTarget, action: LineAction) =
-            action == LineAction.ANSWER && actions.tap(target)
-    })
-}
-
-fun main() {
-    val row = LineTarget("d", 3)
-    val none = LineTarget("empty", 0) // Neutral sentinel until P26.05 is linked.
-    val options = listOf(row, none)
+    val lines = ScanLines(doc, 2, regions)
+    val file = AssetId("sheet")
+    val line = Answer.Line(file, 3)
+    val options = listOf(line, NoAnswer)
     var cases = 0
     for (close in listOf(false, true)) for (pause in listOf(false, true)) for (reader in listOf(false, true)) {
         val run = RealtimeRun(60_000, StoryInstant(1), emptyList())
         val first = checkNotNull(run.restore(run.checkpoint(), 0))
         check(first.open(0, 7, 2000, options.size) && first.change(100, Rate.Extended))
-        val misses = mutableListOf<LineTarget>()
-        val paper = checkNotNull(PaperAnswer.open(options, none, "DONE", { it.file },
-            misses::add, { error("old submit") }))
+        val misses = mutableListOf<Answer>()
+        val paper = checkNotNull(openPaper(options, "DONE", misses::add) { error("old submit") })
         val page = checkNotNull(paper.bind())
-        val viewer = scan(page)
-        check(viewer.tap(0.5, 0.25) && page.bar == null && misses == listOf(LineTarget("d", 2)))
-        check(viewer.tap(0.5, 0.5) && page.bar?.target == row)
+        val viewer = page.answerScan(file, doc, lines, "image", false)
+        check(viewer.tap(0.5, 0.25) && page.bar == null && misses == listOf(Answer.Line(file, 2)))
+        val row = LogRowTarget(file, 3)
+        check(page.tap(row) && page.bar == null && misses.size == 2 && misses.last() == row)
+        check(viewer.tap(0.5, 0.5) && page.bar?.target == line)
         if (close) check(page.requestClose() && page.requestClose())
         val pending = checkNotNull(page.bar)
         val old = FinalAnswer(true, "WARN", screenReader = reader) { page.bar }
@@ -62,7 +61,13 @@ fun main() {
         val back = checkNotNull(fresh.bind())
         val answer = checkNotNull(back.bar)
         check(answer !== pending && answer.target == pending.target && (answer.prompt != null) == close)
-        check(!viewer.perform(LineAction.ANSWER) && misses.size == 1)
+        val wrongFile = back.answerScan(AssetId("other"), doc, lines, "image", false)
+        val wrongDoc = back.answerScan(file, doc, ScanLines(doc.copy(), 2, regions), "image", false)
+        for (other in listOf(wrongFile, wrongDoc)) {
+            check(other.tap(0.5, 0.5) && other.available().isEmpty() && !other.perform(LineAction.ANSWER))
+        }
+        check(!back.tap(Answer.File(file)) && !back.tap(NoAnswer) && back.bar === answer)
+        check(!viewer.perform(LineAction.ANSWER) && misses.size == 2)
         if (hold == null) check(!old.press(pending, pending.onConfirmed)) else check(!old.advance(hold, 400))
         old.depart()
         check(back.bar === answer && run.journal().isEmpty() && run.checkpoint().activeMs == 399L)
@@ -81,5 +86,5 @@ fun main() {
         check(host.consume(receipt) && !host.consume(receipt) && !fresh.open)
         cases++
     }
-    println("P33.14 linked ScanPage + FinalAnswer, $cases row/close transfers, hold and two-press, one receipt each")
+    println("P33.14 linked ScanPage + FinalAnswer, $cases Line/Nothing transfers, hold and two-press, one receipt each")
 }

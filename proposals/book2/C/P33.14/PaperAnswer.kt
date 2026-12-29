@@ -74,8 +74,11 @@ class PaperAnswer<T : Any> private constructor(
             return candidate
         }
 
+        val acceptingDocument: String? get() = document.takeIf { active === this && !submitting && !asking }
+
         fun tap(row: T): Boolean {
-            if (active !== this || submitting || asking || row == nothing || documentOf(row) != document) return false
+            val expected = acceptingDocument ?: return false
+            if (row == nothing || documentOf(row) != expected) return false
             selected = row.takeIf { it in options }
             bar = currentBar()
             if (selected == null) miss(row)
