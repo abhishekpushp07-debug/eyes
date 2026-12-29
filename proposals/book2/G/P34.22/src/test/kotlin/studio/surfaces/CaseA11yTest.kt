@@ -278,6 +278,70 @@ class CaseA11yTest {
         assertEquals(listOf(ClockLanes.Time(15, 30)), sent)
     }
 
+    @Test fun aReplacedPreviewClearsTheSharedStartBeforeTheNextAxisOrSpokenEdit() {
+        var preview: Any = listOf(1)
+        val reader = ForensicsA11y(words, false, speech::add) { preview }
+        val question = LaneAnswer(model, answerOn = 1, allowRow = false, allowTime = true)
+        val lanes = CaseA11y(reader).Lanes(question, sent::add)
+        assertTrue(lanes.read().statements.first().actions.single().perform())
+        val old = lanes.read()
+        val end = old.statements[2].actions.single()
+        val staged = reader.stagedArrival()
+        assertEquals("To", end.label)
+        preview = listOf(1)
+        assertFalse(staged("Retired"))
+        assertFalse(end.perform())
+        val restored = lanes.read()
+        assertFalse(restored.statements.any { it.selected })
+        assertEquals("From", restored.statements.first().actions.single().label)
+        assertNull(question.first)
+        assertTrue(question.tapDot(Hit(1, 0)))
+        assertNull(question.answer)
+        val next = lanes.read()
+        assertTrue(reader.stagedArrival()("Staged"))
+        assertTrue(next.statements.first().actions.single().perform())
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        assertEquals(listOf(ClockLanes.Time(5, 10)), sent)
+        assertEquals(listOf("Staged"), speech)
+    }
+
+    @Test fun aNewStartReplacesAnArmedRowAndAnInterruptionRetiresBoth() {
+        val reader = ForensicsA11y(words, true, speech::add)
+        val host = CaseA11y(reader)
+        val question = LaneAnswer(model, answerOn = 1, allowTime = true)
+        val lanes = host.Lanes(question, sent::add)
+        assertTrue(lanes.read().statements.first().actions.single { it.label == "Select" }.perform())
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        val armed = requireNotNull(lanes.read().answer)
+        assertTrue(question.tapDot(Hit(1, 0)))
+        assertFalse(armed.perform())
+        val pending = lanes.read()
+        assertTrue(pending.statements[2].selected)
+        assertNull(pending.answer)
+        val end = pending.statements.first().actions.single { it.label == "To" }
+        host.read(HeardAgainstRead(lines, notes))
+        assertFalse(end.perform())
+        val restored = lanes.read()
+        assertNull(restored.answer)
+        assertNull(question.first)
+        assertTrue(restored.statements.first().actions.single { it.label == "From" }.perform())
+        assertTrue(lanes.read().statements[2].actions.single { it.label == "To" }.perform())
+        val completed = question.answer
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        assertTrue(sent.isEmpty())
+        val confirm = requireNotNull(lanes.read().answer)
+        reader.cancel()
+        assertFalse(confirm.perform())
+        val resumed = lanes.read()
+        assertSame(completed, question.answer)
+        assertEquals("Send", resumed.answer?.label)
+        assertTrue(requireNotNull(resumed.answer).perform())
+        assertTrue(sent.isEmpty())
+        assertTrue(requireNotNull(lanes.read().answer).perform())
+        assertEquals(listOf(ClockLanes.Time(5, 10)), sent)
+        assertEquals(listOf("Final"), speech)
+    }
+
     @Test fun duplicateSpeechRetainsTheExactSourceAndTargetOnRetry() {
         val lanes = case(false).Lanes(LaneAnswer(model), sent::add)
         val page = lanes.read()
@@ -378,6 +442,38 @@ class CaseA11yTest {
         assertTrue(submitted.isEmpty())
         assertTrue(requireNotNull(board().commit).perform())
         assertEquals(listOf(listOf("A")), submitted)
+    }
+
+    @Test fun changingTheViewCannotAcknowledgeOrReplaceAnExhibitReturn() {
+        val reader = ForensicsA11y(words, true, speech::add)
+        val host = CaseA11y(reader)
+        fun read() = host.board(
+            question, boardWords, { it }, opened::add, { _, ticket -> pending = ticket }, { submitted.add(it.items) },
+        )
+        assertTrue(question.place("B"))
+        assertTrue(question.place("A"))
+        assertTrue(requireNotNull(read().commit).perform())
+        val armed = read()
+        val staged = reader.stagedArrival()
+        assertTrue(armed.exhibits.first().actions.single { it.label == "Return" }.perform())
+        val ticket = requireNotNull(pending)
+        reader.cancel()
+        assertFalse(staged("Old"))
+        assertFalse(requireNotNull(armed.commit).perform())
+        assertTrue(read().exhibits.isEmpty())
+        assertFalse(question.settle(Removal(), true))
+        assertFalse(question.depart())
+        assertNull(read().commit)
+        assertTrue(question.settle(ticket, false))
+        assertFalse(question.settle(ticket, true))
+        val restored = read()
+        assertEquals("Send B, A", restored.commit?.label)
+        assertTrue(reader.stagedArrival()("Staged"))
+        assertTrue(requireNotNull(restored.commit).perform())
+        assertTrue(submitted.isEmpty())
+        assertTrue(requireNotNull(read().commit).perform())
+        assertEquals(listOf(listOf("B", "A")), submitted)
+        assertEquals(listOf("Final", "Staged"), speech)
     }
 
     @Test fun eachVisibleYearHeadsItsOriginalRowsAndDayOnlyComesLast() {

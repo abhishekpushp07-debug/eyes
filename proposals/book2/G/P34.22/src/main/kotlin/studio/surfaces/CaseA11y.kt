@@ -23,9 +23,13 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
 
         fun read(): Timeline {
             val shown = question.answer
-            val first = question.first
+            var first = question.first
+            val page = reader.Page(question, shown) { question.answer === shown && question.first === first }
+            if (!page.continued && shown == null && first != null) {
+                question.clearStart()
+                first = question.first
+            }
             val second = question.second
-            val page = reader.Page(shown ?: question) { question.answer === shown && question.first === first }
             val dotLabel = if (first != null && shown == null) reader.words.toHere else reader.words.fromHere
             val rows = order.map { hit ->
                 val lane = question.model.lanes[hit.lane]
@@ -40,7 +44,7 @@ internal class CaseA11y(private val reader: ForensicsA11y) {
                 )
             }
             val ready = when (shown) {
-                is ClockLanes.Row -> first != null && question.canPick(first)
+                is ClockLanes.Row -> first?.let(question::canPick) == true
                 is ClockLanes.Time -> second != null && question.canTapDot(second)
                 null -> false
             }

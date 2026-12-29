@@ -33,10 +33,16 @@ the existing query functions from ArgumentFiles.kt and RevealedInfo.kt in produc
 Use one ForensicsA11y per attempt with the live preview identity, localized labels and ordinary
 announcement callback. Follow its cancel and depart rules, including external tab or focus changes.
 Refresh after every change or action, even a refusal. Each page accepts one activation.
+Capture reader.stagedArrival() after each reading for delayed speech tied to that page. Supply
+only revealed messages. A stale callback cannot announce over a different preview. An arrival
+leaves the current selection and any confirmation in place.
 
 - Use the visible LaneAnswer with the resolved answer lane and allowed row and time actions.
   Named statements follow start time, then lane and row order. From and To share the axis's
   pending dot. Both endpoints are selected after To. Rebuild after each axis or spoken edit.
+  On external replacement use a fresh preview identity and read before enabling axis input.
+  A new preview, cancellation or switch to another instrument drops an unfinished interval on
+  the next read. Completed rows and intervals stay selected and need fresh confirmation.
   The host still needs to merge untimed list-only rows using their original positions.
 - Use the visible HeardAgainstRead. Give the note and document their own region labels. Only the
   document lines are radio choices. Expose the switch on narrow layouts. Bind playback requests
