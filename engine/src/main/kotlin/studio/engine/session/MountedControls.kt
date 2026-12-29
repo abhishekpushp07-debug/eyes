@@ -43,8 +43,8 @@ private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): View
 private fun SessionState.withLook(intent: Intent.Look): ViewState {
     val looks = viewState.player.looks
     if (intent.playback != playback || status != SessionStatus.PLAYING || looks.size >= MAX_ENTRIES) return viewState
-    val hand = Phones.inHand(this) ?: return viewState
-    val look = ViewState.Look(episode.season.value, episode.episode, hand.phone, intent.target, hand.since)
+    val phone = Phones.inHand(this)?.phone ?: return viewState
+    val look = ViewState.Look(episode.season.value, episode.episode, phone, intent.target)
     return viewState.copy(player = viewState.player.copy(looks = looks.adding(look)))
 }
 

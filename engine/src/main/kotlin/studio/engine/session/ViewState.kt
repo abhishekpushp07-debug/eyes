@@ -188,7 +188,6 @@ public class ViewState(
         }
     }
 
-    /** [since] is the row at which the phone came into the hand: it tells two visits to one phone apart. */
     @Serializable
     @OptIn(ExperimentalSerializationApi::class)
     public data class Look(
@@ -196,6 +195,7 @@ public class ViewState(
         val episode: Int,
         val phone: PhoneId,
         val target: Target,
+        /** The row that brought the phone. One that comes twice is looked through twice. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val since: Int = START,
     ) {
