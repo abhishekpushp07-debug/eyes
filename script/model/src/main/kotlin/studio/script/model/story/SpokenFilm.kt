@@ -54,7 +54,15 @@ public fun WallClock.spoken(feed: WallFeed): List<SpokenPart> =
         for (part in WallLanes(this@spoken)[feed]) {
             addAll(quiet(feed, place, part.from))
             val film = part.film?.let(films::get)
-            add(if (film == null) SpokenPart.Still(part.from, part.until, FeedPicture.Dark) else told(part, film))
+            add(
+                if (film ==
+                    null
+                ) {
+                    SpokenPart.Still(part.from, part.until, picture(feed, part.from))
+                } else {
+                    told(part, film)
+                },
+            )
             place = part.until
         }
         addAll(quiet(feed, place, places.last.inc()))

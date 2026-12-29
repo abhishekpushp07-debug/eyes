@@ -28,11 +28,12 @@ public data class FeedFilm(
     val atMs: Long,
 )
 
-/** The camera had no picture from [fromMs] until [untilMs]. */
+/** The camera had no picture from [fromMs] until [untilMs]. [text] is what it says itself, in place of the page's own words. */
 @Serializable
 public data class DarkSpan(
     val fromMs: Long,
     val untilMs: Long,
+    val text: String? = null,
 )
 
 /** Where somebody can leave this view, and the cameras he can come into. More than one, or there is nothing to ask. */
