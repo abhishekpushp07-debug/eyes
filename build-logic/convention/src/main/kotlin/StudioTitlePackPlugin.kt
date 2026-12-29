@@ -161,14 +161,17 @@ class StudioTitlePackPlugin : Plugin<Project> {
                 "assets/doc/*.toml",
                 "assets/clip/e*/*.mp4",
                 "assets/place/*.glb",
-                "assets/bench/e*/*.ogg",
+                "assets/place/*.json",
+                "assets/place/*.webp",
+                "assets/audio/bench/e*/*.ogg",
+                "assets/audio/bench/e*/*.bench.json",
             )
     }
 }
 
 /** Directory links, private folders and non-numeric media folders are outside TitleWalker. */
 private object UnlistedInput : Spec<FileTreeElement> {
-    private val media = Regex("""(?:^|/)assets/(?:img|audio/voice|clip|bench)/([^/]+)$""")
+    private val media = Regex("""(?:^|/)assets/(?:img|audio/voice|audio/bench|clip)/([^/]+)$""")
     private val episode = Regex("""e[0-9]+""")
 
     override fun isSatisfiedBy(element: FileTreeElement): Boolean {

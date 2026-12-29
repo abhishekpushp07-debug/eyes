@@ -31,7 +31,7 @@ internal object AssetHeaders {
     ): AssetFacts {
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         return when (kind) {
-            "image", "depth" -> webp(buffer)
+            "image", "depth", "view" -> webp(buffer)
             "voice", "cue", "bench" -> ogg(buffer)
             "model", "place" -> model(buffer)
             "clip" -> clip(buffer)
