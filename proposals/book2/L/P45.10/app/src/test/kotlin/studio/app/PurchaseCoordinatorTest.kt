@@ -2,7 +2,9 @@ package studio.app
 
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -124,6 +126,31 @@ class PurchaseCoordinatorTest {
             store.settle(paid)
             check(host().refresh() is Value && !Files.exists(waiting))
             check(published?.covers(title, 2) == true && calls == 1)
+        }
+    }
+
+    @Test fun cancelledCallerCannotChangePendingOrQueryTheStore() = runBlocking {
+        with(Fixture()) {
+            var queries = 0
+            val coordinator = host(object : Store by store {
+                override suspend fun owned() = store.owned().also { queries++ }
+            })
+            launch {
+                cancel()
+                coordinator.update(id, BuyState.Pending)
+            }.join()
+            check(!Files.exists(waiting) && queries == 0 && published == null)
+
+            buy(BuyState.Pending)
+            check(coordinator.update(id, BuyState.Pending) is Value)
+            launch {
+                cancel()
+                coordinator.update(id, BuyState.Cancelled)
+            }.join()
+            check(Files.readString(waiting) == id.value && queries == 1)
+            store.settle(paid)
+            check(coordinator.refresh() is Value && !Files.exists(waiting))
+            check(queries == 2 && published?.covers(title, 2) == true)
         }
     }
 

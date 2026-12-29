@@ -33,6 +33,7 @@ class PurchaseCoordinator(
 
     private suspend fun query(id: ProductId?, state: BuyState?): StoreResult<Entitlements> = writer.withLock {
         try {
+            currentCoroutineContext().ensureActive()
             if (!current()) return Failure(StoreFailure.Rejected)
             if (id != null && state == BuyState.Pending) pending(id, true)
             if (id != null && state == BuyState.Cancelled) pending(id, false)
