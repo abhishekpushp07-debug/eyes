@@ -37,7 +37,7 @@ internal data class WallRow(
     val plan: String? = null,
 )
 
-/** [fast] seconds its clock runs ahead, below zero behind. [known]: the story has said so. */
+/** [fast] seconds its clock runs ahead, below zero behind. [known] is the line of the story that says so. */
 @Serializable
 @Suppress("LongParameterList") // One block of the binding file, as the writer fills it.
 internal data class CameraRow(
@@ -45,7 +45,7 @@ internal data class CameraRow(
     val label: String,
     @property:Shows("image") val quiet: AssetId,
     val fast: Int = 0,
-    val known: Boolean = false,
+    val known: String? = null,
     val mark: String? = null,
     val films: List<PieceRow> = emptyList(),
     val dark: List<DarkRow> = emptyList(),

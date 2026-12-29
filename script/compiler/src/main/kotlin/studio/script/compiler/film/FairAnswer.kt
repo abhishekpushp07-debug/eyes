@@ -48,7 +48,8 @@ internal enum class Unfair(
     ),
     BIND_HOLE_EARLY(
         "a hole is there while a clock is still wrong",
-        "Let the clock be wrong by more than the hole is long, let one camera see something then, or make the clock known",
+        "Let the clock be wrong by more than the hole is long, let one camera see something then, " +
+            "or let the story tell of the clock before the wall comes",
     ),
     ;
 
