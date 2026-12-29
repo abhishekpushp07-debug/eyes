@@ -12,6 +12,7 @@ MESSAGES, BLOCKS, CHANGES, QUESTIONS, PAPERS = 400, 222, 14, 45, 30
 TURNS = CHANGES + 1
 HOLDERS, OTHERS = ["Olin", "Bram", "Tess"], ["Nora", "Pell", "Dorn"]
 IDS = {name: name.lower() for name in HOLDERS + OTHERS} | {"SMS · Dorn": "sms-dorn", "GROUP · Stock Floor": "floor"}
+OPENING = ["* 06:00 · You are at the stock room · first van at seven", "# THEN: the day runs from van to van", "# TICKS: one, then two"]
 WAITED = {3, 6, 9, 12}  # turns that open with what came while the phone lay away
 COPIED = {2, 4, 5, 7, 8, 10, 11, 13}  # turns that open with the last message of the phone before
 FORMS = ["reply", "card", "clock", "proof", "find", "diff", "action", "cross", "dialog", "scene"]
@@ -270,8 +271,6 @@ def share(total, turn):
 
 def episode():
     big = Episode()
-    big.add("* 06:00 · You are at the stock room · first van at seven", "# THEN: the day runs from van to van",
-            "# TICKS: one, then two")
     for turn in range(TURNS):
         big.turn(turn)
     big.add("# LOCKED: G0101, opens in chapter 2", "* The last drawer is locked.",

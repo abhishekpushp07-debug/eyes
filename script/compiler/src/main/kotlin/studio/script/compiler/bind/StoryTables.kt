@@ -4,8 +4,10 @@ import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import studio.script.compiler.bind.story.photoRows
 import studio.script.compiler.read.TomlSource
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.Sittings
 import studio.script.model.story.StoryTable
 
 /** A table the writer fills. Not [packed] is one that is only checked, or that a `TableMaker` turns into something else. */
@@ -51,6 +53,7 @@ internal class StoryTables(
                 // 54
                 // 57
                 // 58
+                WriterTable(photoRows),
                 // 59
                 // 61
                 // 62
@@ -60,6 +63,7 @@ internal class StoryTables(
                 // 67
                 // 68
                 // 70
+                WriterTable(Sittings.TABLE),
                 // 71
                 // 72
                 // 73

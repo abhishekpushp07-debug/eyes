@@ -23,6 +23,7 @@ import studio.engine.save.SavedMap
 import studio.engine.save.SavedPhoneId
 import studio.engine.save.SavedSet
 import studio.engine.save.SavedThreadId
+import studio.engine.vm.hasText
 import studio.engine.world.EpisodeKey
 import studio.kernel.PhoneId
 import studio.kernel.ThreadId
@@ -163,11 +164,16 @@ public class ViewState(
         @IntroducedAt("1.4")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val creditsSeen: Boolean = false,
+        /** What he keeps for himself that is neither a row nor a line, such as a distance he measured. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val kept: PersistentList<Target> = persistentListOf(),
     ) {
         // The codec reads any exception here as a damaged file, so the backup can take over.
         init {
             require(maxOf(phones.size, rowPins.size, watched.size) <= MAX_ENTRIES)
-            require(maxOf(looks.size, laid.size) <= MAX_ENTRIES)
+            require(maxOf(looks.size, laid.size, kept.size) <= MAX_ENTRIES && kept.none { it.hasText() })
             require(rowPins.all { it.number > START } && watched.all { it.isName() })
             require((reelAt ?: START) >= START && (callsThrough ?: START) >= START)
         }

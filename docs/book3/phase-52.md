@@ -61,24 +61,33 @@ Files:
 - `sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt`
 
 Fourteen forms. Each accepts itself, because the robot submits what was declared. What a form holds is named once in `Target.parts()`. A finished
-episode still knows the paper the player composed and which of several accepted things he handed in: by the option and the place in it, never by a number that
-counts across options. Marked words are compared as they stand; only capitals and spaces are levelled.
+episode still knows the paper the player composed and which of several accepted things he handed in: by the option and the name of the thing, never by a number
+that an update can move.
+
+Two voice notes of ten seconds, or a father and a husband who differ by one sign: what he hands in names its row, and what the writer asks for says every sign of its
+bubble, so the right one is taken and the other is not (decisions 54 and 58). Only capitals and spaces are levelled.
 
 Accepted exception to "every byte": where an option of `cross`, `exhibit` and their like takes several things, a finished save now says which one it was. In 12 of 120
-played episodes, all of them mini 2, the codes of the finished episode differ for that reason. Packs, hashes of the world and running journals are the same in all 120.
+played episodes, all of them mini 2, the codes of the finished episode differ for that reason. Packs and hashes of the world are the same in all 120. A running journal
+is not: it keeps the option that took an answer, never what he gave and never a line of the story. Journals from before still open.
 
 Contract:
 ```kotlin
 public fun Target.parts(): List<Target>
+Target.Message(thread, fragment, row: Int? = null)   // the row he took it from; no script says it
+public fun Body.words(): String                      // every word of a bubble, what is said in a voice note too
 internal fun World.given(pack: EpisodePack, interaction: Int): Target?
 ```
 Done when:
 - [JVM] TargetFormsTest, TargetWorldTest: every form accepts itself in a played world; a phrase marked in one bubble is not taken from another
 - [JVM] TargetWorldTest: a set of twenty loose parts is decided; GivenAnswerTest: what was handed in survives a restore and the end of the episode
-- [JVM] `engine/src/test/kotlin/studio/engine/GivenAfterUpdateTest.kt`: an update that adds a thing to an earlier option, or takes the answered one away, moves no answer, running or finished
-- [JVM] `engine/src/test/kotlin/studio/engine/WrappedMessageTest.kt`: a message inside a phrase, a panel or a set is no more visible than alone, for four tools, with a row and without
-- [JVM] `engine/src/test/kotlin/studio/engine/vm/GivenNumberTest.kt`: a kept number means the same when it is read back; two papers are two worlds
+- [JVM] TargetWorldTest, GivenNumberTest: a kept number means the same when it is read back; two papers are two worlds
 - [JVM] TargetWorldTest: पिता is not पति, ₹500 is not $500; a whole bubble is never taken for a longer one around the same words
+- [JVM] TargetWorldTest, GivenAfterUpdateTest: an update that adds a thing to an earlier option, or takes the answered one away, moves no answer. When the thing itself is
+  gone, the option stands and no other thing is shown in its place; a raw answer of an older save still opens
+- [JVM] TargetWorldTest, WrappedMessageTest: a message inside a phrase, a panel or a set is no more visible than alone, for four tools, with a row and without
+- [JVM] TargetWorldTest, MessageTargetTest, VisibleToolOptionsTest: a packed message says what its bubble says; a voice note is never taken for another, on the board and in the
+  list of last resort, and nobody is told its words
 - [SIM] RobotTargetsTest: the robot solves every nested form and offers nothing that was not delivered
 
 ## P52.03 [S] :engine: One list of tool kinds
@@ -103,7 +112,9 @@ Done when:
 
 Depends on: nothing
 
-Files, one commit each; no behaviour changes, so the tests that stand already are the proof:
+One commit each; no behaviour changes, so the tests that stand already are the proof.
+
+Files:
 - `engine/src/main/kotlin/studio/engine/session/SessionActor.kt`
 - `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt`
 - `app/src/main/kotlin/studio/app/RootHost.kt`
@@ -116,7 +127,7 @@ Pure moves, no change of behaviour. A new derived index is one line in the actor
 Contract: no public name changes.
 
 Done when:
-- [JVM] all tests of :engine: green before and after each commit, the dump of the API unchanged
+- [JVM] TareekhE1VirtualPlayTest and all other tests of :engine: green before and after each commit, the dump of the API unchanged
 - [BUILD] each file stands at least 60 lines under the limit. `Selectors.kt` does not: with 270 lines it stands 30 under it. What is left there is its public
   face, and moving that would change every caller. So it takes no new body: the selector of a phase is an extension in a file of its own
 
@@ -126,7 +137,6 @@ Depends on: P52.01
 
 Files:
 - `script/model/src/main/kotlin/studio/script/model/story/Phones.kt`
-- `script/model/src/main/kotlin/studio/script/model/story/PhoneTurns.kt`
 - `engine/src/main/kotlin/studio/engine/phone/Phones.kt`
 - `engine/src/test/kotlin/studio/engine/PhonesTest.kt`
 
@@ -154,14 +164,24 @@ Files:
 The one change of format in Book 3. All fields are optional and never written when empty; the list stands in `DECISIONS.md` 2, 4, 5, 7, 8. A second
 slot holds a replay beside the real game, and the two never write into each other.
 
+Somebody reads the evening on, and overnight an update mends a letter. In the morning everything he found is still his: what was accepted once is never judged again. The
+journal keeps the option that took an answer, and names what it needs; live input is refused before it is played, a journal is played without a question (decisions 52, 53).
+
 Contract:
 ```kotlin
 public enum class SaveSlot { Main, Replay }   // each slot has a folder and a lease of its own; where a replay begins stands in its own save
+Submit.option, Timeout.option: Int?     // which option took it, or Input.UNANSWERED; only a journal says it
+Fill.signed: PersistentList<String>?    // his words, blank by blank
+internal fun Execution.refusal(input: Input): String?
 ```
 Done when:
 - [JVM] v1 and v2 fixtures load, nothing lost, and are never rewritten by loading
 - [JVM] a v3 save with every field filled comes back equal; one with none filled is byte for byte a v2 save but for its number
 - [JVM] a replay slot cannot take the lease of the main slot
+- [JVM] SavedPlayerTest, AfterTheEndSaveTest: what the player opens after the last episode is kept
+- [JVM] HistoricalSaveTest, AcceptedOnceTest: an update that rewrites a marked line, moves a film or an hour, or takes a file away restarts no running evening and empties
+  no finished one; the session itself refuses a mark that nobody said (PinPartTest)
+- [JVM] HistoricalSaveTest, LaidPapersTest: one file and one conversation more in front change no paper and no mark, below a running and below a finished episode
 
 ## P52.07 [U] :engine: From a row to its line in the story
 
@@ -334,7 +354,7 @@ Done when:
 
 ## P52.15 [U] :sim: titles/_fixtures: An hour on three phones
 
-Depends on: P52.14
+Depends on: P52.13
 
 Files:
 - `titles/_fixtures/three/`
@@ -528,6 +548,6 @@ Depends on: P52.24
 `docs/book3/phase-52-report.md`, one page: what is there, the numbers that were measured, what is open and why.
 
 Done when:
-- [JVM] [SIM] every line of the exit gate has its command and its result in the report
+- [DOC] every line of the exit gate has its command and its result in the report
 - [BUILD] `g.sh gate` green, or the exact list of what waits for the Android tools
 - [DOC] every row in `ledger/s02.csv` agrees with what ran

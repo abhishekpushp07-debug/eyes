@@ -5,9 +5,11 @@ import studio.kernel.StoryInstant
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.MediaMessage
+import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.SayMeta
+import studio.script.model.ir.words
 
 internal fun lowerMessage(
     item: Item.Message,
@@ -15,6 +17,21 @@ internal fun lowerMessage(
     parsed: MediaMessage?,
     at: StoryInstant?,
 ): List<Op> {
+    val meta = SayMeta(forwarded = Media.ForwardedLabel in parsed?.media.orEmpty(), dated = ':' !in item.time)
+    return bodies(item, parsed).map { Op.Say(from, it, at, meta) }
+}
+
+/** The words of the bubble in which his own words stand, as the phone will show them. */
+internal fun SeasonEpisode.words(item: Item.Message): String {
+    val parsed = media[item.ref]
+    val bubbles = bodies(item, parsed).map(Body::words)
+    return bubbles.first { parsed?.caption.orEmpty() in it }
+}
+
+private fun bodies(
+    item: Item.Message,
+    parsed: MediaMessage?,
+): List<Body> {
     val caption = parsed?.caption ?: item.text
     val tags = parsed?.media.orEmpty()
     val payloads =
@@ -23,22 +40,10 @@ internal fun lowerMessage(
             .mapIndexed { index, media ->
                 body(media, caption.takeIf { index == tags.indices.first }.orEmpty())
             }.filterNotNull()
-    val bodies =
-        when {
-            payloads.isEmpty() -> listOf(Body.Text(caption))
-            payloads.first() is Body.Forward && caption.isNotEmpty() -> payloads + Body.Text(caption)
-            else -> payloads
-        }
-    return bodies.map {
-        Op.Say(
-            from,
-            it,
-            at,
-            SayMeta(
-                forwarded = Media.ForwardedLabel in tags,
-                dated = ':' !in item.time,
-            ),
-        )
+    return when {
+        payloads.isEmpty() -> listOf(Body.Text(caption))
+        payloads.first() is Body.Forward && caption.isNotEmpty() -> payloads + Body.Text(caption)
+        else -> payloads
     }
 }
 

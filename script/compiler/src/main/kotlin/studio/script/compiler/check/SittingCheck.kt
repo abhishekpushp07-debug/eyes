@@ -1,181 +1,153 @@
 package studio.script.compiler.check
 
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
+import studio.kernel.AssetId
 import studio.kernel.FlagExpr
+import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
-import studio.script.compiler.bind.BoundSitting
-import studio.script.compiler.bind.SittingScope
-import studio.script.compiler.bind.voices
-import studio.script.compiler.bind.written
+import studio.kernel.SourceRef
+import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.bind.ProofVoices
+import studio.script.compiler.bind.TargetScope
+import studio.script.compiler.bind.fileDeclarations
+import studio.script.compiler.bind.pinSources
+import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ContactKind
-import studio.script.model.ir.Op
-import studio.script.model.ir.Resolution
-import studio.script.model.ir.SetOf
-import studio.script.model.ir.Target
-import studio.script.model.ir.parts
+import studio.script.model.ThreadKind
 import studio.script.model.story.Sitting
-import studio.script.model.story.Sitting.MoveKind
+import studio.script.model.story.Sittings
 
 /**
- * A sitting that cannot be won, lost or left. All of it needs the finished episode: where a line stands, what the player can
- * hold by then and which outcome comes first.
+ * A sitting that cannot be won, lost or left. The type names what is wrong inside a key. All of this needs the finished
+ * episode: where a line stands, what the player can hold by then and which outcome comes first.
  */
-internal class SittingCheck(
-    private val scope: SittingScope,
+internal object SittingCheck : SeasonCheck {
+    override fun check(input: SeasonInput): List<Problem> =
+        input.episodes.flatMap { episode ->
+            val written = episode.tables.of(Sittings.TABLE) ?: return@flatMap emptyList()
+            val ground = SittingGround(input, episode)
+            val sittings =
+                written.value.map { (id, sitting) ->
+                    SittingRules(ground, sitting) { written.at("sittings.$id$it") }
+                }
+            sittings.sortedBy { it.sitting.from.pc }.zipWithNext().mapNotNull { (one, next) -> next.after(one) } +
+                sittings.flatMap { it.check() }
+        }
+}
+
+/** The finished episode a sitting is held against. */
+internal class SittingGround(
+    input: SeasonInput,
+    episode: LoweredEpisode,
 ) {
-    private val roads = PaperRoads(scope.anchors, scope.episode)
+    private val script = input.tree.episodes.single { it.number == episode.pack.header.episode }
+    private val file = script.bindings.overrides.file ?: BindingFile.none
+    private val anchors = Anchors(input.tree, script, input.source.fileDeclarations().getOrNull())
+    private val answers = TargetScope(anchors, file, input.tree.apps)
+    val pack = episode.pack
+    val cast = input.source.cast
+    val roads = PaperRoads(anchors, episode)
 
-    fun check(sittings: List<BoundSitting>): List<Problem> = overlaps(sittings) + sittings.flatMap { Room(it).check() }
-
-    private fun overlaps(sittings: List<BoundSitting>): List<Problem> =
-        sittings
-            .sortedBy { it.sitting.from }
-            .zipWithNext()
-            .filter { (one, next) ->
-                next.sitting.from <
-                    one.sitting.until
-            }.map { (one, next) ->
-                next.refuse("${next.id} begins before ${one.id} is over. Two sittings cannot share a line")
-            }
-
-    private inner class Room(
-        private val bound: BoundSitting,
-    ) {
-        private val sitting = bound.sitting
-        private val seated = sitting.seats.map { it.who }
-        private val voices = scope.voices(bound)
-
-        fun check(): List<Problem> =
-            sitting.moves.flatMap(::move) + floors() + outcomes() +
-                sitting.moves.flatMap { move -> papers(move) + secrets(move) }
-
-        private fun move(move: Sitting.Move): List<Problem> {
-            val name = quoted(move)
-            val stands = roads.ask(move.ask) in sitting.from until sitting.until
-            val strangers = move.answers.map { it.by }.filter { it !in seated }
-            return listOfNotNull(
-                "$name is asked outside the sitting. Move from or until, or take the move away".takeIf { !stands },
-                objection(move)?.let { "$name is an objection. $it" },
-                "$name asks which paper to sign and offers only one. Give it a second".takeIf {
-                    move.kind == MoveKind.PLEA && options(move).size < PAIR
-                },
-                strangers.firstOrNull()?.let {
-                    "$name: $it answers with a paper and has no seat. Add [[sitting.seat]]"
-                },
-                (
-                    "$name can never be answered: the story runs on to its until without waiting for the player. " +
-                        "Put a question or a line of his own before it"
-                ).takeIf { passesBy(move) },
-            ).map { bound.refuse(it) }
-        }
-
-        /** The breath between question and answer needs an end, and what happens when nobody speaks. */
-        private fun objection(move: Sitting.Move): String? {
-            if (move.kind != MoveKind.OBJECTION) return null
-            val direction =
-                scope.episode.pack.direction["choice.${roads.ask(move.ask)}"]
-                    .orEmpty()
-            val passed = (direction["onTimeout"] as? JsonPrimitive)?.intOrNull
-            return when {
-                direction["deadline"] == null -> "Give it a deadline in [[choice]], or she never gets to answer"
-                passed == null -> "Say what happens when it passes: onTimeout = true at the option that lets her answer"
-                passed in move.strikes -> "Silence must not strike. Give onTimeout to the option that lets her answer"
-                else -> null
-            }
-        }
-
-        private fun floors(): List<Problem> =
-            sitting.floors.filter { it.who !in seated }.map {
-                bound.refuse(
-                    "${it.who} gets the floor and has no seat. Add [[sitting.seat]] or give it to somebody else",
-                )
-            }
-
-        private fun outcomes(): List<Problem> {
-            val degrees = sitting.degrees
-            val last = degrees.lastOrNull() ?: return listOf(bound.refuse("no outcome. Add [[sitting.degree]]"))
-            val hidden =
-                degrees.withIndex().firstOrNull { (place, degree) ->
-                    !free(degree.terms(), degrees.take(place).map { it.terms() })
-                }
-            val lost =
-                hidden?.value?.let {
-                    val name = "${it.id} can never be the outcome"
-                    if (it.whenever != null) return@let "$name: one above it always holds first. Move it up"
-                    "$name: those above it leave nothing over. Take it away, and the when of the one before it"
-                }
-            val open = "${last.id} is the last outcome and still has a condition. Take away its when"
-            return listOfNotNull(open.takeIf { last.whenever != null }, lost).map { bound.refuse(it) }
-        }
-
-        private fun papers(move: Sitting.Move): List<Problem> =
-            options(
-                move,
-            ).flatMap { it.targets }.flatMap(::proofs).distinct().filterNot { roads.holds(it, move.ask) }.map {
-                val text = "${quoted(move)} asks for ${it.written()}, and no road brings it to the player in time"
-                bound.refuse(text, ProblemCode.STORY_ANSWER_ABSENT)
-            }
-
-        /** True in the story, and nobody in the room can know it. */
-        private fun secrets(move: Sitting.Move): List<Problem> {
-            val sets = options(move).flatMap { it.targets }.flatMap { it.parts() }.filterIsInstance<SetOf>()
-            val pairs = sets.flatMap { set -> set.items.map { it to voices.of(it) }.pairs() }.distinct()
-            return pairs.filter { (one, other) -> one.second.person == other.second.person }.map { (one, other) ->
-                val proofs = "${one.first.written()} and ${other.first.written()}"
-                val text = "${quoted(move)} counts $proofs as two voices, and both are ${one.second.person}"
-                bound.refuse(
-                    "$text. Leave it if that is the secret",
-                    ProblemCode.STORY_PROOF_SAME_SOURCE,
-                    Severity.WARNING,
-                )
-            }
-        }
-    }
-
-    private fun options(move: Sitting.Move) =
-        scope.episode.pack.interactions[move.ask]
-            .options
-
-    private fun quoted(move: Sitting.Move) = "\"${scope.episode.pack.interactions[move.ask].prompt}\""
-
-    /** An open table is over as soon as the story reaches its end, and the story stops only where the player has to act. */
-    private fun passesBy(move: Sitting.Move): Boolean {
-        val pack = scope.episode.pack
-        val ask = roads.ask(move.ask)
-        val question = pack.interactions[move.ask]
-        val end = question.closesAt.takeIf { question.resolve == Resolution.OPTIONAL } ?: return false
-        val player =
-            scope.cast.contacts
-                .first { it.kind == ContactKind.ME }
-                .id
-        return (ask + NEXT until end).none { pc ->
-            val stops =
-                when (val op = pack.ops[pc]) {
-                    is Op.Say -> op.from == player
-                    is Op.Ask -> pack.interactions[op.interaction].resolve != Resolution.OPTIONAL
-                    is Op.Page -> true
-                    else -> false
-                }
-            stops && roads.meets(ask, pc)
-        }
-    }
+    fun voices(declared: Map<String, String>): ProofVoices =
+        ProofVoices(
+            anchors,
+            cast,
+            declared,
+            file.pinSources { answers.target(it, SourceRef(script.entry.file, FIRST)) },
+        )
 
     private companion object {
-        const val PAIR = 2
-        const val NEXT = 1
+        const val FIRST = 1
+    }
 
-        fun proofs(target: Target): List<Target> =
-            if (target is Target.Against || target is SetOf || target is Target.Sequence) {
-                target.parts().flatMap(::proofs)
-            } else {
-                listOf(target)
+    fun isPaper(id: String): Boolean =
+        PinId(id) in anchors.tree.pins.pins || AssetId(id) in anchors.directory?.byId.orEmpty()
+
+    /** `caller = "P07"`: the number is his whose voice P07 has, from the moment the player holds P07. */
+    fun isNumber(id: String): Boolean =
+        cast.contacts.any { it.id.value == id && it.kind == ContactKind.UNKNOWN_NUMBER } ||
+            cast.threads.any { it.id.value == id && it.kind == ThreadKind.UNKNOWN_NUMBER }
+}
+
+/** What the rows of one sitting promise each other. [at] is the line of a key, `.moves[0].at`. */
+internal class SittingRules(
+    private val ground: SittingGround,
+    val sitting: Sitting,
+    private val at: (String) -> SourceRef,
+) {
+    fun check(): List<Problem> =
+        span() + outcomes() + voices() + seats() +
+            sitting.moves.flatMapIndexed { row, move ->
+                MoveRules(ground, sitting, move) { at(".moves[$row]$it") }.check()
             }
 
-        fun <T> List<T>.pairs(): List<Pair<T, T>> =
-            flatMapIndexed { place, one -> drop(place + NEXT).map { one to it } }
+    private fun seats(): List<Problem> {
+        val floors = sitting.floors.mapIndexed { row, floor -> ".floors[$row].who" to floor.who }
+        val answers =
+            sitting.moves.flatMapIndexed { row, move ->
+                move.answers.mapIndexed { index, answer -> ".moves[$row].answers[$index].by" to answer.by }
+            }
+        val seated = sitting.seats.map { it.who }
+        return (floors + answers).filter { (_, who) -> who !in seated }.map { (key, who) ->
+            fault(key, "$who has no seat in this sitting. Add one to seats, or name somebody else")
+        }
+    }
+
+    fun after(before: SittingRules): Problem? {
+        if (sitting.from.pc >= before.sitting.until.pc) return null
+        return fault(".from", "Begins before \"${before.sitting.name}\" is over. Two sittings cannot share a line")
+    }
+
+    private fun span(): List<Problem> {
+        val custody = sitting.custody
+        return listOfNotNull(
+            fault(".until", "The sitting ends before it begins. until is the first line that no longer belongs to it")
+                .takeIf { sitting.until.pc <= sitting.from.pc },
+            fault(".custody", "Custody ends before it begins. Check since and until")
+                .takeIf { custody != null && custody.until < custody.since },
+        )
+    }
+
+    private fun voices(): List<Problem> =
+        sitting.voices.flatMap { (item, voice) ->
+            val known = ground.isPaper(voice) || ground.cast.contacts.any { it.id.value == voice }
+            val people = ground.cast.contacts.joinToString { it.id.value }
+            listOfNotNull(
+                fault(".voices.$item", "$item is no pin, no file and no unknown number of this title")
+                    .takeIf { !ground.isPaper(item) && !ground.isNumber(item) },
+                fault(".voices.$item", "$item speaks as $voice, which is no contact and no paper. Known are $people")
+                    .takeIf { !known },
+            )
+        }
+
+    private fun outcomes(): List<Problem> {
+        val degrees = sitting.degrees
+        if (degrees.isEmpty()) return listOf(fault(".degrees", "No outcome. Add a row to degrees"))
+        val hidden =
+            degrees.indices.firstOrNull { row -> !free(degrees[row].terms(), degrees.take(row).map { it.terms() }) }
+        val open = fault(".degrees[${degrees.lastIndex}]", "The last outcome still has a condition. Take away its when")
+        return listOfNotNull(open.takeIf { degrees.last().whenever != null }, hidden?.let(::hidden))
+    }
+
+    private fun hidden(row: Int): Problem {
+        val way =
+            if (sitting.degrees[row].whenever != null) {
+                "one above it always holds first. Move it up"
+            } else {
+                "those above it leave nothing over. Take it away, and the when of the one before it"
+            }
+        return fault(".degrees[$row]", "${sitting.degrees[row].id} can never be the outcome: $way")
+    }
+
+    private fun fault(
+        path: String,
+        text: String,
+    ): Problem = Problem(ProblemCode.BIND_SITTING_INVALID, Severity.ERROR, text, at(path))
+
+    private companion object {
+        const val NEXT = 1
 
         fun Sitting.Degree.terms(): Set<FlagExpr.Term> = whenever?.terms.orEmpty().toSet()
 
@@ -187,11 +159,5 @@ internal class SittingCheck(
             val first = earlier.firstOrNull() ?: return true
             return first.filter { it !in held }.any { free(held + it.copy(negated = !it.negated), earlier.drop(NEXT)) }
         }
-
-        fun BoundSitting.refuse(
-            text: String,
-            code: ProblemCode = ProblemCode.BIND_SITTING_INVALID,
-            severity: Severity = Severity.ERROR,
-        ): Problem = Problem(code, severity, "$id: $text", block.ref)
     }
 }

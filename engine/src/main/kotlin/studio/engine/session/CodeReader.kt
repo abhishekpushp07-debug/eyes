@@ -1,5 +1,6 @@
 package studio.engine.session
 
+import studio.engine.field.wordsOrder
 import studio.engine.session.ReplayCodes.Companion.ANSWER
 import studio.engine.session.ReplayCodes.Companion.BOOKMARK
 import studio.engine.session.ReplayCodes.Companion.BOOKMARK_PART
@@ -12,6 +13,7 @@ import studio.engine.session.ReplayCodes.Companion.FILL
 import studio.engine.session.ReplayCodes.Companion.HINT
 import studio.engine.session.ReplayCodes.Companion.LAID
 import studio.engine.session.ReplayCodes.Companion.MISS
+import studio.engine.session.ReplayCodes.Companion.ORDERED
 import studio.engine.session.ReplayCodes.Companion.PIN
 import studio.engine.session.ReplayCodes.Companion.PROOF
 import studio.engine.session.ReplayCodes.Companion.SAVE
@@ -63,6 +65,7 @@ internal class CodeReader(
             DISMISS -> Input.Dismiss(next())
             FILL -> fill()
             COMPOSED -> answer { ClauseTarget(List(size()) { word() }) }
+            ORDERED -> answer { List(size()) { word() }.wordsOrder() }
             ANSWER -> answer { option -> Target.Pick(next(), option) }
             LAID -> answer { SetOf(List(size()) { paper() }.filterNotNull().toSet()) }
             MISS -> Input.Submit(next(), UNMATCHED, option = Input.UNANSWERED)

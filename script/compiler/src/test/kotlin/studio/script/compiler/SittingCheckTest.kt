@@ -7,8 +7,6 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.ThreadId
-import studio.script.compiler.bind.SittingScope
-import studio.script.compiler.check.SittingCheck
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -22,42 +20,43 @@ internal class SittingCheckTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private fun check(
-        room: Room,
-        scope: SittingScope = room.scope,
-    ): List<Problem> = SittingCheck(scope).check(room.blocks.map { assertNotNull(room.read(it).getOrNull()) })
-
     /** One change to the good episode, wherever its words stand. */
     private fun changed(vararg changes: Pair<String, String>): Room {
-        for ((old, _) in changes) assertContains(STORY + SITTING + BINDING, old)
+        for ((old, _) in changes) assertContains(STORY + BINDING, old)
 
         fun String.with() = changes.fold(this) { text, (old, new) -> text.replace(old, new) }
-        return Room.of(temp.newFolder().toPath(), STORY.with(), SITTING.with(), BINDING.with())
+        return Room.of(temp.newFolder().toPath(), STORY.with(), BINDING.with())
     }
 
+    private fun problems(vararg changes: Pair<String, String>): List<Problem> = changed(*changes).problems
+
+    /** The one problem, at the line that holds [line]. */
     private fun refused(
         sentence: String,
         vararg changes: Pair<String, String>,
+        line: String = changes.first().second,
         code: ProblemCode = ProblemCode.BIND_SITTING_INVALID,
     ) {
-        val problem = check(changed(*changes)).single()
+        val problem = problems(*changes).single()
         assertContains(problem.message, sentence)
         assertEquals(code to Severity.ERROR, problem.code to problem.severity)
-        assertEquals("e1.sitting.toml", problem.ref?.file)
+        val text = changes.fold(BINDING) { text, (old, new) -> text.replace(old, new) }
+        assertContains(text.lines()[assertNotNull(problem.ref).line.dec()], line)
     }
 
     @Test
     fun aGoodSittingPassesWithoutAWord() {
-        assertEquals(emptyList(), check(changed()))
+        assertEquals(emptyList(), problems())
         val title = Fixtures.repoRoot().resolve("titles/_fixtures/p70")
-        assertEquals(emptyList(), check(Room(title)) + check(Room(title, SECOND)))
+        assertEquals(emptyList(), Room(title).problems)
     }
 
     @Test
     fun aMoveStandsInItsSitting() {
         refused(
-            "\"Which paper do you sign?\" is asked outside the sitting",
+            "asked outside the sitting",
             UNTIL to UNTIL.replace("The bench rises", "Kit: \"Sign, please"),
+            line = "Which paper",
         )
     }
 
@@ -65,46 +64,46 @@ internal class SittingCheckTest {
     fun twoSittingsShareNoLine() {
         val second =
             """
-            [[sitting]]
-            id = "second"
+
+            [sittings.second]
             kind = "hearing"
             name = "Second"
-            from = 'event("Kit: \"Sign, please")'
+            from = 'event("The bench rises")'
             until = 'event("The door")'
-            [[sitting.degree]]
-            id = "over"
-            words = "Over."
-            """.trimIndent().replace("\\\"", "\"")
-        refused("second begins before first is over", END to "$END\n$second")
-        val after = second.replace("Kit: \"Sign, please", "The bench rises")
-        assertEquals(emptyList(), check(changed(END to "$END\n$after")))
+            seats = []
+            moves = []
+            degrees = [{ id = "over", words = "Over." }]
+            """.trimIndent()
+        assertEquals(emptyList(), problems(PLEA to "$PLEA\n$second"))
+        val early = second.replace("The bench rises", "Kit: \"Sign, please")
+        refused("Begins before \"First\" is over", PLEA to "$PLEA\n$early", line = "from = 'event(\"Kit")
     }
 
     @Test
     fun anObjectionHasAClockAndAnEnd() {
-        refused("Give it a deadline", "deadline = 8" to "", "onTimeout = true" to "")
-        refused("Say what happens when it passes", "onTimeout = true" to "")
-        refused("Silence must not strike", "at = \"Let her\"" to "at = \"Object\"")
+        refused("Give it a deadline", "deadline = 8" to "", "onTimeout = true" to "", line = OBJECTION)
+        refused("Say what happens when it passes", "onTimeout = true" to "", line = OBJECTION)
+        refused("Silence must not strike", "at = \"Let her\"" to "at = \"Object\"", line = OBJECTION)
     }
 
     @Test
     fun aPleaIsAChoiceBetweenPapers() {
-        refused("offers only one", "- [ok] The careful one => Kit nods." to "")
+        refused("offers only one", "- [ok] The careful one => Kit nods." to "", line = "Which paper")
     }
 
     @Test
     fun whoSpeaksHasASeat() {
-        refused("nell gets the floor and has no seat", FLOOR to FLOOR.replace("kit", "nell"))
-        refused("nell answers with a paper and has no seat", "by = \"kit\"" to "by = \"nell\"")
+        refused("nell has no seat in this sitting", "who = \"kit\" }]" to "who = \"nell\" }]")
+        refused("nell has no seat in this sitting", "by = \"kit\"" to "by = \"nell\"")
     }
 
     @Test
     fun oneOutcomeIsAlwaysLeftAndNoneIsHidden() {
-        refused("open is the last outcome and still has a condition", LAST to "$LAST\nwhen = \"SIGNED\"")
-        refused("won can never be the outcome: one above it", "when = \"PASSED\"" to "when = \"SHOWN\"")
-        refused("open can never be the outcome: those above it", "when = \"SHOWN+SIGNED\"" to "when = \"-PASSED\"")
-        val first = check(changed("when = \"PASSED\"" to "")).map { it.message.substringBefore(" can") }
-        assertEquals(listOf("first: won"), first)
+        refused("still has a condition", LAST to "$LAST, when = \"SIGNED\"")
+        refused("won can never be the outcome: one above it", "when = \"PASSED\"" to "when = \"SHOWN\"", line = "won")
+        refused("open can never be the outcome: those above it", WON to "when = \"-PASSED\"", line = "open")
+        refused("won can never be the outcome", ", when = \"PASSED\"" to "", line = "won")
+        refused("No outcome", *DEGREES.map { it to "" }.toTypedArray(), line = "degrees")
     }
 
     @Test
@@ -112,12 +111,17 @@ internal class SittingCheckTest {
         fun absent(
             paper: String,
             vararg changes: Pair<String, String>,
-        ) = refused("asks for $paper, and no road", *changes, code = ProblemCode.STORY_ANSWER_ABSENT)
+        ) = refused(
+            "asks for $paper, and no road",
+            *changes,
+            line = "What do you show?",
+            code = ProblemCode.STORY_ANSWER_ABSENT,
+        )
 
         val late = "+ P02 | Letter | Came too late."
         absent("pin(P02)", ASKED to "pin(P02))'", "* Kit: \"Sign, please.\"" to "$late\n* Kit: \"Sign, please.\"")
-        absent("message(nell, \"i left at ten\")", ASKED to "message(nell, \"I left\"))'")
-        assertEquals(emptyList(), check(changed(ASKED to "message(nell, \"The light\"))'")), "the table is still open")
+        absent("message(nell, \"I left at ten.\")", ASKED to "message(nell, \"I left\"))'")
+        assertEquals(emptyList(), problems(ASKED to "message(nell, \"The light\"))'"), "the table is still open")
     }
 
     @Test
@@ -129,11 +133,9 @@ internal class SittingCheckTest {
             paper: String,
             question: String,
             between: String = "",
-        ) = check(
-            changed(
-                PAPER to "$known\n% IF $paper | He has it\n$PAPER\n% END\n$between".trimEnd(),
-                TABLE to "% IF $question | She is asked\n$TABLE\n% END",
-            ),
+        ) = problems(
+            PAPER to "$known\n% IF $paper | He has it\n$PAPER\n% END\n$between".trimEnd(),
+            TABLE to "% IF $question | She is asked\n$TABLE\n% END",
         ).map { it.code }
         val never = listOf(ProblemCode.STORY_ANSWER_ABSENT)
         assertEquals(never, played(paper = "-KNOWN", question = "KNOWN"))
@@ -145,8 +147,9 @@ internal class SittingCheckTest {
     @Test
     fun aWindowWaitsForSomethingOfThePlayers() {
         refused(
-            "\"What do you show?\" can never be answered",
+            "can never be answered",
             "until = 'event(\"Kit: \"Go on" to "until = 'message(nell, \"The light",
+            line = "What do you show?",
         )
     }
 
@@ -154,12 +157,11 @@ internal class SittingCheckTest {
     @Test
     fun twoVoicesOfOnePersonAreToldToTheWriter() {
         fun warnings(voices: String): List<Problem> {
-            val room = changed("P01 = \"kit\"" to voices)
             val proofs = setOf(Target.Pin(PinId("P01")), Target.Message(ThreadId("nell"), "i closed at noon"))
-            return check(room, room.taking(Target.Against(ClaimId("shut"), SetOf(proofs))))
+            return changed("P01 = \"kit\"" to voices).taking(Target.Against(ClaimId("shut"), SetOf(proofs)))
         }
         assertEquals(emptyList(), warnings("P01 = \"kit\""))
-        val told = warnings("P01 = \"caller\"\ncaller = \"nell\"").single()
+        val told = warnings("P01 = \"caller\", caller = \"nell\"").single()
         assertEquals(ProblemCode.STORY_PROOF_SAME_SOURCE to Severity.WARNING, told.code to told.severity)
         assertContains(
             told.message,
@@ -168,15 +170,21 @@ internal class SittingCheckTest {
     }
 
     private companion object {
-        const val SECOND = 2
         const val LAST = "words = \"Put off.\""
-        const val END = "P01 = \"kit\""
+        const val WON = "when = \"SHOWN+SIGNED\""
+        const val OBJECTION = "She breathes in\", kind"
+        const val PLEA = "{ at = \"Which paper do you sign?\", kind = \"plea\" },\n]"
+        val DEGREES =
+            listOf(
+                "{ id = \"lost\", words = \"Lost.\", when = \"PASSED\" },",
+                "{ id = \"won\", words = \"Won.\", when = \"SHOWN+SIGNED\" },",
+                "{ id = \"open\", words = \"Put off.\" },",
+            )
         const val PAPER = "+ P01 | Receipt | Stamped at noon."
         const val TABLE =
             "? What do you show?\n- [ok] The receipt => Nell reads it twice. {SHOWN}\n- [x] The door => Nell waits."
         const val UNTIL = "until = 'event(\"The bench rises\")'"
         const val ASKED = "pin(P01))'"
-        const val FLOOR = "who = \"kit\" # floor"
         val STORY =
             """
             = EP 1 | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.
@@ -227,49 +235,25 @@ internal class SittingCheckTest {
             [[choice.option]]
             at = "Let her"
             onTimeout = true
-            """.trimIndent()
-        val SITTING =
-            """
-            [[sitting]]
-            id = "first"
+
+            [sittings.first]
             kind = "hearing"
             name = "First"
             from = 'event("All rise")'
             until = 'event("The bench rises")'
-            [[sitting.seat]]
-            who = "kit" # seat
-            role = "Chair"
-            side = "bench"
-            [[sitting.floor]]
-            from = 'message(nell, "I closed")'
-            who = "kit" # floor
-            [[sitting.move]]
-            at = "What do you show?"
-            kind = "exhibit"
-            [[sitting.move.answer]]
-            option = "The door"
-            by = "kit"
-            item = "pin(P01)"
-            [[sitting.move]]
-            at = "She breathes in"
-            kind = "objection"
-            strikes = ["Object"]
-            [[sitting.move]]
-            at = "Which paper do you sign?"
-            kind = "plea"
-            [[sitting.degree]]
-            id = "lost"
-            words = "Lost."
-            when = "PASSED"
-            [[sitting.degree]]
-            id = "won"
-            words = "Won."
-            when = "SHOWN+SIGNED"
-            [[sitting.degree]]
-            id = "open"
-            words = "Put off."
-            [sitting.voices]
-            P01 = "kit"
+            voices = { P01 = "kit" }
+            seats = [{ who = "kit", role = "Chair", side = "bench" }]
+            floors = [{ from = 'message(nell, "I closed")', who = "kit" }]
+            degrees = [
+              { id = "lost", words = "Lost.", when = "PASSED" },
+              { id = "won", words = "Won.", when = "SHOWN+SIGNED" },
+              { id = "open", words = "Put off." },
+            ]
+            moves = [
+              { at = "What do you show?", kind = "exhibit", answers = [{ option = "The door", by = "kit", item = "pin(P01)" }] },
+              { at = "She breathes in", kind = "objection", strikes = ["Object"] },
+              { at = "Which paper do you sign?", kind = "plea" },
+            ]
             """.trimIndent()
     }
 }

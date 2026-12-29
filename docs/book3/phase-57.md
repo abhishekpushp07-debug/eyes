@@ -230,11 +230,13 @@ Depends on: P57.05
 
 Files:
 - `platform/src/main/kotlin/studio/platform/AssetPackSource.kt`
+- `platform/src/main/kotlin/studio/platform/TitleFolders.kt`
 - `platform/src/main/kotlin/studio/platform/seal/TitleSeal.kt`
+- `platform/src/test/kotlin/studio/platform/PracticeFolder.kt`
 - `platform/src/test/kotlin/studio/platform/SealedSourceTest.kt`
 
-`AssetPackSource` asks the seal before `PackIndex.read`. The verdict for the same statement bytes is kept, so a signature is checked once and not for every
-picture. A sealed picture is opened whole, in memory, off the main thread, and never written to disk in clear. A title that is locked says so; it is not
+`AssetPackSource` asks the seal before `PackIndex.read`, each time a title is opened, as it reads and checks `title.pack` each time today. Nothing is remembered,
+so nothing can be remembered wrongly; if a phone shows that this costs too much, both can be kept together. A sealed picture is opened whole, in memory, off the main thread, and never written to disk in clear. A title that is locked says so; it is not
 "missing" and not "damaged". An app without a list of trusted keys behaves as before.
 
 Done when:
@@ -449,13 +451,18 @@ Done when:
 Depends on: P57.09, P57.10, P57.12, P57.18, P57.19, P57.20, P57.21
 
 Files:
+- `panel/src/main/kotlin/studio/panel/PanelDesk.kt`
+- `panel/src/main/kotlin/studio/panel/PanelReply.kt`
+- `panel/src/test/kotlin/studio/panel/PanelDeskTest.kt`
 - `app/src/main/kotlin/studio/app/book3/P57Wiring.kt`
 - `app/src/main/kotlin/studio/app/book3/PanelHost.kt`
 - `app/src/test/kotlin/studio/app/book3/PanelFlowTest.kt`
 
 The panel exists only in a build whose title carries doors. In every other build nothing of it is composed, written or listed. Records are written by one writer off the main thread. No permission is added, and no address is in the code.
+The desk is the one writer. It knows no Android, so the whole flow is played here with the real engine, and the app only puts it in its place.
 
 Done when:
+- [JVM] PanelDeskTest: every line is on the disk at once; nothing is written without his yes; a reply comes once and only to whoever was lost there; a full disk and a broken file never stop him; two invitations on one phone never share a page
 - [JVM] PanelFlowTest: code, play, lost, leave the app, come back next day, finish, three questions, save the page, leave: each step seen in the file; a build without doors has no panel node and no panel file
 - [BUILD] the merged manifest has no network permission; the release check accepts a sealed build and refuses a plain pack in one
 

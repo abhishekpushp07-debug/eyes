@@ -34,15 +34,18 @@ import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.minimumTouchTarget
+import studio.ui.phone.media.PictureSheetState
 import studio.ui.phone.plugin.evidenceViewer
 
 @Immutable
+@Suppress("LongParameterList")
 internal data class ViewerDetails(
     val sender: String,
     val time: String,
     val info: String,
     val origin: PhotoBounds? = null,
     val picture: PictureMetadata? = null,
+    val sheet: PictureSheetState? = null,
 )
 
 internal data class ViewerActions(
@@ -113,8 +116,7 @@ private fun viewerFooter(
     actions: ViewerActions,
 ) {
     if (info != null) {
-        val panel = bottom.background(Color.Black).safeBottom().padding(MediaTokens.inset)
-        mediaText(info.info, panel, color = Color.White)
+        viewerInfo(info, bottom)
     } else {
         val panel = bottom.safeBottom().heightIn(max = CHOICES_HEIGHT.dp)
         regionChoices(comparison.regions, actions.onRegionTap, panel)
