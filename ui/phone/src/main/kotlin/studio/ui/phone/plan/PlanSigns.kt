@@ -232,14 +232,14 @@ private class FreeRoom(
             }
         }
 
-    /** Below, above, right, left, each in the middle and then moved along a little. */
+    /** Below, above, right, left, each in the middle, then moved along a little, at last past the middle of a thin thing. */
     private fun around(
         thing: Rect,
         size: Size,
     ): List<Rect> =
-        shifts.flatMap { shift ->
-            val x = thing.center.x - size.width * HALF + shift * maxOf(thing.width, size.width)
-            val y = thing.center.y - size.height * HALF + shift * maxOf(thing.height, size.height)
+        (shifts + listOf(-HALF, HALF)).flatMap { shift ->
+            val x = thing.center.x - size.width * HALF + shift * (maxOf(thing.width, size.width) + gap * TWICE)
+            val y = thing.center.y - size.height * HALF + shift * (maxOf(thing.height, size.height) + gap * TWICE)
             listOf(
                 Offset(x, thing.bottom + gap),
                 Offset(x, thing.top - gap - size.height),
