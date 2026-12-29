@@ -30,24 +30,32 @@ internal class ConnectedReturnTest : Journal {
     private var record = Receipt(key, initial)
     private var now = 400L
     private var claimed = {}
+    private var loseMoveReply = false
+    private val third = Line("L3", caption.copy(speaker = "t"), "voice-3")
 
-    override fun selected() = record
+    private var read = {}
+    override fun selected(): Receipt {
+        read()
+        return record
+    }
     override fun replace(previous: Receipt, next: Receipt): Boolean {
         if (record != previous) return false
         record = next
         if (next.status == Status.Active) claimed()
-        return true
+        return !loseMoveReply || next.frame.lineId == previous.frame.lineId
     }
 
-    private fun writer(source: ConnectedSelection = original): ConnectedReturn {
+    private fun selector(): CallSelector {
         val state = assertIs<Connected>(record.frame.state)
-        val selector = CallSelector().apply {
+        return CallSelector().apply {
             accept(open)
             accept(Answer(open.id))
             accept(Position(open.id, state.elapsedMs, state.speaking))
         }
-        return ConnectedReturn(selector, this, audio, source) { live }
     }
+
+    private fun writer(source: ConnectedSelection = original, selected: CallSelector = selector()) =
+        ConnectedReturn(selected, this, audio, source) { live }
 
     private fun ConnectedReturn.visit() = assertNotNull(recover(record.frame.copy()) { now })
 
@@ -137,6 +145,97 @@ internal class ConnectedReturnTest : Journal {
         now += 25
         fresh.loss()
         assertEquals(frame.copy(state = Connected("c", 60000, "t"), activeMs = 500), record.frame)
+    }
+
+    @Test fun lostMoveReplyReconcilesOnceOnTheRetainedSelectorWithoutReplayingRevealOrConnect() {
+        val selected = selector()
+        val first = writer(selected = selected)
+        val old = first.visit()
+        assertTrue(old.gain())
+        val voice = assertNotNull(path.current.value)
+        now += 175
+        loseMoveReply = true
+        assertNull(first.advance(old) { live = original.copy(line = third) })
+        val moved = Save(open, Connected("c", 59975, "t"), "L3", 475)
+        assertEquals(Receipt(key, moved, 3), record)
+        assertEquals(Connected("c", 59975, "s"), selected.call)
+        assertNull(writer(selected = selected).reconcile())
+        assertNull(writer(assertNotNull(live), selected).recover(moved) { now })
+        assertNull(first.advance(old) { fail() })
+        now += 90000
+        val next = assertNotNull(first.reconcile())
+        assertNull(first.reconcile())
+        assertEquals(moved.state, selected.call)
+        assertEquals(Receipt(key, moved, 3), record)
+        assertEquals(CallMix(), mixes.last())
+        assertNull(next.recover(initial) { now })
+        val fresh = next.visit()
+        assertTrue(fresh.gain())
+        assertFalse(old.gain())
+        old.loss()
+        old.sample()
+        assertEquals(listOf("connect", null, null), mixes.map { it.blip })
+        assertEquals(listOf("voice-2", null, "voice-3"), mixes.map { it.line })
+        assertSame(voice, path.current.value)
+        now += 25
+        fresh.sample()
+        assertEquals(ConnectedCall("c", "1:00", "t", listOf(third.caption)), next.screen(fresh))
+        assertEquals(500L, record.frame.activeMs)
+    }
+
+    @Test fun sameTickIdenticalSpeakerCannotReenterReconciliationThroughTheJournal() {
+        val first = writer()
+        val old = first.visit()
+        assertTrue(old.gain())
+        val grant = assertNotNull(path.current.value)
+        loseMoveReply = true
+        assertNull(first.advance(old) { live = original.copy(line = line.copy(id = "L3")) })
+        var reads = 0
+        read = {
+            reads++
+            read = {}
+            assertNull(first.reconcile())
+        }
+        val next = assertNotNull(first.reconcile())
+        assertEquals(1, reads)
+        assertNull(first.reconcile())
+        assertNull(next.recover(initial.copy()) { now })
+        assertTrue(next.visit().gain())
+        assertSame(grant, path.current.value)
+        assertEquals(listOf("voice-2", null, "voice-2"), mixes.map { it.line })
+    }
+
+    @Test fun missingDirectorOrRivalReceiptsCannotRepairTheSelectorFromEitherCopy() {
+        val selected = selector()
+        val first = writer(selected = selected)
+        val old = first.visit()
+        assertTrue(old.gain())
+        loseMoveReply = true
+        val next = original.copy(line = third)
+        assertNull(first.advance(old) { live = next })
+        val moved = record
+        for (replacement in listOf(null, original, next.copy(call = CallOccurrence(false)),
+            next.copy(line = third.copy(voice = "other")),
+            next.copy(line = third.copy(caption = third.caption.copy(words = "x"))))) {
+            live = replacement
+            assertNull(first.reconcile())
+            assertEquals(initial.state, selected.call)
+            assertEquals(moved, record)
+        }
+        live = next
+        for (rival in listOf(moved.copy(revision = 4), moved.copy(status = Status.Active),
+            moved.copy(status = Status.Spent), moved.copy(key = key.copy(occurrence = 8)),
+            moved.copy(frame = initial), moved.copy(frame = moved.frame.copy(activeMs = 301)))) {
+            record = rival
+            assertNull(first.reconcile())
+            assertEquals(initial.state, selected.call)
+            assertEquals(rival, record)
+        }
+        record = moved
+        selected.accept(Position(open.id, 59801, "s"))
+        assertNull(first.reconcile())
+        assertEquals(Connected("c", 59801, "s"), selected.call)
+        assertEquals(CallMix(), mixes.last())
     }
 
     @Test fun missingRepeatedOrUnrelatedRevealLeavesTheOldLineSilent() {

@@ -29,6 +29,8 @@ internal class ConnectedReturn(
     private val key = original.key
     private val line = original.line
     private val host = RealInterruptions(selector, ::play) { _, _ -> } // A connected segment has no ringing actions.
+    private data class Change(val before: Connected, val next: ConnectedSelection, val expected: Receipt)
+    private var pending: Change? = null
 
     private fun ConnectedSelection.Line.valid() = id.isNotBlank() && caption.occurrence == key.open.id &&
         caption.words.isNotBlank() && voice?.isBlank() != true
@@ -53,10 +55,25 @@ internal class ConnectedReturn(
         val position = state.copy(speaking = row.caption.speaker)
         val frame = paused.frame.copy(state = position, lineId = row.id)
         val moved = paused.copy(frame = frame, revision = paused.revision + 1)
-        if (selector.call != state || !selector.matches(key.open) || !journal.replace(paused, moved)) return null
-        if (current() != next || journal.selected() != moved || selector.call != state ||
-            !selector.matches(key.open)) return null
-        selector.accept(Position(key.open.id, position.elapsedMs, position.speaking))
+        if (selector.call != state || !selector.matches(key.open)) return null
+        val change = Change(state, next, moved)
+        val confirmed = journal.replace(paused, moved)
+        pending = change
+        if (!confirmed) return null
+        return reconcile()
+    }
+
+    /** A lost write reply can leave the selector one speaker behind. Never repeat reveal or replace. */
+    fun reconcile(): ConnectedReturn? {
+        val change = pending ?: return null
+        pending = null // Both lookups can synchronously call back, even on a same-speaker transition.
+        val (before, next, expected) = change
+        if (current() != next || journal.selected() != expected || current() != next ||
+            selector.call != before || !selector.matches(key.open)) {
+            pending = change
+            return null
+        }
+        selector.accept(Position(key.open.id, before.elapsedMs, next.line?.caption?.speaker))
         return ConnectedReturn(selector, journal, audio, next, current)
     }
 

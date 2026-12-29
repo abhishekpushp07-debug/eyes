@@ -56,3 +56,24 @@ show one connect, silence, then the clip again without a blip. Deliver old focus
 tick and loss callbacks. L3 must remain active on the original reservation, with
 1:00 on screen after 200 more active ms. A separate speaker change waits 90
 seconds before returning, without adding that gap to the call.
+
+## When the new speaker was stored but the reply was lost
+
+Keep the original writer until the director settles the change. If `advance` returns
+null, call `reconcile()` on that writer after reacquiring the independent director
+selection. The writer computes the old position, exact next binding and expected
+silent revision before the write. It makes the change available for reconciliation
+only after the journal returns a Boolean, including false for a lost reply.
+An exception or process death before return leaves no pending change. The writer
+accepts the new speaker only once, while the original selector still shows the exact old position and
+the complete selected receipt and binding agree. It neither reveals again nor
+writes another revision. Missing facts or replacement leave playback on hold.
+A new writer reconstructed from either save has no pending change to reconcile.
+
+Run `bash verify.sh`. Lose the write reply after storing L3 at 59,975 ms. The old
+selector still shows L2's speaker. Reconcile after 90 seconds, gain on the original
+voice reservation and sample 25 ms later. L3 alone appears at 1:00 with 500 active
+ms and one connect cue in total. At the same tick, a stale L2 selection or a
+different audio occurrence, mapping, receipt or selector position must hold.
+This covers interrupted publication on a retained serial writer. Death of that
+writer still requires independently persisted director facts.
