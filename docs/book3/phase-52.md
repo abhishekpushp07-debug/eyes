@@ -215,16 +215,19 @@ Done when:
 
 Depends on: P52.10
 
-Files: `script/compiler/.../resolve/AwayBlocks.kt`, `script/compiler/.../check/SameMessages.kt`, its tests
+Files: `script/compiler/.../lower/SameMessages.kt`, `script/compiler/.../check/SameCheck.kt`, `.../check/PhoneTurnsMaker.kt`, `.../check/PhoneCheck.kt`,
+`SameMessagesTest.kt`, `PhoneFaultsTest.kt`
 
 `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what reached this phone, or was sent from it, while it lay elsewhere. `# SAME: M0101` before two messages says
-they are one. The two must agree in every letter and in their minute, their senders must be the same person, and the second must lie on another phone.
+they are one. All of them agree in every letter and in their minute, come from the same person, and lie in different conversations. A message to a group may
+lie on three phones, so there is no limit of two. Pointing at one copy answers a question that asks for another: the compiler gives the answer every copy as a target.
 
 Contract: `PhoneTurns.away`, `PhoneTurns.copies`; `STORY_SAME_MESSAGE_DIFFERS` shows both lines and marks the first letter that differs.
 
 Done when:
-- [JVM] one changed letter, one changed minute, a third copy, a mark without a partner: each refused with both lines
-- [JVM] a block that never ends, lies inside another or reaches past its change of phone is refused
+- [JVM] SameMessagesTest: one changed letter, one changed minute, a mark without a partner, two copies in one conversation, another sender: each refused
+- [JVM] SameMessagesTest: an answer takes every copy, also inside a set or a sequence
+- [JVM] PhoneFaultsTest: a block that never ends, lies inside another or reaches past its change of phone is refused
 - [JVM] a question inside a block is refused: nobody could answer it
 
 ## P52.13 [U] :engine: What came meanwhile waits there
@@ -286,6 +289,11 @@ Files: `script/compiler/.../lower/PhoneChoice.kt`, `engine/.../phone/PhoneChoice
 
 Where a title says two pieces may be read in either order, the player chooses which phone to take up. Only such pieces: the compiler refuses the mark
 when a line of one piece needs a flag, a pin or a message of the other. Two phones alive together exist only where the title says `together`.
+
+How it is built, without a new instruction and without a jump back (the engine only goes forward): the choice is an ordinary question whose second answer
+sets a flag K. The first piece X stands before the second piece Y under `not K`, and once more behind it under `K`. A condition inside X becomes `K and` it,
+because conditions cannot nest. Only `Lowering` sees X twice; every line keeps its place in the script, and `pcOf` of a row in the later X names the earlier
+one, so tables that speak of an instruction are right in both orders.
 
 Contract: `# PHONE: Asha or Kit` opens the choice; `STORY_PHONE_ORDER` names the line that needs the other piece.
 

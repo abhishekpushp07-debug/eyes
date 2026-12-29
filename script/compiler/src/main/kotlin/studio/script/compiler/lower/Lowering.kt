@@ -109,7 +109,7 @@ private class LoweringRun(
         val timeline =
             PackTimeline(
                 branches.resolve(ops),
-                interactions.toList(),
+                interactions.map(SameMessages(episode, contexts)::widen),
                 pages.toList(),
                 firstAuthoredTime = firstAuthoredTime,
             ).direct(overrides, refs, player)
