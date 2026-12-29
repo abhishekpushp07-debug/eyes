@@ -77,4 +77,15 @@ internal class DeliverBindingTest {
     fun unboundLevelZeroRemainsLocal() {
         assertEquals(Step.Here(3, "Peer: \"$text\" aside"), plan().getOrNull()!![2])
     }
+
+    @Test
+    fun cannotRouteOnlyTheFirstOfTwoQuotesOrAnAttachedSuffix() {
+        for (suffix in listOf(" and \"second\"", "joined", "\tnote")) {
+            val raw = "first · second · Peer: \"one\"$suffix"
+            val error = plan(third, raw = raw).problemsOrEmpty().single()
+            assertEquals("BIND_DELIVER_BEAT at beat 3", error.message)
+            assertEquals(ref, error.ref)
+            assertEquals(Step.Here(3, raw.substringAfterLast(" · ")), plan(raw = raw).getOrNull()!!.last())
+        }
+    }
 }

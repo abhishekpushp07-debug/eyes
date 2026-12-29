@@ -51,9 +51,12 @@ internal object DeliverBinding {
             if (speaker !in allowed) return reject("NOT_MEMBER")
             val end = raw.indexOf('"', start + 3)
             if (end < 0) return reject("BEAT")
+            // Match the direct speech grammar in Beats. Never reroute a prefix of a different form.
+            val suffix = raw.substring(end + 1)
+            if (suffix.isNotEmpty() && (!suffix.startsWith(' ') || '"' in suffix)) return reject("BEAT")
             routed[beat] = buildList {
                 add(Step.Incoming(beat, thread, speaker, raw.substring(start + 3, end)))
-                val tail = raw.substring(end + 1).trimStart()
+                val tail = suffix.trimStart()
                 if (tail.isNotEmpty()) add(Step.Here(beat, tail))
             }
         }
