@@ -1,0 +1,98 @@
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesReader.kt
+index ba1190404..6cb82553c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesReader.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesReader.kt
+@@ -51,6 +51,13 @@ internal class FileDeclarations(
+     val documents = files.filter { it.link.key == "doc" }.mapTo(mutableSetOf()) { it.link.value }
+ 
+     fun ref(path: String): SourceRef = SourceRef(FILE_NAME, source.line(path))
++
++    /** A photo in the files app may be in no message at all. Every picture is written once, even when two files show it. */
++    fun pictures(): List<NamedAsset> =
++        files
++            .filter { it.link.key == "image" }
++            .distinctBy { it.link.value }
++            .map { NamedAsset(it.link.value, "image", ref("${it.path}.image")) }
+ }
+ 
+ internal fun TitleSource.fileDeclarations(): Outcome<FileDeclarations?> =
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
+index 003b20852..bc361f83b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
+@@ -12,6 +12,7 @@ import studio.script.compiler.bind.ArtBinding
+ import studio.script.compiler.bind.InfoPages
+ import studio.script.compiler.bind.NamedAsset
+ import studio.script.compiler.bind.assets
++import studio.script.compiler.bind.fileDeclarations
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.read.TitleSource
+ import studio.script.model.LexKeys
+@@ -33,6 +34,12 @@ public object Placeholders {
+         release: Boolean = false,
+     ): Outcome<List<EpisodePack>> {
+         val problems = mutableListOf<Problem>()
++        val filed =
++            source
++                .fileDeclarations()
++                .getOrNull()
++                ?.pictures()
++                .orEmpty()
+         val packs =
+             season.episodes.map { lowered ->
+                 val header = lowered.pack.header
+@@ -44,7 +51,7 @@ public object Placeholders {
+                 val pack =
+                     lowered.pack
+                         .withInfoPages(info.getOrNull().orEmpty().values)
+-                        .withAssets(release, resolver.resolve())
++                        .withAssets(release, resolver.resolve(filed))
+                 pack.withContentHash(digest(pack.encode()))
+             }
+         return if (problems.any { it.severity == Severity.ERROR }) {
+@@ -66,7 +73,8 @@ private class MediaRefs(
+     private val overrides = episode.bindings.overrides
+     private val refs = mutableListOf<AssetRef>()
+ 
+-    fun resolve(): List<AssetRef> {
++    /** A picture in [filed] is asked for by its name alone, so the one that a message or a table shows already is enough. */
++    fun resolve(filed: List<NamedAsset>): List<AssetRef> {
+         lowered.pack.ops.forEachIndexed { pc, op ->
+             val ref = lowered.sources.refs[pc]
+             when (op) {
+@@ -81,6 +89,7 @@ private class MediaRefs(
+                 ?.assets()
+                 .orEmpty()
+         named.distinctBy { it.id to it.kind }.mapTo(refs, ::fromTable)
++        filed.filterNot { file -> refs.any { it.id == file.id && it.kind == file.kind } }.mapTo(refs, ::fromTable)
+         return refs.toList()
+     }
+ 
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StoryAssetsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StoryAssetsTest.kt
+index 592d2937e..4154d755c 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/StoryAssetsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StoryAssetsTest.kt
+@@ -120,6 +120,23 @@ internal class StoryAssetsTest {
+         assertEquals(setOf(ProblemCode.ASSET_MISSING), missing.map { it.code }.toSet())
+     }
+ 
++    /** The files app looks a photo up in the episode. When it is not there, the reader sees its title and nothing else. */
++    @Test
++    fun aPhotoThatOnlyTheFilesAppShowsReachesTheEpisode() {
++        val root = title()
++        val before = assertNotNull(resolve(root, false).getOrNull())
++        val entry = "folder = \"desk\"\nname = \"The yard\"\ndate = \"1 Mar 2028\"\nvisibleFrom = \"always\"\n"
++        val photo = "kind = \"image\"\nimage = \"yard\"\n"
++        val files = listOf("yard", "yard-again").joinToString("") { "\n[[file]]\nid = \"$it\"\n$entry$photo" }
++        root.resolve("files.toml").writeText("[[folder]]\nid = \"desk\"\nname = \"Desk\"\n$files")
++
++        val added = assertNotNull(resolve(root, false).getOrNull()) - before.toSet()
++        assertEquals(listOf("yard" to "image"), added.map { it.id to it.kind })
++        root.resolve("seasons/s1/e1.bind.toml").appendText(rows)
++        val both = assertNotNull(resolve(root, false).getOrNull()) - before.toSet()
++        assertEquals(listOf("door-cam" to "clip", "yard" to "image"), both.map { it.id to it.kind })
++    }
++
+     @Test
+     fun whatAnEpisodeOrTheTitleNamesIsUsed() {
+         val root = title()
