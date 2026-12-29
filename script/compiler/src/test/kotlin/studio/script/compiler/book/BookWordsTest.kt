@@ -2,7 +2,9 @@ package studio.script.compiler.book
 
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
+import studio.kernel.ThreadId
 import studio.script.compiler.book.BookPapersTest.Companion.fact
+import studio.script.model.ir.Target
 import studio.script.model.story.LaneId
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -113,7 +115,33 @@ internal class BookWordsTest {
         assertEquals(TWO, later.facts.size)
     }
 
+    /** The search of the phone drops vowel signs, and then these two are one word. */
+    @Test
+    fun aFactOnOneWordNeverLandsOnAWordWithOtherVowelSigns() {
+        fun evening(other: String) =
+            SmallTitle(
+                temp.newFolder().toPath(),
+                listOf("$HEAD\n@ Nell\n21:00 Nell: $FATHER\n$other\n21:05 Kit: $HUSBAND\n$TAIL"),
+            )
+        val father = fact("message(nell, 21:00, \"$FATHER\")")
+        val apart = evening("@ Kit").book(father + fact("message(kit, 21:05, \"$HUSBAND\")"))
+        val sources =
+            listOf("nell" to FATHER, "kit" to HUSBAND).map { (at, words) ->
+                Target.Message(ThreadId(at), words)
+            }
+        assertEquals(sources, apart.facts.map { it.fact.source })
+        val missing = evening("@ Kit").refused(fact("message(kit, 21:05, \"$FATHER\")"))
+        assertContains(missing.first, "No line of the script begins so")
+        assertContains(evening("").refused(father).first, "reads the same to the phone and could be taken for it")
+    }
+
     private companion object {
+        const val FATHER = "पिता आए"
+        const val HUSBAND = "पति आए"
+        const val HEAD =
+            "= EP 1 | A quiet evening | 28 Feb 2028 | A library closes while nobody counts the returns at all.\n" +
+                "* 20:00 · You are at West Library · the lamps go out"
+        const val TAIL = "! 23:20 · Catalogue · Nothing is due."
         const val ONE = 1
         const val TWO = 2
         const val MANY = 3

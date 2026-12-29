@@ -35,8 +35,8 @@ internal class TimelineBookTest {
     private val library = PlaceId("west-library")
     private val yard = PlaceId("yard")
     private val nell = LaneId("nell")
-    private val leaving = Target.Message(ThreadId("nell"), "i am leaving the desk now")
-    private val told = Target.Message(ThreadId("nell"), "the gate clock runs seven minutes fast")
+    private val leaving = Target.Message(ThreadId("nell"), "I am leaving the desk now.")
+    private val told = Target.Message(ThreadId("nell"), "The gate clock runs seven minutes fast.")
     private val register = LogRowTarget(AssetId("register"), LAST)
 
     @Test
@@ -135,12 +135,13 @@ internal class TimelineBookTest {
         assertEquals("The gate, twice.", (shown.first() as Body.Media).caption)
 
         fun read(source: String) = phone.read("[[fact]]\nsource = 'message(nell, $source)'\n")
-        for ((source, words) in listOf("21:00, \"[2\"" to "the gate twice", "21:02, \"[forw\"" to "the tram is late")) {
+        val good = mapOf("21:00, \"[2\"" to "The gate, twice.", "21:02, \"[forw\"" to "The tram is late.")
+        for ((source, words) in good) {
             val table = read(source).getOrNull()?.table(phone.episode(ONE))
             assertEquals(Target.Message(ThreadId("nell"), words), table?.facts?.single()?.source)
         }
         assertContains(read("21:03, \"[photo\"").problemsOrEmpty().single().message, "no words of its own")
-        assertContains(read("21:05, \"Going\"").problemsOrEmpty().single().message, "Line 6 holds the same words")
+        assertContains(read("21:05, \"Going\"").problemsOrEmpty().single().message, "Line 6 reads the same")
         assertNotNull(read("21:04, \"I am going\"").getOrNull())
     }
 

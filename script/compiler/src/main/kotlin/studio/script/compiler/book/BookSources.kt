@@ -108,12 +108,16 @@ internal class BookSources(
         val thread = ThreadId(raw.substringAfter('(').substringBefore(',').trim())
         // A phone draws a tag like [photo] and never shows it as a word.
         val shown = episode.media[item.ref]?.caption ?: item.text
-        val words = Fold.normalize(shown)
-        if (words.isEmpty()) return no(WORDLESS)
-        val twin = place.twin(item, words)
-        if (twin != null) return no("Line ${twin.ref.line} holds the same words and could be taken for it. $BY_CLUE")
+        val searched = Fold.normalize(shown)
+        if (searched.isEmpty()) return no(WORDLESS)
+        val twin = place.twin(item, searched)
+        if (twin !=
+            null
+        ) {
+            return no("Line ${twin.ref.line} reads the same to the phone and could be taken for it. $BY_CLUE")
+        }
         return Found(
-            Target.Message(thread, words),
+            Target.Message(thread, shown),
             Home(tree.origin(episode), item.ref),
             shown,
             at = tree.resolved.times[item.ref].takeIf { ':' in item.time },
@@ -121,17 +125,17 @@ internal class BookSources(
         ).takeIf { it.at != null } ?: no(NO_MINUTE)
     }
 
-    /** Another message of the thread that says all of [words] too. The player's phone could not tell the two apart. */
+    /** Another message of the thread that the phone finds by [searched] too: its search knows no vowel signs. */
     private fun Pair<SeasonTree, SeasonEpisode>.twin(
         item: Item.Message,
-        words: String,
+        searched: String,
     ): Item.Message? {
         val contexts = first.resolved.contexts
         return second.ast
             ?.items
             .orEmpty()
             .filterIsInstance<Item.Message>()
-            .find { it !== item && contexts[it.ref] == contexts[item.ref] && words in Fold.normalize(it.text) }
+            .find { it !== item && contexts[it.ref] == contexts[item.ref] && searched in Fold.normalize(it.text) }
     }
 
     private fun clue(
