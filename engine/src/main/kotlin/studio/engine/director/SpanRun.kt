@@ -13,6 +13,12 @@ internal data class SpanRun(
     val until: StoryInstant,
     val clock: Countdown?,
 ) {
+    /** One message can be several rows. The second does not begin the evening again. */
+    fun opens(
+        now: StoryInstant,
+        end: StoryInstant,
+    ): Boolean = from == now && until == end
+
     /** What is left until this minute. What is late comes at once, and what lies behind the end comes with the end. */
     fun leftUntil(at: StoryInstant): Countdown? {
         val minutes = until - from
@@ -75,7 +81,7 @@ internal fun Playback.passMoment(event: Emit.ItemAdded) {
     clocks.span = clocks.span?.takeIf { now < it.until }
     val stretch = event.pc?.let { RealtimeSpan.at(pack, it) }
     val until = stretch?.endAfter(now)
-    if (until == null || current.pace == Pace.INSTANT) return
+    if (until == null || current.pace == Pace.INSTANT || clocks.span?.opens(now, until) == true) return
     clocks.span = SpanRun(now, until, stretch.capMs?.let { Countdown(it) })
 }
 

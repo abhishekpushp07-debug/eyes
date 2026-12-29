@@ -30,7 +30,8 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `missLine` | nonblank string | tool setting | `"Look at the time again"` |
 | `choice` | `optionPolicy` | `always` or `never` | tool setting | `"always"` |
 | `choice` | `optionDelayMs` | positive integer in milliseconds | tool setting | `12000` |
-| `choice` | `deadline` | positive integer in seconds | no deadline | `10` |
+| `choice` | `deadline` | positive integer in seconds, or a story time | no deadline | `10` or `"06:00"` |
+| `choice` | `seconds` | positive integer in seconds | from the title's curve | `40` beside a deadline at a story time |
 | `choice` | `ring` | positive integer in rings of three seconds | no deadline | `6` gives the player 18 seconds |
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
@@ -103,6 +104,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `stage` | `cue` | cue ID | absent | `door-bell` |
 | `stage` | `tension` | number 0–1 | unchanged | `0.5` |
 | `stage` | `ambient` | sound ID | absent | `room-tone` |
+| `stage` | `realtime` | table with `until` and an optional `cap` | none | `{ until = "21:15", cap = 120 }` |
 | `stage` | `lockKeeps` | boolean | false | `true` retains the original lock-screen preview after deletion |
 | `stage` | `forwardedCount` | positive integer | absent | `2` for two forwarded lines in chat narration |
 | `stage` | `hand` | `call` | the story dials by itself | `"call"` on a `Calling` line |
@@ -143,6 +145,49 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `page` | `bank` | string array | generated | `[early, late]` |
 
 Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
+
+## Clocks
+
+Nobody writes a timer. A clock is one line in a binding, and the player may give himself more time or none at all.
+
+**A question that runs out.** `deadline` is the time the player has once he sees the question. Mark the option that comes when it is over with `onTimeout`.
+
+```toml
+[[choice]]
+at = "Do I call him back?"
+deadline = "06:00"
+
+[[choice.option]]
+at = "Let it ring"
+onTimeout = true
+```
+
+A plain number is seconds. A story time is the minute at which the chance is gone: the compiler turns the minutes left into 25 to 90 seconds, on the title's own curve, and the screen can show the minute. Set `seconds` beside it to choose them yourself. A story time may lie up to twelve hours ahead, over midnight too. Everything else has passed.
+
+A clock needs a question the story waits for. A question that waits for the right answer cannot run out. A proof with patience may close without an answer, as it does when he gives up. Every other one needs its `onTimeout`.
+
+**An evening in real time.** `realtime` opens a stretch at a message or an event. `until` is the minute at which it ends and `cap` the seconds it lasts.
+
+```toml
+[[stage]]
+at = 'message(contact, 21:00, "Are you there?")'
+realtime = { until = "21:15", cap = 120 }
+```
+
+Every message between the two arrives at its own minute, whatever the player looks at. A stretch may cross midnight: an `until` that is earlier in the day than its beginning means the next day, so 23:50 to 00:10 lasts twenty minutes. The same minute as the beginning is an error. Without `cap` the stretch goes at the player's pace: the evening has a clock, and nothing in it runs out. A stretch also ends where the next one begins.
+
+A timed stretch has no scene in it, no notebook page and no question that waits for the right answer, because what is late comes at once. The title decides how much real time it asks for, in `title.toml`:
+
+```toml
+[pacing]
+minDeadlineSeconds = 25
+maxDeadlineSeconds = 90
+timedStretches = 1
+minStretchSeconds = 60
+maxStretchSeconds = 150
+```
+
+`timedStretches` counts the stretches with a `cap` in one episode.
 
 ## Help while answering
 
@@ -377,6 +422,13 @@ end = 'event("Beam · The broadcast has ended")'
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
 - `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates.
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
+- `BIND_DEADLINE_RETRY` — take the deadline from a question that waits for the right answer, or let it accept any.
+- `BIND_DEADLINE_PASSED` — name a minute after the last message before the question.
+- `BIND_TIMEOUT_NOWHERE` — mark one option with `onTimeout`, on a question the story waits for.
+- `BIND_REALTIME_ORDER` — end the stretch at a later minute than it begins.
+- `BIND_REALTIME_LIMIT` — keep `cap` in the range of the title, and leave it out in every stretch the title does not allow to be timed.
+- `BIND_REALTIME_AWAY` — end the stretch before the scene, or leave `cap` out.
+- `BIND_REALTIME_RETRY` — end the stretch before the page or the question that waits for the right answer, or leave `cap` out.
 - `BIND_HOLD_TOO_LONG` — shorten the unskippable hold to 12 seconds or less.
 - `BIND_DOCUMENT_MISMATCH` — align document or info content with its referenced pin.
 - `BIND_FILE_TARGET_MISSING` — check the file, folder, author block, visibility trigger and target line. Supply document content before release.

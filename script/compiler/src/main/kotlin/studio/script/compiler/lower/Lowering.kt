@@ -113,8 +113,9 @@ private class LoweringRun(
                 pages.toList(),
                 firstAuthoredTime = firstAuthoredTime,
             ).direct(overrides, refs, player)
-        return tables(timeline.ops).flatMap { tables ->
-            val full = timeline.copy(direction = timeline.direction + tables.pictures)
+        val timed = timeline.withClocks(overrides, refs, season.pacing, problems) ?: return Outcome.Err(problems)
+        return tables(timed.ops).flatMap { tables ->
+            val full = timed.copy(direction = timed.direction + tables.pictures)
             val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
             Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), tables), problems)
         }
@@ -140,7 +141,6 @@ private class LoweringRun(
         val page = ledger.page(pages.size, lines)
         val bank = overrides.banks[pages.size]
         pages.add(if (bank == null) page else PageDef(page.lines, bank))
-
         return lines.size
     }
 

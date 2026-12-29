@@ -7,6 +7,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
+import studio.script.model.ir.RealtimeSpan
 
 /** The blocks of Book 1. Newer tables are described by their own type, see [StoryTables]. */
 internal val bindingKeys: Map<String, Set<String>> =
@@ -28,6 +29,7 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "optionPolicy",
                 "optionDelayMs",
                 "deadline",
+                "seconds",
                 "ring",
                 "option",
                 "thread",
@@ -68,7 +70,8 @@ internal val bindingKeys: Map<String, Set<String>> =
         "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
         "art.regions" to setOf("id", "shape", "coords", "altLabel"),
         "stage" to
-            setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount") + "hand",
+            setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount") +
+            "hand" + RealtimeSpan.FIELD,
         "doc" to setOf("id", "template", "pages", "pin"),
         "info" to
             setOf(
@@ -148,7 +151,7 @@ private fun scalar(
             choiceRule(key, raw)
         }
 
-        "missLimit", "deadline", "ring", "nth", "forwardedCount" -> {
+        "missLimit", "deadline", "seconds", "ring", "nth", "forwardedCount" -> {
             positiveInteger(raw)
         }
 
