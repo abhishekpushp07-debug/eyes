@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
@@ -108,19 +109,37 @@ internal class ClockFace(
         feed: WallFeed,
         place: Long,
         inset: Float,
+        hurrying: Boolean = false,
     ) {
         val day = clock.wall.span.starts.epochMinute * MINUTE + clock.printed(feed, place).floorDiv(SECOND)
         val seconds = day.mod(DAY).toInt()
         val edge = colon.size.width / HALF.toFloat()
-        val size = Size(digit * SIX + colon.size.width * HALF + edge * HALF, colon.size.height.toFloat())
+        val high = colon.size.height.toFloat()
+        val time = digit * SIX + colon.size.width * HALF + edge * HALF
+        val size = Size(if (hurrying) time + high + edge else time, high)
         drawRoundRect(Color.Black, Offset(inset, inset), size, CornerRadius(edge), alpha = SHADE)
         var x = inset + edge
         for (part in intArrayOf(seconds / HOUR, seconds / MINUTE % MINUTE, seconds % MINUTE)) {
             drawText(digits[part / TEN], topLeft = Offset(x, inset))
             drawText(digits[part % TEN], topLeft = Offset(x + digit, inset))
             x += digit * HALF
-            if (x < size.width) drawText(colon, topLeft = Offset(x, inset))
+            if (x < time) drawText(colon, topLeft = Offset(x, inset))
             x += colon.size.width
+        }
+        if (hurrying) forward(Offset(inset + time, inset), high)
+    }
+
+    /** Two arrows after the time: the clock runs fast, and it is meant to. */
+    private fun DrawScope.forward(
+        at: Offset,
+        high: Float,
+    ) {
+        val wide = high * ARROW
+        for (from in listOf(at.x, at.x + wide)) {
+            val tip = Offset(from + wide, at.y + high / HALF)
+            for (end in listOf(at.y + high * TOP, at.y + high * (WHOLE - TOP))) {
+                drawLine(Color.White, Offset(from, end), tip, high * LINE, StrokeCap.Round)
+            }
         }
     }
 
@@ -132,6 +151,10 @@ internal class ClockFace(
         const val HOUR = 3_600
         const val DAY = 86_400L
         const val SHADE = 0.6f
+        const val ARROW = 0.4f
+        const val TOP = 0.28f
+        const val WHOLE = 1f
+        const val LINE = 0.1f
     }
 }
 

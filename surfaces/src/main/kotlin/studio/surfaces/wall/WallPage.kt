@@ -1,6 +1,7 @@
 package studio.surfaces.wall
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,10 +9,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,10 +19,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import studio.script.model.ir.Target
 import studio.script.model.story.FeedPicture
 import studio.script.model.story.WallSpec
 import studio.script.model.words.P54Words
@@ -36,7 +39,10 @@ internal fun WallPage(
     state: WallState,
     look: WallLook,
     modifier: Modifier = Modifier,
+    give: ((Target) -> Unit)? = null,
 ) {
+    val motion = remember { WayMotion() }
+    MoveAlong(state, motion)
     LaunchedEffect(state.playing) {
         if (!state.playing) return@LaunchedEffect
         var last = withFrameMillis { it }
@@ -47,22 +53,23 @@ internal fun WallPage(
             }
         }
     }
-    Column(modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        Column(Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space8)) {
-            Text(state.clock.wall.said(), style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
-            Text(question, style = Studio.type.body)
+    Box(modifier.fillMaxSize().background(Studio.colors.surface0).onPlaced { motion.page = it }) {
+        Column {
+            Column(Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4)) {
+                Text(question, style = Studio.type.body)
+                TrailBar(state, look, give)
+            }
+            FrontCamera(state, look, motion)
+            CameraStrip(state, look)
+            WallControls(state, Modifier.padding(vertical = Studio.dimens.space4))
+            CameraLanes(state, look, motion, Modifier.weight(WHOLE))
         }
-        FrontCamera(state, look)
-        CameraStrip(state, look)
-        WallControls(state, Modifier.padding(vertical = Studio.dimens.space4))
-        Column(Modifier.weight(WHOLE).verticalScroll(rememberScrollState())) {
-            CameraLanes(state, look)
-        }
+        ComingCamera(state, look, motion)
     }
 }
 
 @Composable
-private fun WallSpec.said(): String {
+internal fun WallSpec.said(): String {
     val ends = span.starts + span.lengthMs / MINUTE_MS
     return Studio.lexicon.text(
         P54Words.CAMERAS,
@@ -77,18 +84,28 @@ private fun WallSpec.said(): String {
 private fun FrontCamera(
     state: WallState,
     look: WallLook,
+    motion: WayMotion,
 ) {
-    val name = state.front.label
-    Box(Modifier.fillMaxWidth().aspectRatio(SHAPE).semantics { contentDescription = name }) {
+    val feed = (state.walk.now as? Way.Into)?.from ?: state.front
+    val reduced = Studio.reduceMotion
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(SHAPE)
+            .onPlaced { motion.front = it }
+            .graphicsLayer { with(motion) { stepBack(reduced) } }
+            .pointerInput(state) { detectTapGestures { state.walk.stay() } }
+            .semantics { contentDescription = feed.label },
+    ) {
         Spacer(
             Modifier.matchParentSize().graphicsLayer().drawBehind {
                 val place = state.place
-                camera(look, state.clock, state.front, place, size.toRect())
-                with(look.large) { print(state.clock, state.front, place, inset = INSET.dp.toPx()) }
+                camera(look, state.clock, feed, place, size.toRect())
+                with(look.large) { print(state.clock, feed, place, INSET.dp.toPx(), state.hurrying) }
             },
         )
         Text(
-            name,
+            feed.label,
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(INSET.dp)
@@ -98,17 +115,25 @@ private fun FrontCamera(
             color = Color.White,
             maxLines = SINGLE,
         )
-        state.blind?.let { unseen ->
-            val own = (unseen as? FeedPicture.Dark)?.text
-            val word = if (unseen is FeedPicture.Dark) P54Words.DARK else P54Words.NO_RECORD
-            Text(
-                own ?: Studio.lexicon.text(word),
-                Modifier.align(Alignment.Center).padding(horizontal = Studio.dimens.space32),
-                style = Studio.type.body.copy(textAlign = TextAlign.Center),
-                color = Color.White,
-            )
-        }
+        if (state.walk.now is Way.Into) return@Box
+        WaysOut(state)
+        state.blind?.let { Unseen(it, Modifier.align(Alignment.Center)) }
     }
+}
+
+/** In its own words if the title gives some. Nobody taps on a dark picture and wonders. */
+@Composable
+private fun Unseen(
+    picture: FeedPicture,
+    modifier: Modifier,
+) {
+    val word = if (picture is FeedPicture.Dark) P54Words.DARK else P54Words.NO_RECORD
+    Text(
+        (picture as? FeedPicture.Dark)?.text ?: Studio.lexicon.text(word),
+        modifier.padding(horizontal = Studio.dimens.space32),
+        style = Studio.type.body.copy(textAlign = TextAlign.Center),
+        color = Color.White,
+    )
 }
 
 private const val SHAPE = 16f / 9f
