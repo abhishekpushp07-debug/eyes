@@ -140,7 +140,7 @@ internal class SocialFairPlayTest {
     fun aStoryThatOnlySomeRoadsBringIsNotThereOnTheOthers() {
         val evening = Evening("$FORK\n${onlyIf("STAY", POSTED)}", STORY)
         val gone = refusals(BUS, evening, morning("08:04")).single()
-        assertContains(gone, "on every road: the story 'night-bus' (e1 line 8) is not posted before the question")
+        assertContains(gone, "on every road: the story 'night-bus' (e1 line 8) does not come before it")
         assertEquals(emptyList(), refusals(BUS, evening, morning("08:04").askedIf("STAY")))
     }
 
@@ -224,7 +224,7 @@ internal class SocialFairPlayTest {
         val deletion = "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(page, \"Wrong bus\")'\n"
         val deleted = Evening("$script\n* This message was deleted", STORY + comment + deletion)
         val down = refusals(wrong, deleted, morning("08:04")).single()
-        assertContains(down, "the comment (e1 line 5) is deleted before the question")
+        assertContains(down, "the comment (e1 line 5) is deleted before it")
     }
 
     @Test
@@ -269,6 +269,21 @@ internal class SocialFairPlayTest {
             hints("$POSTED\n$PIN\n22:07 Bruno: Ines, which bus?").size,
             "The page itself leads nobody to it",
         )
+    }
+
+    /** What the clock over the door says can still be seen for as long as the reel is up, and only a picture of it says so. */
+    @Test
+    fun aPictureIsThereWhileItsReelIsUp() {
+        val reel =
+            "[[reel]]\nid = \"door\"\nat = 'message(page, \"On the night bus\")'\nclip = \"door\"\n" +
+                "poster = \"door-still\"\nwords = \"The clock over the door.\"\n"
+        val clock = "[[pin]]\nid = \"P01\"\nsource = 'moment(door, 288, 4)'\ngrant = \"manual\"\n"
+        val evening = Evening("$POSTED\n$PIN", reel + clock)
+        assertEquals(emptyList(), refusals(evening, morning("08:05")))
+        val deletion =
+            "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(page, \"On the night bus\")'\n"
+        val down = Evening("$POSTED\n$PIN\n* This message was deleted", reel + clock + deletion)
+        assertContains(refusals(down, morning("08:05")).single(), "the reel 'door' (e1 line 3) is deleted before it")
     }
 
     private companion object {

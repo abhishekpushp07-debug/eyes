@@ -1,5 +1,6 @@
 package studio.script.compiler.check
 
+import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.Problem
@@ -10,11 +11,13 @@ import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.PinBinding
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.resolve.SeasonEpisode
+import studio.script.model.ir.Body
 import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.Op
 import studio.script.model.ir.PostTarget
 import studio.script.model.ir.Target
+import studio.script.model.ir.pictureSource
 import studio.script.model.story.Comment
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
@@ -33,18 +36,18 @@ internal class FeedThing(
 ) {
     val facts: List<Fact> = deletions + line.passed() + host?.facts.orEmpty()
 
-    /** Why nobody sees it at this [minute] of the road, or null when it is there. */
+    /** Why nobody sees it at this [minute] of the road, or null when it is there. Without a minute no end counts. */
     fun lacking(
         road: Road,
-        minute: StoryInstant?,
+        minute: StoryInstant? = null,
     ): String? =
         when {
             line.passed() !in road.facts -> {
-                "is not posted before the question"
+                "does not come before it"
             }
 
             deletions.any(road.facts::contains) -> {
-                "is deleted before the question"
+                "is deleted before it"
             }
 
             ends != null && minute != null && minute >= ends -> {
@@ -72,14 +75,22 @@ internal class FeedThings(
             .flatMap { it.value.edit }
             .filter { (lines.op(it.at) as? Op.Sys)?.event?.kind == Edit.DELETED }
             .groupBy({ it.of }, { it.at.passed() })
+    private val films: Map<AssetId, List<StoryLine>> =
+        (rows.filterIsInstance<Reel>().map { it.clip to it.at } + sent()).groupBy({ it.first }, { it.second })
     private val shown: List<Pair<PinBinding, FeedThing>> =
         input.tree.episodes.flatMap { tree ->
             tree.bindings.overrides.pins.values
-                .mapNotNull { pin -> source(tree, pin)?.let { pin to it } }
+                .flatMap { pin -> sources(tree, pin).map { pin to it } }
         }
 
-    /** What the pin shows, or null when it comes from somewhere else. */
-    fun shownBy(pin: PinId): FeedThing? = shown.find { (binding) -> binding.pin.id == pin }?.second
+    /** Every clip of the story. */
+    val clips: Set<AssetId> get() = films.keys
+
+    /** What the pin shows: one thing, or all that have the clip of its picture. Empty when it comes from somewhere else. */
+    fun shownBy(pin: PinId): List<FeedThing> = shown.filter { (binding) -> binding.pin.id == pin }.map { it.second }
+
+    /** The reels with this clip, and the messages that bring it. */
+    fun showing(clip: AssetId): List<FeedThing> = films[clip].orEmpty().distinct().map(::thing)
 
     fun pins(things: List<FeedThing>): Set<PinId> =
         shown.filter { (_, thing) -> things.any { it.line == thing.line } }.map { (pin) -> pin.pin.id }.toSet()
@@ -130,13 +141,23 @@ internal class FeedThings(
         return listOfNotNull(lines.feeds[page?.host]?.label, page?.title) + people.flatMap { it.aliases + it.name }
     }
 
-    private fun source(
+    private fun sent(): List<Pair<AssetId, StoryLine>> =
+        input.episodes.flatMap { part ->
+            part.pack.ops.withIndex().flatMap { (pc, op) ->
+                val line = lines.line(Fact.Passed(part.pack.header.episode, pc))
+                ((op as? Op.Say)?.body as? Body.Media)?.assets.orEmpty().map { it to line }
+            }
+        }
+
+    private fun sources(
         tree: SeasonEpisode,
         pin: PinBinding,
-    ): FeedThing? {
-        val item = pin.source?.let { Anchors(input.tree, tree).at(it, pin.block.ref).getOrNull() } ?: return null
-        val place = input.episodes.first { it.pack.header.episode == tree.number }.place(item.ref) ?: return null
-        return lines.line(place).takeIf(lines::inFeed)?.let(::thing)
+    ): List<FeedThing> {
+        val source = pin.source ?: return emptyList()
+        pictureSource(source)?.let { return showing(it.clip) }
+        val item = Anchors(input.tree, tree).at(source, pin.block.ref).getOrNull() ?: return emptyList()
+        val place = input.episodes.first { it.pack.header.episode == tree.number }.place(item.ref) ?: return emptyList()
+        return listOf(lines.line(place)).filter(lines::inFeed).map(::thing)
     }
 
     private fun thing(line: StoryLine): FeedThing {
@@ -146,7 +167,7 @@ internal class FeedThings(
                 is Story -> "the story '${row.id}'"
                 is Reel -> "the reel '${row.id}'"
                 is Comment -> "the comment"
-                else -> "the post"
+                else -> if (lines.inFeed(line)) "the post" else "the message"
             }
         val ends = (row as? Story)?.let { lines.minute(line)?.plus(it.minutes.toLong()) }
         val host = (row as? Comment)?.let { named[it.on] }?.let { thing(it.at) }
