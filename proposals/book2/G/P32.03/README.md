@@ -3,10 +3,13 @@
 Supply immutable visible line keys, resolved row targets, the exact readable transcript and optional
 story epoch minutes from one snapshot. Long press and reader selection resolve the same line key.
 ClockModel takes timed rows only. ListLinker keeps all visible rows in order, including damaged text.
-Use proofAimsWithPins on the P31.14 positioned choice reader. Supply the full card inventory, a mapping
-from standing cards to pin IDs and the same proof lookup used in lowering. A decoded pin(id) must resolve
-to a single local card with that exact instruction in the inventory. Revalidate visibility and proof
-lifetime on swipe. A matching caption alone cannot name a pin.
+Use proofAimsWithPins on the P31.14 positioned choice reader. Supply the full card inventory, lowered
+operations, delivery graph and proof lookup from one episode. Each standing pin card must be an EVENT
+whose pc indexes its Op.Grant. When only a subset stands in the conversation, supply that subset as
+standing. Otherwise the full inventory is considered. Both grant modes require an actual standing card.
+The reader validates pin(id) with PinId.of and matches the exact grant at one local card, independent of
+captions. A bypass in the graph rejects the aim. Revalidate visibility and proof lifetime on swipe,
+then pass the swiped card to destination. The default message remains valid.
 
 ## Picture input
 
@@ -29,8 +32,9 @@ G is the cumulative proposals/book2/G directory. BASE contains the pinned techni
 
 - `bash check.sh LIB CORE G BASE` builds the portable surfaces jar independently, then runs PictureRowsTest
   with the P31.02, .05, .07 and .10 internal fixtures and PinAimTest against the P31.14 binder and
-  positioned reader. Use the P31.14 BASE with kernel and BindingFile.kt. The script checks the binding
-  blob, applies both key patches in temporary storage and uses P31.03 fixture values at the TOML boundary.
+  positioned reader. Use the P31.14 BASE with kernel, script/model and BindingFile.kt at
+  5318a2bce38e7d2a08aaed51390d89613e977155. The script checks the BindingFile, Op and Ids blobs,
+  applies both key patches in temporary storage and uses P31.03 fixture values at the TOML boundary.
   It also uses the P26.08, P26.11, P32.04 and P32.06 proposal sources.
 - `bash android/check.sh LIB HOST BASE G` runs PictureRowLayerTest with the P32.01 layer and its existing
   offline host. HOST contains lib, plain, sdk and kotlinc as documented in P32.01. BASE contains
@@ -40,4 +44,5 @@ G is the cumulative proposals/book2/G directory. BASE contains the pinned techni
 
 These are synthetic JVM and mounted offline Compose tests. The full screen and application are unmounted.
 Keep P32.01, P31.07, P21.12, P31.14 and the original mini PictureRowsTest open. The real mini,
-compiler path, production wiring and formal acceptance await the approved baseline and original checks.
+compiler path, mapping from rendered cards to grant instructions, live swipe routing, production wiring
+and formal acceptance await the approved baseline and original checks.

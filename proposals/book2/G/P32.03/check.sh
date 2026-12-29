@@ -5,6 +5,8 @@ core=$(realpath "$2")
 base=$(realpath "${3:-$(dirname "$0")/..}")
 tree=$(realpath "${4:?pinned technical tree}")
 binding="$tree/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt"
+model="$tree/script/model/src/main/kotlin/studio/script/model"
+kernel="$tree/kernel/src/main/kotlin/studio/kernel"
 cd "$(dirname "$0")"
 out=$(mktemp -d "${OUT:-${TMPDIR:-/tmp}}/picture-rows.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
@@ -24,11 +26,14 @@ tests="$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
 "${java[@]}" -cp "$out/fixtures.jar:$out/surfaces.jar:$std:$core:$tests" \
     org.junit.runner.JUnitCore studio.surfaces.PictureRowsTest
 [[ $(git hash-object "$binding") == 6511bccf12d6628cc5e6a3de8822bf2a61dfbd94 ]]
+[[ $(git hash-object "$model/ir/Op.kt") == 2edb0a329c7778589d50d28d3babe2b36f7b0fc3 ]]
+[[ $(git hash-object "$kernel/Ids.kt") == 1ab4ecc95547e7274584e48f10312ff29acf01d1 ]]
 patch -s --fuzz=0 -o "$out/BindingFile.kt" "$binding" < "$base/P26.11/AnsweredBy.patch"
 patch -s --fuzz=0 "$out/BindingFile.kt" < "$base/P31.14/Aim.patch"
 "${java[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
     -jvm-target 17 -Werror -module-name reader -classpath "$std:$core" \
-    "$tree/kernel/src/main/kotlin/studio/kernel"/{Outcome,Problem,SourceRef}.kt \
+    "$kernel"/{FlagExpr,Fold,Ids,Outcome,Problem,SourceRef,StoryTime}.kt \
+    "$model"/{FrozenCollections,IdSerializers}.kt "$model"/ir/{Body,IrSerializers,Op}.kt \
     "$out/BindingFile.kt" "$base/P31.03/fixture"/{TomlSource,Json}.kt -d "$out/reader.jar"
 "${compiler[@]}" -module-name compiler -classpath "$std:$core:$tests:$out/reader.jar" \
     -Xfriend-paths="$out/reader.jar" \

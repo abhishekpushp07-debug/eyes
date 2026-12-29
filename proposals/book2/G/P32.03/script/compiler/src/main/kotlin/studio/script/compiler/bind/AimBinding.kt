@@ -1,21 +1,24 @@
 package studio.script.compiler.bind
 
 import studio.kernel.Outcome
+import studio.kernel.PinId
 import studio.script.compiler.bind.AimBinding as B
+import studio.script.model.ir.Op
 
-private val pinSelector = Regex("""pin\(([^()\s,"']+)\)""")
+private fun pinId(selector: String): PinId? {
+    if (!selector.startsWith("pin(") || !selector.endsWith(')')) return null
+    return PinId.of(selector.substring(4, selector.lastIndex)).getOrNull()
+}
 
-private fun pinId(selector: String) = pinSelector.matchEntire(selector)?.groupValues?.get(1)
-    ?.takeUnless { id -> id.any { it.isWhitespace() || it.isISOControl() } }
-
-/** Supply the complete card inventory and the subset that displays a pin. */
+/** Cards and standing events use instruction indices from the same lowered episode. */
 internal fun BindingFile.proofAimsWithPins(
     order: DeliveryOrder,
     cards: List<B.Card>,
-    standing: Map<B.Card, String>,
+    ops: List<Op>,
+    standing: List<B.Card> = cards,
     proofAt: (BindingBlock) -> ProofSite?,
 ): Outcome<Map<Int, B.Bound>> = proofAims(order, cards, { site, selector ->
-    pinId(selector)?.let { resolvePin(order, site, cards, standing, it) }
+    pinId(selector)?.let { resolvePin(order, site, cards, ops, standing, it) }
 }, proofAt)
 
 /** Standalone pin lookup when the standing cards form the entire inventory. */
@@ -23,21 +26,25 @@ internal fun B.bindPin(
     order: DeliveryOrder,
     proof: Int,
     defaultMessage: B.Card,
-    standing: Map<B.Card, String>,
+    ops: List<Op>,
+    standing: List<B.Card>,
     selector: String,
 ): B.Result {
     val id = pinId(selector) ?: return B.Invalid("BIND_AIM_MISSING")
-    return resolvePin(order, ProofSite(proof, defaultMessage), standing.keys.toList(), standing, id)
+    return resolvePin(order, ProofSite(proof, defaultMessage), standing, ops, standing, id)
 }
 
 private fun resolvePin(
     order: DeliveryOrder,
     site: ProofSite,
     cards: List<B.Card>,
-    standing: Map<B.Card, String>,
-    id: String,
+    ops: List<Op>,
+    standing: List<B.Card>,
+    id: PinId,
 ): B.Result {
-    val matches = standing.filterValues { it == id }.keys
+    val matches = standing.filter { card ->
+        card.kind == B.Kind.EVENT && (ops.getOrNull(card.pc) as? Op.Grant)?.pin == id
+    }.distinct()
     if (matches.isEmpty()) return B.Invalid("BIND_AIM_MISSING")
     val local = matches.filter { it.thread == site.defaultMessage.thread }
     if (local.isEmpty()) return B.Invalid("BIND_AIM_OTHER_THREAD")
