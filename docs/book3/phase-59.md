@@ -393,13 +393,13 @@ Depends on: P59.11, P59.15, P59.17, P59.18
 
 Files:
 - `apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt`, `PaperInHand.kt`
-- `ui/phone/src/main/kotlin/studio/ui/phone/paper/PaperPictures.kt`
-- `apps/files/src/test/kotlin/studio/apps/files/paper/LiftedPaperTest.kt` (with `ReaderPlay.kt`, `LiftedPaperShotsTest.kt`)
-- through S06, `docs/book3/hand/s07-files.patch`: the word at the foot of every page, `apps/files/src/test/kotlin/studio/apps/files/doc/LiftFromReaderTest.kt`
+- `app/src/main/kotlin/studio/app/book3/P59Wiring.kt` (its pictures and the tilt of the phone)
+- `apps/files/src/test/kotlin/studio/apps/files/paper/LiftedPaperTest.kt`
 
 Every page and every picture in Files has one quiet word at its foot, "Lift". It is there on every paper of the episode, also on those with nothing in them, because a word that
 appears only on the important ones would be a hint. Lifted, it takes the low lamp and the light behind, and lies under a lamp that shows nothing yet. What a player finds there is read
 out and stays in the player's own head: a mark has no line number, so the notebook cannot hold it. It is handed in where the story asks for it, on the table of P59.17 and P59.18.
+The reader itself belongs to S06: the word at the foot of its pages comes with docs/book3/hand/s07-files.patch, and so does LiftFromReaderTest.
 
 Done when:
 - [JVM] LiftedPaperTest: every paper offers the action, none says whether something is there; closing gives back the scroll position

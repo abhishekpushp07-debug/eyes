@@ -1,15 +1,20 @@
 id,status,commit,date,checks,notes
 P59.01,built,2b2a5b243+182e5ba1b+3ed797456,2026-12-29,"[JVM] PaperTableTest 10 of 10, WordsTest 6 of 6","checked by W1 who found two hollow tests; repaired, second look open; API model"
+P59.02,built,c575fa032+0f5118d3b,2026-12-29,"[JVM] PaperRulesTest, PaperGroundTest, StoryTablesTest, BindingsReferenceTest, SeasonRulesTest: 33 of 33 by W1",W2 found five things it accepts and should not; W1 closes them
+P59.03,built,8b6a5e143+0f5118d3b,2026-12-29,"[JVM] PaperGroundTest, part of the 33","W2 confirmed it from reading and running, no break yet"
 P59.04,built,19af75028,2026-12-29,[JVM] PapersTest 7 of 7,"the lead broke one rule and its named test turned red, restored it is green; waits for P59.01; API engine"
 P59.05,built,2110583c5,2026-12-29,[JVM] PaperTargetsTest 4 of 4,"the lead broke one rule and its named test turned red, restored it is green; waits for P59.04 and the hook of S02 in VisibleToolOptions"
 P59.07,built,2578841b9,2026-12-29,[SIM] test_hand.py 5 of 5,"the lead broke one rule and its named test turned red, restored it is green; waits for P59.01"
 P59.08,built,2578841b9,2026-12-29,[SIM] test_relief.py 6 of 6,"the lead broke one rule and its named test turned red, restored it is green (the drawing tool itself refused the sheet); waits for P59.09"
 P59.09,built,4a2c1b541+6164adeaf,2026-12-29,"[JVM] ReliefTest 3 of 3, FxRegistryTest 3, FxSafetyTest 3 on Android 37; [SIM] shader in Skia, part of test_relief.py","the lead broke one rule and its named test turned red, restored it is green; [DEV] GPU time open; waits for P59.01"
+P59.10,built,9962285ce,2026-12-29,[JVM] PairStripTest on Android 37; [SHOT] 6 pictures,no second agent yet
 P59.11,built,2578841b9,2026-12-29,[JVM] LampStateTest 5 of 5 on Android 37,"the lead broke one rule and its named test turned red, restored it is green; waits for P59.01"
 P59.12,done,6aa60a786+2795adbc6,2026-12-29,"[JVM] HeldTiltTest 8 of 8, HeldTiltListenerTest 2 of 2 on Android 37","the lead let the listener live on and every test stayed green: HeldTiltListenerTest was missing, it turns red now; how it feels in a hand needs a phone"
 P59.15,built,a77b44564,2026-12-29,"[JVM] MachineTextTest 6 of 6 on Android 37; [SHOT] four machines, in the patch for S06",no second agent yet
 P59.16,built,c6106ed59,2026-12-29,[JVM] MachineSurfaceTest 3 of 3 on Android 37; [SHOT] 7 pictures looked at,no second agent yet; waits for P59.14
 P59.17,built,6164adeaf,2026-12-29,[JVM] LightSurfaceTest 2 of 2 on Android 37; [SHOT] 6 pictures,"the lead broke one rule and its named test turned red, restored it is green; waits for P59.09"
+P59.18,built,b174ba331,2026-12-29,"[JVM] LayerSurfaceTest 3 of 3, EmptySheetTest 1 of 1 on Android 37; [SHOT] 5 pictures",no second agent yet
 P59.19,built,f06957929,2026-12-29,"[JVM] TornPoseTest 5 of 5, PaperReaderTest on Android 37; [SHOT] 9 pictures looked at","the finger test of the bench found a piece that slid away from the finger, repaired; no second agent yet"
 P59.20,built,f06957929+fae2d2cb7,2026-12-29,[JVM] FoldPoseTest 4 of 4 on Android 37; [SHOT] 11 pictures looked at,no second agent yet
 P59.21,built,c6106ed59+fae2d2cb7,2026-12-29,[JVM] BarSurfaceTest 3 of 3 on Android 37; [SHOT] 9 pictures looked at,no second agent yet
+P59.22,built,fcabc28a6,2026-12-29,"[JVM] LiftedPaperTest 2 of 2 on Android 37, LiftFromReaderTest in the patch for S06; [SHOT] 2 pictures looked at",no second agent yet; the word in the reader waits for S06
