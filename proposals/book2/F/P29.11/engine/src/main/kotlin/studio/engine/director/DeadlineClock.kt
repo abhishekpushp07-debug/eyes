@@ -9,7 +9,7 @@ private fun RevealedWorld.atQuestion(interaction: InteractionId): Boolean =
     revealed == raw.seq && raw.status == Status.RUNNING && interaction >= 0 && raw.pending.interaction == interaction
 
 // A previous timeout can advance the VM minute without adding a new timed item.
-private fun RevealedWorld.questionMinute(): StoryInstant? {
+internal fun RevealedWorld.questionMinute(): StoryInstant? {
     val visible = storyClock ?: return null
     return maxOf(visible, raw.clock ?: visible)
 }

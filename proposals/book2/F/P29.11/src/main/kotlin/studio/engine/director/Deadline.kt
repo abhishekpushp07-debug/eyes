@@ -81,9 +81,15 @@ internal class DeadlineTimer private constructor(
     companion object {
         /** Claim a fresh revision before publishing, even if no active time has passed. */
         fun restore(occurrence: Long, store: DeadlineStore): DeadlineTimer? {
-            var owned = store.current
+            val saved = store.current
+            if (saved.occurrence != occurrence) return null
+            return restore(saved, store)
+        }
+
+        /** Claim precisely the revision paired with the replayed episode. */
+        fun restore(expected: DeadlineSave, store: DeadlineStore): DeadlineTimer? {
+            var owned = expected
             val initial = owned.wait ?: return null
-            if (owned.occurrence != occurrence) return null
             fun write(wait: DeadlineState?, at: StoryInstant?, input: Input?): Boolean {
                 val next = owned.copy(revision = Math.incrementExact(owned.revision), wait = wait)
                 if (!store.commit(owned, next, at, input)) return false

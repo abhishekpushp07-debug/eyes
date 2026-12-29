@@ -7,11 +7,6 @@ import studio.engine.world.World
 import studio.script.model.ir.EpisodePack
 
 // Synthetic boundaries for a single blocking choice. No JSON parsing, op execution or outcome effects.
-internal data class JsonPrimitive(val intOrNull: Int?)
-internal fun EpisodePack.choiceDirection(index: Int): Map<String, Any>? = buildMap {
-    if (deadline != null) put("deadline", JsonPrimitive(deadline))
-    if (option != null) put("onTimeout", JsonPrimitive(option))
-}
 internal enum class CloseReason { TIMED_OUT }
 public typealias Emit = Int
 internal fun World.endingBookmark(input: Input) = false

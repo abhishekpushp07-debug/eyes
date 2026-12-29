@@ -16,7 +16,7 @@ The selected JVM tests exercise the profile, pauses, restore, deliberate pass, d
 
 ## Visible story clock draft
 
-With the same jars, Kotlin Test and its JUnit adapter, also set SERIAL to the absolute path to kotlinx-serialization-core-jvm-1.10.0.jar. Run `LIB="$LIB" SERIAL="$SERIAL" bash proposals/book2/F/P29.11/clock-check.sh` at the repository root. This exercises all three suites. The original timer-only check still works without the additional engine files.
+With the same jars, Kotlin Test and its JUnit adapter, also set SERIAL to the absolute path to kotlinx-serialization-core-jvm-1.10.0.jar. Run `LIB="$LIB" SERIAL="$SERIAL" bash proposals/book2/F/P29.11/clock-check.sh` at the repository root. This exercises all four suites. The original timer-only check still works without the additional engine files.
 
 Call `RevealedWorld.openDeadline` for a validated blocking question at full reveal. A seconds-only fuse also works on an untimed world. A story close needs a visible live minute. The later of that minute and the VM clock accounts for a prior timeout with no intervening timed item. A past close is rejected. Equality starts due, even with a seconds override. Restore an existing occurrence from the store instead of starting another wait.
 
@@ -33,3 +33,11 @@ To restore one transition, obtain the trusted pre-input checkpoint including its
 The caller must authenticate and pair those checkpoint fields. An input alone cannot recover a lost story deadline or identify a repeated visit. This proposal adds no save format or durable checkpoint. The pinned VM still expects a positive integer deadline in the compiled direction. Binding a story close to that representation remains open.
 
 Run the same `clock-check.sh` command above. The standalone fixture uses the pinned VM apply and recorded-input paths, selected acceptance arms, open and timeout logic and journal append. The check directory supplies a synthetic pack, numeric fields, execution effects, choice validation, result tracking and drive boundary. It omits JSON parsing and substitutes identity for the journal reference conversion used by other inputs. Keep those files out of production sources. Replay from episode start, the full VM, persistence, phone clock display and lifecycle integration remain open.
+
+## Pair a restored wait with the replayed episode
+
+On the single session writer capture a `DeadlineCheckpoint` containing the very same `CurrentEpisode` submitted for saving and the wait revision for this visit. Supply that trusted pair and the authoritative store to `Restored.restoreDeadline(checkpoint, store)` only after the session's normal successful rebuild. Treat null as a refusal. Never restart a full budget on a failed claim. Rebuild the pair from authoritative data before retrying.
+
+The check compares the loaded episode including its journal, carry, seed and director snapshot. It verifies the world and pack key, both nonblank pack hashes, the restored reveal boundary, blocking choice and cursor. The VM's `choiceDirection` uses the first matching Ask instruction position. A direction keyed by the interaction index can point at a different question. Require the same positive integer deadline accepted by the VM. Keep the already scaled total and remainder. The store must atomically claim the exact saved revision and reject a different occurrence even with matching interaction and remaining time.
+
+Use the same `clock-check.sh` invocation above for four suites. It now also extracts the pinned choice lookup and selected save, replay, cursor, snapshot and header declarations. The fixture supplies an in-memory store, a minimal carry, synthetic ops and numeric JSON fields. It bypasses the actual loader, wire codec and compiler. No new save field, side file or persistence format is defined. The host still needs to store the pair atomically. A missing or changed pack hash, including legacy blank structural hashes, requires separate recovery. Mapping story-time bindings into a compiled pack remains open.

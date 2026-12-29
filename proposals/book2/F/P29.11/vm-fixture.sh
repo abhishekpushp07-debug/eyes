@@ -17,6 +17,6 @@ sed -n -e '/^package /p' -e '/^import studio.script.model.ir.InteractionDef$/p' 
     -e '/^internal fun Execution.open/,/^}/p' "$vm/Apply.kt" \
     | sed '/^        }$/a}
         s/Input.Send -> send()/Input.Send -> return "Unsupported"/' > "$out/Apply.kt"
-sed '/^import kotlinx.serialization.json./d' "$vm/ResolveDialog.kt" > "$out/ResolveDialog.kt"
+cp "$vm/ResolveDialog.kt" "$out/ResolveDialog.kt"
 sed -i '/^    val interaction:/a\    val optional: Set<Int> = emptySet(),' "$out/Pending.kt"
 sed -i '/^    val pending:/a\    val picks: List<Int> = emptyList(),\n    val skipped: Int = 0,' "$out/World.kt"
