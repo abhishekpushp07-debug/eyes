@@ -1,13 +1,32 @@
 id,status,commit,date,checks,notes
 P51.01,done,65baed50c,2026-12-29,"JVM StoryTablesTest, StoryTablesOddTest 12, StoryTablesBreakTest 14, 0 failed","a second agent (A) broke it in 14 places; all mended, his tests stay"
-P51.02,built,e2a7d4d45,2026-12-29,"JVM BookRoadsTest and the compiler suite, 0 failed; a throwaway title recompiled after each new or changed book, clip, place and bench file","built by A; the recompile was tried by hand, no test holds it; B checks"
+P51.02,built,e2a7d4d45,2026-12-29,"JVM BookRoadsTest and the compiler suite, 0 failed; a throwaway title recompiled after each new or changed book, clip, place and bench file","built by A, broken by B; the recompile after a changed file was tried by hand and no test holds it"
 P51.03,done,65baed50c,2026-12-29,"JVM SeasonRulesTest and the maker cases of StoryTablesBreakTest, 0 failed","broken by A, mended"
 P51.04,done,69c03f32a,2026-12-29,"JVM 336 tests; 75 hostile targets by a second agent: 54 refused with the same words, 21 with the same bytes","built by B, checked by C"
-P51.05,built,e7a7c03aa,2026-12-29,JVM MoveSourcesTest on s01-b,built by B; C checks
+P51.05,built,e7a7c03aa,2026-12-29,JVM MoveSourcesTest on s01-b,"built by B; C broke the sources in 5 places, each turned a test red; a refused move counts as a failed run but the journal does not name it"
 P51.06,built,65271c0f5,2026-12-29,"JVM TargetHeadsTest 4, TargetBindingTest, 0 failed",a head is refused in 19 near misses; A checks
-P51.07,built,ab93cda38,2026-12-29,"JVM StoryNotesTest and suites, 0 failed; 13 packs byte-identical",built by C; B checks
-P51.08,built,925f79df3,2026-12-29,"JVM QuotedSpeechTest, MediaTagsTest, 0 failed",built by C; B checks
-P51.09,built,98e0f1bac,2026-12-29,"JVM BigFixtureTest; SIM 400 of 400 runs end, 795/795 instructions, 444/444 sides, 100/100 answers",built by C; B checks
-P51.10,built,faf2e2a10,2026-12-29,"JVM StoryAssetsTest 2, SeasonRulesTest, 0 failed",A checks
-P51.11,built,f01b49754,2026-12-29,"second/run.sh exit 0; a planted java.nio import in :engine fails it; 1291 tests in 7 modules, 0 failed","built by A; only Roborazzi is behind, not moved"
-P51.14,built,6d37cdfb6,2026-12-29,"SIM BranchRoadsTest: 300 random seasons, open roads exactly those of the full search; long season 178 roads, 178 played; JVM BranchMapTest",the random seasons found two mistakes in the map; A checks
+P51.07,built,ab93cda38,2026-12-29,"JVM StoryNotesTest and suites, 0 failed; 13 packs byte-identical","built by C; AUDIT-2 looked at it and left S01/15 (notes misread without a word), with C now"
+P51.08,built,925f79df3,2026-12-29,"JVM QuotedSpeechTest, MediaTagsTest, 0 failed","built by C; AUDIT-2 left S01/16 (curly quotes, a tag without the space), with C now"
+P51.09,built,98e0f1bac,2026-12-29,"JVM BigFixtureTest; SIM 400 of 400 runs end, 795/795 instructions, 444/444 sides, 100/100 answers","built by C; AUDIT-2 left S01/17 (the 400 runs are to be a test), with C now"
+P51.10,built,faf2e2a10,2026-12-29,"JVM StoryAssetsTest 2, SeasonRulesTest, 0 failed","AUDIT-2 left S01/18 (a picture named like a film passes), with A now"
+P51.11,built,c11dc7b95,2026-12-29,"second/run.sh exit 0 on joined e8a74bea3; planted Path, Instant, SecureRandom, TreeMap with StrictMath.sin each turn it red","no gate runs it: S11 at every join. It proves names, not equal numbers on another system"
+P51.12,built,bf2da0ae0,2026-12-29,JVM NeedsTableTest and suites; the full run on the merged state is on its way,built by C; a second agent has not broken it yet
+P51.13,built,795a88b9b,2026-12-29,JVM the loose check of a folder; the full run on the merged state is on its way,built by A; a second agent has not broken it yet
+P51.14,built,ffa61c7c9,2026-12-29,"SIM BranchRoadsTest: 300 plain seasons and 600 with clocks, open questions and proofs put aside, open roads exactly those of the full search; long season 178 roads, 178 played",AUDIT-2 S01/1 to 3 mended: the harder draft was red with the old map at seed 3
+P51.15,built,ccf0e4c44,2026-12-29,JVM BranchPageTest; the full run on the merged state is on its way,
+P51.16,built,281d14bc8,2026-12-29,"SIM DeskRunTest, DeskRunBreakTest, RoadSearchTest; the full run on the merged state is on its way","built by B, broken by C, mended; the fewest moves are certain up to 20,000 compared places"
+P51.17,built,57c98aa63,2026-12-29,JVM :desk 16; six planted breaks each turned one red; the full run on the merged state is on its way,"a page on 127.0.0.1 as ADR-3065 says; C watches it now; Mac, Windows and a real browser start are untried"
+P51.19,built,de19ad62b,2026-12-29,"JVM 2,000 random edits, every other byte unchanged; the full run on the merged state is on its way",built by A; a second agent has not broken it yet
+P51.20,built,07d5ae3d3,2026-12-29,JVM PointedTest and suites; the full run on the merged state is on its way,built by A; open: marked words with a quotation mark inside are refused; HOLES G01 (digest of the picture)
+P51.22,built,18557b251,2026-12-29,JVM FairPlayTest; the full run on the merged state is on its way,built by C; silent from 14 related flags on; HOLES G03 (the opening film)
+P51.23,built,a9ac261b9,2026-12-29,JVM ContinuityTest; the full run on the merged state is on its way,built by C; HOLES G02 (both lines named)
+P55.01,built,2e590af1c,2026-12-29,JVM SealTest; the full run on the merged state is on its way,
+P55.02,built,416b0868b,2026-12-29,JVM NewVersionTest 5; the full run on the merged state is on its way,
+P55.03,built,24a21a78b,2026-12-29,JVM IntakeTest; the full run on the merged state is on its way,
+P55.04,built,261872b87,2026-12-29,JVM SkeletonTest; the full run on the merged state is on its way,
+P55.05,built,261872b87,2026-12-29,JVM SkeletonTest; the full run on the merged state is on its way,
+P55.06,built,261872b87,2026-12-29,JVM QuestionTest; the full run on the merged state is on its way,"the code is a text and not an enum, and a question may name more places (`also`)"
+P55.09,built,416b0868b,2026-12-29,JVM MoveInTest 7; big moves in within half a second; the full run on the merged state is on its way,
+P55.10,built,f63b1f5b5,2026-12-29,"JVM PlayTonightTest 3, MoveInTest 7 by the quick compile; DEV on a phone not run: there is none here",a robot plays it 20 times before the page says tonight
+P55.11,built,c995e8464,2026-12-29,"BUILD test_story_gate.py 7 of 7: a change in :engine, in another title and in a sealed chapter each named, a clean branch green",a seal that comes off is named too
+P55.12,built,c995e8464,2026-12-29,"BUILD test_story_words.py 6 of 6: a planted name in a module, a title added now is covered; the tree is clean","seven ordinary words explained in allow.txt; tests of the compiler and the robot, golden files and tools/reference may name title one"
