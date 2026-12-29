@@ -1,12 +1,15 @@
 package studio.apps.files
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import studio.apps.files.archive.BookSearch
+import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,6 +125,48 @@ internal class BookSearchTest {
             launch { open.ask("x") }
             testScheduler.advanceUntilIdle()
             assertEquals("x", open.finds.value.words)
+        }
+
+    @Test
+    fun theOlderQuestionThatIsAnsweredLastIsNotShownOverTheNewerOne() =
+        runTest {
+            val slow = LastFirst()
+            val book = BookSearch(lines, slow)
+            launch(start = CoroutineStart.UNDISPATCHED) { book.ask("keys") }
+            launch(start = CoroutineStart.UNDISPATCHED) { book.ask("lamp") }
+            for (answer in listOf("the newer", "the older")) {
+                slow.next()
+                testScheduler.advanceUntilIdle()
+                assertEquals("lamp", book.finds.value.words, "after $answer answer")
+            }
+        }
+
+    /** Whatever was asked last is worked on first. */
+    private class LastFirst : CoroutineDispatcher() {
+        private val waiting = ArrayDeque<Runnable>()
+
+        override fun dispatch(
+            context: CoroutineContext,
+            block: Runnable,
+        ) = waiting.addLast(block)
+
+        fun next() = waiting.removeLast().run()
+    }
+
+    @Test
+    fun aWordOnBothSidesOfAnEmojiIsOneFind() {
+        assertEquals(listOf("1:ok👍ok"), found("ok", listOf("ok👍ok")))
+        assertEquals(listOf("1:ok👍ok", "1:ok"), found("ok", listOf("ok👍ok ok")))
+    }
+
+    @Test
+    fun aFindOnTheVeryLineTheReaderLooksAtIsTheFirst() =
+        runBlocking {
+            val search = BookSearch(lines, Dispatchers.Unconfined)
+            search.ask("keys", from = 3)
+            val finds = search.finds.value
+            assertEquals(3, finds.current?.line)
+            assertEquals(2, finds.position)
         }
 
     @Test
