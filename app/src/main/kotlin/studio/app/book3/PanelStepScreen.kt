@@ -15,8 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import studio.app.RootHost
 import studio.app.titleLexicon
+import studio.kernel.Lexicon
+import studio.kernel.TitleId
+import studio.script.model.Lexicons
 import studio.script.model.Words
-import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -42,7 +44,7 @@ internal fun PanelStepScreen(
 
         is PanelStep.Answers -> {
             LaunchedEffect(step.state.reply) { if (step.state.reply == null) steps.done(step) }
-            InWordsOf(host, step) {
+            InWordsOf(host, step.title) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding().padding(Studio.dimens.space12), Alignment.Center) {
                     Reply(step.state)
                 }
@@ -51,25 +53,29 @@ internal fun PanelStepScreen(
 
         is PanelStep.Questions -> {
             LaunchedEffect(step.state.question) { if (step.state.question == null) steps.done(step) }
-            InWordsOf(host, step) { AfterEpisode(step.state) }
+            InWordsOf(host, step.title) { AfterEpisode(step.state) }
         }
     }
 }
 
 /** Behind the door the panel speaks the language of the title. */
 @Composable
-private fun InWordsOf(
+internal fun InWordsOf(
     host: RootHost,
-    step: PanelStep,
+    title: TitleId,
     content: @Composable () -> Unit,
 ) {
-    val packs = host.graph.packs
-    val pack by produceState<TitlePack?>(null, step) { value = packs.title(step.title).getOrNull() }
+    val lexicon by produceState<Lexicon?>(null, title) { value = host.wordsOf(title) }
     StudioTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
-            val title = pack ?: return@Surface
-            val words = remember(title) { titleLexicon(title.lexicon, Words.of(title.manifest.locale)) }
+            val words = lexicon ?: return@Surface
             CompositionLocalProvider(LocalStudioLexicon provides words, content)
         }
     }
+}
+
+/** A title that he has just left can no longer be read. Then it is the language of the app. */
+internal suspend fun RootHost.wordsOf(id: TitleId): Lexicon {
+    val title = graph.packs.title(id).getOrNull() ?: return Lexicons.defaults
+    return titleLexicon(title.lexicon, Words.of(title.manifest.locale))
 }

@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -16,12 +17,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.files.archive.ArchiveActions
-import studio.apps.files.archive.ArchiveThread
+import studio.apps.files.archive.ArchiveCover
 import studio.apps.files.archive.archiveScreen
 import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.DocumentActions
@@ -174,10 +174,10 @@ internal class FileArgumentUiTest {
     fun archiveRejectsARetainedMessageAfterPauseAndRemoval() {
         val first = SeedEntry(SEED, thread, StoryInstant(date, hour), ContactId("agent"), "Arrival")
         val last = SeedEntry(SEED.inc(), thread, StoryInstant(date, hour), ContactId("agent"), "Left")
-        val days = mutableStateOf(ArchiveThread(listOf(first, last)) { it.at.date }.days.toPersistentList())
+        val pages = mutableStateOf(reading(listOf(first, last)))
         val actions = ArchiveActions({ error("Saved a pin") }, { error(unexpectedAnswer) })
         frames.mount { view ->
-            view.setBoard { archiveScreen("Archive", days.value, ContactId("self"), actions) }
+            view.setBoard { archiveScreen(ArchiveCover("Archive", date), pages.value, ContactId("self"), actions) }
             val old = view.action("Arrival")
             val lifecycle = (view.context as ComponentActivity).lifecycle as LifecycleRegistry
             lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
@@ -190,7 +190,7 @@ internal class FileArgumentUiTest {
             assertTrue(view.action(use)())
             assertEquals(listOf(thread to SEED.toInt()), messages)
             val removed = view.action("Arrival")
-            days.value = ArchiveThread(listOf(last)) { it.at.date }.days.toPersistentList()
+            pages.value = reading(listOf(last))
             assertTrue(view.action("Left")())
             assertFalse(removed())
             assertTrue(view.action(use)())
@@ -216,9 +216,9 @@ internal class FileArgumentUiTest {
     @Composable
     private fun archive(save: (Long) -> Unit) {
         val row = SeedEntry(SEED, thread, StoryInstant(date, hour), ContactId("agent"), "Arrival")
-        val days = ArchiveThread(listOf(row)) { it.at.date }.days.toPersistentList()
+        val pages = remember { reading(listOf(row)) }
         val actions = ArchiveActions(save, { error(unexpectedAnswer) })
-        archiveScreen("Archive", days, ContactId("self"), actions, SEED)
+        archiveScreen(ArchiveCover("Archive", date), pages, ContactId("self"), actions, SEED)
     }
 
     @Composable

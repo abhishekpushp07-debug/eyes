@@ -6,7 +6,8 @@ import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.social.SampleWords
+import studio.apps.social.ENGLISH
+import studio.apps.social.HINDI
 import studio.apps.social.SocialSamples
 import studio.apps.social.spokenIn
 import studio.ui.kit.StudioTheme
@@ -29,7 +30,7 @@ internal class FeedShotsTest {
         for (config in devices.flatMap(::faces)) {
             cut("mixed", config, FeedFace("Square", posts, SocialSamples.ending))
             cut("rail", config, FeedFace("Square", older))
-            cut("hindi", config, FeedFace("चौक", FeedSamples.hindi, SocialSamples.ending), SampleWords.hindi)
+            cut("hindi", config, FeedFace("चौक", FeedSamples.hindi, SocialSamples.ending), HINDI)
         }
     }
 
@@ -47,7 +48,7 @@ internal class FeedShotsTest {
         feed: FeedFace,
     ) {
         Shot.matrix("social-feed-$name", scales = scales, devices = devices) {
-            spokenIn(SampleWords.english) { Sample(feed) }
+            spokenIn(ENGLISH) { Sample(feed) }
         }
     }
 
@@ -55,10 +56,10 @@ internal class FeedShotsTest {
         name: String,
         config: ShotConfig,
         feed: FeedFace,
-        words: Map<String, String> = SampleWords.english,
+        language: String = ENGLISH,
     ) {
         Shot.capture("social-feed-$name", config) {
-            StudioTheme(dark = config.dark) { spokenIn(words) { Sample(feed) } }
+            StudioTheme(dark = config.dark) { spokenIn(language) { Sample(feed) } }
         }
     }
 

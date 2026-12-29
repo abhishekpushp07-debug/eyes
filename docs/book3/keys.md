@@ -76,6 +76,16 @@ the build. Like your list of doors, that list stays outside every repository.
 The last command looks for lines of the story that can still be read, and must say `No line in clear`. Close the terminal when you
 are done. It forgets the pass phrase.
 
+The app for your invited players is made from that folder. Put the list of public lines beside the title in it, and nothing else:
+
+```sh
+studioc keys trust ~/studio-keys/seal-1.p12 > <that folder>/keys.txt
+./gradlew :app:checkReleaseContentsRelease -Pstudio.titles=<title> -Pstudio.sealedTitles=<that folder>
+```
+
+The build looks at the finished app without any key. It stops when a file is missing, open, too long or not signed by a line of the
+list. It never puts a sealed title into the bundle for the store.
+
 ## 4. How is the next one made before it is needed?
 
 **OWNER** On the same day as the first one. Do step 3 again with the name `seal-2.p12` and another pass phrase. Ask for its public

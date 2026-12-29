@@ -211,7 +211,8 @@ public class PanelDesk(
             null
         }
 
-    private fun PanelReply.key() = "${at.season}/${at.episode}/${at.line}/${at.edition}"
+    /** Another sentence at the same line is another answer. */
+    private fun PanelReply.key() = "${at.season}/${at.episode}/${at.line}/${at.edition}/${text.hashCode()}"
 
     private companion object {
         const val NONE = 0

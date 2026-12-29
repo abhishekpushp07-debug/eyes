@@ -192,7 +192,8 @@ class StudioGatePlugin
                                 configuration.dependencies.withType<ProjectDependency>().map { it.path }
                             }.toSet()
                 }
-            val change = gateScope(tracked + untracked, dependencies, join = base != null)
+            val products = modules.associate { it.path to productsRead(it.buildFile.readText()) }
+            val change = gateScope(tracked + untracked, dependencies, join = base != null, products)
             change.wide?.let { logger.lifecycle("$it can reach every module. gateFast will run all modules.") }
             if (base != null || "ledgerCheck" !in tasks.names) return change
             return change.copy(modules = change.modules + modules.filter { it.needsResults() }.map { it.path })

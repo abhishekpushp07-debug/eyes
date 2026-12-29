@@ -3,6 +3,7 @@ package studio.script.model.words
 /** His page, what was written down, and the way out. Owner S05. */
 public object P57PageWords {
     public const val PAGE_HEAD: String = "panel.page.head"
+    public const val PAGE_BACK: String = "panel.page.back"
     public const val PAGE_STAYS: String = "panel.page.stays"
     public const val PAGE_MARK: String = "panel.page.mark"
     public const val PAGE_WRITTEN: String = "panel.page.written"
@@ -14,6 +15,7 @@ public object P57PageWords {
     public const val PAGE_ERASE: String = "panel.page.erase"
     public const val PAGE_SAVE: String = "panel.page.save"
     public const val PAGE_SAVE_MORE: String = "panel.page.save.more"
+    public const val PAGE_SAVE_FAILED: String = "panel.page.save.failed"
     public const val YES_ROAD: String = "panel.yes.road"
     public const val YES_ROAD_MORE: String = "panel.yes.road.more"
     public const val LEAVE_NAME: String = "panel.leave.name"
@@ -44,6 +46,7 @@ public object P57PageWords {
     internal val lines =
         arrayOf(
             PAGE_HEAD to Line("Tumhara page", "तुम्हारा पन्ना", "Your page"),
+            PAGE_BACK to Line("Wapas", "वापस", "Back"),
             PAGE_STAYS to
                 Line(
                     "Jo bhi likha gaya, sab yahan hai. Yeh isi phone mein rehta hai.",
@@ -84,6 +87,12 @@ public object P57PageWords {
                     "Yeh ek text file hai. Kisi ko dene se pehle khol kar padh lo.",
                     "यह एक टेक्स्ट फ़ाइल है। किसी को देने से पहले खोल कर पढ़ लो।",
                     "It is a text file. Open it and read it before you give it to anybody.",
+                ),
+            PAGE_SAVE_FAILED to
+                Line(
+                    "Page save nahi hua. Koi doosri jagah chuno.",
+                    "पन्ना सेव नहीं हुआ। कोई दूसरी जगह चुनो।",
+                    "Your page was not saved. Choose another place.",
                 ),
             YES_ROAD to
                 Line(

@@ -108,6 +108,17 @@ class PanelDeskTest {
         assertEquals(emptyList(), PanelReply.read("not a list of replies"))
     }
 
+    @Test
+    fun aSecondSentenceAtTheSameLineIsShownAsWell() {
+        val desk = nextStart()
+        desk.agree(yes)
+        desk.lost(at(ONE), null)
+        val first = reply(ONE, ONE)
+        desk.read(first)
+        val second = first.copy(text = "And now it stands in the chat as well.")
+        assertEquals(listOf(second), nextStart().replies(listOf(first, second)))
+    }
+
     private fun reply(
         from: Int,
         to: Int,

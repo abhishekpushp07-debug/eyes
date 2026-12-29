@@ -1,12 +1,14 @@
 package studio.engine.paper
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.followNotices
 import studio.engine.perform
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.session.ViewState
 import studio.engine.sessionClock
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -34,6 +36,14 @@ internal class StatementReaderTest {
         reader: StatementReader,
         page: Composition,
     ): Signing = reader.sign(frame, page) { perform(Intent.Play(it)) }
+
+    private fun SessionClock.begun(
+        ask: Int,
+        vararg picked: String,
+    ): SessionState {
+        val player = ViewState.Player(writing = ViewState.Writing(ask, picked.toList().toPersistentList()))
+        return frame.copy(viewState = ViewState(player))
+    }
 
     private fun StatementReader.page(frame: SessionState) = assertNotNull(open(frame)).page
 
@@ -74,7 +84,9 @@ internal class StatementReaderTest {
     @Test
     fun aHalfWrittenPageIsStillThere() =
         atTheDesk { reader ->
-            assertEquals(listOf("opened"), assertNotNull(reader.open(frame, listOf("opened", "gone"))).page.picked)
+            val other = begun(ONCE, "monday")
+            assertEquals(emptyList(), reader.page(other).picked)
+            assertEquals(listOf("opened"), reader.page(begun(ASK, "opened", "gone")).picked)
         }
 
     @Test
@@ -111,6 +123,7 @@ internal class StatementReaderTest {
             .mapNotNull { (it.body as? Body.Text)?.text }
 
     private companion object {
+        const val ASK = 0
         const val TUESDAY = 0
         const val MONDAY = 1
         const val OPENED = 2

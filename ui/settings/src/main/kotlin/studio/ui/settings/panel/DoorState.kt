@@ -10,8 +10,8 @@ import studio.panel.PanelYes
 import studio.script.model.seal.Invitation
 
 /**
- * The version of the words he says yes to. Raise it when the promise or one of the yeses changes its meaning: an older
- * yes then no longer counts, and he is asked again.
+ * The version of the words he says yes to. It changes when the promise or one of the yeses changes its meaning. The door
+ * then takes an older yes for none, but whoever is in already does not come by it again: ask him in the same commit.
  */
 internal const val WORDING = 1
 

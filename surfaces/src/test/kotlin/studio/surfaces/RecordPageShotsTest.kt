@@ -24,12 +24,11 @@ import studio.ui.testkit.matrix
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class RecordPageShotsTest {
-    private val sizes = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall)
     private val scales = listOf(NORMAL, ShotConfig.ACCESSIBLE_FONT)
 
     @Test
     fun theFirstLine() {
-        Shot.matrix("record-first", scales = scales, devices = sizes) { page(listOf(lines.first())) }
+        Shot.matrix("record-first", scales = scales, devices = hearingSizes) { page(listOf(lines.first())) }
     }
 
     @Test
@@ -49,23 +48,6 @@ internal class RecordPageShotsTest {
             scales = scales,
             devices = listOf(ShotConfig.PhoneSmall),
         ) { page(hindi, words = HearingWords.HINDI) }
-    }
-
-    /** A list that is scrolled cuts its first row, which the matrix would take for a target that is too small. */
-    private fun everyWay(
-        name: String,
-        content: @Composable () -> Unit,
-    ) {
-        for (size in sizes) {
-            for (scale in scales) {
-                for (dark in listOf(true, false)) {
-                    Shot.capture(
-                        name,
-                        size.copy(dark = dark, fontScale = scale),
-                    ) { StudioTheme(dark = dark) { content() } }
-                }
-            }
-        }
     }
 
     private companion object {
@@ -89,7 +71,7 @@ private fun page(
 }
 
 private const val EDGE = 8
-private const val TITLE = "Second day of the hearing"
+internal const val TITLE = "Second day of the hearing"
 
 @Suppress("MagicNumber") // The numbers of the lines themselves.
 internal val lines =

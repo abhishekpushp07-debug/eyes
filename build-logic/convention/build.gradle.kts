@@ -54,6 +54,11 @@ gradlePlugin {
     }
 }
 
+// GateScopeTest reads how the modules name the tasks of others.
+tasks.test {
+    inputs.files(fileTree("../..") { include("*/build.gradle.kts", "*/*/build.gradle.kts") })
+}
+
 kotlin.sourceSets.named("main") {
     kotlin.srcDir("../src/main/kotlin")
     if (pure) {

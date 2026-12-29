@@ -101,10 +101,13 @@ public data class PhaseOf(
                 "compare" to Part.PAPERS,
                 "cross" to Part.PAPERS,
                 "exhibit" to Part.HEARING,
+                "field" to Part.FIELD,
+                "film" to Part.CAMERAS,
                 "leak" to Part.LEDGERS,
                 "place" to Part.PLACES,
                 "search" to Part.SEARCH,
                 "timeline" to Part.TIMELINE,
+                "unlock" to Part.SEIZED,
             )
 
         private val events =
@@ -139,10 +142,13 @@ private enum class Part(
     CALLS(28, "Calls"),
     SCENES(30, "Scenes away from the phone"),
     WATCHERS(53, "Channels and who reads them"),
+    CAMERAS(54, "Camera walls and film"),
     STORY_1_TO_3(55, "The story of episodes 1 to 3"),
+    SEIZED(58, "Picture details and a seized phone"),
     STORY_4_TO_6(60, "The story of episodes 4 to 6"),
     LEDGERS(61, "Who knows, who touched, who watched"),
     SOUND(62, "The sound bench"),
+    FIELD(65, "Orders and scenes out there"),
     STORY_7_TO_9(66, "The story of episodes 7 to 9"),
     TIMELINE(67, "The time line"),
     PLACES(68, "Places to turn and look into"),

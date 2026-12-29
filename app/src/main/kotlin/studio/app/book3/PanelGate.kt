@@ -1,5 +1,6 @@
 package studio.app.book3
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleStartEffect
 import studio.app.RootHost
@@ -35,15 +37,23 @@ internal fun PanelGate(
 ) {
     val panel = host.graph.panel ?: return content()
     val step by panel.steps.now.collectAsState()
+    val page by panel.page.collectAsState()
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalPanel provides panel) {
-            Box(if (step == null) Modifier else Modifier.clearAndSetSemantics { }) { content() }
+            Box(if (step == null && page == null) Modifier else Modifier.clearAndSetSemantics { }) { content() }
         }
-        step?.let { PanelStepScreen(host, panel.steps, it) }
+        page?.let { Over { PanelPageScreen(host, panel, it) } }
+        step?.let { Over { PanelStepScreen(host, panel.steps, it) } }
     }
+    PanelSaver(host, panel, page)
     Watched(host, panel)
     Fallen(host, panel)
 }
+
+/** A finger that finds nothing here must not find what lies below. */
+@Composable
+private fun Over(content: @Composable () -> Unit) =
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) { content() }
 
 /** The report of a crash stays where it is. The panel learns only that there was one, and in which title. */
 @Composable
