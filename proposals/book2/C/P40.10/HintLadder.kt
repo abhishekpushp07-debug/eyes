@@ -81,6 +81,31 @@ internal class HintLadder private constructor(
         return HintLadder(interaction, occurrence, steps, decision, hasBoundTargets, policy, prompt, accepted)
     }
 
+    /** On return the selected writer supplies this prompt's committed receipts in order. Never resend them. */
+    fun resume(prompt: Any, facts: StuckFacts, receipts: List<HintTaken>): HintLadder? {
+        if (closed || this.prompt !== prompt || accepted != 0 || !gate.canRequest) return null
+        val count = facts.hintSteps
+        if (count > steps.size + 1 || count != receipts.size) return null
+        var ordinal = 0
+        for (receipt in receipts) {
+            if (ordinal >= count || receipt != hintAt(ordinal)) return null
+            ordinal++
+        }
+        // A borrowed list may run a callback while read. Never overwrite a locally accepted step.
+        if (ordinal != count || accepted != 0) return null
+        return restore(prompt, interaction, occurrence)?.also { it.accepted = count }
+    }
+
+    private fun hintAt(ordinal: Int): HintTaken {
+        val type = when (steps.getOrNull(ordinal) ?: HintStep.Options) {
+            is HintStep.Written -> HintType.Written
+            is HintStep.Kind -> HintType.Kind
+            is HintStep.Place -> HintType.Place
+            HintStep.Options -> HintType.Options
+        }
+        return HintTaken(interaction, occurrence, ordinal, type)
+    }
+
     private fun refresh(facts: StuckFacts): Boolean {
         if (closed) return false
         if (prompt != null && facts.hintSteps != accepted) {
@@ -120,15 +145,9 @@ internal class HintLadder private constructor(
             return live() && refresh(now) && live()
         }
         if (accepted == size) return HintPage(current, 0, ::valid, null)
-        val type = when (steps.getOrNull(accepted) ?: HintStep.Options) {
-            is HintStep.Written -> HintType.Written
-            is HintStep.Kind -> HintType.Kind
-            is HintStep.Place -> HintType.Place
-            HintStep.Options -> HintType.Options
-        }
         return HintPage(current, size - accepted, ::valid) {
             if (live()) ticket.request {
-                if (valid() && send(HintTaken(interaction, occurrence, accepted, type))) {
+                if (valid() && send(hintAt(accepted))) {
                     accepted++
                     gate = RequestGate(1)
                 } else {

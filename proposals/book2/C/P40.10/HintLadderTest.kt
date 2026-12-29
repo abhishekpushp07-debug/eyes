@@ -91,10 +91,70 @@ private fun restoredSteps() {
     check(ladder.restore(prompt, 9, 13) == null)
 }
 
+private fun selectedAgain() {
+    val prompt = Any()
+    fun fresh() = HintLadder(2, 9, listOf("W0", "W1"), group, true, ToolFallback.AfterMisses(1), prompt = prompt)
+    val expected = listOf(HintType.Written, HintType.Written, HintType.Kind, HintType.Place, HintType.Options)
+        .mapIndexed { ordinal, kind -> HintTaken(2, 9, ordinal, kind) }
+    val lines = listOf(
+        null, "W0", "W1", HintWords().kind(KindWord.Group, 3), HintWords().place(PlaceWord.Paper, "P8"), null
+    )
+    for (count in lines.indices) {
+        val facts = baseFacts.copy(misses = 1, hintSteps = count)
+        val prefix = expected.take(count).toMutableList()
+        val blank = fresh()
+        val stale = checkNotNull(blank.view { error("Retired") }?.request)
+        check(blank.resume(Any(), facts, prefix) == null)
+        check(blank.resume(prompt, facts.copy(hintSteps = count + 1), prefix) == null)
+        val live = checkNotNull(blank.resume(prompt, facts, prefix))
+        check(blank.resume(prompt, facts, prefix) == null)
+        stale()
+        prefix.clear()
+        val sent = mutableListOf<HintTaken>()
+        val sheet = checkNotNull(live.view(facts, send = sent::add))
+        check(sent.isEmpty() && sheet.line == lines[count] && sheet.remaining == "Hints remaining: ${5 - count}")
+        if (count == 4) check(sheet.action == HintAction.OpenApp(7, "A7"))
+        if (count == 5) {
+            check(sheet.action == HintAction.Options(2, "Show options") && sheet.request == null)
+            check(live.view(facts.copy(misses = 0)) == null && sheet.action == null)
+            check(live.view(facts)?.action is HintAction.Options)
+        } else {
+            val next = checkNotNull(sheet.request)
+            next()
+            next()
+            check(sent.single() == expected[count])
+            check(live.resume(prompt, baseFacts, emptyList()) == null)
+        }
+    }
+    val first = expected.first()
+    fun reject(list: List<HintTaken>) {
+        check(fresh().resume(prompt, baseFacts.copy(hintSteps = list.size), list) == null)
+    }
+    reject(listOf(first.copy(interaction = 3)))
+    reject(listOf(first.copy(occurrence = 8)))
+    reject(listOf(first.copy(kind = HintType.Options)))
+    reject(listOf(first, first))
+    reject(expected.drop(1))
+    reject(expected + expected.last().copy(ordinal = 5))
+
+    val live = fresh()
+    val tap = checkNotNull(live.view()?.request)
+    val borrowed = object : AbstractList<HintTaken>() {
+        override val size = 1
+        override fun get(index: Int): HintTaken {
+            tap()
+            return first
+        }
+    }
+    val once = baseFacts.copy(hintSteps = 1)
+    check(live.resume(prompt, once, borrowed) == null && live.view(once)?.line == "W0")
+}
+
 fun main() {
     changedPolicy()
     presentationChange()
     restoredSteps()
+    selectedAgain()
     val source = mutableListOf("  W0", "W1\n")
     val ladder = HintLadder(9, 12L, source, group, true, ToolFallback.Always)
     source.clear()
@@ -169,7 +229,7 @@ fun main() {
     late()
     next()
     check(retry.view() == null)
-    println("P40.10 PASS 5 ordered taps, 6 prefix restores, 1 receipt across settings, 4 policy changes, fallback")
+    println("P40.10 PASS 5 ordered taps, 6 transfers, 6 writer prefixes, 6 invalid lists, settings, policy, fallback")
 }
 
 private fun changedPolicy() {
