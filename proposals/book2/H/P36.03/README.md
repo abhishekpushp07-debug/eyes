@@ -33,6 +33,13 @@ After decoding the title pack, require
 `Provenance.matchesPack(manifest.files.asSequence().map { it.path to it.sha256 }, pack.assets)`.
 Use the compiler's measured, normalized manifest paths. The entire ID to digest map
 must agree, including non-image assets. Matching aliases follow the emitter rule.
-This draft reserves the eight sidecar field names as asset IDs. Confirm naming
+This draft reserves the nine sidecar field names as asset IDs. Confirm naming
 compatibility before adoption. This covers only the decoded asset map. Actual
 pack emission, other decoded sections and release bundle inspection remain open.
+
+For P36.02 locked images supply expectedLock to writeFromIntake using SHA-256
+of the independently reviewed P36.23 tools.lock bytes. A batch must use one
+pin throughout. Missing or different lock fields on present records are fatal.
+The default accepts only legacy unpinned records. The pin stays build-only.
+Legacy mode also applies to legacy release checks. Always pass a non-null,
+independently pinned expectedLock for P36.23 batches, including release checks.

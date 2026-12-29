@@ -17,13 +17,20 @@ internal object AssetsLedger {
         val depth: Boolean,
     )
 
-    fun writeFromIntake(buildDir: Path, stage: Path, images: List<Image>, release: Boolean) =
-        write(buildDir, images, release) { path -> Provenance.read(stage, path) }
+    fun writeFromIntake(
+        buildDir: Path,
+        stage: Path,
+        images: List<Image>,
+        release: Boolean,
+        expectedLock: String? = null,
+    ) =
+        write(buildDir, images, release, expectedLock) { path -> Provenance.read(stage, path) }
 
     fun write(
         buildDir: Path,
         images: List<Image>,
         release: Boolean,
+        expectedLock: String? = null,
         readSidecar: (String) -> Map<String, String>?,
     ): Map<String, Provenance.Finding> {
         val findings = mutableMapOf<String, Provenance.Finding>()
@@ -33,7 +40,7 @@ internal object AssetsLedger {
             appendLine("asset,used_at,bytes,width,height,source,maker,licence,alt,regions,depth,input_sha256,output_sha256")
             for (image in rows) {
                 val fields = readSidecar(image.path)?.toMap()
-                val issue = Provenance.check(image.sha256, fields, release)
+                val issue = Provenance.check(image.sha256, fields, release, expectedLock)
                 if (issue != null) findings[image.path] = issue
                 val cells = listOf(
                     image.path, image.usage, image.size, image.width, image.height,

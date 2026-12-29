@@ -135,4 +135,20 @@ class ProvenanceTest {
         check(matches(1))
         check(!matches(2))
     }
+
+    @Test fun lockMustMatchIndependentPinAndStayOutsidePack() {
+        val root = temp.root.toPath()
+        val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
+        fun verify(pin: String?) =
+            AssetsLedger.writeFromIntake(root.resolve("out"), root, listOf(image), true, pin)[path]
+        stage(intake)
+        check(verify(hash(2))?.fatal == true)
+        stage(intake + "\nlock_sha256 = \"${hash(2)}\"")
+        check(verify(hash(2)) == null)
+        check(verify(hash(3))?.fatal == true)
+        check(verify(null)?.fatal == true)
+        check(Provenance.forbiddenKey(sequenceOf("lock_sha256")))
+        stage(intake + "\nlock_sha256 = \"bad\"")
+        check(verify("bad")?.fatal == true)
+    }
 }

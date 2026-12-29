@@ -10,7 +10,7 @@ internal object Provenance {
     private val kinds = setOf("photographed", "illustrated", "generated", "stock", "composed")
     private val checksum = Regex("[0-9a-fA-F]{64}")
     private val required = setOf("source", "maker", "licence", "date", "input_sha256", "output_sha256")
-    private val keys = required + setOf("tool", "model")
+    private val keys = required + setOf("tool", "model", "lock_sha256")
 
     enum class Issue {
         ASSET_PROVENANCE_MISSING,
@@ -20,11 +20,18 @@ internal object Provenance {
 
     data class Finding(val issue: Issue, val fatal: Boolean)
 
-    fun check(measuredSha256: String, sidecar: Map<String, String>?, release: Boolean): Finding? {
+    fun check(
+        measuredSha256: String,
+        sidecar: Map<String, String>?,
+        release: Boolean,
+        expectedLock: String? = null,
+    ): Finding? {
         if (sidecar == null) return Finding(Issue.ASSET_PROVENANCE_MISSING, release)
         if (!sidecar.keys.containsAll(required) || !keys.containsAll(sidecar.keys) ||
             sidecar.values.any { it.isBlank() } || sidecar["source"] !in kinds ||
             (sidecar["source"] == "generated" && ("tool" !in sidecar || "model" !in sidecar)) ||
+            sidecar["lock_sha256"] != expectedLock ||
+            (expectedLock != null && !checksum.matches(expectedLock)) ||
             !validDate(sidecar.getValue("date")) ||
             !checksum.matches(sidecar.getValue("input_sha256")) ||
             !checksum.matches(sidecar.getValue("output_sha256"))
