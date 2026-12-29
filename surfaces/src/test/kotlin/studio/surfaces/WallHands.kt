@@ -14,7 +14,11 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import studio.kernel.AssetId
+import studio.media.video.api.VideoEngine
 import studio.script.model.Words
 import studio.script.model.ir.Target
 import studio.surfaces.film.FilmPictures
@@ -33,11 +37,13 @@ internal class WallHands(
     private val frames: ViewFrames,
     private val view: ComposeView,
 ) {
+    @Suppress("LongParameterList") // What a test does not name stands still.
     fun show(
         state: WallState,
         stills: Map<AssetId, ImageBitmap> = emptyMap(),
         reduced: Boolean = true,
         tick: () -> Unit = {},
+        video: VideoEngine? = null,
         give: ((Target) -> Unit)? = null,
     ) {
         view.setContent {
@@ -47,7 +53,7 @@ internal class WallHands(
                     LocalFilmPictures provides FilmPictures(stills::get),
                     LocalHapticPlayer provides { tick() },
                 ) {
-                    WallPage(QUESTION, state, rememberWallLook(), give = give)
+                    WallPage(QUESTION, state, rememberWallLook(video), give = give)
                 }
             }
         }
@@ -100,6 +106,13 @@ internal class WallHands(
     }
 
     fun pass(ms: Long) = frames.advance(ms)
+
+    /** Something else lies over the game: a call, the lock screen. */
+    fun leaves() {
+        val owner = view.findViewTreeLifecycleOwner() ?: error("no screen")
+        (owner.lifecycle as LifecycleRegistry).currentState = Lifecycle.State.STARTED
+        pass(FRAME)
+    }
 
     fun paint(): Bitmap {
         pass(FRAME)

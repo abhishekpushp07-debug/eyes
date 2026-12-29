@@ -134,6 +134,16 @@ internal class WallPageTest {
     }
 
     @Test
+    fun aCallStopsTheClock() =
+        hands {
+            show(state)
+            tap("Play")
+            assertTrue(state.playing)
+            leaves()
+            assertFalse(state.playing)
+        }
+
+    @Test
     fun aPageThatLayUnderAnotherGoesOnWhereItWas() {
         state.go(401 * SECOND)
         state.toggle()

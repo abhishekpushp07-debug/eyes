@@ -364,8 +364,10 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WallRail.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/CameraPicture.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/wall/WallFilm.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WallPageTest.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WallShotsTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/WallFilmTest.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WallSample.kt`
 
 Builder A.
