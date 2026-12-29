@@ -449,6 +449,35 @@ text = "at 18:30"
 place = { x = 0.3467, y = 0.5213, width = 0.4583, height = 0.1147 }
 sides = ["left", "right"]
 
+[papers.slip]
+
+[[papers.slip.layers.layers]]
+id = "wheel"
+kind = "watermark"
+picture = "slip-wheel"
+text = "a wheel with six spokes"
+place = { x = 0.5333, y = 0.6467, width = 0.3658, height = 0.2927 }
+from = 0
+clear = 50
+
+[[papers.slip.layers.layers]]
+id = "note"
+kind = "second-ink"
+picture = "slip-note"
+text = "and one more by night"
+place = { x = 0.1108, y = 0.3880, width = 0.8042, height = 0.1107 }
+from = 35
+clear = 80
+
+[[papers.slip.layers.layers]]
+id = "line"
+kind = "rubbed-out"
+picture = "slip-line"
+text = "Take it back on Tuesday"
+place = { x = 0.0875, y = 0.5193, width = 0.8533, height = 0.1240 }
+from = 65
+clear = 95
+
 [papers.slip.machine]
 sinks = "e"
 margin = 14
