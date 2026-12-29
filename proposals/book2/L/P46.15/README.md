@@ -1,0 +1,47 @@
+# P46.15 · Sending a crash
+
+Isolated JVM proposal. Run in Bash from the directory containing the L pockets
+with JDK 21 and JARS pointing to the existing Kotlin 2.5.0 and JUnit jars.
+
+```bash
+set -e
+build=$(mktemp -d)
+cp="$JARS/kotlin-stdlib-2.5.0.jar:$JARS/junit-4.13.2.jar:$JARS/hamcrest-core-1.3.jar"
+java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror \
+  -cp "$cp" P46.04/fixtures P46.0{2,4,5,6}/services/core/src/main P46.20/services/core/src/main \
+  -d "$build/core.jar"
+java -cp "$JARS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror \
+  -cp "$build/core.jar:$cp" P46.08/services/net/src/main P46.15/services/net/src -d "$build/net.jar"
+java -cp "$build/net.jar:$build/core.jar:$cp" org.junit.runner.JUnitCore studio.services.net.CrashSenderTest
+```
+
+Open one sender per app on the consent and queue writer. Recover settings and
+purges first. Supply the same live deletion flag and guarded queue as P46.20,
+AppConsentStore with queue::clear, a trusted day and a strictly increasing positive
+start number once per real launch. Load the last CrashQuota and atomically replace
+it synchronously. Fail closed on a storage error. Never reset counters on recreation.
+The test keeps a snapshot across synthetic starts. It proves no disk durability.
+
+Only call incident once at the event with a fresh report ID. Never replay a guard
+file or infer permission from a day alone. Declined and unknown events stay local.
+The grant object must be stable until withdrawal. Regrant creates a new object.
+A changed grant during encoding or dispatch blocks admission. Run callbacks on
+one writer, synchronously and without reentry. Keep the original guard independent.
+
+Bind T to P46.14 through the app. Only the trusted encoder may populate Diagnostics.
+It must validate the report, ID and day against the collector schema, returning null
+for unsupported values. The tests use synthetic bytes. The queue checksum alone
+cannot establish provenance. The gate uses P46.08's synchronous block shape for
+Diagnostics only. Bind to the actual crash row and endpoint before integration.
+
+Five attempted posts per day at most, including refusals after reservation. Before
+posting, reserve the slot, replace the pending body with a deletion reference, then
+check the grant and window again. An interruption can cost a slot or lose a report.
+This gives at most one attempt per queued ID. Timeouts and ambiguous outcomes retain
+the reference for the queue's 30-day deletion window. A definitive validation
+rejection (400) or a final local refusal removes it. Never retry an uncertain post.
+A failed purge or lost storage still requires recovery before enabling producers.
+
+P46.08 and P46.14 remain drafts. Keep guard timing, interrupted sends, authentic
+settings and storage, the production codec, P46.07, P44.21, P46.22, real build
+classification and all integration and release gates open. No network. Unverified.
