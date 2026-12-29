@@ -143,11 +143,33 @@ private fun resetDuringCallback(book: SkillBook, mark: CoachMark) {
     }
 }
 
+private fun foreignPlayer(book: SkillBook, other: SkillBook) {
+    fun open(target: SkillBook) = ReturningPlayer(true, emptySet()) { error("No import") }.open(target, Skill.Search)
+    val first = open(book)
+    val second = open(other)
+    val ladder = HintLadder(1, 2, emptyList(), group, true, ToolFallback.Never, prompt = first)
+    fun refuse(live: HintLadder) {
+        check(live.restore(second, 1, 2) == null)
+        check(live.buttons(second, { error("Foreign facts") }, { _, _ -> error("Foreign label") },
+            { it }, {}, "O", {}) { error("Foreign receipt") }.isEmpty())
+    }
+    refuse(ladder)
+    val restored = checkNotNull(ladder.restore(first, 1, 2))
+    refuse(restored)
+    val buttons = restored.buttons(first, { baseFacts }, { d, n -> "$d/$n" },
+        { it }, {}, "O", {}) { error("Retired") }
+    check(buttons.first().label == "1/2")
+    first.close()
+    checkNotNull(buttons.first().activate)()
+    check(second.active && other.known().isEmpty())
+}
+
 fun main() {
     val dir = Files.createTempDirectory("guidance-test").toFile()
     try {
         val book = SkillBook(dir, "T")
         val mark = CoachMark("M", CoachBounds(0, 0, 10, 10))
+        foreignPlayer(book, SkillBook(dir.resolve("other"), "T"))
         exercise(book, mark)
         resetDuringCallback(book, mark)
         book.record(Skill.Search, SkillEvent.DoneUnaided)
@@ -158,5 +180,5 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
-    println("P40.22 synthetic · 5999/6000, replay, 4 hints, stale routes, 4 nested resets, 1 known tip")
+    println("P40.22 synthetic · 5999/6000, replay, 4 hints, stale routes, 4 nested resets, foreign prompts, 1 known tip")
 }

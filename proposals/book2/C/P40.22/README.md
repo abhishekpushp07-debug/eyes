@@ -19,6 +19,12 @@ kotlin -classpath "$out/test.jar" studio.surfaces.GuidanceA11yTestKt
 
 Keep one `GuidanceA11y(reader, policy, prompt, polite)` for each open
 P40.20 prompt. Pass the same prompt to `ladder.buttons(prompt, ...)`.
+For a bound P40.10 ladder the presenter must pass the original prompt
+object, including after restoring a presenter. A different active prompt
+gets no controls and no reads of its facts, even at the same local numbers.
+The JVM test uses two separate neutral player directories and checks stale
+actions after the first prompt closes. Unbound ladders retain the existing
+single-presentation behaviour.
 The reader uses that prompt's primary skill, its current availability and
 its claim. The first-use allowance is separate. Call `promptSpoken` from
 the prompt's completion callback. Supply foreground director time, the real

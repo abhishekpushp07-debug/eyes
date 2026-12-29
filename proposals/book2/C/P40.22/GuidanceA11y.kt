@@ -59,9 +59,9 @@ internal fun HintLadder.buttons(
     options: (Int) -> Unit,
     send: (HintTaken) -> Boolean
 ): List<HintButton> {
-    if (!prompt.active) return emptyList()
+    if (!prompt.active || !acceptsPrompt(prompt)) return emptyList()
     val state = facts()
-    if (!prompt.active) return emptyList()
+    if (!prompt.active || !acceptsPrompt(prompt)) return emptyList()
     fun deliver(event: HintTaken) = prompt.whileActive { send(event) }
     val shown = page(state, ::deliver) ?: return emptyList()
     val accepted = state.hintSteps.toLong()
@@ -78,12 +78,12 @@ internal fun HintLadder.buttons(
             else -> Unit
         }
         for (depth in 1..shown.remaining) {
-            if (!prompt.active) return emptyList()
+            if (!prompt.active || !acceptsPrompt(prompt)) return emptyList()
             val action: (() -> Unit)? = if (depth == 1) {
                 { if (current()) shown.request?.invoke() }
             } else null
             add(HintButton(disclosure(accepted + depth, accepted + shown.remaining), action))
         }
     }
-    return if (prompt.active) buttons else emptyList()
+    return if (prompt.active && acceptsPrompt(prompt)) buttons else emptyList()
 }
