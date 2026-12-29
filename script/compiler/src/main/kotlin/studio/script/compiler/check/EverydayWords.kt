@@ -1,5 +1,7 @@
 package studio.script.compiler.check
 
+import studio.script.model.words.P53Words
+
 /** Words that anybody says on any day, folded. In a short season a count alone would take them for rare ones. */
 internal object EverydayWords {
     operator fun contains(word: String): Boolean = word in all || (word.length <= HOUR && word.all(Char::isDigit))
@@ -34,22 +36,12 @@ internal object EverydayWords {
         working world worry would wouldnt write wrong yeah year years yes yesterday yet you youll young your youre yours
         yourself youve"""
 
-    private const val HINGLISH = """
-        aa aaj aao aap aapka aapke aapko aati aaya ab abhi accha acha achha agar aisa aise aur baad baat baba bahut baje bas beta
-        bhai bhi bilkul bol bola bolo chal chalo chahiye chai char de dekh dekho der di didi din do dono ek gaya gayi ghar ha
-        haan hai hain ham hain hi ho hoga hogi hona hota hoti hu hua hui hum hume humko humne is isko iska itna ja jaa jaana
-        jaata jaldi jab jao jaise jo ka kab kaha kahan kal kaam kar karna karo karta karte karti kaun ke ki kisi kitna kiya ko
-        koi kuch kya kyu kyun kyunki lekin liya lo log ma maa main mat matlab me mein mera mere meri mil milna milo milte milti milenge mujhe na nahi nahin
-        ne ok paisa papa par pata pe phir phone pls raat raha rahe rahi ruk ruko sab sabko sach saath se shaam sirf so subah sun
-        suno tab tak tera tere teri theek thik tha the thi to toh tu tujhe tum tumhara tumhare tumhari tumhe tumko tune un us
-        usko uska uske usne vo wahan waisa wala wali woh wo yaar yaha yahan ye yeh"""
-
     private const val DEVANAGARI = """
         अब अभी अच्छा अगर आ आओ आज आप आपका आपके आपको आया इस इसका इसको उस उसका उसके उसको उसने एक ऐसा और कब कभी कर करना करो कल कहा कहां का काम कि कितना किया की कुछ
         के को कोई कौन क्या क्यों गई गया घर चलो चाय जब जल्दी जा जाओ जाना जो ठीक तक तब तुम तुम्हारा तुम्हे तू तो था थी थे दिन दे देखो दो नहीं नही ना ने पता पर पापा पे फिर फोन बजे बस बहुत बाद
         बात बोलो भाई भी मत मां मुझे में मेरा मेरी मेरे मैं मै मिलते मिलो यह यहां या ये रहा रही रहे रात रुको लेकिन लो लोग वह वहां वाला वो शाम सब साथ सुनो सुबह से हम हमने हमे हा है हैं हो होगा हूं हू"""
 
     private val all: Set<String> by lazy {
-        listOf(ENGLISH, HINGLISH, DEVANAGARI).flatMapTo(mutableSetOf(), ::foldedWords)
+        listOf(ENGLISH, P53Words.EVERYDAY, DEVANAGARI).flatMapTo(mutableSetOf(), ::foldedWords)
     }
 }

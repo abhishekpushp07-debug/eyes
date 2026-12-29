@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toPersistentList
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.followNotices
+import studio.engine.paper.StatementReader.Signing
 import studio.engine.perform
 import studio.engine.session.Intent
 import studio.engine.session.SessionState

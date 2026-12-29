@@ -78,7 +78,7 @@ internal class SocialFrameTest {
         said: Op,
         table: SocialTable,
     ) = pack(episode, listOf(Op.Enter(OpContext.InThread(pond)), said, Op.Lock("Night", true)), table)
-        .let { if (episode == 1) it.withTables(it.tables + (FilmTable.NAME to films.encode())) else it }
+        .let { if (episode == 1) it.withTables(it.tables + (FilmTable.TABLE.name to FilmTable.TABLE.encode(films))) else it }
 
     private fun played(
         pack: EpisodePack,
