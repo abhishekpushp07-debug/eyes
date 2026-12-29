@@ -16,6 +16,6 @@ X=(-module-name compiler); [ -n "$TESTONLY" ] || c $C "$LIBS:$K:$MO" $R/script/c
 echo "main ok"
 [ $# = 0 ] && exit 0
 X=(-module-name testkit); [ -n "$FAST" ] && [ -d $O/testkit/studio ] || c $O/testkit "$LIBS:$K:$MO" $(grep -rL kotlinx.coroutines $R/testkit/src/main/kotlin) || echo "testkit of the last build"
-X=(-module-name compiler_test -Xfriend-paths=$C); c $T "$LIBS:$K:$MO:$C:$TK" $R/script/compiler/src/test/kotlin || exit 1
+[ -n "$SAMETEST" ] || { X=(-module-name compiler_test -Xfriend-paths=$C); c $T "$LIBS:$K:$MO:$C:$TK" $R/script/compiler/src/test/kotlin || exit 1; }
 echo "test ok"
 cd $R/script/compiler; java -Xmx1500m -Dstudio.pages=$O -cp "$LIBS:$K:$MO:$C:$T:$TK:$R/script/compiler/src/test/resources:$R/script/compiler/src/main/resources:$R/script/model/src/main/resources:$R/kernel/src/main/resources" org.junit.runner.JUnitCore "$@" 2>&1 | grep -vE '^\s+at (org\.junit|java\.|jdk\.|kotlin\.)' | cut -c1-300 | head -${LINES_MAX:-60}
