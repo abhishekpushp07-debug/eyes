@@ -5,12 +5,23 @@ across viewers. The host supplies synchronous, nonthrowing signals and conservat
 reservations. Give the lease the image pool **before** registration and register only the
 aggregate. Admit growth for either through that aggregate. Trimming can release the decoder
 while retaining the visible picture until close. The test's byte sizes are synthetic.
+Immediately before returning either charge, sample the registered total through
+P47.05 sampleBeforeRefund(). During a budget-driven trim the pre-trim sample covers
+both. A failed read leaves that charge and host resource intact for a cleanup retry
+after the owner has corrected the pool. No sampling call consumes the pending action.
 
 P48.03 supplies the fake timeline. Play needs a foreground viewer and an attached surface.
 Pressure, background and detach pause at the current frame. Returning requires explicit play.
 Poll `frame()` for completion. A voice note or focus loss pauses playback. An absent local
 size pair or refused decoder selects silent 2D stills for that viewer. No actual media,
 audio, Android focus or window code runs. Level 0, 2D fallback and CAST-01 remain intact.
+
+Step and seek freeze the old position with one clock sample. Completion returns
+the decoder at the final frame before moving. During playback a step stays paused
+and a seek restarts the clock at its target without giving up focus or the decoder.
+Immediate state observers may see a temporary Paused during that seek. Use the
+presented frame after the serialized command for evidence. Real callback ordering
+and presentation still need host verification.
 
 Run with JDK 17+ and the existing Kotlin 2.5.0, coroutines 1.11.0 and JUnit 4.13.2 jars
 in `lib/`. The script writes temporary Surface, AssetId and DeviceTier doubles outside the

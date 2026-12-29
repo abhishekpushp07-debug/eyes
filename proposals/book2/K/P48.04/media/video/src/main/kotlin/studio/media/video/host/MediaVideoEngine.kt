@@ -77,13 +77,16 @@ internal class MediaVideoEngine(
         }
 
         override fun step(frames: Int) {
+            pause()
             player.step(frames)
-            silence()
         }
 
         override fun seekTo(frame: Int) {
+            // Freeze the old clock once. A live seek keeps the decoder, focus and screen.
+            player.pause()
+            if (state.value == PlaybackState.Ended) frame()
             player.seekTo(frame)
-            if (state.value != PlaybackState.Playing) silence()
+            if (watching) player.play()
         }
 
         override fun speed(times: Float) {

@@ -4,6 +4,7 @@ import android.view.Surface
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -222,16 +223,18 @@ class DecoderLeaseTest {
         p.close()
     }
 
+    private class Pictures : Pool {
+        override val name = PoolKind.DECODED_PICTURES.id
+        var resident = 1024L
+        override fun bytes() = resident
+        override fun trim(toBytes: Long) {
+            resident = minOf(resident, maxOf(128L, toBytes))
+        }
+    }
+
     @Test
     fun sharedPicturePoolCountsBothPinsOnceAndTrimsTheRest() {
-        val images = object : Pool {
-            override val name = PoolKind.DECODED_PICTURES.id
-            var resident = 1024L
-            override fun bytes() = resident
-            override fun trim(toBytes: Long) {
-                resident = minOf(resident, maxOf(128L, toBytes))
-            }
-        }
+        val images = Pictures()
         val shared = MemoryBudget(DeviceTier.Lite)
         val owner = DecoderLease(host, shared, 4096, 512, images)
         val p = MediaVideoEngine(owner, clock).open(clip)
@@ -244,6 +247,93 @@ class DecoderLeaseTest {
         assertEquals(4736L, shared.check().remainingBytes)
         p.close()
         assertEquals(128L, shared.check().remainingBytes)
+    }
+
+    @Test
+    fun decoderAndLastPictureEachRecordGrowthBeforeGivingBackBytes() {
+        for (tier in DeviceTier.entries) for (excess in 0L..1L) {
+            val images = Pictures()
+            val shared = MemoryBudget(tier)
+            val owner = DecoderLease(host, shared, 4096, 512, images)
+            val p = MediaVideoEngine(owner, clock).open(clip)
+            p.attach(Surface())
+            p.play()
+            images.resident = shared.hardBytes - 4608 + excess
+            p.detach()
+            assertEquals(shared.hardBytes + excess, shared.peakBytes)
+            assertEquals(images.resident + 512, owner.bytes())
+            assertEquals(0, host.picture)
+            assertEquals(excess > 0, shared.check().requestStills)
+            assertFalse(shared.check().requestStills)
+
+            images.resident = shared.hardBytes - 512 + excess
+            p.close()
+            assertEquals(shared.hardBytes - 512 + excess, owner.bytes())
+            assertNull(host.picture)
+            assertEquals(excess > 0, shared.check().dropBackdrops)
+            assertFalse(shared.check().dropBackdrops)
+        }
+    }
+
+    @Test
+    fun unreadableAccountingLeavesDecoderAndPictureAvailableForCleanupRetry() {
+        val images = Pictures()
+        val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+        val p = MediaVideoEngine(owner, clock).open(clip)
+        p.attach(Surface())
+        p.play()
+        images.resident = -1
+        assertFailsWith<IllegalArgumentException> { p.close() }
+        assertEquals(1, host.held)
+        assertFalse(host.voice || host.screen)
+        images.resident = 128
+        owner.pressure()
+        assertEquals(0, host.held)
+        images.resident = -1
+        assertFailsWith<IllegalArgumentException> { p.close() }
+        assertEquals(0, host.picture)
+        images.resident = 128
+        p.close()
+        assertNull(host.picture)
+        assertEquals(128L, owner.bytes())
+    }
+
+    @Test
+    fun seekAndStepBeforeEndPollReturnTheDecoderAtTheLastFrame() {
+        for (step in listOf(false, true)) {
+            val p = engine.open(clip)
+            p.attach(Surface())
+            p.play()
+            now += 10000
+            if (step) p.step(-1) else p.seekTo(17)
+            val target = if (step) 238 else 17
+            assertEquals(PlaybackState.Paused(target), p.state.value)
+            assertEquals(239, host.picture)
+            assertEquals(512L, lease.bytes())
+            assertFalse(host.screen || host.voice)
+            p.play()
+            assertEquals(target, host.acquiredAt)
+            p.close()
+            assertEquals(0L, lease.bytes())
+        }
+    }
+
+    @Test
+    fun movingOnTheLastLiveTickSamplesTheOldPositionOnlyOnce() {
+        for (step in listOf(false, true)) {
+            var tick = 0L
+            val p = MediaVideoEngine(lease, FakeVideoEngine { tick++ }).open(clip)
+            p.attach(Surface())
+            p.play()
+            tick = 9999L
+            if (step) p.step(-1) else p.seekTo(17)
+            assertEquals(if (step) 10000L else 10001L, tick)
+            assertEquals(if (step) PlaybackState.Paused(238) else PlaybackState.Playing, p.state.value)
+            assertEquals(1, host.held)
+            assertEquals(!step, host.screen)
+            assertEquals(!step, host.voice)
+            p.close()
+        }
     }
 
     @Test

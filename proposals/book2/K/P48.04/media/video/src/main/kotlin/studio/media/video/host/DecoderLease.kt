@@ -55,14 +55,18 @@ internal class DecoderLease(
 
     fun release() {
         if (!held) return
+        budget.sampleBeforeRefund()
         held = false
         host.release(checkNotNull(active).frame())
     }
 
     fun close() {
         release()
-        if (pinned) host.clearPicture()
-        pinned = false
+        if (pinned) {
+            budget.sampleBeforeRefund()
+            host.clearPicture()
+            pinned = false
+        }
         active = null
     }
 
