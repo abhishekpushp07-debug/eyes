@@ -1,0 +1,650 @@
+base 648e2a9b0528a54801f44a4810e4880ea79f2672
+Point E of WATCH, written, never compiled, in this order: P53.16, P53.03, P64.15, P61.08. Apply after s03-watch-cd.patch.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/WatcherQuoteCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/WatcherQuoteCheck.kt
+index d0ac706..f95050a 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/WatcherQuoteCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/WatcherQuoteCheck.kt
+@@ -3,6 +3,7 @@ package studio.script.compiler.check
+ import studio.kernel.Problem
+ import studio.kernel.Severity
+ import studio.kernel.SourceRef
++import studio.kernel.ThreadId
+ import studio.script.compiler.ast.Item
+ import studio.script.model.Cast
+ import studio.script.model.story.StoryLine
+@@ -17,6 +18,7 @@ internal object WatcherQuoteCheck : SeasonCheck {
+         // While the file of watchers has faults nobody knows who reads along, and nobody is accused.
+         if (WatchBooks.check(input).isNotEmpty()) return emptyList()
+         val talk = WatchBooks.readable(input).talk
++        val chats = (input.tree.resolved.threads.threads.values + input.source.cast.threads).associate { it.id to it.written }
+         val rows =
+             input.books
+                 .of(WatchBook.TABLE)
+@@ -34,21 +36,23 @@ internal object WatcherQuoteCheck : SeasonCheck {
+                 emptyList()
+             } else {
+                 val library = Library(input, talk, quotations)
+-                quotations.mapNotNull { Trace(talk, library, it).problem() }
++                quotations.mapNotNull { Trace(talk, library, chats, it).problem() }
+             }
+-        return (found + bound.mapNotNull { (at, of) -> of?.let { repeated(talk, at, it) } }).distinctBy { it.ref }
++        return (found + bound.mapNotNull { (at, of) -> of?.let { repeated(talk, chats, at, it) } }).distinctBy { it.ref }
+     }
+ 
+     /** The writer says himself what this line repeats. */
+     private fun repeated(
+         talk: Talk,
++        chats: Map<ThreadId, String>,
+         at: SourceRef,
+         of: SourceRef,
+     ): Problem? {
+         val by = talk.said(at).firstOrNull { it.from != null }
+         if (by?.at == null || by.from == null) return null
++        val place = talk.said(of).firstNotNullOfOrNull { it.thread }?.let(chats::get)
+         val reach = Worlds(talk, talk.said(of), by.from, Judged(by.at)).verdict().reach
+-        return if (reach == Reach.Yes) null else stolen(at, by.from.value, of, reach)
++        return if (reach == Reach.Yes) null else stolen(at, by.from.value, of, place, reach)
+     }
+ 
+     /** Null for a line of another season. */
+@@ -144,6 +148,8 @@ private class Library(
+ private class Trace(
+     private val talk: Talk,
+     private val library: Library,
++    /** The conversations as the writer names them. */
++    private val chats: Map<ThreadId, String>,
+     private val quotation: Quotation,
+ ) {
+     private val words = quotation.words
+@@ -176,7 +182,7 @@ private class Trace(
+         if (person == null || line == null || lines.size < sources.size) return null
+         val verdict = Worlds(talk, lines, person, Judged(quotation.at)).verdict()
+         if (verdict.reach == Reach.Yes || !verdict.met) return null
+-        return stolen(quotation.by.ref, person.value, line.ref, verdict.reach)
++        return stolen(quotation.by.ref, person.value, line.ref, line.thread?.let(chats::get), verdict.reach)
+     }
+ 
+     private fun rare(part: Set<Int>): Int = part.map { words[it] }.toSet().count(library::isRare)
+@@ -196,6 +202,8 @@ private fun stolen(
+     at: SourceRef,
+     person: String,
+     line: SourceRef,
++    /** The conversation in which the words stood. Null when they were spoken face to face. */
++    chat: String?,
+     reach: Reach,
+ ): Problem {
+     val how =
+@@ -204,7 +212,7 @@ private fun stolen(
+             else -> "not by then"
+         }
+     val message =
+-        "'$person' quotes ${line.file}:${line.line}, but those words have reached '$person' $how. " +
++        "'$person' quotes ${line.file}:${line.line}, ${chat?.let { "in '$it'" } ?: "said face to face"}, but those words have reached '$person' $how. " +
+             "Let somebody pass them on, or say in book/watch.toml how they came to him"
+     return Problem(WatchCodes.QUOTE, Severity.ERROR, message, at)
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/WatcherQuoteCheckTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/WatcherQuoteCheckTest.kt
+index 022ec05..5cce2bc 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/WatcherQuoteCheckTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/WatcherQuoteCheckTest.kt
+@@ -35,11 +35,11 @@ internal class WatcherQuoteCheckTest {
+         val never = "but those words have reached"
+         assertEquals(
+             mapOf(
+-                "e1.story:7" to "'rask' quotes seasons/s1/e1.story:3, $never 'rask' not by then",
+-                "e1.story:13" to "'runa' quotes seasons/s1/e1.story:9, $never 'runa' not by then",
+-                "e1.story:18" to "'runa' quotes seasons/s1/e1.story:15, $never 'runa' not by then",
+-                "e2.story:9" to "'rask' quotes seasons/s1/e2.story:6, $never 'rask' not if CUT",
+-                "e2.story:15" to "'rask' quotes seasons/s1/e2.story:11, $never 'rask' not if QUIET",
++                "e1.story:7" to "'rask' quotes seasons/s1/e1.story:3, in 'Tove', $never 'rask' not by then",
++                "e1.story:13" to "'runa' quotes seasons/s1/e1.story:9, in 'GROUP · Yard', $never 'runa' not by then",
++                "e1.story:18" to "'runa' quotes seasons/s1/e1.story:15, said face to face, $never 'runa' not by then",
++                "e2.story:9" to "'rask' quotes seasons/s1/e2.story:6, in 'Tove', $never 'rask' not if CUT",
++                "e2.story:15" to "'rask' quotes seasons/s1/e2.story:11, in 'Rask', $never 'rask' not if QUIET",
+             ),
+             lines(problems("_fixtures/bad-watch/broken")),
+         )
+@@ -85,6 +85,7 @@ internal class WatcherQuoteCheckTest {
+         val rows = "[[quote]]\nat = 'e2 message(rask, \"So the\")'\nof = 'e1 message(tove, \"Purple\")'"
+         val bound = title.with("watch" to rows).quotes().map { it.ref?.line }
+         assertEquals(setOf<Int?>(3, 4), bound.toSet(), "a line without marks is a quotation when he says so")
++        assertTrue(title.with("watch" to rows).quotes().all { "e1.story:3, in 'Tove', but" in it.message })
+         val free = title.with("watch" to "[[quote]]\nat = 'e2 message(rask, \"It says\")'")
+         assertEquals(emptyList(), free.problems.map { it.message })
+     }
+diff --git a/docs/bindings/watch.md b/docs/bindings/watch.md
+index 0baba67..642da02 100644
+--- a/docs/bindings/watch.md
++++ b/docs/bindings/watch.md
+@@ -53,7 +53,8 @@ the file is refused and `given` has to say it.
+ Four or more words between quotation marks that stand in an earlier line are a quotation, if at least two of them are no everyday words
+ and no names. The words must have come to whoever says them: he wrote them, he was in that conversation then, he stood there when they were
+ said, a window was open, or somebody passed them on in a line of the script. Otherwise the check names both lines and the world in which it
+-cannot be: "not if CUT". A scene that names nobody counts as heard by anybody. When the words came to him on a way the script does not
++cannot be: "not if CUT". A message under a note `# TICKS: one, then two` was only delivered: whoever sits in that conversation has its words
++from the moment he comes online there, types or writes, not before. A scene that names nobody counts as heard by anybody. When the words came to him on a way the script does not
+ show, or are a saying, write `[[quote]]` with `at` alone.
+ 
+ ## One message, two ways
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/ReadRoads.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/ReadRoads.kt
+index 7d2fa77..59736ee 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/ReadRoads.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/ReadRoads.kt
+@@ -20,15 +20,28 @@ internal class ReadRoads(
+         val here = talk.given(at)
+         val inside =
+             speech.readers().flatMap { person ->
+-                val seat = speech.thread?.takeIf { person != speech.from && person != talk.player }
+-                val ways = seat?.let { standing(Door.Seat(it, person), at) } ?: everywhere
+-                ways.map { here + it }.roads(person, at, null)
++                val thread = speech.thread?.takeIf { person != speech.from && person != talk.player }
++                val seat = thread?.let { Door.Seat(it, person) }
++                val ways = (seat?.let { standing(it, at) } ?: everywhere).map { here + it }
++                if (seat == null || !speech.delivered) ways.roads(person, at, null) else ways.opened(seat, at, here)
+             }
+         val always = inside.filter { it.given == here.by(at)?.expr() }.mapTo(mutableSetOf()) { it.person }
+         val along = speech.thread?.let { watchers(it, at, here) }.orEmpty()
+         return inside + along.filter { it.person !in always }
+     }
+ 
++    /** What was only delivered reaches him when he is next seen there. After a time that is sure nothing later counts. */
++    private fun List<Terms>.opened(
++        seat: Door.Seat,
++        after: Moment,
++        here: Terms,
++    ): List<ReadRoad> {
++        val times = talk.wakes[seat].orEmpty().filter { it > after }
++        val sure = times.indexOfFirst { here.containsAll(talk.given(it)) }
++        val counted = if (sure < 0) times else times.take(sure.inc())
++        return counted.flatMap { moment -> map { it + talk.given(moment) }.roads(seat.person, moment, null) }
++    }
++
+     private val first = talk.chapters.firstOrNull()?.number ?: BEFORE_EPISODE
+ 
+     private fun Speech.readers(): Set<ContactId> =
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Talk.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Talk.kt
+index 65d7ee9..87a0246 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Talk.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Talk.kt
+@@ -32,6 +32,8 @@ internal class Speech(
+     /** Who stands near when it is spoken. Null when the script names nobody there. */
+     val near: Set<ContactId>?,
+     val words: List<String>,
++    /** It has come to the phones of the others, and nobody has opened it yet. The writer says so with `TICKS`. */
++    val delivered: Boolean = false,
+ )
+ 
+ /** What lets somebody read: a seat in a conversation, or a window onto the account of somebody else. */
+@@ -79,6 +81,8 @@ internal class Talk(
+     /** Everybody who ever sits in a conversation. */
+     val seats: Set<Door.Seat>,
+     val turns: Map<Door, List<DoorTurn>>,
++    /** When somebody is seen in a conversation: he comes online there, types or writes. In the order of the script. */
++    val wakes: Map<Door.Seat, List<Moment>>,
+     private val steps: List<Step>,
+     private val lines: Map<SourceRef, Moment>,
+     private val answers: Map<SourceRef, List<Speech>>,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/TalkReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/TalkReader.kt
+index db74fab..da5c35c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/TalkReader.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/TalkReader.kt
+@@ -10,6 +10,7 @@ import studio.script.compiler.lower.blocks
+ import studio.script.compiler.resolve.Context
+ import studio.script.compiler.resolve.SeasonTree
+ import studio.script.compiler.sem.EventKinds
++import studio.script.compiler.sem.StoryNote
+ import studio.script.model.Cast
+ import studio.script.model.ContactKind
+ import studio.script.model.ThreadKind
+@@ -49,6 +50,14 @@ internal class TalkReader(
+     private val speeches = mutableListOf<Speech>()
+     private val turns = mutableListOf<DoorTurn>()
+     private val answers = mutableMapOf<SourceRef, MutableList<Speech>>()
++    private val wakes = mutableMapOf<Door.Seat, MutableList<Moment>>()
++
++    /** The messages of which the writer says that nobody has opened them. */
++    private val delivered =
++        season.episodes
++            .flatMap { it.story.notes<StoryNote.Ticks>() }
++            .filter { it.words.substringAfterLast(' ').lowercase() in unopened }
++            .mapNotNullTo(mutableSetOf()) { it.item }
+ 
+     fun read(episodes: List<LoweredEpisode>): Talk {
+         season.episodes.flatMap { it.ast?.items.orEmpty() }.forEach(::archive)
+@@ -61,6 +70,7 @@ internal class TalkReader(
+             speeches,
+             seats + doors.keys.filterIsInstance<Door.Seat>(),
+             doors,
++            wakes.mapValues { (_, all) -> all.sorted() },
+             steps,
+             lines,
+             answers,
+@@ -125,7 +135,10 @@ internal class TalkReader(
+             is Op.Say -> {
+                 place.thread?.let { people.getOrPut(it) { mutableSetOf() }.add(op.from) }
+                 val near = place.near.takeIf { place.thread == null }
+-                speeches.add(Speech(place.ref, at, op.from, place.thread, near, op.body.words))
++                speeches.add(
++                    Speech(place.ref, at, op.from, place.thread, near, op.body.words, place.ref in delivered),
++                )
++                place.thread?.let { wakes.getOrPut(Door.Seat(it, op.from)) { mutableListOf() }.add(at) }
+             }
+ 
+             is Op.Narrate, is Op.Scene -> {
+@@ -169,6 +182,12 @@ internal class TalkReader(
+         thread: ThreadId?,
+     ) {
+         val fields = event.fields
++        if (event.kind == EventKinds.PRESENCE_ONLINE || event.kind == EventKinds.TYPING_START) {
++            val person = fields["who"]?.let { cast.groupContact(it)?.id }
++            if (thread != null && person != null) {
++                wakes.getOrPut(Door.Seat(thread, person)) { mutableListOf() }.add(at)
++            }
++        }
+         fields["rule"]?.let { rule -> windowTurns[event.kind]?.let { turns.add(DoorTurn(at, Door.Window(rule), it)) } }
+         val opens = groupTurns[event.kind]
+         if (opens == null || thread == null || thread !in groups) return
+@@ -192,6 +211,9 @@ internal class TalkReader(
+     private companion object {
+         /** The answer itself, before its first word. */
+         const val AT_ONCE = -1
++
++        /** How a note about the ticks of a message ends when they are not blue. Any other words are for a person. */
++        val unopened = setOf("one", "two", "sent", "delivered")
+         val windowTurns = mapOf("watch.opened" to true, "watch.closed" to false)
+         val groupTurns =
+             mapOf(
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Worlds.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Worlds.kt
+index 3308e79..b77463f 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Worlds.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Worlds.kt
+@@ -26,6 +26,8 @@ internal class Worlds(
+         val open: Set<Door> = emptySet(),
+         /** Conversations in which the words stand and wait for him, or a sign of one window for the player. */
+         val unread: Set<Pair<ThreadId, String?>> = emptySet(),
++        /** Conversations of his own in which the words were delivered and he has not looked. */
++        val waiting: Set<ThreadId> = emptySet(),
+         val met: Boolean = false,
+         val knows: Boolean = false,
+         /** Whether he knew it in time. Null as long as that moment has not come. */
+@@ -53,6 +55,15 @@ internal class Worlds(
+     private val turns = doors.flatMap { talk.turns[it].orEmpty() }.groupBy { it.at.op }
+     private val spoken = lines.groupBy { it.at?.op }
+ 
++    /** When he looks into a conversation in which such words may wait for him. */
++    private val wakes: Map<Int, List<Pair<Moment, ThreadId>>> =
++        lines
++            .filter { it.delivered && watched == null }
++            .mapNotNull { it.thread }
++            .distinct()
++            .flatMap { thread -> talk.wakes[Door.Seat(thread, person)].orEmpty().map { it to thread } }
++            .groupBy { it.first.op }
++
+     /** An answer may come long after its question, but not after the episode. */
+     private val end = judged.asked.run { if (option == null) op else talk.chapter(op).ops.last }
+     private val places = setOf(judged.by.op, judged.asked.op)
+@@ -60,7 +71,7 @@ internal class Worlds(
+     /** The flags by which a world is named. */
+     private val names: Set<FlagId> =
+         buildSet {
+-            val scenes = (spoken.keys + places).filterNotNull()
++            val scenes = (spoken.keys + places + wakes.keys).filterNotNull()
+             scenes
+                 .flatMap {
+                     talk
+@@ -82,7 +93,7 @@ internal class Worlds(
+ 
+     fun verdict(): Verdict {
+         names.forEach(::follow)
+-        (turns.keys + spoken.keys.filterNotNull() + places).forEach(::visit)
++        (turns.keys + spoken.keys.filterNotNull() + places + wakes.keys).forEach(::visit)
+         var worlds = setOf(beginning())
+         for (op in ops) {
+             worlds = worlds.flatMap { it.late(op) }.flatMapTo(mutableSetOf()) { it.play(op) }
+@@ -188,10 +199,13 @@ internal class Worlds(
+         val turning = turns[op].orEmpty().filter { it.at.option == option && !it.carried }.groupBy { it.at.part }
+         val words = spoken[op].orEmpty().filter { it.at?.option == option }.groupBy { it.at?.part }
+         val stops = listOf(judged.by, judged.asked).filter { it.op == op && it.option == option }.map { it.part }
+-        val parts = (turning.keys + words.keys + stops).filterNotNull().toSortedSet()
++        val woken = wakes[op].orEmpty().filter { it.first.option == option }.groupBy({ it.first.part }, { it.second })
++        val parts = (turning.keys + words.keys + woken.keys + stops).filterNotNull().toSortedSet()
+         return parts.fold(look(op)) { world, part ->
+             val turned = turning[part].orEmpty().fold(world) { one, turn -> one.turn(turn) }.look(op)
+-            val judged = turned.weigh(Moment(op, option, part))
++            // Whoever answers has read what stands there.
++            val awake = if (woken[part].orEmpty().any { it in turned.waiting }) turned.knowing() else turned
++            val judged = awake.weigh(Moment(op, option, part))
+             words[part].orEmpty().fold(judged) { one, line -> one.hear(line, op) }.look(op)
+         }
+     }
+@@ -218,9 +232,11 @@ internal class Worlds(
+         if (watched != null && line.thread != null) return next(line, line.thread, op, watched)
+         val hears =
+             person == line.from || person == talk.player ||
+-                if (line.thread == null) line.near == null || person in line.near else reads(line.thread, op)
++                if (line.thread == null) line.near == null || person in line.near else reads(line, line.thread, op)
+         if (hears) return knowing()
+-        return copy(met = true, unread = unread + setOfNotNull(line.thread?.to(null)))
++        val his = line.thread?.takeIf { Door.Seat(it, person) in open }
++        val stands = unread + setOfNotNull(line.thread?.to(null))
++        return copy(met = true, unread = stands, waiting = waiting + setOfNotNull(his))
+     }
+ 
+     /** The next thing in a chat takes the sign away. It was there to see if the window has stood open until then. */
+@@ -237,12 +253,14 @@ internal class Worlds(
+         return copy(unread = unread.filterTo(mutableSetOf()) { it.first != thread } + shown.map { thread to it })
+     }
+ 
+-    private fun World.knowing() = copy(open = emptySet(), unread = emptySet(), met = true, knows = true)
++    private fun World.knowing() =
++        copy(open = emptySet(), unread = emptySet(), waiting = emptySet(), met = true, knows = true)
+ 
+     private fun World.reads(
++        line: Speech,
+         thread: ThreadId,
+         op: Int,
+-    ): Boolean = Door.Seat(thread, person) in open || windows(op).any { thread in it.threads }
++    ): Boolean = (!line.delivered && Door.Seat(thread, person) in open) || windows(op).any { thread in it.threads }
+ 
+     /** Through an open window he may scroll up to what he has missed. */
+     private fun World.look(op: Int): World {
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/ReadableTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/ReadableTest.kt
+index 6b22a7c..e1f8f6b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/ReadableTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/ReadableTest.kt
+@@ -95,6 +95,44 @@ internal class ReadableTest {
+         assertEquals(listOf("tove before"), season.roads("The pot came"))
+     }
+ 
++    /** Two grey ticks: it lies on her phone. She has it when she comes online there or answers, and not before. */
++    @Test
++    fun whatWasOnlyDeliveredWaitsUntilSheLooks() {
++        fun season(
++            ticks: String,
++            then: String = "09:20 Tove: Which one?",
++            watch: String = "",
++        ) = Season(
++            "@ Tove\n09:00 Tove: Good night.\n# TICKS: $ticks\n09:05 ME: The pot is green.\n" +
++                "@ Rask\n09:10 Rask: Early.\n@ Tove\n$then\n@ Rask\n09:30 Rask: Late.",
++            watch = watch,
++        )
++        val grey = season("one, then two")
++        assertEquals(Reach.No, grey.ask("The pot", "tove", "Early."))
++        assertEquals(Reach.Yes, grey.ask("The pot", "tove", "Which one"), "whoever answers has read it")
++        assertEquals(Reach.Yes, grey.ask("The pot", "tove", "Late."))
++        assertEquals(listOf("tove e1:6"), grey.roads("The pot"))
++        val online = season("delivered", "* Tove · online")
++        assertEquals(listOf(Reach.No, Reach.Yes), listOf("Early.", "Late.").map { online.ask("The pot", "tove", it) })
++        assertEquals(Reach.No, season("two", "09:20 ME: Anybody?").ask("The pot", "tove", "Late."))
++        for (blue in listOf("two, then blue", "like the ones above")) {
++            assertEquals(Reach.Yes, season(blue).ask("The pot", "tove", "Early."), blue)
++            assertEquals(listOf("tove e1:2"), season(blue).roads("The pot"), blue)
++        }
++        assertEquals(Reach.Yes, season("two", watch = watch("")).ask("The pot", "rask", "Early."), "a window needs no tick")
++    }
++
++    @Test
++    fun anAnswerInOneBranchReadsItInThatBranch() {
++        val season =
++            Season(
++                "@ Tove\n# TICKS: two\n09:05 ME: The pot is green.\n? Ring her?\n- [ok] Ring => It rings. {RUNG}\n" +
++                    "- [ok] Wait => Nothing.\n% IF RUNG | One\n09:10 Tove: I was asleep.\n% END\n@ Rask\n09:30 Rask: Late.",
++            )
++        assertEquals(unless("-RUNG"), season.ask("The pot", "tove", "Late."))
++        assertEquals(listOf("tove e1:4 RUNG"), season.roads("The pot"))
++    }
++
+     @Test
+     fun whoComesLaterCannotScrollUpAndWhoIsGoneReadsNoMore() {
+         val season =
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/WatcherQuoteCheckTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/WatcherQuoteCheckTest.kt
+index 5cce2bc..95ee35d 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/WatcherQuoteCheckTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/WatcherQuoteCheckTest.kt
+@@ -75,6 +75,18 @@ internal class WatcherQuoteCheckTest {
+         )
+     }
+ 
++    /** She cannot have it from a message that she has not opened. */
++    @Test
++    fun aMessageThatWasOnlyDeliveredCannotBeQuotedYet() {
++        val sent = "@ Tove\n# TICKS: two\n09:00 ME: Purple snow falls on the harbour."
++        val quote = "@ GROUP · Yard\n09:10 Tove: \"Purple snow falls on the harbour\", is it?"
++        assertEquals(listOf<Int?>(6), small("$sent\n$quote"))
++        assertEquals(emptyList(), small("$sent\n$quote".replace("# TICKS: two", "# TICKS: blue")))
++        assertEquals(emptyList(), small("$sent\n* Tove · online\n$quote"))
++        assertEquals(emptyList(), small("$sent\n09:09 Tove: Oh.\n$quote"))
++        assertEquals(emptyList(), small("$sent\n09:10 Tove: \"Purple snow falls on the harbour\", is it?"), "she answers it")
++    }
++
+     @Test
+     fun theWriterCanBindALineOrLetItGo() {
+         val title =
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/lower/LedgerLoweringTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/lower/LedgerLoweringTest.kt
+index a22c935..5a3e759 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/lower/LedgerLoweringTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/lower/LedgerLoweringTest.kt
+@@ -45,6 +45,7 @@ internal class LedgerLoweringTest {
+     private fun rows(
+         ledger: String,
+         watch: String = "",
++        title: SmallTitle = this.title,
+     ): List<List<String>> {
+         val checked = title.with("ledger" to ledger, "watch" to watch)
+         assertEquals(emptyList(), checked.bookFaults())
+@@ -85,6 +86,29 @@ internal class LedgerLoweringTest {
+         assertEquals(listOf(emptyList(), listOf("runa 2"), listOf("runa before")), rows(door))
+     }
+ 
++    /** A thing held out on the line. Rask reads her chat, but nobody else is on the phone. */
++    @Test
++    fun aThingShownInACallTellsOnlyTheOtherEnd() {
++        val call =
++            SmallTitle(
++                """
++                @ Tove
++                09:00 Tove: I am calling you.
++                + P01 | The receipt | It says nine sharp.
++                * 09:05 · Incoming voice call · Tove
++                @ CALL · Tove
++                09:05 Tove: How do you know?
++                ? Show her.
++                - [pin P01] The receipt => Tove: "Nine, then."
++                * Voice call ended · Tove · 1 min 00 sec
++                @ Rask
++                09:10 Rask: Well?
++                """,
++            )
++        val shown = ledger("") + "[[told]]\nfact = 'meet'\nat = 'e1 Show her'\noption = 'The receipt'\n"
++        assertEquals(listOf(listOf("tove by ona on call-tove 8 [0]")), rows(shown, watch("past = true"), call))
++    }
++
+     @Test
+     fun aLaterEpisodeIsToldOnlyWhatIsSureThere() {
+         val (_, second, third) = rows(said, watch("given = '-CUT'"))
+diff --git a/sim/src/test/kotlin/studio/sim/CallProofTest.kt b/sim/src/test/kotlin/studio/sim/CallProofTest.kt
+index dc70f62..fba5f5a 100644
+--- a/sim/src/test/kotlin/studio/sim/CallProofTest.kt
++++ b/sim/src/test/kotlin/studio/sim/CallProofTest.kt
+@@ -1,23 +1,37 @@
+ package studio.sim
+ 
++import org.junit.Rule
+ import org.junit.Test
++import org.junit.rules.TemporaryFolder
+ import studio.engine.director.Pace
++import studio.engine.query.Ledgers
+ import studio.engine.query.callWords
+ import studio.engine.query.heldThings
+ import studio.engine.query.shownThings
+ import studio.engine.session.CallState
+ import studio.engine.session.call
+ import studio.engine.vm.Input
++import studio.engine.world.Carry
+ import studio.engine.world.Item
++import studio.kernel.ContactId
+ import studio.kernel.PinId
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.read.ManifestReader
++import studio.script.model.ContactKind
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Presentation
++import studio.testkit.Fixtures
++import java.nio.file.Files
+ import kotlin.test.assertEquals
+ import kotlin.test.assertIs
++import kotlin.test.assertNotNull
+ import kotlin.test.assertTrue
+ 
+ /** Somebody at the other end wants to see what he has. Nobody leaves the call for it. */
+ internal class CallProofTest {
++    @get:Rule
++    val folder = TemporaryFolder()
++
+     @Test
+     fun aThingIsShownOnTheLineAndAWrongOneIsAnsweredThere() {
+         val answered = mutableListOf<String>()
+@@ -48,7 +62,43 @@ internal class CallProofTest {
+         assertEquals(setOf("That is what a thief would say."), answered.toSet())
+     }
+ 
++    /** She shows her key on the line, after a wrong thing. Wim knows then that she lives there, and nobody who only writes. */
++    @Test
++    fun whatIsShownOnTheLineOnlyTheOtherEndKnows() {
++        val title = calls()
++        val people =
++            title.title.cast.contacts
++                .filter { it.kind == ContactKind.PERSON }
++                .map { it.id }
++        val seen = mutableListOf<Pair<Boolean, Set<ContactId>>>()
++        title.evening(title.episodes.single(), Carry(), seed = 1, policy = WrongFirst()) { _, frame ->
++            seen += (WRONG in frame.shownThings()) to people.filterTo(mutableSetOf()) { Ledgers.known(frame, it).isNotEmpty() }
++        }
++        assertEquals(setOf(false to emptySet(), true to emptySet()), seen.takeWhile { it.second.isEmpty() }.toSet())
++        assertEquals(setOf(setOf(WIM)), seen.dropWhile { it.second.isEmpty() }.map { it.second }.toSet())
++    }
++
++    /** The title of the calls with one line about who learns what, compiled as a writer does it. */
++    private fun calls(): CompiledInputs {
++        val root = folder.newFolder("p64").toPath()
++        Fixtures
++            .repoRoot()
++            .resolve("titles/_fixtures/p64")
++            .toFile()
++            .copyRecursively(root.toFile())
++        Files.createDirectories(root.resolve("book"))
++        Files.writeString(root.resolve("book/ledger.toml"), LEDGER)
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val emitted = Emitter.emit(source, folder.newFolder("out").toPath())
++        val built = assertNotNull(emitted.getOrNull(), "${emitted.problemsOrEmpty()}")
++        return checkNotNull(CompiledInputs.read(built).getOrNull())
++    }
++
+     private companion object {
++        const val LEDGER =
++            "[[fact]]\nid = 'home'\nis = 'She lives there'\n" +
++                "[[told]]\nfact = 'home'\nat = 'e1 Tell Wim what you have'\noption = 'My own key'\n"
++        val WIM = ContactId("wim")
+         const val RUNS = 12
+         val RIGHT = PinId("P02")
+         val WRONG = PinId("P01")
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/leak/LeakPeople.kt b/surfaces/src/main/kotlin/studio/surfaces/leak/LeakPeople.kt
+index 319e767..891df8f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/leak/LeakPeople.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/leak/LeakPeople.kt
+@@ -41,12 +41,14 @@ import studio.ui.kit.components.Avatar
+ 
+ /**
+  * Everybody he knows, as the title lists them. The strip stays where it lies above, and nobody here wears a mark: not
+- * those he told, not those who fit, not the one he has tried before. A face alone is no answer yet; the button is.
++ * those he told, not those who fit, not the one he has tried before. A face alone is no answer yet; the button is, and it
++ * wakes only when he is [ready]: the strip lies on one of his messages.
+  */
+ @Composable
+ internal fun leakPeople(
+     faces: ImmutableList<Contact>,
+     limit: Dp,
++    ready: Boolean,
+     name: (ContactId) -> Unit,
+ ) {
+     val colors = Studio.colors
+@@ -66,7 +68,7 @@ internal fun leakPeople(
+             }
+         }
+         val person = faces.find { it.id.value == chosen }
+-        confirm(person, name)
++        confirm(person?.takeIf { ready }, name)
+     }
+ }
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/leak/LeakSheet.kt b/surfaces/src/main/kotlin/studio/surfaces/leak/LeakSheet.kt
+index a6cc1c9..16af7b6 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/leak/LeakSheet.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/leak/LeakSheet.kt
+@@ -70,7 +70,7 @@ internal fun leakSheet(
+                 Studio.type.header.copy(color = colors.onSurfaceHigh),
+             )
+             board(page, state, Modifier.weight(FILL).fillMaxWidth(), answer)
+-            if (page.faces.isNotEmpty()) leakPeople(page.faces, third) { answer(page.face(it)) }
++            if (page.faces.isNotEmpty()) leakPeople(page.faces, third, state.under != null) { answer(page.face(it)) }
+         }
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/leak/LeakPluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/leak/LeakPluginTest.kt
+index 20edd91..c9356fd 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/leak/LeakPluginTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/leak/LeakPluginTest.kt
+@@ -1,6 +1,7 @@
+ package studio.surfaces.leak
+ 
+ import androidx.compose.runtime.Composable
++import androidx.compose.ui.semantics.SemanticsProperties
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+@@ -16,11 +17,13 @@ import studio.surfaces.ToolSession
+ import studio.surfaces.activate
+ import studio.surfaces.clickable
+ import studio.surfaces.description
++import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+ import kotlin.test.assertEquals
++import kotlin.test.assertFalse
+ import kotlin.test.assertTrue
+ 
+ /** The question of `p61`, asked in its own evening: she wrote two hours to two people, and one of them comes back. */
+@@ -86,6 +89,31 @@ internal class LeakPluginTest {
+         }
+     }
+ 
++    /** He names somebody because of a message. As long as the strip lies on none, the right face is no answer either. */
++    @Test
++    fun theKeyWakesOnlyWhileTheStripLiesOnAMessageOfHis() {
++        ToolSession("p61").use { phone ->
++            while (phone.step.block == Block.NeedsSend || phone.choice.tool != "leak") {
++                phone.play(if (phone.step.block == Block.NeedsSend) Input.Send else Input.Choose(phone.index, 0))
++            }
++            phone.show(LeakPlugin(phone.session, phone.title, list)) {
++                val confirm = english.text(LexKeys.DECISION_CONFIRM)
++                val sleeps = { SemanticsProperties.Disabled in nodes().single { it.label == confirm }.config }
++                val touch = { nodes().first { it.clickable && ME in it.description }.activate() }
++                pick("Bea")
++                assertTrue(sleeps(), "a face, and no message")
++                touch()
++                assertFalse(sleeps())
++                touch()
++                assertTrue(sleeps(), "he has taken the strip off again")
++                assertEquals(emptyList(), taken)
++                touch()
++                pick(confirm)
++            }
++            assertEquals(listOf<Target>(ContactTarget(ContactId("bea"))), taken)
++        }
++    }
++
+     @Test
+     fun withoutASentenceTheQuestionStaysAList() {
+         ToolSession("p61").use { phone ->

@@ -1,0 +1,1307 @@
+base 648e2a9b0528a54801f44a4810e4880ea79f2672
+Points C and D of WATCH (walk point 6, P61.18), written, never compiled: Watch.Seen with episode, reader and until, Watch.before, TitleSession.evenings and met, the page, the label and the leak sheet. Apply after s03-watch-b.patch.
+diff --git a/engine/src/main/kotlin/studio/engine/query/Watch.kt b/engine/src/main/kotlin/studio/engine/query/Watch.kt
+index 074adb6..0a262a9 100644
+--- a/engine/src/main/kotlin/studio/engine/query/Watch.kt
++++ b/engine/src/main/kotlin/studio/engine/query/Watch.kt
+@@ -10,6 +10,7 @@ import studio.engine.director.Receipt
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
++import studio.engine.world.Item
+ import studio.kernel.ContactId
+ import studio.kernel.StoryInstant
+ import studio.kernel.ThreadId
+@@ -58,18 +59,26 @@ public object Watch {
+         return watching.receipt(thread, seq)
+     }
+ 
+-    /** A conversation the way somebody else saw it: `seq in seen` says whether he had that row before his eyes. */
++    /**
++     * A conversation the way somebody else saw it in one [episode]: `seq in seen` says whether he had that row before his eyes.
++     * The row that gives him away is on the screen by now, so the page may say whose eyes these are.
++     */
+     public class Seen internal constructor(
++        public val episode: Int,
+         public val thread: ThreadId,
++        public val reader: ContactId,
+         private val rows: ItemsPrefix,
+-        private val windows: List<Window>,
++        private val read: (Item) -> Boolean,
+     ) {
++        /** The minute of the last message that he read. Null when he read none in this episode. */
++        public val until: StoryInstant? get() = rows.lastOrNull { it is Item.Bubble && read(it) }?.at
++
+         /** Every row on the screen, read or not. */
+         public val total: Int get() = rows.size
+ 
+         public operator fun contains(seq: Int): Boolean {
+             val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) ?: return false
+-            return windows.any { it.read(row) }
++            return read(row)
+         }
+     }
+ 
+@@ -79,6 +88,16 @@ public object Watch {
+         pill: Int,
+     ): Seen? = frame.watching()?.seen(pill)
+ 
++    /**
++     * The same eyes in each earlier episode that still stands in the chat, oldest first, with the windows he had then. Whoever
++     * can scroll up later has read those rows too. Empty once [frame] belongs to a run that is over.
++     */
++    public suspend fun before(
++        owner: TitleSession,
++        frame: SessionState,
++        pill: Int,
++    ): PersistentList<Seen> = frame.watching()?.before(owner, pill) ?: persistentListOf()
++
+     /** One row on the page of devices. Nothing in it says whether it is the player's own. */
+     @Suppress("LongParameterList")
+     public data class Device(
+diff --git a/engine/src/main/kotlin/studio/engine/query/WatchWindows.kt b/engine/src/main/kotlin/studio/engine/query/WatchWindows.kt
+index d5a17d4..a725537 100644
+--- a/engine/src/main/kotlin/studio/engine/query/WatchWindows.kt
++++ b/engine/src/main/kotlin/studio/engine/query/WatchWindows.kt
+@@ -152,6 +152,9 @@ internal class Window(
+     /** The last stretch in which he could look, up to now. */
+     val latest: IntRange? get() = looks.lastOrNull()
+ 
++    /** He could look, and scroll up as far as he liked. */
++    val scrolls: Boolean get() = rule.past && looks.isNotEmpty()
++
+     fun openAt(moment: Int): Boolean = moment < until && looks.any { moment in it }
+ 
+     /**
+@@ -164,7 +167,7 @@ internal class Window(
+     }
+ }
+ 
+-private val Item.deleted: Boolean
++internal val Item.deleted: Boolean
+     get() = this is Item.Deleted || (this is Item.Pill && event.kind == "msg.deleted")
+ 
+ private const val OPENED = "watch.opened"
+diff --git a/engine/src/main/kotlin/studio/engine/query/WatcherView.kt b/engine/src/main/kotlin/studio/engine/query/WatcherView.kt
+index f8cd742..f413080 100644
+--- a/engine/src/main/kotlin/studio/engine/query/WatcherView.kt
++++ b/engine/src/main/kotlin/studio/engine/query/WatcherView.kt
+@@ -1,28 +1,52 @@
+ package studio.engine.query
+ 
+-import studio.engine.session.SessionState
++import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.collections.immutable.toPersistentList
++import studio.engine.session.TitleSession
++import studio.kernel.ContactId
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.OpContext
+ 
+ /** The pill gives a conversation away. Until it is on the screen there is nothing to open, whoever asks. */
+-internal fun Watching.seen(pill: Int): Watch.Seen? {
+-    val fields =
+-        frame.view
+-            .pills("watch.seen")
+-            .firstOrNull { it.seq == pill }
+-            ?.event
+-            ?.fields ?: return null
++internal fun Watching.seen(pill: Int): Watch.Seen? = given(pill)?.let { evening(it, scrolled = false) }
++
++/** The windows of every evening are worked out from that evening alone. Only scrolling up reaches back over the days. */
++internal suspend fun Watching.before(
++    owner: TitleSession,
++    pill: Int,
++): PersistentList<Watch.Seen> {
++    val eyes = given(pill) ?: return persistentListOf()
++    val evenings = owner.evenings(frame).map { it.watching() ?: Watching(it, emptyList()) }
++    val later = (evenings.drop(1) + this).map { evening -> evening.windows(eyes).any { it.scrolls } }
++    return evenings
++        .mapIndexed { index, evening -> evening.evening(eyes, scrolled = later.drop(index).any { it }) }
++        .toPersistentList()
++}
++
++/** Who reads what. */
++private class Eyes(
++    val reader: ContactId,
++    val thread: ThreadId,
++)
++
++private fun Watching.given(pill: Int): Eyes? {
++    val row = frame.view.pills("watch.seen").firstOrNull { it.seq == pill }
++    val fields = row?.event?.fields ?: return null
++    val threads = frame.view.raw.cast.threads
+     val reader = rules.firstOrNull { it.id == fields["rule"] }?.reader ?: return null
+-    val thread =
+-        frame.view.raw.cast.threads
+-            .firstOrNull { it.id.value == fields["thread"] }
+-            ?.id ?: return null
+-    return Watch.Seen(
+-        thread,
+-        frame.view.items(OpContext.InThread(thread)),
+-        windows(thread).filter {
+-            it.rule.reader ==
+-                reader
+-        },
+-    )
++    return threads.firstOrNull { it.id.value == fields["thread"] }?.let { Eyes(reader, it.id) }
++}
++
++private fun Watching.windows(eyes: Eyes): List<Window> = windows(eyes.thread).filter { it.rule.reader == eyes.reader }
++
++private fun Watching.evening(
++    eyes: Eyes,
++    scrolled: Boolean,
++): Watch.Seen {
++    val windows = windows(eyes)
++    val rows = frame.view.items(OpContext.InThread(eyes.thread))
++    return Watch.Seen(frame.episode.episode, eyes.thread, eyes.reader, rows) { row ->
++        windows.any { it.read(row) } || (scrolled && !row.deleted)
++    }
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/session/SessionPast.kt b/engine/src/main/kotlin/studio/engine/session/SessionPast.kt
+index 3cec1fd..94fcdb8 100644
+--- a/engine/src/main/kotlin/studio/engine/session/SessionPast.kt
++++ b/engine/src/main/kotlin/studio/engine/session/SessionPast.kt
+@@ -32,6 +32,13 @@ internal class SessionPast(
+     suspend fun episodes(frame: SessionState): PersistentList<RevealedWorld> =
+         list(frame) { archive.episodes(frame.episode, it) }
+ 
++    /** The same episodes as finished frames, for readers of a frame. Empty once [frame] belongs to a run that is over. */
++    suspend fun evenings(frame: SessionState): List<SessionState> {
++        val (season) = boundary { it.playback == frame.playback } ?: return emptyList()
++        val ends = withContext(io) { archive.episodes(frame.episode, season) }
++        return ends.map { frame.copy(view = it, status = SessionStatus.EPISODE_ENDED) }
++    }
++
+     /** Null once [frame] belongs to a run that is over. */
+     suspend fun book(frame: SessionState): Book? {
+         val (season) = boundary { it.playback == frame.playback } ?: return null
+diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+index 126b56d..77f23ac 100644
+--- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
++++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+@@ -255,6 +255,10 @@ public class TitleSession(
+     @JvmSynthetic
+     internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> = past.episodes(frame)
+ 
++    /** The finished evenings, each as the last frame of its own, oldest first. They stay the same while a playback runs. */
++    @JvmSynthetic
++    internal suspend fun evenings(frame: SessionState): List<SessionState> = past.evenings(frame)
++
+     /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
+         pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
+diff --git a/engine/src/main/kotlin/studio/engine/query/LabelPage.kt b/engine/src/main/kotlin/studio/engine/query/LabelPage.kt
+index e5d2174..8636196 100644
+--- a/engine/src/main/kotlin/studio/engine/query/LabelPage.kt
++++ b/engine/src/main/kotlin/studio/engine/query/LabelPage.kt
+@@ -9,10 +9,13 @@ import studio.script.model.ContactKind
+ import studio.script.model.ir.FileDef
+ 
+ /** The lines of [file] as they are written. Null for a paper that is no register, and for one that this pack does not have. */
+-internal fun SessionState.page(file: FileDef): Ledgers.Page? {
++internal fun SessionState.page(
++    file: FileDef,
++    before: Set<ContactId> = emptySet(),
++): Ledgers.Page? {
+     val table = view.pack?.register(file) ?: return null
+     val rows = table.rows.map { listOf(it.text) + it.cells }
+-    val strangers = strangers()
++    val strangers = strangers(before)
+     val hands = rows.flatten().mapNotNull { strangers[Fold.normalize(it)] }.distinct()
+     val cells =
+         rows.map { row ->
+@@ -27,8 +30,8 @@ internal fun SessionState.page(file: FileDef): Ledgers.Page? {
+ }
+ 
+ /** All whom he has not met, by their names. If a stranger is called like a friend, he reads the friend. */
+-private fun SessionState.strangers(): Map<String, ContactId> {
+-    val met = faces().toSet()
++private fun SessionState.strangers(before: Set<ContactId>): Map<String, ContactId> {
++    val met = faces(before).toSet()
+     val (strangers, others) =
+         view.raw.cast.contacts
+             .partition { it.kind == ContactKind.PERSON && it.id !in met }
+diff --git a/engine/src/main/kotlin/studio/engine/query/LeakAnswer.kt b/engine/src/main/kotlin/studio/engine/query/LeakAnswer.kt
+index 818a9d7..24c32da 100644
+--- a/engine/src/main/kotlin/studio/engine/query/LeakAnswer.kt
++++ b/engine/src/main/kotlin/studio/engine/query/LeakAnswer.kt
+@@ -16,7 +16,7 @@ import studio.script.model.ir.Target
+ import studio.script.model.story.LedgerTable
+ 
+ /** Null while nobody asks, and in a world in which no sentence came back: then the question stays a list. */
+-internal fun SessionState.leak(): Ledgers.Leak? {
++internal fun SessionState.leak(met: Set<ContactId> = emptySet()): Ledgers.Leak? {
+     val prompt = interaction?.takeIf { it.tool == "leak" } ?: return null
+     val pack = view.pack ?: return null
+     val rows =
+@@ -28,7 +28,7 @@ internal fun SessionState.leak(): Ledgers.Leak? {
+     val came = row.came.firstNotNullOfOrNull { came(pack, it) } ?: return null
+     val options = pack.interactions[prompt.index].options
+     val asksForAFace = options.any { option -> option.targets.any { it is ContactTarget } }
+-    val faces = if (asksForAFace) faces() else persistentListOf()
++    val faces = if (asksForAFace) faces(met) else persistentListOf()
+     return Ledgers.Leak(prompt.index, came, Ledgers.versions(this, row.fact), faces)
+ }
+ 
+@@ -62,15 +62,18 @@ private fun SessionState.came(
+     }
+ }
+ 
+-/** Everybody he has a conversation with, or has met in one or face to face, as the title lists them. The order says nothing. */
+-internal fun SessionState.faces(): PersistentList<ContactId> {
++/**
++ * Everybody he has a conversation with, or has met in one or face to face, this evening or [before] it, as the title lists
++ * them. The order says nothing.
++ */
++internal fun SessionState.faces(before: Set<ContactId> = emptySet()): PersistentList<ContactId> {
+     val cast = view.raw.cast
+     val seen = cast.threads.filter { it.preexisting || view.items(OpContext.InThread(it.id)).isNotEmpty() }
+     val rooms = Watching(this, emptyList())
+     val here = view.items(OpContext.InScene).mapNotNull { (it as? Item.Bubble)?.from }.toSet()
+     return cast.contacts
+         .filter { it.kind == ContactKind.PERSON }
+-        .filter { person -> person.id in here || seen.any { rooms.met(person.id, it.id) } }
++        .filter { person -> person.id in before || person.id in here || seen.any { rooms.met(person.id, it.id) } }
+         .map { it.id }
+         .toPersistentList()
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/query/Ledgers.kt b/engine/src/main/kotlin/studio/engine/query/Ledgers.kt
+index 07aafde..1a4f56e 100644
+--- a/engine/src/main/kotlin/studio/engine/query/Ledgers.kt
++++ b/engine/src/main/kotlin/studio/engine/query/Ledgers.kt
+@@ -1,7 +1,9 @@
+ package studio.engine.query
+ 
+ import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.PersistentSet
+ import kotlinx.collections.immutable.persistentListOf
++import kotlinx.collections.immutable.persistentSetOf
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+@@ -104,8 +106,23 @@ public object Ledgers {
+         message: Int,
+     ): PersistentList<Version> = frame.ledger()?.others(message) ?: persistentListOf()
+ 
+-    /** Null while nobody asks. It stays the same while he walks through his conversations to look things up. */
+-    public fun leak(frame: SessionState): Leak? = frame.leak()
++    /**
++     * Everybody whom he had met when this evening began. A screen that shows faces or a [page] waits for it before it draws,
++     * or whoever wrote to him only yesterday would be a stranger. It stays the same while a playback runs.
++     */
++    public suspend fun met(
++        owner: TitleSession,
++        frame: SessionState,
++    ): PersistentSet<ContactId> = owner.met(frame)
++
++    /**
++     * Null while nobody asks. It stays the same while he walks through his conversations to look things up. Without [met]
++     * it knows only the faces of this evening.
++     */
++    public fun leak(
++        frame: SessionState,
++        met: Set<ContactId> = persistentSetOf(),
++    ): Leak? = frame.leak(met)
+ 
+     /** "These are my words." [miss] hears of a message that is no answer at all. */
+     public fun name(
+@@ -125,7 +142,7 @@ public object Ledgers {
+         face: ContactId,
+         miss: (SessionState) -> Unit,
+     ): Boolean {
+-        val asked = frame.leak()?.takeIf { face in it.faces } ?: return false
++        val asked = frame.leak(owner.known(frame))?.takeIf { face in it.faces } ?: return false
+         return owner.submitAnswer(frame, Input.Submit(asked.question, ContactTarget(face)), miss)
+     }
+ 
+@@ -161,11 +178,15 @@ public object Ledgers {
+         return files.files.find { it.id == paper.file }
+     }
+ 
+-    /** What stands on [label]. A line that lies stands among the others and looks like them. */
++    /**
++     * What stands on [label]. A line that lies stands among the others and looks like them. Without [met] whoever has not
++     * written this evening signs as a stranger.
++     */
+     public fun page(
+         frame: SessionState,
+         label: FileDef,
+-    ): Page? = frame.page(label)
++        met: Set<ContactId> = persistentSetOf(),
++    ): Page? = frame.page(label, met)
+ }
+ 
+ /** The seam to the pack and the session, as in [Watch]. */
+diff --git a/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt b/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt
+index e777100..b12ce0b 100644
+--- a/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt
++++ b/engine/src/main/kotlin/studio/engine/query/VisibleToolOptions.kt
+@@ -158,7 +158,7 @@ private val TAKES =
+         "clock" to { frame, input -> visibleClockTarget(frame, input) },
+         "compare" to { frame, input -> frame.pickerRow(this, input.target) },
+         "film" to { frame, input -> visibleFilmTarget(frame, input.target) },
+-        "leak" to { frame, input -> frame.leak()?.holds(input.target) == true },
++        "leak" to { frame, input -> frame.leak(known(frame))?.holds(input.target) == true },
+         BENCH to { frame, input -> visibleSound(frame, input.target) },
+         TIMELINE to { frame, input -> standsOnLine(frame, input.target, listed = true) },
+         UNLOCK to { frame, input -> frame.acceptsCode(input.target) },
+diff --git a/engine/src/main/kotlin/studio/engine/session/SessionPast.kt b/engine/src/main/kotlin/studio/engine/session/SessionPast.kt
+index 94fcdb8..44d2959 100644
+--- a/engine/src/main/kotlin/studio/engine/session/SessionPast.kt
++++ b/engine/src/main/kotlin/studio/engine/session/SessionPast.kt
+@@ -1,13 +1,18 @@
+ package studio.engine.session
+ 
+ import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.PersistentSet
+ import kotlinx.collections.immutable.persistentListOf
++import kotlinx.collections.immutable.persistentSetOf
++import kotlinx.collections.immutable.toPersistentSet
+ import kotlinx.coroutines.withContext
+ import studio.engine.casefile.Book
+ import studio.engine.casefile.book
+ import studio.engine.director.RevealedWorld
+ import studio.engine.query.NotebookPage
++import studio.engine.query.faces
+ import studio.engine.world.SeasonState
++import studio.kernel.ContactId
+ import studio.kernel.ThreadId
+ import kotlin.coroutines.CoroutineContext
+ 
+@@ -39,6 +44,21 @@ internal class SessionPast(
+         return ends.map { frame.copy(view = it, status = SessionStatus.EPISODE_ENDED) }
+     }
+ 
++    @Volatile private var before: Pair<Long, PersistentSet<ContactId>>? = null
++
++    /** Everybody whom he had met when this evening began. They stay the same while a playback runs. */
++    suspend fun met(frame: SessionState): PersistentSet<ContactId> {
++        before?.takeIf { it.first == frame.playback }?.let { return it.second }
++        val met = evenings(frame).flatMap { it.faces() }.toPersistentSet()
++        // An evening that went while its past was being read leaves nothing for the next one.
++        if (actor.state.value.playback == frame.playback) before = frame.playback to met
++        return met
++    }
++
++    /** The same without waiting, for an answer. Whoever asks him for a face has waited for [met] before he drew them. */
++    fun known(frame: SessionState): PersistentSet<ContactId> =
++        before?.takeIf { it.first == frame.playback }?.second ?: persistentSetOf()
++
+     /** Null once [frame] belongs to a run that is over. */
+     suspend fun book(frame: SessionState): Book? {
+         val (season) = boundary { it.playback == frame.playback } ?: return null
+diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+index 77f23ac..2b8e117 100644
+--- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
++++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+@@ -259,6 +259,13 @@ public class TitleSession(
+     @JvmSynthetic
+     internal suspend fun evenings(frame: SessionState): List<SessionState> = past.evenings(frame)
+ 
++    /** Whom he had met when this evening began. The first question of a playback waits for the past, later ones do not. */
++    @JvmSynthetic
++    internal suspend fun met(frame: SessionState): PersistentSet<ContactId> = past.met(frame)
++
++    @JvmSynthetic
++    internal fun known(frame: SessionState): PersistentSet<ContactId> = past.known(frame)
++
+     /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
+         pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
+diff --git a/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt b/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt
+index 1321cf4..8970e0b 100644
+--- a/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt
++++ b/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt
+@@ -110,6 +110,24 @@ internal class LabelPageTest {
+         )
+     }
+ 
++    /** A scrawl is somebody he has not met. Whoever stood at his door last night is no such person. */
++    @Test
++    fun whomHeMetLastEveningSignsWithAName() {
++        val door = story(Op.Enter(OpContext.InScene), say(RASK, "Come in.")).pack
++        twoEvenings(door, story().pack) { session ->
++            val frame = session.state.value
++            val paper = paper(log("desk", home.episode + 1))
++            assertEquals(listOf("Front desk", null, "Rask was here"), Ledgers.page(frame, paper)?.lines?.get(1)?.words())
++            val met = wait { Ledgers.met(session, frame) }
++            assertEquals(setOf(ONA, RASK), met)
++            val lines = assertNotNull(Ledgers.page(frame, paper, met)).lines
++            assertEquals(listOf("Front desk", "rask", "Rask was here"), lines[1].words())
++            assertEquals(listOf("Rask", null, "still here"), lines[2].words(), "Tove is a stranger still")
++            assertEquals(emptySet(), wait { Ledgers.met(session, frame.copy(playback = frame.playback.dec())) })
++            assertEquals(met, wait { Ledgers.met(session, frame) }, "a frame of another run changes nothing")
++        }
++    }
++
+     @Test
+     fun onlyARegisterOfThisEpisodeHasLines() {
+         val frame = story().frame()
+diff --git a/engine/src/test/kotlin/studio/engine/query/LeakAnswerTest.kt b/engine/src/test/kotlin/studio/engine/query/LeakAnswerTest.kt
+index a953b39..3f3636f 100644
+--- a/engine/src/test/kotlin/studio/engine/query/LeakAnswerTest.kt
++++ b/engine/src/test/kotlin/studio/engine/query/LeakAnswerTest.kt
+@@ -149,6 +149,24 @@ internal class LeakAnswerTest {
+         }
+     }
+ 
++    /** Rask stood at his door last night and has not written since. */
++    @Test
++    fun whomHeMetLastEveningCanBeNamed() {
++        val door = listOf(Op.Enter(OpContext.InScene), say(RASK, "Come in."))
++        val last = EpisodePack(fixture.second.header, door + Op.Lock("End", true))
++        twoEvenings(last, ask(faces + ContactTarget(RASK))) { session ->
++            val frame = session.state.value
++            assertEquals(persistentListOf(ONA, TOVE), Ledgers.leak(frame)?.faces, "this evening alone")
++            val met = wait { Ledgers.met(session, frame) }
++            assertEquals(setOf(RASK), met)
++            assertEquals(persistentListOf(ONA, TOVE, RASK), Ledgers.leak(frame, met)?.faces)
++            assertEquals(listOf(0, 1, 2), session.localToolOptions(frame, 9, 0).map { it.index }, "the list names him too")
++            assertTrue(Ledgers.name(session, frame, RASK) { error("He is an answer") })
++            time.advanceUntilIdle()
++            assertTrue(FlagId("WAY2") in session.state.value.view.raw.flags)
++        }
++    }
++
+     @Test
+     fun heMayWalkAwayAndLookAndComeBack() =
+         play(ask(faces)) { frame ->
+diff --git a/engine/src/test/kotlin/studio/engine/query/TwoEvenings.kt b/engine/src/test/kotlin/studio/engine/query/TwoEvenings.kt
+new file mode 100644
+index 0000000..e5b997d
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/query/TwoEvenings.kt
+@@ -0,0 +1,77 @@
++package studio.engine.query
++
++import kotlinx.coroutines.launch
++import studio.engine.MemoryFileSpace
++import studio.engine.SamplePacks
++import studio.engine.SaveRig
++import studio.engine.director.DirectorMode
++import studio.engine.director.Pace
++import studio.engine.sample
++import studio.engine.save.AtomicStore
++import studio.engine.session.Intent
++import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.script.model.ir.EpisodePack
++import kotlin.test.assertEquals
++
++/** Two evenings of one season through the session and its save, so the second one has a past. [look] sees the second. */
++internal fun twoEvenings(
++    first: EpisodePack,
++    second: EpisodePack,
++    look: SaveRig.(TitleSession) -> Unit,
++) {
++    val title = sample().first.copy(cast = watchCast)
++    val source =
++        SamplePacks { id, number ->
++            val (_, ops, asks) = if (number == FIRST) first else second
++            val direction = if (number == FIRST) first.direction else second.direction
++            val header = sample(id, number).second.header
++            title to EpisodePack(header, ops, asks, direction = direction).withHashes()
++        }
++    SaveRig(AtomicStore(MemoryFileSpace()), source = source).use { rig ->
++        val session = rig.open()
++        session.intent(Intent.SetPace(Pace.INSTANT))
++        rig.follow(session)
++        assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
++        session.intent(Intent.StartEpisode(SECOND))
++        rig.follow(session)
++        rig.look(session)
++        rig.close(session)
++    }
++}
++
++/** Goes where the story calls and sends what is ready, until it asks or ends. */
++private fun SaveRig.follow(session: TitleSession) {
++    time.advanceUntilIdle()
++    while (true) {
++        val screen = session.state.value.director
++        val next = screen.notices.lastOrNull()
++        when {
++            screen.mode == DirectorMode.WAITING_FOCUS && next != null -> {
++                session.intent(if (screen.locked) Intent.Unlock(next) else Intent.Focus(next.context))
++            }
++
++            screen.ready != null -> {
++                session.intent(Intent.Play(Input.Send))
++            }
++
++            else -> {
++                return
++            }
++        }
++        time.advanceUntilIdle()
++    }
++}
++
++/** What a screen gets that waits for it. */
++internal fun <T : Any> SaveRig.wait(read: suspend () -> T): T {
++    var found: T? = null
++    time.scope.launch { found = read() }
++    time.advance(NOW)
++    return checkNotNull(found)
++}
++
++private const val FIRST = 1
++private const val SECOND = 2
++private const val NOW = 0L
+diff --git a/engine/src/test/kotlin/studio/engine/query/WatcherViewTest.kt b/engine/src/test/kotlin/studio/engine/query/WatcherViewTest.kt
+index b4be3bc..4246370 100644
+--- a/engine/src/test/kotlin/studio/engine/query/WatcherViewTest.kt
++++ b/engine/src/test/kotlin/studio/engine/query/WatcherViewTest.kt
+@@ -1,13 +1,19 @@
+ package studio.engine.query
+ 
+ import kotlinx.collections.immutable.toPersistentList
++import studio.engine.SaveRig
+ import studio.engine.director.RevealedWorld
+ import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+ import studio.engine.world.Item
++import studio.kernel.StoryClock
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.Op
+ import studio.script.model.story.WatchRule
++import studio.script.model.story.WatchTable
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -17,6 +23,8 @@ import kotlin.test.assertNull
+ // The numbers are items and ops of the small stories written beside them.
+ @Suppress("MagicNumber")
+ internal class WatcherViewTest {
++    private val night = StoryInstant(StoryDate(2020, 3, 2), StoryClock(1_320))
++
+     private fun shown(
+         rule: String = "lamp",
+         thread: ThreadId = ONA_CHAT,
+@@ -84,6 +92,59 @@ internal class WatcherViewTest {
+         )
+     }
+ 
++    /** Three messages on the first evening, one on the second, and the row that gives him away. */
++    private fun evenings(
++        first: WatchRule?,
++        second: WatchRule,
++        look: (SaveRig, TitleSession) -> Unit,
++    ) {
++        val rows = List(3) { say(ONA, "Line $it", night + it.toLong()) }
++        val then = WatchStory(emptyList(), listOf(inThread(ONA_CHAT)) + rows, direction = table(first)).pack
++        val now = WatchStory(emptyList(), listOf(inThread(ONA_CHAT), say(ONA), shown()), direction = table(second)).pack
++        twoEvenings(then, now) { session -> look(this, session) }
++    }
++
++    private fun table(rule: WatchRule?) =
++        if (rule == null) emptyMap() else WatchTable.TABLE.run { mapOf(name to encode(WatchTable(listOf(rule)))) }
++
++    /** The shoe and the key are from last night. A page that begins this evening would leave them out. */
++    @Test
++    fun whatHeReadOnEarlierEveningsStandsOnThePage() {
++        for ((first, second, read) in listOf(
++            Triple(rule(until = 3), rule(), listOf(1, 2)),
++            Triple(rule(from = 2), rule(), listOf(2, 3)),
++            Triple(rule(until = 3), rule(past = true), listOf(1, 2, 3)),
++            Triple(null, rule(), emptyList()),
++            Triple(null, rule(past = true), listOf(1, 2, 3)),
++            Triple(rule("desk", TOVE), rule(), emptyList()),
++        )) {
++            evenings(first, second) { rig, session ->
++                val frame = session.state.value
++                val now = assertNotNull(Watch.seen(frame, 2))
++                assertEquals(Triple(2, RASK, 2), Triple(now.episode, now.reader, now.total))
++                val then = rig.wait { Watch.before(session, frame, 2) }.single()
++                assertEquals(Triple(1, RASK, ONA_CHAT), Triple(then.episode, then.reader, then.thread))
++                assertEquals(read, (0..9).filter { it in then }, "$first, $second")
++                assertEquals(read.lastOrNull()?.let { night + it.dec().toLong() }, then.until)
++                assertEquals(emptyList(), rig.wait { Watch.before(session, frame, 1) }, "an ordinary message opens nothing")
++                val over = frame.copy(playback = frame.playback.dec())
++                assertEquals(emptyList(), rig.wait { Watch.before(session, over, 2) })
++            }
++        }
++    }
++
++    @Test
++    fun hisLastMinuteIsThatOfTheLastMessageHeRead() {
++        val lines = List(3) { say(ONA, "Line $it", night + it.toLong()) }
++        val until = { rule: WatchRule ->
++            val story = WatchStory(listOf(rule), listOf(inThread(ONA_CHAT)) + lines + shown())
++            assertNotNull(story.at().seen(4)).until
++        }
++        assertEquals(night + 1L, until(rule(until = 3)))
++        assertEquals(night + 2L, until(rule()), "the row that gives him away is no message")
++        assertNull(until(rule(from = 4)))
++    }
++
+     @Test
+     fun whatIsStillHiddenIsNeitherReadNorCounted() {
+         val cut = question("CUT" to listOf(say(PLAYER, "After")))
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatchedEvenings.kt b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatchedEvenings.kt
+new file mode 100644
+index 0000000..07f7951
+--- /dev/null
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatchedEvenings.kt
+@@ -0,0 +1,43 @@
++package studio.apps.chat.watch
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import studio.apps.chat.earlierEpisodes
++import studio.apps.chat.hasEarlierEpisodes
++import studio.apps.chat.live.ChatPlayback
++import studio.engine.query.Watch
++import studio.kernel.StoryInstant
++import studio.script.model.words.P53Words
++import studio.ui.phone.plugin.AppPluginHost
++
++private const val DAY = 1_440L
++
++/** The page with the evenings before this one above it. Null until they are read, as in the chat below. */
++@Composable
++internal fun WatchedPage.withEvenings(playback: ChatPlayback?): WatchedPage? {
++    if (playback?.hasEarlierEpisodes != true) return this
++    var whole by remember(this, playback) { mutableStateOf<WatchedPage?>(null) }
++    LaunchedEffect(this, playback) {
++        whole = after(playback.earlierEpisodes(thread), Watch.before(playback.session, frame, pill))
++    }
++    return whole
++}
++
++/** Whose eyes these are, and the minute of the last message that he read: "Rask, until 22:14". */
++internal fun WatchedPage.eyes(host: AppPluginHost): String {
++    val name =
++        host.title.cast.contacts
++            .find { it.id == reader }
++            ?.name
++            .orEmpty()
++    val time = until?.since(frame.storyClock) ?: return name
++    return host.lex.text(P53Words.EYES, "name" to name, "time" to time)
++}
++
++/** Last night needs no date. The day is only said when a whole one lies between. */
++private fun StoryInstant.since(now: StoryInstant?): String =
++    if (now == null || now - this < DAY) clock.format() else "${date.format()}, ${clock.format()}"
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatchedRows.kt b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatchedRows.kt
+index de110c6..8e5f1a8 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatchedRows.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatchedRows.kt
+@@ -5,8 +5,11 @@ import studio.apps.chat.timeline.MessageRow
+ import studio.apps.chat.timeline.RevealedRows
+ import studio.engine.query.Timeline
+ import studio.engine.query.Watch
++import studio.engine.session.HistoryItem
+ import studio.engine.session.SessionState
+ import studio.engine.world.Item
++import studio.kernel.ContactId
++import studio.kernel.StoryInstant
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.OpContext
+ 
+@@ -37,14 +40,34 @@ internal fun sight(
+ internal class WatchedPage(
+     /** The words of the story that gave the conversation away. */
+     val line: String,
+-    val rows: RevealedRows,
++    val frame: SessionState,
++    val pill: Int,
+     private val seen: Watch.Seen,
++    earlier: List<HistoryItem> = emptyList(),
++    private val before: List<Watch.Seen> = emptyList(),
+ ) {
+     val thread: ThreadId get() = seen.thread
++    val reader: ContactId get() = seen.reader
++    val rows: RevealedRows =
++        RevealedRows(Timeline(frame.view.items(OpContext.InThread(thread)), null, null, null, null), earlier)
++
++    /** The minute of the last message he read, on whichever evening that was. */
++    val until: StoryInstant? get() = (before + seen).mapNotNull { it.until }.lastOrNull()
++
++    fun after(
++        earlier: List<HistoryItem>,
++        before: List<Watch.Seen>,
++    ): WatchedPage = WatchedPage(line, frame, pill, seen, earlier, before)
+ 
+     fun row(fromTheEnd: Int): MessageRow = rows.row(rows.size.dec() - fromTheEnd)
+ 
+-    fun read(item: Item): Boolean = item.seq in seen
++    /** A row of an earlier evening, whose files and actions this one does not have. */
++    fun past(row: MessageRow): Boolean = rows.historyAt(row.index) != null
++
++    fun read(row: MessageRow): Boolean {
++        val past = rows.historyAt(row.index) ?: return row.item.seq in seen
++        return before.any { it.episode == past.episode && past.item.seq in it }
++    }
+ }
+ 
+ internal fun SessionState.gives(row: Item.Pill): Boolean = Watch.seen(this, row.seq) != null
+@@ -54,6 +77,5 @@ internal fun SessionState.watched(
+     line: String,
+ ): WatchedPage? {
+     val seen = Watch.seen(this, pill) ?: return null
+-    val items = view.items(OpContext.InThread(seen.thread))
+-    return WatchedPage(line, RevealedRows(Timeline(items, null, null, null, null)), seen)
++    return WatchedPage(line, this, pill, seen)
+ }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherScreen.kt b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherScreen.kt
+index 07dd077..2c95b12 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherScreen.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/watch/WatcherScreen.kt
+@@ -26,6 +26,9 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.IntSize
+ import androidx.compose.ui.unit.dp
+ import studio.apps.chat.ChatStrings
++import studio.apps.chat.chatPlayback
++import studio.apps.chat.composer.CHAT_TARGET_DP
++import studio.apps.chat.earlierEvent
+ import studio.apps.chat.earlierText
+ import studio.apps.chat.media.liveAttachment
+ import studio.apps.chat.media.mediaTheme
+@@ -53,6 +56,7 @@ import studio.script.model.ir.Body
+ import studio.script.model.words.P53Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Pill
++import studio.ui.kit.components.Text
+ import studio.ui.phone.plugin.AppPluginHost
+ 
+ private const val UNREAD_ALPHA = 0.38f
+@@ -75,17 +79,21 @@ internal fun watcherScreen(
+     val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
+     val context = LocalContext.current
+     val contrast = remember(context, page) { context.wantsStrongLetters() }
++    val playback = host.chatPlayback()
+     titledPage(page.line, host.lex.text(LexKeys.CHAT_BACK), close) {
++        val whole = page.withEvenings(playback) ?: return@titledPage
++        val head = Modifier.padding(start = CHAT_TARGET_DP.dp, end = Studio.dimens.space12, bottom = Studio.dimens.space8)
++        Text(remember(whole, host) { whole.eyes(host) }, head, style = Studio.type.label)
+         conversationViewport { width, area ->
+             val selection = remember(page) { ConversationSelection {} }
+             val graphics = rememberMessageGraphics(host, thread, width, player.id, selection)
+-            val rows = remember(host, page, graphics) { WatcherRows(host, page, graphics, selection, width) }
+-            val list = remember(page) { page.rows.stream(dots = false, narrating = false, earlierLabel = null) }
++            val rows = remember(host, whole, graphics) { WatcherRows(host, whole, graphics, selection, width) }
++            val list = remember(whole) { whole.rows.stream(dots = false, narrating = false, earlierLabel = null) }
+             CompositionLocalProvider(rememberChatMedia(host, thread.id, IntSize(width, width))) {
+                 mediaTheme(words = host.lex) {
+                     timelineRows(list, rememberLazyListState(), area, RowAlignment(false)) { index ->
+-                        val row = page.row(index)
+-                        rows.row(row, sight(page.read(row.item), contrast))
++                        val row = whole.row(index)
++                        rows.row(row, list.key(index), sight(whole.read(row), contrast))
+                     }
+                 }
+             }
+@@ -96,7 +104,7 @@ internal fun watcherScreen(
+ /** The chat's own row shapes with the chat's own spaces between them. */
+ private class WatcherRows(
+     private val host: AppPluginHost,
+-    page: WatchedPage,
++    private val page: WatchedPage,
+     private val graphics: MessageGraphics,
+     private val selection: ConversationSelection,
+     private val width: Int,
+@@ -110,6 +118,7 @@ private class WatcherRows(
+     @Composable
+     fun row(
+         row: MessageRow,
++        key: Long,
+         sight: Sight,
+     ) {
+         if (row.item.endsCall(row.previous, thread)) return
+@@ -124,7 +133,7 @@ private class WatcherRows(
+                 Pill(words.dateLabel(it, today), modifier = Modifier.padding(vertical = Studio.dimens.space8))
+             }
+             Box(Modifier.dimmed(sight == Sight.DIMMED).semantics(mergeDescendants = true) {}) {
+-                draw(row)
++                draw(row, key)
+                 // It lies in the last corner of the row, so it is spoken after the words and the time.
+                 if (sight != Sight.READ) {
+                     Spacer(
+@@ -140,14 +149,21 @@ private class WatcherRows(
+     }
+ 
+     @Composable
+-    private fun draw(row: MessageRow) {
+-        val item = row.item as? Item.Bubble ?: return eventRow(row.item, host, events, thread, row.next)
++    private fun draw(
++        row: MessageRow,
++        key: Long,
++    ) {
++        val past = page.past(row)
++        if (past) row.item.earlierEvent(host.lex)?.let { return Pill(it) }
++        val shown = row.item as? Item.Bubble ?: return eventRow(row.item, host, events, thread, row.next)
++        // The files of an earlier evening lie in another pack, so there a picture is its words, as in the chat.
++        val item = if (past) shown.copy(body = Body.Text(shown.body.earlierText(host.lex))) else shown
+         graphics.groupRow(item, row.first, row.last) {
+             if (item.meta.forwarded) {
+                 val label = host.lex.text(LexKeys.CHAT_FORWARDED)
+-                forwardedMessage(label, item.from == graphics.cast.player, Modifier) { bubble(row, item) }
++                forwardedMessage(label, item.from == graphics.cast.player, Modifier) { bubble(row, item, key) }
+             } else {
+-                bubble(row, item)
++                bubble(row, item, key)
+             }
+         }
+     }
+@@ -156,9 +172,11 @@ private class WatcherRows(
+     private fun bubble(
+         row: MessageRow,
+         item: Item.Bubble,
++        key: Long,
+     ) {
+         if (item.body is Body.Text) {
+-            val input = remember(row) { graphics.cast.input(item, row.first, row.previous.typedAt()) }
++            val input =
++                remember(row, key) { graphics.cast.input(item, row.first, row.previous.typedAt()).copy(key = key) }
+             graphics.drawMessage(item, input, row.last, Modifier, selection)
+             return
+         }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/WatchedConversation.kt b/apps/chat/src/test/kotlin/studio/apps/chat/WatchedConversation.kt
+index c6d6fde..4905252 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/WatchedConversation.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/WatchedConversation.kt
+@@ -1,11 +1,16 @@
+ package studio.apps.chat
+ 
++import kotlinx.coroutines.CoroutineDispatcher
+ import studio.engine.director.Pace
++import studio.engine.save.AtomicStore
+ import studio.engine.session.Intent
++import studio.engine.session.SessionStorage
++import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+ import studio.engine.world.Item
+ import studio.kernel.AppId
+ import studio.kernel.ContactId
++import studio.kernel.StoryInstant
+ import studio.script.model.ir.AssetRef
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.EpisodePack
+@@ -16,7 +21,9 @@ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.WatchRule
+ import studio.script.model.story.WatchTable
+ import studio.script.model.story.WatchWay
++import studio.testkit.VirtualDirector
+ import studio.ui.phone.plugin.AppRoute
++import kotlin.coroutines.ContinuationInterceptor
+ 
+ /** Five messages, and a laptop that had some of them before somebody's eyes. The row behind them gives it away. */
+ @Suppress("MagicNumber") // Places in a story of ten ops.
+@@ -26,6 +33,8 @@ internal class WatchedConversation(
+     line: String = LINE,
+     rule: String = "desk",
+     third: Body = Body.Text("My left shoe drinks the whole street."),
++    /** The minute of the first message. Each of the five comes one later. */
++    private val since: StoryInstant? = null,
+ ) {
+     private val me = ContactId("player")
+     private val tove = ChannelFixture.TOVE
+@@ -35,25 +44,30 @@ internal class WatchedConversation(
+     private val ops =
+         listOf(
+             Op.Enter(OpContext.InThread(chat)),
+-            Op.Say(tove, Body.Text("Is the boat empty?")),
+-            Op.Say(me, Body.Text("There is a spare key.")),
+-            Op.Say(tove, third),
+-            Op.Say(me, Body.Text("Where are your boots?")),
+-            Op.Say(tove, Body.Text("At his. With the lamp and the laptop.")),
++            Op.Say(tove, Body.Text("Is the boat empty?"), minute(0)),
++            Op.Say(me, Body.Text("There is a spare key."), minute(1)),
++            Op.Say(tove, third, minute(2)),
++            Op.Say(me, Body.Text("Where are your boots?"), minute(3)),
++            Op.Say(tove, Body.Text("At his. With the lamp and the laptop."), minute(4)),
+             Op.Sys(SysEvent("watch.seen", fields)),
+             Op.Say(me, Body.Text("Shut it.")),
+             Op.Say(tove, Body.Text("He was there the whole time.")),
+             Op.Lock("Done", true),
+         )
++
++    private fun minute(after: Int): StoryInstant? = since?.let { it + after.toLong() }
++
+     private val rules =
+         listOf(WatchRule("desk", ContactId("ona"), tove, listOf(chat), WatchWay.LINKED, from = from, until = until))
+     val pack: EpisodePack =
+         EpisodePack(
+             ArtworkEpisode().pack.header,
+             ops,
+-            direction = WatchTable.TABLE.run { mapOf(name to encode(WatchTable(rules))) },
++            direction = table(rules),
+         ).withAssets(false, third.assets()).withHashes()
+ 
++    private fun table(rules: List<WatchRule>) = WatchTable.TABLE.run { mapOf(name to encode(WatchTable(rules))) }
++
+     val route = AppRoute(AppId("chat"), chat)
+ 
+     private fun Body.assets(): List<AssetRef> =
+@@ -66,6 +80,44 @@ internal class WatchedConversation(
+     /** The player has written twice and the row about the laptop is on the screen. */
+     fun given(): MediaSession = started(title, pack, Pace.INSTANT).also { time -> repeat(TWICE) { time.sendNext() } }
+ 
++    /** The same on the second evening. Last night Tove wrote two messages, and he read the first of them. */
++    fun givenAfterLastNight(night: StoryInstant): MediaSession {
++        val said = listOf(FIRST_NIGHT, SECOND_NIGHT).mapIndexed { at, it -> Op.Say(tove, Body.Text(it), night + at.toLong()) }
++        val rule = WatchRule("desk", ContactId("ona"), tove, listOf(chat), WatchWay.LINKED, from = FIRST, until = TWICE)
++        val last = listOf(ops.first()) + said + Op.Lock("Done", true)
++        val evenings = listOf(last to table(listOf(rule)), ops to table(rules)).mapIndexed { at, (story, table) ->
++            EpisodePack(pack.header.copy(episode = at.inc(), assetRefs = emptyList()), story, direction = table).withHashes()
++        }
++        val time: MediaSession =
++            VirtualDirector(
++                { scope, clock ->
++                    val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                    TitleSession(
++                        scope,
++                        title,
++                        evenings.first(),
++                        clock,
++                        dispatcher = queue,
++                        episodes = { evenings[it.dec()] },
++                        storage = SessionStorage(AtomicStore(ExchangeDisk()), queue),
++                    )
++                },
++                { it.state },
++            )
++        time.director.intent(Intent.SetPace(Pace.INSTANT))
++        time.unlock()
++        time.director.intent(Intent.StartEpisode(TWICE))
++        time.advanceUntilIdle()
++        time.unlock()
++        repeat(TWICE) { time.sendNext() }
++        return time
++    }
++
++    private fun MediaSession.unlock() {
++        director.intent(Intent.Unlock())
++        focus(chat)
++    }
++
+     fun pill(time: MediaSession): Item.Pill =
+         time.director.state.value.view
+             .items(OpContext.InThread(chat))
+@@ -74,6 +126,8 @@ internal class WatchedConversation(
+ 
+     companion object {
+         const val LINE = "The laptop is awake. Our chat is still open on it."
++        const val FIRST_NIGHT = "The lamp is yours."
++        const val SECOND_NIGHT = "The matches lie behind it."
+         const val FIRST = 0
+         const val HALF = 4
+         private const val TWICE = 2
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/WatcherScreenTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/WatcherScreenTest.kt
+index 3266c46..61b4906 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/WatcherScreenTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/WatcherScreenTest.kt
+@@ -12,8 +12,12 @@ import org.robolectric.annotation.Config
+ import studio.apps.chat.WatchedConversation.Companion.LINE
+ import studio.apps.chat.watch.Sight
+ import studio.apps.chat.watch.sight
++import studio.kernel.StoryClock
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
+ import studio.script.model.ir.Body
+ import studio.ui.kit.StudioTheme
++import studio.ui.testkit.audit.readAloud
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -34,8 +38,9 @@ internal class WatcherScreenTest {
+ 
+     private fun WatchedConversation.play(
+         viewport: ChatViewport = ChatViewport(),
++        given: MediaSession = given(),
+         check: ComposeView.(MediaSession) -> Unit,
+-    ) = given().use { time ->
++    ) = given.use { time ->
+         val phone = InstalledChat(time.director, title, pack)
+         val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
+         withConversation(viewport, {
+@@ -130,6 +135,49 @@ internal class WatcherScreenTest {
+         }
+     }
+ 
++    /** Whose eyes, and until when: without it the page looks like the player's own chat. */
++    @Test
++    fun theHeadNamesTheReaderAndHisLastMinute() {
++        for ((conversation, head) in listOf(
++            WatchedConversation(since = night) to "Ona, until 22:12",
++            WatchedConversation(from = 6, until = null, since = night) to "Ona",
++        )) {
++            conversation.play {
++                press(LINE)
++                val heard = readAloud()
++                assertEquals(1, heard.count { it == head }, "$heard")
++                val under = chatNodes().single { it.label() == head }.boundsInRoot
++                assertTrue(under.top >= chatNodes().single { it.label() == LINE }.boundsInRoot.bottom)
++                assertTrue(under.bottom <= messages().minOf { node(it).top }, "above the rows")
++            }
++        }
++    }
++
++    private fun ComposeView.node(row: Row) = chatNodes().single { it.spoken() == row.spoken }.boundsInRoot
++
++    /** The shoe and the key were last night. They stand on his page as he had them, above tonight. */
++    @Test
++    fun whatHeReadLastNightStandsAboveTonight() {
++        val conversation = WatchedConversation(from = 6, until = null)
++        conversation.play(ChatViewport(height = 1200), conversation.givenAfterLastNight(night)) { time ->
++            time.advanceUntilIdle()
++            layoutChat()
++            press(LINE)
++            time.advanceUntilIdle()
++            layoutChat()
++            val (first, second) =
++                listOf(WatchedConversation.FIRST_NIGHT, WatchedConversation.SECOND_NIGHT).map { words ->
++                    chatNodes().single { words in it.spoken() }
++                }
++            assertFalse(NOT_READ in first.spoken(), "he had it before his eyes")
++            assertTrue(second.spoken().endsWith(NOT_READ))
++            assertTrue(first.boundsInRoot.top < second.boundsInRoot.top)
++            assertEquals(5, messages().count { it.spoken.endsWith(NOT_READ) })
++            assertTrue(second.boundsInRoot.bottom <= node(messages().first()).top)
++            assertTrue("Ona, until 22:10" in readAloud(), "his last minute is from last night")
++        }
++    }
++
+     /** What lies between the second and the fourth message. */
+     private fun ComposeView.third(): List<SemanticsNode> {
+         val above = chatNodes().first { "a spare key" in it.spoken() }.boundsInRoot.bottom
+@@ -179,6 +227,7 @@ internal class WatcherScreenTest {
+     }
+ 
+     private companion object {
++        val night = StoryInstant(StoryDate(2020, 3, 2), StoryClock(1_330))
+         val SENTENCES = listOf("Is the boat empty?", "a spare key", "My left shoe", "your boots", "With the lamp")
+     }
+ }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/WatcherShotsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/WatcherShotsTest.kt
+index f000cfe..2c9c706 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/WatcherShotsTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/WatcherShotsTest.kt
+@@ -9,6 +9,9 @@ import org.robolectric.RuntimeEnvironment
+ import org.robolectric.annotation.Config
+ import studio.apps.chat.watch.watched
+ import studio.apps.chat.watch.watcherScreen
++import studio.kernel.StoryClock
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
+ import studio.ui.kit.StudioTheme
+ import studio.ui.testkit.ShotConfig
+ import kotlin.test.Test
+@@ -19,6 +22,7 @@ import kotlin.test.assertTrue
+ @Config(sdk = [Config.NEWEST_SDK])
+ internal class WatcherShotsTest {
+     private val quiet = ShotConfig(360, 640)
++    private val night = StoryInstant(StoryDate(2020, 3, 2), StoryClock(1_330))
+     private val every =
+         listOf(1f, ShotConfig.ACCESSIBLE_FONT).flatMap { scale ->
+             listOf(false, true).map { quiet.copy(dark = it, fontScale = scale) }
+@@ -59,19 +63,19 @@ internal class WatcherShotsTest {
+     }
+ 
+     @Test
+-    fun halfRead() = WatchedConversation().page("watcher-half", every)
++    fun halfRead() = WatchedConversation(since = night).page("watcher-half", every)
+ 
+     @Test
+-    fun noneRead() = WatchedConversation(from = 6, until = null).page("watcher-none", every.take(2))
++    fun noneRead() = WatchedConversation(from = 6, until = null, since = night).page("watcher-none", every.take(2))
+ 
+     @Test
+-    fun allRead() = WatchedConversation(until = null).page("watcher-all", every.take(2))
++    fun allRead() = WatchedConversation(until = null, since = night).page("watcher-all", every.take(2))
+ 
+     @Test
+     fun halfReadWithStrongLetters() {
+         val settings = RuntimeEnvironment.getApplication().contentResolver
+         Settings.Secure.putInt(settings, "high_text_contrast_enabled", 1)
+-        WatchedConversation().page("watcher-lined", every.take(2))
++        WatchedConversation(since = night).page("watcher-lined", every.take(2))
+     }
+ 
+     /** The chat it stands in, with the row that can be opened. */
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P53Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P53Words.kt
+index 0439246..13c9447 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P53Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P53Words.kt
+@@ -20,6 +20,9 @@ public object P53Words {
+     /** The last line of the way that needs no phone. The other ways name their app there. */
+     public const val IN_PERSON: String = "watch.in.person"
+ 
++    /** Under the heading of somebody else's view: whose eyes these are, and when he last read. */
++    public const val EYES: String = "watch.eyes"
++
+     /** Spoken at the end of a row that somebody else never had before his eyes. */
+     public const val NOT_READ: String = "watch.not.read"
+ 
+@@ -82,6 +85,7 @@ public object P53Words {
+                 ),
+             WAYS to Line("Kaise batayein", "कैसे बताएँ", "How to tell it"),
+             IN_PERSON to Line("Aamne-saamne", "आमने-सामने", "In person"),
++            EYES to Line("{name}, {time} tak", "{name}, {time} तक", "{name}, until {time}"),
+             NOT_READ to Line("nahin padha", "नहीं पढ़ा", "not read"),
+             LIST_OPTIONS to Line("Aur vikalp", "और विकल्प", "More options"),
+             DEVICES to
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt
+index 96b2b78..e0921e2 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt
+@@ -44,6 +44,7 @@ import studio.ui.kit.components.PaperLines
+ import studio.ui.kit.components.PaperMargin
+ import studio.ui.kit.components.PrimaryButton
+ import studio.ui.phone.plugin.rememberAnswerPrompt
++import studio.ui.phone.plugin.rememberMet
+ import studio.ui.phone.shell.LocalAnswerMiss
+ 
+ /** What hangs on a thing that he keeps. Nothing, until he can open the paper. */
+@@ -55,7 +56,8 @@ internal fun mountedLabel(
+     val owner = links?.bookmarks?.owner ?: return
+     if (pin == null) return
+     val frame = owner.state.collectAsState().value
+-    val label = remember(owner, pin, frame) { LabelState.of(owner, pin) } ?: return
++    val met = rememberMet(owner) ?: return
++    val label = remember(owner, pin, frame, met) { LabelState.of(owner, pin, met) } ?: return
+     val miss = LocalAnswerMiss.current
+     var marked by rememberSaveable(label.asked?.question) { mutableStateOf<Int?>(null) }
+     custodyLabel(label, marked, { marked = it }) { gap -> Ledgers.name(owner, owner.state.value, gap, miss) }
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/custody/LabelState.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/custody/LabelState.kt
+index b0c04a9..924d585 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/custody/LabelState.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/custody/LabelState.kt
+@@ -3,6 +3,7 @@ package studio.apps.evidence.custody
+ import androidx.compose.runtime.Immutable
+ import studio.engine.query.Ledgers
+ import studio.engine.session.TitleSession
++import studio.kernel.ContactId
+ import studio.kernel.PinId
+ import studio.script.model.ir.Target
+ 
+@@ -21,14 +22,15 @@ internal data class LabelState(
+     }
+ 
+     companion object {
+-        /** Null while he has the thing and no paper for it. */
++        /** Null while he has the thing and no paper for it. Whoever is not among the [met] and has not written signs with a scrawl. */
+         fun of(
+             owner: TitleSession,
+             pin: PinId,
++            met: Set<ContactId>,
+         ): LabelState? {
+             val frame = owner.state.value
+             val paper = owner.revealedFiles(frame)?.let { Ledgers.label(frame, it, pin) } ?: return null
+-            val page = Ledgers.page(frame, paper) ?: return null
++            val page = Ledgers.page(frame, paper, met) ?: return null
+             return LabelState(paper.details.name, page, Ledgers.gaps(owner, frame)?.takeIf { it.paper == paper.id })
+         }
+     }
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt
+index 4362339..8114238 100644
+--- a/apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt
+@@ -61,6 +61,7 @@ import studio.ui.testkit.ShotConfig
+ import studio.ui.testkit.audit.readAloud
+ import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.assertEquals
++import kotlin.test.assertFalse
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+@@ -134,21 +135,25 @@ internal class CustodyLabelTest {
+         story().use { run ->
+             val owner = run.director
+             val glove = PinId("P01")
+-            val label = assertNotNull(LabelState.of(owner, glove))
++            val label = assertNotNull(LabelState.of(owner, glove, emptySet()))
+             assertEquals("Bag 31", label.name)
+             assertEquals(5, label.page.lines.size)
+-            assertNull(LabelState.of(owner, PinId("P99")))
++            assertNull(LabelState.of(owner, PinId("P99"), emptySet()))
+             val nobody = stretch("08:05", "12:45")
+             assertEquals(nobody, label.between(1))
+             val pin = sampleInventory(1).single().copy(key = glove.value)
+             val links = EvidenceActions(bookmarks = EvidenceBookmarks(owner, title.manifest))
+             withShell({ dressed { MountedPinDetail(pin, DetailActions({}), links, null) } }) { view ->
+-                assertTrue(view.shellNodes().any { "From the counter" in it.spoken() })
++                val drawn = { view.shellNodes().any { "From the counter" in it.spoken() } }
++                assertFalse(drawn(), "Nobody signs before it is known whom he has met on the evenings before")
++                run.advanceUntilIdle()
++                view.settleShell(PROMPT_FRAMES)
++                assertTrue(drawn())
+                 assertTrue(view.shellNodes().any { it.spoken() == "Between 08:05 and 12:45" })
+             }
+             assertTrue(Ledgers.name(owner, owner.state.value, nobody) { error("It is the answer") })
+             run.advanceUntilIdle()
+-            val after = assertNotNull(LabelState.of(owner, glove), "It stays on the bag")
++            val after = assertNotNull(LabelState.of(owner, glove, emptySet()), "It stays on the bag")
+             assertEquals(label.page, after.page)
+             assertNull(after.asked)
+         }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/leak/LeakPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/leak/LeakPlugin.kt
+index 27ad6db..bbf5700 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/leak/LeakPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/leak/LeakPlugin.kt
+@@ -31,6 +31,7 @@ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.plugin.maskedNumber
++import studio.ui.phone.plugin.rememberMet
+ import studio.ui.phone.shell.LocalAnswerMiss
+ 
+ /** "Those are your words. Who had them from you?" Without a sentence that came back the question stays a list. */
+@@ -50,7 +51,9 @@ public class LeakPlugin(
+         val frame = session.state.collectAsState().value
+         val question = request.interaction
+         // The page stays as it was while it closes, although the question is already gone.
+-        val asked = remember(session, question) { Ledgers.leak(frame)?.takeIf { it.question == question.index } }
++        val met = rememberMet(session) ?: return
++        val asked =
++            remember(session, question, met) { Ledgers.leak(frame, met)?.takeIf { it.question == question.index } }
+         if (asked == null || asked.mine.isEmpty()) {
+             fallback.Surface(request, host)
+             return
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/MetPeople.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/MetPeople.kt
+new file mode 100644
+index 0000000..1fd2302
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/MetPeople.kt
+@@ -0,0 +1,30 @@
++package studio.ui.phone.plugin
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import kotlinx.collections.immutable.PersistentSet
++import kotlinx.collections.immutable.persistentSetOf
++import studio.engine.query.Ledgers
++import studio.engine.session.TitleSession
++import studio.kernel.ContactId
++
++private const val FIRST_EVENING = 1
++
++/**
++ * Whom the player had met when this evening began, for [Ledgers.leak] and [Ledgers.page]. Null until the past is read:
++ * whoever shows faces or names waits, so that nobody is a stranger for one moment and a friend in the next.
++ */
++@Composable
++public fun rememberMet(owner: TitleSession): PersistentSet<ContactId>? {
++    val frame by owner.state.collectAsState()
++    if (frame.episode.episode == FIRST_EVENING) return persistentSetOf()
++    val playback = frame.playback
++    var met by remember(owner, playback) { mutableStateOf<PersistentSet<ContactId>?>(null) }
++    LaunchedEffect(owner, playback) { met = Ledgers.met(owner, owner.state.value) }
++    return met
++}
