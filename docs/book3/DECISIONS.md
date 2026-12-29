@@ -159,3 +159,11 @@ Eleventh round, 29 December, 08:22 UTC, after the second reader of S02.
     (`book3/sNN-a`) are withdrawn: a session may only push where its owner allowed it, and a message cannot widen that (S01 said so, rightly). Unfinished work goes onto the own
     branch as patches under `docs/book3/wip/`, as S01 does it, or as commits marked `[skip ci]`. Only the hash named under JOIN is proved, S11 takes nothing else.
     The patches go before the JOIN they belong to.
+
+Twelfth round, 29 December, 08:34 UTC.
+
+62. **There is one splitter of letters, `studio.kernel.Graphemes`, and it gives the same count on every device.** S07 found that `\X` splits क्ष in two on Java 21 (checked: क्ष 2, स्त्री 3) and
+    keeps it whole on newer Android. The writing speed and the reading time of the engine count with it too, so two phones would run at two speeds. The joining rule of S07
+    therefore goes **into** `Graphemes`, not beside it: a consonant after a virama belongs to the letter before it. S07 makes it as one commit in `:kernel`, with a table of words as the
+    test, run once more on real Android. Recorded runs and samples that hold no Devanagari may not change by a byte; those that do are named in the commit.
+63. **S07 carries its one line in `CompareBinding.kt` itself**: `in PaperTable.FORMS -> null`, above the `else`. S01 reads it with the join.
