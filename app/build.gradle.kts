@@ -97,6 +97,8 @@ dependencies {
     implementation(project(":apps:social"))
     implementation(project(":apps:casefile"))
     implementation(project(":surfaces"))
+    // A robot that knows the way walks through the real screens. It never enters the app.
+    testImplementation(project(":sim"))
 }
 
 androidComponents {
