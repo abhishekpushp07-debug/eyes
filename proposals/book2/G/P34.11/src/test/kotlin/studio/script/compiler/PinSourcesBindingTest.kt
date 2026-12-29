@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import studio.script.compiler.check.Transcription.Level
 import studio.script.compiler.bind.PinSourcesBinding as Binder
 import studio.script.compiler.bind.PinSourcesBinding.Pin
 import studio.script.model.ir.DocMeta
@@ -75,5 +76,35 @@ class PinSourcesBindingTest {
         assertEquals(null, Binder.parseFiles("p", "", null, null))
         val repeated = requireNotNull(Binder.parseFiles("p", "", null, listOf("file(a)", "file( a )")))
         assertEquals(setOf("BIND_PIN_SOURCE_TWICE"), report(repeated).errors)
+    }
+
+    private fun review(value: Pin, release: Boolean) =
+        Binder.reviewEpisode(listOf(value), emptyList(), files, release).single()
+
+    @Test fun episodeVocabularyFiltersOnlyReleaseAdditions() {
+        val other = Pin("q", "EXTRA red", listOf("c"))
+        val stack = pin.copy(description = "“blue” “green”", sources = listOf("a", "b"))
+        val rows = Binder.reviewEpisode(listOf(stack, other), listOf("Tile"), files, true)
+        assertEquals(listOf(Level.OK, Level.NOTE), rows.map { it.level })
+        assertEquals(mapOf("a" to listOf("tile"), "b" to listOf("extra")), rows.first().report.additions)
+        assertEquals(mapOf("a" to emptyList<String>(), "b" to emptyList<String>()), rows.first().additions)
+    }
+
+    @Test fun aMissingPassageOrNewWordBlocksReleaseOnly() {
+        val missing = pin.copy(description = pin.description + " extra “absent”")
+        for (value in listOf(pin, missing)) {
+            assertEquals(Level.WARNING, review(value, false).level)
+            assertEquals(Level.ERROR, review(value, true).level)
+        }
+        assertEquals(listOf("extra"), review(pin, true).additions["b"])
+        assertEquals("absent", review(missing, false).report.passages.last().text)
+    }
+
+    @Test fun structuralErrorsStillBlockDevelopment() {
+        val other = Pin("q", "red", listOf("c"))
+        val rows = Binder.reviewEpisode(listOf(pin, other), emptyList(), files, false)
+        assertEquals(listOf(Level.ERROR, Level.ERROR), rows.map { it.level })
+        assertEquals(Level.ERROR, review(pin.copy(sources = emptyList()), false).level)
+        assertEquals(Level.ERROR, review(pin.copy(sources = listOf("a", "a")), false).level)
     }
 }

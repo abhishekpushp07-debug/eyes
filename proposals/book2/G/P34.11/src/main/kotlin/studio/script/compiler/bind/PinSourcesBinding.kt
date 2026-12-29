@@ -4,6 +4,7 @@ import java.util.Collections
 import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.script.compiler.check.Transcription
+import studio.script.compiler.check.Transcription.Level
 import studio.script.model.ir.Document
 
 internal object PinSourcesBinding {
@@ -29,6 +30,33 @@ internal object PinSourcesBinding {
         val additions: Map<String, List<String>>,
         val errors: Set<String>,
     )
+
+    data class Review(val report: Report, val additions: Map<String, List<String>>, val level: Level)
+
+    /** Supply all paper pins together and all other script text from the same episode. */
+    fun reviewEpisode(
+        pins: List<Pin>,
+        messagesAndOtherPinDescriptions: List<String>,
+        files: Map<String, Document>,
+        release: Boolean,
+        shared: Set<String> = emptySet(),
+    ): List<Review> {
+        val vocabulary = buildSet {
+            messagesAndOtherPinDescriptions.forEach { addAll(Fold.tokens(it)) }
+            pins.forEach { addAll(Fold.tokens(it.description)) }
+        }
+        return bind(pins, files, shared).map { report ->
+            val additions = report.additions.mapValues { (_, words) -> words.filterNot(vocabulary::contains) }
+            val level = when {
+                report.errors.any { it != "BIND_PIN_PASSAGE_MISSING" } -> Level.ERROR
+                report.errors.isNotEmpty() || additions.values.any { it.isNotEmpty() } ->
+                    if (release) Level.ERROR else Level.WARNING
+                report.passages.isEmpty() -> Level.NOTE
+                else -> Level.OK
+            }
+            Review(report, additions, level)
+        }
+    }
 
     /** Include single-file pins in the same batch so sharing cannot depend on declaration order. */
     fun bind(pins: List<Pin>, files: Map<String, Document>, shared: Set<String> = emptySet()): List<Report> {
