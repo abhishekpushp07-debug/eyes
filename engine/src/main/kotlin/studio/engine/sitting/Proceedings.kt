@@ -27,10 +27,20 @@ internal class Origins(
 ) {
     private val places = IdentityHashMap<Any, Origin>()
 
+    /** Where each question is asked for the first time. */
+    val asks: Map<Int, Int> =
+        buildMap {
+            pack.ops.forEachIndexed {
+                pc,
+                op,
+                ->
+                if (op is Op.Ask) putIfAbsent(op.interaction, pc)
+            }
+        }
+
     init {
-        for ((pc, op) in pack.ops.withIndex()) {
-            op.source()?.let { places[it] = Origin(pc) }
-            val question = (op as? Op.Ask)?.interaction ?: continue
+        pack.ops.forEachIndexed { pc, op -> op.source()?.let { places[it] = Origin(pc) } }
+        for ((question, pc) in asks) {
             val options = pack.interactions.getOrNull(question)?.options ?: continue
             for ((index, option) in options.withIndex()) {
                 val origin = Origin(pc, question, index)
@@ -70,9 +80,24 @@ internal class Row(
 /** The revealed rows of one sitting. It is [over] with its last row, and [left] as soon as the story has gone on. */
 internal class Proceedings(
     val rows: List<Row>,
+    private val coming: Set<Origin>,
     val over: Boolean,
     val left: Boolean,
-)
+) {
+    /** The place right after everything an answer brought about, or null while some of it has still to be seen. */
+    fun after(
+        ask: Int,
+        answer: Answered,
+    ): Int? {
+        fun Origin?.caused() = this != null && this.ask == ask && option == answer.option
+        if (coming.any { it.caused() }) return null
+        return rows
+            .lastOrNull { it.origin.caused() }
+            ?.item
+            ?.seq
+            ?.inc() ?: answer.seq
+    }
+}
 
 /** Null until the first row of the sitting has been seen. Nothing here tells how far the machine is ahead. */
 internal fun SessionState.proceedings(
@@ -82,10 +107,13 @@ internal fun SessionState.proceedings(
     val rest = rows(origins).dropWhile { it.origin == null || it.origin.pc !in sitting.from.pc until sitting.until.pc }
     if (rest.firstOrNull()?.seen != true) return null
     val inside = rest.takeWhile { it.origin == null || it.origin.pc < sitting.until.pc }
-    val waiting = inside.any { it.origin != null && it.item.seq > view.revealed }
     val world = view.raw
+    val coming = inside.filter { it.item.seq > view.revealed }.mapNotNullTo(mutableSetOf()) { it.origin }
     val passed = inside.size < rest.size || world.cursor.pc >= sitting.until.pc || world.status == Status.ENDED
-    return Proceedings(inside.filter { it.seen }, passed && !waiting, rest.getOrNull(inside.size)?.seen == true)
+    val over = passed && coming.isEmpty()
+    // The rest of an outcome in which he still has a line to send.
+    world.cursor.frame?.let { coming.add(Origin(world.cursor.pc, it.interaction, it.option)) }
+    return Proceedings(inside.filter { it.seen }, coming, over, rest.getOrNull(inside.size)?.seen == true)
 }
 
 private fun SessionState.rows(origins: Origins): List<Row> {

@@ -2,6 +2,10 @@ package studio.engine.sitting
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.sample
@@ -11,7 +15,9 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Replayer
 import studio.engine.vm.Vm
+import studio.engine.world.AttemptState
 import studio.engine.world.World
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.SeasonId
@@ -26,6 +32,13 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -48,6 +61,17 @@ internal val second = ThreadId("second-line")
 
 private const val DAY = "1 Mar 2028"
 private const val EPISODE = 1
+private const val FOLDER = "papers"
+
+/** Two papers of two lines each. */
+internal val register = AssetId("register")
+internal val slip = AssetId("slip")
+private val LINES = listOf("Opened at nine", "Closed at eight")
+private val PAGES =
+    buildJsonObject {
+        put("template", "note")
+        putJsonArray("pages") { add(LINES.joinToString("\n")) }
+    }
 
 internal fun at(
     time: String,
@@ -115,6 +139,14 @@ internal class Room(
                         thread(second, ThreadKind.UNKNOWN_NUMBER, listOf(nell)),
                     ),
                 ),
+            files =
+                FileDirectory(
+                    listOf(FileFolder(FOLDER, "Papers")),
+                    listOf(
+                        paper(register, "Register", FileVisibility.Always),
+                        paper(slip, "Slip", FileVisibility.Always),
+                    ),
+                ),
         )
     val pack =
         EpisodePack(
@@ -122,19 +154,33 @@ internal class Room(
             ops,
             questions,
             pins = pins.keys.map { PinDef(PinId(it), "Pin $it", "") },
-            direction = notes + sources(ops, pins),
+            direction = notes + sources(ops, pins) + listOf(register, slip).associate { "doc.${it.value}" to PAGES },
             tables = mapOf("sittings" to Sittings.TABLE.encode(sittings)),
         )
     private val start = World.start(title, pack)
     private var journal = Journal()
+    private val given = mutableMapOf<Int, List<Answered>>()
     var world: World = Vm.run(pack, start).world
         private set
 
     fun play(input: Input) {
         val step = assertNotNull(Vm.apply(pack, world, input).getOrNull())
+        for ((ask, attempt) in step.world.pending.attempts) {
+            val before = world.pending.attempt(ask)
+            val timedOut = attempt.state == AttemptState.TIMED_OUT && before.state != attempt.state
+            val option = (attempt.tried - before.tried).singleOrNull() ?: if (timedOut) TIME_OUT else continue
+            val answer = Answered(option, (input as? Input.Submit)?.target, world.nextSeq, world.clock)
+            given[ask] = answers(ask) + answer
+        }
         journal = journal.append(input, world, step)
         world = step.world
     }
+
+    /** What the machine will remember of every answer once it has a list of them. */
+    fun answers(ask: Int): List<Answered> = given[ask].orEmpty()
+
+    fun view(revealed: Int = world.seq): SittingView? =
+        SittingBook(pack).open(frame(revealed), title.files, ::answers)?.view
 
     /** The world as a restart finds it: nothing is left but the inputs. */
     fun rebuild() {
@@ -156,6 +202,17 @@ internal class Room(
         "pin.${ops.indexOf(Op.Grant(PinId(pin)))}" to JsonObject(mapOf("source" to JsonPrimitive(source)))
     }
 
+    private fun paper(
+        id: AssetId,
+        name: String,
+        from: FileVisibility,
+    ): FileDef {
+        val header = sample().second.header
+        val origin = FileOrigin(header.season, header.episode)
+        val details = FileDetails(FOLDER, name, assertNotNull(StoryDate.parse(DAY).getOrNull()))
+        return FileDef(id, details, FileContent.Document(id.value, origin, LINES.size), from)
+    }
+
     private fun thread(
         id: ThreadId,
         kind: ThreadKind,
@@ -163,6 +220,8 @@ internal class Room(
     ) = ThreadDef(id, id.value, kind, id.value, HOST, listOf(ash) + others)
 
     private companion object {
+        // An existing option, so that nobody comes to rely on this number.
+        const val TIME_OUT = 0
         val HOST =
             sample()
                 .first.cast.threads
