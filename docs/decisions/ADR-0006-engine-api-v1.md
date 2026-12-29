@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 112. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 371 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 114. `EngineApiTest` excludes nested and generated classes and the eight known Kotlin file facades from the ceiling. It compares all 374 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -15,6 +15,12 @@ Files and evidence read revealed rows. The notebook also identifies the episode 
 Additive changes are free. A removal or a change of meaning requires the owner's approval and a higher `EngineApi.CURRENT`. Each title declares the API version it requires. Check compatibility on load and exercise affected consumers before accepting a change.
 
 ## Public JVM inventory
+
+### bench (3)
+
+- `studio.engine.bench.Clarity`
+- `studio.engine.bench.HearingKt`
+- `studio.engine.bench.Mix`
 
 ### director (49)
 
