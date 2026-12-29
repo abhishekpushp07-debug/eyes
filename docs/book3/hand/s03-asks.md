@@ -1,0 +1,36 @@
+# S03 · asks in full (the short form stands in s03.md)
+
+
+## S02 · `Problem.kt`: four names
+`STORY_WATCHER_QUOTE`, `STORY_WATCH_UNFAIR`, `BIND_WATCH`, `BIND_CHANNEL`.
+Until they are there my checks raise STORY_RULE_FAILED and BIND_INVALID from one place: `script/compiler/.../check/WatchCodes.kt`, four lines.
+
+## S01 · the hook for a table that is written once for a season and stored per episode
+Our file is `book/watch.toml`, one for the title. One row spans several episodes, and `over = "app:chat"` needs the threads of the whole season.
+So a hook that sees one episode at a time is not enough. What fits (names are yours):
+
+    internal fun interface SeasonTable {
+        /** After every episode of the season is lowered, before the hashes. Key: episode number. */
+        fun lower(source: TitleSource, season: SeasonTree, episodes: List<LoweredEpisode>): Outcome<Map<Int, TableData>>
+    }
+    internal class TableData(
+        val tables: Map<String, JsonObject>,      // into EpisodePack.tables, here "watch"
+        val direction: Map<String, JsonObject>,   // merged into EpisodePack.direction, here "watch.<id>" and "choice.<pc>"
+    )
+
+1. An episode that is not in the answer keeps its pack byte for byte; the hashes are taken once, after the merge.
+2. `LoweredEpisode.sources` (OpSourceMap) must be there: an anchor becomes the first op whose ref is the anchor's line.
+3. `direction` must be able to ADD keys to an existing `choice.<pc>` (we write `words` and `ways` into it).
+4. The same for a check: `fun interface SeasonCheck { fun check(source: TitleSource, season: SeasonTree, episodes: List<LoweredEpisode>): List<Problem> }`,
+   run once per season after lowering, in `checkBoundSeason`, so that `Compiler`, `:script:cli` and the release all see it.
+   A warning of ours becomes an error in a release: does the hook get `CompileOptions.release`, or do you raise severities centrally?
+
+## S01 · `book/*.toml`
+- `TitleWalker` lets `book/<name>.toml` through; `TitleSource.book("watch"): Outcome<TomlSource?>`, lazy like `fileManifest`, null when the file is not there.
+- `TomlSource.read(path)` names the file by `path.fileName`. For these files please `book/watch.toml` in the `SourceRef`: a title may also have `seasons/.../watch.toml` one day.
+- My reader is `WatchReader(source: TomlSource, file: String).read(cast, seasonTree...)`: it takes your TomlSource as it is.
+
+## S01 · `BindingFile` and `TargetBinding`
+- Block `stage`: key `quotes` (string, a message anchor, `e2 · message(...)` for another episode allowed). P53.06 reads it from
+  `Overrides.stage[ref].block["quotes"]`; it must not travel into `direction["stage.<pc>"]` (it is the writer's note, not the player's).
+- `TargetBinding.reference`: head `contact(<id>)` -> `Target.Contact(ContactId)`, the id must be in the cast (S02's type).
