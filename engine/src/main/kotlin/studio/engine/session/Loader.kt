@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import studio.engine.save.AtomicStore
 import studio.engine.save.SaveFile
+import studio.engine.save.SaveSlot
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
 import studio.kernel.Problem
@@ -16,17 +17,25 @@ import studio.kernel.WallClock
 import studio.script.model.pack.TitlePack
 import java.io.IOException
 
-/** One live session per installed title, even when multiple launchers share a file root. */
+/** One live session per slot of an installed title, even when multiple launchers share a file root. */
 private object OpenTitles {
-    private val ids = mutableSetOf<TitleId>()
+    private val leases = mutableSetOf<Pair<TitleId, SaveSlot>>()
 
-    fun take(id: TitleId): Boolean = synchronized(ids) { ids.add(id) }
+    fun take(
+        id: TitleId,
+        slot: SaveSlot,
+    ): Boolean = synchronized(leases) { leases.add(id to slot) }
 
-    fun release(id: TitleId) {
-        synchronized(ids) { ids.remove(id) }
+    fun release(
+        id: TitleId,
+        slot: SaveSlot,
+    ) {
+        synchronized(leases) { leases.remove(id to slot) }
     }
 }
 
+/** [stores] opens the folder of [slot]. */
+@OptIn(ExperimentalVersionOverloading::class)
 @Suppress("LongParameterList")
 public class Loader(
     private val scope: CoroutineScope,
@@ -38,9 +47,11 @@ public class Loader(
     private val seed: Long = 0L,
     private val autoSend: Boolean = false,
     private val debug: Boolean = false,
+    @IntroducedAt("1.1")
+    private val slot: SaveSlot = SaveSlot.Main,
 ) {
     public suspend fun open(titleId: TitleId): Outcome<TitleSession> {
-        if (!OpenTitles.take(titleId)) {
+        if (!OpenTitles.take(titleId, slot)) {
             return issue(ProblemCode.SAVE_SESSION_OPEN, "This title is already open")
         }
         var session: TitleSession? = null
@@ -59,7 +70,7 @@ public class Loader(
                 }
             }
         } finally {
-            if (session == null) OpenTitles.release(titleId)
+            if (session == null) OpenTitles.release(titleId, slot)
         }
     }
 
@@ -68,7 +79,7 @@ public class Loader(
         storage.boot = resume
         storage.source = source
         storage.debug = debug
-        storage.release = { OpenTitles.release(title.manifest.id) }
+        storage.release = { OpenTitles.release(title.manifest.id, slot) }
         return TitleSession(
             scope = scope,
             title = title,

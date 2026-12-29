@@ -12,6 +12,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.ir.withParts
@@ -36,7 +37,7 @@ internal fun Execution.submit(input: Input.Submit): String? {
     return null
 }
 
-/** The journal names a declared target by its number. The papers of a case come with it. */
+/** The number itself is kept: looking it up again by its content could find another one that fits as well. */
 private fun Execution.pickNumbered(
     def: InteractionDef,
     number: Target.Pick,
@@ -46,7 +47,8 @@ private fun Execution.pickNumbered(
     val option =
         def.numberedOption(number.index) { table != null || world.allowsInfo(pack, it) }
             ?: return "Target index is out of range"
-    return pick(Input.Choose(input.interaction, option), input.target.takeIf { table != null || def.names(option) })
+    val paper = if (table != null) input.target else def.declared(number) as? ClauseTarget
+    return pick(Input.Choose(input.interaction, option), paper ?: number.takeIf { def.names(option) })
 }
 
 /** Whether the option alone cannot say which of the declared things the player handed in. */
@@ -136,12 +138,43 @@ internal fun World.selection(
     target: Target,
     seq: Int? = null,
 ): Target? {
-    if (target is Target.Against) return target.withParts { selection(it, seq) }
     if (target is Target.Sequence && target.openTail) return null
-    if (target.parts().isNotEmpty()) return target.withParts { selection(it) }
+    if (target is SetOf) return selectionOf(target)
+    if (target.parts().isNotEmpty()) {
+        // A row number names the one thing inside. Several things name their rows by their words.
+        return target.withParts { selection(it, seq.takeIf { target !is Target.Sequence }) }
+    }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
     return Target.Message(target.thread, message.searchableText())
+}
+
+private fun World.selectionOf(target: SetOf): Target? {
+    val lines = target.items.filterIsInstance<Target.Message>()
+    val rows = messageSequences(lines)
+    if (rows.size < lines.size) return null
+    return target.withParts { selection(it, rows[it] ?: rowInside(it)) }
+}
+
+/** The row of the one message that a phrase or a panel is marked in. */
+private fun World.rowInside(target: Target): Int? {
+    val part = target.parts().singleOrNull() ?: return null
+    return if (part is Target.Message) candidates(part).firstOrNull()?.seq else rowInside(part)
+}
+
+/**
+ * A bubble of its own for each of these messages, for as many as there are bubbles. Two loose parts may both fit the first
+ * bubble that holds their words. The simulator hands in a set by the same lookup.
+ */
+public fun World.messageSequences(targets: List<Target.Message>): Map<Target, Int> {
+    val rows = pairUp(targets.map { line -> candidates(line).map { it.seq } })
+    return rows.entries.associate { (index, seq) -> targets[index] to seq }
+}
+
+/** The player marks whole bubbles. Words that are a whole bubble mean this one, and not a longer one around them. */
+private fun World.candidates(target: Target.Message): List<Item.Bubble> {
+    val fitting = bubbles(target).toList()
+    return fitting.filter { it.searchableText() == target.fragment }.ifEmpty { fitting }
 }
 
 /** First matching delivery in a VM world. The simulator uses the same lookup as a tool submission. */
@@ -151,12 +184,19 @@ private fun World.message(
     target: Target.Message,
     seq: Int?,
 ): Item.Bubble? {
-    val items = threads[target.thread]?.items ?: return null
+    if (seq == null) return bubbles(target).firstOrNull()
+    return threads[target.thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
+}
+
+private fun World.bubbles(target: Target.Message): Sequence<Item.Bubble> {
     val key = Fold.normalize(target.fragment)
-    return items.firstOrNull {
-        it is Item.Bubble &&
-            if (seq != null) it.seq == seq else key.isNotEmpty() && key in Fold.normalize(it.searchableText())
-    } as? Item.Bubble
+    if (key.isEmpty()) return emptySequence()
+    return threads[target.thread]
+        ?.items
+        .orEmpty()
+        .asSequence()
+        .filterIsInstance<Item.Bubble>()
+        .filter { key in Fold.normalize(it.searchableText()) }
 }
 
 private const val ONE_THING = 1

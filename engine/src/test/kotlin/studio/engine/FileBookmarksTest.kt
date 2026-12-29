@@ -7,6 +7,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.putJsonArray
 import studio.engine.director.Pace
 import studio.engine.session.Intent
@@ -41,6 +42,7 @@ import studio.script.model.ir.FileFolder
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
@@ -69,6 +71,7 @@ internal class FileBookmarksTest {
     private val thread = ThreadDef(ThreadId("old"), "A", ThreadKind.ARCHIVE, "A", AppId("chat"))
     private val entry = SeedEntry(OLD_ROW, thread.id, StoryInstant(date, StoryClock(FIRST)), sender.id, "Old")
     private val visible = AssetId("public")
+    private val register = AssetId("register")
     private val hidden = AssetId("secret")
     private val gate = FileVisibility.Granted(PinId("later"), header.season)
     private val paper = FileContent.Document("notes", FileOrigin(header.season, ONE), TWO)
@@ -81,6 +84,7 @@ internal class FileBookmarksTest {
             listOf(
                 FileDef(visible, details, paper, FileVisibility.Always),
                 FileDef(hidden, details, paper, gate),
+                FileDef(register, details, FileContent.Log("desk", paper.origin), FileVisibility.Always),
                 FileDef(AssetId("old"), details, FileContent.OldChat(thread.id), archive),
             )
         return TitlePack(
@@ -105,12 +109,14 @@ internal class FileBookmarksTest {
                     add(JsonPrimitive(text))
                 }
             }
+        val rows = List(TWO) { "{\"time\":\"12:00\",\"text\":\"Entry $it\"}" }
+        val table = Json.parseToJsonElement("{\"rows\":$rows}").jsonObject
         val pack =
             EpisodePack(
                 header,
                 listOf(Op.Ask(FIRST), Op.Lock("End", true)),
                 listOf(question),
-                direction = mapOf("doc.notes" to pages),
+                direction = mapOf("doc.notes" to pages, "log.desk" to table),
             )
         return VirtualDirector(
             { scope, clock ->
@@ -156,6 +162,41 @@ internal class FileBookmarksTest {
                 }
             run.advanceUntilIdle()
             assertTrue(job.isCompleted && !job.isCancelled)
+            assertTrue(session.journal.inputs.isEmpty())
+        }
+    }
+
+    @Test
+    fun aRowOfARegisterIsKeptByTheSameRuleAsALine() {
+        playing().use { run ->
+            val session = run.director
+            val row = LogRowTarget(register, TWO)
+            val job =
+                run.scope.launch {
+                    val before = session.state.value
+                    for (wrong in listOf(
+                        row.copy(file = visible),
+                        row.copy(number = FIRST),
+                        row.copy(number = TWO.inc()),
+                    )) {
+                        assertFalse(session.setRowPin(before, wrong, true))
+                    }
+                    assertFalse(session.setLinePin(before, Target.Line(register, TWO), true))
+                    assertFalse(session.setRowPin(before, row, false))
+                    assertTrue(session.setRowPin(before, row, true))
+                    val now = session.state.value
+                    assertEquals(
+                        listOf(row),
+                        now.viewState.player.rowPins
+                            .toList(),
+                    )
+                    assertFalse(session.setRowPin(before, row, false))
+                    assertFalse(session.setRowPin(now, row, true))
+                    assertTrue(session.setRowPin(now, row, false))
+                }
+            run.advanceUntilIdle()
+            assertTrue(job.isCompleted && !job.isCancelled)
+            assertEquals(ViewState.Player(), session.state.value.viewState.player)
             assertTrue(session.journal.inputs.isEmpty())
         }
     }
