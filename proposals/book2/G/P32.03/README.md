@@ -3,8 +3,10 @@
 Supply immutable visible line keys, resolved row targets, the exact readable transcript and optional
 story epoch minutes from one snapshot. Long press and reader selection resolve the same line key.
 ClockModel takes timed rows only. ListLinker keeps all visible rows in order, including damaged text.
-For pin aims supply resolved standing cards and the selector on the right of aim. Revalidate visibility
-and proof lifetime on swipe. The P31.14 positioned proof reader still needs to route pin selectors.
+Use proofAimsWithPins on the P31.14 positioned choice reader. Supply the full card inventory, a mapping
+from standing cards to pin IDs and the same proof lookup used in lowering. A decoded pin(id) must resolve
+to a single local card with that exact instruction in the inventory. Revalidate visibility and proof
+lifetime on swipe. A matching caption alone cannot name a pin.
 
 ## Picture input
 
@@ -23,11 +25,13 @@ Neither cancellation nor a parent acknowledgement completes a writer.
 
 Run from this folder under JDK 21, with an existing writable OUT or the default temporary directory.
 Use Kotlin 2.5.0, JUnit 4.13.2 and Hamcrest 1.3 in LIB. CORE is serialization core JVM 1.10.0.
-G is the cumulative proposals/book2/G directory. Both commands default G to the sibling pockets.
+G is the cumulative proposals/book2/G directory. BASE contains the pinned technical sources.
 
-- `bash check.sh LIB CORE G` builds the portable surfaces jar independently, then runs PictureRowsTest
-  with the P31.02, .05, .07 and .10 internal fixtures and PinAimTest against the P31.14 binder.
-  It uses the P26.08, P26.11, P32.04 and P32.06 proposal sources.
+- `bash check.sh LIB CORE G BASE` builds the portable surfaces jar independently, then runs PictureRowsTest
+  with the P31.02, .05, .07 and .10 internal fixtures and PinAimTest against the P31.14 binder and
+  positioned reader. Use the P31.14 BASE with kernel and BindingFile.kt. The script checks the binding
+  blob, applies both key patches in temporary storage and uses P31.03 fixture values at the TOML boundary.
+  It also uses the P26.08, P26.11, P32.04 and P32.06 proposal sources.
 - `bash android/check.sh LIB HOST BASE G` runs PictureRowLayerTest with the P32.01 layer and its existing
   offline host. HOST contains lib, plain, sdk and kotlinc as documented in P32.01. BASE contains
   CompareAnswer.kt, CompareState.kt and CompareSurface.kt under surfaces/src/main/kotlin/studio/surfaces/compare

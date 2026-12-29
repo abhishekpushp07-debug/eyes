@@ -3,6 +3,8 @@ set -euo pipefail
 lib=$(realpath "$1")
 core=$(realpath "$2")
 base=$(realpath "${3:-$(dirname "$0")/..}")
+tree=$(realpath "${4:?pinned technical tree}")
+binding="$tree/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt"
 cd "$(dirname "$0")"
 out=$(mktemp -d "${OUT:-${TMPDIR:-/tmp}}/picture-rows.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
@@ -21,9 +23,18 @@ tests="$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
     -d "$out/fixtures.jar"
 "${java[@]}" -cp "$out/fixtures.jar:$out/surfaces.jar:$std:$core:$tests" \
     org.junit.runner.JUnitCore studio.surfaces.PictureRowsTest
-"${compiler[@]}" -module-name compiler -classpath "$std:$core:$tests" \
+[[ $(git hash-object "$binding") == 6511bccf12d6628cc5e6a3de8822bf2a61dfbd94 ]]
+patch -s --fuzz=0 -o "$out/BindingFile.kt" "$binding" < "$base/P26.11/AnsweredBy.patch"
+patch -s --fuzz=0 "$out/BindingFile.kt" < "$base/P31.14/Aim.patch"
+"${java[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
+    -jvm-target 17 -Werror -module-name reader -classpath "$std:$core" \
+    "$tree/kernel/src/main/kotlin/studio/kernel"/{Outcome,Problem,SourceRef}.kt \
+    "$out/BindingFile.kt" "$base/P31.03/fixture"/{TomlSource,Json}.kt -d "$out/reader.jar"
+"${compiler[@]}" -module-name compiler -classpath "$std:$core:$tests:$out/reader.jar" \
+    -Xfriend-paths="$out/reader.jar" \
     "$base/P26.11/script/model/src/main/kotlin" \
     "$base/P26.11/script/compiler/src/main/kotlin/studio/script/compiler/bind/ForeseenBinding.kt" \
-    "$base/P31.14/src/main/kotlin/studio/script/compiler/bind/AimBinding.kt" \
+    "$base/P31.14/src/main/kotlin" \
     script/compiler/src -d "$out/compiler.jar"
-"${java[@]}" -cp "$out/compiler.jar:$std:$core:$tests" org.junit.runner.JUnitCore studio.script.compiler.PinAimTest
+"${java[@]}" -cp "$out/compiler.jar:$out/reader.jar:$std:$core:$tests" \
+    org.junit.runner.JUnitCore studio.script.compiler.PinAimTest
