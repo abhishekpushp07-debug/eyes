@@ -3,6 +3,7 @@ package studio.script.compiler.bind
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FactId
+import studio.kernel.FlagExpr
 import studio.kernel.SourceRef
 import studio.script.model.story.Held
 
@@ -43,7 +44,10 @@ internal class LedgerBook(
         val subject: Subject,
         val who: Who,
         val end: End,
+        /** Lines that say what did not happen. */
         val forged: Set<Int>,
+        /** One page can be true in one world and lie in another. */
+        val given: FlagExpr?,
         val ref: SourceRef,
     )
 

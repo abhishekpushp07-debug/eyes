@@ -100,6 +100,7 @@ internal class LedgerReaderTest {
                     place = "gate"
                     by = "runa"
                     covers = 60
+                    given = "LENT"
                     """,
                 ).getOrNull(),
             )
@@ -111,12 +112,14 @@ internal class LedgerReaderTest {
                 Who.In(LedgerBook.TEXT),
                 End.In(1),
                 setOf(3),
+                null,
                 label.ref,
             ),
             label,
         )
         assertEquals(Who.Always(ContactId("runa")) to End.After(60), night.who to night.end)
         assertEquals(Subject(true, "gate"), night.subject)
+        assertEquals(FlagExpr.parse("LENT").getOrNull(), night.given)
     }
 
     @Test
@@ -168,6 +171,11 @@ internal class LedgerReaderTest {
                     (4 to ProblemCode.PARSE_VALUE_INVALID),
                 "[[paper]]\nfile = \"book\"\nthing = \"key\"\nplace = \"gate\"\nby = \"rask\"\ncovers = 60" to
                     (3 to ProblemCode.BIND_FACT_INVALID),
+                "[[paper]]\nfile = \"book\"\nplace = \"gate\"\nby = \"rask\"\nwho = \"text\"\ncovers = 60" to
+                    (5 to ProblemCode.BIND_FACT_INVALID),
+                "[[paper]]\nfile = \"book\"\nplace = \"gate\"\nby = \"rask\"\ncovers = 60\nuntil = \"text\"" to
+                    (6 to ProblemCode.BIND_FACT_INVALID),
+                "[[paper]]\nfile = \"book\"\nplace = \"gate\"\nby = \"rask\"" to (1 to ProblemCode.BIND_FACT_INVALID),
                 "[[paper]]\nfile = \"book\"\nplace = \"gate\"\nby = \"rask\"\ncovers = 0" to
                     (5 to ProblemCode.PARSE_VALUE_INVALID),
             )

@@ -25,7 +25,7 @@ internal class PaperRowsTest {
     private val cast = SmallTitle("* Quiet").source.cast
     private val day = StoryDate(2028, 11, 9)
     private val label =
-        Paper(AssetId("label"), Subject(false, "glove"), Who.In(0), End.In(1), emptySet(), SourceRef("b", 3))
+        Paper(AssetId("label"), Subject(false, "glove"), Who.In(0), End.In(1), emptySet(), null, SourceRef("b", 3))
     private val book =
         label.copy(subject = Subject(true, "gate"), who = Who.Always(ContactId("runa")), end = End.After(60))
 

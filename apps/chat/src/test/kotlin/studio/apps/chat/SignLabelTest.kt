@@ -59,35 +59,46 @@ internal class SignLabelTest {
         }
     }
 
-    @Test
-    fun itComesAfterTheMessageAndGoesWithTheNextItem() =
+    /** What the header shows and when, while the message with a sign goes through [messages], one each time step. */
+    private fun shown(
+        vararg messages: Int?,
+        stepMs: Long = 1_000L,
+    ): List<Pair<Long, Boolean>> {
+        val seen = mutableListOf<Pair<Long, Boolean>>()
         runTest {
-            val sign = MutableStateFlow(false)
-            val seen = mutableListOf<Pair<Long, Boolean>>()
+            val sign = MutableStateFlow(messages.first())
             backgroundScope.launch { sign.afterTheMessage().collect { seen += testScheduler.currentTime to it } }
             runCurrent()
-            sign.value = true
-            advanceTimeBy(SIGN_AFTER_MS)
-            assertEquals(listOf(0L to false), seen)
-            runCurrent()
-            assertEquals(SIGN_AFTER_MS to true, seen.last())
-            sign.value = false
-            runCurrent()
-            assertEquals(SIGN_AFTER_MS to false, seen.last())
+            for (message in messages.drop(1)) {
+                advanceTimeBy(stepMs)
+                sign.value = message
+                runCurrent()
+            }
+            advanceTimeBy(stepMs)
         }
+        return seen
+    }
 
     @Test
-    fun anAnswerFasterThanTheSignLeavesNoFlash() =
-        runTest {
-            val sign = MutableStateFlow(false)
-            val seen = mutableListOf<Boolean>()
-            backgroundScope.launch { sign.afterTheMessage().collect(seen::add) }
-            runCurrent()
-            sign.value = true
-            advanceTimeBy(SIGN_AFTER_MS.dec())
-            sign.value = false
-            advanceTimeBy(SIGN_AFTER_MS)
-            runCurrent()
-            assertEquals(listOf(false, false), seen)
-        }
+    fun itComesAfterTheMessageAndGoesWithTheNextItem() {
+        assertEquals(240L, SIGN_AFTER_MS)
+        val steps = listOf(0L to false, 1_000L to false, 1_240L to true, 2_000L to false)
+        assertEquals(steps, shown(null, 4, null))
+    }
+
+    @Test
+    fun aSecondMessageHasItsOwnWord() {
+        val steps = listOf(0L to false, 1_000L to false, 1_240L to true, 2_000L to false, 2_240L to true)
+        assertEquals(steps, shown(null, 4, 5))
+    }
+
+    @Test
+    fun aSignThatStoodBeforeTheConversationWasOpenedIsThereAtOnce() {
+        assertEquals(listOf(0L to true, 1_000L to false), shown(4, null))
+    }
+
+    @Test
+    fun anAnswerFasterThanTheSignLeavesNoFlash() {
+        assertEquals(emptyList(), shown(null, 4, null, stepMs = SIGN_AFTER_MS.dec()).filter { it.second })
+    }
 }

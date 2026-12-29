@@ -4,6 +4,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformLatest
 
 /** The time between the player's message leaving the field and the word under the name. */
@@ -45,10 +47,23 @@ internal fun presenceLine(
         else -> PresenceLine(online, announced = online)
     }
 
-/** Comes [SIGN_AFTER_MS] late and goes in the frame that brings the next item. */
+/**
+ * The message that has a sign, or null, becomes: is the word there? It comes [SIGN_AFTER_MS] after each message and goes in
+ * the frame that brings the next item. A sign that already stands when the conversation is opened is there at once.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun Flow<Boolean>.afterTheMessage(): Flow<Boolean> =
-    distinctUntilChanged().transformLatest { open ->
-        if (open) delay(SIGN_AFTER_MS)
-        emit(open)
+internal fun Flow<Int?>.afterTheMessage(): Flow<Boolean> =
+    flow {
+        var open = false
+        val words =
+            distinctUntilChanged().transformLatest { message ->
+                val sent = open && message != null
+                open = true
+                if (sent) {
+                    emit(false)
+                    delay(SIGN_AFTER_MS)
+                }
+                emit(message != null)
+            }
+        emitAll(words)
     }

@@ -18,7 +18,7 @@ way = "granted"
 over = ["sms"]
 from = "e1 · Halt asks for your texts"
 given = "GRANTED"
-told = 'event("Halt wants permission")'
+told = 'e1 · event("Halt wants permission")'
 name = "Halt"
 place = "reads your texts"
 
