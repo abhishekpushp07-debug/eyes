@@ -58,6 +58,26 @@ internal class RecordGapsTest {
         }
     }
 
+    @Test
+    fun whoeverSpeaksWithoutASeatIsToldOnce() {
+        val story =
+            STORY.replace(
+                RISE,
+                "* Kit: \"Hush.\"\n$RISE\n* A pause. Kit: \"Begin.\"\n* You: \"Yes.\" Kit: \"Now.\"",
+            )
+        val ours = SITTING.replace("\"theirs\"", "\"ours\"")
+        val told = room(story, ours.replace(KIT, "").replace(ASH, "")).problems
+        assertEquals(listOf(Severity.WARNING, Severity.WARNING), told.map { it.severity })
+        assertEquals(
+            listOf("* A pause. Kit: \"Begin.\"", "* You: \"Yes.\" Kit: \"Now.\""),
+            told.map { story.lines()[assertNotNull(it.ref).line.dec()] },
+        )
+        assertContains(told.first().message, "\"Kit\" speaks here without a seat, so it is not on the record")
+        assertContains(told.first().message, "Add who = \"kit\" to seats, or leave it")
+        assertContains(told.last().message, "Add who = \"ash\" to seats")
+        assertEquals(emptyList(), room(story, ours).problems)
+    }
+
     /** The words that are not on the record when [line] of the story is [other]. */
     private fun told(
         line: String,
@@ -70,6 +90,8 @@ internal class RecordGapsTest {
 
     private companion object {
         const val RISE = "* All rise"
+        const val KIT = "{ who = \"kit\", role = \"Chair\", side = \"bench\" },"
+        const val ASH = "{ who = \"ash\", role = \"Friend\", side = \"ours\" },"
         val STORY =
             """
             = EP 1 | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.
@@ -91,8 +113,9 @@ internal class RecordGapsTest {
             from = 'event("All rise")'
             until = 'event("The bench rises")'
             seats = [
-              { who = "kit", role = "Chair", side = "bench" },
+              $KIT
               { who = "nell", role = "Witness", side = "theirs" },
+              $ASH
             ]
             floors = []
             moves = []
